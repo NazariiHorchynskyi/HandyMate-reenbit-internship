@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PRD Validation: Solo Service Provider App (v2)</title>
+<style>
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --border: #e7e5e4;
+    --text: #1c1917;
+    --muted: #78716c;
+
+    --verdict-strong: #16a34a;
+    --verdict-adequate: #65a30d;
+    --verdict-thin: #d97706;
+    --verdict-broken: #dc2626;
+
+    --sev-low: #64748b;
+    --sev-medium: #ca8a04;
+    --sev-high: #ea580c;
+    --sev-critical: #dc2626;
+
+    --grade-exc: #16a34a;
+    --grade-good: #65a30d;
+    --grade-fair: #d97706;
+    --grade-poor: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
+
+  header.report-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .title h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .title .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .grade {
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    color: white;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .grade-excellent { background: var(--grade-exc); }
+  .grade-good { background: var(--grade-good); }
+  .grade-fair { background: var(--grade-fair); }
+  .grade-poor { background: var(--grade-poor); }
+
+  .synthesis {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--muted);
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin-bottom: 24px;
+    font-size: 15.5px;
+  }
+  .synthesis p { margin: 0 0 10px; }
+  .synthesis p:last-child { margin-bottom: 0; }
+
+  .dimension-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .dim-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .dim-card .dim-name { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .dim-card .dim-verdict { font-size: 14px; font-weight: 600; }
+
+  section.dimension, section.reviewer-section { margin-bottom: 14px; }
+  section.dimension details, section.reviewer-section details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  section summary {
+    padding: 14px 20px;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  section summary::-webkit-details-marker { display: none; }
+  section summary::before {
+    content: "▸";
+    display: inline-block;
+    color: var(--muted);
+    transition: transform 0.15s ease;
+  }
+  section details[open] summary::before { transform: rotate(90deg); }
+  section summary h2 {
+    display: inline;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    flex: 1;
+  }
+  .verdict-pill {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: white;
+  }
+  .verdict-strong { background: var(--verdict-strong); }
+  .verdict-adequate { background: var(--verdict-adequate); }
+  .verdict-thin { background: var(--verdict-thin); }
+  .verdict-broken { background: var(--verdict-broken); }
+
+  .dim-body { padding: 4px 20px 18px; }
+  .dim-judgment { color: var(--text); font-size: 14.5px; }
+  .dim-judgment p { margin: 0 0 10px; }
+
+  .findings-list { padding: 0 20px 4px; }
+  article.finding {
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+  }
+  article.finding:first-child { border-top: none; }
+  article.finding header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .badge {
+    font-size: 10.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+  }
+  .badge-sev-low { background: rgba(100, 116, 139, 0.12); color: var(--sev-low); }
+  .badge-sev-medium { background: rgba(202, 138, 4, 0.14); color: var(--sev-medium); }
+  .badge-sev-high { background: rgba(234, 88, 12, 0.14); color: var(--sev-high); }
+  .badge-sev-critical { background: rgba(220, 38, 38, 0.14); color: var(--sev-critical); }
+  .finding-title { margin: 0; font-size: 15px; font-weight: 500; flex: 1; min-width: 200px; }
+  .finding-location { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; color: var(--muted); }
+  .finding-note, .finding-fix { margin-top: 6px; font-size: 14px; }
+  .finding-fix strong { color: var(--muted); font-weight: 500; }
+
+  .reviewer-source {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  .mechanical {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 24px;
+    font-size: 14px;
+  }
+  .mechanical h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .mechanical ul { margin: 0; padding-left: 20px; }
+  .mechanical li { margin-bottom: 4px; color: var(--text); }
+
+  footer.report-footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  footer .meta { display: flex; gap: 24px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+  <div class="container">
+
+    <header class="report-header">
+      <div class="title">
+        <h1>Solo Service Provider App (PRD v2): Validation Report</h1>
+        <div class="subtitle">_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md (+ addendum.md)</div>
+      </div>
+      <div class="grade grade-excellent">Excellent</div>
+    </header>
+
+    <div class="synthesis">
+      <p>Version 2 fixes what mattered. The cash and check path now works without email or a Payout account (FR-51, UJ-5). The document lifecycle is complete (withdraw, cancel, edit-to-Draft, void, undo, refunds, duplicate payment). Sent Versions are immutable, so the addendum's e-sign claim is now true. Profit has a defined formula and period rule, and SM-5 tests the thesis directly. Every critical and high finding from the last round is resolved or reduced to a narrower medium gap. What's still at risk is mostly at the edges of the new rules: the addendum's cross-references broke in the renumbering, the Glossary's "at most one Estimate / one Invoice per Job" now contradicts FR-26 and FR-43, the Profit overview can count a Completed Job with no Invoice twice, and SM-1 would count Trial users who subscribed early, though BR-15 says Trial users don't count. None of these blocks UX or architecture from starting. All should be fixed before the epics workflow reads the PRD.</p>
+      <p>The adversarial review (review-adversarial-general.md) was run against <strong>v1</strong> and was not re-run on v2. Its 2 critical and 10 high findings are all resolved or mostly resolved in v2. Three of its residuals came back as new medium findings in this round: FR-43 Void doesn't cancel checkouts, FR-52 undo has no effect on the Job, and the Profit overview double-counts. The grade reflects the v2 rubric pass only (0 critical, 0 high, 8 medium, 9 low). A fresh adversarial pass on v2 would be a useful check before the epics workflow, because the new lifecycle rules are where this round found the remaining gaps.</p>
+    </div>
+
+    <div class="dimension-summary">
+      <div class="dim-card">
+        <div class="dim-name">Decision-readiness</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Substance over theater</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Strategic coherence</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Done-ness clarity</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Scope honesty</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Downstream usability</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Shape fit</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+    </div>
+
+    <!-- 1. Decision-readiness -->
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>Decision-readiness</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Decisions are stated as decisions, and the trade-offs are visible. §8.2 gives each exclusion a status (Deferred, Not chosen for v1, Not in v1, Rejected) and a reason. §10 Risk 5 does the uncomfortable revenue arithmetic. The §11 table now types each open question by what it blocks (Data model, Flow, Config, Later), names an owner, and says design can proceed on the defaults until UX sign-off. That was the main gap in v1. Where the team overrode a reviewer, the override is recorded honestly: OQ-12 asks whether a Read-only Provider may record cash, instead of the PRD quietly allowing it.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Only one [NOTE FOR PM]; two real tensions go without one</h3>
+              <span class="finding-location">§8.1, FR-9 / OQ-12</span>
+            </header>
+            <div class="finding-note">The delivery order puts online payment ahead of the thesis feature. Read-only mode lets Customers keep paying online but stops the Provider from recording the cash they're handed. Both are decisions the PM should see, not find.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add a [NOTE FOR PM] at §8.1 for the sequencing, and one at FR-9 that points to OQ-12.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <!-- 2. Substance over theater -->
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>Substance over theater</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Very little is furniture. There are three Provider personas and two Customers, and each drives behaviour. Mr. Doyle with no email forces FR-51. Linda's $150 counter-offer forces FR-29 and FR-34. The gutter-cleaning job that made $8 is the thesis in one line. The UJ-6 numbers reconcile: $150.00 − $50.00 − $4.65 = $95.35 and $1,240.00 − $310.00 − $9.80 = $920.20, and the fee matches the addendum's 2.9% + 30¢. NFRs carry product-specific bounds (360 px, 128-bit tokens, 3 s / 2 s at p75, 2 MB Photos, 99.5%, 3 taps).</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">FR-44 is a pointer, not a requirement</h3>
+              <span class="finding-location">§4.7 FR-44</span>
+            </header>
+            <div class="finding-note">"Tax works as on Estimates (FR-27)" adds no behaviour that can be tested, and FR-27 already says "Document".</div>
+            <div class="finding-fix"><strong>Fix:</strong> Keep the ID, since IDs are frozen, but mark it "(see FR-27, no separate stories)" so story creation skips it.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <!-- 3. Strategic coherence -->
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>Strategic coherence</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>The thesis is explicit (§1: "profit per job, combined with simplicity, at a low price"), it's labelled as an unvalidated bet that is tied to Risk 1, and it's now measured: SM-5 compares 90-day retention for Providers who use the Profit overview against those who don't. Counter-metrics have alert levels (SM-C1 to C4). Two things keep this from strong. The delivery order doesn't follow the thesis, and the primary metric's definition leaks.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">The delivery order puts online payment ahead of the thesis</h3>
+              <span class="finding-location">§8.1 slices 2–3, BR-7, §1</span>
+            </header>
+            <div class="finding-note">Slice 2 is "Getting paid online" and slice 3 is "The thesis". But BR-7 says 99.9% of target jobs are paid in cash or by check, and §1 says Profit is what we're betting on. As written, the epics workflow will build a gateway integration for roughly 0.1% of payments before the differentiator. If the reason is gateway onboarding lead time, the PRD doesn't say so.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Swap slices 2 and 3, or add one line explaining why online payment must come first, for example "gateway account approval takes weeks".</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">SM-1 counts Trial users who subscribed early</h3>
+              <span class="finding-location">§9 SM-1, FR-6, §6.2 Subscription, BR-15</span>
+            </header>
+            <div class="finding-note">SM-1 counts accounts "in Subscription state Active or Past due". FR-6 lets a Provider subscribe during the Trial, with billing from Trial end, and §6.2 moves Trialing → Active "(subscribed)" immediately. So an account that has never been charged counts as paying, which contradicts BR-15's "Trial users don't count". This is the one number the client judges the product by.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Define SM-1 as "accounts in state Active or Past due with at least one successful Subscription charge", or keep subscribed-in-Trial accounts in Trialing until the first charge.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <!-- 4. Done-ness clarity -->
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>Done-ness clarity</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Most FRs now have testable consequences: FR-28 (accepted means Sent, refused means Draft, a bounce means Not delivered), FR-29 (exact superseded-link text), FR-31 (1,000 characters, second tap), FR-47 (one open checkout per Version), FR-59 (Monday to Sunday, completion date, time zone). §6.2 covers every transition the new FRs introduce. The remaining gaps sit where two new rules meet, and story writers will hit each one.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">The Profit overview can count a Completed Job with no Invoice twice</h3>
+              <span class="finding-location">FR-59 bullets 1 and 3, FR-58</span>
+            </header>
+            <div class="finding-note">Bullet 1 includes every Job Completed in the period "with all its Expenses". Bullet 3, "Costs on unbilled Jobs", adds Expenses on Jobs that "are Cancelled <em>or have no Invoice</em>", so a Completed Job without an Invoice falls under both. FR-58 also shows "Costs so far" instead of Profit for such a Job, so its contribution to the overview's Profit total is undefined. UJ-6 doesn't exercise this case.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Restrict bullet 3 to Jobs not counted in bullet 1 ("Cancelled, or not Completed in the period, with no Invoice"). State that a Completed Job with no Invoice counts as $0 invoiced and negative Profit. Add this case to the UJ-6 example or to an acceptance example.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Undoing a manual Payment doesn't say what happens to the Job or the link</h3>
+              <span class="finding-location">FR-52, FR-21, §6.2 Job, UJ-5 edge case</span>
+            </header>
+            <div class="finding-note">FR-21 auto-completed the Job when the Invoice was paid. FR-52 returns the Invoice to "its previous status" but says nothing about the Job, so in UJ-5's edge case Mr. Doyle's Job stays Completed with a Draft Invoice, and FR-58/FR-59 then count it as Expected revenue in this week's overview. If the Invoice returns to Sent, it's also unclear whether the Customer link offers payment again.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add to FR-52: "If the Job was completed by FR-21, it returns to its previous status and the completion date is cleared. If the Invoice returns to Sent, its link offers payment again with a new checkout session."</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Voiding an Invoice leaves the checkout open</h3>
+              <span class="finding-location">FR-43, FR-48, FR-54, §6.2 Invoice</span>
+            </header>
+            <div class="finding-note">FR-42 (Edit) cancels "any open online checkout"; FR-43 (Void) doesn't. A Customer with the gateway page already open can still pay a Void Invoice. FR-48 would then make it Paid, a Void → Paid transition that §6.2 doesn't allow, and FR-54 covers only payments on Invoices that are already Paid.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add "any open checkout is cancelled" to FR-43, and extend FR-54 to Void Invoices (log it, flag it, notify the Provider, keep the Invoice Void).</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">The Subscription table names a state it doesn't define</h3>
+              <span class="finding-location">§6.2 Subscription, FR-5, FR-7</span>
+            </header>
+            <div class="finding-note">Active → "Cancelled at end of period" points to a state that isn't a row. There's no "cancel pending" state, so un-cancelling or resubscribing before the period ends is undefined. Trialing → Expired "(day 15)" conflicts with FR-5's "14 × 24 hours after sign-up".</div>
+            <div class="finding-fix"><strong>Fix:</strong> Write "→ Expired at end of period (after FR-7 cancel)", add a "cancellation pending" flag on Active, and replace "day 15" with "at Trial end (FR-5)".</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">The FR-19 prompt can offer a Job that FR-38 then refuses</h3>
+              <span class="finding-location">FR-19, FR-38</span>
+            </header>
+            <div class="finding-note">When an Invoice is started from a Customer card, FR-19 offers any open Job "that has no Document of that type", which can be a Job whose Estimate is Sent. FR-38 forbids an Invoice on that Job.</div>
+            <div class="finding-fix"><strong>Fix:</strong> In FR-19, exclude Jobs with a Sent Estimate when the new Document is an Invoice.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">UJ-3 gives an impossible time window</h3>
+              <span class="finding-location">UJ-3 step 1</span>
+            </header>
+            <div class="finding-note">"Thursday, 8:00–12:00 AM": in 12-hour format (NFR-6), 12:00 AM is midnight, which FR-22 rejects because the end isn't after the start.</div>
+            <div class="finding-fix"><strong>Fix:</strong> "8:00 AM–12:00 PM".</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">"Create invoice" is in a different place in the journey and the FR</h3>
+              <span class="finding-location">UJ-4 step 2, FR-37, NFR-17</span>
+            </header>
+            <div class="finding-note">UJ-4 taps <strong>Create invoice</strong> "on the Job", but FR-37 offers it "from an Approved Estimate". The NFR-17 3-tap count depends on where the button is.</div>
+            <div class="finding-fix"><strong>Fix:</strong> In FR-37, offer the action on both the Job screen and the Approved Estimate.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <!-- 5. Scope honesty -->
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>Scope honesty</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Omissions are explicit: §7 non-goals, §8.2 with statuses, "Out of scope" lines inside FRs (FR-3, FR-11, FR-16, FR-22, FR-27), and "Not in v1" items linked to new OQs (OQ-26, OQ-27). The open-items density is high: 95 inline [ASSUMPTION] tags, 29 OQs and 1 [NOTE FOR PM]. That is appropriate for a fast-path draft that says design proceeds on the defaults, now with types and owners. It would be a blocker only if the PRD were read as green-lit to build before the Data model and Flow OQs close.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">A few new inferences have no tag</h3>
+              <span class="finding-location">FR-20, FR-24, FR-26, FR-37, FR-48, FR-61</span>
+            </header>
+            <div class="finding-note">The completion-date rule, hiding Completed and Cancelled Jobs by default, the copy rules ("goes onto a new Job, unless…"), the "An invoice was issued for this estimate" link text, cancelling every open checkout on Paid, and greying out the Visits of closed Jobs. These are reasonable defaults, but they're the team's, not the client's.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Tag each [ASSUMPTION] and add them to §12.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Renewal notices are neither required nor excluded</h3>
+              <span class="finding-location">addendum "Auto-renewing subscriptions", FR-7, FR-8</span>
+            </header>
+            <div class="finding-note">The addendum says California requires renewal notices. FR-7 covers easy cancellation, but nothing covers notices.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add a line to §8.2, "Renewal reminder emails | Not in v1 | Pending Legal (NFR-23)", or add a bullet to FR-6.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <!-- 6. Downstream usability -->
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>Downstream usability</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>IDs are contiguous and unique: FR-1 to FR-64, NFR-1 to NFR-23, BR-1 to BR-18, UJ-1 to UJ-7, SM-1 to SM-6, SM-C1 to SM-C4, OQ-1 to OQ-29. Every FR, NFR, BR, OQ and SM reference inside prd.md resolves, and every UJ step → FR reference points at the right FR (checked step by step). FRs back-reference their journeys, and each OQ lists what it affects. Three problems would mislead the downstream workflows.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">The addendum's cross-references broke in the renumbering</h3>
+              <span class="finding-location">addendum "Email delivery" and "US legal topics" headings</span>
+            </header>
+            <div class="finding-note">"Customer links go by email (FR-25, FR-35)": in v2, FR-25 is <em>Delete a Job</em> and FR-35 is <em>Cancel an Estimate</em>. "US legal topics for the client's legal department (NFR-20)": NFR-20 is <em>Email</em>, and the legal NFR is NFR-23. Architecture and Legal both read the addendum.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Change these to "(FR-28, FR-41)" and "(NFR-23)".</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">The Glossary's Job cardinality contradicts three FRs</h3>
+              <span class="finding-location">Glossary "Job", FR-26, FR-35, FR-43, §4.6 Notes</span>
+            </header>
+            <div class="finding-note">The Glossary says a Job has "at most one Estimate, at most one Invoice". But FR-43 says that after a Void "the Job can get a new Invoice", which makes two Invoices. FR-26 puts a copy "started inside a Job" onto that Job, which makes a second Estimate. The §4.6 Notes suggest cancelling and copying for extra work. Architecture can't tell whether the relation is 1:1 or 1:N with a filter.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Change the Glossary to "at most one Estimate that isn't Cancelled and at most one Invoice that isn't Void". In FR-26, a copy started inside a Job whose Estimate isn't Cancelled goes onto a new Job.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">The delivery slices don't contain what their journeys need</h3>
+              <span class="finding-location">§8.1</span>
+            </header>
+            <div class="finding-note">Slice 1 claims UJ-1, UJ-2 and UJ-5. But UJ-1 step 1 starts a Trial (FR-5, slice 4), the UJ-1 edge case and UJ-2 steps 3 and climax need Notifications (FR-56, slice 2), and the UJ-5 climax needs the Payments log (FR-55, slice 2) and Profit (FR-58, slice 3). The epics workflow will either pull those FRs forward or ship journeys that don't finish.</div>
+            <div class="finding-fix"><strong>Fix:</strong> List FR ranges per slice, and move FR-56 (Estimate responses only) and FR-55 into slice 1, or mark which journey steps a slice defers.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <!-- 7. Shape fit -->
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>Shape fit</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>This is a consumer-style SaaS at the top of a chain, so named-protagonist journeys carry real weight, and v2 has seven of them. Each has persona and context, an entry state and a climax, and most have an edge case. The missing journeys flagged in v1 are now covered: the cash job with no email (UJ-5), scheduling and the calendar (UJ-3), and the Trial, subscription and cancellation (UJ-7). Admin rightly has no journey.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Connecting the Payout account still happens off-stage</h3>
+              <span class="finding-location">UJ-4 "Persona and context", FR-50</span>
+            </header>
+            <div class="finding-note">"Last week he connected his Payout account" skips the gateway's identity checks, which are likely the hardest step for the design target (§2.1, someone around 60).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Add a two- or three-step sub-path or edge case, for example "the gateway asks for his SSN and bank details, and Frank abandons it and sends the Invoice without Pay online (FR-41)".</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <!-- Rubric v1 status -->
+    <section class="reviewer-section">
+      <details>
+        <summary>
+          <h2>Previous rubric review (v1): status of findings</h2>
+          <span class="reviewer-source">review-rubric.md</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>The v1 rubric pass is superseded by review-rubric-v2.md. Both of its high findings are resolved: the cash/check path (FR-51, FR-41, UJ-5, §6.2 Draft → Paid) and the document lifecycle (FR-33, FR-35, FR-36, FR-42, FR-43, FR-45, FR-52, FR-15, FR-25). The narrower residuals are now v2 mediums (FR-52, FR-43). Its mediums are also resolved: OQ owners and types, e-sign evidence, the Subscription lifecycle (except renewal notices), tax arithmetic, bounces, notifications, the Profit periods, Invoice numbers, the thesis metric and churn counter-metric, the MVP order, and the UJ context lines. The "active Estimate" finding is only partly resolved, because the cardinality contradiction moved to FR-26 and FR-43.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Adversarial (v1) -->
+    <section class="reviewer-section">
+      <details>
+        <summary>
+          <h2>Adversarial review (reviewed v1)</h2>
+          <span class="reviewer-source">review-adversarial-general.md</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p><strong>This reviewer read v1 (FR-1 to FR-52), and its FR numbers refer to v1.</strong> Its premise was "built exactly as written by a junior team". It found 2 critical, 10 high, 11 medium and 6 low (29 in total). Each critical and high finding is shown below in the adversary's words, with its v2 status added. Mediums in v2: M-1 mostly resolved (FR-7, FR-8, §6.2 Subscription; the team rejected recording cash in Read-only mode and raised it as OQ-12). M-2, M-3, M-4, M-6, M-7, M-10 and M-11 resolved. M-5 resolved, though the double-count is a new v2 medium. M-8 mostly resolved (Version snapshot, one-off Visit address; deleting an Address used by a future Visit is still undefined). M-9 partly resolved (in-app cancellation in FR-7; deletion and anonymisation deferred to OQ-28). Lows L-1 to L-6 resolved (FR-22, FR-61, NFR-21, FR-40, FR-55, FR-26, FR-1).</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-critical">critical</span>
+              <h3 class="finding-title">C-1. The 99% cash/check case can't be recorded without email and a Stripe account</h3>
+              <span class="finding-location">v1 FR-37, FR-35, FR-9, §6.2, BR-7</span>
+            </header>
+            <div class="finding-note">As written, a Provider who never takes cards must still go through gateway KYC, and a Customer with no email can never have a Paid Invoice. The product's thesis feature fails for its main user. <strong>v2 status: Resolved.</strong> FR-51 (Draft or Sent → Paid, no email, no Payout account), FR-41 (sent without Pay online), UJ-5.</div>
+            <div class="finding-fix"><strong>Fix:</strong> "Record payment" on Draft too; the Payout account is required only for the pay button. (Applied.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-critical">critical</span>
+              <h3 class="finding-title">C-2. Double payment is possible and nothing handles it</h3>
+              <span class="finding-location">v1 FR-36, FR-37, FR-39, NFR-9, §6.2</span>
+            </header>
+            <div class="finding-note">Cash recorded, then the Customer pays online. Two tabs make two charges. A webhook arrives on an already-Paid Invoice. <strong>v2 status: Resolved.</strong> FR-47 (one open checkout per Version), FR-48 (cancel open checkouts, "Paid on"), FR-54 (duplicate flag and Notification).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Idempotent checkout, cancel on Paid, duplicate-payment handling. (Applied.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">H-1. A Sent Invoice is editable, so the emailed amount, the link and the charge can differ</h3>
+              <span class="finding-location">v1 §6.2, FR-35, FR-36, FR-38</span>
+            </header>
+            <div class="finding-note">Money taken, Invoice stuck at Sent, Pay button still live. No void, no delete. <strong>v2 status: Mostly resolved.</strong> FR-42 (Edit → Draft, cancels checkout), FR-43 Void, FR-45 delete Drafts, FR-48 matches the paid session. Residual: FR-43 Void doesn't cancel open checkouts (v2 medium).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Lock Sent; Edit returns to Draft; add Void and Delete Draft. (Applied, apart from cancelling checkouts on Void.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">H-2. No refunds, chargebacks, ACH failures or undo of a mistaken "Paid"</h3>
+              <span class="finding-location">v1 FR-36, FR-37, FR-42, FR-46, §6.2</span>
+            </header>
+            <div class="finding-note">Each case leaves Profit, the Payments log and Job status wrong forever. <strong>v2 status: Mostly resolved.</strong> FR-52 undo, FR-53 refund and dispute flags, FR-47 cards only (no ACH). Residual: what an undo does to the Job and the link is unspecified (v2 medium).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Undo with a reason; Refunded / Disputed flags; cards only in v1. (Applied.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">H-3. Estimates and Jobs have no cancel, withdraw or revise-before-response</h3>
+              <span class="finding-location">v1 §6.2, FR-25, FR-29, FR-18</span>
+            </header>
+            <div class="finding-note">A pricing typo can't be withdrawn. Cancelled work sits forever and its costs vanish. <strong>v2 status: Resolved.</strong> FR-33, FR-35, FR-20 Cancelled, FR-59 "Costs on unbilled Jobs".</div>
+            <div class="finding-fix"><strong>Fix:</strong> Withdraw, Cancel, Job Cancelled. (Applied.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">H-4. UJ-1's edge case can't be built: email failures arrive late, and there's no resend</h3>
+              <span class="finding-location">v1 UJ-1, FR-25, NFR-19</span>
+            </header>
+            <div class="finding-note">Bounces are asynchronous; FR-25 and NFR-19 described incompatible models. <strong>v2 status: Resolved.</strong> FR-28 (accepted means Sent, bounce means Not delivered, Resend), FR-56, NFR-20, UJ-1 edge case rewritten.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Delivery-failed flag plus Resend. (Applied.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">H-5. No versioning, yet the addendum claims e-sign validity</h3>
+              <span class="finding-location">v1 FR-27, FR-29, NFR-9, §8.2, addendum</span>
+            </header>
+            <div class="finding-note">The old link would show revised prices, and there was no evidence of what was approved. <strong>v2 status: Resolved.</strong> FR-29 immutable Version and response record, Glossary "Version", addendum row corrected.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Immutable snapshot per send; token bound to the Version. (Applied.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">H-6. The Profit overview can't be tested: period, date basis and job set are undefined</h3>
+              <span class="finding-location">v1 FR-47, FR-46, UJ-5</span>
+            </header>
+            <div class="finding-note"><strong>v2 status: Mostly resolved.</strong> FR-59 (Mon–Sun, completion date, time zone, all Expenses, unbilled line), FR-20 completion date, UJ-6 worked numbers that reconcile. Residual: a Completed Job with no Invoice can be counted twice (v2 medium).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Attribution by completion timestamp; week start; worked example. (Applied.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">H-7. Delete rules conflict: FR-7 blocks deletes that no FR defines</h3>
+              <span class="finding-location">v1 FR-7, FR-13</span>
+            </header>
+            <div class="finding-note"><strong>v2 status: Resolved.</strong> FR-15, FR-25, FR-36, FR-45, FR-46; FR-9's blocked list now matches.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Explicit delete FRs. (Applied.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">H-8. Customer-home photos and their metadata leak</h3>
+              <span class="finding-location">v1 FR-33, NFR-9, NFR-11, NFR-13</span>
+            </header>
+            <div class="finding-note"><strong>v2 status: Resolved.</strong> NFR-12 (private storage, short-lived signed URLs, EXIF stripped on the server, revoked on supersede, void or block). Link expiry stays "Later" (OQ-18), against the adversary's "decide before launch".</div>
+            <div class="finding-fix"><strong>Fix:</strong> Private storage, signed URLs, EXIF strip. (Applied.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">H-9. An Invoice can bypass or contradict the Estimate, and duplicate Jobs come easily</h3>
+              <span class="finding-location">v1 FR-12, FR-17, FR-31, FR-32, Glossary "Job"</span>
+            </header>
+            <div class="finding-note"><strong>v2 status: Mostly resolved.</strong> FR-19 "Add to the open Job?" prompt, FR-37 link lock, FR-38 Sent-Estimate block, §4.6 Notes on T 24:37. Residual: the Glossary's "at most one" contradicts FR-26 and FR-43 (v2 medium), and FR-19 can offer a Job FR-38 refuses (v2 low).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Define cardinality; prompt for existing Job; lock the Estimate link once invoiced. (Mostly applied.)</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">H-10. Blocking a Provider strands their Customers and keeps the money and billing flowing</h3>
+              <span class="finding-location">v1 FR-51, FR-7, §6.3, OQ-11</span>
+            </header>
+            <div class="finding-note"><strong>v2 status: Resolved.</strong> FR-63 (read-only Document, checkouts cancelled, billing stopped, email with reason), FR-64 (separate sign-in with 2FA, audit log, no access to Private notes or Profit).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Block side effects; Admin authentication and audit. (Applied.)</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <div class="mechanical">
+      <h3>Mechanical notes</h3>
+      <ul>
+        <li>IDs contiguous and unique: FR-1–64 (matches §0 and §8.1), NFR-1–23, BR-1–18, UJ-1–7, SM-1–6, SM-C1–C4, OQ-1–29.</li>
+        <li>All in-PRD references resolve. Every UJ step → FR reference checked against the FR text and found correct (UJ-1 to UJ-7). FR-52 and FR-16 don't back-link to the journeys that use them (UJ-5, UJ-6). Harmless.</li>
+        <li>Addendum: FR-25 and FR-35 should be FR-28 and FR-41; NFR-20 should be NFR-23. The other addendum refs resolve.</li>
+        <li>OQ-28 is never referenced inline. Add it to NFR-19 (and BR-14).</li>
+        <li>OQ "List #" repeats (6 for OQ-6 and OQ-7, 7 for OQ-3 and OQ-13). A footnote would say whether one list item was split.</li>
+        <li>Assumptions Index: 95 inline tags, all covered by index rows. One index row has no inline tag: BR-16 "USD assumed".</li>
+        <li>Glossary drift: "paying users" (§1, BR-15) vs "Paying Providers" (SM-1); "draft Documents" (FR-15, FR-25) vs the status Draft; "checkout session" and "open checkout" undefined; "Payments log", "Profit overview" and "Calendar" have no Glossary entries; the superseded-link text differs across FR-29, UJ-2 and FR-42; Glossary "Profit" lacks "net of refunds"; FR-41 "at least" vs BR-13 "above" the gateway minimum.</li>
+        <li>FR-63 (blocked links still show the Document) vs NFR-12 (Photos stop loading when blocked). Probably intended; state it.</li>
+        <li>All sections a chain-top consumer PRD needs are present.</li>
+      </ul>
+    </div>
+
+    <footer class="report-footer">
+      <div class="meta">
+        <span>Rubric: .claude/skills/bmad-prd/assets/prd-validation-checklist.md</span>
+        <span>Generated: 2026-10-27T16:23:04+02:00</span>
+        <span>Inputs: review-rubric-v2.md (primary), review-rubric.md (v1), review-adversarial-general.md (v1)</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>
