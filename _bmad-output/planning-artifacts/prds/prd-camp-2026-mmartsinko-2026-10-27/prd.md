@@ -5,10 +5,10 @@ created: '2026-10-27'
 updated: '2026-10-27'
 version: 2
 inputDocuments:
-  - 'docs/discovery/27-10-26/product-brief.md'
-  - 'docs/discovery/27-10-26/app-requirements-structured.md'
+  - '_bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md'
+  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/app-requirements-structured.md'
   - 'docs/discovery/27-10-26/app-requirements-summary.md'
-  - 'docs/discovery/27-10-26/open-questions.md'
+  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/open-questions.md'
   - 'docs/discovery/27-10-26/raw notes.docx' # 26 Oct 2026 discovery call transcript; primary source
 ---
 
@@ -17,7 +17,7 @@ inputDocuments:
 
 ## 0. Document purpose
 
-This PRD is the main input for the UX specification, the architecture and the backlog of the camp development team. It turns the [product brief](product-brief.md) and the 26 Oct 2026 discovery call into requirements that can be built and tested.
+This PRD is the main input for the UX specification, the architecture and the backlog of the camp development team. It turns the [product brief](../../briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md) and the 26 Oct 2026 discovery call into requirements that can be built and tested.
 
 **Stakeholders:**
 - **Client:** the owner of a mid-size US HVAC company, the decision-maker. Their operations assistant is the second contact during development (T 59:56, T 1:00:00).
@@ -31,7 +31,7 @@ This PRD is the main input for the UX specification, the architecture and the ba
 - **"T 13:20"** is a timestamp in the call transcript. It marks something the client said.
 - **`[ASSUMPTION]`** marks a proposed default the client did **not** state. Design can proceed on it, but the client or the named owner must confirm it. Every tag is indexed in §12.
 - **`[OQ-n]`** links to an open question in §11. "List #n" is its number in the team's [open-questions.md](open-questions.md).
-- Technical and US-legal context that isn't a requirement lives in [addendum.md](prd-addendum.md).
+- Technical and US-legal context that isn't a requirement lives in [addendum.md](addendum.md).
 
 ## 1. Vision
 

@@ -7,7 +7,7 @@ inputs:
   - 'docs/discovery/27-10-26/app-requirements-summary.md'
   - 'docs/discovery/27-10-26/raw notes.docx (transcript of the 26 Oct 2026 discovery call)'
   - 'Client brief (owner of a plumbing and HVAC company)'
-  - 'docs/discovery/21-10-26/Initial client meeting script.md'
+  - '_bmad-output/planning-artifacts/Initial client meeting script.md'
 ---
 
 # Structured requirements: solo service provider app
@@ -18,10 +18,10 @@ inputs:
 
 | Tag | Meaning |
 |---|---|
-| `S:17` | Line 17 of [app-requirements-summary.md](app-requirements-summary.md) |
+| `S:17` | Line 17 of [app-requirements-summary.md](../../../../docs/discovery/27-10-26/app-requirements-summary.md) |
 | `T 13:20` | Timestamp in `raw notes.docx`, the transcript of the 26 Oct call |
 | `Brief` | The client's original written brief |
-| `MS A6` | Question A6 in [Initial client meeting script.md](../21-10-26/Initial%20client%20meeting%20script.md) |
+| `MS A6` | Question A6 in [Initial client meeting script.md](../../Initial%20client%20meeting%20script.md) |
 | `Mentor T 1:53:20` | The mentor's end-of-call checklist of discovery topics |
 
 **[ASSUMPTION]** marks anything the client did not say directly. It needs confirming before we rely on it.

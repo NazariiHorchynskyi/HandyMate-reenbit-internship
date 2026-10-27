@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solo Service Apps Briefing</title>
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--fg:#1d1f23;--muted:#5b616b;--line:#e2e3e0;--accent:#2f6f63;--accent-soft:#e3f0ec;
+--hi:#2e7d4f;--hi-bg:#e4f3e9;--med:#8a6d1f;--med-bg:#f6efd9;--low:#9a3b1e;--low-bg:#f8e5dd;--unv:#8a1c3c;--unv-bg:#fbe3ea}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171a;--card:#1d2024;--fg:#e8e9eb;--muted:#9aa1ab;--line:#2d3137;
+--accent:#6cc3ad;--accent-soft:#1f3631;--hi:#7fd39f;--hi-bg:#1d3326;--med:#e3c56f;--med-bg:#3a321a;--low:#f0a080;--low-bg:#3d2419;--unv:#ff9db8;--unv-bg:#43202b}}
+:root[data-theme="dark"]{--bg:#15171a;--card:#1d2024;--fg:#e8e9eb;--muted:#9aa1ab;--line:#2d3137;--accent:#6cc3ad;--accent-soft:#1f3631;
+--hi:#7fd39f;--hi-bg:#1d3326;--med:#e3c56f;--med-bg:#3a321a;--low:#f0a080;--low-bg:#3d2419;--unv:#ff9db8;--unv-bg:#43202b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:40px 16px 24px;max-width:1080px;margin:0 auto}
+header .kicker{color:var(--accent);font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:13px}
+header h1{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:8px 0 12px}
+header .decision{color:var(--muted);max-width:760px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.meta span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--muted)}
+.layout{max-width:1080px;margin:0 auto;padding:0 16px 64px;display:grid;grid-template-columns:220px 1fr;gap:32px}
+nav.toc{position:sticky;top:16px;align-self:start;display:flex;flex-direction:column;gap:2px;font-size:14px}
+nav.toc a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:6px;border-left:2px solid transparent}
+nav.toc a:hover{color:var(--fg);background:var(--card);border-left-color:var(--accent)}
+main{min-width:0}
+section{margin-bottom:28px}
+section.card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:20px 24px}
+h2{font-size:22px;margin:0 0 12px;display:inline}
+section > h2{display:block}
+h3{font-size:18px;margin:24px 0 8px}
+p,li{max-width:78ch}
+ul,ol{padding-left:22px}
+a.cite{color:var(--accent);text-decoration:none;font-size:.82em;vertical-align:super;line-height:0}
+a.cite:hover{text-decoration:underline}
+.tbl{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{background:var(--accent-soft);font-weight:600}
+tr:last-child td{border-bottom:none}
+.badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;padding:1px 7px;border-radius:5px;white-space:nowrap}
+.b-hi{color:var(--hi);background:var(--hi-bg)}.b-med{color:var(--med);background:var(--med-bg)}
+.b-low{color:var(--low);background:var(--low-bg);border:1px solid var(--low)}
+.b-unv,.b-dis{color:var(--unv);background:var(--unv-bg);border:1px solid var(--unv)}
+.caveat{font-style:italic}
+details summary{cursor:pointer;list-style:none}
+details summary::before{content:"▸ ";color:var(--accent)}
+details[open] summary::before{content:"▾ "}
+.legend{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+code{font-size:.9em;background:var(--accent-soft);padding:1px 5px;border-radius:4px}
+@media (max-width:820px){.layout{grid-template-columns:1fr}nav.toc{position:static;flex-direction:row;flex-wrap:wrap}}
+</style></head>
+<body>
+<header>
+<div class="kicker">Market research briefing</div>
+<h1>Estimate, invoice and payment apps for solo service providers</h1>
+<div class="decision"><strong>Decision:</strong> MVP scope and positioning for a text-easy estimate → negotiate → invoice → pay tool for solo tradespeople</div>
+<div class="meta"><span>Type: market</span><span>Updated: 2026-10-19</span>
+<span>Depth: standard preset, 2 rounds</span><span>Validation: normal</span>
+<span>Claims ledger: 8 verified · 6 unverified</span></div>
+<div class="legend">Confidence:
+<span class="badge b-hi">HIGH</span><span class="badge b-med">MEDIUM</span><span class="badge b-low">LOW</span>
+<span class="badge b-unv">UNVERIFIED</span><span class="badge b-dis">OVERDUE</span> · <span>[n] links to the source appendix</span></div>
+</header>
+<div class="layout"><nav class="toc"><a href="#executive-summary">Executive summary</a><a href="#competitive-landscape">Competitive landscape</a><a href="#pain-points-from-1-3-reviews">Pain points (from 1–3★ reviews)</a><a href="#monetization-models-observed">Monetization models observed</a><a href="#table-stakes-vs-differentiators">Table stakes vs differentiators</a><a href="#cross-dimension-insights">Cross-dimension insights</a><a href="#contrary-evidence">Contrary evidence</a><a href="#recommendations">Recommendations</a><a href="#open-questions">Open questions</a><a href="#sources">Source appendix</a><a href="#staleness-map">Staleness map</a></nav><main>
+<p><strong>Decision this research serves:</strong> what the MVP should contain, and how to position a text-easy estimate → negotiate → invoice → pay tool for solo tradespeople (electricians, plumbers, cleaners, handymen, pool cleaners, gardeners).</p>
+<p><strong>Scope:</strong> four existing solutions. Two are field-service platforms profiled at their solo tier (<strong>Jobber</strong>, <strong>Housecall Pro</strong>). Two are lightweight estimate/invoice apps (<strong>Joist</strong>, <strong>Invoice Simple</strong>). Two research rounds were run with spot-check verification, and all sources were accessed on 2026-10-19.</p>
+<section class="card summary" id="executive-summary"><h2>Executive summary</h2>
+<p><strong>There is a real gap in the market, and it is the client's own pool-cleaner story.</strong> All four tools can produce a professional estimate, turn it into an invoice and collect payment through a link. Those features are <strong>table stakes</strong>. None of them treats the <em>negotiation</em> as a first-class object. Only Jobber lets a customer press "Request changes" <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-3">[3]</a>. Even Jobber wipes the customer's signature when the quote is edited and keeps the previous version only as a PDF note <a class="cite" href="#src-2">[2]</a>. We found no true estimate version history in any of the four. The nearest thing is Invoice Simple Premium's "restore previous invoices" <a class="cite" href="#src-30">[30]</a>. <span class="caveat"><span class="badge b-unv">UNVERIFIED</span> (Absence of evidence: unverified.)</span></p>
+<p>The findings that drive this conclusion:</p>
+<ol><li>
+<strong>The two price bands both fail the solo pro.</strong>
+<ul><li>
+The field-service platforms are expensive for one person:
+<ul><li>
+Jobber Core ($29–49/mo) puts two-way SMS, upsell options and automated follow-ups behind tiers that cost 3–4× more <a class="cite" href="#src-1">[1]</a>.
+</li><li>
+Housecall Pro Basic ($59–79/mo) sends estimates by text but sells follow-ups as a separate add-on <a class="cite" href="#src-7">[7]</a>.
+</li></ul>
+</li><li>
+The cheap apps (Joist $10/mo <a class="cite" href="#src-12">[12]</a>, Invoice Simple $6.99/mo <a class="cite" href="#src-19">[19]</a>) cap usage at 3–5 documents a month <a class="cite" href="#src-14">[14]</a><a class="cite" href="#src-30">[30]</a>. They also put e-signature or change orders on higher tiers <a class="cite" href="#src-12">[12]</a><a class="cite" href="#src-21">[21]</a>.
+</li></ul>
+</li><li>
+<strong>Users are angry about price and lock-in across the whole category.</strong>
+<ul><li>
+Jobber, Housecall Pro and Invoice Simple drew repeated 2025–2026 complaints about price increases, feature gating and cancellation or billing traps <a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-11">[11]</a><a class="cite" href="#src-23">[23]</a><a class="cite" href="#src-24">[24]</a>.
+</li><li>
+Joist drew similar complaints about paywalls and price rises, but in older or undated reviews <a class="cite" href="#src-17">[17]</a><a class="cite" href="#src-18">[18]</a>.
+</li><li>
+The rises are documented: Jobber's entry tier went up in 2026 <a class="cite" href="#src-5">[5]</a><a class="cite" href="#src-6">[6]</a>, and Invoice Simple raised prices in July 2026 <a class="cite" href="#src-19">[19]</a>.
+</li></ul>
+</li><li>
+<strong>The category makes its money from payments, not just subscriptions.</strong>
+<ul><li>
+Every product takes a processing margin <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-13">[13]</a><a class="cite" href="#src-20">[20]</a><a class="cite" href="#src-22">[22]</a>:
+<ul><li>
+Cards cost about 2.6–3.5%, plus a fixed fee at most vendors (Housecall Pro has none).
+</li><li>
+ACH costs about 1%.
+</li></ul>
+</li><li>
+Jobber describes payments and fintech as its growth strategy <a class="cite" href="#src-25">[25]</a><a class="cite" href="#src-26">[26]</a>.
+</li><li>
+None of the four has a free plan; 14-day trials are the norm <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-7">[7]</a><a class="cite" href="#src-12">[12]</a><a class="cite" href="#src-19">[19]</a>.
+</li></ul>
+</li></ol>
+<p><strong>Biggest caveats:</strong></p>
+<ul><li>
+<strong>No first-hand user voice.</strong> Reddit and the app stores were blocked for our tools, so we have no first-hand evidence that solo pros <em>want</em> negotiation history. The gap is inferred from the brief and from what the products lack, not from user demand.
+</li><li>
+<strong>Unconfirmed tier mapping.</strong> Several plan-tier details (e-signature on Housecall Pro Basic, SMS on Joist) remain unconfirmed.
+</li></ul>
+</section>
+<section class="sec" id="competitive-landscape"><h2>Competitive landscape</h2>
+<h3>Comparison at a glance</h3>
+<div class="tbl"><table><thead><tr><th></th><th><strong>Jobber</strong> (Core)</th><th><strong>Housecall Pro</strong> (Basic)</th><th><strong>Joist</strong> (Basics / Pro)</th><th><strong>Invoice Simple</strong> (Essentials)</th></tr></thead><tbody>
+<tr><td>Who it's for</td><td>Home-service businesses scaling up</td><td>"Pros" across trades</td><td>Contractors, especially home improvement</td><td>Any freelancer or small business</td></tr>
+<tr><td>Solo-tier price</td><td>$49/mo monthly · $29/mo annual · 1 user <a class="cite" href="#src-1">[1]</a></td><td>$79/mo monthly · $59/mo annual · 1 user <a class="cite" href="#src-7">[7]</a></td><td>$10/mo (Basics) · $17/mo (Pro) <a class="cite" href="#src-12">[12]</a></td><td>$6.99/mo <a class="cite" href="#src-19">[19]</a> <span class="caveat"><span class="badge b-unv">UNVERIFIED</span> (unverified)</span></td></tr>
+<tr><td>Usage cap</td><td>none</td><td>none</td><td><strong>5 estimates + invoices combined per month</strong> on Basics <a class="cite" href="#src-14">[14]</a></td><td><strong>3 invoices per month</strong> (estimates reportedly unlimited) <a class="cite" href="#src-30">[30]</a></td></tr>
+<tr><td>Customer e-signature</td><td>Yes, optional <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-3">[3]</a></td><td>Yes, beta; tier not stated <a class="cite" href="#src-9">[9]</a></td><td>Yes; tier not confirmed <a class="cite" href="#src-15">[15]</a></td><td><strong>Premium only ($21.99)</strong>, "for presentation purposes only" <a class="cite" href="#src-21">[21]</a></td></tr>
+<tr><td>Customer can request changes</td><td><strong>Yes</strong> (a setting) <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-3">[3]</a></td><td>Not found</td><td>Not found (change orders are contractor-side, Elite $32) <a class="cite" href="#src-12">[12]</a></td><td>Not found</td></tr>
+<tr><td>Version history of a revised estimate</td><td><strong>No.</strong> Signature wiped on edit; old version kept as a PDF note <a class="cite" href="#src-2">[2]</a></td><td>Not found</td><td>Not found</td><td>Not found (Premium can restore previous invoices <a class="cite" href="#src-30">[30]</a>)</td></tr>
+<tr><td>Estimate → invoice</td><td>Via a job (quote → job → invoice) <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-3">[3]</a></td><td>Yes <a class="cite" href="#src-7">[7]</a></td><td>Yes, from Basics <a class="cite" href="#src-12">[12]</a></td><td>Not confirmed</td></tr>
+<tr><td>Text/SMS delivery</td><td>Quote link by text; two-way SMS only on Grow ($149+) <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-2">[2]</a></td><td>Estimates and invoices by text on Basic <a class="cite" href="#src-7">[7]</a></td><td>Hands off to the phone's own SMS app <a class="cite" href="#src-16">[16]</a></td><td>Not found</td></tr>
+<tr><td>Card fee (payment link)</td><td>2.9% + 30¢ <a class="cite" href="#src-1">[1]</a></td><td>2.99% online invoice <a class="cite" href="#src-8">[8]</a></td><td>Up to 3.49% + $0.49 <a class="cite" href="#src-13">[13]</a></td><td>PayPal 3.49% + $0.49 <a class="cite" href="#src-22">[22]</a></td></tr>
+<tr><td>ACH fee</td><td>1% <a class="cite" href="#src-1">[1]</a></td><td>1% <a class="cite" href="#src-8">[8]</a></td><td>1%, capped at $15 <a class="cite" href="#src-13">[13]</a></td><td>1%, capped at $15 <a class="cite" href="#src-20">[20]</a></td></tr>
+<tr><td>Free plan</td><td>No (14-day trial) <a class="cite" href="#src-1">[1]</a></td><td>No (14-day trial) <a class="cite" href="#src-7">[7]</a></td><td>No (14-day trial) <a class="cite" href="#src-12">[12]</a></td><td>No <a class="cite" href="#src-19">[19]</a> (one vendor excerpt called Essentials "free" <a class="cite" href="#src-30">[30]</a>)</td></tr>
+</tbody></table></div>
+<h3>Jobber</h3>
+<ul><li>
+<strong>Core features:</strong> quotes sent by email or text, with a client-hub link <a class="cite" href="#src-2">[2]</a>.
+<ul><li>
+The client approves online with an optional typed or drawn e-signature, or presses <strong>"Request changes"</strong> <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-3">[3]</a>.
+</li><li>
+An approved quote converts to a job, and the job to an invoice <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-3">[3]</a>.
+</li><li>
+Also includes online payments, scheduling, a basic website and reporting <a class="cite" href="#src-1">[1]</a>.
+</li></ul>
+</li><li>
+<strong>Solo tier:</strong>
+<ul><li>
+<strong>Core</strong> is 1 user at $49/mo monthly, $39/mo on a 1-year commitment, or $29/mo billed annually <a class="cite" href="#src-1">[1]</a>.
+</li><li>
+Automated follow-ups, auto-payment and QuickBooks sync need <strong>Connect</strong> ($99–139/mo) <a class="cite" href="#src-1">[1]</a>.
+</li><li>
+Two-way SMS and optional line items need <strong>Grow</strong> ($149–199/mo) <a class="cite" href="#src-1">[1]</a>.
+</li><li>
+Core rose from $29–39 to $49 in 2026 <a class="cite" href="#src-5">[5]</a><a class="cite" href="#src-6">[6]</a>.
+</li></ul>
+</li><li>
+<strong>Strength:</strong> the most complete documented customer-approval loop in the set. It is the only one with a customer-side "Request changes" status <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-3">[3]</a>. It also has solid ratings (Trustpilot 4.2 from 233 reviews) <a class="cite" href="#src-4">[4]</a>.
+</li><li>
+<strong>Weakness:</strong> what a negotiating solo pro needs is paywalled above Core. Owner-operators complain that "the only solution offered is to upgrade" and that "they KEEP raising the price" <a class="cite" href="#src-4">[4]</a>. Revision handling is shallow: editing an approved quote <strong>removes the signature</strong>, and the agreed version survives only as a PDF note <a class="cite" href="#src-2">[2]</a>.
+</li></ul>
+<h3>Housecall Pro</h3>
+<ul><li>
+<strong>Core features:</strong>
+<ul><li>
+Estimates and invoices sent by text or email, with payment reminders, scheduling and dispatch, a price book and consumer financing on Basic <a class="cite" href="#src-7">[7]</a>.
+</li><li>
+Estimates can be approved in three ways:
+<ul><li>
+by finger signature in person, or manually by the pro <a class="cite" href="#src-32">[32]</a>;
+</li><li>
+by e-signature online (beta), which produces a signed PDF with name, IP address and timestamp <a class="cite" href="#src-9">[9]</a>.
+</li></ul>
+</li><li>
+Good-better-best options are marketed; the tier was not confirmed <a class="cite" href="#src-10">[10]</a>.
+</li></ul>
+</li><li>
+<strong>Solo tier:</strong>
+<ul><li>
+<strong>Basic</strong> is 1 user at $79/mo monthly or $59/mo annual <a class="cite" href="#src-7">[7]</a> <span class="caveat"><span class="badge b-unv">UNVERIFIED</span> (unverified)</span>.
+</li><li>
+Photo reports and QuickBooks sync need Essentials ($149–189/mo for 5 users), and estimate follow-ups are a separate "Pipeline" add-on <a class="cite" href="#src-7">[7]</a>.
+</li></ul>
+</li><li>
+<strong>Strength:</strong> the most text-first of the four. Estimates and invoices go out by text even on Basic <a class="cite" href="#src-7">[7]</a>, and the e-signature audit trail (IP address and timestamp) is the strongest "proof of what we agreed" we found <a class="cite" href="#src-9">[9]</a>.
+</li><li>
+<strong>Weakness:</strong> the most expensive entry point and the weakest reputation. Trustpilot is <strong>2.9/5 from 694 reviews</strong>, with 2026 complaints about cancellation, support replaced by AI bots, payouts pending for days, invoice bugs, and "$189 monthly plus all the ad-ons" <a class="cite" href="#src-11">[11]</a>. No customer "request changes" flow was found <a class="cite" href="#src-9">[9]</a><a class="cite" href="#src-10">[10]</a>.
+</li></ul>
+<h3>Joist</h3>
+<ul><li>
+<strong>Core features:</strong>
+<ul><li>
+Estimates and invoices with estimate → invoice conversion, online payments, homeowner financing and AI writing tools, all from Basics <a class="cite" href="#src-12">[12]</a>.
+</li><li>
+Clients sign by typing their name in the document <a class="cite" href="#src-15">[15]</a>.
+</li><li>
+"Send by SMS" opens the phone's own messaging app; Joist doesn't send the text itself <a class="cite" href="#src-16">[16]</a>.
+</li></ul>
+</li><li>
+<strong>Solo tier:</strong>
+<ul><li>
+<strong>Basics</strong> is $10/mo ($8.34/mo annual) and is capped at <strong>5 estimates and invoices combined per month</strong> <a class="cite" href="#src-12">[12]</a><a class="cite" href="#src-14">[14]</a>.
+</li><li>
+<strong>Pro</strong> is $17/mo, with unlimited documents, logo and photos <a class="cite" href="#src-12">[12]</a>.
+</li><li>
+<strong>Elite</strong> is $32/mo and adds change orders <a class="cite" href="#src-12">[12]</a>.
+</li><li>
+<strong>Run</strong> is $100/mo list ($70 introductory) and adds scheduling <a class="cite" href="#src-12">[12]</a>.
+</li><li>
+The free plan is "no longer available" <a class="cite" href="#src-12">[12]</a><a class="cite" href="#src-29">[29]</a>.
+</li></ul>
+</li><li>
+<strong>Strength:</strong> the cheapest complete loop of the four. Basics already covers estimate → invoice → online payment <a class="cite" href="#src-12">[12]</a>, and ACH is 1% capped at $15, which suits large trade invoices <a class="cite" href="#src-13">[13]</a>.
+</li><li>
+<strong>Weakness:</strong> the revision step costs extra. Change orders, the closest thing to "revise after negotiation", need Elite <a class="cite" href="#src-12">[12]</a>. The 5-document cap makes Basics a trial in practice <a class="cite" href="#src-14">[14]</a>. Users complain about paywalled features and price rises since the free plan ended <a class="cite" href="#src-17">[17]</a><a class="cite" href="#src-18">[18]</a> <span class="caveat"><span class="badge b-unv">UNVERIFIED</span> (low–medium confidence: review excerpts with unverified dates)</span>. Joist is also moving up-market with its Run tier and a $49 AI receptionist add-on <a class="cite" href="#src-12">[12]</a>.
+</li></ul>
+<h3>Invoice Simple</h3>
+<ul><li>
+<strong>Core features:</strong>
+<ul><li>
+Generic estimates and invoices, used on phone, laptop and desktop <a class="cite" href="#src-23">[23]</a>, with online payments <a class="cite" href="#src-30">[30]</a>.
+</li><li>
+Processing fees can be passed on to the customer <a class="cite" href="#src-20">[20]</a>.
+</li><li>
+Client signature requests are on Premium only and are "for presentation purposes only" <a class="cite" href="#src-21">[21]</a>.
+</li></ul>
+</li><li>
+<strong>Solo tier:</strong>
+<ul><li>
+<strong>Essentials</strong> is $6.99/mo <a class="cite" href="#src-19">[19]</a>, capped at 3 invoices a month <a class="cite" href="#src-30">[30]</a>.
+</li><li>
+<strong>Plus</strong> is $14.99/mo <a class="cite" href="#src-19">[19]</a> for 10 invoices <a class="cite" href="#src-30">[30]</a>.
+</li><li>
+<strong>Premium</strong> is $21.99/mo <a class="cite" href="#src-19">[19]</a> for unlimited invoices <a class="cite" href="#src-30">[30]</a>.
+</li><li>
+Plus and Premium prices rose in July 2026 <a class="cite" href="#src-19">[19]</a>.
+</li><li>
+<span class="caveat"><span class="badge b-unv">UNVERIFIED</span> Unverified: the vendor's own pricing page blocked our fetcher. Prices come from a third-party price tracker, and the caps come from search excerpts of the vendor's plan pages.</span>
+</li></ul>
+</li><li>
+<strong>Strength:</strong> simplicity. Ease of use on any device is the dominant theme of its 5★ reviews <a class="cite" href="#src-23">[23]</a>, and it is the closest to the "easy as texting" feel the client wants.
+</li><li>
+<strong>Weakness:</strong> price increases and caps are alienating long-time users. Trustpilot shows <strong>31% 1★</strong> ratings: "£60 for 3 invoices per month when it used to be £20 every year for unlimited" <a class="cite" href="#src-23">[23]</a>. There are also cancellation and billing complaints <a class="cite" href="#src-23">[23]</a><a class="cite" href="#src-24">[24]</a>. It has nothing trade-specific and no negotiation or agreement record below Premium <a class="cite" href="#src-21">[21]</a>.
+</li></ul>
+</section>
+<section class="sec" id="pain-points-from-1-3-reviews"><h2>Pain points (from 1–3★ reviews)</h2>
+<p>Ranked by how often each appeared across the four products:</p>
+<ol><li>
+<strong>Price rises and the cost of a one-person business.</strong> All four products; documented 2026 rises at Jobber and Invoice Simple <a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-5">[5]</a><a class="cite" href="#src-6">[6]</a><a class="cite" href="#src-11">[11]</a><a class="cite" href="#src-19">[19]</a><a class="cite" href="#src-23">[23]</a>. The Joist evidence is older or undated <a class="cite" href="#src-17">[17]</a><a class="cite" href="#src-18">[18]</a>.
+</li><li>
+<strong>Features locked behind higher tiers or capped.</strong> SMS, follow-ups, upsell options and reviews (Jobber); document caps (Joist, Invoice Simple); e-signature on the top tier (Invoice Simple) <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-12">[12]</a><a class="cite" href="#src-14">[14]</a><a class="cite" href="#src-21">[21]</a><a class="cite" href="#src-30">[30]</a>.
+</li><li>
+<strong>Cancellation and billing traps.</strong> Charged after cancelling; cancelling requires a phone call; accounts reactivated <a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-11">[11]</a><a class="cite" href="#src-23">[23]</a><a class="cite" href="#src-24">[24]</a>.
+</li><li>
+<strong>Bloat and support replaced by AI.</strong> "Much easier to use" in earlier years (Housecall Pro, Jobber); AI-bot support (Housecall Pro, Invoice Simple) <a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-11">[11]</a><a class="cite" href="#src-23">[23]</a>.
+</li><li>
+<strong>Payment holds and payout delays</strong> (Housecall Pro, Joist) <a class="cite" href="#src-11">[11]</a><a class="cite" href="#src-18">[18]</a>. <span class="caveat"><span class="badge b-unv">LOW CONFIDENCE</span> Medium–low confidence; partly older or undated excerpts.</span>
+</li></ol>
+<p><strong>No evidence was found</strong> of complaints about customer-side friction or about negotiating and revising estimates. Treat this as a research gap, not a negative finding: the review samples were small, and Reddit and the app stores were unreachable.</p>
+<p><strong>Substitutes ("do nothing"):</strong> solo pros take payment by Venmo, Zelle or PayPal. One electricians' forum warns that these "do not integrate with accounting systems" <a class="cite" href="#src-27">[27]</a>. This matches the brief's pain: the payment is easy, but there's no record of it. <span class="caveat"><span class="badge b-unv">LOW CONFIDENCE</span> (Low confidence: a single forum thread.)</span></p>
+</section>
+<section class="sec" id="monetization-models-observed"><h2>Monetization models observed</h2>
+<div class="tbl"><table><thead><tr><th>Model</th><th>Where seen</th></tr></thead><tbody>
+<tr><td>Feature-ladder subscription tiers</td><td>All four <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-7">[7]</a><a class="cite" href="#src-12">[12]</a><a class="cite" href="#src-19">[19]</a></td></tr>
+<tr><td>Usage caps as the upgrade trigger</td><td>Joist (5 documents), Invoice Simple (3 or 10 invoices) <a class="cite" href="#src-14">[14]</a><a class="cite" href="#src-30">[30]</a></td></tr>
+<tr><td>Per-seat pricing</td><td>Jobber (+$29 per user), Housecall Pro (+$35 per user) <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-7">[7]</a></td></tr>
+<tr><td><strong>Payment-processing margin</strong></td><td>All four. Cards about 2.6–3.5%, plus a fixed fee at most vendors (not Housecall Pro). ACH about 1% <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-13">[13]</a><a class="cite" href="#src-22">[22]</a>. Jobber treats payments/fintech as a strategic revenue line <a class="cite" href="#src-25">[25]</a><a class="cite" href="#src-26">[26]</a>; no numeric share was disclosed</td></tr>
+<tr><td>Instant-payout fee (+1%)</td><td>Jobber, Housecall Pro <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-8">[8]</a></td></tr>
+<tr><td>Consumer financing, lending</td><td>Housecall Pro, Joist, Jobber (Stripe Capital) <a class="cite" href="#src-7">[7]</a><a class="cite" href="#src-12">[12]</a><a class="cite" href="#src-25">[25]</a></td></tr>
+<tr><td>Add-ons: AI receptionist, marketing, follow-up pipeline</td><td>Jobber ($29 AI, $99 marketing), Joist ($49 AI), Housecall Pro (Pipeline, others unpriced) <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-7">[7]</a><a class="cite" href="#src-12">[12]</a></td></tr>
+<tr><td>Free plan</td><td><strong>None</strong> in the set; Joist removed its free plan <a class="cite" href="#src-12">[12]</a><a class="cite" href="#src-29">[29]</a></td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="table-stakes-vs-differentiators"><h2>Table stakes vs differentiators</h2>
+<p><strong>Table stakes: all four have these, so the MVP must too.</strong></p>
+<ul><li>
+A professional estimate with line items and a logo, built on the phone and sent as a link.
+</li><li>
+Estimate → invoice, directly or via a job.
+</li><li>
+Online payment through a link, by card and ACH, with the processor's fees visible.
+</li><li>
+Some form of customer signature or approval.
+</li><li>
+Works on mobile and web.
+</li><li>
+Client records and document history.
+</li></ul>
+<p><strong>Differentiated: unevenly offered, and so potential opportunity.</strong></p>
+<div class="tbl"><table><thead><tr><th>Opportunity</th><th>Current state</th><th>Why it matters for this concept</th></tr></thead><tbody>
+<tr><td><strong>Negotiation-native estimate:</strong> the customer counters or requests a change in the link, the pro revises, and every version keeps a timestamp and the customer's acceptance</td><td>Only Jobber has "Request changes", and it wipes the signature on edit <a class="cite" href="#src-2">[2]</a>. No true version history found <span class="caveat"><span class="badge b-unv">UNVERIFIED</span> (unverified)</span>; Invoice Simple Premium can restore previous invoices <a class="cite" href="#src-30">[30]</a></td><td>This is exactly the brief's pool-cleaner scenario. It is the clearest white space, though user demand is <strong>not yet validated</strong></td></tr>
+<tr><td><strong>Texting as the main channel:</strong> sending and getting replies by SMS on the cheapest plan</td><td>Housecall Pro Basic sends by text <a class="cite" href="#src-7">[7]</a>. Jobber needs $149+ for two-way SMS <a class="cite" href="#src-1">[1]</a>. Joist hands off to the phone's own messaging app <a class="cite" href="#src-16">[16]</a></td><td>The brief demands "as easy as texting"</td></tr>
+<tr><td><strong>No caps, no surprise price rises, cancel in one click</strong></td><td>Caps at Joist and Invoice Simple <a class="cite" href="#src-14">[14]</a><a class="cite" href="#src-30">[30]</a>. Price rises at Jobber and Invoice Simple <a class="cite" href="#src-5">[5]</a><a class="cite" href="#src-19">[19]</a>. Cancellation traps at Jobber, Housecall Pro and Invoice Simple <a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-11">[11]</a><a class="cite" href="#src-24">[24]</a></td><td>The loudest pain in the category; a trust-based positioning wedge</td></tr>
+<tr><td><strong>A legally meaningful agreement record on every plan</strong></td><td>Invoice Simple: top tier only and not binding <a class="cite" href="#src-21">[21]</a>. Housecall Pro: strongest audit trail, in beta <a class="cite" href="#src-9">[9]</a></td><td>"What did we agree on in March?"</td></tr>
+<tr><td><strong>Works across trades</strong> (cleaners, gardeners, pool cleaners as well as electricians and plumbers)</td><td>Joist leans toward contractors <a class="cite" href="#src-12">[12]</a>. Invoice Simple appears generic, with nothing trade-specific <a class="cite" href="#src-30">[30]</a> <span class="caveat"><span class="badge b-unv">LOW CONFIDENCE</span> (low confidence)</span></td><td>The brief names many trades</td></tr>
+<tr><td><strong>Payments-led pricing:</strong> a cheap or free entry tier funded by processing margin</td><td>Every vendor takes a margin; no one in the set offers a free plan <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-12">[12]</a><a class="cite" href="#src-25">[25]</a></td><td>Answers the brief's "how do we make money" question; see Recommendations</td></tr>
+</tbody></table></div>
+</section>
+<section class="sec" id="cross-dimension-insights"><h2>Cross-dimension insights</h2>
+<ul><li>
+<strong>Up-market drift is opening the low end.</strong>
+<ul><li>
+Jobber raised its entry price and pushes add-ons <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-5">[5]</a>.
+</li><li>
+Joist added a $100 scheduling tier and an AI receptionist <a class="cite" href="#src-12">[12]</a>.
+</li><li>
+Invoice Simple added caps and raised prices <a class="cite" href="#src-19">[19]</a><a class="cite" href="#src-23">[23]</a>.
+</li><li>
+Meanwhile the cheapest tiers got <em>less</em> generous. The pains section shows the same story from the user side: price and gating complaints rank first. Together, these suggest the solo segment is under-served, not saturated.
+</li></ul>
+</li><li>
+<strong>Monetization and positioning point the same way.</strong> Every vendor charges processing fees <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-8">[8]</a><a class="cite" href="#src-13">[13]</a><a class="cite" href="#src-22">[22]</a>, and Jobber treats payments as a strategic growth line <a class="cite" href="#src-25">[25]</a><a class="cite" href="#src-26">[26]</a>. No vendor disclosed what share of its revenue comes from payments. A product that lets the solo pro <em>keep more of the job</em> could be funded by processing volume rather than tier upgrades. That means no caps, a cheap tier, and fees the pro can pass on to the customer, as Invoice Simple and Joist allow <a class="cite" href="#src-20">[20]</a><a class="cite" href="#src-31">[31]</a>.
+</li><li>
+<strong>Small entrants already target this gap.</strong> SideWRK pitches "build an estimate on your phone, send it for approval, and get paid… no per-invoice fee" <a class="cite" href="#src-28">[28]</a>. A ContractorTalk user reported moving from Joist to a free app from FieldPulse <a class="cite" href="#src-17">[17]</a>. The gap is visible to others, so speed and a sharp wedge (negotiation history) matter. <span class="caveat"><span class="badge b-unv">LOW CONFIDENCE</span> (Low confidence: single, undated sources.)</span>
+</li></ul>
+</section>
+<section class="sec" id="contrary-evidence"><h2>Contrary evidence</h2>
+<p>The red-team pass was not run (configured off). The strongest counter-points surfaced during the research:</p>
+<ul><li>
+<strong>Incumbents can close the gap.</strong> Jobber already has "Request changes" <a class="cite" href="#src-2">[2]</a>. Adding a version history is a modest feature for any of them, which limits how long negotiation-native features alone could differentiate the product.
+</li><li>
+<strong>The demand evidence is indirect.</strong> No review surfaced asking for negotiation history. Solo pros may be content with text messages plus a payment link, which is what the client's pool cleaner already does.
+</li></ul>
+</section>
+<section class="sec" id="recommendations"><h2>Recommendations</h2>
+<ol><li>
+<strong>MVP core: the table-stakes loop, made simpler than everyone else's.</strong> Estimate (with photos) → link sent by SMS or email → customer approves or signs → convert to invoice → pay by link (card and ACH). No document caps on any plan.
+<ul><li>
+<em>Feeds:</em> PRD functional requirements.
+</li><li>
+<em>Confidence:</em> high. Every competitor ships this loop <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-7">[7]</a><a class="cite" href="#src-12">[12]</a><a class="cite" href="#src-19">[19]</a>.
+</li></ul>
+</li><li>
+<strong>Lead differentiator: negotiation-native estimates.</strong> The customer can counter or request a change from the link. Each revision becomes a version, and acceptance is captured with a timestamp, so the pro gets a permanent record of what was agreed.
+<ul><li>
+<em>Feeds:</em> product brief (problem and solution), PRD differentiation.
+</li><li>
+<em>Confidence:</em> medium on the gap <a class="cite" href="#src-2">[2]</a><a class="cite" href="#src-10">[10]</a>; <span class="badge b-unv">LOW CONFIDENCE</span> <strong>low on demand</strong>, because no user-voice evidence was found. Validate with 5–10 solo-operator interviews before committing the roadmap to it.
+</li></ul>
+</li><li>
+<strong>Positioning: "Honest pricing for one-person businesses."</strong> No caps, no feature gating of the core loop, one-click cancel. This counters the most consistent pain in the category.
+<ul><li>
+<em>Feeds:</em> brief positioning, go-to-market.
+</li><li>
+<em>Confidence:</em> high on the pain <a class="cite" href="#src-4">[4]</a><a class="cite" href="#src-11">[11]</a><a class="cite" href="#src-23">[23]</a>; medium on whether it wins switchers.
+</li></ul>
+</li><li>
+<strong>Monetization to test: a low flat subscription, or a free core plus processing margin.</strong>
+<ul><li>
+The benchmark is a card rate of about 2.9% + 30¢ and ACH at 1% (sometimes capped at $15) <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-13">[13]</a>. Price the solo plan below Jobber Core ($29–49) and at or near Joist Pro ($17), with no caps.
+</li><li>
+<em>Feeds:</em> pricing decision.
+</li><li>
+<em>Confidence:</em> medium. The fee benchmarks are vendor-published; the economics are not modelled here.
+</li></ul>
+</li><li>
+<strong>Out of MVP scope:</strong> scheduling and dispatch, routing, CRM pipelines, marketing and AI-receptionist add-ons. These features are what drags the incumbents toward complexity and higher prices <a class="cite" href="#src-1">[1]</a><a class="cite" href="#src-7">[7]</a><a class="cite" href="#src-12">[12]</a>.
+<ul><li>
+<em>Feeds:</em> PRD non-goals.
+</li></ul>
+</li></ol>
+</section>
+<section class="sec" id="open-questions"><h2>Open questions</h2>
+<div class="tbl"><table><thead><tr><th>Question</th><th>How to answer it</th></tr></thead><tbody>
+<tr><td>Do solo pros actually want negotiation history, or is the text thread "good enough"?</td><td>5–10 interviews with solo operators across 3+ trades, or a user-voice research run (Reddit and app-store reviews, which were blocked this run)</td></tr>
+<tr><td>Is Housecall Pro's e-signature and good-better-best on Basic? Is Joist's e-signature and SMS on Basics?</td><td>A trial sign-up, or the vendors' plan-comparison tables (checkmarks didn't render for our tools)</td></tr>
+<tr><td>Invoice Simple's official current prices and Stripe card fees</td><td>A manual check of invoicesimple.com/pricing (blocked for our tools)</td></tr>
+<tr><td>Does Housecall Pro's "Teams / Individual" pricing toggle hide a cheaper solo plan?</td><td>A manual look at the pricing page</td></tr>
+<tr><td>Should it carry the client's company name or stand alone?</td><td>Outside this research. Needs a decision with the client, and possibly a brand-trust survey of the target users</td></tr>
+<tr><td>How big is the reachable market of solo service operators?</td><td>A market-sizing pass (pruned from this run)</td></tr>
+</tbody></table></div>
+<section class="sec" id="sources"><details><summary><h2>Source appendix (32 sources)</h2></summary><div class="tbl"><table class="sources"><thead><tr><th>#</th><th>Supports</th><th>Publisher</th><th>Pub date</th><th>Accessed</th><th>Confidence</th></tr></thead><tbody><tr id="src-1"><td>[1]</td><td>Jobber tiers, prices, feature gating, payment fees, trial</td><td><a href="https://www.getjobber.com/pricing/" target="_blank" rel="noopener">Jobber — pricing page</a></td><td>2026-09</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-2"><td>[2]</td><td>Jobber quote approval, request changes, signature wipe on edit, quote → job</td><td><a href="https://help.getjobber.com/en/articles/quote-approvals/" target="_blank" rel="noopener">Jobber Help Center — Quote approvals</a></td><td>2026-08</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-3"><td>[3]</td><td>Jobber Core includes online quote viewing and approval</td><td><a href="https://help.getjobber.com/en/articles/the-core-plan/" target="_blank" rel="noopener">Jobber Help Center — The Core plan</a></td><td>2026-08</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-4"><td>[4]</td><td>Jobber 1–2★ reviews: price rises, upgrade pushes, lost quotes; 4.2/5 from 233</td><td><a href="https://www.trustpilot.com/review/getjobber.com?stars=1&amp;stars=2" target="_blank" rel="noopener">Trustpilot — Jobber reviews</a></td><td>2026-10</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-5"><td>[5]</td><td>Jobber 2026 price increases (Core to $49)</td><td><a href="https://pricingsaas.com/companies/jobber/diffs/2026Q2" target="_blank" rel="noopener">PricingSaaS — Jobber diffs 2026 Q2</a></td><td>2026-04</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-6"><td>[6]</td><td>Jobber 2026 price increase (independent tracker)</td><td><a href="https://costbench.com/changelog/jobber-price-increase-2026-02-3/" target="_blank" rel="noopener">CostBench — Jobber price increase</a></td><td>2026-02</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-7"><td>[7]</td><td>Housecall Pro tiers, Basic inclusions and exclusions, add-ons, trial</td><td><a href="https://www.housecallpro.com/pricing/" target="_blank" rel="noopener">Housecall Pro — pricing page</a></td><td>2026-10</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-8"><td>[8]</td><td>Housecall Pro processing fees (2.99% online, ACH 1%, Instapay +1%)</td><td><a href="https://help.housecallpro.com/payments/housecall-pro-payment-processing-options" target="_blank" rel="noopener">Housecall Pro Help — Payment processing options</a></td><td>2026-07</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-9"><td>[9]</td><td>Housecall Pro estimate e-signature (beta), signed PDF with IP address and timestamp</td><td><a href="https://help.housecallpro.com/en/articles/10040275-e-signatures-on-estimates-beta" target="_blank" rel="noopener">Housecall Pro Help — E-signatures on estimates</a></td><td>2026-07</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-10"><td>[10]</td><td>Housecall Pro good-better-best options and follow-ups marketed; no version history found</td><td><a href="https://www.housecallpro.com/features/estimates/" target="_blank" rel="noopener">Housecall Pro — Estimates feature page</a></td><td>2026-10</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-11"><td>[11]</td><td>Housecall Pro 2.9/5 from 694 reviews; cancellation, AI support, payout and invoice complaints</td><td><a href="https://www.trustpilot.com/review/housecallpro.com?stars=1&amp;stars=2" target="_blank" rel="noopener">Trustpilot — Housecall Pro reviews</a></td><td>2026-10</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-12"><td>[12]</td><td>Joist tiers and prices, tier features, no free plan, Run tier, AI receptionist</td><td><a href="https://www.joist.com/pricing/" target="_blank" rel="noopener">Joist — pricing page</a></td><td>2026-10</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-13"><td>[13]</td><td>Joist Payments fees (card up to 3.49% + $0.49; ACH 1%, capped at $15)</td><td><a href="https://support.joistapp.com/en/articles/9212767-what-is-the-transaction-fee-for-joist-payments" target="_blank" rel="noopener">Joist Help Center — Transaction fees</a></td><td>2026-06</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-14"><td>[14]</td><td>Joist Basics cap: 5 estimates and invoices combined per month</td><td><a href="https://support.joistapp.com/en/articles/9212975-joist-basics-faqs" target="_blank" rel="noopener">Joist Help Center — Basics FAQs</a></td><td>2024-07</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-15"><td>[15]</td><td>Joist client signs an estimate or invoice in-document</td><td><a href="https://support.joistapp.com/en/articles/9212953-how-do-i-or-my-client-sign-an-estimate-or-invoice" target="_blank" rel="noopener">Joist Help Center — Signing</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-16"><td>[16]</td><td>Joist &quot;Send by SMS&quot; hands off to the phone&#x27;s own messaging app</td><td><a href="https://support.joistapp.com/en/articles/9212952-how-do-i-send-an-estimate-or-invoice-to-my-client" target="_blank" rel="noopener">Joist Help Center — Sending</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-17"><td>[17]</td><td>Joist user complaint about paywalled photos; switched to a free FieldPulse app</td><td><a href="https://www.contractortalk.com/threads/joist-app.418029/page-3" target="_blank" rel="noopener">ContractorTalk forum</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-low">LOW</span></td></tr><tr id="src-18"><td>[18]</td><td>Joist review summary: payment delays, fees, price rises</td><td><a href="https://www.getapp.com/industries-software/a/joist/" target="_blank" rel="noopener">GetApp — Joist</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-low">LOW</span></td></tr><tr id="src-19"><td>[19]</td><td>Invoice Simple tiers, prices, caps, July 2026 rise</td><td><a href="https://pricingsaas.com/companies/invoicesimple" target="_blank" rel="noopener">PricingSaaS — Invoice Simple</a></td><td>2026-09</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-20"><td>[20]</td><td>Invoice Simple fee pass-through; ACH 1%, capped at $15</td><td><a href="https://help.invoicesimple.com/en/articles/8525311-how-can-my-customers-cover-my-online-payment-fees" target="_blank" rel="noopener">Invoice Simple Help — Customers cover fees</a></td><td>2026-06</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-21"><td>[21]</td><td>Invoice Simple client signature is Premium-only, &quot;presentation purposes only&quot;</td><td><a href="https://help.invoicesimple.com/en/articles/8595229-how-can-i-request-a-client-signs-an-estimate" target="_blank" rel="noopener">Invoice Simple Help — Client signs an estimate</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-22"><td>[22]</td><td>Invoice Simple PayPal fee 3.49% + $0.49</td><td><a href="http://help.invoicesimple.com/en/articles/6305199-what-is-the-processing-fee-for-payments-received-over-paypal" target="_blank" rel="noopener">Invoice Simple Help — PayPal processing fee</a></td><td>2025-08</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-23"><td>[23]</td><td>Invoice Simple 4.0/5 from 396 reviews, 31% 1★, price and cap complaints, praised for ease of use</td><td><a href="https://www.trustpilot.com/review/invoicesimple.com" target="_blank" rel="noopener">Trustpilot — Invoice Simple reviews</a></td><td>2026-10</td><td>2026-10-19</td><td><span class="badge b-hi">HIGH</span></td></tr><tr id="src-24"><td>[24]</td><td>Invoice Simple cancellation and billing complaints</td><td><a href="https://softwareadvice.com.au/reviews/373789/invoice-simple" target="_blank" rel="noopener">Software Advice AU — Invoice Simple reviews</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-low">LOW</span></td></tr><tr id="src-25"><td>[25]</td><td>Payments are a Jobber revenue stream (Instant Payouts, Stripe Capital)</td><td><a href="https://stripe.com/en-cn/customers/jobber" target="_blank" rel="noopener">Stripe — Jobber customer story</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-26"><td>[26]</td><td>Jobber: &quot;the financial hub for a $400B home-services market&quot; (fintech strategy)</td><td><a href="https://www.builtincolorado.com/job/sr-manager-product-marketing-fintech/9986329" target="_blank" rel="noopener">Built In Colorado — Jobber job posting</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-27"><td>[27]</td><td>Substitute: Venmo, PayPal and Zelle don&#x27;t integrate with accounting</td><td><a href="https://forums.mikeholt.com/threads/receiving-payment-by-venmo.2563951" target="_blank" rel="noopener">Mike Holt forums</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-low">LOW</span></td></tr><tr id="src-28"><td>[28]</td><td>SideWRK positioning: phone estimate → approval → get paid, no per-invoice fee</td><td><a href="https://www.producthunt.com/products/sidewrk/makers" target="_blank" rel="noopener">Product Hunt — SideWRK</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-low">LOW</span></td></tr><tr id="src-29"><td>[29]</td><td>Joist free plan removed and Basics moved to paid (dates inconsistent across snapshots)</td><td><a href="https://pricingsaas.com/companies/joist/diffs/2026W08" target="_blank" rel="noopener">PricingSaaS — Joist diffs</a></td><td>2026-02</td><td>2026-10-19</td><td><span class="badge b-low">LOW</span></td></tr><tr id="src-30"><td>[30]</td><td>Invoice Simple plan caps (3 / 10 / unlimited invoices), unlimited estimates, online payments, Premium restores previous invoices; generic positioning</td><td><a href="https://www.invoicesimple.com/pricing-packages/essentials" target="_blank" rel="noopener">Invoice Simple — plan pages (search excerpts; site returned 403)</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-low">MEDIUM-LOW</span></td></tr><tr id="src-31"><td>[31]</td><td>Joist client can cover the processing fee</td><td><a href="https://support.joistapp.com/en/articles/9330848-cover-the-processing-fee-with-stripe" target="_blank" rel="noopener">Joist Help Center — Cover the processing fee</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr><tr id="src-32"><td>[32]</td><td>Housecall Pro in-person finger-signature approval and manual approval by the pro</td><td><a href="https://help.housecallpro.com/en/articles/2826804-estimate-approval-signature-iphone" target="_blank" rel="noopener">Housecall Pro Help — Estimate approval signature</a></td><td>undated</td><td>2026-10-19</td><td><span class="badge b-med">MEDIUM</span></td></tr></tbody></table></div></details></section>
+</section>
+<section class="sec" id="staleness-map"><h2>Staleness map</h2>
+<p>Re-check windows: pricing and feature claims 3 months, sentiment 24 months, monetization 12 months. Computed with <code>recon_kit.py staleness</code>.</p>
+<div class="tbl"><table><thead><tr><th>Claim</th><th>Class</th><th>Pub date</th><th>Re-check by</th></tr></thead><tbody>
+<tr><td><a class="cite" href="#src-13">[13]</a> Joist Payments fees</td><td>pricing</td><td>2026-06</td><td><strong>2026-09-01 <span class="badge b-dis">OVERDUE</span></strong></td></tr>
+<tr><td><a class="cite" href="#src-8">[8]</a> Housecall Pro processing fees</td><td>pricing</td><td>2026-07</td><td><strong>2026-10-01 <span class="badge b-dis">OVERDUE</span></strong></td></tr>
+<tr><td><a class="cite" href="#src-9">[9]</a> Housecall Pro e-signature (beta)</td><td>feature</td><td>2026-07</td><td><strong>2026-10-01 <span class="badge b-dis">OVERDUE</span></strong></td></tr>
+<tr><td><a class="cite" href="#src-2">[2]</a> Jobber request-changes and signature-wipe behaviour</td><td>feature</td><td>2026-08</td><td>2026-11-01</td></tr>
+<tr><td><a class="cite" href="#src-1">[1]</a> Jobber Core price and gating</td><td>pricing</td><td>2026-09</td><td>2026-12-01</td></tr>
+<tr><td><a class="cite" href="#src-19">[19]</a> Invoice Simple prices and caps</td><td>pricing</td><td>2026-09</td><td>2026-12-01</td></tr>
+<tr><td><a class="cite" href="#src-7">[7]</a> <a class="cite" href="#src-12">[12]</a> <a class="cite" href="#src-21">[21]</a> <a class="cite" href="#src-10">[10]</a> Housecall Pro, Joist and Invoice Simple prices and features</td><td>pricing / feature</td><td>2026-10</td><td>2027-01-01</td></tr>
+<tr><td><a class="cite" href="#src-25">[25]</a> Jobber payments strategy</td><td>monetization</td><td>undated (accessed 2026-10)</td><td>2027-10-01</td></tr>
+<tr><td><a class="cite" href="#src-4">[4]</a> <a class="cite" href="#src-11">[11]</a> <a class="cite" href="#src-23">[23]</a> Review sentiment</td><td>sentiment</td><td>2026-10</td><td>2028-10-01</td></tr>
+</tbody></table></div>
+<p>The three overdue rows come from live help-center pages read today. Their dates reflect each page's last update, not when we read them. Earliest re-check: <strong>2026-09-01, already passed</strong>, so confirm the Joist and Housecall Pro fee pages before quoting them in pricing work.</p>
+</section>
+</main></div></body></html>

@@ -6,9 +6,9 @@ updated: '2026-10-27'
 inputDocuments:
   - 'docs/discovery/27-10-26/raw notes.docx' # transcript of the 26 Oct 2026 discovery call; primary source
   - 'docs/discovery/27-10-26/app-requirements-summary.md'
-  - 'docs/discovery/27-10-26/app-requirements-structured.md'
-  - 'docs/discovery/19-10-26/Initial competitor analysis.md'
-  - 'docs/discovery/19-10-26/Candidate feature shortlist.md'
+  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/app-requirements-structured.md'
+  - '_bmad-output/planning-artifacts/research/Initial competitor analysis.md'
+  - '_bmad-output/planning-artifacts/Candidate feature shortlist.md'
 # Also used: the client's written brief, pasted in chat on 21 Oct 2026 (not saved as a file)
 ---
 
@@ -129,4 +129,4 @@ Beyond the features rejected above, the client ruled these out for this product:
 8. Does each provider connect their own payment-gateway account? Who covers chargebacks?
 9. Which hosting, back-end stack and currency do we use? None were discussed; USD is assumed. (For the developer kickoff.)
 
-The full list of 37 open questions is in [app-requirements-structured.md](app-requirements-structured.md), section 12.
+The full list of 37 open questions is in [app-requirements-structured.md](../../prds/prd-camp-2026-mmartsinko-2026-10-27/app-requirements-structured.md), section 12.
