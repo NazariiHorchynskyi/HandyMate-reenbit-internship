@@ -2,13 +2,14 @@
 title: 'Product Brief: Solo Service Provider App (working title)'
 status: draft
 created: '2026-10-27'
-updated: '2026-10-27'
+updated: '2026-10-28'
 inputDocuments:
   - 'docs/discovery/27-10-26/raw notes.docx' # transcript of the 26 Oct 2026 discovery call; primary source
   - 'docs/discovery/27-10-26/app-requirements-summary.md'
   - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/app-requirements-structured.md'
   - '_bmad-output/planning-artifacts/research/Initial competitor analysis.md'
   - '_bmad-output/planning-artifacts/Candidate feature shortlist.md'
+  - 'docs/tnovik-module-4/Product brief.md' # cross-check of the same call; items added on 28 Oct were re-cited to the transcript
 # Also used: the client's written brief, pasted in chat on 21 Oct 2026 (not saved as a file)
 ---
 
@@ -22,7 +23,7 @@ inputDocuments:
 
 Solo service providers run their business from their phone's contact list, their memory and a notepad in the van. They forget appointments, send work photos through messengers, and have no accountant (T 16:35). Prices are agreed in messages, and payment is cash or a check handed over at the end of the job (T 27:03). Nobody adds up the parts, fuel and filters per job, so a provider can price a job and end up at zero or at a loss without knowing (T 16:35).
 
-The tools on the market don't fit these providers. Platforms like Housecall Pro have far more features than they need, and Invoice Simple makes invoices quickly but doesn't show profit or follow how service jobs actually run (T 0:04, T 20:32).
+The tools on the market don't fit these providers. Platforms like Housecall Pro, Jobber and ServiceTitan started as simple apps and grew into complex products with far more features than these providers need. Invoice Simple makes invoices quickly but doesn't show profit or follow how service jobs actually run (T 0:04, T 20:32, T 1:24:42).
 
 ## Target users and their key pains
 
@@ -47,7 +48,7 @@ The tools on the market don't fit these providers. Platforms like Housecall Pro 
 
 ## MVP features
 
-19 features are confirmed, 8 rejected and 7 deferred, grouped in that order. Each reason cites the client's answer on the call.
+19 features are confirmed, 10 rejected and 7 deferred, grouped in that order. Each reason cites the client's answer on the call.
 
 | Feature | Status | Reason (client's answer) |
 |---|---|---|
@@ -60,12 +61,12 @@ The tools on the market don't fit these providers. Platforms like Housecall Pro 
 | Create an estimate from scratch, as a copy of a previous one, or from a customer card | **Confirmed** | The client chose copying over templates, for the simplest version (T 47:21, T 50:29). |
 | One price per estimate; the customer approves or rejects from a link | **Confirmed** | "At least a checkbox showing the customer approved or rejected" (T 21:33). |
 | On rejection, the customer writes what's wrong; the provider edits and resends | **Confirmed** | So the provider knows why it was rejected (T 1:35:20). |
-| Provider notified when an estimate is approved | **Confirmed** | So they remember to schedule the work (T 1:01:54). |
+| Provider notified when an estimate is approved; the channel is the team's choice | **Confirmed** | So they remember to schedule the work. On the channel: "see for yourselves what the technology allows" (T 1:01:54). |
 | Invoice from the estimate, with before-and-after photos from the phone | **Confirmed** | The photos are the report and the protection against claims (T 44:08, T 32:13, T 1:39:53). |
 | Tax percentage set by the provider | **Confirmed** | "It's on his conscience"; the app takes no responsibility for taxes (T 43:17). |
-| Invoice sent by email with an online payment link from a third-party gateway | **Confirmed** | The pool-cleaner payment-link experience is the core idea. Use whichever gateway is simplest and cheapest to build (T 57:49, T 58:21, T 1:27:33). |
+| Invoice sent by email with an online payment link from a third-party gateway (not PayPal); the provider just taps "Send invoice" | **Confirmed** | The pool-cleaner payment-link experience is the core idea. Use whichever gateway is simplest and cheapest to build, hidden behind one button because providers vary in age and comfort with technology (T 57:49, T 58:21, T 58:30, T 1:27:33). See risk 7. |
 | Payments log; export only if the gateway offers it | **Confirmed** | "All received payments are logged and can be viewed" (T 1:38:39). |
-| Expenses linked to a job; profit calculated automatically per job | **Confirmed** | The main reason this isn't just Invoice Simple (T 16:35, T 1:16:52, T 1:14:48). |
+| Expenses linked to a job, entered for each visit; profit calculated automatically per job and visible only to the provider | **Confirmed** | The main reason this isn't just Invoice Simple. Profit is for the provider, "not the customer" (T 16:35, T 1:14:48, T 1:16:40, T 1:16:52, T 1:57:01). |
 | Basic calendar: month view with dots on busy days, tap a day for visit cards | **Confirmed** | "A very, very basic calendar, not like Google" (T 1:02:40). |
 | Subscription with a 14-day trial; read-only access after it expires | **Confirmed** | Everything is paid after the trial; history stays visible (T 35:17, T 52:45). |
 | Account blocking after complaints | **Confirmed** | The client's answer to fake invoices, since providers aren't verified (T 32:13). |
@@ -73,6 +74,8 @@ The tools on the market don't fit these providers. Platforms like Housecall Pro 
 | Sending documents by text message | **Rejected** | Asked "by phone number or email?", the client answered "email" (T 1:27:33). |
 | Deposits or prepayment | **Rejected** | Jobs are under about $500 and paid on completion (T 48:16). |
 | Discounts | **Rejected** | The provider simply edits the price (T 1:32:54). |
+| Customer proposing their own price | **Rejected** | One price per estimate, and only the provider changes it (T 1:32:28). |
+| Photos in the estimate | **Rejected** | Estimate and invoice share one structure; photos go only on the invoice (T 44:08). |
 | Customer accounts, portal or payment history | **Rejected** | Customers keep their own receipts from the gateway (T 1:17:54, T 1:43:24). |
 | Calendar invites for customers | **Rejected** | "Let's not complicate it." Some work happens without the customer present (T 1:05:43). |
 | Accounting or tax reports | **Rejected** | "Too complex, for them too" (T 29:34). |
@@ -90,7 +93,7 @@ The tools on the market don't fit these providers. Platforms like Housecall Pro 
 
 Beyond the features rejected above, the client ruled these out for this product:
 
-- **Teams or more than one user per account.** Solo providers only. Bigger businesses would be a separate product (T 36:35). Customers get nothing beyond the two links (T 1:43:24).
+- **Teams, more than one user per account, or other user types.** Solo providers only, at least until the goal of 1,500 paying users is reached. Any expansion after that would likely be a separate product (T 36:35). Customers get nothing beyond the two links (T 1:43:24).
 - **Offline mode.** The client assumes good coverage at job sites (T 1:06:34).
 - **Other languages.** English only, with no Spanish (T 1:26:50).
 - **Data export when a provider leaves.** "Let them copy it by hand, or keep paying" (T 1:42:34).
@@ -116,6 +119,7 @@ Beyond the features rejected above, the client ruled these out for this product:
 4. **Our differentiator is narrower than the research suggested.** The research's main opportunity was a history of each negotiated version. The client chose a simpler flow: reject, edit, resend. What's left to set us apart is **profit per job, simplicity, and jobs plus a calendar at a low price**. Competitors already offer jobs and calendars, though at a higher price.
 5. **Price is unclear.** The transcript says "three-three dollars a month" (T 1:52:32). At $3, 1,500 users bring in about $4,500 a month, against a build budget in the tens of thousands of USD.
 6. **US legal exposure.** Some states require license numbers on contracts, US payment pages are frequent targets of ADA accessibility claims, and some states ban card surcharges. All of this is delegated to the client's legal department, but nothing has been checked yet.
+7. **The payment service isn't chosen yet.** The payment methods, who pays the fee and what the payments log can show all depend on it (T 58:21, T 1:38:39). The client only ruled out PayPal (T 58:30).
 
 **Questions to settle before the UX spec and architecture**
 
@@ -128,5 +132,7 @@ Beyond the features rejected above, the client ruled these out for this product:
 7. What is the subscription price, how is it billed, and what happens on day 15?
 8. Does each provider connect their own payment-gateway account? Who covers chargebacks?
 9. Which hosting, back-end stack and currency do we use? None were discussed; USD is assumed. (For the developer kickoff.)
+10. Is the invoice created automatically when the customer approves the estimate, or does the provider create it with a button?
+11. How long is a provider's data kept after their subscription ends?
 
 The full list of 37 open questions is in [app-requirements-structured.md](../../prds/prd-camp-2026-mmartsinko-2026-10-27/app-requirements-structured.md), section 12.

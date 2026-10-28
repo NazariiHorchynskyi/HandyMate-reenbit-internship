@@ -3,7 +3,13 @@ name: Solo Service Provider App (working title)
 description: A sturdy, plain, high-contrast work tool for solo service providers, mostly used on a phone outdoors by people around 60. The Provider's own brand leads on everything a Customer sees.
 status: draft
 created: '2026-10-27'
-updated: '2026-10-27'
+updated: '2026-10-28'
+sources:
+  - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 3, FR-1..FR-65, NFR-1..NFR-25; copy at docs/discovery/27-10-26/prd.md
+  - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
+  - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
+  - docs/tnovik-module-4/DESIGN.md # module-4 team spec; reference for the screens and flows kept (see EXPERIENCE.md)
+  - docs/discovery/27-10-26/raw notes.docx # 26 Oct 2026 discovery call
 colors:
   surface-base: '#FFFFFF'
   surface-subtle: '#F4F5F7'
@@ -25,47 +31,56 @@ colors:
   danger-tint: '#FDECEA'
   neutral-chip: '#5B6472'
   neutral-tint: '#EEF0F3'
-  focus-ring: '#F5A524'
+  focus-ring: '#14171C'
+  focus-ring-offset: '#FFFFFF'
+  scrim: '#14171C'
 typography:
-  font-family:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
   headline:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontSize: 28px
-    fontWeight: 700
-    lineHeight: 1.25
+    fontWeight: '700'
+    lineHeight: '1.25'
   title:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontSize: 22px
-    fontWeight: 700
-    lineHeight: 1.3
+    fontWeight: '700'
+    lineHeight: '1.3'
   body:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontSize: 18px
-    fontWeight: 400
-    lineHeight: 1.5
+    fontWeight: '400'
+    lineHeight: '1.5'
   body-strong:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontSize: 18px
-    fontWeight: 600
-    lineHeight: 1.5
+    fontWeight: '600'
+    lineHeight: '1.5'
   label:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontSize: 16px
-    fontWeight: 600
-    lineHeight: 1.4
+    fontWeight: '600'
+    lineHeight: '1.4'
   meta:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontSize: 16px
-    fontWeight: 400
-    lineHeight: 1.4
+    fontWeight: '400'
+    lineHeight: '1.4'
   button:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontSize: 18px
-    fontWeight: 600
-    lineHeight: 1.2
+    fontWeight: '600'
+    lineHeight: '1.2'
   amount-large:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontSize: 32px
-    fontWeight: 700
-    lineHeight: 1.2
+    fontWeight: '700'
+    lineHeight: '1.2'
     note: 'tabular numerals (font-variant-numeric: tabular-nums)'
   amount:
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
     fontSize: 18px
-    fontWeight: 600
-    lineHeight: 1.4
+    fontWeight: '600'
+    lineHeight: '1.4'
     note: 'tabular numerals'
 rounded:
   sm: 6px
@@ -83,101 +98,236 @@ spacing:
   margin-mobile: 16px
   margin-desktop: 32px
   tap-target: 48px
+  control-height: 56px
+  row-min-height: 64px
+  tab-bar-height: 64px
+  rail-width: 96px
   content-max: 640px
+  focus-ring-width: 3px
+  focus-ring-offset: 2px
+  icon: 24px
 components:
   button-primary:
-    background: '{colors.primary}'
-    background-pressed: '{colors.primary-pressed}'
-    text: '{colors.ink-on-primary}'
+    backgroundColor: '{colors.primary}'
+    backgroundColorPressed: '{colors.primary-pressed}'
+    textColor: '{colors.ink-on-primary}'
     typography: '{typography.button}'
-    height: 56px
-    radius: '{rounded.md}'
+    height: '{spacing.control-height}'
+    rounded: '{rounded.md}'
     width: 'full width on phone'
+  button-disabled:
+    backgroundColor: '{colors.surface-sunken}'
+    textColor: '{colors.ink-disabled}'
+    reasonTypography: '{typography.meta}'
+    reasonColor: '{colors.ink-secondary}'
+  button-blocked:
+    note: 'Read-only mode. Keeps the normal look of its button type, adds a 20px lock icon before the label.'
+    iconColor: '{colors.ink-secondary}'
   button-secondary:
-    background: '{colors.surface-base}'
-    border: '2px solid {colors.primary}'
-    text: '{colors.primary}'
+    backgroundColor: '{colors.surface-base}'
+    borderColor: '{colors.primary}'
+    borderWidth: 2px
+    textColor: '{colors.primary}'
     typography: '{typography.button}'
-    height: 56px
-    radius: '{rounded.md}'
+    height: '{spacing.control-height}'
+    rounded: '{rounded.md}'
   button-text:
-    text: '{colors.primary}'
+    textColor: '{colors.primary}'
     typography: '{typography.button}'
-    min-height: '{spacing.tap-target}'
+    minHeight: '{spacing.tap-target}'
   button-danger:
-    background: '{colors.surface-base}'
-    border: '2px solid {colors.danger}'
-    text: '{colors.danger}'
-    height: 56px
-    radius: '{rounded.md}'
+    backgroundColor: '{colors.surface-base}'
+    borderColor: '{colors.danger}'
+    borderWidth: 2px
+    textColor: '{colors.danger}'
+    typography: '{typography.button}'
+    height: '{spacing.control-height}'
+    rounded: '{rounded.md}'
+  focus-indicator:
+    ringColor: '{colors.focus-ring}'
+    ringWidth: '{spacing.focus-ring-width}'
+    offsetColor: '{colors.focus-ring-offset}'
+    offsetWidth: '{spacing.focus-ring-offset}'
   sticky-action-bar:
-    background: '{colors.surface-base}'
-    border-top: '1px solid {colors.border-default}'
+    backgroundColor: '{colors.surface-base}'
+    borderTopColor: '{colors.border-default}'
     padding: '{spacing.3} {spacing.margin-mobile}'
+    shadow: '0 -2px 8px rgba(20, 23, 28, 0.08)'
   input:
-    background: '{colors.surface-base}'
-    border: '1px solid {colors.border-strong}'
-    border-focus: '2px solid {colors.primary}'
-    border-error: '2px solid {colors.danger}'
+    backgroundColor: '{colors.surface-base}'
+    borderColor: '{colors.border-strong}'
+    borderColorFocus: '{colors.primary}'
+    borderColorError: '{colors.danger}'
     typography: '{typography.body}'
-    label-typography: '{typography.label}'
-    height: 56px
-    radius: '{rounded.sm}'
+    labelTypography: '{typography.label}'
+    height: '{spacing.control-height}'
+    rounded: '{rounded.sm}'
+  segmented-control:
+    backgroundColor: '{colors.surface-sunken}'
+    selectedBackgroundColor: '{colors.surface-base}'
+    selectedTextColor: '{colors.ink-primary}'
+    textColor: '{colors.ink-secondary}'
+    typography: '{typography.label}'
+    height: '{spacing.tap-target}'
+    rounded: '{rounded.md}'
   list-row:
-    min-height: 64px
+    minHeight: '{spacing.row-min-height}'
     padding: '{spacing.3} {spacing.margin-mobile}'
-    divider: '1px solid {colors.border-default}'
+    dividerColor: '{colors.border-default}'
   card:
-    background: '{colors.surface-base}'
-    border: '1px solid {colors.border-default}'
-    radius: '{rounded.lg}'
+    backgroundColor: '{colors.surface-base}'
+    borderColor: '{colors.border-default}'
+    rounded: '{rounded.lg}'
     padding: '{spacing.4}'
   attention-card:
-    background: '{colors.surface-base}'
-    accent-edge: '4px left edge in the status colour'
-    radius: '{rounded.lg}'
+    backgroundColor: '{colors.surface-base}'
+    borderColor: '{colors.border-default}'
+    accentEdgeWidth: 4px
+    rounded: '{rounded.lg}'
     padding: '{spacing.4}'
   status-chip:
     typography: '{typography.label}'
-    radius: '{rounded.full}'
+    rounded: '{rounded.full}'
     padding: '{spacing.1} {spacing.3}'
-    draft: '{colors.neutral-chip} on {colors.neutral-tint}'
-    sent: '{colors.primary} on {colors.primary-tint}'
-    approved: '{colors.success} on {colors.success-tint}'
-    paid: '{colors.success} on {colors.success-tint}'
-    rejected: '{colors.warning} on {colors.warning-tint}'
-    not-delivered: '{colors.danger} on {colors.danger-tint}'
-    void: '{colors.neutral-chip} on {colors.neutral-tint}'
-    cancelled: '{colors.neutral-chip} on {colors.neutral-tint}'
-  banner:
-    radius: '{rounded.md}'
+  chip-neutral:
+    textColor: '{colors.neutral-chip}'
+    backgroundColor: '{colors.neutral-tint}'
+  chip-info:
+    textColor: '{colors.primary}'
+    backgroundColor: '{colors.primary-tint}'
+  chip-success:
+    textColor: '{colors.success}'
+    backgroundColor: '{colors.success-tint}'
+  chip-warning:
+    textColor: '{colors.warning}'
+    backgroundColor: '{colors.warning-tint}'
+  chip-danger:
+    textColor: '{colors.danger}'
+    backgroundColor: '{colors.danger-tint}'
+  banner-info:
+    textColor: '{colors.ink-primary}'
+    backgroundColor: '{colors.primary-tint}'
+    rounded: '{rounded.md}'
     padding: '{spacing.4}'
-    info: '{colors.ink-primary} on {colors.primary-tint}'
-    warning: '{colors.ink-primary} on {colors.warning-tint}'
-    danger: '{colors.ink-primary} on {colors.danger-tint}'
+  banner-warning:
+    textColor: '{colors.ink-primary}'
+    backgroundColor: '{colors.warning-tint}'
+    rounded: '{rounded.md}'
+    padding: '{spacing.4}'
+  banner-danger:
+    textColor: '{colors.ink-primary}'
+    backgroundColor: '{colors.danger-tint}'
+    rounded: '{rounded.md}'
+    padding: '{spacing.4}'
+  banner-neutral:
+    textColor: '{colors.ink-primary}'
+    backgroundColor: '{colors.neutral-tint}'
+    rounded: '{rounded.md}'
+    padding: '{spacing.4}'
   tab-bar:
-    background: '{colors.surface-base}'
-    border-top: '1px solid {colors.border-default}'
-    height: 64px
-    item-active: '{colors.primary}'
-    item-inactive: '{colors.ink-secondary}'
-    label-typography: '{typography.meta}'
+    backgroundColor: '{colors.surface-base}'
+    borderTopColor: '{colors.border-default}'
+    height: '{spacing.tab-bar-height}'
+    itemActiveColor: '{colors.primary}'
+    itemInactiveColor: '{colors.ink-secondary}'
+    labelTypography: '{typography.meta}'
+    iconSize: '{spacing.icon}'
+  nav-rail:
+    backgroundColor: '{colors.surface-base}'
+    borderRightColor: '{colors.border-default}'
+    width: '{spacing.rail-width}'
+    itemActiveColor: '{colors.primary}'
+    itemActiveBackgroundColor: '{colors.primary-tint}'
+    itemInactiveColor: '{colors.ink-secondary}'
+    labelTypography: '{typography.meta}'
+  count-badge:
+    backgroundColor: '{colors.primary}'
+    textColor: '{colors.ink-on-primary}'
+    typography: '{typography.label}'
+    minWidth: 24px
+    rounded: '{rounded.full}'
   bottom-sheet:
-    background: '{colors.surface-base}'
-    radius-top: '{rounded.lg}'
-    scrim: 'rgba(20, 23, 28, 0.45)'
+    backgroundColor: '{colors.surface-base}'
+    roundedTop: '{rounded.lg}'
+    scrimColor: '{colors.scrim}'
+    scrimOpacity: '0.45'
+    shadow: '0 -4px 16px rgba(20, 23, 28, 0.12)'
+  dialog:
+    backgroundColor: '{colors.surface-base}'
+    rounded: '{rounded.lg}'
+    padding: '{spacing.5}'
+    scrimColor: '{colors.scrim}'
+    scrimOpacity: '0.45'
+  toast:
+    backgroundColor: '{colors.ink-primary}'
+    textColor: '{colors.ink-on-primary}'
+    typography: '{typography.body}'
+    rounded: '{rounded.md}'
+    padding: '{spacing.3} {spacing.4}'
+  skeleton:
+    backgroundColor: '{colors.surface-sunken}'
+    rounded: '{rounded.sm}'
   totals-block:
-    background: '{colors.surface-subtle}'
-    radius: '{rounded.md}'
-    total-typography: '{typography.amount-large}'
+    backgroundColor: '{colors.surface-subtle}'
+    rounded: '{rounded.md}'
+    rowTypography: '{typography.amount}'
+    totalTypography: '{typography.amount-large}'
+  comparison-row:
+    minHeight: '{spacing.row-min-height}'
+    dividerColor: '{colors.border-default}'
+    valueTypography: '{typography.amount}'
+    oldValueColor: '{colors.ink-secondary}'
+  profit-figure:
+    rowTypography: '{typography.amount}'
+    resultTypography: '{typography.amount-large}'
+    profitColor: '{colors.success}'
+    lossColor: '{colors.danger}'
+    expectedColor: '{colors.ink-primary}'
   photo-slot:
-    size: '120px square'
-    border: '2px dashed {colors.border-strong}'
-    radius: '{rounded.md}'
+    size: 120px
+    borderColor: '{colors.border-strong}'
+    borderStyle: dashed
+    borderWidth: 2px
+    rounded: '{rounded.md}'
+  photo-unavailable:
+    backgroundColor: '{colors.surface-sunken}'
+    textColor: '{colors.ink-secondary}'
+    typography: '{typography.meta}'
+    rounded: '{rounded.md}'
   document-header:
-    background: '{colors.surface-base}'
-    logo-max-height: 56px
-    business-name-typography: '{typography.title}'
+    backgroundColor: '{colors.surface-base}'
+    logoMaxHeight: 56px
+    monogramSize: 48px
+    monogramBackgroundColor: '{colors.primary-tint}'
+    monogramTextColor: '{colors.primary}'
+    businessNameTypography: '{typography.title}'
+    detailsTypography: '{typography.meta}'
+  pay-directly-box:
+    backgroundColor: '{colors.surface-subtle}'
+    borderColor: '{colors.border-default}'
+    rounded: '{rounded.lg}'
+    padding: '{spacing.4}'
+    phoneTypography: '{typography.amount}'
+  support-footer:
+    textColor: '{colors.ink-secondary}'
+    typography: '{typography.meta}'
+    borderTopColor: '{colors.border-default}'
+  quoted-comment:
+    backgroundColor: '{colors.warning-tint}'
+    accentEdgeColor: '{colors.warning}'
+    accentEdgeWidth: 4px
+    typography: '{typography.body}'
+    rounded: '{rounded.md}'
+  calendar-day:
+    minSize: '{spacing.tap-target}'
+    typography: '{typography.body}'
+    dotSize: 8px
+    dotColor: '{colors.primary}'
+    todayOutlineColor: '{colors.primary}'
+    selectedBackgroundColor: '{colors.primary-tint}'
+  visit-card-past:
+    backgroundColor: '{colors.surface-subtle}'
+    textColor: '{colors.ink-secondary}'
 ---
 
 ## Brand & Style
@@ -186,27 +336,34 @@ This is a **tool from the van**, not software from the office. It should feel li
 
 There are two faces:
 - **In the Provider app**, the product's own quiet identity: one calm blue for actions and neutral greys for everything else.
-- **On Customer pages and Documents**, the **Provider's business is the brand.** Their logo, or a monogram of their initials, and their business name sit at the top, and the product stays nearly invisible. The client wants these providers to "look more professional" (T 36:35), so the Customer should see Frank's Heating & Air, not us.
+- **On Customer pages and Documents**, the **Provider's business is the brand.** Their logo, or a monogram of their initials, and their business name sit at the top. The client wants these providers to "look more professional" (T 36:35), so the Customer should see Frank's Heating & Air, not us. The product shows up in one place only: a quiet support line at the very bottom, which FR-65 requires.
 
-The whole direction is `[ASSUMPTION]`: proposed by the team from what the client said about the users, and not yet shown to the client.
+The whole direction is `[ASSUMPTION]`. The team proposed it from what the client said about the users, and the client hasn't seen it yet. Screens and flows adopted from the module-4 team's spec (`docs/tnovik-module-4/`) are drawn in **this** visual language; their visual values (17 px body, 52 px buttons, 40% disabled opacity) were not adopted.
 
 ## Colors
 
-The palette has one action colour, four status colours and neutrals. Every text and background pair meets WCAG AA contrast (4.5:1 or more), which matters in sunlight and for older eyes, even though the client asked for no special accessibility features.
+The palette has one action colour, four status colours and neutrals. Every text and background pair meets WCAG AA contrast (4.5:1 or more), and every non-text indicator (focus ring, input border, chip edge) meets 3:1. That matters in sunlight and for older eyes, even though the client asked for no special accessibility features.
 
-- **Primary blue (`#1F5FBF`)** is the only colour that means "tap this": primary buttons, links, the active tab, and the Sent chip. It's never used for decoration. Pressed: `#174A94`. Tint `#E8F0FC` is for info banners and the Sent chip.
-- **Ink (`#14171C`)** for body text, and **Ink secondary (`#4A5361`)** for supporting text. Grey text lighter than ink-secondary is only for disabled controls (`#8A929E`) and never carries information.
-- **Surfaces:** white (`#FFFFFF`) for content; **Subtle (`#F4F5F7`)** for the app background and the totals block; **Sunken (`#E9ECF0`)** for inactive segment controls.
-- **Success green (`#1E7A3C`)** means "good news, done": Approved, Paid, and positive profit.
-- **Warning amber (`#8A5A00` on `#FFF4D6`)** means "needs you": Rejected, Payment failed, Trial ending.
-- **Danger red (`#B42318` on `#FDECEA`)** means "something's wrong": Not delivered, Loss, destructive buttons, field errors.
-- **Focus ring (`#F5A524`)**, 3 px, is a warm outline visible on both white and blue.
+- **Primary blue (`#1F5FBF`)** is the only colour that means "tap this". It's used for primary buttons, links, the active tab, the unread count, and the "info" chip and banner family. Never for decoration. Pressed: `#174A94`. Tint: `#E8F0FC`.
+- **Ink (`#14171C`)** is for body text, and **Ink secondary (`#4A5361`)** for supporting text. Lighter grey text is only for disabled controls (`#8A929E`) and never carries information.
+- **Surfaces:**
+  - White (`#FFFFFF`) for content.
+  - **Subtle (`#F4F5F7`)** for the app background, the totals block, the "pay directly" box and past Visit cards.
+  - **Sunken (`#E9ECF0`)** for disabled buttons, the segmented-control track, skeletons and unavailable Photos.
+- **Status families.** Every status is shown as a chip with its word (see Components › Status chip). Each family has one meaning:
+  - **Success green (`#1E7A3C`)**: good news or done. Approved, Paid, Completed, positive Profit.
+  - **Warning amber (`#8A5A00` on `#FFF4D6`)**: something needs you. Rejected, Possible duplicate payment, trial countdown, payment failed.
+  - **Danger red (`#B42318` on `#FDECEA`)**: something's wrong. Not delivered, Disputed, Loss, destructive buttons, field errors.
+  - **Info blue (primary on its tint)**: in motion. Sent, Scheduled, In progress.
+  - **Neutral (`#5B6472` on `#EEF0F3`)**: at rest or closed. Draft, Created, Cancelled, Void, Refunded, Partially refunded, Expected.
+- **Focus ring** is two-tone so it shows on every surface: a 3 px Ink (`#14171C`) ring outside a 2 px white (`#FFFFFF`) gap. The ink ring measures about 18:1 against white and 16:1 against Subtle. The white gap separates it from a blue button. This replaces the earlier amber ring, which failed 3:1.
+- **Scrim** under sheets and dialogs: Ink at 45% opacity.
 
 **Avoid:**
-- colour as the only signal (every status also has a word);
+- colour as the only signal (every status also has a word, and Loss also has a minus sign);
 - gradients;
 - more than one accent on a screen;
-- red for anything that isn't a problem.
+- red for anything that isn't a problem (refunds and reversals are shown in ink with a minus sign, not in red).
 
 ## Typography
 
@@ -214,22 +371,23 @@ The palette has one action colour, four status colours and neutrals. Every text 
 
 | Role | Token | Use |
 |---|---|---|
-| Headline | `{typography.headline}` 28/700 | Screen titles on Home and Money only |
-| Title | `{typography.title}` 22/700 | Screen titles elsewhere; business name on Documents |
-| Body | `{typography.body}` 18/400 | Everything people read: list rows, form values, Customer pages |
-| Body strong | `{typography.body-strong}` 18/600 | Customer names in rows, key facts |
-| Label | `{typography.label}` 16/600 | Field labels above inputs, chips, section headings |
-| Meta | `{typography.meta}` 16/400 | Dates, secondary lines, tab labels |
-| Button | `{typography.button}` 18/600 | All buttons |
-| Amount large | `{typography.amount-large}` 32/700, tabular | The Total on Documents; "You made $920.20" |
-| Amount | `{typography.amount}` 18/600, tabular | Amounts in rows and totals |
+| Headline | `{typography.headline}` | Screen title on the Jobs home and on Profit & payments only |
+| Title | `{typography.title}` | Screen titles elsewhere; business name on Documents |
+| Body | `{typography.body}` | Everything people read: list rows, form values, Customer pages, toasts |
+| Body strong | `{typography.body-strong}` | Customer names in rows, key facts |
+| Label | `{typography.label}` | Field labels above inputs, chips, section headings, segmented controls |
+| Meta | `{typography.meta}` | Dates, secondary lines, tab labels, the support footer |
+| Button | `{typography.button}` | All buttons |
+| Amount large | `{typography.amount-large}` | The Total on Documents; the Job's Profit; "This week you made $920.20" |
+| Amount | `{typography.amount}` | Amounts in rows, totals, the comparison and the Payments log |
 
 **Rules:**
 - **Nothing below 16 px.**
 - Sentence case everywhere; no all caps.
-- Amounts always use tabular numerals, so columns of money line up.
+- **Amounts** always use tabular numerals and the US format **$1,234.56** (NFR-6). A negative amount has a real minus sign: **−$45.00**.
+- **Dates** are always **MM/DD/YYYY** and times are 12-hour, for example **11/06/2026, 8:00 AM–12:00 PM** (NFR-6). A weekday may go in front ("Thu, 11/06/2026") `[ASSUMPTION]`. Month headings on the Calendar use the month name ("November 2026").
 - Line length on Customer pages is at most about 70 characters, using `{spacing.content-max}`.
-- All sizes are in `rem`, so the phone's large-text setting and browser zoom scale them.
+- Tokens are written in px. The build converts them to `rem` (16 px = 1 rem), so the phone's large-text setting and 200% browser zoom scale everything (NFR-18).
 
 ## Layout & Spacing
 
@@ -238,60 +396,170 @@ The palette has one action colour, four status colours and neutrals. Every text 
   - 24 px separates groups.
   - 32 px or more separates sections.
 - **Margins:** 16 px on phone (`{spacing.margin-mobile}`), 32 px on desktop (`{spacing.margin-desktop}`).
-- **Layout:** single column on phone. Content is capped at 640 px (`{spacing.content-max}`) on tablets and on Customer pages. On desktop, the editor and Job detail use two columns (see EXPERIENCE.md Responsive & Platform).
-- **Thumb zone:** the main action always sits in the **sticky action bar** at the bottom. Nothing important sits only in the top corners, except Back and the Notifications bell.
-- **Tap targets:** at least 48 × 48 px (`{spacing.tap-target}`), with at least 8 px between neighbours.
-- **Density:** list rows are at least 64 px tall, and the app shows **fewer things, larger**. If something doesn't fit, it moves to the next screen. Text never shrinks to fit.
+- **Layout:**
+  - Single column on phone.
+  - Content is capped at 640 px (`{spacing.content-max}`) on tablets and on Customer pages.
+  - On desktop, these get two columns (see EXPERIENCE.md Responsive & Platform):
+    - the Estimate editor and the Invoice editor: form plus live preview;
+    - Job detail;
+    - the Estimate vs invoice comparison.
+- **Thumb zone:** the main action always sits in the **sticky action bar** at the bottom, above the tab bar. Only Back (left) and the Notifications bell (right) sit in the top corners.
+- **Tap targets:** at least 48 × 48 px (`{spacing.tap-target}`), with at least 8 px between neighbours. That's above NFR-18's 44 px.
+- **Density:** list rows are at least 64 px tall (`{spacing.row-min-height}`), and the app shows **fewer things, larger**. If something doesn't fit, it moves to the next screen. Text never shrinks to fit.
+- **Customer pages:** on a 360 px phone, the Document header, the Total and the main button (Approve or Pay) are visible together without scrolling for a Document with up to 3 Line items. Longer Documents keep the main button in the sticky action bar `[ASSUMPTION]`.
 
 ## Elevation & Depth
 
 The app is flat. Structure comes from white cards on a subtle grey background and from 1 px borders, not shadows. Shadows appear only on things that float above content:
-- the sticky action bar: a soft upward shadow, `0 -2px 8px rgba(20,23,28,0.08)`;
-- bottom sheets and dialogs, which also get a scrim (`{components.bottom-sheet.scrim}`).
+- the sticky action bar: `{components.sticky-action-bar.shadow}`;
+- bottom sheets: `{components.bottom-sheet.shadow}`, with the scrim;
+- dialogs: the scrim only;
+- toasts: no shadow; their dark fill separates them.
 
 ## Shapes
 
 - **Radii:**
-  - `{rounded.sm}` (6 px) for inputs;
-  - `{rounded.md}` (10 px) for buttons, banners and the totals block;
-  - `{rounded.lg}` (16 px) for cards, attention cards, and the top of bottom sheets;
-  - `{rounded.full}` only for status chips and the notification count.
-- Shapes are soft but solid. Nothing is pill-shaped except chips, so a chip is never confused with a button.
+  - `{rounded.sm}` (6 px) for inputs and skeleton blocks;
+  - `{rounded.md}` (10 px) for buttons, banners, toasts, the segmented control, the totals block and photo slots;
+  - `{rounded.lg}` (16 px) for cards, attention cards, the "pay directly" box, dialogs and the top of bottom sheets;
+  - `{rounded.full}` only for status chips and the count badge.
+- Shapes are soft but solid. Nothing is pill-shaped except chips and the badge, so a chip is never confused with a button.
 - Photo thumbnails follow their container's radius.
 
 ## Components
 
-Visual specs. Behaviour is in EXPERIENCE.md (Component Patterns).
+Visual specs only. Behaviour, including where each component appears and when, is in EXPERIENCE.md (Component Patterns and State Patterns).
 
-- **Primary button:** blue fill, white 18/600 text, 56 px tall, full width on phone. One per screen. When disabled: `{colors.surface-sunken}` fill and `{colors.ink-disabled}` text, with a one-line reason **below** it in `{typography.meta}`, for example "Add Linda's email to send".
-- **Secondary button:** white with a 2 px blue border, the same size. At most one next to a primary.
-- **Text button:** blue text, no border, 48 px tall. Used for "Add item", "More" and links inside cards.
+### Buttons
+
+- **Primary button:** blue fill, white 18/600 text, 56 px tall, full width on phone. At most one per screen.
+- **Disabled button:** `{colors.surface-sunken}` fill and `{colors.ink-disabled}` text. It always has a one-line reason **below** it in `{typography.meta}` and `{colors.ink-secondary}`, for example "Add Linda's email to send". The reason is what carries the information, so it meets AA.
+- **Blocked button (Read-only mode):** keeps its normal look and contrast, with a lock icon before the label. It is **not** greyed out, because tapping it still does something: it opens "Subscribe to continue".
+- **Secondary button:** white with a 2 px blue border, the same size. At most one, next to a primary.
+- **Text button:** blue text, no border, 48 px tall. Used for "Add item", "Add visit", "Add expense", "More actions" and links inside cards.
 - **Danger button:** white with a 2 px red border and red text, inside confirm dialogs only. Never a red filled button.
-- **Input:**
-  - Label above (`{typography.label}`), field 56 px tall, value in 18 px.
-  - Border: 1 px `{colors.border-strong}`; 2 px blue on focus; 2 px red on error, with the message underneath in red 16 px plus a warning icon.
-  - Amount fields show a fixed "$" prefix inside the field.
+- **Focus:** every focusable element shows `{components.focus-indicator}`: a 2 px white gap, then a 3 px ink ring, following the element's radius.
+
+### Navigation
+
+- **Tab bar** (phone and tablet): 64 px, white, top border. **Four items: Jobs, Calendar, Customers, More.** Each is a 24 px icon above a 16 px label. The active tab is blue, both icon and label; inactive tabs use ink-secondary.
+- **Nav rail** (desktop): the same four items stacked in a 96 px left rail, icon above label. The active item is blue on a blue tint.
+- **Header:** the screen title on the left (`{typography.headline}` on the Jobs home and Profit & payments, `{typography.title}` elsewhere). On the right, the Notifications bell (24 px icon in a 48 px target) with a **count badge**: white number on blue, at least 24 px wide, at the bell's top-right. "9+" above nine.
+- **More menu:** a plain list of `list-row`s with an icon, a word and a chevron, in two groups with `{typography.label}` headings: **Lists** (Estimates, Invoices, Profit & payments) and **Settings** (Company profile, My prices, Tax and time zone, Get paid by card, Subscription, Account).
+- **Segmented control:** a sunken track with a white selected segment, 48 px tall. Used for This week / This month and Profit / Payments on Profit & payments, and for the Jobs filter.
+
+### Lists and cards
+
 - **List row:** at least 64 px tall. Line 1 is the name in `{typography.body-strong}`, line 2 is meta in `{typography.meta}`. The amount and status chip sit on the right, with a chevron for "opens".
-- **Status chip:** a pill with a word, 16/600, tinted background with dark text in the same family (see the frontmatter `status-chip`). Always the word, never a dot alone.
-- **Attention card** (Home): a white card with a 4 px left edge in the status colour (green for approved and paid, amber for rejected and unpaid, red for not delivered). One sentence in 18 px naming the person and the amount, and one text button to act.
-- **Totals block:** a subtle grey panel. Subtotal and tax rows in `{typography.amount}`, and the **Total** in `{typography.amount-large}`, right-aligned.
-- **Document header** (Customer pages, previews): the Provider's logo (max 56 px tall) or a 48 px initials monogram in `{colors.primary-tint}` with `{colors.primary}` letters. Then the business name in `{typography.title}` and the phone as a tappable link. The product's own name doesn't appear `[ASSUMPTION — UX-2]`.
-- **Customer action buttons** (C-01, C-02): **Approve** and **Pay $150.00** are primary buttons, full width, with the amount in the label. **Reject** is a secondary button. After the first tap, the confirming button replaces the first one in the same spot.
-- **Photo slot:** a 120 px square with a dashed border and the label "Before" or "After" under it. When filled, it shows the photo with a small "Replace" text button.
-- **Profit figure:** three rows in `{typography.amount}` (Invoiced, Costs, Card fee), then the result in `{typography.amount-large}`. Green with "Profit" when positive; red with a minus sign and "Loss" when negative.
-- **Tab bar:** 64 px, white, top border. Each item is an icon (24 px) above a 16 px label. The active tab is blue, both icon and label; inactive tabs use ink-secondary.
-- **Banner:** a full-width tinted block at the top of the content, with an icon, one sentence and one button. Not dismissible while the problem lasts.
-- **Calendar month:** day numbers in 18 px in a 7-column grid, each cell at least 48 px. A busy day has a 8 px `{colors.primary}` dot below the number, and today is outlined in `{colors.primary}`.
+- **Job row** (Jobs home): line 1 is the Customer, line 2 is the Job title. On the right: the amount (Invoice total, or else the Estimate total, per FR-24) and the Job status chip.
+- **Attention card** ("Needs you", on the Jobs home): a white card with a 4 px left edge in the family colour, one sentence in 18 px naming the person and the amount, and one text button to act. The edge colour follows the event:
+
+  | Event | Edge |
+  |---|---|
+  | Estimate approved, Invoice paid online | `{colors.success}` |
+  | Estimate rejected, Possible duplicate payment, Payout account restricted | `{colors.warning}` |
+  | Email not delivered, Disputed | `{colors.danger}` |
+  | Refunded, Partially refunded | `{colors.neutral-chip}` |
+
+- **Visit card:** a `card` showing the time window in `{typography.body-strong}`, then Customer, Address, Visit type and Job title in `{typography.meta}`, and the Job status chip on the right. Visits of Completed and Cancelled Jobs use `{components.visit-card-past}`: a subtle fill and ink-secondary text, with the chip still showing its word (FR-61).
+- **Overlap warning** (Visit sheet): an inline `banner-warning` under the time fields, one line: "You have another visit 9:00 AM–10:00 AM that day."
+- **Payments log row:** line 1 is the Customer and Invoice number; line 2 is the date, the method (Card, Cash or Check) and "Fee $4.65" when there is one. The amount sits on the right in `{typography.amount}`. Refunds and reversals show **−$45.00** in ink, with the word "Refund" or "Reversal" in line 2. They are never red.
+
+### Status chip
+
+A pill with a word, 16/600, in one of five families. It always shows the word; a dot alone is never enough. When a Document has both a status and a marker or flag, two chips sit side by side, status first.
+
+| Object | Word on screen | Family |
+|---|---|---|
+| Estimate | Draft | `{components.chip-neutral}` |
+| | Sent | `{components.chip-info}` |
+| | Approved | `{components.chip-success}` |
+| | Rejected | `{components.chip-warning}` |
+| | Cancelled | `{components.chip-neutral}` |
+| Invoice | Draft | `{components.chip-neutral}` |
+| | Sent | `{components.chip-info}` |
+| | Paid | `{components.chip-success}` |
+| | Void | `{components.chip-neutral}` |
+| Job | Created | `{components.chip-neutral}` |
+| | Scheduled | `{components.chip-info}` |
+| | In progress | `{components.chip-info}` |
+| | Completed | `{components.chip-success}` |
+| | Cancelled | `{components.chip-neutral}` |
+| Version marker (FR-28) | Not delivered | `{components.chip-danger}` |
+| Paid-Invoice flag (FR-53, FR-54) | Refunded | `{components.chip-neutral}` |
+| | Partially refunded | `{components.chip-neutral}` |
+| | Disputed | `{components.chip-danger}` |
+| | Possible duplicate payment | `{components.chip-warning}` |
+| Profit label (FR-58) | Expected | `{components.chip-neutral}` |
+
+The payment method isn't a chip. It's meta text after the Paid chip: "Paid · Check · 11/05/2026". The family mapping is `[ASSUMPTION]`.
+
+### Feedback
+
+- **Banner:** a full-width tinted block at the top of the content, with a 24 px icon, one sentence and one button. It isn't dismissible while the problem lasts. Variants:
+  - `banner-info`: trial countdown ("4 days left in your trial") and email-not-verified.
+  - `banner-warning`: payment failed, Payout account restricted.
+  - `banner-danger`: couldn't save.
+  - `banner-neutral`: Read-only mode, an older Version, a cancelled Job.
+- **Toast:** a dark ink block with white 18 px text, at the bottom above the sticky action bar, `{rounded.md}`. Text only, never a button.
+- **Confirm dialog:** a centred white panel on the scrim, `{rounded.lg}`. A title in `{typography.title}`, one sentence in body, then two full-width stacked buttons: the action (primary, or **danger** when destructive) on top, and "Keep it" or "Not yet" (secondary) under it.
+- **Send confirmation sheet:** a bottom sheet with:
+  - the title "Send estimate E-0001?" or "Send invoice I-0001?";
+  - the recipient's email in `{typography.body-strong}`;
+  - the Total in `{typography.amount-large}`;
+  - a primary **Send** and a secondary **Not yet**.
+- **Skeleton:** blocks in `{colors.surface-sunken}` in the shape of the content, with no shimmer when reduced motion is set.
+- **Upload progress:** a 32 px ring in `{colors.primary}` over the photo. A failed upload shows a `chip-danger` "Didn't upload" and a "Try again" text button.
+
+### Documents and money
+
+- **Document header** (Customer pages and the Provider preview), in this order:
+  1. The Provider's logo (max 56 px tall), or a 48 px initials monogram in `{colors.primary-tint}` with `{colors.primary}` letters.
+  2. The business name in `{typography.title}`.
+  3. **All** phone numbers as tappable links, and the address if set, in `{typography.meta}` (FR-4).
+  4. A divider.
+  5. The Document title and number in `{typography.title}`: "Estimate E-0001" or "Invoice I-0001".
+  6. "Issued 10/27/2026" in meta, plus "Due on receipt" on Invoices (FR-40).
+  7. The Customer block: "For Linda Moore", then her email and Address, in body.
+- **Totals block:** a subtle grey panel. Subtotal and tax rows (with the tax name and %) in `{typography.amount}`, and the **Total** in `{typography.amount-large}`, right-aligned.
+- **Customer action buttons** (C-01, C-02): **Approve** and **Pay $150.00** are primary buttons, full width, with the amount in the label. **Reject** is a secondary button. After the first tap, the confirming button ("Yes, approve", "Send to Frank") replaces it in the same spot.
+- **"Pay directly" box** (C-02, when online payment isn't offered): a subtle panel with "Pay Frank's Heating & Air directly", the phone number as a large tappable link in `{typography.amount}`, and a "Call" secondary button.
+- **Message-only Customer page** (C-04): the Document header with business details only (no prices), then one sentence in `{typography.title}` and one in body. No buttons except a tappable phone number. The support footer still shows.
+- **Support footer** (every Customer page and Customer email, FR-65): one line in `{typography.meta}`, ink-secondary, above a top border: "Problem with this document? Contact support@{product domain}." It is the only place the product appears `[ASSUMPTION — UX-2]`.
+- **Quoted comment** (the Customer's rejection comment, pinned in the Estimate editor and Document view): an amber-tinted block with a 4 px amber left edge. "Linda asked:" in `{typography.label}`, then her words in body, shown as plain text.
+- **Estimate vs invoice comparison** (Job detail, FR-23):
+  - **Phone:** a stacked list. Each row shows the Line item name, then "Estimate $90.00 → Invoice $120.00", with the old value in ink-secondary. A chip names the change: **Added** (`chip-info`), **Removed** (`chip-neutral`, name struck through) or **Changed** (`chip-warning`). Unchanged lines collapse into one row, "3 items unchanged", which expands on tap. The last row is the difference in `{typography.amount}`: "Invoice is $30.00 more than the estimate".
+  - **Desktop:** two columns, Estimate left and Invoice right, with the chips between them.
+- **Profit figure:** rows in `{typography.amount}`, then the result in `{typography.amount-large}`. The rows are "Invoiced" (or "Invoiced, after refunds"), "Expenses" and "Payment fees".
+
+  | Case | Result line |
+  |---|---|
+  | Paid Invoice, positive | "Profit $95.35", in green |
+  | Negative result | "Loss −$20.00", in red, with the minus sign and the word |
+  | Unpaid Invoice | "Expected profit $95.35", in ink, with an `Expected` chip |
+  | Expenses but no Invoice | "Costs so far: $50.00", in ink. No result line |
+  | Completed Job with no Invoice | "Invoiced $0.00", then the result as a Loss |
+
+- **Version view banner:** `banner-neutral` on top of an older Version: "Version 1 · sent 10/27/2026, 4:12 PM · read only". There's no sticky action bar on this view.
+- **Photos:**
+  - **Before and After slots** in the Invoice editor: 120 px squares with a dashed border and the label under them. When filled, a slot shows the photo with "Replace" and "Remove" text buttons.
+  - **"Add more"** shows extra photos as a 3-column grid of the same squares, with a counter "4 of 10".
+  - **On C-02**, Photos show as a 2-column grid of full-width squares, each with its label.
+  - A Photo that can no longer load (NFR-12) shows `{components.photo-unavailable}`: a sunken square with "Photo no longer available".
+- **Calendar month:** day numbers in 18 px in a 7-column grid, each cell at least 48 px. A busy day has an 8 px `{colors.primary}` dot below the number. Today is outlined in `{colors.primary}`, and the selected day has a blue tint.
+- **Job status control** (Job detail, top): a secondary-style button showing "Status:" and the current status chip, with a chevron. It opens a bottom sheet listing the five statuses as radio rows with chips.
 
 ## Do's and Don'ts
 
 | Do | Don't |
 |---|---|
 | One blue primary button per screen, in the sticky bar | Two filled buttons side by side, or floating action buttons |
-| A word next to every icon | Icon-only buttons (except Back and the bell, which have accessible names) |
-| Status = colour + word | Coloured dots or colour-only states |
-| 18 px body, 16 px minimum, scale with the phone's text size | Small grey hint text that carries information |
-| The Provider's logo and name lead on Customer pages | Our product logo, ads or upsells on Customer pages |
-| Plain numbers for money, with tabular numerals and a $ sign | Charts, sparklines or gauges in the Profit overview |
+| A word next to every icon | Icon-only buttons, except Back and the bell, which have accessible names |
+| Status = chip word + colour family from the table | Coloured dots, colour-only states, or new chip colours per status |
+| 18 px body, 16 px minimum, scaling with the phone's text size | Small grey hint text that carries information |
+| Dates as 11/06/2026, amounts as $1,234.56, negatives as −$45.00 | "Nov 6", "6/11", or red for refunds |
+| The Provider's logo, name and phones lead on Customer pages; our support line sits in the footer | Our product logo, ads or upsells on Customer pages |
+| Plain numbers for money, with tabular numerals | Charts, sparklines or gauges in Profit & payments |
 | White cards on light grey, 1 px borders | Heavy shadows, gradients, glassy effects |
+| Blocked (Read-only) buttons keep their contrast and show a lock | Greying out buttons that still respond to a tap |
 | High contrast that works in sunlight | Dark mode or low-contrast "elegant" greys in v1 |
