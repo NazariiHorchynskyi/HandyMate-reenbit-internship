@@ -1,6 +1,6 @@
 # ServiceProvider API
 
-ASP.NET Core Web API (.NET 11) for the Service Provider app. It is a separate project from the Angular client in `src/client`. See `docs/design/epic1/story1/design-note-init-project.md`.
+ASP.NET Core Web API (.NET 10) for the Service Provider app. It is a separate project from the Angular client in `src/client`. See `docs/design/epic1/story1/design-note-init-project.md`.
 
 ## Structure (Clean Architecture)
 
@@ -8,7 +8,7 @@ ASP.NET Core Web API (.NET 11) for the Service Provider app. It is a separate pr
 src/server
 ├── ServiceProvider.slnx            solution
 ├── global.json                     pins the .NET SDK
-├── Directory.Build.props           shared build settings (net11.0, nullable, analyzers, warnings as errors)
+├── Directory.Build.props           shared build settings (net10.0, nullable, analyzers, warnings as errors)
 ├── Directory.Packages.props        central NuGet versions
 ├── .editorconfig                   code style, enforced on build and by `dotnet format`
 ├── ServiceProvider.Domain          entities, value objects, domain rules; no dependencies
@@ -28,7 +28,7 @@ Dependencies only point inwards: **Api → Infrastructure → Application → Do
 
 ## Prerequisites
 
-- .NET SDK **11.0.100-rc.3** or a later 11.0 feature band (see `global.json`). Check with `dotnet --version`.
+- .NET SDK **10.0.403** or a later 10.0 feature band (see `global.json`). Check with `dotnet --version`.
 
 ## Run
 
