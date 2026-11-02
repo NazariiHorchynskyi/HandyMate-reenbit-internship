@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Infrastructure: persistence, email, external services. Implements Application ports. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\ServiceProvider.Application\ServiceProvider.Application.csproj" />
+  </ItemGroup>
+
+</Project>

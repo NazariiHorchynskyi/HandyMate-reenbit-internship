@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Mirrors ServiceProvider.Domain: a test class lives at the same relative path and namespace as the class it tests. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ServiceProvider.Domain\ServiceProvider.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
