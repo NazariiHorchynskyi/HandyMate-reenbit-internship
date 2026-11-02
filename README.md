@@ -5,12 +5,12 @@ Two separate projects (see `docs/design/epic1/story1/design-note-init-project.md
 
 | Project | Path | Stack |
 | --- | --- | --- |
-| API | `src/server` | ASP.NET Core Web API (.NET 11) |
+| API | `src/server` | ASP.NET Core Web API (.NET 10) |
 | Client | `src/client` | Angular, TypeScript |
 
 ## Prerequisites
 
-- .NET SDK 11.0.100-rc.3 or later 11.0 (see `src/server/global.json`)
+- .NET SDK 10.0.403 or later 10.0 (see `src/server/global.json`)
 - Node.js 24 (see `src/client/.nvmrc`) and npm 12
 
 ## Run

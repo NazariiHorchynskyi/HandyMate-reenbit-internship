@@ -29,10 +29,10 @@ The data flow between projects will be covered in the next tasks, now projects a
 Option A. Generated typed client works best against a clearly separated API. Separate projects also let CI run .NET and Angular checks in parallel.
 ## 5. Risks and impact
 No code exists yet, so this won't break or affect anything. No migrations.
-- The .NET SDK is pinned to the pre-release 11.0.100-rc.3, so every developer and CI agent needs it. Move to 11.0 GA when it ships.
+- The .NET SDK is pinned to 10.0.403 (LTS), so every developer and CI agent needs it. Originally .NET 11 RC; rolled back in task 1.1-T9 (see `design-note-rollback-dotnet-10.md`).
 - `appsettings.json` is git-ignored, so Staging and Production need it supplied at deploy time or settings passed as environment variables (e.g. `Cors__AllowedOrigins__0`). Without either, CORS allows no origins.
 ## 6. Technologies
-- Server: ASP.NET Core Web API on .NET 11 (SDK 11.0.100-rc.3), Clean Architecture, Microsoft.AspNetCore.OpenApi, xUnit, `dotnet format` + .NET analyzers.
+- Server: ASP.NET Core Web API on .NET 10 LTS (SDK 10.0.403), Clean Architecture, Microsoft.AspNetCore.OpenApi, xUnit, `dotnet format` + .NET analyzers.
 - Client: Angular 22, TypeScript 6, npm, ESLint (angular-eslint), Prettier, Vitest.
 ## 7. Questions for the BA/QA intern
 None
