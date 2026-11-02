@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Api: HTTP endpoints, middleware and composition root. -->
+
+  <PropertyGroup>
+    <UserSecretsId>serviceprovider-api</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ServiceProvider.Application\ServiceProvider.Application.csproj" />
+    <ProjectReference Include="..\ServiceProvider.Infrastructure\ServiceProvider.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ServiceProvider.Api.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application: use cases and the ports (interfaces) the outer layers implement. Depends only on Domain. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\ServiceProvider.Domain\ServiceProvider.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

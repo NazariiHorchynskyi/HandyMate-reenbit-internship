@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Domain: entities, value objects and domain rules. No references to other layers or frameworks. -->
+
+</Project>
