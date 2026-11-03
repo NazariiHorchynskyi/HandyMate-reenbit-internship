@@ -12,10 +12,42 @@ Two separate projects (see `docs/design/epic1/story1/design-note-init-project.md
 
 - .NET SDK 10.0.403 or later 10.0 (see `src/server/global.json`)
 - Node.js 24 (see `src/client/.nvmrc`) and npm 12
+- Docker Desktop (Docker Compose v2) to run the full stack with the database
 
-## Run
+## Run the full stack with Docker
 
-Start each project in its own terminal.
+From the repository root:
+
+```sh
+cp .env.example .env          # then change POSTGRES_PASSWORD; .env is git-ignored
+docker compose up --build
+```
+
+Services start in this order (see `docs/design/epic1/story1/design-note-postgres-docker.md`):
+
+| Service | URL / port | What it does |
+| --- | --- | --- |
+| `postgres` | `localhost:5432` | PostgreSQL 17, data kept in the `postgres-data` volume |
+| `migrator` | — | Applies pending EF Core migrations, then exits with code 0 |
+| `api` | http://localhost:5000 | Starts only after `migrator` succeeded |
+| `web` | http://localhost:4200 | Angular dev server; edits in `src/client` reload the page |
+
+Host ports can be changed in `.env` (`POSTGRES_PORT`, `API_PORT`, `WEB_PORT`), for example when a local PostgreSQL already uses 5432. Without `.env`, Compose stops with "... is not set. Copy .env.example to .env".
+
+Useful commands:
+
+```sh
+docker compose ps -a                                # api, postgres, web healthy; migrator "Exited (0)"
+docker compose down                                 # stop, keep the database
+docker compose down -v                              # stop and delete the database; next `up` recreates it
+docker compose up --build --renew-anon-volumes      # after package.json changes (refreshes the web container's node_modules)
+```
+
+If `migrator` fails (for example, a wrong password), `api` and `web` do not start; see `docker compose logs migrator`.
+
+## Run without Docker
+
+Start each project in its own terminal. The API needs a database for any endpoint that uses it; see [`src/server/README.md`](src/server/README.md#run-the-api-outside-docker).
 
 **API:** http://localhost:5000
 

@@ -1,0 +1,85 @@
+# Local development stack: postgres -> migrator -> api -> web.
+# Usage: copy .env.example to .env, then `docker compose up --build`.
+# Required variables fail fast (${VAR:?message}); ports have defaults (${VAR:-default}).
+
+name: serviceprovider
+
+services:
+  postgres:
+    # Major version 17 is supported by Azure Database for PostgreSQL Flexible Server.
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is not set. Copy .env.example to .env}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is not set. Copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set. Copy .env.example to .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # $$ escapes Compose interpolation: the variables are read inside the container.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrator:
+    # One-off job: applies pending EF Core migrations and exits. Its health is its exit code.
+    build:
+      context: ./src/server
+      target: migrator
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:?POSTGRES_DB is not set};Username=${POSTGRES_USER:?POSTGRES_USER is not set};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./src/server
+      target: api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:?POSTGRES_DB is not set};Username=${POSTGRES_USER:?POSTGRES_USER is not set};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}
+      Cors__AllowedOrigins__0: http://localhost:${WEB_PORT:-4200}
+    ports:
+      - "${API_PORT:-5000}:8080"
+    healthcheck:
+      # Temporary TCP check (the aspnet image has no curl/wget); replaced by /health/ready in 1.1-T3.
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8080"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./src/client
+    # Polling: file change events from a Windows folder do not reach the container, so ng serve checks every 2 s.
+    command: ["npx", "ng", "serve", "--host", "0.0.0.0", "--port", "4200", "--poll", "2000"]
+    ports:
+      - "${WEB_PORT:-4200}:4200"
+    volumes:
+      # Source from the host for live reload.
+      - ./src/client:/app
+      # Keeps node_modules from the image instead of the host folder.
+      # After package.json changes run `docker compose up --build --renew-anon-volumes`.
+      - /app/node_modules
+    healthcheck:
+      # 127.0.0.1, not localhost: the dev server listens on IPv4 only.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:4200/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # The dev server compiles the app on start.
+      start_period: 60s
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
