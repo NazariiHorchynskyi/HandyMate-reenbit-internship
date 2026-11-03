@@ -191,18 +191,25 @@ Sessions last 60 to 90 minutes and each has one charter.
 - **P2:** E2E and the end-of-epic regression.
 - **P3:** once at the end of the epic.
 
-| What | Device and OS | Browser | Priority | Real or emulated |
+| What | Device and OS | Browser | Priority | Do we have it? |
 |---|---|---|---|---|
-| App screens | iPhone, iOS [latest] and [latest − 1] | Safari | **P1** | Real: [model] |
-| App screens | Android phone, for example a Samsung Galaxy, Android [latest] and [latest − 1] | Chrome | **P1** | Real: [model] |
-| App screens | Small phone, 360 px wide | Chrome | **P1** | Real or emulated |
-| App screens | Windows laptop | Chrome, Edge (2 latest) | P2 | Real |
-| App screens | Mac | Safari (2 latest) | P2 | Real or [cloud service] |
-| App screens | Tablet, 600–1023 px | Safari or Chrome | P3 | Emulated |
-| **Email links** (verification, reset) | iPhone: Gmail app, Outlook app, Mail app | In-app browser / Safari | **P1** | Real |
-| **Email links** | Android: Gmail app, Outlook app | In-app browser / Chrome | **P1** | Real |
-| Email links | Desktop: Gmail and Outlook on the web | Chrome, Edge | P2 | Real |
-| App screens | Android | Samsung Internet | P3, proposed for OQ-16 | Real or [cloud service] |
+| App screens | iPhone, iOS [version] | Safari | **P1** | ✅ Yes: [model] |
+| App screens | Android phone, Android [version] | Chrome | **P1** | ⏳ **To find:** [model] · who: [ ] · by: [date, before the Week 1 demo] |
+| App screens | Small screen, about 360 px wide | Chrome | **P1** | The Android phone if its screen is that narrow; otherwise a narrowed browser window on the laptop |
+| App screens | Windows laptop | Chrome, Edge (2 latest) | P2 | [yes / no] |
+| App screens | Mac | Safari (2 latest) | P2 | [yes / no] |
+| App screens | Tablet size, 600–1023 px | Safari or Chrome | P3 | A narrowed browser window on the laptop |
+| **Email links** (verification, reset) | iPhone: Gmail app, Outlook app, Mail app | In-app browser / Safari | **P1** | ✅ Yes (the iPhone) |
+| **Email links** | Android: Gmail app, Outlook app | In-app browser / Chrome | **P1** | ⏳ With the Android phone |
+| Email links | Desktop: Gmail and Outlook on the web | Chrome, Edge | P2 | [yes / no] |
+
+**Until the Android phone is found:**
+- QA runs every P1 row on the iPhone, and the Android rows wait.
+- A story that passes on the iPhone only is marked **QA passed on iPhone, Android pending** in its test-run comment. It isn't **Done** until the Android run passes, unless the client agrees to accept it.
+- Where to find one:
+  - a team member's own Android phone;
+  - an office test device;
+  - a remote real-device service such as BrowserStack Live. That's still manual testing: a person taps through a real phone in the browser.
 
 **Not supported:** browsers older than the two latest major versions, Internet Explorer, Firefox (unless OQ-16 adds it).
 
@@ -245,6 +252,7 @@ Sessions last 60 to 90 minutes and each has one charter.
 | **R5** | **The screens are hard to use on a phone** for users aged 30–70, many not comfortable with technology. A first bad experience at sign-up loses the user (the product's main promise is simplicity). | Breakpoints, sticky action bars and the phone keyboard interact differently on iOS and Android; large-text settings can break layouts | P1 phones at 360 and 390 px; large text and 200% zoom; tap targets ≥ 48 px; labels above fields; errors in words with focus on the first error; the tab bar ↔ nav rail switch at 1023/1024 px; Back keeps typed data; charter X1 | 1.1-T4, T5; 1.2-T5; 1.5-T2; 1.6-T1–T5; 1.7-T2, T5 |
 
 **Also watched:**
+- **No Android phone yet.** Until one is found (§4.2), Android-only problems go unseen and no story can be fully Done.
 - **Staging is down or broken after a deploy.** That blocks all testing. The smoke run follows every deploy, and a failure is logged as a Critical bug.
 - **Wrong US formats** ($1,234.50, MM/DD/YYYY, 12-hour time) wherever amounts, dates or times appear on screen.
 
@@ -513,7 +521,7 @@ Each story has one QA owner, who writes its test cases, tests it, files its bugs
 | Stories | 1.2, 1.3, 1.4, 1.9 | 1.1, 1.5, 1.6, 1.7, 1.8 |
 | Risks (§5) | R1 accounts, R2 isolation, R3 email links | R4 profile and tax data, R5 phones and readability |
 | Also owns | Email inbox setup; the two test accounts for the "own data only" checks; the security basics in §3.4 | The device matrix; the screen-size, large-text and speed checks in §3.4; the smoke run checklist |
-| Main devices | iPhone (P1) + iPhone email apps; Mac Safari (P2) | Android (P1) + Android email apps; Windows Chrome and Edge (P2) |
+| Main devices | iPhone (P1) + iPhone email apps; Mac Safari (P2) | Android (P1) + Android email apps, once found (§4.2); Windows Chrome and Edge (P2). Until then: the laptop, and the iPhone when QA-1 isn't using it |
 | Week 1 load | 1.2, 1.3, 1.4 | 1.1, 1.5 (+ 1.6 stretch) |
 
 **Shared:**
@@ -557,3 +565,4 @@ Each story has one QA owner, who writes its test cases, tests it, files its bugs
 | 2026-11-02 | v4: set up for the GitHub board and a team of 2 QA + 3 devs. §8 now covers board fields, statuses and who moves them, labels, views, workflows, the test-run comment, the weekly rhythm and the weekly status issue. §9 traceability now comes from the issue hierarchy. §10 adds QA ownership and the dev split. Entry and exit criteria, severity fix targets and test levels updated to match. Issue forms and PR template added in `.github/` | QA |
 | 2026-11-02 | v4.1: matched to the board as set up: the epic is a label (`Epic 1`) and a user story is an issue of type Feature; tasks and bugs use the Task and Bug issue types. `type:*` labels and the milestone and Story field removed; views filter by type and group by Parent issue. Issue forms now set the issue type | QA |
 | 2026-11-03 | v5: manual testing only. Removed API testing, automation and CI checks, database checks and tool-based checks (headers, Lighthouse, email authentication). Light non-functional checks are now hands-on (§3.4); sections 3.1–3.4 renumbered; the `qa:api-*` labels, the API ready view and the `qa/api` folder removed | QA |
+| 2026-11-03 | v5.1: devices. The team has an iPhone (no Samsung); an Android phone is still to be found. §4.2 now shows what we have, who finds the Android phone and by when, and what happens to stories until it arrives. Samsung Internet row removed; tablet and 360 px checks use a narrowed browser window | QA |

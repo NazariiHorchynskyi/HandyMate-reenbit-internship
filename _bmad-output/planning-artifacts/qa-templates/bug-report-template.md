@@ -28,7 +28,7 @@ updated: '2026-11-03'
 | **Where** | App screen · Email or email link (verification or password reset) · Staging doesn't open | App screen |
 | **Environment** | Staging | Staging |
 | **Build** | The build version shown on staging at the time of the bug | `0.1.23` |
-| **Device, OS and browser** | Model, OS version, browser and version. For email links, the email app as well | `Galaxy S23, Android 15, Chrome 130` |
+| **Device, OS and browser** | Model, OS version, browser and version. For email links, the email app as well | `iPhone [model], iOS [version], Safari` |
 | **Steps to reproduce** | Numbered, from a state anyone can set up. Include the test data. Only the steps that matter | see the example |
 | **Expected** | What should happen, and **the rule that says so**: an acceptance criterion, a backlog task (`1.2-T1`) or a test case (`TC-1.2-08`) | `Refused: the password needs at least one digit (1.2-T1, TC-1.2-06)` |
 | **Actual** | What happened instead. Exact messages in quotes | `Account created and signed in` |
@@ -69,7 +69,7 @@ To do (triaged) → In progress → In review (PR: "Refs #bug") → Ready for QA
 - **The QA owner retests** on the fix build, on the same device as the report and on the other P1 phone, and comments:
 
   ```markdown
-  Retest: build 0.1.24 · Galaxy S23, Android 15, Chrome · iPhone 15, iOS 18.1, Safari
+  Retest: build 0.1.24 · iPhone [model], iOS [version], Safari · [Android model], Android [version], Chrome
   Result: fixed / not fixed. <what was seen>
   ```
 - **If it's fixed,** QA closes the bug. **If not,** QA moves it back to **In progress** with the retest comment.
@@ -88,7 +88,7 @@ To do (triaged) → In progress → In review (PR: "Refs #bug") → Ready for QA
 | Where | App screen |
 | Environment | Staging |
 | Build | 0.1.23 |
-| Device, OS and browser | Galaxy S23, Android 15, Chrome 130 |
+| Device, OS and browser | iPhone [model], iOS [version], Safari |
 | Found during | QA testing |
 
 **Steps to reproduce**
@@ -102,4 +102,4 @@ To do (triaged) → In progress → In review (PR: "Refs #bug") → Ready for QA
 
 **Evidence:** screen recording of the sign-up, with the password field hidden.
 
-**On the board:** label `Epic 1`, `platform:android`, `found:qa` · sub-issue of #12 · Build 0.1.23 · QA owner QA-1.
+**On the board:** label `Epic 1`, `platform:ios`, `found:qa` · sub-issue of #12 · Build 0.1.23 · QA owner QA-1.
