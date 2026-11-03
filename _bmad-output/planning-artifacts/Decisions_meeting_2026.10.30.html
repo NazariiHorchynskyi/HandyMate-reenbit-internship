@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions — Client meeting 2026.10.30</title>
+<style>
+  :root { --bg: #fafaf8; --fg: #1d1d1b; --muted: #6b6b66; --line: #e4e3de; --accent: #2f5d8a; --head: #f0efea; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #18181a; --fg: #e8e8e4; --muted: #9a9a94; --line: #2e2e31; --accent: #8fb6dd; --head: #222226; }
+  }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 16px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 12px; }
+  a { color: var(--accent); }
+  code { font-size: .9em; background: var(--head); padding: 1px 5px; border-radius: 4px; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0; }
+  .meta p { margin: 6px 0; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--head); }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Decisions — Client meeting 2026.10.30</h1>
+
+<div class="meta">
+<p><strong>Source:</strong> <a href="Kick-off%20notes_2026.10.30.md">Kick-off notes_2026.10.30.md</a>, <a href="Roadmap_2026.10.30.pdf">Roadmap_2026.10.30.pdf</a></p>
+<p><strong>Participants:</strong> Andriy Sova, Marta Martsinko, Roman Melnychuk, Alevtyna Korolova, Viktor Vetrov, Andriy Kravchenko, Diana Lukashchuk, Nazarii Horchynskyi, Tetiana Novik</p>
+<p><strong>Purpose:</strong> record what was agreed, so <code>epics.md</code> (and the PRD it is built from) can be updated and the development team works from the same decisions.</p>
+</div>
+
+<hr>
+
+<h2>Decisions</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>#</th><th>Decision</th><th>Raised by</th><th>Affects</th></tr></thead>
+<tbody>
+<tr><td>D1</td><td>Epic order presented in the backlog is confirmed.</td><td>Alevtyna Korolova</td><td>—</td></tr>
+<tr><td>D2</td><td><strong>Password rules:</strong> at least 8 characters; at least one capital letter and one digit are <strong>required</strong>; special characters are allowed but not required.</td><td>Andriy Sova</td><td>Story 1.2, 1.4, 1.9</td></tr>
+<tr><td>D3</td><td><strong>Password reset moves into the guaranteed week 1 scope</strong> (right after sign-up, reusing the email service).</td><td>Andriy Sova</td><td>Story 1.4, week 1 plan</td></tr>
+<tr><td>D4</td><td><strong>Session lifetime:</strong> the 30-day session is too long. Access token lives 1–2 hours at most; refresh token lives one week at most.</td><td>Andriy Sova, Viktor Vetrov</td><td>Story 1.3</td></tr>
+<tr><td>D5</td><td><strong>Email confirmation link must expire.</strong> Exact lifetime is the team's choice (suggested range: 5 minutes to 1 hour).</td><td>Andriy Sova</td><td>Story 1.2</td></tr>
+<tr><td>D6</td><td><strong>Error messages must not expose system details.</strong> Sign-in failure says "wrong email or password", never which one is wrong, while still telling the user what to do next. Suggested approach: the backend returns business error codes, the frontend maps them to messages.</td><td>Andriy Sova, Viktor Vetrov</td><td>Story 1.2, 1.3, NFRs</td></tr>
+<tr><td>D7</td><td><strong>Onboarding is skippable.</strong> The user can fill in business data later in the Company profile.</td><td>Alevtyna Korolova</td><td>Story 1.5</td></tr>
+<tr><td>D8</td><td><strong>Email change is out of the MVP.</strong> Password change and password reset stay in the MVP.</td><td>Viktor Vetrov, Andriy Sova</td><td>Story 1.9</td></tr>
+<tr><td>D9</td><td><strong>Accessibility:</strong> full WCAG compliance is not required. Only an enlarged text size, as agreed on the qualification call. Users are 30–70 years old; elderly users are not the majority.</td><td>Alevtyna Korolova, Diana Lukashchuk</td><td>UX requirements, NFRs</td></tr>
+<tr><td>D10</td><td>Building Jobs before Estimates is accepted: a Job is the container that groups everything, and the user starts from the Jobs tab.</td><td>Viktor Vetrov</td><td>—</td></tr>
+<tr><td>D11</td><td>Roadmap accepted without objections: Milestone 1 (pilot users) in 8–10 weeks, Milestone 2 (MVP launch) 2–3 weeks later, ~12 weeks total. Only week 1 is backed by an estimate; the rest is preliminary.</td><td>—</td><td>—</td></tr>
+<tr><td>D12</td><td><strong>Sign-in method:</strong> email and password only; no Google, Apple or phone code sign-in. Presented with the backlog ("operators sign up with just e-mail address and password") and confirmed by the client ("everything is captured correctly"). Closes OQ-14.</td><td>Marta Martsinko (presented), Alevtyna Korolova (confirmed)</td><td>Story 1.2, 1.9</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Changes to the week 1 plan</h2>
+<ul>
+<li><strong>Added to the guaranteed scope:</strong> password reset (D3).</li>
+<li><strong>Changed:</strong> password rules (D2), session lifetime (D4), email link expiry (D5), error message wording (D6), onboarding can be skipped (D7).</li>
+<li><strong>Removed:</strong> email change (D8).</li>
+</ul>
+
+<h2>Open items</h2>
+<ul>
+<li><strong>One technical question</strong> remains open. Andriy Sova will answer it in the chat.</li>
+<li><strong>The remaining questions</strong> do not block week 1. The team will send them to the client by email.</li>
+</ul>
+
+<h2>Next steps</h2>
+<ol>
+<li>Update the PRD and <code>epics.md</code> with these decisions (<code>bmad-correct-course</code>). Remove the <code>[OQ-n]</code> tags that these answers resolve.</li>
+<li>Share this file with the development team.</li>
+</ol>
+</main>
+</body>
+</html>
