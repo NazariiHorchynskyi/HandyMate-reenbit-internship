@@ -19,7 +19,7 @@ public static class DependencyInjection
         // The connection string is read when the first DbContext is created, not at startup,
         // so the API still starts without a database (it fails on the first database call instead).
         // Migrations are applied only by the migrator service, never here or in Program.cs.
-        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(
+        services.AddDbContext<AppDbContext>(options => options.UseSqlServer(
             configuration.GetConnectionString(ConnectionStringName)
             ?? throw new InvalidOperationException(
                 $"Connection string '{ConnectionStringName}' is not configured. Set ConnectionStrings__{ConnectionStringName}.")));

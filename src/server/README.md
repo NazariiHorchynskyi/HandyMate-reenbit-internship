@@ -52,16 +52,18 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 The API reads the `Default` connection string (`ConnectionStrings__Default`). It starts without one, but fails on the first database call. Start only the database and the migrator from the repository root, then give the API the connection string through user secrets (never in `appsettings.Development.json`):
 
 ```sh
-docker compose up -d postgres migrator
+docker compose up -d sqlserver migrator
 cd src/server
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=serviceprovider;Username=serviceprovider;Password=<POSTGRES_PASSWORD from .env>" --project ServiceProvider.Api
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Database=serviceprovider;User Id=sa;Password=<MSSQL_SA_PASSWORD from .env>;Encrypt=True;TrustServerCertificate=True" --project ServiceProvider.Api
 ```
+
+Use the `MSSQL_PORT` and `MSSQL_DB` from `.env` instead of 1433 and `serviceprovider` if you changed them. `TrustServerCertificate=True` is only for the container's self-signed certificate; never use it for Azure SQL Database.
 
 Stop the `api` container first (`docker compose stop api`) if it is running: both use port 5000.
 
 ## Database and migrations
 
-PostgreSQL with EF Core (Npgsql). `AppDbContext` and its migrations live in `ServiceProvider.Infrastructure/Persistence`.
+Microsoft SQL Server with EF Core (`Microsoft.EntityFrameworkCore.SqlServer`): SQL Server 2022 Developer edition in Docker Compose locally, Azure SQL Database in staging. There is one provider and one migration set. `AppDbContext` and its migrations live in `ServiceProvider.Infrastructure/Persistence`.
 
 - Migrations are applied **only** by the `migrator` service (an EF Core migration bundle), never on API start.
 - `AppDbContextFactory` lets `dotnet ef` work from Infrastructure alone. It contains no password: it reads `ConnectionStrings__Default` from the environment or uses a local placeholder. Adding a migration does not connect to a database.
@@ -78,11 +80,11 @@ Add a migration (replace `<MigrationName>`, e.g. `AddProviders`) and review the 
 dotnet tool run dotnet-ef migrations add <MigrationName> --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure --output-dir Persistence/Migrations
 ```
 
-Remove the last migration (only one that is not applied or pushed yet). Unlike `migrations add`, this connects to the database to check whether the migration was applied, so the password-less placeholder fails with "No password has been provided". Start `postgres` (`docker compose up -d postgres`) and pass the real connection string in `ConnectionStrings__Default`, read from `.env` (sh / Git Bash, from `src/server`):
+Remove the last migration (only one that is not applied or pushed yet). Unlike `migrations add`, this connects to the database to check whether the migration was applied, so the password-less placeholder fails with "Login failed for user ''". Start `sqlserver` (`docker compose up -d sqlserver`) and pass the real connection string in `ConnectionStrings__Default`, read from `.env` (sh / Git Bash, from `src/server`):
 
 ```sh
 set -a && . ../../.env && set +a
-export ConnectionStrings__Default="Host=localhost;Port=${POSTGRES_PORT:-5432};Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD"
+export ConnectionStrings__Default="Server=localhost,${MSSQL_PORT:-1433};Database=$MSSQL_DB;User Id=sa;Password=$MSSQL_SA_PASSWORD;Encrypt=True;TrustServerCertificate=True"
 dotnet tool run dotnet-ef migrations remove --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure
 ```
 
@@ -98,7 +100,7 @@ Apply it from the repository root. `--build` rebuilds the migrator image so the 
 docker compose run --build --rm migrator
 ```
 
-`Microsoft.EntityFrameworkCore.Design` in `Directory.Packages.props` and `dotnet-ef` in `dotnet-tools.json` must have the same version; update them together.
+`Microsoft.EntityFrameworkCore.SqlServer` and `Microsoft.EntityFrameworkCore.Design` in `Directory.Packages.props` and `dotnet-ef` in `dotnet-tools.json` must have the same version; update them together. `Microsoft.Data.SqlClient` is pinned to a patched version above the provider's own dependency (see the comment in `Directory.Packages.props`).
 
 ## Test and lint
 
@@ -120,5 +122,5 @@ The build treats analyzer and code-style warnings as errors.
 | Key | Development value | Description |
 | --- | --- | --- |
 | `Cors:AllowedOrigins` | `http://localhost:4200` | Browser origins allowed to call the API (the Angular dev server) |
-| `ConnectionStrings:Default` | — (user secrets or environment) | PostgreSQL connection string; set by Docker Compose from `.env` |
+| `ConnectionStrings:Default` | — (user secrets or environment) | SQL Server connection string; set by Docker Compose from `.env` |
 
