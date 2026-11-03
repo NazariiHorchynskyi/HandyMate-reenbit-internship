@@ -57,6 +57,14 @@ cd src/server
 dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=serviceprovider;Username=serviceprovider;Password=<POSTGRES_PASSWORD from .env>" --project ServiceProvider.Api
 ```
 
+The API also needs a JWT signing key of at least 32 characters, or it does not start ("Jwt:SigningKey is not configured"). Locally use the dev-only key from `.env.example`:
+
+```sh
+dotnet user-secrets set "Jwt:SigningKey" "<JWT_SIGNING_KEY from .env>" --project ServiceProvider.Api
+```
+
+The key is never put in `appsettings*.json` or code. In Azure it comes from Key Vault (1.1-T7).
+
 Stop the `api` container first (`docker compose stop api`) if it is running: both use port 5000.
 
 ## Database and migrations

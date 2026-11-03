@@ -1,0 +1,87 @@
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+using Npgsql;
+
+using ServiceProvider.Application.Auth;
+using ServiceProvider.Domain.Providers;
+using ServiceProvider.Infrastructure.Persistence;
+
+namespace ServiceProvider.Infrastructure.Identity;
+
+/// <summary>Creates the Identity user and its Provider in one database transaction.</summary>
+public sealed partial class AccountService(
+    AppDbContext dbContext,
+    UserManager<ApplicationUser> userManager,
+    ILogger<AccountService> logger) : IAccountService
+{
+    private static readonly HashSet<string> DuplicateErrorCodes =
+    [
+        nameof(IdentityErrorDescriber.DuplicateEmail),
+        nameof(IdentityErrorDescriber.DuplicateUserName),
+    ];
+
+    public async Task<CreateAccountResult> CreateAsync(
+        string email,
+        string password,
+        Provider provider,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+
+        // UserManager saves through the same scoped AppDbContext, so both inserts share this transaction.
+        // Disposing it without CommitAsync rolls everything back: no user is left without a Provider.
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        var user = new ApplicationUser { Id = provider.UserId, UserName = email, Email = email };
+
+        try
+        {
+            // Hashes the password (salted PBKDF2) and checks D2 and email uniqueness before inserting.
+            var identityResult = await userManager.CreateAsync(user, password);
+            if (!identityResult.Succeeded)
+            {
+                return ToFailure(identityResult);
+            }
+
+            dbContext.Providers.Add(provider);
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            // A parallel sign-up with the same email passed the check first; the unique index stopped this one.
+            LogEmailTaken(logger);
+            return CreateAccountResult.EmailTaken;
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return CreateAccountResult.Created;
+    }
+
+    private CreateAccountResult ToFailure(IdentityResult identityResult)
+    {
+        if (identityResult.Errors.Any(e => DuplicateErrorCodes.Contains(e.Code)))
+        {
+            LogEmailTaken(logger);
+            return CreateAccountResult.EmailTaken;
+        }
+
+        if (identityResult.Errors.Any(e => e.Code.StartsWith("Password", StringComparison.Ordinal)))
+        {
+            return CreateAccountResult.PasswordRejected;
+        }
+
+        // Anything else (e.g. an invalid email that passed our check) is a bug, not a user error.
+        throw new InvalidOperationException(
+            $"Identity rejected the user: {string.Join(", ", identityResult.Errors.Select(e => e.Code))}.");
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    // No email in the log: it is personal data. The count of such events is enough to notice abuse.
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sign-up rejected: the email already has an account.")]
+    private static partial void LogEmailTaken(ILogger logger);
+}
