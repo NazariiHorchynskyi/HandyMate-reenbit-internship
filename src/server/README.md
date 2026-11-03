@@ -78,6 +78,14 @@ Add a migration (replace `<MigrationName>`, e.g. `AddProviders`) and review the 
 dotnet tool run dotnet-ef migrations add <MigrationName> --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure --output-dir Persistence/Migrations
 ```
 
+Remove the last migration (only one that is not applied or pushed yet). Unlike `migrations add`, this connects to the database to check whether the migration was applied, so the password-less placeholder fails with "No password has been provided". Start `postgres` (`docker compose up -d postgres`) and pass the real connection string in `ConnectionStrings__Default`, read from `.env` (sh / Git Bash, from `src/server`):
+
+```sh
+set -a && . ../../.env && set +a
+export ConnectionStrings__Default="Host=localhost;Port=${POSTGRES_PORT:-5432};Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD"
+dotnet tool run dotnet-ef migrations remove --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure
+```
+
 Preview the SQL (after `dotnet build`):
 
 ```sh
