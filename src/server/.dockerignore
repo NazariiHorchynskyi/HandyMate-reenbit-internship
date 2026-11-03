@@ -1,0 +1,12 @@
+# Keep the build context small and free of local build output and secrets.
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/*.user
+**/TestResults/
+tests/
+**/appsettings.*.local.json
+**/.env
+Dockerfile
+.dockerignore

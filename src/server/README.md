@@ -10,6 +10,8 @@ src/server
 ├── global.json                     pins the .NET SDK
 ├── Directory.Build.props           shared build settings (net10.0, nullable, analyzers, warnings as errors)
 ├── Directory.Packages.props        central NuGet versions
+├── dotnet-tools.json               local .NET tools (dotnet-ef, same version as EF Core)
+├── Dockerfile                      images: `api` and `migrator` (EF Core migration bundle)
 ├── .editorconfig                   code style, enforced on build and by `dotnet format`
 ├── ServiceProvider.Domain          entities, value objects, domain rules; no dependencies
 ├── ServiceProvider.Application     use cases and ports (interfaces); → Domain
@@ -45,6 +47,51 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 | --- | --- |
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
 
+### Run the API outside Docker
+
+The API reads the `Default` connection string (`ConnectionStrings__Default`). It starts without one, but fails on the first database call. Start only the database and the migrator from the repository root, then give the API the connection string through user secrets (never in `appsettings.Development.json`):
+
+```sh
+docker compose up -d postgres migrator
+cd src/server
+dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=serviceprovider;Username=serviceprovider;Password=<POSTGRES_PASSWORD from .env>" --project ServiceProvider.Api
+```
+
+Stop the `api` container first (`docker compose stop api`) if it is running: both use port 5000.
+
+## Database and migrations
+
+PostgreSQL with EF Core (Npgsql). `AppDbContext` and its migrations live in `ServiceProvider.Infrastructure/Persistence`.
+
+- Migrations are applied **only** by the `migrator` service (an EF Core migration bundle), never on API start.
+- `AppDbContextFactory` lets `dotnet ef` work from Infrastructure alone. It contains no password: it reads `ConnectionStrings__Default` from the environment or uses a local placeholder. Adding a migration does not connect to a database.
+
+From `src/server`, install the pinned `dotnet-ef` once per clone:
+
+```sh
+dotnet tool restore
+```
+
+Add a migration (replace `<MigrationName>`, e.g. `AddProviders`) and review the generated files in `Persistence/Migrations`:
+
+```sh
+dotnet tool run dotnet-ef migrations add <MigrationName> --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure --output-dir Persistence/Migrations
+```
+
+Preview the SQL (after `dotnet build`):
+
+```sh
+dotnet tool run dotnet-ef migrations script --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure --idempotent --no-build
+```
+
+Apply it from the repository root. `--build` rebuilds the migrator image so the bundle contains the new migration; running it again is a no-op:
+
+```sh
+docker compose run --build --rm migrator
+```
+
+`Microsoft.EntityFrameworkCore.Design` in `Directory.Packages.props` and `dotnet-ef` in `dotnet-tools.json` must have the same version; update them together.
+
 ## Test and lint
 
 ```sh
@@ -65,4 +112,5 @@ The build treats analyzer and code-style warnings as errors.
 | Key | Development value | Description |
 | --- | --- | --- |
 | `Cors:AllowedOrigins` | `http://localhost:4200` | Browser origins allowed to call the API (the Angular dev server) |
+| `ConnectionStrings:Default` | — (user secrets or environment) | PostgreSQL connection string; set by Docker Compose from `.env` |
 

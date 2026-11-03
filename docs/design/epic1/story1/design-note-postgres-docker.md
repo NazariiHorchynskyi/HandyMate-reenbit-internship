@@ -3,12 +3,13 @@ Story: [1.1-T2 postgres-docker](https://github.com/Reenbit/camp-2026-mmartsinko/
 Author: Roman Melnychuk   Date: 2026-11-02
 
 ## 1. What this touches
-- Repo root (new): `docker-compose.yml` with four services (`postgres`, `migrator`, `api`, `web`), `.env.example` (database name, user, password, host ports) and `.dockerignore`.
-- `src/server` (new): a multi-stage `Dockerfile` with two targets: `api` (ASP.NET Core runtime image) and `migrator` (EF Core migration bundle).
-- `src/client` (new): a `Dockerfile` based on a Node LTS image that installs dependencies and runs the Angular dev server (`ng serve --host 0.0.0.0`).
-- `ServiceProvider.Infrastructure`: Npgsql EF Core provider, `AppDbContext`, a `Migrations/` folder with the first migration `InitialCreate`, and the DbContext registration in `DependencyInjection.cs` using the `Default` connection string.
+- Repo root (new): `docker-compose.yml` with four services (`postgres`, `migrator`, `api`, `web`), `.env.example` (database name, user, password, host ports).
+- `src/server` (new): a multi-stage `Dockerfile` with two targets: `api` (ASP.NET Core runtime image, runs as the non-root `$APP_UID` user) and `migrator` (EF Core migration bundle), plus a `.dockerignore`. Docker reads `.dockerignore` from the root of the build context, so each build context (`src/server`, `src/client`) has its own.
+- `src/client` (new): a `Dockerfile` based on the Node image pinned to the major version in `.nvmrc` (`node:24-alpine`) that installs dependencies and runs the Angular dev server (`ng serve --host 0.0.0.0`) as the non-root `node` user, plus a `.dockerignore`.
+- `ServiceProvider.Infrastructure`: Npgsql EF Core provider, `AppDbContext`, a `Persistence/Migrations/` folder (next to `AppDbContext`) with the first migration `InitialCreate`, and the DbContext registration in `DependencyInjection.cs` using the `Default` connection string.
+  - `AppDbContextFactory` (`IDesignTimeDbContextFactory<AppDbContext>`) lets `dotnet ef` and the migration bundle build from Infrastructure alone, without the Api project. It holds no credentials: it reads `ConnectionStrings__Default` from the environment or falls back to a password-less local placeholder (adding a migration does not connect to a database). The bundle always gets the real connection string at run time via `--connection`.
 - `ServiceProvider.Api`: reads the connection string from configuration (`ConnectionStrings__Default` from the environment in Compose). No credentials in `appsettings.Development.json`. `Program.cs` does not call `Database.Migrate()`, in any environment.
-- `Directory.Packages.props`: EF Core, Npgsql provider and EF design-time package versions. `dotnet-ef` is added as a local tool (`.config/dotnet-tools.json`) so all developers and CI use the same version.
+- `Directory.Packages.props`: EF Core, Npgsql provider and EF design-time package versions. `dotnet-ef` is added as a local tool (`src/server/dotnet-tools.json`, the .NET 10 SDK default location) so all developers and CI use the same version.
 - READMEs (root and `src/server`): how to start the stack, add a migration and apply it.
 - Database: only the EF migrations history table (`__EFMigrationsHistory`); business tables arrive with Story 1.2.
 - Not in scope: `/health/live` and `/health/ready` (1.1-T3), Azure provisioning (1.1-T7), migrations in CI (1.1-T8), Testcontainers.
