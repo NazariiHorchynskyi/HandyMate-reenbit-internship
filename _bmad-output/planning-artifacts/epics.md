@@ -2,13 +2,17 @@
 status: final
 stepsCompleted: [1, 2, 3, 4]
 inputDocuments:
-  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md' # version 3, from commit 18bf9d6 "merge"
+  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md' # version 4, 2026-11-03
   - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md'
   - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/DESIGN.md' # from commit 18bf9d6 "merge"
-  - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/EXPERIENCE.md' # from commit 18bf9d6 "merge"
+  - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/EXPERIENCE.md' # updated 2026-11-03
+  - '_bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md' # cited as "M30 D-n"
+  - '_bmad-output/planning-artifacts/#1 Additional answers.md' # cited by OQ number
+  - '_bmad-output/planning-artifacts/Tax settings_2026.11.02.md' # cited as "TAX-n"
 notes:
   - 'No architecture document exists. Agreed with the user on 10/28/2026 to proceed without it; stories that need a technical decision are tagged [NEEDS-ARCH].'
   - 'Inline [OQ-n] tags come from PRD §11 and mark requirements built on unconfirmed client answers.'
+  - 'Updated 2026-11-03 per sprint-change-proposal-2026-11-03.md: client meeting of 30 Oct 2026 and follow-up answers. [DEV DECISION] marks a choice left to the developers.'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -25,20 +29,24 @@ This document provides the complete epic and story breakdown for camp-2026-mmart
 
 **4.1 Account, onboarding and Company profile** (T 1:28:27, T 1:44:12; UJ-1)
 
-FR1: A Provider can sign up with email and password, verify the email, sign in, sign out, reset a forgotten password and change their account email `[ASSUMPTION — OQ-14]`.
-- Password ≥ 8 characters `[ASSUMPTION]`.
+FR1: A Provider can sign up with email and password, verify the email, sign in, sign out, reset a forgotten password and change their password. Email and password only, no Google, Apple or phone code (M30 D12).
+- Password at least 8 characters, with at least one capital letter and one digit; special characters allowed, not required (M30 D2).
+- Email confirmation link expires within 5 to 60 minutes; the developers set the value (M30 D5).
+- Error messages never reveal whether the email or the password was wrong, or whether an account exists (M30 D6; NFR26).
+- Out of scope: changing the account email (M30 D8).
 - Reset link expires after 60 minutes; a reset request gets the same response whether or not the email exists `[ASSUMPTION]`.
 - No Document can be sent until the account email is verified `[ASSUMPTION]`.
 
 FR2: After sign-up, onboarding asks only for a business or brand name and at least one current phone number; everything else can be added later `[ASSUMPTION about the onboarding order]`. The phone is required (T 1:28:27, T 1:44:12).
 - No Document can be sent until both are filled in.
+- Onboarding can be skipped; the details can be filled in later in the Company profile (M30 D7).
 
 FR3: A Provider can edit the Company profile and settings:
 - business or brand name;
 - one or more phone numbers, at least one required (T 1:28:27);
 - address, optional (T 1:44:12);
 - logo, optional: JPG or PNG up to 5 MB `[ASSUMPTION]`;
-- Tax settings that pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name and rate; on the total or per Line item; added on top or included; a "deducted" option `[ASSUMPTION — OQ-21]`;
+- Tax settings that pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name and rate; tax is added on top (TAX-1); which Line items are taxed is set on the Document (FR27, TAX-2); no "deducted" option (team decision). OQ-39 may add a "new items taxable by default" setting;
 - time zone, detected from the browser at sign-up and editable `[ASSUMPTION]`.
 - A change applies to Documents sent afterwards; sent Versions keep their details (FR29).
 - Out of scope: license number (T 1:28:27).
@@ -70,11 +78,11 @@ FR10: When a Read-only Provider subscribes, full access returns at once with all
 FR11: A Provider can create and edit a Customer card (T 1:10:10) with:
 - name (required);
 - one or more phone numbers;
-- email, optional, needed only to email Documents `[ASSUMPTION — OQ-3]`;
+- email, required: Documents are sent only by email, and Customers without email aren't added (team decision, OQ-3);
 - one or more Addresses, each with an optional label such as "Home" or "Rental" (T 1:10:10);
 - an optional On-site contact (name and phone) `[ASSUMPTION — OQ-3]`;
 - Private notes (T 1:10:10).
-- Documents are emailed to the Customer's email, not the On-site contact's `[ASSUMPTION — OQ-3]`.
+- Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33). Whether the On-site contact also gets the links is open (OQ-3).
 - Open: Customer history and call or message actions on the card (OQ-38).
 - Out of scope: importing phone contacts (T 49:25).
 
@@ -136,15 +144,15 @@ FR25: A Provider can delete a Job only if it has no sent Document and no Payment
 FR26: A Provider can create an Estimate (T 44:08, T 47:21, T 50:29): from scratch; from a Customer card; by copying any earlier Estimate.
 - A copy brings the Line items and tax, but not the status, comments or Customer links. It goes onto a new Job unless started inside a Job that has no Estimate or whose Estimate is Cancelled `[ASSUMPTION]`.
 
-FR27: Each Line item is picked from the Catalog or typed in, with quantity and unit price editable on the Document. Tax works "as in Invoice Simple": pre-filled from Tax settings (FR3) and changeable on the Document (T 43:06, T 43:17; TN Q-27) `[ASSUMPTION — OQ-21: tax on Estimates too]`. The Document shows subtotal, tax (with its name) and total in USD:
-- tax on the total or per Line item, added or included, as set;
-- when tax is included, the total equals the sum of Line items and the tax shown is the tax part;
+FR27: Each Line item is picked from the Catalog or typed in, with quantity and unit price editable on the Document. Tax name and rate are pre-filled from Tax settings (FR3) and changeable on this Document only (T 43:06, T 43:17; TAX-4); Estimates and Invoices work the same (TAX-3). The Document shows subtotal, tax (with its name) and total in USD:
+- each Line item is marked taxable or not taxable (TAX-2);
+- tax is calculated on the taxable Line items only and added on top (TAX-1);
+- Open: whether a new Line item is taxable by default (OQ-39);
 - tax rounded half-up to the cent `[ASSUMPTION]` (BR-13);
 - quantity > 0, unit price ≥ $0, tax 0–25% `[ASSUMPTION]` (BR-13).
 - Out of scope: discounts (T 1:33:00), deposits (T 48:16), several price options (T 1:31:18), Photos on Estimates (T 44:08).
 
-FR28: A Provider can send an Estimate to the Customer's email in one tap. This creates a Version, and the email carries a Customer link to it `[ASSUMPTION — OQ-3: the client confirmed email for Invoices only, T 1:27:33]`.
-- Send is offered only when the Customer has an email.
+FR28: A Provider can send an Estimate to the Customer's email in one tap. This creates a Version, and the email carries a Customer link to it (T 1:27:33, T 1:32:28, M30 00:03:33).
 - When the email service accepts the message, the status becomes Sent. If it refuses, the status stays Draft and the reason is shown.
 - A later bounce marks the Version Not delivered and sends a Notification (FR56).
 - Resend emails the same Customer link to the Customer's current email without creating a new Version.
@@ -287,8 +295,8 @@ NFR2: Platform — no native app in v1; installing as a PWA is optional and up t
 NFR3: Browsers — the two latest major versions of Safari on iOS, Chrome on Android, and Chrome, Edge and Safari on desktop. Customer links also work in the Gmail and Outlook mobile in-app browsers. `[ASSUMPTION — OQ-16]`
 NFR4: Devices — Photos can be taken with the camera or picked from the gallery from within the web app. (T 1:39:53)
 NFR5: Language — English (US) only. (T 1:26:50)
-NFR6: Market, currency, formats — nationwide US (T 13:20). USD only; amounts $1,234.56; dates MM/DD/YYYY; 12-hour times. Each Provider has a time zone (FR3). Event times stored in UTC and shown in the Provider's time zone, on Customer links too. `[ASSUMPTION — OQ-17]` except the market
-NFR7: Security (accounts) — HTTPS only; passwords stored as salted hashes; sessions expire after 30 days of inactivity. `[ASSUMPTION]`
+NFR6: Market, currency, formats — nationwide US (T 13:20). USD only; amounts $1,234.56; dates MM/DD/YYYY; 12-hour times. Each Provider has a time zone (FR3). Event times stored in UTC and shown in the Provider's time zone, on Customer links too. (USD derived from the client's answer, T 13:20, T 28:52; formats a team decision; OQ-17)
+NFR7: Security (accounts) — HTTPS only; passwords stored as salted hashes `[ASSUMPTION]`. Access token 1 hour, refreshed without the Provider noticing; refresh token 7 days, so after 7 days without activity the Provider signs in again (M30 D4).
 NFR8: Security (isolation) — every request is checked against the signed-in Provider; a Provider can never read or change another Provider's data. `[ASSUMPTION]`
 NFR9: Security (Customer links) — tokens random, ≥ 128 bits; each link opens one Version only; Approve, Reject and Pay need a POST after an on-page confirmation, never just opening the link; link endpoints rate-limited; Customer comments stored and shown as escaped plain text. `[ASSUMPTION — OQ-18 on expiry]`
 NFR10: Security (payments) — card data never touches our servers; payment only on the gateway's hosted page; gateway events verified with the gateway's signature and processed only once. `[ASSUMPTION]`; addendum
@@ -296,10 +304,10 @@ NFR11: Privacy — Private notes, Expenses and Profit never exposed through any 
 NFR12: Privacy (Photos) — stored privately, served only through short-lived signed URLs issued after the Customer link or session is checked; EXIF and location stripped on the server; a Photo stops loading when its Version is superseded, voided or blocked. `[ASSUMPTION]`
 NFR13: Performance — on 4G at the 75th percentile, Provider screens usable within 3 s and Customer links within 2 s. `[ASSUMPTION]`
 NFR14: Performance (Photos) — compressed in the browser to ≤ 2 MB before upload; one Photo uploads within 10 s on 4G. `[ASSUMPTION]`
-NFR15: Availability — 99.5% monthly uptime for Provider screens and Customer links; maintenance 1–5 AM US Eastern. `[ASSUMPTION — OQ-19]`
+NFR15: Availability — 99.5% monthly uptime for Provider screens and Customer links; maintenance 1–5 AM US Eastern. (team decision; OQ-19)
 NFR16: Connectivity — no offline mode (T 1:06:34). If saving fails, what the Provider typed stays on screen with "Couldn't save, try again". (message `[ASSUMPTION]`)
 NFR17: Usability — Customer actions feel "as easy as texting": one link, one tap, no login (client brief). Steps kept to a minimum for a Provider around 60 (T 1:21:49). Approved Estimate → sent Invoice takes at most 3 taps, not counting Photos. (3 taps `[ASSUMPTION]`)
-NFR18: Accessibility — no special accessibility features and no voice features (T 1:21:49; TN Q-89). Layouts usable at 200% browser zoom and with the phone's large-text setting; tap targets ≥ 44 × 44 px. (team suggestion, T 1:23:00 `[ASSUMPTION]`; OQ-20)
+NFR18: Accessibility — no special accessibility features and no voice features (T 1:21:49; TN Q-89). Layouts usable at 200% browser zoom and with the phone's large-text setting; tap targets ≥ 44 × 44 px. Full WCAG compliance not required; only an enlarged text size (M30 D9). (team suggestion, T 1:23:00 `[ASSUMPTION]`)
 NFR19: Data retention — Documents, Payments and Customers accessible for at least 2 years, including in Read-only mode; nothing deleted automatically in v1. (T 51:40; "at least" `[ASSUMPTION]`; OQ-12, OQ-28)
 NFR20: Email — emails with a Customer link handed to the email service within 1 minute of the tap; sent from a verified domain with the Provider's business name as sender name; bounces tracked (FR28). `[ASSUMPTION]`
 NFR21: Concurrency — if a record changed on another device since it was opened, saving is refused with "This was changed elsewhere, reload". `[ASSUMPTION]`
@@ -307,6 +315,7 @@ NFR22: Maintainability — architecture planned up front for the agreed scope so
 NFR23: Legal — legal and regulatory compliance is owned by the client's legal department; review topics are in the addendum. (T 57:09)
 NFR24: Scalability — plan the load for at least 1,500 paying Providers in the first year after launch. (TN Q-84; load target `[ASSUMPTION]` (TN A-33))
 NFR25: Abuse limits — only the FR1 rule applies (no Document sent before the email is verified); further sending limits are open. `[OQ-37]`
+NFR26: Error messages — no message reveals system details, for example whether an email or an account exists; each one tells the user what to do next. The back end returns business error codes; the front end maps them to message texts. (M30 D6)
 
 ### Additional Requirements
 
@@ -320,7 +329,7 @@ NFR25: Abuse limits — only the FR1 rule applies (no Document sent before the e
 
 **No architecture document.** There is no architecture spine. The items below come from the PRD's business rules, status model and permissions, and from the addendum (which is explicitly *context, not requirements*). Stories needing a technical decision are tagged `[NEEDS-ARCH]`.
 
-- **Starter template: none specified.** Epic 1 Story 1 must set up the project skeleton (repo, front end, back end, database, hosting, CI) on a stack still to be chosen by the team [NEEDS-ARCH; OQ-23 for stack preferences].
+- **Starter template: none specified.** Epic 1 Story 1 must set up the project skeleton (repo, front end, back end, database, hosting, CI) on a stack still to be chosen by the team [NEEDS-ARCH].
 - **Delivery order (PRD §8.1, suggested):** (1) walking skeleton for UJ-1, UJ-2, UJ-5 with the Trial treated as always on; (2) the thesis: Visits, Calendar, Profit overview; (3) getting paid online; (4) running the business: Subscription, Read-only mode, Admin, support contact.
 - **Status machines (PRD §6.2)** must be enforced server-side: Estimate (Draft, Sent, Approved, Rejected, Cancelled), Invoice (Draft, Sent, Paid, Void, with flags Refunded, Partially refunded, Disputed, Possible duplicate payment; no Overdue), Job (any → any by hand; → Completed by system on Paid), Subscription (Trialing, Active, Past due, Expired). An Approved Estimate can't be edited.
 - **Permissions (PRD §6.3):** Provider actions blocked in Read-only mode; Customer acts only via a link; system sets Paid and refund/dispute flags from gateway events; Admin can block, unblock and find but never see Profit, Expenses or Private notes.
@@ -400,7 +409,7 @@ UX-DR50: PWA hint (only if a PWA ships) — "Add to Home Screen" shown once afte
 
 ### FR Coverage Map
 
-FR1: Epic 1 - Sign up, verify email, sign in, reset password, change email
+FR1: Epic 1 - Sign up, verify email, sign in, reset password, change password
 FR2: Epic 1 - Minimal onboarding: business name and phone
 FR3: Epic 1 - Company profile, Tax settings, time zone
 FR4: Epic 1 - Company profile on Documents (rendered by Epics 4 and 5)
@@ -545,7 +554,7 @@ So that every later screen is built on a working, deployed foundation with the a
 
 **Acceptance Criteria:**
 
-**Given** the team has chosen the stack and hosting `[NEEDS-ARCH; OQ-23]`
+**Given** the team has chosen the stack and hosting `[NEEDS-ARCH]` (the developers choose; OQ-23)
 **When** the skeleton is merged to main
 **Then** CI builds, runs tests and deploys it to a staging URL served over HTTPS only (NFR7 `[ASSUMPTION]`)
 **And** opening the staging URL on a 360 px wide phone shows a single placeholder screen with no horizontal scroll (NFR1, T 39:18, T 1:41:20; 360 px `[ASSUMPTION]`)
@@ -558,7 +567,7 @@ So that every later screen is built on a working, deployed foundation with the a
 
 **Given** shared formatting helpers
 **When** they format 1234.5, −45, 2026-11-06 and 08:00–12:00
-**Then** they return "$1,234.50", "−$45.00" (true minus sign), "11/06/2026" and "8:00 AM–12:00 PM" (UX-DR4, NFR6 `[ASSUMPTION — OQ-17]`)
+**Then** they return "$1,234.50", "−$45.00" (true minus sign), "11/06/2026" and "8:00 AM–12:00 PM" (UX-DR4, NFR6; OQ-17)
 **And** unit tests cover these helpers
 
 **Given** the UI copy
@@ -567,7 +576,8 @@ So that every later screen is built on a working, deployed foundation with the a
 
 **Given** production hosting
 **When** it is set up
-**Then** uptime monitoring targets 99.5% monthly for Provider screens and Customer links, with maintenance only 1–5 AM US Eastern (NFR15 `[ASSUMPTION — OQ-19]`)
+**Then** uptime monitoring targets 99.5% monthly for Provider screens and Customer links, with maintenance only 1–5 AM US Eastern (NFR15, team decision)
+**And** the back end returns business error codes and the front end maps them to message texts, so no message reveals system details (NFR26, M30 D6)
 **And** the hosting and data design are sized for at least 1,500 paying Providers in the first year (NFR24, TN Q-84; load target `[ASSUMPTION]` (TN A-33))
 **And** the data model is single-user (one Provider per account) and planned for the full agreed scope, so later epics extend it without a rewrite (NFR22; T 1:24:42, T 36:35; TN Q-84)
 **And** the sign-up and Customer pages have placeholder links for the privacy policy and terms supplied by the client's legal department (NFR23, T 57:09; addendum)
@@ -581,15 +591,19 @@ So that I can start using the app right away.
 **Acceptance Criteria:**
 
 **Given** I am on P-01 Sign up
-**When** I enter a valid email and a password of at least 8 characters and tap **Create account**
-**Then** my account is created, a verification email is sent, and I am signed in (FR1 `[ASSUMPTION — OQ-14]`; 8 characters `[ASSUMPTION]`)
+**When** I enter a valid email and a password at least 8 characters, with at least one capital letter and one digit and tap **Create account**
+**Then** my account is created, a verification email is sent, and I am signed in (FR1; M30 D2, D12)
 **And** the account stores exactly one Provider (Glossary "Provider", T 36:35)
 **And** my sign-up time is stored as the Trial start; the Trial is treated as always on until Epic 9 (FR5, PRD §8.1 `[ASSUMPTION]`)
 **And** my time zone is detected from the browser and stored (FR3 `[ASSUMPTION]`)
 
-**Given** I enter a password shorter than 8 characters, or an email already in use
+**Given** I enter a password shorter than 8 characters, or without a capital letter or a digit
 **When** I tap **Create account**
-**Then** the error is shown in words under the field, with an icon and colour, and focus moves to the first error (UX-DR47)
+**Then** the error "At least 8 characters, with a capital letter and a digit" is shown in words under the field, with an icon and colour, and focus moves to the first error (UX-DR47; M30 D2)
+
+**Given** I sign up with an email that already has an account
+**When** I tap **Create account**
+**Then** the response doesn't reveal that the account exists `[DEV DECISION — M30 D6]`: the developers choose what the screen shows and whether an email is sent
 
 **Given** the password is stored
 **When** the database is inspected
@@ -599,6 +613,10 @@ So that I can start using the app right away.
 **When** I am in the app
 **Then** an info banner reads "Confirm your email to send documents." with **Resend confirmation** (EXPERIENCE.md Sending a Document; FR1 `[ASSUMPTION]`)
 **And** tapping the link in the verification email marks the email verified and removes the banner
+
+**Given** a verification link older than its lifetime (5 to 60 minutes `[DEV DECISION — M30 D5]`)
+**When** I open it
+**Then** the email isn't verified and I can request a new link with **Resend confirmation**
 
 **Given** the form
 **When** it is rendered
@@ -620,9 +638,13 @@ So that I don't have to log in every time I open the app.
 **When** I tap **Sign in**
 **Then** I see "That email and password don't match." and nothing else about which one was wrong (EXPERIENCE.md P-01 error)
 
-**Given** I have been inactive for 30 days
+**Given** I am signed in
+**When** my access token (1 hour) expires while I'm active
+**Then** it is refreshed without me noticing (NFR7, M30 D4)
+
+**Given** I have been inactive for 7 days
 **When** I take my next action
-**Then** P-01 opens with "Please sign in again. Your drafts are saved." and after signing in I return to the same screen (NFR7 `[ASSUMPTION]`; UX-DR38)
+**Then** P-01 opens with "Please sign in again. Your drafts are saved." and after signing in I return to the same screen (NFR7, M30 D4; UX-DR38)
 
 **Given** I am signed in
 **When** any request reads or changes data
@@ -639,6 +661,8 @@ As a Provider,
 I want to reset my password from my email,
 So that I can get back into my account if I forget it.
 
+**Week 1:** guaranteed scope, built right after sign-up on the same email service (M30 D3).
+
 **Acceptance Criteria:**
 
 **Given** I am on P-01
@@ -646,7 +670,7 @@ So that I can get back into my account if I forget it.
 **Then** I always see "If an account exists for that email, we've sent a link", whether or not the email exists (FR1 `[ASSUMPTION]`)
 
 **Given** I received a reset link
-**When** I open it within 60 minutes and set a new password of at least 8 characters
+**When** I open it within 60 minutes and set a new password at least 8 characters, with at least one capital letter and one digit (M30 D2)
 **Then** my password is changed and I am signed in (FR1 `[ASSUMPTION]`)
 
 **Given** a reset link older than 60 minutes, or already used
@@ -663,7 +687,7 @@ So that I can get to my first estimate in minutes.
 
 **Given** I have just signed up
 **When** I land on P-02 Onboarding
-**Then** it is one screen with two fields only: "Your business name" and "Your phone", and **Continue** (FR2 `[ASSUMPTION about the onboarding order]`; T 1:28:27, T 1:44:12)
+**Then** it is one screen with two fields only: "Your business name" and "Your phone", **Continue** and **Skip for now** (FR2; T 1:28:27, T 1:44:12; skip M30 D7)
 **And** tax is left at 0% and the time zone is pre-set from the browser (FR3 `[ASSUMPTION]`; EXPERIENCE.md Flow 1)
 
 **Given** I leave the phone empty
@@ -674,6 +698,10 @@ So that I can get to my first estimate in minutes.
 **When** the save succeeds
 **Then** I land on the Jobs tab, which shows "Welcome, {first name or business name}." (EXPERIENCE.md P-03 first run; the "New estimate" button arrives with Epic 4)
 **And** no tour or pop-up is shown (UX-DR46, EXPERIENCE.md Inspiration & Anti-patterns)
+
+**Given** I tap **Skip for now**
+**When** the screen closes
+**Then** I land on the Jobs tab, and I can add the business name and phone later in More → Company profile (FR2, M30 D7)
 
 **Given** the Provider has no business name or phone
 **When** the account is checked for "ready to send"
@@ -758,15 +786,16 @@ So that my documents look professional and customers can reach me.
 ### Story 1.8: Tax settings and time zone
 
 As a Provider,
-I want to set my tax name, rate and how tax applies, and my time zone,
+I want to set my tax name and rate, and my time zone,
 So that every new document is pre-filled correctly and times show in my local time.
 
 **Acceptance Criteria:**
 
 **Given** I open More → Tax and time zone (P-23)
 **When** the screen loads
-**Then** I can set the tax name (for example "Sales tax") and rate in percent; where tax applies (on the total or per item); how it applies (added on top or included in prices); and a "deducted" option (FR3, BR-12; T 29:34, T 43:06; TN Q-27; "deducted" `[ASSUMPTION — OQ-21]`)
-**And** "on the total / per item" and "added / included" are segmented controls (UX-DR6 family; DESIGN.md segmented-control)
+**Then** I can set the tax name (for example "Sales tax") and rate in percent (FR3, BR-12; T 29:34, T 43:06; TN Q-27)
+**And** there is nothing else to set: tax is added on top (TAX-1), which items are taxed is chosen on each Document (TAX-2, Story 4.3), and there is no "deducted" option
+**And** Open: the answer to OQ-39 may add one setting here, "New items are taxable by default"
 
 **Given** I enter a rate below 0% or above 25%
 **When** I save
@@ -774,31 +803,27 @@ So that every new document is pre-filled correctly and times show in my local ti
 
 **Given** I change the time zone
 **When** I save
-**Then** it is stored, and every event time is stored in UTC and shown in this time zone (NFR6 `[ASSUMPTION — OQ-17]`; FR3 `[ASSUMPTION]`)
+**Then** it is stored, and every event time is stored in UTC and shown in this time zone (NFR6; FR3 `[ASSUMPTION]`)
 
 **Given** I change tax settings after sending Documents
 **When** I look at those sent Documents later
 **Then** they keep the tax they were sent with; only Documents sent afterwards use the new settings (FR3, FR29)
 
-### Story 1.9: Account: change email and password
+### Story 1.9: Account: change password
 
 As a Provider,
-I want to change my sign-in email and password,
+I want to change my password,
 So that I keep control of my account.
 
 **Acceptance Criteria:**
 
 **Given** I open More → Account (P-26)
 **When** I change my password
-**Then** I must enter the current password; a wrong one shows "Wrong current password"; a new one must be at least 8 characters (EXPERIENCE.md P-26; FR1 `[ASSUMPTION]`)
+**Then** I must enter the current password; a wrong one shows "Wrong current password"; a new one must be at least 8 characters, with at least one capital letter and one digit (EXPERIENCE.md P-26; FR1; M30 D2)
 
-**Given** I enter a new email
-**When** I save
-**Then** I see "Check your new email to confirm it." and the old email stays active until I confirm the new one (FR1 `[ASSUMPTION — OQ-14]`; EXPERIENCE.md P-26)
-
-**Given** I confirm the new email from the link
-**When** the link is opened
-**Then** the new email becomes my sign-in email and is marked verified (FR1 `[ASSUMPTION — OQ-14]`; EXPERIENCE.md P-26)
+**Given** P-26 Account
+**When** it is shown
+**Then** there is no option to change the sign-in email: it is out of the MVP (FR1, M30 D8)
 
 ## Epic 2: Customers and My prices
 
@@ -818,11 +843,11 @@ So that I stop keeping customers in my phone book and memory.
 
 **Given** I tap **New customer**
 **When** P-10 opens
-**Then** only Name is required; I can also add one or more phone numbers, an optional email, one or more Addresses each with an optional label such as "Home" or "Rental", an optional On-site contact (name and phone), and notes (FR11; T 1:10:10; email optional and On-site contact `[ASSUMPTION — OQ-3]`)
+**Then** Name and email are required; I can also add one or more phone numbers, one or more Addresses each with an optional label such as "Home" or "Rental", an optional On-site contact (name and phone), and notes (FR11; T 1:10:10; email required: team decision, OQ-3; On-site contact `[ASSUMPTION — OQ-3]`)
 **And** the notes field is labelled "Notes (only you see these)" (FR13; UX-DR45)
 **And** phone fields open the phone keypad (UX-DR46)
 
-**Given** I leave Name empty, or type an invalid email
+**Given** I leave Name or email empty, or type an invalid email
 **When** I tap **Save**
 **Then** the error shows in words under the field and focus moves to it (UX-DR47)
 
@@ -1180,27 +1205,28 @@ So that my numbers are right without doing maths on site.
 
 **Given** a new Estimate
 **When** it opens
-**Then** the tax control shows one line such as "Sales tax 8.25%, added · Change", pre-filled from P-23 (FR27, FR3; T 43:06, T 43:17; TN Q-27; tax on Estimates `[ASSUMPTION — OQ-21]`; UX-DR21)
+**Then** the tax control shows one line such as "Sales tax 8.25% · Change", pre-filled from P-23 (FR27, FR3; T 43:06, T 43:17; TN Q-27; tax on Estimates TAX-3; UX-DR21)
 
 **Given** I tap **Change**
 **When** the sheet opens
-**Then** I can change name, rate (0–25%), on the total or per item, and added or included for this Document only (FR27; BR-12, BR-13 `[ASSUMPTION]`)
+**Then** I can change the tax name and rate (0–25%) for this Document only (FR27; TAX-4; BR-13 `[ASSUMPTION]`)
 
-**Given** tax added on the total at 8.25% and items $90.00 + $90.00
+**Given** a Line item
+**When** I add or edit it
+**Then** it has a taxable / not taxable mark I can switch (FR27, TAX-2)
+**And** Open: whether a new Line item starts as taxable or not taxable (OQ-39)
+
+**Given** tax at 10%, "Labor, 2 hours" $80.00 not taxable and "Filter" $20.00 taxable
 **When** the totals block renders
-**Then** it shows Subtotal $180.00, Sales tax (8.25%) $14.85, Total $194.85, recalculated live as I type (FR27; UX-DR22)
+**Then** it shows Subtotal $100.00, Sales tax (10% on $20.00) $2.00, Total $102.00, recalculated live as I type (FR27; TAX-1, TAX-2; UX-DR22)
 
-**Given** tax included in prices
-**When** the totals render
-**Then** the Total equals the sum of Line items and the tax line shows the tax part of it (FR27)
+**Given** tax at 8.25% and two taxable items $90.00 + $90.00
+**When** the totals block renders
+**Then** it shows Subtotal $180.00, Sales tax (8.25%) $14.85, Total $194.85 (FR27; UX-DR22)
 
 **Given** any tax amount with a fraction of a cent
 **When** it is calculated
-**Then** it is rounded half-up to the cent, with unit tests for both "on total" and "per item" modes (FR27, BR-13 `[ASSUMPTION]`)
-
-**Given** the "deducted" option
-**When** it is selected
-**Then** it is calculated as specified once OQ-21 is answered; until then it is hidden behind a flag `[ASSUMPTION — OQ-21]`
+**Then** it is rounded half-up to the cent, with unit tests for documents with all, some and no taxable items (FR27, BR-13 `[ASSUMPTION]`)
 
 ### Story 4.4: Send an Estimate by email
 
@@ -1223,10 +1249,6 @@ So that it feels like sending a text, with no wrong address.
 **Given** the email service refuses the message
 **When** I tap Send
 **Then** I see "Couldn't send: {reason}." and the Estimate stays Draft (FR28; UX-DR42)
-
-**Given** the Customer has no email
-**When** I view the Draft
-**Then** Send is disabled with the reason "Add Linda's email to send", which links to the Customer card (FR28; UX-DR6, UX-DR42)
 
 **Given** my email isn't verified, or my business name or phone is missing
 **When** I view the Draft
@@ -1558,10 +1580,6 @@ So that I get paid even without card payments set up.
 **Then** it shows the Document header with "Due on receipt", the Line items, totals, the Photos as a 2-column grid with their labels, and the box "Pay Frank's Heating & Air directly" with the phone as a large tap-to-call link and a **Call** button (FR41 `[ASSUMPTION — OQ-8]`, FR39; UX-DR28, UX-DR30)
 **And** the link rules from Story 4.5 apply: token, rate limit, no login, 2 s load, support footer, no Private notes, Expenses or Profit (NFR9, NFR13, FR65, NFR11)
 
-**Given** the Customer has no email
-**When** I view the Draft
-**Then** Send is disabled with "Add Mr. Doyle's email to send", and **Record payment** stays available (FR41; UX-DR42; EXPERIENCE.md Flow 5)
-
 **Given** a bounce or a Resend
 **When** it happens on an Invoice
 **Then** Not delivered, the Notification, the "Fix email" card and Resend work as in Story 4.8 (FR41, FR28, FR56)
@@ -1817,7 +1835,7 @@ So that I can raise prices on jobs that don't pay.
 
 **Given** a Provider in a time zone other than US Eastern
 **When** a Job is completed at 11:30 PM local time on Sunday
-**Then** it counts in that week, not the next one (FR59; NFR6 `[ASSUMPTION — OQ-17]`)
+**Then** it counts in that week, not the next one (FR59; NFR6)
 
 ## Epic 7: Visits and Calendar
 
