@@ -53,7 +53,7 @@ a { color:var(--primary); }
 <body>
 <header>
   <h1>camp-2026-mmartsinko · Epics and Stories</h1>
-  <span class="stat">status <b>final</b> · <b>10</b> epics · <b>60</b> stories · <b>271</b> assumptions · <b>17</b> needs-arch</span>
+  <span class="stat">status <b>final</b> · <b>10</b> epics · <b>60</b> stories · <b>269</b> assumptions · <b>17</b> needs-arch</span>
   <input type="search" id="q" placeholder="Filter stories (e.g. FR41, OQ-5, payment)">
   <span class="toggles"><label><input type="checkbox" id="tags" checked> Highlight tags</label>
   <label><input type="checkbox" id="onlyStories"> Stories only</label></span>
@@ -175,13 +175,13 @@ email, required: Documents are sent only by email, and Customers without email a
 one or more Addresses, each with an optional label such as "Home" or "Rental" (T 1:10:10);
 </li>
 <li>
-an optional On-site contact (name and phone) <span class="tag t-assume">[ASSUMPTION — <span class="oq">OQ-3</span>]</span>;
-</li>
-<li>
 Private notes (T 1:10:10).
 </li>
 <li>
-Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33). Whether the On-site contact also gets the links is open (<span class="oq">OQ-3</span>).
+Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33).
+</li>
+<li>
+No separate On-site contact: someone else who receives the work goes into the Private notes, and the work address is added as another Address (T 1:10:10; <span class="oq">OQ-3</span>).
 </li>
 <li>
 Open: Customer history and call or message actions on the card (<span class="oq">OQ-38</span>).
@@ -201,7 +201,7 @@ Out of scope: importing phone contacts (T 49:25).
 Editing or deleting a Catalog item doesn't change existing Line items <span class="tag t-assume">[ASSUMPTION]</span>.
 </li>
 <li>
-Out of scope: preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21), a separate cost price for parts <span class="tag t-oq">[<span class="oq">OQ-24</span>]</span>.
+Out of scope: preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21). The Provider sets each item's price; parts costs are logged as Expenses (FR57). <span class="oq">OQ-24</span> withdrawn: not applicable (T 41:04, T 42:33).
 </li>
 </ul>
 <p>FR17: While adding a Line item, a Provider can type a new name and price and save it to the Catalog in the same step (T 41:04).</p>
@@ -661,7 +661,7 @@ Optional, if a PWA ships: UX-DR50 (Epic 1 or a later polish story)
 <h3 id="epic-1-account-onboarding-and-company-profile">Epic 1: Account, onboarding and Company profile</h3>
 <p>A Provider can sign up on their phone, verify their email, enter just a business name and phone, and manage their Company profile, Tax settings and time zone, inside an app shell with the four-tab navigation and the DESIGN.md visual system. Story 1 sets up the project skeleton <span class="tag t-arch">[NEEDS-ARCH]</span>.<br><strong>FRs covered:</strong> FR1, FR2, FR3, FR4</p>
 <h3 id="epic-2-customers-and-my-prices">Epic 2: Customers and My prices</h3>
-<p>A Provider can keep every Customer (phones, email, Addresses, On-site contact, private notes), find them quickly, and build their own price list while working.<br><strong>FRs covered:</strong> FR11, FR12, FR13, FR14, FR15, FR16, FR17</p>
+<p>A Provider can keep every Customer (email, phones, Addresses, private notes), find them quickly, and build their own price list while working.<br><strong>FRs covered:</strong> FR11, FR12, FR13, FR14, FR15, FR16, FR17</p>
 <h3 id="epic-3-jobs-one-place-for-each-piece-of-work">Epic 3: Jobs: one place for each piece of work</h3>
 <p>A Provider can open a Job for a Customer, move it through its statuses by hand, see open work on the Jobs home, and delete Jobs that have nothing sent.<br><strong>FRs covered:</strong> FR18, FR20, FR23 (Job overview skeleton), FR24, FR25</p>
 <h3 id="epic-4-estimates-the-customer-approves-from-a-link">Epic 4: Estimates the Customer approves from a link</h3>
@@ -762,7 +762,7 @@ Optional, if a PWA ships: UX-DR50 (Epic 1 or a later polish story)
 <h3><span class="sid">1.8</span> Tax settings and time zone</h3>
 <p>As a Provider,<br>I want to set my tax name and rate, and my time zone,<br>So that every new document is pre-filled correctly and times show in my local time.</p>
 <p><strong>Acceptance Criteria:</strong></p>
-<p><strong>Given</strong> I open More → Tax and time zone (P-23)<br><strong>When</strong> the screen loads<br><strong>Then</strong> I can set the tax name (for example "Sales tax") and rate in percent (FR3, BR-12; T 29:34, T 43:06; TN Q-27)<br><strong>And</strong> there is nothing else to set: tax is added on top (TAX-1), which items are taxed is chosen on each Document (TAX-2, Story 4.3), and there is no "deducted" option<br><strong>And</strong> Open: the answer to <span class="oq">OQ-39</span> may add one setting here, "New items are taxable by default"</p>
+<p><strong>Given</strong> I open More → Tax and time zone (P-23)<br><strong>When</strong> the screen loads<br><strong>Then</strong> I can set the tax name (for example "Sales tax") and rate in percent (FR3, BR-12; T 29:34, T 43:06; TN Q-27)<br><strong>And</strong> there is nothing else to set: tax is added on top (TAX-1), which items are taxed is chosen on each Document (TAX-2, Story 4.3), and there is no "deducted" option<br><strong>And</strong> Open: the answer to <span class="oq">OQ-39</span> may add one setting here, "New items are taxable by default". Note for the developers: plan the Tax settings data so this value can be added later without a rewrite (M30 00:07:51); the client's answer is needed before Story 4.3 starts</p>
 <p><strong>Given</strong> I enter a rate below 0% or above 25%<br><strong>When</strong> I save<br><strong>Then</strong> saving is refused with "Tax must be between 0% and 25%" (BR-13 <span class="tag t-assume">[ASSUMPTION]</span>)</p>
 <p><strong>Given</strong> I change the time zone<br><strong>When</strong> I save<br><strong>Then</strong> it is stored, and every event time is stored in UTC and shown in this time zone (NFR6; FR3 <span class="tag t-assume">[ASSUMPTION]</span>)</p>
 <p><strong>Given</strong> I change tax settings after sending Documents<br><strong>When</strong> I look at those sent Documents later<br><strong>Then</strong> they keep the tax they were sent with; only Documents sent afterwards use the new settings (FR3, FR29)</p>
@@ -777,13 +777,13 @@ Optional, if a PWA ships: UX-DR50 (Epic 1 or a later polish story)
 </section>
 <section class="sec" id="epic-2-customers-and-my-prices">
 <h2>Epic 2: Customers and My prices</h2>
-<p>A Provider can keep every Customer (phones, email, Addresses, On-site contact, private notes), find them quickly, and build their own price list while working.</p>
+<p>A Provider can keep every Customer (email, phones, Addresses, private notes), find them quickly, and build their own price list while working.</p>
 <article class="story" id="story-2-1-create-and-edit-a-customer-card" data-search="story 2.1: create and edit a customer card">
 <h3><span class="sid">2.1</span> Create and edit a Customer card</h3>
-<p>As a Provider,<br>I want to save a customer with their phones, email, addresses, on-site contact and my private notes,<br>So that I stop keeping customers in my phone book and memory.</p>
+<p>As a Provider,<br>I want to save a customer with their email, phones, addresses and my private notes,<br>So that I stop keeping customers in my phone book and memory.</p>
 <p><strong>Acceptance Criteria:</strong></p>
 <p><strong>Given</strong> I am signed in<br><strong>When</strong> Epic 2 ships<br><strong>Then</strong> the <strong>Customers</strong> tab appears in the tab bar and nav rail (UX-DR7; Story 1.6 rule)</p>
-<p><strong>Given</strong> I tap <strong>New customer</strong><br><strong>When</strong> P-10 opens<br><strong>Then</strong> Name and email are required; I can also add one or more phone numbers, one or more Addresses each with an optional label such as "Home" or "Rental", an optional On-site contact (name and phone), and notes (FR11; T 1:10:10; email required: team decision, <span class="oq">OQ-3</span>; On-site contact <span class="tag t-assume">[ASSUMPTION — <span class="oq">OQ-3</span>]</span>)<br><strong>And</strong> the notes field is labelled "Notes (only you see these)" (FR13; UX-DR45)<br><strong>And</strong> phone fields open the phone keypad (UX-DR46)</p>
+<p><strong>Given</strong> I tap <strong>New customer</strong><br><strong>When</strong> P-10 opens<br><strong>Then</strong> Name and email are required; I can also add one or more phone numbers, one or more Addresses each with an optional label such as "Home" or "Rental", and notes (FR11; T 1:10:10; email required: team decision, <span class="oq">OQ-3</span>)<br><strong>And</strong> there is no separate On-site contact field: someone else who receives the work is written in the notes, and the work address is added as another Address (FR11; T 1:10:10; <span class="oq">OQ-3</span>)<br><strong>And</strong> the notes field is labelled "Notes (only you see these)" (FR13; UX-DR45)<br><strong>And</strong> phone fields open the phone keypad (UX-DR46)</p>
 <p><strong>Given</strong> I leave Name or email empty, or type an invalid email<br><strong>When</strong> I tap <strong>Save</strong><br><strong>Then</strong> the error shows in words under the field and focus moves to it (UX-DR47)</p>
 <p><strong>Given</strong> a saved Customer card<br><strong>When</strong> I view it<br><strong>Then</strong> each phone number is a tap-to-call link and each Address opens the phone's maps app (UX-DR46 <span class="tag t-assume">[ASSUMPTION]</span>)<br><strong>And</strong> there is no history of Documents and no call or message action block yet (FR11 Open: <span class="oq">OQ-38</span>; UX-7)</p>
 <p><strong>Given</strong> I edit and save a card<br><strong>When</strong> the save fails or the card changed on another device<br><strong>Then</strong> the shared "Couldn't save" and "changed on another device" behaviours from Story 1.7 apply (NFR16, NFR21 <span class="tag t-assume">[ASSUMPTION]</span>)</p>
@@ -815,7 +815,7 @@ Optional, if a PWA ships: UX-DR50 (Epic 1 or a later polish story)
 <p><strong>Given</strong> I open More → My prices (P-22)<br><strong>When</strong> I have no items<br><strong>Then</strong> the list is empty with "No prices yet. Add your first item." and no preloaded items (FR16; T 42:33)<br><strong>And</strong> the More menu now shows "My prices" under Settings (UX-DR8)</p>
 <p><strong>Given</strong> I tap <strong>Add item</strong><br><strong>When</strong> I enter a name and a default unit price and save<br><strong>Then</strong> the item appears in the list; the price field uses the decimal keypad with a "$" prefix (FR16; UX-DR46)<br><strong>And</strong> a unit price below $0 is refused in words (BR-13 <span class="tag t-assume">[ASSUMPTION]</span>)</p>
 <p><strong>Given</strong> an existing item<br><strong>When</strong> I edit or delete it<br><strong>Then</strong> the change applies to the Catalog only; existing Line items on Documents never change (FR16 <span class="tag t-assume">[ASSUMPTION]</span>)<br><strong>And</strong> delete asks for confirmation first (UX-DR15)</p>
-<p><strong>Given</strong> the Catalog<br><strong>When</strong> it is built<br><strong>Then</strong> there is exactly one Catalog per Provider, with no templates, no multiple catalogs and no cost-price field (FR16 out of scope; T 41:04, T 47:21; cost price <span class="tag t-oq">[<span class="oq">OQ-24</span>]</span>)</p>
+<p><strong>Given</strong> the Catalog<br><strong>When</strong> it is built<br><strong>Then</strong> there is exactly one Catalog per Provider, with no templates and no multiple catalogs; each item has a name and the price the Provider sets, and parts costs are logged as Expenses (FR16 out of scope; T 41:04, T 42:33, T 47:21; FR57)</p>
 <p><strong>Given</strong> saving fails or the record changed on another device since I opened it<br><strong>When</strong> I save<br><strong>Then</strong> what I typed stays on screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and <strong>Try again</strong>, or saving is refused with "This was changed on another device. Reload to see the latest." and <strong>Reload</strong> (NFR16, T 1:06:34; NFR21 <span class="tag t-assume">[ASSUMPTION]</span>; UX-DR38)</p>
 <p><strong>Given</strong> another Provider's Catalog item id<br><strong>When</strong> it is requested<br><strong>Then</strong> it returns not-found (NFR8 <span class="tag t-assume">[ASSUMPTION]</span>)</p>
 </article>
@@ -909,7 +909,7 @@ Optional, if a PWA ships: UX-DR50 (Epic 1 or a later polish story)
 <p><strong>Acceptance Criteria:</strong></p>
 <p><strong>Given</strong> a new Estimate<br><strong>When</strong> it opens<br><strong>Then</strong> the tax control shows one line such as "Sales tax 8.25% · Change", pre-filled from P-23 (FR27, FR3; T 43:06, T 43:17; TN Q-27; tax on Estimates TAX-3; UX-DR21)</p>
 <p><strong>Given</strong> I tap <strong>Change</strong><br><strong>When</strong> the sheet opens<br><strong>Then</strong> I can change the tax name and rate (0–25%) for this Document only (FR27; TAX-4; BR-13 <span class="tag t-assume">[ASSUMPTION]</span>)</p>
-<p><strong>Given</strong> a Line item<br><strong>When</strong> I add or edit it<br><strong>Then</strong> it has a taxable / not taxable mark I can switch (FR27, TAX-2)<br><strong>And</strong> Open: whether a new Line item starts as taxable or not taxable (<span class="oq">OQ-39</span>)</p>
+<p><strong>Given</strong> a Line item<br><strong>When</strong> I add or edit it<br><strong>Then</strong> it has a taxable / not taxable mark I can switch (FR27, TAX-2)<br><strong>And</strong> Open: whether a new Line item starts as taxable or not taxable (<span class="oq">OQ-39</span>). The answer is needed before this story starts; if the Provider chooses the default, the setting goes into Story 1.8</p>
 <p><strong>Given</strong> tax at 10%, "Labor, 2 hours" $80.00 not taxable and "Filter" $20.00 taxable<br><strong>When</strong> the totals block renders<br><strong>Then</strong> it shows Subtotal $100.00, Sales tax (10% on $20.00) $2.00, Total $102.00, recalculated live as I type (FR27; TAX-1, TAX-2; UX-DR22)</p>
 <p><strong>Given</strong> tax at 8.25% and two taxable items $90.00 + $90.00<br><strong>When</strong> the totals block renders<br><strong>Then</strong> it shows Subtotal $180.00, Sales tax (8.25%) $14.85, Total $194.85 (FR27; UX-DR22)</p>
 <p><strong>Given</strong> any tax amount with a fraction of a cent<br><strong>When</strong> it is calculated<br><strong>Then</strong> it is rounded half-up to the cent, with unit tests for documents with all, some and no taxable items (FR27, BR-13 <span class="tag t-assume">[ASSUMPTION]</span>)</p>

@@ -134,21 +134,39 @@
   - The team presented "create an estimate … and send it by e-mail with one tap. Customer can open the link without creating an account and approve or reject the estimate" (M30 00:03:33), and the client confirmed the backlog (M30 00:05:44).
   - The PRD note "the client confirmed email for Invoices only" read T 1:27:33 too literally and is wrong.
 - **Customers with no email — closed (team decision).** The client never said that Customers have no email; the question came from the AI-drafted persona "Mr. Doyle, no email" in the PRD. Decision: a Provider doesn't add Customers without email to the app, so no SMS or "Copy link" sending is needed.
-- **Payer and On-site contact differ — still open (client).** The client said the person who orders and pays and the person who receives the work can differ, for example a spouse or a company's manager (T 1:10:10), but didn't say who gets the links.
+- **Payer and On-site contact differ — closed (client).** The client said the person who orders and pays and the person who receives the work can differ, for example a spouse or a company's manager, and answered it in the same breath: the Customer card needs a notes field and several addresses (T 1:10:10). So there is no separate On-site contact field: the Provider writes such a person in the notes and adds the work address as another Address. Documents go to the Customer's email. The On-site contact field and the "who gets the links" question were added while drafting the PRD (`app-requirements-structured.md` OQ-18 → PRD FR-11 `[ASSUMPTION — OQ-3]`).
 
 **Customer email is required — team decision.** Email is the only way to send Documents, so a Customer card needs it. The client's list at T 1:10:10 (notes, several addresses, contact numbers) named what matters in addition to the basics, not the full list of fields. The PRD made email optional `[ASSUMPTION — OQ-3]` because of the "no email" persona; that reason no longer applies.
 
 - **Required fields:** name and email.
-- **Optional fields:** phone numbers, addresses, On-site contact, notes.
+- **Optional fields:** phone numbers, addresses, notes.
 
-**Status:** Sending by email closed (client). Customers without email closed (team decision). Email required (team decision). Payer vs On-site contact open.
+**Status:** Closed. Sending by email closed (client). Customers without email closed (team decision). Email required (team decision). No On-site contact field (client, T 1:10:10).
 
 **Impact:**
 - FR-11, Story 2.1: email becomes required; remove "email optional `[ASSUMPTION — OQ-3]`".
 - FR-28, Story 4.4: replace "`[ASSUMPTION — OQ-3: the client confirmed email for Invoices only]`" with the trace above.
 - The Send button no longer needs a "no email" state ("Add Mr. Doyle's email to send"), and the "Copy link" idea (EXPERIENCE.md UX-4) is dropped.
 - The UJ-5 / Flow 5 persona "Mr. Doyle, no email" needs reworking: he pays by check at the door, but has an email.
-- Payer vs On-site contact: ask the client.
+- FR-11, Glossary, Story 2.1, P-10: remove the On-site contact field (see `sprint-change-proposal-2026-11-03-2.md`).
+
+---
+
+## OQ-24 — Cost price and markup on parts (Epic 2)
+
+**Question:** Do Providers add a markup on parts? Should a Catalog item store a cost price as well as a selling price, so Profit counts parts?
+
+**Answer:** withdrawn as not applicable. This is neither a client answer nor a team decision: the question isn't a requirement.
+
+- The client already said the Provider keeps their own list of services and parts and sets the prices (T 41:04, T 42:33).
+- What the Provider spends on parts is logged as Expenses on the Job (FR-57), and Profit counts it.
+
+**Origin:** the markup line in `Initial client meeting script.md` (D7) was never asked on the 26 Oct call. The cost-price part was added while drafting the requirements (`app-requirements-structured.md` OQ-32 → PRD OQ-24).
+
+**Status:** Withdrawn.
+
+**Impact:**
+- FR-16, Story 2.4: no cost-price field; remove the `[OQ-24]` tag (see `sprint-change-proposal-2026-11-03-2.md`).
 
 ---
 

@@ -169,8 +169,7 @@ Many providers are older and not comfortable with technology, so the design targ
 
 - **Provider** — The registered user: a solo service provider. Exactly one Provider per account (T 36:35). The client says "user" or "worker".
 - **Customer** — A person or business the Provider works for. Has no account. Belongs to one Provider.
-- **Customer card** — The Provider's record of one Customer: name, email (required), phone numbers, Addresses, an optional On-site contact, and Private notes.
-- **On-site contact** — An optional second person on a Customer card who receives the work but doesn't pay, for example a spouse or property manager (T 1:10:10) `[ASSUMPTION — OQ-3]`.
+- **Customer card** — The Provider's record of one Customer: name, email (required), phone numbers, Addresses, and Private notes.
 - **Address** — A place linked to a Customer card. A Customer can have several (T 1:10:10).
 - **Private note** — Free text on a Customer card, visible only to the Provider.
 - **Company profile** — The Provider's business details printed on Documents, plus account settings: tax settings and time zone.
@@ -272,11 +271,10 @@ A Provider can create and edit a Customer card with:
 - one or more phone numbers;
 - email (required): Documents are sent only by email, and a Provider doesn't add Customers without email (team decision, OQ-3);
 - one or more Addresses, each with an optional label such as "Home" or "Rental";
-- an optional On-site contact (name and phone) `[ASSUMPTION — OQ-3]`;
 - Private notes.
 
 Realises UJ-1.
-- Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33). Whether the On-site contact also gets the links is open (OQ-3).
+- Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33). There is no separate On-site contact: when someone else receives the work, for example a spouse or a company's manager, the Provider writes it in the Private notes and adds the work address as another Address (T 1:10:10; OQ-3).
 - **Open:** whether the card shows the Customer's history of Estimates, Invoices and Payments, and offers call and message actions (OQ-38).
 - **Out of scope:** importing phone contacts (T 49:25).
 
@@ -299,7 +297,7 @@ A Provider can delete a Customer card only if none of its Jobs has a sent Docume
 #### FR-16: Manage Catalog items
 A Provider can create, edit and delete Catalog items, each with a name and a default unit price.
 - Editing or deleting a Catalog item doesn't change existing Line items `[ASSUMPTION]`.
-- **Out of scope:** preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21), a separate cost price for parts `[OQ-24]`.
+- **Out of scope:** preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21). The Provider sets each item's price (T 41:04, T 42:33); what they spend on parts is logged as Expenses (FR-57). OQ-24 withdrawn: not applicable.
 
 #### FR-17: Save a new item while writing a Document
 While adding a Line item, a Provider can type a new name and price and save it to the Catalog in the same step (T 41:04). Realises UJ-1.
@@ -809,7 +807,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 |---|---|---|---|---|---|
 | OQ-1 | Confirm cash and check recording, including straight from Draft without sending. Does it count in Profit and complete the Job? | Data model | Client | FR-51, FR-52, FR-21 | 1 |
 | OQ-2 | When extra work is found after approval: edit and re-approve, a new Estimate, or add it to the Invoice? Should Estimates allow photos of the problem? | Flow | Client | FR-34 to FR-37 | 4 |
-| OQ-3 | When the payer and the On-site contact differ, who gets the links? *Closed parts:* Estimates and Invoices are emailed (T 1:27:33, T 1:32:28, M30 00:03:33); Customers without email aren't added and Customer email is required (team decision). | Flow | Client | FR-11, FR-28, FR-41 | 7 |
+| OQ-3 | **Closed:** Estimates and Invoices are emailed (T 1:27:33, T 1:32:28, M30 00:03:33); Customer email is required and Customers without email aren't added (team decision); no separate On-site contact, someone else receiving the work goes into the Private notes (T 1:10:10). | Flow | Client | FR-11, FR-28, FR-41 | 7 |
 | OQ-4 | Is a Job created first, or with the Document? Can an Invoice exist without an Estimate? At most one Estimate and one Invoice per Job? | Data model | Client | FR-19, FR-38, Glossary | 3 |
 | OQ-5 | Profit: invoiced or paid amount? Before or after tax? Are Payment fees included? Track Expenses not tied to a Job? Which periods? | Data model | Client | FR-57 to FR-59 | 5 |
 | OQ-6 | What is the final price and billing period? | Config | Client | BR-3, FR-6 | 6 |
@@ -830,7 +828,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | OQ-21 | **Closed:** tax added on top; each Line item taxable or not, one rate; same on Estimates; rate changeable per Document (TAX-1–TAX-4). No "deducted" option (team decision). | Data model | Client | FR-3, FR-27, BR-12 | 8 |
 | OQ-22 | What must an Invoice show: number format, due date or payment terms, notes? | Config | Client | FR-40 | 10 |
 | OQ-23 | Product name. Needed before the pilot launch. *Closed part:* stack and hosting are chosen by the developers. | Later | Client + Team | — | — |
-| OQ-24 | Do Providers add a markup on parts? Should a Catalog item store a cost price as well as a selling price, so Profit counts parts? | Data model | Client | FR-16, FR-58 | — |
+| OQ-24 | **Withdrawn: not applicable.** The Provider sets each Catalog item's price (T 41:04, T 42:33); parts costs are Expenses (FR-57). | Data model | Client | FR-16, FR-58 | — |
 | OQ-25 | May Providers pass Payment fees to the Customer? Some states ban surcharges. | Later | Client + Legal | BR-5 | — |
 | OQ-26 | Should there be reminders for unanswered Estimates and unpaid Invoices? | Later | Client | FR-28, FR-41 | — |
 | OQ-27 | Partial payments, and bank transfers (which can fail days later)? | Later | Client | FR-47, BR-9 | — |
@@ -861,7 +859,6 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | FR-5, FR-6 | No card for the Trial; countdown from day 11; subscribing during the Trial doesn't shorten it |
 | FR-7, FR-8, BR-18, §6.2 Subscription | Cancel in 3 taps, effective at end of period; 7-day grace period; Subscription states |
 | FR-9 | Read-only Providers can subscribe and change password and billing; Customer links keep working |
-| FR-11, Glossary "On-site contact" | On-site contact field |
 | FR-12 | Search by name or phone |
 | FR-13, NFR-11 | Private notes never appear on Customer-facing output |
 | FR-15, FR-25 | Delete rules for Customers and Jobs |

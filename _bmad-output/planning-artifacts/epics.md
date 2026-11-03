@@ -13,6 +13,7 @@ notes:
   - 'No architecture document exists. Agreed with the user on 10/28/2026 to proceed without it; stories that need a technical decision are tagged [NEEDS-ARCH].'
   - 'Inline [OQ-n] tags come from PRD §11 and mark requirements built on unconfirmed client answers.'
   - 'Updated 2026-11-03 per sprint-change-proposal-2026-11-03.md: client meeting of 30 Oct 2026 and follow-up answers. [DEV DECISION] marks a choice left to the developers.'
+  - 'Updated 2026-11-03 per sprint-change-proposal-2026-11-03-2.md: OQ-3 closed, OQ-24 withdrawn, OQ-39 notes.'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -80,9 +81,9 @@ FR11: A Provider can create and edit a Customer card (T 1:10:10) with:
 - one or more phone numbers;
 - email, required: Documents are sent only by email, and Customers without email aren't added (team decision, OQ-3);
 - one or more Addresses, each with an optional label such as "Home" or "Rental" (T 1:10:10);
-- an optional On-site contact (name and phone) `[ASSUMPTION — OQ-3]`;
 - Private notes (T 1:10:10).
-- Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33). Whether the On-site contact also gets the links is open (OQ-3).
+- Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33).
+- No separate On-site contact: someone else who receives the work goes into the Private notes, and the work address is added as another Address (T 1:10:10; OQ-3).
 - Open: Customer history and call or message actions on the card (OQ-38).
 - Out of scope: importing phone contacts (T 49:25).
 
@@ -98,7 +99,7 @@ FR15: A Provider can delete a Customer card only if none of its Jobs has a sent 
 
 FR16: A Provider can create, edit and delete Catalog items, each with a name and a default unit price. The Catalog starts empty (T 42:33).
 - Editing or deleting a Catalog item doesn't change existing Line items `[ASSUMPTION]`.
-- Out of scope: preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21), a separate cost price for parts `[OQ-24]`.
+- Out of scope: preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21). The Provider sets each item's price; parts costs are logged as Expenses (FR57). OQ-24 withdrawn: not applicable (T 41:04, T 42:33).
 
 FR17: While adding a Line item, a Provider can type a new name and price and save it to the Catalog in the same step (T 41:04).
 
@@ -507,7 +508,7 @@ A Provider can sign up on their phone, verify their email, enter just a business
 **FRs covered:** FR1, FR2, FR3, FR4
 
 ### Epic 2: Customers and My prices
-A Provider can keep every Customer (phones, email, Addresses, On-site contact, private notes), find them quickly, and build their own price list while working.
+A Provider can keep every Customer (email, phones, Addresses, private notes), find them quickly, and build their own price list while working.
 **FRs covered:** FR11, FR12, FR13, FR14, FR15, FR16, FR17
 
 ### Epic 3: Jobs: one place for each piece of work
@@ -795,7 +796,7 @@ So that every new document is pre-filled correctly and times show in my local ti
 **When** the screen loads
 **Then** I can set the tax name (for example "Sales tax") and rate in percent (FR3, BR-12; T 29:34, T 43:06; TN Q-27)
 **And** there is nothing else to set: tax is added on top (TAX-1), which items are taxed is chosen on each Document (TAX-2, Story 4.3), and there is no "deducted" option
-**And** Open: the answer to OQ-39 may add one setting here, "New items are taxable by default"
+**And** Open: the answer to OQ-39 may add one setting here, "New items are taxable by default". Note for the developers: plan the Tax settings data so this value can be added later without a rewrite (M30 00:07:51); the client's answer is needed before Story 4.3 starts
 
 **Given** I enter a rate below 0% or above 25%
 **When** I save
@@ -827,12 +828,12 @@ So that I keep control of my account.
 
 ## Epic 2: Customers and My prices
 
-A Provider can keep every Customer (phones, email, Addresses, On-site contact, private notes), find them quickly, and build their own price list while working.
+A Provider can keep every Customer (email, phones, Addresses, private notes), find them quickly, and build their own price list while working.
 
 ### Story 2.1: Create and edit a Customer card
 
 As a Provider,
-I want to save a customer with their phones, email, addresses, on-site contact and my private notes,
+I want to save a customer with their email, phones, addresses and my private notes,
 So that I stop keeping customers in my phone book and memory.
 
 **Acceptance Criteria:**
@@ -843,7 +844,8 @@ So that I stop keeping customers in my phone book and memory.
 
 **Given** I tap **New customer**
 **When** P-10 opens
-**Then** Name and email are required; I can also add one or more phone numbers, one or more Addresses each with an optional label such as "Home" or "Rental", an optional On-site contact (name and phone), and notes (FR11; T 1:10:10; email required: team decision, OQ-3; On-site contact `[ASSUMPTION — OQ-3]`)
+**Then** Name and email are required; I can also add one or more phone numbers, one or more Addresses each with an optional label such as "Home" or "Rental", and notes (FR11; T 1:10:10; email required: team decision, OQ-3)
+**And** there is no separate On-site contact field: someone else who receives the work is written in the notes, and the work address is added as another Address (FR11; T 1:10:10; OQ-3)
 **And** the notes field is labelled "Notes (only you see these)" (FR13; UX-DR45)
 **And** phone fields open the phone keypad (UX-DR46)
 
@@ -944,7 +946,7 @@ So that I don't retype prices on every estimate and invoice.
 
 **Given** the Catalog
 **When** it is built
-**Then** there is exactly one Catalog per Provider, with no templates, no multiple catalogs and no cost-price field (FR16 out of scope; T 41:04, T 47:21; cost price `[OQ-24]`)
+**Then** there is exactly one Catalog per Provider, with no templates and no multiple catalogs; each item has a name and the price the Provider sets, and parts costs are logged as Expenses (FR16 out of scope; T 41:04, T 42:33, T 47:21; FR57)
 
 **Given** saving fails or the record changed on another device since I opened it
 **When** I save
@@ -1214,7 +1216,7 @@ So that my numbers are right without doing maths on site.
 **Given** a Line item
 **When** I add or edit it
 **Then** it has a taxable / not taxable mark I can switch (FR27, TAX-2)
-**And** Open: whether a new Line item starts as taxable or not taxable (OQ-39)
+**And** Open: whether a new Line item starts as taxable or not taxable (OQ-39). The answer is needed before this story starts; if the Provider chooses the default, the setting goes into Story 1.8
 
 **Given** tax at 10%, "Labor, 2 hours" $80.00 not taxable and "Filter" $20.00 taxable
 **When** the totals block renders

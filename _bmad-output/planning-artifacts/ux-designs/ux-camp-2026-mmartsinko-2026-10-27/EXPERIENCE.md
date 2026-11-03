@@ -93,7 +93,7 @@ sources:
 | P-07 | **Job detail** | A Job row, a Visit card, an attention card, a Notification | Customer, status, Visits, Estimate vs invoice, Expenses, Profit | FR-18–FR-23, FR-25, FR-58 |
 | P-08 | Visit sheet | Job detail → "Add visit"; a Visit row | Date, start and end time, type, Address, details | FR-22 |
 | P-09 | Customers list | Customers tab | Search by name or phone; **New customer** | FR-12 |
-| P-10 | Customer card | A Customer row; Customer picker → "New customer" | Details, Addresses, On-site contact, Private notes; start an Estimate, Invoice or Job | FR-11, FR-13–FR-15 |
+| P-10 | Customer card | A Customer row; Customer picker → "New customer" | Details, Addresses, Private notes; start an Estimate, Invoice or Job | FR-11, FR-13–FR-15 |
 | P-11 | **Estimate editor** | "New estimate" (Jobs home, Customer card, Estimates list, Job detail); Edit; Copy | Customer, items, tax, totals; **Send to {Customer}** | FR-26, FR-27, FR-34, FR-40 |
 | P-12 | **Invoice editor** | "Create invoice" (Job detail, Approved Estimate); "New invoice" (Customer card, Invoices list, Job detail); Edit; Copy | Customer, items, tax, totals, Photos; **Send invoice to {Customer}**; **Record payment** | FR-37–FR-40, FR-42, FR-44, FR-51 |
 | P-13 | Item picker sheet | Editor → "Add item" | Pick from My prices, or type a new item and save it | FR-17 |
