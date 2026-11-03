@@ -1,6 +1,6 @@
 ---
 title: 'Test plan: Epic 1 — Account, onboarding and Company profile'
-status: draft v4 (Epic 1 backlog, GitHub board, 2 QA + 3 devs)
+status: draft v5 (Epic 1 backlog, GitHub board, 2 QA + 3 devs, manual testing only)
 created: '2026-10-19'
 updated: '2026-11-02'
 sources:
@@ -15,6 +15,8 @@ sources:
 
 > **How to use this plan.** It's filled in for Epic 1 and doubles as the template for later epics: copy it as `test-plan-epic-<n>.md` and replace §2, §5 and §6 with that epic's stories and tasks. Text in `[brackets]` is still to fill in. Where the backlog and the acceptance criteria in `epics.md` disagree, the conflict is listed in §2.3. Until the BA settles it, QA tests the backlog, because it's newer.
 >
+> **QA tests by hand,** through the app's screens and the emails it sends, on real phones and computers. API, database, pipeline and automated tests are the developers' job.
+>
 > **Who reads what.**
 > - **Client:** §1, §2.1, §7.3.
 > - **The whole team:** §8 (the GitHub board) and §10 (who does what).
@@ -23,7 +25,7 @@ sources:
 
 **Team:** QA-1 [GitHub handle] · QA-2 [handle] · Dev-1 [handle] · Dev-2 [handle] · Dev-3 [handle] (dev lead: [which]) · BA [handle] · **Client acceptor:** [client or operations assistant]
 **Board:** GitHub Project [link] in `Reenbit/camp-2026-mmartsinko` · **Epic label:** `Epic 1` · **User stories:** issues of type **Feature**
-**Build under test:** [version from `GET /api/status`] · **Date:** [YYYY-MM-DD] · **Status:** Draft / Agreed with the team / Signed off by the client
+**Build under test:** [build version shown on staging] · **Date:** [YYYY-MM-DD] · **Status:** Draft / Agreed with the team / Signed off by the client
 
 ---
 
@@ -58,22 +60,17 @@ Week 1 is stories 1.1–1.5, with 1.6 as a stretch goal (kickoff, 29 Oct 2026).
 
 | Story | Tasks (backlog) | What QA tests | How |
 |---|---|---|---|
-| **1.1 Project skeleton, deployed** | T1 solution and repo · T2 PostgreSQL in Docker Compose, EF Core, separate migrator · T3 `GET /api/status`, `/health/live`, `/health/ready`, OpenAPI + NSwag client, ProblemDetails error codes, HTTPS + HSTS · T4 design tokens from DESIGN.md · T5 placeholder screen · T6 US formatting helpers · T7 Azure staging as code (Bicep) · T8 CI/CD pipeline | Staging opens over HTTPS only; the placeholder screen at 360 px with no horizontal scroll; tokens match DESIGN.md; large text and 200% zoom; light theme only; the status and health endpoints; error responses carry a code and no stack trace; the pipeline fails on red tests and smoke-tests `/api/status` after deploy | UI, API, review of the pipeline runs |
-| **1.2 Sign up** | T1 Identity + `POST /api/auth/sign-up` · T2 email sending (IEmailSender; Mailpit locally) · T3 verification link (60 min) + `POST /api/auth/resend-confirmation` · T4 banner component · T5 P-01 Sign up screen | Account created and signed in; password rules; email already in use; verification email arrives and its link works for 60 min; Resend; banner until verified; Trial start and time zone stored; form layout and error behaviour | UI, API, email inboxes |
-| **1.3 Sign in, sign out, session** | T1 sign-in page design · T2 JWT access token (1–2 h) + refresh token (≤ 7 days), interceptor, route guards · T3 P-01 sign-in with one error message · T4 expired session → sign in → same screen · T5 data isolation (global query filter; another Provider's record → not-found) · T6 sign out | Sign in; one message for a wrong email or password; silent token refresh; expired session returns to the same screen; sign out ends the session; **isolation between two Providers** | UI, API (two accounts) |
-| **1.4 Reset a forgotten password** | T1 `POST /api/auth/forgot-password`, `POST /api/auth/reset-password` (60 min, single use) · T2 recovery screens | The same response for known and unknown emails; the link works once, within 60 min; the new password follows the sign-up rules; the old password stops working | UI, API, email inboxes |
-| **1.5 Minimal onboarding** | T1 Company profile model + onboarding endpoint; tax 0%, time zone from the browser; "ready to send" check · T2 onboarding screen with **Skip** | Two fields + Continue; phone required; Skip goes to Jobs without saving; "ready to send" stays not ready while the name or phone is missing; welcome message; no tour | UI, API |
-| **1.6 App shell** (stretch) | T1 layouts per screen size · T2 tab bar and nav rail · T3 header with Back and bell slot · T4 More menu · T5 shared screen states | Bottom tab bar below 1024 px, 96 px nav rail from 1024 px; only Jobs and More tabs for now; header title, ← Back, bell slot; no hamburger menu; More lists Company profile, Tax and time zone, Account; Back keeps typed data; visible focus; empty, loading and error states | UI on the device matrix |
-| **1.7 Company profile** | T1 edit endpoint (≥ 1 phone; no license number; 409 on an outdated save) · T2 form design · T3 Azure Blob Storage for the logo · T4 toast component · T5 screen · T6 save failures and edits from another device | Edit the name, phones, address and logo; last phone can't be removed; logo type and size rules; "Saved." toast; Documents preview block; network failure keeps the typed data; edit on two devices → "changed on another device"; skeleton after 300 ms | UI, API, two devices |
-| **1.8 Tax settings and time zone** | T1 endpoint: tax name, rate, on the total or per item, added or included; time zone as an IANA identifier; times stored in UTC · T2 form design · T3 form connected to the database | Every tax option saves and reloads; rate limits; time zone saves as IANA and the Provider's local time is shown correctly | UI, API |
-| **1.9 Account: change password** | T3 Account screen: change password and sign out; **no email change** | Current password required; wrong current password; the new password follows the sign-up rules; Sign out from the Account screen | UI, API |
+| **1.1 Project skeleton, deployed** | T1 solution and repo · T2 database and migrations · T3 status endpoint, error handling, HTTPS · T4 design tokens from DESIGN.md · T5 placeholder screen · T6 US formatting helpers · T7 Azure staging · T8 CI/CD pipeline | Staging opens with the padlock (HTTPS), and `http://` switches to `https://`; the placeholder screen at 360 px with no sideways scrolling; colours, fonts and spacing match DESIGN.md; large text and 200% zoom; the app stays light in dark mode; error screens show a plain message, never technical text | Screens on phones and computers |
+| **1.2 Sign up** | T1 sign-up · T2 email sending · T3 verification link (60 min) and Resend · T4 banner · T5 P-01 Sign up screen | Account created and signed in; password rules; email already in use; verification email arrives and its link works for 60 min; Resend; banner until verified; form layout and error behaviour | Screens, email inboxes |
+| **1.3 Sign in, sign out, session** | T1 sign-in design · T2 session (1–2 h, at most 7 days) · T3 sign-in with one error message · T4 expired session → sign in → same screen · T5 each Provider sees only their own data · T6 sign out | Sign in; one message for a wrong email or password; staying signed in while working; an expired session returns to the same screen after sign-in; sign out; **Provider B can't open Provider A's pages** | Screens, two test accounts |
+| **1.4 Reset a forgotten password** | T1 reset (60 min, single use) · T2 recovery screens | The same message for known and unknown emails; the link works once, within 60 min; the new password follows the sign-up rules; the old password stops working | Screens, email inboxes |
+| **1.5 Minimal onboarding** | T1 Company profile, tax 0%, time zone from the browser, "ready to send" check · T2 onboarding screen with **Skip** | Two fields + Continue; phone required; Skip goes to Jobs without saving; welcome message; no tour | Screens |
+| **1.6 App shell** (stretch) | T1 layouts per screen size · T2 tab bar and nav rail · T3 header with Back and bell slot · T4 More menu · T5 shared screen states | Bottom tab bar below 1024 px, 96 px nav rail from 1024 px; only Jobs and More tabs for now; header title, ← Back, bell slot; no hamburger menu; More lists Company profile, Tax and time zone, Account; Back keeps typed data; visible focus; empty, loading and error states | Screens on the device matrix |
+| **1.7 Company profile** | T1 save rules (≥ 1 phone; no license number; edits from another device) · T2 form design · T3 logo upload · T4 toast · T5 screen · T6 save failures | Edit the name, phones, address and logo; last phone can't be removed; logo type and size rules; "Saved." toast; Documents preview block; network failure keeps the typed data; edit on two devices → "changed on another device"; loading placeholder | Screens, two devices |
+| **1.8 Tax settings and time zone** | T1 tax name, rate, on the total or per item, added or included; time zone · T2 form design · T3 screen | Every tax option saves and shows again after reopening; rate limits; the time zone saves and is shown correctly | Screens |
+| **1.9 Account: change password** | T3 Account screen: change password and sign out; **no email change** | Current password required; wrong current password; the new password follows the sign-up rules; Sign out from the Account screen | Screens |
 
-**Tasks QA doesn't test directly.** Developers prove these in code review and CI; QA checks the evidence:
-- 1.1-T1 (repo files);
-- 1.1-T2 (migrations run as a separate step);
-- 1.1-T7 (Bicep: managed identity, Key Vault);
-- 1.1-T8 (no stored secrets; OIDC);
-- the dependency scans.
+**Not tested by QA:** the API, database, pipeline and infrastructure tasks (1.1-T1, T2, T3, T7, T8, and the server side of every story). Developers cover them with code review and automated tests. QA sees their result through the screens and emails.
 
 **Design tasks** (1.3-T1, 1.6-T1, 1.7-T2, 1.8-T2): QA reviews the designs against the acceptance criteria before the screens are built, to catch gaps early.
 
@@ -82,13 +79,14 @@ Week 1 is stories 1.1–1.5, with 1.6 as a stretch goal (kickoff, 29 Oct 2026).
 | Item | Why |
 |---|---|
 | Customers, Catalog, Jobs, Estimates, Invoices, Payments, Calendar, Profit, Notifications | Later epics (2–8). The Jobs tab only shows the welcome screen; the bell is a placeholder |
-| Trial countdown, Subscription, Read-only mode | Epic 9. The Trial is treated as always on (PRD §8.1); QA only checks that the Trial start is stored |
+| Trial countdown, Subscription, Read-only mode | Epic 9. The Trial is treated as always on (PRD §8.1) |
 | Changing the account email | Removed from 1.9 in the backlog (see §2.3, C-6) |
-| Sending documents and the "ready to send" effect on Send buttons | Epic 4. In Epic 1, QA tests only the check itself (1.5-T1) |
+| Sending documents and the "ready to send" effect on Send buttons | Epic 4. Nothing shows the "ready to send" result on screen in Epic 1 |
 | Customer links, sending limits, Admin | Epics 4 and 10 |
 | Dark theme | Light theme only (1.1-T4) |
 | Full WCAG audit, screen-reader testing | The client decided full WCAG compliance isn't required (users are 30–70 years old; backlog 1.1-T4). QA still checks large text, zoom, tap targets and visible focus |
-| Load testing for 1,500 Providers, penetration testing | Not in the MVP test budget. QA runs the security basics in §3.5 |
+| API, database, pipeline and automated tests | Developers' job, in code review and CI |
+| Load testing, penetration testing, measuring tools (Lighthouse, email headers, browser developer tools) | Not in the MVP test budget. QA runs the simple hands-on checks in §3.4 |
 | Production environment | Not provisioned in Epic 1. The backlog provisions staging only (1.1-T7) |
 | Native app, PWA install, offline mode, other languages | PRD §7 and NFR-2 |
 
@@ -113,27 +111,18 @@ The BA decides each one and updates either the backlog or the acceptance criteri
 
 | Level or type | What | When | Who | Output |
 |---|---|---|---|---|
-| Unit and integration | .NET and Angular tests, formatting helpers (1.1-T6), the isolation test (1.3-T5) | Every pull request and merge, in CI (1.1-T8) | Dev-1, Dev-2, Dev-3 | A green pipeline on the PR. This is an entry criterion (§7.1) |
-| **API testing** | Every endpoint in §2.1, through the OpenAPI spec | When a task gets the `qa:api-ready` label, before its screen exists | The story's QA owner (§10) | `qa:api-passed` label, or bug issues |
-| **Functional system testing (UI)** | Each story's acceptance criteria + backlog rules + the negative cases in §6 | When the story is in **Ready for QA** | The story's QA owner; the other QA runs the second P1 phone | Test-run comment on the story (§8.6), bug issues |
+All testing below is manual: a QA uses the app's screens and the emails it sends, on real phones and computers.
+
+| Level or type | What | When | Who | Output |
+|---|---|---|---|---|
+| **Functional testing** | Each story's acceptance criteria + backlog rules + the negative cases in §6 | When the story is in **Ready for QA** | The story's QA owner; the other QA runs the second P1 phone | Test-run comment on the story (§8.6), bug issues |
 | **End-to-end** | Sign up → confirm email → onboarding → Jobs → More → Company profile → Tax → sign out → sign in → reset password | When 1.5 is done (Week 1), then when Epic 1 is done | QA-1 on iPhone, QA-2 on Android, in parallel | Test-run comment on the E2E issue (§8.1) |
 | **Regression** | The smoke run + the Epic 1 regression set | Every staging deploy / weekly / at the end of the epic | Smoke: the QA on duty that week (rotates). Regression: each QA runs their own stories | Comment on the weekly status issue |
-| **Exploratory** | Time-boxed charters (§3.4) | Once per story group | Both QA in pairs for X2, X3, X5; BA invited | Session notes as an issue comment, bug issues |
+| **Exploratory** | Time-boxed charters (§3.3) | Once per story group | Both QA in pairs for X2 and X3; BA invited | Session notes as an issue comment, bug issues |
 | **Acceptance with the client** | Weekly demo on a phone, then [2] business days on staging | Weekly | Client or operations assistant; BA moves the card | Accepted / Bug / Change request per story |
-| **Light non-functional** | Responsiveness, large text, performance, security basics, email delivery | Per story, plus a full pass at the end of the epic | QA-2: devices and performance. QA-1: security and email | Checklist results in the epic's test report |
+| **Light non-functional** | Screen sizes, large text, keyboard focus, speed by eye, email arrival, lost signal, two devices, basic security | Per story, plus a full pass at the end of the epic | QA-2: devices and speed. QA-1: security and email | Checklist results in the epic's test report |
 
-### 3.1 API testing
-
-- **Tool:** a request collection committed to the repo in `qa/api/` (`.http` files or Bruno) [agree]. It's built from the OpenAPI spec (1.1-T3), so it stays in step with the API, and the 2 QA and 3 devs all run the same requests. Changes go through a PR like code.
-- **Why first:** sign-up, sign-in, reset, onboarding, profile and tax endpoints can be tested the day they're merged. Rule bugs are found before the screen work starts.
-- **Every endpoint is checked for:**
-  - the success response;
-  - each validation error, with its stable error code (for example `auth.invalid_credentials`);
-  - **401 with no token or an expired token**;
-  - **not-found for another Provider's record** (1.3-T5);
-  - no stack traces or system details in any error response (1.1-T3).
-
-### 3.2 Functional system testing (UI)
+### 3.1 Functional testing
 
 - **Test basis:** the backlog task rules plus the Given/When/Then criteria for stories 1.1–1.9 in `epics.md`, with §2.3 decisions applied.
 - **Test cases:** one Markdown file per story in `qa/test-cases/epic-1/story-1.<n>.md`, using [test-case-template.md](test-case-template.md).
@@ -143,26 +132,19 @@ The BA decides each one and updates either the backlog or the acceptance criteri
 
 | Technique | Where |
 |---|---|
-| **Boundary values** | Password length 7 / 8 / 9; uppercase and digit present or missing; link age 59 / 61 min; tax rate −0.01 / 0 / 25 / 25.01; logo 5 MB / 5 MB + 1 byte; screen width 1023 / 1024 px; save shown after 299 / 301 ms (skeleton) |
+| **Boundary values** | Password length 7 / 8 / 9; uppercase and digit present or missing; link age 59 / 61 min; tax rate −0.01 / 0 / 25 / 25.01; logo 5 MB / just over 5 MB; screen width 1023 / 1024 px |
 | **Equivalence classes** | Email: valid, invalid format, upper or lower case, leading or trailing spaces, already in use. Logo: JPG, PNG, GIF, HEIC, PDF, a renamed file |
-| **State-based** | Account states: unverified → verified; signed in → access token expired → refresh token expired → signed out. Link states: fresh → used → expired |
-| **Expected output tables** | The helpers (1.1-T6): 1234.5 → "$1,234.50"; −45 → "−$45.00" (true minus sign); 2026-11-06 → "11/06/2026"; 08:00–12:00 → "8:00 AM–12:00 PM" |
+| **State-based** | Account: unverified → verified; signed in → session expired → signed out. Links: fresh → used → expired |
 
-### 3.3 Regression
+### 3.2 Regression
 
 | Set | Contents | When | Time box |
 |---|---|---|---|
-| **Smoke** (about 8 cases) | `GET /api/status` shows the expected build and migration → sign up → verification email arrives → onboarding → Jobs → sign out → sign in → open Company profile | Every staging deploy (the pipeline also checks `/api/status`, 1.1-T8) | 15 min, one phone |
-| **Epic 1 regression** | Every ⭐ case of the accepted stories, plus every fixed Critical or Major bug | Weekly before the demo, and after any change to authentication, tokens or the Company profile model | [n] h on P1 devices |
+| **Smoke** (about 8 cases) | The expected build is on staging → sign up → verification email arrives → onboarding → Jobs → sign out → sign in → open Company profile | Every staging deploy | 15 min, one phone |
+| **Epic 1 regression** | Every ⭐ case of the accepted stories, plus every fixed Critical or Major bug | Weekly before the demo, and after any change to sign-in or the Company profile | [n] h on P1 devices |
 | **Full Epic 1 regression** | Regression + E2E + light non-functional checks on the full §4.2 matrix | When all of Epic 1 is done | [n] days |
 
-**Automate first** (in the CI pipeline). With 3 devs and 2 QA, automation is what keeps the regression from eating QA's week:
-- the isolation check, required by story 1.3 (Dev-1 builds it, QA-1 reviews the cases);
-- the sign-up, sign-in and reset API flows from `qa/api/` (QA-1 with Dev-1);
-- the `/api/status` smoke test, already in the pipeline (1.1-T8);
-- the formatting helpers, already unit-tested.
-
-### 3.4 Exploratory charters
+### 3.3 Exploratory charters
 
 Sessions last 60 to 90 minutes and each has one charter.
 
@@ -170,23 +152,21 @@ Sessions last 60 to 90 minutes and each has one charter.
 |---|---|---|
 | X1 | …sign-up and onboarding as a 60-year-old on a phone: large text, one thumb, a phone call halfway through | Lost typing, unclear errors, focus that doesn't move to the error, buttons hidden by the keyboard |
 | X2 | …confirmation and reset links from the Gmail, Outlook and iPhone Mail apps: opened twice, opened on a computer after signing up on the phone, opened after signing out | Links that fail in in-app browsers, a confusing "already used" state, being signed into the wrong session |
-| X3 | …sessions over time: leave the app open, come back after the access token expires, after the refresh token expires, after a password reset on another device | Silent sign-outs, lost typed data, staying signed in after a password change |
-| X4 | …the profile on two devices at once, and with the network dropping mid-save | Lost edits, a missing 409 message, a duplicated logo |
-| X5 | …the API directly with tampered tokens, another account's IDs and unexpected fields | Data leaks, stack traces, mass assignment (for example sending `providerId` in a profile update) |
+| X3 | …sessions over time: leave the app open for hours, come back the next day, reset the password on another device | Unexpected sign-outs, lost typed data, staying signed in after a password change |
+| X4 | …the profile on two devices at once, and with the signal dropping mid-save | Lost edits, a missing "changed on another device" message, a duplicated logo |
 
-### 3.5 Light non-functional checks
+### 3.4 Light non-functional checks (by hand)
 
-| Area | Check | Pass when | Tool |
+| Area | Check | Pass when | How |
 |---|---|---|---|
-| Responsive (NFR-1; 1.6-T1) | 360, 390, 768, 1023, 1024 and 1440 px | No horizontal scroll; tab bar below 1024 px, nav rail from 1024 px | DevTools + real phones |
-| Large text (NFR-18; 1.1-T4) | Phone large-text setting; 200% browser zoom | Text scales (rem); no cut-off labels or buttons; controls 56 px; tap targets ≥ 48 × 48 px | Real phones |
-| Focus and errors (UX-DR5, UX-DR47) | Keyboard on desktop; a form with errors | Focus is visible on every control (two-tone ring); after a failed submit, focus moves to the first error | Desktop browsers |
-| Performance (NFR-13) | P-01, onboarding and Company profile on throttled 4G | Usable ≤ 3 s at p75 of [5] runs | Lighthouse / DevTools throttling |
-| Email (1.2-T2) | Verification and reset emails to Gmail, Outlook and iCloud | Arrive ≤ 1 min; in the inbox, not spam; SPF, DKIM and DMARC pass in the headers; sender name shows the product | Test inboxes ("Show original") |
-| Security basics (1.1-T3, 1.2, 1.3, 1.4) | HTTP request → redirect to HTTPS + HSTS header; passwords stored only as salted hashes (checked by a developer, evidence attached); errors without stack traces; the same response for a known or unknown email on reset; reset and verification links single-use; tokens rejected after sign out [if revocation is in scope]; one Provider can't read another's data | All true | Browser DevTools, API client, two accounts |
-| Network failure (NFR-16; 1.7-T6) | Turn data off while saving the profile | Typed data stays; the danger banner with **Try again** shows | Airplane mode |
-| Concurrency (NFR-21; 1.7-T1, T6) | Save the profile on device A, then on device B with old data | B gets 409 → "This was changed on another device. Reload to see the latest." | Two devices |
-| Monitoring (1.1-T3, T7) | `/health/live`, `/health/ready`; requests show up in Application Insights | Both healthy; a test request is traceable | Browser, Azure portal (dev shows) |
+| Screen sizes (NFR-1; 1.6-T1) | Small phone (360 px), normal phone, tablet, laptop; a browser window narrowed past 1024 px | No sideways scrolling; tab bar on phones and tablets, side rail on laptops | Real phones; resize the browser window |
+| Large text (NFR-18; 1.1-T4) | Phone large-text setting; browser zoom 200% | Text gets bigger; no cut-off labels or buttons; buttons are easy to tap | Real phones |
+| Keyboard focus and errors (UX-DR5, UX-DR47) | Tab through a form on a laptop; submit a form with errors | Focus is visible on every control; after a failed submit, focus is on the first field with an error | Laptop keyboard |
+| Speed (NFR-13) | Open sign-in, onboarding and Company profile on mobile data | Each screen is usable within about 3 seconds | Phone on mobile data, by eye |
+| Email (1.2-T2) | Verification and reset emails to Gmail, Outlook and iCloud | Arrive within 1 minute; in the inbox, not spam; the sender name shows the product | Test inboxes |
+| Security basics | Staging always shows the padlock; error screens show a plain message, never technical text; the same message on reset for a known or unknown email; reset and verification links work only once; after sign out, Back shows no data; a link to Provider A's page opened while signed in as Provider B shows "not found" | All true | Browser, two test accounts |
+| Lost signal (NFR-16; 1.7-T6) | Turn on airplane mode while saving the profile | Typed data stays; the banner with **Try again** shows | Airplane mode |
+| Two devices (NFR-21; 1.7-T6) | Save the profile on device A, then on device B with the old data still open | B shows "This was changed on another device. Reload to see the latest." | Two devices |
 
 ---
 
@@ -228,20 +208,17 @@ Sessions last 60 to 90 minutes and each has one charter.
 
 ### 4.3 Environments
 
-| Environment | What runs there (backlog) | Purpose | Email | Who |
-|---|---|---|---|---|
-| **Local** | Docker Compose: `postgres`, one-off `migrator`, `api`, `web`, each with a healthcheck; `.env.example` (1.1-T2) | Development; QA can reproduce bugs locally | **Mailpit** test inbox, nothing really sent (1.2-T2) | Developers, QA |
-| **CI** | Pull request: build, `dotnet format`, analyzers, ESLint, .NET and Angular tests, dependency scans (1.1-T8) | Developer quality gate | — | Developers |
-| **Staging (Azure)** | API and Angular hosting, Azure Database for PostgreSQL, Key Vault, Application Insights, Blob Storage; HTTPS only; managed identity (1.1-T7). Deployed on every merge to `main`, after migrations and the `/api/status` smoke test (1.1-T8) | All QA testing; the client's weekly acceptance | Real sending (Azure Communication Services Email or SendGrid), **only to team test inboxes** | QA, BA, client |
-| Production | Not provisioned in Epic 1 | — | — | — |
+| Environment | Purpose | Email | Who |
+|---|---|---|---|
+| **Staging** [URL] | All QA testing; the client's weekly acceptance. Updated on every merge to `main` | Real emails, **only to team test inboxes** | QA, BA, client |
+| Local (developers' computers) | Development only. QA doesn't test there | Caught locally, nothing sent | Developers |
+| Production | Not provisioned in Epic 1 | — | — |
 
-- **Build identification:** `GET /api/status` returns the version, environment and last migration (1.1-T3). Every bug and test run records it.
-- **Deploys:** on every merge to `main`. When the last task of a story is merged and the deploy is green, the dev lead moves the story to **Ready for QA** and comments the build version. The story's QA owner sees it in the QA queue view (§8.5). Testing waits until the pipeline's smoke step is green.
-- **Requests to developers, to make Epic 1 testable:**
-  1. **Shorter lifetimes on staging,** through configuration: the access token, refresh token, verification link and reset link. Then expiry can be tested in minutes, not hours or days. Without this, QA tests expiry only once per epic, by waiting.
-  2. **OpenAPI / Swagger UI on staging,** or the spec file, for API testing: [yes / no].
-  3. **Read access for QA to the staging database,** or a developer who checks it on request. It's needed to confirm the Trial start, time zone, password hash and UTC times.
-  4. **A way to delete or reset test accounts,** so the same test emails can sign up again.
+- **Build version:** shown at [where on staging, e.g. the status page or the app footer]. Every bug and test run records it.
+- **Deploys:** when the last task of a story is merged and staging is updated, the dev lead moves the story to **Ready for QA** and comments the build version. The story's QA owner sees it in the QA queue view (§8.5).
+- **Requests to developers, to make Epic 1 testable by hand:**
+  1. **Shorter time limits on staging** for the session, the verification link and the reset link. Then expiry can be tested in minutes, not hours or days. Without this, QA tests expiry only once per epic, by waiting.
+  2. **A way to delete or reset test accounts,** so the same test emails can sign up again.
 
 ### 4.4 Test data
 
@@ -261,16 +238,15 @@ Sessions last 60 to 90 minutes and each has one charter.
 
 | # | Risk and impact | Why it's likely | How we check it | Tasks |
 |---|---|---|---|---|
-| **R1** | **Someone gets into an account that isn't theirs.** The Provider's business data, and later their Customers and money, are exposed. | Sign-up, verification, sign-in, refresh tokens, reset and change password are all new code in one epic, and the backlog and acceptance criteria disagree on several rules (§2.3) | Negative cases for every auth endpoint; one message for a wrong email or password; the same reset response for known and unknown emails; reset and verification links work once and expire after 60 min; the old password fails after a reset or change; tampered and expired JWTs → 401; HTTPS + HSTS; no stack traces | 1.2-T1, T3; 1.3-T2–T4, T6; 1.4-T1; 1.9-T3; 1.1-T3 |
-| **R2** | **One Provider sees or changes another Provider's data.** This is the most serious leak in a product where every Provider shares one database, and every later epic relies on this filter. | A global query filter is easy to bypass: raw queries, new entities, IDs taken from the request body | Two accounts, A and B. B's IDs are tried in every Epic 1 endpoint (Company profile, Tax settings, onboarding, account), in the URL and in the body → not-found. Send `providerId` in a request body → ignored. The automated isolation test exists, runs in CI and fails when the filter is removed (dev demo) | 1.3-T5; 1.5-T1; 1.7-T1; 1.8-T1 |
-| **R3** | **Confirmation or reset emails don't arrive, land in spam, or their links don't open** from the phone's email app. The Provider can't confirm their email (needed to send documents later) or get back into the account. Sign-up drops off (SM-3). | A new sending domain; Mailpit hides delivery problems locally; Gmail and Outlook in-app browsers handle links and sessions differently | Real inboxes on staging (Gmail, Outlook, iCloud); arrival ≤ 1 min; SPF, DKIM and DMARC pass; inbox, not spam; links opened from the P1 email-app rows of §4.2; expired link → message + **Resend confirmation** works; the banner disappears after confirming | 1.2-T2, T3, T4; 1.4-T1, T2 |
-| **R4** | **Business details, tax or time zone are saved wrongly or lost.** From Epic 4 on, every Estimate and Invoice is printed and calculated from them, so a wrong phone or tax setting reaches every Customer. | Several phones, optional address, logo in Blob Storage, four tax options, IANA time zones and UTC storage; edits from two devices; poor signal on site | Save → reload → same values, on both phones; the last phone can't be removed; logo type and size rules; tax limits 0–25%; every tax option combination saves and reloads; IANA time zone stored, times in UTC (database check); network failure keeps the typed data; 409 on an outdated save; the preview block matches the saved data; onboarding Skip → "ready to send" not ready | 1.5-T1, T2; 1.7-T1–T6; 1.8-T1–T3 |
+| **R1** | **Someone gets into an account that isn't theirs.** The Provider's business data, and later their Customers and money, are exposed. | Sign-up, verification, sign-in, sessions, reset and change password are all new in one epic, and the backlog and acceptance criteria disagree on several rules (§2.3) | Negative cases on every sign-in screen; one message for a wrong email or password; the same reset message for known and unknown emails; reset and verification links work once and expire after 60 min; the old password fails after a reset or change; after sign out, Back shows no data; error screens never show technical text | 1.2-T1, T3; 1.3-T2–T4, T6; 1.4-T1; 1.9-T3 |
+| **R2** | **One Provider sees or changes another Provider's data.** This is the most serious leak in a product where every Provider shares one database. | New screens can forget the "own data only" rule | Two test accounts, A and B: copy the address of A's Company profile, Tax and Account pages and open them while signed in as B → "not found", never A's data | 1.3-T5; 1.5-T1; 1.7-T1; 1.8-T1 |
+| **R3** | **Confirmation or reset emails don't arrive, land in spam, or their links don't open** from the phone's email app. The Provider can't confirm their email (needed to send documents later) or get back into the account. Sign-up drops off (SM-3). | A new sending domain; Gmail and Outlook apps open links in their own browsers | Real inboxes on staging (Gmail, Outlook, iCloud); arrival within 1 min; inbox, not spam; links opened from the P1 email-app rows of §4.2; expired link → message + **Resend confirmation** works; the banner disappears after confirming | 1.2-T2, T3, T4; 1.4-T1, T2 |
+| **R4** | **Business details, tax or time zone are saved wrongly or lost.** From Epic 4 on, every Estimate and Invoice is printed and calculated from them, so a wrong phone or tax setting reaches every Customer. | Several phones, optional address, logo upload, four tax options, time zones; edits from two devices; poor signal on site | Save → reopen → same values, on both phones; the last phone can't be removed; logo type and size rules; tax limits 0–25%; every tax option combination saves and shows again; the chosen time zone shows again; lost signal keeps the typed data; "changed on another device" on an outdated save; the preview block matches the saved data | 1.5-T1, T2; 1.7-T1–T6; 1.8-T1–T3 |
 | **R5** | **The screens are hard to use on a phone** for users aged 30–70, many not comfortable with technology. A first bad experience at sign-up loses the user (the product's main promise is simplicity). | Breakpoints, sticky action bars and the phone keyboard interact differently on iOS and Android; large-text settings can break layouts | P1 phones at 360 and 390 px; large text and 200% zoom; tap targets ≥ 48 px; labels above fields; errors in words with focus on the first error; the tab bar ↔ nav rail switch at 1023/1024 px; Back keeps typed data; charter X1 | 1.1-T4, T5; 1.2-T5; 1.5-T2; 1.6-T1–T5; 1.7-T2, T5 |
 
 **Also watched:**
-- **An unstable staging pipeline.** Failed migrations or flaky deploys block all testing. The smoke test runs after every deploy, and a failure is logged as a Critical bug for the team.
-- **Wrong US formats.** The helpers from 1.1-T6 are used by every later epic.
-- **Dependency vulnerabilities.** The CI scans report them; QA checks there are no open high findings at the end of the epic.
+- **Staging is down or broken after a deploy.** That blocks all testing. The smoke run follows every deploy, and a failure is logged as a Critical bug.
+- **Wrong US formats** ($1,234.50, MM/DD/YYYY, 12-hour time) wherever amounts, dates or times appear on screen.
 
 ---
 
@@ -280,14 +256,14 @@ These are the minimum. Each row becomes at least one test case, marked ⭐ (Must
 
 | Story | Positive (must work) | Negative and edge cases (must be handled) |
 |---|---|---|
-| **1.1** | Staging URL opens over HTTPS; placeholder screen at 360 px with no horizontal scroll; `GET /api/status` returns the version, environment and last migration; `/health/live` and `/health/ready` are healthy; tokens match DESIGN.md (colours, type, spacing, radii, focus ring); text scales with large text and 200% zoom; helpers give "$1,234.50", "−$45.00", "11/06/2026", "8:00 AM–12:00 PM" | An `http://` URL → redirected to HTTPS, with an HSTS header; unknown route, malformed JSON or server error → ProblemDetails with a code and no stack trace; phone in dark mode → the app stays light; a pull request with a failing test can't merge; a failed `/api/status` smoke test fails the deploy |
-| **1.2** | Valid email + password with an uppercase letter and a digit → account created, signed in, verification email arrives; the link confirms the email and removes the banner; **Resend confirmation** sends a new link; Trial start and browser time zone stored; labels, 56 px controls, sticky full-width button | Password with 7 characters / no uppercase / no digit → error under the field, focus on the first error; special characters accepted; invalid email format; email already in use, including in different letter case and with spaces → field error (C-2); empty form; verification link after 60 min → expired message + Resend; link used twice; tampered token; the old link after a Resend [valid or not: ask]; double tap on **Create account** → one account |
-| **1.3** | Correct email and password → land on the app home; the access token refreshes silently while working; after the refresh token expires, the next action opens sign-in and then returns to the same screen; Sign out → P-01 | Wrong password and unknown email → the same single message; a protected page opened while signed out → sign in → that page; browser Back after sign out shows no data; an expired or tampered JWT → 401; **Provider B's IDs on A's session → not-found** on every endpoint |
+| **1.1** | Staging opens with the padlock; placeholder screen at 360 px with no sideways scrolling; colours, fonts, spacing, corners and the focus ring match DESIGN.md; text scales with large text and 200% zoom | Typing `http://` → switches to `https://`; a wrong address in the app → a plain "not found" screen, no technical text; phone in dark mode → the app stays light |
+| **1.2** | Valid email + password with an uppercase letter and a digit → account created, signed in, verification email arrives; the link confirms the email and removes the banner; **Resend confirmation** sends a new link; labels, 56 px controls, sticky full-width button | Password with 7 characters / no uppercase / no digit → error under the field, focus on the first error; special characters accepted; invalid email format; email already in use, including in different letter case and with spaces → field error (C-2); empty form; verification link after 60 min → expired message + Resend; link used twice; a link with a few characters changed; the old link after a Resend [valid or not: ask]; double tap on **Create account** → one account |
+| **1.3** | Correct email and password → land on the app home; working for a while doesn't ask for a new sign-in; after the session expires, the next action opens sign-in and then returns to the same screen; Sign out → P-01 | Wrong password and unknown email → the same single message; a page opened from a saved link while signed out → sign in → that page; browser Back after sign out shows no data; **a link to Provider A's page opened as Provider B → "not found"** |
 | **1.4** | "Forgot password" for a known email → link arrives; within 60 min, set a new valid password → signed in; the old password no longer works | Unknown email → the same message, "If an account exists for that email, we've sent a link"; link after 60 min or used twice → "This link has expired. Request a new one."; new password breaks the rules (C-1); several reset requests → [only the latest link works: ask]; reset while signed in on another device → [other sessions end: ask] |
 | **1.5** | After sign-up, one screen with "Your business name", "Your phone" and Continue; save → Jobs with "Welcome, {name}."; tax 0% and time zone preset; no tour or pop-up | Phone empty → "Add your phone number"; business name empty → [error or allowed: ask, since the acceptance criteria only cover the phone]; phone in odd formats ("(555) 123-4567", "+1 555…", letters) → [format rule: ask]; **Skip** → Jobs, nothing saved, "ready to send" = not ready (C-4); network failure on Continue → typed data kept |
 | **1.6** | Below 1024 px a 64 px bottom tab bar with labelled Jobs and More; from 1024 px a 96 px nav rail; header with title, ← Back below a tab level, bell slot; More → Settings: Company profile, Tax and time zone, Account | At 1023 and 1024 px the right layout shows; no hamburger or drawer; Customers and Calendar tabs not shown yet; browser Back and header ← keep typed data; keyboard: focus visible and in reading order; bell slot has an accessible name; empty, loading and error states shown as in EXPERIENCE.md |
-| **1.7** | Edit the name, add a second and third phone, an address and a logo → "Saved." toast for 6 s; preview shows the logo or the initials monogram, the name, all phones and the address; values reload correctly on the other phone | Remove the last phone → "Add at least one phone number"; logo of 5 MB + 1 byte, GIF, HEIC, PDF or a renamed `.exe` → refused with the reason; no license number field; network failure → danger banner, typed data kept, **Try again** works; outdated save from a second device → 409 → "changed on another device" + **Reload**; slow load → skeleton only after 300 ms |
-| **1.8** | Set the tax name and rate; on the total or per item; added or included (segmented controls) → saved and reloaded; change the time zone → stored as IANA; times stored in UTC and shown in local time | Rate −0.01% or 25.01% → "Tax must be between 0% and 25%"; 0% and 25% accepted; rate with 3 decimals (8.375%) → [allowed or rounded: ask]; tax name empty with a rate > 0 → [ask]; "deducted" option present or not (C-7); time zone with no daylight saving (Phoenix) and Hawaii |
+| **1.7** | Edit the name, add a second and third phone, an address and a logo → "Saved." toast for 6 s; preview shows the logo or the initials monogram, the name, all phones and the address; values reload correctly on the other phone | Remove the last phone → "Add at least one phone number"; logo of 5 MB + 1 byte, GIF, HEIC, PDF or a renamed `.exe` → refused with the reason; no license number field; network failure → danger banner, typed data kept, **Try again** works; outdated save from a second device → "changed on another device" + **Reload**; slow load → a loading placeholder |
+| **1.8** | Set the tax name and rate; on the total or per item; added or included (segmented controls) → saved and shown again after reopening; change the time zone → saved, and times show in that zone | Rate −0.01% or 25.01% → "Tax must be between 0% and 25%"; 0% and 25% accepted; rate with 3 decimals (8.375%) → [allowed or rounded: ask]; tax name empty with a rate > 0 → [ask]; "deducted" option present or not (C-7); time zone with no daylight saving (Phoenix) and Hawaii |
 | **1.9** | Change password with the correct current password and a valid new one → saved; next sign-in uses the new password; Sign out from Account | Wrong current password → "Wrong current password"; new password breaks the rules (C-1); new password the same as the current one → [allowed: ask]; other devices after a password change → [signed out: ask]; no email-change field (C-6) |
 
 ---
@@ -296,12 +272,10 @@ These are the minimum. Each row becomes at least one test case, marked ⭐ (Must
 
 ### 7.1 Testing of a task or story can start when
 
-- [ ] **API testing of an endpoint task:** the task issue is closed by its merged PR, deployed to staging, in the OpenAPI spec, and labelled `qa:api-ready`.
-- [ ] **UI testing of a story:** every Task sub-issue is closed by a merged PR (Sub-issues progress shows 100%), and the story is in **Ready for QA** on the board.
-- [ ] The pipeline is green: build, format, analyzers, ESLint, .NET and Angular tests, dependency scans, migrations and the `/api/status` smoke test (1.1-T8).
-- [ ] The build version from `/api/status` is in a comment on the Feature issue.
+- [ ] Every Task sub-issue is closed by a merged PR (Sub-issues progress shows 100%), and the story is in **Ready for QA** on the board.
+- [ ] Staging is updated and opens; the build version is in a comment on the Feature issue.
 - [ ] The story has no `needs-decision` label: every §2.3 conflict it depends on is decided, or the team agreed to test the backlog version.
-- [ ] Test inboxes, test accounts and (for expiry tests) the shortened staging lifetimes from §4.3 are ready.
+- [ ] Test inboxes, test accounts and (for expiry tests) the shorter staging time limits from §4.3 are ready.
 - [ ] The story's test cases are merged in `qa/test-cases/epic-1/`, reviewed by the other QA and approved by the BA (done during development).
 
 **Testing stops and the story goes back when:** the smoke run fails, staging is down, or a Critical bug blocks the story's main path. Restart from the entry criteria.
@@ -309,9 +283,9 @@ These are the minimum. Each row becomes at least one test case, marked ⭐ (Must
 ### 7.2 A story is done from the testing side when
 
 - [ ] Every acceptance criterion and every backlog rule for the story has at least one test case **passed on both P1 phones** (iPhone Safari, Android Chrome). For 1.2 and 1.4 the email links also pass from the P1 email-app rows.
-- [ ] Its negative cases from §6 pass, and its endpoints pass the API checks in §3.1.
+- [ ] Its negative cases from §6 pass.
 - [ ] **No open Critical or Major bugs** on the story. Minor bugs are logged and the BA agreed to defer them.
-- [ ] For 1.2, 1.3 and 1.4 (risk R1) one exploratory session is done and its notes are saved. For 1.3 the automated isolation test runs in CI.
+- [ ] For 1.2, 1.3 and 1.4 (risk R1) one exploratory session is done and its notes are saved.
 - [ ] The smoke run passes on the same build.
 - [ ] A test-run comment is posted on the Feature issue (§8.6). Every bug found is a sub-issue of the story, and the acceptance-criteria checklist in the story is ticked.
 - [ ] The QA owner moves the story to **QA passed**. The BA moves it to **Done** and closes it after the client accepts it at the demo, or after [2] business days on staging with no response.
@@ -320,9 +294,8 @@ These are the minimum. Each row becomes at least one test case, marked ⭐ (Must
 
 - [ ] Stories 1.1–1.9 are Done (§7.2), and every §2.3 conflict is decided and reflected in `epics.md` or the backlog.
 - [ ] The full Epic 1 regression and the E2E flow pass on the P1 and P2 matrix.
-- [ ] The light non-functional checks (§3.5) are run and their results recorded. Failures are fixed or accepted by the client.
+- [ ] The light non-functional checks (§3.4) are run and their results recorded. Failures are fixed or accepted by the client.
 - [ ] **0 open Critical and 0 open Major bugs.** Open Minor bugs are listed in the epic report.
-- [ ] No open high-severity findings from the dependency scans.
 
 ### 7.4 Bug severity
 
@@ -330,8 +303,8 @@ The reporter proposes a severity in the bug issue form (`.github/ISSUE_TEMPLATE/
 
 | Severity | Meaning | Epic 1 examples | Fix target |
 |---|---|---|---|
-| **Critical** | Security or data problem, or the main path is blocked with no workaround | Provider B sees A's profile; sign-up or sign-in broken; a reset link works twice; staging deploy broken; stack trace in a response | A dev picks it up the same day, before any new task |
-| **Major** | A story doesn't meet its criteria, but there's a workaround or it affects a minority | Verification email lands in spam in Outlook; the 409 message doesn't show; layout breaks at 200% zoom; Skip saves data | Fixed in the current iteration, before new tasks |
+| **Critical** | Security or data problem, or the main path is blocked with no workaround | Provider B sees A's profile; sign-up or sign-in broken; a reset link works twice; staging down; technical error text shown to the user | A dev picks it up the same day, before any new task |
+| **Major** | A story doesn't meet its criteria, but there's a workaround or it affects a minority | Verification email lands in spam in Outlook; the "changed on another device" message doesn't show; layout breaks at 200% zoom; Skip saves data | Fixed in the current iteration, before new tasks |
 | **Minor** | Cosmetic, wording, or a rare edge case with no security or data impact | Toast shows for 4 s instead of 6; misaligned icon; typo | Backlog; the BA sets the iteration |
 
 ---
@@ -342,8 +315,6 @@ All planning, development, testing and acceptance status lives in **one GitHub P
 
 ### 8.1 What goes where
 
-| Thing | In GitHub | Created by |
-|---|---|---|
 **The epic is a label, and a user story is an issue of type Feature.** Every item in Epic 1 (Features, Tasks and Bugs) carries the epic label, so any view can be narrowed to one epic.
 
 | Thing | In GitHub | Created by |
@@ -355,7 +326,6 @@ All planning, development, testing and acceptance status lives in **one GitHub P
 | **Bug** | An issue of type **Bug** (Bug form), label `Epic 1`, added as a **sub-issue of the Feature it breaks** | Whoever finds it (usually QA) |
 | **Decision** (§2.3 C-1 to C-8) | An issue of type **Task** with labels `decision` and `needs-decision`, linked from every Feature it blocks. Those Features also get `needs-decision` until it's closed | BA |
 | **Test cases** | Markdown files in `qa/test-cases/epic-1/story-1.<n>.md`, added by PR | Story's QA owner |
-| **API requests** | `qa/api/` in the repo (§3.1) | QA, devs |
 | **Test results** | A **test-run comment** on the Feature (§8.6) | QA |
 | **E2E and end-of-epic regression** | One issue of type **Task** per run, `E2E – Epic 1 – Week 1`, labels `Epic 1` and `test-run` | QA |
 | **Weekly status** | One issue of type **Task** per week, `QA status – Week <n>`, label `report` (§8.8) | QA on duty |
@@ -381,7 +351,7 @@ They take effect once they're merged to `main`.
 | **QA owner** | Single select | QA-1 · QA-2 | Features and bugs | BA at planning (§10). Assignees stay the devs |
 | **Severity** | Single select | Critical · Major · Minor | Bugs | Triage (§7.4) |
 | **Iteration** | Iteration | Week 1, Week 2… | Features, tasks | Dev lead at planning |
-| **Build** | Text | Version from `/api/status` | Bugs (found in / fixed in) | QA, dev |
+| **Build** | Text | Build version shown on staging | Bugs (found in / fixed in) | QA, dev |
 
 ### 8.3 Status flow, and who moves the card
 
@@ -403,7 +373,7 @@ Backlog → To do → In progress → Ready for QA → In QA ─┬─→ QA pas
 | To do | Planned for this iteration | Dev lead, at planning | — |
 | In progress | Feature: at least one Task started. Task or Bug: a dev is coding it | Dev | **≤ 2 Tasks or Bugs per dev** |
 | In review | A PR is open (Tasks and Bugs only) | Dev, by opening the PR | — |
-| Ready for QA | Feature: every Task closed, deploy green, build commented. Bug: fix merged and deployed, build in the **Build** field | Dev lead (Feature); fixing dev (Bug) | If more than 3 Features wait here, a dev helps with automation or the smoke run instead of starting a new Task |
+| Ready for QA | Feature: every Task closed, deploy green, build commented. Bug: fix merged and deployed, build in the **Build** field | Dev lead (Feature); fixing dev (Bug) | If more than 3 Features wait here, devs fix open bugs instead of starting a new Task |
 | In QA | The QA owner is testing it | QA owner | **≤ 2 Features per QA** |
 | QA passed | §7.2 met | QA owner | — |
 | Client review | Shown at the demo; waiting [2] business days | BA | — |
@@ -424,11 +394,9 @@ Backlog → To do → In progress → Ready for QA → In QA ─┬─→ QA pas
 | `decision` | A §2.3 decision issue | BA |
 | `needs-decision` | Blocked by an open §2.3 conflict | BA |
 | `test-run` · `report` | E2E or regression run issues; weekly status issues | QA |
-| `qa:api-ready` | Endpoint task merged and in the OpenAPI spec; QA can test it before the screen exists | Dev, after the merge |
-| `qa:api-passed` | QA's API checks (§3.1) passed for this task | QA |
 | `blocked` | Can't move. The reason is in the last comment | Anyone |
 | `found:qa` · `found:exploratory` · `found:regression` · `found:client` | Where a bug was found | Reporter |
-| `platform:ios` · `platform:android` · `platform:desktop` · `platform:email-link` · `platform:api` | Where a bug shows up | Reporter |
+| `platform:ios` · `platform:android` · `platform:desktop` · `platform:email-link` | Where a bug shows up | Reporter |
 | `change-request` | The client wants it different from the criteria. The BA turns it into a new Feature | BA |
 
 The issue type (Feature, Task, Bug) replaces any `type:` labels. Don't add both.
@@ -443,7 +411,6 @@ GitHub Project views, with filters in the board's own syntax. Add `label:"Epic 1
 | **User stories** | Table | `type:Feature` | Iteration; columns Status, Labels, Sub-issues progress, QA owner | Dev lead and BA, at planning |
 | **Dev tasks** | Board | `type:Task iteration:@current -label:decision,test-run,report` | Assignees | The 3 devs |
 | **QA queue** | Table | `status:"Ready for QA","In QA"` | QA owner | The 2 QA, every morning |
-| **API ready** | Table | `type:Task label:"qa:api-ready" -label:"qa:api-passed"` | Parent issue | The 2 QA, between Features |
 | **Bugs** | Table | `type:Bug is:open` | Severity; column Parent issue | Triage |
 | **Decisions** | Table | `label:"needs-decision" is:open` | — | BA |
 | **Epic 1 tree** | Table | `label:"Epic 1"` | Parent issue | Everyone: one row group per user story with its Tasks and Bugs |
@@ -486,10 +453,10 @@ Verdict: QA passed / back to In progress
 | Friday | Client demo; weekly status issue posted | BA, QA on duty | Board |
 
 **How 2 QA keep up with 3 devs:**
-- **Test early.** Test cases are written during development, and endpoints are tested as soon as they're labelled `qa:api-ready`. QA work spreads across the week instead of piling up at the end.
+- **Test early.** Test cases are written during development, and each story is tested as soon as it's on staging. QA work spreads across the week instead of piling up at the end.
 - **Devs check first.** The PR template asks for a 360 px screenshot and "How to test" notes. That catches layout and obvious bugs before QA.
-- **Automate the repeats.** The smoke run, isolation and auth API flows go into CI (§3.3), so manual regression stays small.
-- **Finish before starting.** WIP limits (§8.3): when QA is the bottleneck, devs fix bugs or help with automation rather than start new tasks.
+- **Keep regression small.** Weekly regression runs only the ⭐ cases and fixed Critical or Major bugs (§3.2).
+- **Finish before starting.** WIP limits (§8.3): when QA is the bottleneck, devs fix bugs rather than start new tasks.
 
 ### 8.8 Weekly status issue
 
@@ -511,7 +478,6 @@ Below the table:
 - Open decisions (link the issues).
 - Risks R1–R5: any change.
 - Smoke results this week.
-- Red pipeline runs on `main`.
 - Stories in Ready for QA for more than [2] days.
 - The bug trend: Critical and Major bugs opened vs closed.
 
@@ -546,13 +512,13 @@ Each story has one QA owner, who writes its test cases, tests it, files its bugs
 |---|---|---|
 | Stories | 1.2, 1.3, 1.4, 1.9 | 1.1, 1.5, 1.6, 1.7, 1.8 |
 | Risks (§5) | R1 accounts, R2 isolation, R3 email links | R4 profile and tax data, R5 phones and readability |
-| Also owns | The `qa/api/` collection; the isolation and auth automation, with Dev-1; email inbox setup; the security basics in §3.5 | The device matrix; the responsive, large-text and performance checks in §3.5; the smoke run checklist |
+| Also owns | Email inbox setup; the two test accounts for the "own data only" checks; the security basics in §3.4 | The device matrix; the screen-size, large-text and speed checks in §3.4; the smoke run checklist |
 | Main devices | iPhone (P1) + iPhone email apps; Mac Safari (P2) | Android (P1) + Android email apps; Windows Chrome and Edge (P2) |
 | Week 1 load | 1.2, 1.3, 1.4 | 1.1, 1.5 (+ 1.6 stretch) |
 
 **Shared:**
 - The smoke run on duty rotates weekly (QA-1 in odd weeks, QA-2 in even weeks).
-- Exploratory charters X2, X3 and X5 are done in pairs.
+- Exploratory charters X2 and X3 are done in pairs.
 - E2E runs in parallel, one phone each.
 - When one QA is out, the other takes their In QA stories first, then Ready for QA.
 
@@ -590,3 +556,4 @@ Each story has one QA owner, who writes its test cases, tests it, files its bugs
 | 2026-11-02 | v3: rebuilt for Epic 1 from the backlog (stories 1.1–1.9, tasks 1.x-Tn): the stack, environments and endpoints; the backlog vs `epics.md` conflicts (§2.3); Epic 1 risks, scenarios, entry and exit criteria, and tracking per task | QA |
 | 2026-11-02 | v4: set up for the GitHub board and a team of 2 QA + 3 devs. §8 now covers board fields, statuses and who moves them, labels, views, workflows, the test-run comment, the weekly rhythm and the weekly status issue. §9 traceability now comes from the issue hierarchy. §10 adds QA ownership and the dev split. Entry and exit criteria, severity fix targets and test levels updated to match. Issue forms and PR template added in `.github/` | QA |
 | 2026-11-02 | v4.1: matched to the board as set up: the epic is a label (`Epic 1`) and a user story is an issue of type Feature; tasks and bugs use the Task and Bug issue types. `type:*` labels and the milestone and Story field removed; views filter by type and group by Parent issue. Issue forms now set the issue type | QA |
+| 2026-11-03 | v5: manual testing only. Removed API testing, automation and CI checks, database checks and tool-based checks (headers, Lighthouse, email authentication). Light non-functional checks are now hands-on (§3.4); sections 3.1–3.4 renumbered; the `qa:api-*` labels, the API ready view and the `qa/api` folder removed | QA |

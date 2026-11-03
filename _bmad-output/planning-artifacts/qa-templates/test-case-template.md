@@ -1,7 +1,7 @@
 ---
 title: 'Test case template'
-status: v2 (matches the Epic 1 test plan and the GitHub board)
-updated: '2026-11-02'
+status: v3 (manual testing only; matches the Epic 1 test plan and the GitHub board)
+updated: '2026-11-03'
 ---
 
 # Test case template
@@ -15,6 +15,7 @@ updated: '2026-11-02'
 
   This replaces the old Actual result, Status, Device, Tested by, Date and Bug ID fields. One case runs on several phones and builds, and a single "Actual result" field in the file would overwrite that history.
 - **IDs never change:** `TC-<story>-<nn>`, for example `TC-1.2-07`. If a case is no longer needed, mark it **Retired** and don't reuse its number.
+- **Every case is run by hand,** through the app's screens and emails, on real phones and computers.
 
 ## Fields
 
@@ -26,12 +27,11 @@ updated: '2026-11-02'
 | **Risk** | R1–R5 from test plan §5, if any | QA: what to run first |
 | **Priority** | **⭐ Must:** in the regression set and needed for "done". **Should:** run every time the story is tested. **Could:** when time allows | QA, dev lead |
 | **Type** | Positive · Negative · Boundary · Security · Usability | QA |
-| **Level** | API · UI · E2E · Non-functional | QA, devs |
-| **Run on** | The rows of test plan §4.2 it must pass on: `P1 phones`, `P1 email links`, `API`, `P2 desktop`, `P3` | QA |
-| **Automation** | Manual · Automated (where: CI job or `qa/api/` file) · Candidate | Devs |
+| **Level** | Functional · E2E · Non-functional | QA, devs |
+| **Run on** | The rows of test plan §4.2 it must pass on: `P1 phones`, `P1 email links`, `P2 desktop`, `P3` | QA |
 | **Preconditions** | The state before step 1: signed in or not, which account, which settings | QA, devs |
 | **Test data** | The exact values, taken from test plan §4.4. Never a real person's data | QA, devs |
-| **Steps and expected** | Numbered steps, each with its expected result. Name the screen or endpoint. Put the exact message text in quotes | QA, devs |
+| **Steps and expected** | Numbered steps, each with its expected result. Name the screen. Put the exact message text in quotes | QA, devs |
 | **Notes** | Open questions (`waits for C-2`, `[ask]`), known limits | QA, BA |
 | **Case status** | Draft · Ready · Blocked (by a decision, with the link) · Retired | QA |
 
@@ -39,8 +39,7 @@ updated: '2026-11-02'
 - One case checks one thing. A different expected result is a different case.
 - Expected results are checkable: "the error 'Add your phone number' shows under the phone field". Not "an error appears".
 - Steps start from a state anyone can set up with the test data. No "continue from the previous case".
-- API cases give the method, path, body and the expected status code and error code.
-- No passwords of real accounts, tokens or personal data. Use the test inboxes and the test data in the plan.
+- No passwords of real accounts or personal data. Use the test inboxes and the test data in the plan.
 
 ---
 
@@ -70,9 +69,8 @@ Copy everything below into `qa/test-cases/epic-<n>/story-<n.m>.md`.
 | Covers | <AC / task rule / §6 row> |
 | Risk | <R1–R5 or —> |
 | Priority | ⭐ Must / Should / Could |
-| Type · Level | <Positive / Negative / Boundary / Security / Usability> · <API / UI / E2E / Non-functional> |
-| Run on | <P1 phones / P1 email links / API / P2 desktop / P3> |
-| Automation | <Manual / Automated: where / Candidate> |
+| Type · Level | <Positive / Negative / Boundary / Security / Usability> · <Functional / E2E / Non-functional> |
+| Run on | <P1 phones / P1 email links / P2 desktop / P3> |
 | Preconditions | <state before step 1> |
 | Test data | <exact values> |
 | Case status | Draft / Ready / Blocked: <link> / Retired |
@@ -102,9 +100,8 @@ Copy everything below into `qa/test-cases/epic-<n>/story-<n.m>.md`.
 | Covers | AC1 (account created, verification email sent, signed in); 1.2-T1 |
 | Risk | R1, R3 |
 | Priority | ⭐ Must |
-| Type · Level | Positive · UI |
+| Type · Level | Positive · Functional |
 | Run on | P1 phones; the email from P1 email links |
-| Automation | Candidate (API part) |
 | Preconditions | Signed out. The test email isn't registered |
 | Test data | Email `qa+0102@[test domain]`; password `Plumber2026` |
 | Case status | Ready |
@@ -116,7 +113,7 @@ Copy everything below into `qa/test-cases/epic-<n>/story-<n.m>.md`.
 | 3 | Open the test inbox | The verification email arrives within 1 minute; the sender name shows the product |
 | 4 | Tap the link in the email | The email is marked verified; back in the app, the banner is gone |
 
-**Notes:** Trial start and time zone storage are checked by TC-1.2-12 (database check with a dev).
+**Notes:** —
 
 ### TC-1.2-05 · Sign-up refuses a password with no uppercase letter ⭐
 
@@ -125,9 +122,8 @@ Copy everything below into `qa/test-cases/epic-<n>/story-<n.m>.md`.
 | Covers | 1.2-T1 password rule; AC2 (error under the field, focus on the first error) |
 | Risk | R1 |
 | Priority | ⭐ Must |
-| Type · Level | Boundary · UI |
+| Type · Level | Boundary · Functional |
 | Run on | P1 phones |
-| Automation | Manual |
 | Preconditions | Signed out, on P-01 Sign up |
 | Test data | Email `qa+0105@[test domain]`; password `plumber2026` (8+ characters, a digit, no uppercase) |
 | Case status | Blocked: decision C-1 (#[issue]) |
@@ -139,21 +135,21 @@ Copy everything below into `qa/test-cases/epic-<n>/story-<n.m>.md`.
 
 **Notes:** If C-1 drops the uppercase rule, this case is **Retired** and TC-1.2-04 (7 characters) covers the only rule left.
 
-### TC-1.2-08 · The sign-up API refuses a password with no digit
+### TC-1.2-13 · An expired verification link shows the expired message with Resend confirmation ⭐
 
 | Field | Value |
 |---|---|
-| Covers | 1.2-T1 password rule; 1.1-T3 (ProblemDetails, no system details) |
-| Risk | R1 |
-| Priority | Should |
-| Type · Level | Negative · API |
-| Run on | API (staging) |
-| Automation | Automated: `qa/api/auth/sign-up.http` |
-| Preconditions | No token needed |
-| Test data | `{"email": "qa+0108@[test domain]", "password": "Plumbers"}` |
-| Case status | Ready |
+| Covers | 1.2-T3 (link expires after 60 min) |
+| Risk | R3 |
+| Priority | ⭐ Must |
+| Type · Level | Boundary · Functional |
+| Run on | P1 phones; the link from the Gmail app |
+| Preconditions | A new account signed up more than 60 minutes ago (or past the shorter staging limit), email not yet confirmed |
+| Test data | Email `qa+0113@[test domain]` |
+| Case status | Blocked: decision C-5 (#[issue]) |
 
 | # | Step | Expected result |
 |---|---|---|
-| 1 | `POST /api/auth/sign-up` with the test data | `400`; ProblemDetails body with a stable error code [code from the OpenAPI spec]; no stack trace or server details |
-| 2 | `POST /api/auth/sign-in` with the same email and password | `401` / `auth.invalid_credentials`: no account was created |
+| 1 | Open the verification email in the Gmail app and tap the link | The expired-link message shows, with **Resend confirmation**. The email stays unconfirmed |
+| 2 | Tap **Resend confirmation** | A new verification email arrives within 1 minute |
+| 3 | Tap the link in the new email | The email is confirmed; in the app, the "Confirm your email" banner is gone |
