@@ -169,15 +169,15 @@ Many providers are older and not comfortable with technology, so the design targ
 
 - **Provider** — The registered user: a solo service provider. Exactly one Provider per account (T 36:35). The client says "user" or "worker".
 - **Customer** — A person or business the Provider works for. Has no account. Belongs to one Provider.
-- **Customer card** — The Provider's record of one Customer: name, phone numbers, optional email, Addresses, an optional On-site contact, and Private notes.
+- **Customer card** — The Provider's record of one Customer: name, email (required), phone numbers, Addresses, an optional On-site contact, and Private notes.
 - **On-site contact** — An optional second person on a Customer card who receives the work but doesn't pay, for example a spouse or property manager (T 1:10:10) `[ASSUMPTION — OQ-3]`.
 - **Address** — A place linked to a Customer card. A Customer can have several (T 1:10:10).
 - **Private note** — Free text on a Customer card, visible only to the Provider.
 - **Company profile** — The Provider's business details printed on Documents, plus account settings: tax settings and time zone.
 - **Catalog** — The Provider's single list of Catalog items (T 41:04).
 - **Catalog item** — A reusable service, material or part with a default unit price.
-- **Line item** — One row on a Document: description, quantity, unit price, amount and, when tax is applied per Line item, that line's tax. It may come from a Catalog item.
-- **Tax settings** — The Provider's tax name, rate, where tax applies (on the total or per Line item) and how it applies (added on top or included in prices), set "as in Invoice Simple" (TN Q-27).
+- **Line item** — One row on a Document: description, quantity, unit price, amount, and a taxable / not taxable mark (TAX-2). It may come from a Catalog item.
+- **Tax settings** — The Provider's tax name and rate, which pre-fill every new Document (TN Q-27). Tax is added on top of prices (TAX-1).
 - **Document** — An Estimate or an Invoice.
 - **Version** — An unchanged snapshot of a Document taken each time it's sent. It includes the Line items, tax, totals, Company profile, and the Customer's name, email and Address.
 - **Estimate** — A priced proposal sent before the work. One price option (T 1:32:28). Belongs to exactly one Job.

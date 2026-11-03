@@ -266,7 +266,7 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | P-07 Job detail | Sections with nothing yet show a one-line prompt: "No visits yet: Add visit", "No expenses yet: Add expense" | Skeleton | Try again | All sections filled in; actions by state (below) |
 | P-08 Visit sheet | New Visit: today's date, Address preset to the Customer's first Address | — | End before start: "End time must be after the start." (FR-22) | Saved, back on P-07. An overlap shows a warning that doesn't block saving |
 | P-09 Customers | "No customers yet. Add your first customer." Search with no match: "No one called 'Lin'. Add 'Lin' as a new customer?" | Skeleton rows | Try again | List |
-| P-10 Customer card | New card: only the Name field is required | Skeleton | Field errors in words | Saved. **Delete customer** (in the card's edit mode) is blocked when a Job has a sent Document or a Payment: "Linda has sent documents or payments, so she can't be deleted." Otherwise a confirm dialog lists what goes with her (FR-15) |
+| P-10 Customer card | New card: Name and email are required | Skeleton | Field errors in words | Saved. **Delete customer** (in the card's edit mode) is blocked when a Job has a sent Document or a Payment: "Linda has sent documents or payments, so she can't be deleted." Otherwise a confirm dialog lists what goes with her (FR-15) |
 | P-11 Estimate editor | Empty item list with a large **Add item** button | — | Field errors under each field, in words | "Saved" in the header |
 | P-12 Invoice editor | The same, plus empty Before and After slots | Photo progress rings | Field errors; a failed Photo shows Try again | "Saved" in the header |
 | P-14 Document view | — | Skeleton | Try again | Timeline and actions by status (below) |

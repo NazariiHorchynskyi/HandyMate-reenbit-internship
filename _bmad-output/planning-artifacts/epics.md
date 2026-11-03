@@ -370,7 +370,7 @@ UX-DR17: Bottom sheet — for forms of ≤ 4 fields; never stacked; becomes a ce
 UX-DR18: Customer picker — search with list; first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
 UX-DR19: "Add to open job?" sheet (FR19) — Add to this job / Start a new job; silent new Job titled "{Customer name} – {date}" when no match.
 UX-DR20: Item row and item picker — row with name, −/+ quantity stepper, unit price with decimal keypad and "$" prefix, amount; tap to edit, Remove inside the row editor, no swipe-to-delete. Picker: search + My prices; no match offers "Add '{text}' as a new item" with price and "Save to My prices" ticked by default.
-UX-DR21: Tax control — one line "Sales tax 8.25%, added · Change"; sheet with per-Document tax fields pre-filled from P-23.
+UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4).
 UX-DR22: Totals block — subtle panel with subtotal, tax (name and %), Total in amount-large, recalculated live.
 UX-DR23: Photo slots — Before and After 120 px dashed slots, "Add more" 3-column grid with "n of 10" counter, Take photo (camera capture) and Choose from phone; progress ring; "Didn't upload" + Try again; Replace/Remove when filled; uploads continue while editing; "Photo no longer available" placeholder.
 UX-DR24: Status timeline and Version view on P-14 — events with dates and rejection comments; each "Version n sent" opens that Version read-only with a neutral banner "Version 1 · sent … · read only" and no actions.
@@ -394,7 +394,7 @@ UX-DR38: Save failure, autosave and concurrency — failed save keeps input with
 UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs home first run "Welcome, {name}. Start with your first estimate.").
 UX-DR40: Job detail actions by state — sticky bar primary/secondary per the EXPERIENCE.md table (no documents, Estimate Draft/Sent/Rejected/Approved/Cancelled, Invoice Draft/Sent/Paid, Job Cancelled); More actions: Edit job title, Copy estimate, Delete job (only when allowed); "To invoice now, withdraw or cancel the estimate first." while Estimate is Sent.
 UX-DR41: Document view actions by status — Estimate and Invoice primary/secondary/More actions per the EXPERIENCE.md tables, including Not delivered, Paid manual vs online, refund/dispute/duplicate banners.
-UX-DR42: Sending states — no Customer email (disabled + reason linking to the card), email not verified banner, business name or phone missing (disabled + link to P-21), Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card; once-per-Provider "Send anyway / Set up card payments" note for Invoices without a Payout account; below-gateway-minimum line.
+UX-DR42: Sending states — email not verified banner, business name or phone missing (disabled + link to P-21), Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card; once-per-Provider "Send anyway / Set up card payments" note for Invoices without a Payout account; below-gateway-minimum line.
 UX-DR43: Customer page states for C-01/C-02/C-04 — normal, loading, reject comment box (counter from 900), after action, rejected, superseded, withdrawn, cancelled/void, invoice issued, Provider blocked, Payout restricted, payment failed, Photo unavailable, link not found; all keep the Provider header and support footer.
 UX-DR44: Trial, Subscription and Read-only presentation — nothing on days 1–10; info banner from day 11; P-25 states for Active, Active-cancelled ("Keep my subscription"), Past due warning banner on every screen, Expired neutral banner with blocked buttons, "Welcome back" toast on return.
 UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary → on-screen word mapping (Item, My prices, link, Get paid by card, Record payment, "Notes (only you see these)", etc.); Customer pages speak in the Provider business's voice.
@@ -591,7 +591,7 @@ So that I can start using the app right away.
 **Acceptance Criteria:**
 
 **Given** I am on P-01 Sign up
-**When** I enter a valid email and a password at least 8 characters, with at least one capital letter and one digit and tap **Create account**
+**When** I enter a valid email and a password of at least 8 characters, with at least one capital letter and one digit, and tap **Create account**
 **Then** my account is created, a verification email is sent, and I am signed in (FR1; M30 D2, D12)
 **And** the account stores exactly one Provider (Glossary "Provider", T 36:35)
 **And** my sign-up time is stored as the Trial start; the Trial is treated as always on until Epic 9 (FR5, PRD §8.1 `[ASSUMPTION]`)
@@ -670,7 +670,7 @@ So that I can get back into my account if I forget it.
 **Then** I always see "If an account exists for that email, we've sent a link", whether or not the email exists (FR1 `[ASSUMPTION]`)
 
 **Given** I received a reset link
-**When** I open it within 60 minutes and set a new password at least 8 characters, with at least one capital letter and one digit (M30 D2)
+**When** I open it within 60 minutes and set a new password of at least 8 characters, with at least one capital letter and one digit (M30 D2)
 **Then** my password is changed and I am signed in (FR1 `[ASSUMPTION]`)
 
 **Given** a reset link older than 60 minutes, or already used
