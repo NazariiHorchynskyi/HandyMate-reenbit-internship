@@ -34,4 +34,26 @@ npm start
 
 In Development the API allows browser requests from `http://localhost:4200`. The API's OpenAPI document is at http://localhost:5000/openapi/v1.json.
 
+## CI
+
+[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs on pull requests into `main` or `feature/**` (and manually via *Run workflow*). The two jobs run in parallel:
+
+| Job | Steps |
+| --- | --- |
+| .NET | restore, `dotnet format --verify-no-changes`, build (analyzers, warnings as errors), tests, `dotnet list package --vulnerable --include-transitive` |
+| Angular | `npm ci`, ESLint, Prettier check, tests (headless), build, `npm audit --audit-level=high` |
+
+Run the same checks locally before opening a PR:
+
+```sh
+cd src/server
+dotnet format ServiceProvider.slnx --verify-no-changes
+dotnet build ServiceProvider.slnx -c Release
+dotnet test ServiceProvider.slnx -c Release
+
+cd ../client
+npm run check
+npm audit --audit-level=high
+```
+
 For tests, linting and configuration, see [`src/server/README.md`](src/server/README.md) and [`src/client/README.md`](src/client/README.md).

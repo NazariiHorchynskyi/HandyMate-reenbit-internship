@@ -1,0 +1,82 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main, 'feature/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dotnet:
+    name: .NET
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: src/server/global.json
+          cache: true
+          cache-dependency-path: src/server/Directory.Packages.props
+
+      - name: Restore
+        run: dotnet restore ServiceProvider.slnx
+
+      - name: Check formatting
+        run: dotnet format ServiceProvider.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build ServiceProvider.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test ServiceProvider.slnx --configuration Release --no-build
+
+      - name: Check vulnerable packages
+        run: |
+          dotnet list ServiceProvider.slnx package --vulnerable --include-transitive | tee vulnerable.log
+          if grep -q "has the following vulnerable packages" vulnerable.log; then
+            echo "::error::Vulnerable NuGet packages found"
+            exit 1
+          fi
+
+  angular:
+    name: Angular
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: src/client/.nvmrc
+          cache: npm
+          cache-dependency-path: src/client/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
