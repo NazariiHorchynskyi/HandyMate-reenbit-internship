@@ -49,26 +49,6 @@ If `migrator` fails (for example, a wrong password), `api` and `web` do not star
 
 The `sqlserver` image is about 1.5 GB, needs at least 2 GB of memory for Docker, and is published for x64 only (on Apple Silicon it runs under emulation).
 
-### Look at the database
-
-`sqlcmd` ships in the `sqlserver` container and reads the `sa` password from the container's environment:
-
-```sh
-docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d serviceprovider -Q "SELECT MigrationId FROM __EFMigrationsHistory"
-docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -d serviceprovider   # interactive; type GO after a query, exit to leave
-```
-
-Use the `MSSQL_DB` from `.env` instead of `serviceprovider` if you changed it. In Git Bash on Windows, put `MSYS_NO_PATHCONV=1` before `docker compose exec`, or Git Bash rewrites `/opt/...` into a Windows path.
-
-### Switching from the previous database
-
-The stack used to run a different database engine with different `.env` variables. Once per clone:
-
-1. Before pulling this change, stop the old stack and delete its database: `docker compose down -v --remove-orphans`. The old database held no data worth keeping.
-   - Already pulled? `docker compose down -v --remove-orphans` still removes the old database container, but not its volume, which is no longer in the Compose file. List the project's volumes with `docker volume ls --filter name=serviceprovider_` and remove the old database volume (every one except `serviceprovider_sqlserver-data`) with `docker volume rm <name>`.
-2. Copy `.env.example` to `.env` again (the variable names changed) and set `MSSQL_SA_PASSWORD`.
-3. `docker compose up --build`.
-
 ## Run without Docker
 
 Start each project in its own terminal. The API needs a database for any endpoint that uses it; see [`src/server/README.md`](src/server/README.md#run-the-api-outside-docker).
