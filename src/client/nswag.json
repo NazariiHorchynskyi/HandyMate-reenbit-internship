@@ -1,0 +1,29 @@
+{
+  "runtime": "Net100",
+  "defaultVariables": null,
+  "documentGenerator": {
+    "fromDocument": {
+      "json": "../server/ServiceProvider.Api/openapi.json",
+      "output": null
+    }
+  },
+  "codeGenerators": {
+    "openApiToTypeScriptClient": {
+      "template": "Angular",
+      "typeScriptVersion": 5.9,
+      "rxJsVersion": 7.8,
+      "httpClass": "HttpClient",
+      "injectionTokenType": "InjectionToken",
+      "useSingletonProvider": true,
+      "baseUrlTokenName": "API_BASE_URL",
+      "generateClientClasses": true,
+      "generateClientInterfaces": false,
+      "generateOptionalParameters": true,
+      "typeStyle": "Interface",
+      "dateTimeType": "String",
+      "nullValue": "Undefined",
+      "operationGenerationMode": "MultipleClientsFromFirstTagAndOperationId",
+      "output": "src/app/api/generated/api-client.ts"
+    }
+  }
+}
