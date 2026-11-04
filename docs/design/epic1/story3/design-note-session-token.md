@@ -2,7 +2,7 @@
 Story: [1.3-T2 session token](https://github.com/Reenbit/camp-2026-mmartsinko/issues/17) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-04
 Status: approved by Roman on 2026-11-04 (with the section 5 and section 8 changes); implementation in progress. Branch `task/session-token-#17` from `feature/1.3-sign-in`.
-Progress: step 1 (JwtBearer validation and the fallback policy) and step 2 (`RefreshTokens` table) done.
+Progress: step 1 (JwtBearer validation and the fallback policy), step 2 (`RefreshTokens` table) and step 3 (`RefreshTokenStore` and `RefreshTokenRedeemer`) done.
 
 Issue text: JWT access token with a refresh token. The access token is valid for 1–2 hours; the refresh token for at most 7 days. Client: an HTTP interceptor refreshes the access token and route guards protect the pages; when refreshing fails, go to P-01.
 
@@ -15,9 +15,10 @@ Starting point: sign-up returns a 1-hour access token; there are no refresh toke
 
 Server:
 - `ServiceProvider.Application`:
-  - `Auth/Sessions/ISessionIssuer` + `SessionIssuer`: **the one place that issues a token pair** (access token from `ITokenService` + a new refresh token from `IRefreshTokenStore`). Sign-up, sign-in and refresh all call it, so removing auto sign-in from sign-up later (decision 6) is one line in `SignUpCommandHandler`.
+  - `Auth/Sessions/ISessionIssuer` + `SessionIssuer`: **the one place that issues a token pair** (access token from `ITokenService` + a new refresh token from `IRefreshTokenStore`). Sign-up, sign-in and refresh all call it, so token issuing is defined once (decision 6).
   - `Auth/Sessions/AuthSession` record: `AccessToken`, `AccessTokenExpiresAt`, `RefreshToken`, `RefreshTokenExpiresAt`. Replaces `SignUpResponse`.
-  - `Auth/Sessions/IRefreshTokenStore` (port): `CreateAsync(userId, providerId, familyId?)`, `RedeemAsync(token)` (marks the token used and returns its owner, or a failure reason), `RevokeAllAsync(userId)` (no caller yet: the place for sign-out 1.3-T6 and "sign out other sessions after a password change" in Story 1.9).
+  - `Auth/Sessions/IRefreshTokenStore` (port, simple storage operations only): `CreateAsync(userId, familyId, utcNow, expiresAt)` (creates and returns the token once), `FindAsync(token)`, `TryMarkUsedAsync(tokenId)` (atomic), `RevokeFamilyAsync(familyId)`, `RevokeAllAsync(userId)` (no caller yet: the place for sign-out 1.3-T6 and "sign out other sessions after a password change" in Story 1.9).
+  - `Auth/Sessions/RefreshTokenRedeemer`: the rules of using a token (unknown, expired, revoked, reuse within or after the grace period, lost race), returning `Redeemed(userId, familyId)`, `Invalid` or `ReuseDetected`. In Application, not in the store, so every rule is unit-tested without a database; the store is tested against SQL Server.
   - `Auth/SignIn/SignInCommand` (`Email`, `Password`, `ToString` without the password) + `SignInCommandHandler` → `SignInResult` (an `AuthSession`, or `auth.invalid_credentials`).
   - `Auth/Refresh/RefreshSessionCommand` (`RefreshToken`) + `RefreshSessionCommandHandler` → a new `AuthSession`, or `auth.refresh_token_invalid`.
   - `IAccountService.FindByCredentialsAsync(email, password)` → `(UserId, ProviderId)` or null.
@@ -25,10 +26,10 @@ Server:
   - `SessionPolicy` constants: `RefreshTokenLifetime = 7 days` (D4), `RefreshReuseGracePeriod = 30 seconds` (decision 4). Constants, not settings, like `AccessTokenLifetime`, so configuration cannot make them longer.
 - `ServiceProvider.Infrastructure`:
   - `Identity/RefreshToken` entity and `RefreshTokenConfiguration`: table `RefreshTokens` (section 2, decision 3). Migration `AddRefreshTokens`.
-  - `Auth/RefreshTokenStore : IRefreshTokenStore`: random token, SHA-256 hash, atomic "mark as used".
+  - `Auth/RefreshTokenStore : IRefreshTokenStore`: random token, SHA-256 hash, atomic "mark as used" and revoke with `ExecuteUpdateAsync`; logs a warning (ids only) when a family is revoked.
   - `AccountService.FindByCredentialsAsync`: `UserManager.FindByEmailAsync` + `CheckPasswordAsync`; for an unknown email it still hashes a dummy password so both failures take about the same time (D6, no timing hint).
-  - `Auth/JwtBearerOptionsSetup`: validation parameters from `JwtSettings` (issuer, audience, the same key, lifetime, only HS256, `ClockSkew` 30 seconds instead of the default 5 minutes, `MapInboundClaims = false` so `sub` stays `sub`).
 - `ServiceProvider.Api`:
+  - `Auth/JwtBearerOptionsSetup`: validation parameters from `JwtSettings` (issuer, audience, the same key, lifetime, only HS256, `ClockSkew` 30 seconds instead of the default 5 minutes, `MapInboundClaims = false` so `sub` stays `sub`). First placed in Infrastructure; moved to the Api because JwtBearer needs the ASP.NET Core framework, and the migration bundle built from Infrastructure runs on the plain `dotnet/runtime` image (the migrator stopped starting).
   - `AddAuthentication().AddJwtBearer()` and `AddAuthorization` with a **fallback policy "authenticated user"**: every endpoint is protected unless it says `[AllowAnonymous]`. Anonymous: `POST /api/auth/sign-up`, `/sign-in`, `/refresh`; `GET /api/status`; `/health/live`, `/health/ready`; OpenAPI and Swagger UI (Development only). `UseAuthentication()` / `UseAuthorization()` after CORS and before the rate limiter.
   - `401` from JwtBearer is written as `ApiProblemDetails` with code `auth.unauthorized` (`OnChallenge`), so every error body has a code; `WWW-Authenticate: Bearer` stays.
   - `AuthController`: `POST /api/auth/sign-in` (`Dto/SignInRequest`: `email`, `password`) and `POST /api/auth/refresh` (`Dto/RefreshRequest`: `refreshToken`); both `200` with `Cache-Control: no-store`. Sign-up keeps `201`.
@@ -133,6 +134,7 @@ Both tabs hold the same refresh token. With rotation and family revocation, the 
 - `/refresh` is not rate limited: its token cannot be guessed (256 bits), and a page with several tabs refreshes often.
 
 ### Decision 6: the mentor may still change sign-up
+**Resolved on 2026-11-04:** the mentor (Andriy Sova) confirmed that sign-up stays as is, with auto sign-in. Sign-up keeps issuing tokens through `SessionIssuer`; the options below are kept for the record.
 - **Token issuing in one place (`SessionIssuer`):** sign-up calls it today. If the mentor chooses "sign in only after email confirmation", sign-up stops calling it and returns `202`; the confirmation step (1.2-T3) or sign-in calls it instead. Sign-in would then also reject unconfirmed emails (one check in `FindByCredentialsAsync`).
 - Copying the issuing code into each handler: no shared abstraction, but three places to change.
 
@@ -142,7 +144,7 @@ Both tabs hold the same refresh token. With rotation and family revocation, the 
 - **Decision 3: SHA-256 hash; reuse after the grace period revokes the family.**
 - **Decision 4: single flight in the tab + Web Locks between tabs + 30-second server grace period.**
 - **Decision 5: a `sign-in` policy per IP, 20 per 15 minutes; no account lockout; `/refresh` not limited.**
-- **Decision 6: `SessionIssuer` as the only place that issues tokens.**
+- **Decision 6: `SessionIssuer` as the only place that issues tokens.** Resolved: auto sign-in after sign-up stays (mentor, 2026-11-04).
 - **Protected by default** (fallback policy) instead of `[Authorize]` on each controller: a new endpoint cannot be left open by mistake. Tests list the anonymous endpoints explicitly.
 - **`401` for wrong credentials** (not `400` like sign-up): the request is understood, the credentials are not accepted. The interceptor does not try to refresh it, because the sign-in request carries no access token.
 - **Sliding 7 days:** every refresh gives a new 7-day token, so the user signs in again only after 7 days without use (D4 as recorded in Story 1.3). There is no absolute maximum session length; question 2 in section 7.
@@ -157,6 +159,7 @@ Both tabs hold the same refresh token. With rotation and family revocation, the 
 - **Rate limiter behind the Azure proxy:** same as sign-up: needs forwarded headers (1.1-T7, Nazarii), otherwise all users share one limit of 20 sign-ins per 15 minutes.
 - **Contract change for sign-up:** `AccessTokenResponse` → `AuthSessionResponse` with two more fields. No client code uses it yet; Andriy and Nazarii are told in the PR.
 - **Shared branch:** `ErrorCodes`, `DependencyInjection`, `AppDbContext` and `error-messages.ts` are also changed by other 1.2/1.3 cards (e.g. 1.2-T3 email confirmation). Merge conflicts are likely but small; the migration is regenerated if another migration lands first.
+- **Refresh is two writes:** the old token is marked used (`ExecuteUpdateAsync`, outside `SaveChanges`), then the new one is inserted. If the insert fails in between, the user has no valid token and signs in again. Rare (a database error at that exact moment) and safe (no session is extended); the refresh handler (step 5) wraps both in one transaction if it is cheap.
 - **Table growth:** one row per refresh (about 1 per hour of use per user). Small for the MVP; cleanup is a follow-up.
 
 Blast radius: all existing and future endpoints (fallback policy); sign-up response; new table; the client's HTTP pipeline and routing.
@@ -190,7 +193,7 @@ All from the pre-approved list or part of the framework:
 2. Session length: with sliding refresh, a Provider who opens the app at least once a week is never asked to sign in again. D4 says "after 7 days of inactivity, sign in again", and D4 also says a 30-day session is too long. Is an endless session for an active user OK, or should there be an absolute maximum (e.g. sign in again every 30 days)? Proposal: no absolute maximum for the MVP.
 3. Sign-in limit: 20 attempts per IP per 15 minutes, failed ones included (same as sign-up). OK for production and for QA testing (configurable per environment)?
 4. For Nazarii (1.1-T7), not BA: will the web app and the API share one site in Azure (decision 1)? Also: a Content Security Policy for the web app.
-5. For the mentor (pending since 2026-11-04): auto sign-in after sign-up, or only after email confirmation? Section 3, decision 6 keeps both open.
+5. ~~For the mentor: auto sign-in after sign-up, or only after email confirmation?~~ **Resolved on 2026-11-04:** the mentor (Andriy Sova) confirmed auto sign-in stays (section 3, decision 6).
 
 ## 8. Estimate
 Estimated: **12 hours** (calibrated on 1.2-T1: 4.5 h actual against 6 h estimated). **Two PRs** into `feature/1.3-sign-in`, both for issue #17, so each one is small enough to review and the server contract is reviewed before the client is built on it:
@@ -198,4 +201,4 @@ Estimated: **12 hours** (calibrated on 1.2-T1: 4.5 h actual against 6 h estimate
 - **PR 2, client (3.5 h)** from `task/session-token-client-#17` after PR 1 is merged: `TokenStorage` and `AuthService` with single flight and Web Locks (1 h), interceptor (0.75 h), guard, routes and placeholder pages (0.5 h), Vitest (1 h), error texts and browser check in Compose (0.25 h).
 - Design Note and updates (1 h).
 
-Not included: moving to an HttpOnly cookie if hosting allows it (follow-up, about 3 h); rework if the mentor changes sign-up.
+Not included: moving to an HttpOnly cookie if hosting allows it (follow-up, about 3 h).
