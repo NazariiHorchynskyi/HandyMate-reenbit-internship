@@ -235,7 +235,9 @@ Estimated: **12 hours** (calibrated on 1.2-T1: 4.5 h actual against 6 h estimate
 Not included: moving to an HttpOnly cookie if hosting allows it (follow-up, about 3 h).
 
 Actual time for PR 1 (server) and the Design Note: about **1 h 40 min** (2026-11-04, 20:15–21:55), against 8.5 h estimated (7.5 h server + 1 h Design Note).
-Actual time for PR 2 (client): about **50 min** (2026-11-04, 22:23–23:15), against 3.5 h estimated. In total about 2.5 hours against 12 hours: the estimate, calibrated on 1.2-T1, was still far too high for AI-assisted work with step-by-step review; for the next tasks the estimate should be based on these numbers.
+Actual time for PR 2 (client): about **50 min** (2026-11-04, 22:23–23:15), against 3.5 h estimated. In total about 2.5 hours against 12 hours.
+
+About the estimate: the 12 hours stay as the estimate of record. It came from the AI assistants (the first draft said 16 h, then it was scaled to 12 h), and I accepted it without comparing it with a similar task. 1.2-T1 (sign-up) took 4.5 h, and this task is about twice its size, so 6–8 h would have been realistic. Next time I estimate myself, from the actual times of similar tasks.
 Deviations from the first version of this note:
 - `JwtBearerOptionsSetup` and the JwtBearer package are in the Api, not in Infrastructure: the migrator could not start otherwise (section 1, section 5 results).
 - The rules of using a refresh token are in `RefreshTokenRedeemer` (Application); the store has simple storage operations only, so every rule is unit-tested without a database.
