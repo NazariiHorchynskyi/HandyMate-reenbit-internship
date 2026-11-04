@@ -15,7 +15,7 @@ namespace ServiceProvider.Infrastructure.Persistence;
 public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
     private const string ConnectionStringVariable = "ConnectionStrings__Default";
-    private const string PlaceholderConnectionString = "Host=localhost;Port=5432;Database=serviceprovider;Username=serviceprovider";
+    private const string PlaceholderConnectionString = "Server=localhost,1433;Database=serviceprovider;TrustServerCertificate=True";
 
     public AppDbContext CreateDbContext(string[] args)
     {
@@ -26,7 +26,7 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
         }
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql(connectionString)
+            .UseSqlServer(connectionString)
             .Options;
 
         return new AppDbContext(options);

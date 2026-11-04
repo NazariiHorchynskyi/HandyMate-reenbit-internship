@@ -31,6 +31,23 @@ Open http://localhost:4200/. The app reloads when you change a source file.
 | `npm run format:check` | Fail if any file is not formatted                    |
 | `npm run check`        | Format check, lint, tests and build: run before a PR |
 
+## Design tokens
+
+Colours, typography, spacing, radii and the focus indicator from `DESIGN.md` are CSS custom
+properties on `:root`, defined in `src/styles/_tokens.scss`.
+
+- **Use them** in component styles with `var()`, never raw hex or px values:
+  `font-size: var(--typography-body-font-size);`, `padding: var(--spacing-4);`,
+  `color: var(--color-ink-secondary);`.
+- **Names** follow the DESIGN.md frontmatter keys: `--color-*`, `--typography-<role>-*`,
+  `--spacing-*`, `--rounded-*`, `--focus-ring-*`.
+- **Add or change a token** in `_tokens.scss`, written in px exactly as in DESIGN.md. The build
+  converts lengths to rem (16 px = 1 rem), so text and layout scale with the browser text size
+  and zoom. Do not set a font size on `html`.
+- **Sass helpers:** `src/styles` is on the Sass load path, so `@use 'functions' as *;` gives
+  `rem(18px)` in any SCSS file. Use only `@use` and `math.div`, not `@import` or `/` division.
+- Light theme only.
+
 ## Code conventions
 
 - **TypeScript:** `strict` mode, strict templates, Angular extended diagnostics treated as errors.

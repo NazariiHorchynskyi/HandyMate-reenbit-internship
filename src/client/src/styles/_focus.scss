@@ -1,0 +1,8 @@
+// Two-tone focus indicator (DESIGN.md components.focus-indicator, UX-DR5):
+// the box-shadow fills a white gap around the element, and the outline draws
+// the ink ring outside that gap. Both follow the element's border-radius.
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset-width);
+  box-shadow: 0 0 0 var(--focus-ring-offset-width) var(--focus-ring-offset-color);
+}
