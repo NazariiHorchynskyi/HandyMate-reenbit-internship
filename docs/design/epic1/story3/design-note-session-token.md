@@ -2,7 +2,7 @@
 Story: [1.3-T2 session token](https://github.com/Reenbit/camp-2026-mmartsinko/issues/17) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-04
 Status: approved by Roman on 2026-11-04 (with the section 5 and section 8 changes); implementation in progress. Branch `task/session-token-#17` from `feature/1.3-sign-in`.
-Progress: step 1 (JwtBearer validation and the fallback policy) done.
+Progress: step 1 (JwtBearer validation and the fallback policy) and step 2 (`RefreshTokens` table) done.
 
 Issue text: JWT access token with a refresh token. The access token is valid for 1–2 hours; the refresh token for at most 7 days. Client: an HTTP interceptor refreshes the access token and route guards protect the pages; when refreshing fails, go to P-01.
 
@@ -72,7 +72,7 @@ Not in scope (other cards; a clear place is left for each):
 
 **Any other request**: JwtBearer validates the signature, issuer, audience and lifetime (±30 s). Missing or invalid → `401 auth.unauthorized`. Valid → the controller reads `sub` and `provider_id`.
 
-**Table `RefreshTokens`**: `Id` (GUID v7), `UserId` (FK `AspNetUsers`, cascade delete), `FamilyId` (GUID, one per sign-in), `TokenHash` (`binary(32)`, unique index), `CreatedAt`, `ExpiresAt`, `UsedAt` (null), `RevokedAt` (null), all UTC `datetimeoffset`. Index on `UserId` for `RevokeAllAsync`. Old rows are not cleaned up in this task (follow-up: delete rows expired more than 30 days ago).
+**Table `RefreshTokens`**: `Id` (GUID v7), `UserId` (FK `AspNetUsers`, cascade delete), `FamilyId` (GUID, one per sign-in), `TokenHash` (`binary(32)`, unique index), `CreatedAt`, `ExpiresAt`, `UsedAt` (null), `RevokedAt` (null), all UTC `datetimeoffset`. Indexes on `UserId` (from the foreign key, for `RevokeAllAsync`) and `FamilyId` (revoking a family when reuse is detected). Old rows are not cleaned up in this task (follow-up: delete rows expired more than 30 days ago).
 
 **Token format**: 32 random bytes (`RandomNumberGenerator`), Base64Url (43 characters). Only the SHA-256 hash is stored; a database leak does not give working tokens.
 
