@@ -227,7 +227,7 @@ All from the pre-approved list or part of the framework:
 5. ~~For the mentor: auto sign-in after sign-up, or only after email confirmation?~~ **Resolved on 2026-11-04:** the mentor (Andriy Sova) confirmed auto sign-in stays (section 3, decision 6).
 
 ## 8. Estimate
-Estimated: **12 hours** (calibrated on 1.2-T1: 4.5 h actual against 6 h estimated). **Two PRs** into `feature/1.3-sign-in`, both for issue #17, so each one is small enough to review and the server contract is reviewed before the client is built on it:
+Estimated: **12 hours** (scaled down from the AI assistants' 16 h draft). **Two PRs** into `feature/1.3-sign-in`, both for issue #17, so each one is small enough to review and the server contract is reviewed before the client is built on it:
 - **PR 1, server (7.5 h)** from `task/session-token-#17`: JwtBearer validation and fallback policy (0.75 h), `RefreshToken` entity, configuration and migration (0.75 h), `RefreshTokenStore` with rotation, reuse detection and grace period (1 h), `SessionIssuer` and sign-up change (0.5 h), sign-in handler, account service method, endpoint and rate limiter (1 h), refresh handler and endpoint (0.5 h), unit tests (1 h), integration tests (1 h), regenerated `openapi.json` and client (0.5 h), Compose check (0.5 h).
 - **PR 2, client (3.5 h)** from `task/session-token-client-#17` after PR 1 is merged: `TokenStorage` and `AuthService` with single flight and Web Locks (1 h), interceptor (0.75 h), guard, routes and placeholder pages (0.5 h), Vitest (1 h), error texts and browser check in Compose (0.25 h).
 - Design Note and updates (1 h).
