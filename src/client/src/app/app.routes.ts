@@ -1,7 +1,14 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './auth/auth.guard';
+import { SIGN_IN_ROUTE } from './auth/auth.service';
 import { PROVIDER_ROUTES, firstTabUrl } from './layout/provider-shell/provider-routes';
 
 export const routes: Routes = [
+  // Without the guard: pages for signed-out users (P-01 sign-in, sign-up).
+  {
+    path: SIGN_IN_ROUTE,
+    loadComponent: () => import('./sign-in/sign-in-page').then((m) => m.SignInPage),
+  },
   {
     path: 'sign-up',
     loadChildren: () =>
@@ -13,9 +20,10 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/auth/verify-email/verify-email.routes').then((m) => m.VERIFY_EMAIL_ROUTES),
   },
-  // Signed-in screens. The `authGuard` of 1.3-T2 goes on this route.
+  // Behind the guard: every page that needs a signed-in Provider.
   {
     path: '',
+    canMatch: [authGuard],
     loadComponent: () =>
       import('./layout/provider-shell/provider-shell').then((m) => m.ProviderShell),
     children: [
@@ -23,4 +31,5 @@ export const routes: Routes = [
       ...PROVIDER_ROUTES,
     ],
   },
+  { path: '**', redirectTo: '' },
 ];
