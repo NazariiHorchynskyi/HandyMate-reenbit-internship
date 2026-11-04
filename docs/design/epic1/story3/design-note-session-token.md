@@ -1,0 +1,201 @@
+# Design Note: issue and handle the session token (1.3-T2)
+Story: [1.3-T2 session token](https://github.com/Reenbit/camp-2026-mmartsinko/issues/17) (Story 1.3 "Sign in, sign out and session handling")
+Author: Roman Melnychuk   Date: 2026-11-04
+Status: approved by Roman on 2026-11-04 (with the section 5 and section 8 changes); implementation in progress. Branch `task/session-token-#17` from `feature/1.3-sign-in`.
+Progress: step 1 (JwtBearer validation and the fallback policy) done.
+
+Issue text: JWT access token with a refresh token. The access token is valid for 1–2 hours; the refresh token for at most 7 days. Client: an HTTP interceptor refreshes the access token and route guards protect the pages; when refreshing fails, go to P-01.
+
+Sources: Story 1.3 in `epics.md`; D4 (access token 1–2 hours, refresh token at most one week) and D6 (never say which of email or password is wrong) in `Decisions_meeting_2026.10.30.md`; P-01 and "Session expired" in `EXPERIENCE.md`; the 1.2-T1 Design Note (`docs/design/epic1/story1/design-note-sign-up-endpoint.md`).
+
+## 1. What this touches
+Starting point: sign-up returns a 1-hour access token; there are no refresh tokens; incoming tokens are not validated (no `AddAuthentication`, `AddJwtBearer` or `[Authorize]`); there is no sign-in endpoint; the client has no routes.
+
+**Assumption for the team:** no other card on the board creates `POST /api/auth/sign-in`, so this task does. 1.3-T3 (#18) builds the P-01 sign-in screen on top of it.
+
+Server:
+- `ServiceProvider.Application`:
+  - `Auth/Sessions/ISessionIssuer` + `SessionIssuer`: **the one place that issues a token pair** (access token from `ITokenService` + a new refresh token from `IRefreshTokenStore`). Sign-up, sign-in and refresh all call it, so removing auto sign-in from sign-up later (decision 6) is one line in `SignUpCommandHandler`.
+  - `Auth/Sessions/AuthSession` record: `AccessToken`, `AccessTokenExpiresAt`, `RefreshToken`, `RefreshTokenExpiresAt`. Replaces `SignUpResponse`.
+  - `Auth/Sessions/IRefreshTokenStore` (port): `CreateAsync(userId, providerId, familyId?)`, `RedeemAsync(token)` (marks the token used and returns its owner, or a failure reason), `RevokeAllAsync(userId)` (no caller yet: the place for sign-out 1.3-T6 and "sign out other sessions after a password change" in Story 1.9).
+  - `Auth/SignIn/SignInCommand` (`Email`, `Password`, `ToString` without the password) + `SignInCommandHandler` → `SignInResult` (an `AuthSession`, or `auth.invalid_credentials`).
+  - `Auth/Refresh/RefreshSessionCommand` (`RefreshToken`) + `RefreshSessionCommandHandler` → a new `AuthSession`, or `auth.refresh_token_invalid`.
+  - `IAccountService.FindByCredentialsAsync(email, password)` → `(UserId, ProviderId)` or null.
+  - `AuthErrorCodes`: new `InvalidCredentials` (`auth.invalid_credentials`, the string already published in `ErrorCodes`, moved here so the handler can return it) and `RefreshTokenInvalid` (`auth.refresh_token_invalid`).
+  - `SessionPolicy` constants: `RefreshTokenLifetime = 7 days` (D4), `RefreshReuseGracePeriod = 30 seconds` (decision 4). Constants, not settings, like `AccessTokenLifetime`, so configuration cannot make them longer.
+- `ServiceProvider.Infrastructure`:
+  - `Identity/RefreshToken` entity and `RefreshTokenConfiguration`: table `RefreshTokens` (section 2, decision 3). Migration `AddRefreshTokens`.
+  - `Auth/RefreshTokenStore : IRefreshTokenStore`: random token, SHA-256 hash, atomic "mark as used".
+  - `AccountService.FindByCredentialsAsync`: `UserManager.FindByEmailAsync` + `CheckPasswordAsync`; for an unknown email it still hashes a dummy password so both failures take about the same time (D6, no timing hint).
+  - `Auth/JwtBearerOptionsSetup`: validation parameters from `JwtSettings` (issuer, audience, the same key, lifetime, only HS256, `ClockSkew` 30 seconds instead of the default 5 minutes, `MapInboundClaims = false` so `sub` stays `sub`).
+- `ServiceProvider.Api`:
+  - `AddAuthentication().AddJwtBearer()` and `AddAuthorization` with a **fallback policy "authenticated user"**: every endpoint is protected unless it says `[AllowAnonymous]`. Anonymous: `POST /api/auth/sign-up`, `/sign-in`, `/refresh`; `GET /api/status`; `/health/live`, `/health/ready`; OpenAPI and Swagger UI (Development only). `UseAuthentication()` / `UseAuthorization()` after CORS and before the rate limiter.
+  - `401` from JwtBearer is written as `ApiProblemDetails` with code `auth.unauthorized` (`OnChallenge`), so every error body has a code; `WWW-Authenticate: Bearer` stays.
+  - `AuthController`: `POST /api/auth/sign-in` (`Dto/SignInRequest`: `email`, `password`) and `POST /api/auth/refresh` (`Dto/RefreshRequest`: `refreshToken`); both `200` with `Cache-Control: no-store`. Sign-up keeps `201`.
+  - `Dto/AccessTokenResponse` → renamed `AuthSessionResponse` with `accessToken`, `accessTokenExpiresAt`, `refreshToken`, `refreshTokenExpiresAt` (additive for sign-up; no client code uses the old name yet, so renaming now is free).
+  - Rate limiter policy `sign-in` (`RateLimiting:SignIn`, decision 5); `ErrorCodes`: `Unauthorized`, `RefreshTokenInvalid`; `InvalidCredentials` now references `AuthErrorCodes`.
+  - `openapi.json` regenerated.
+
+Client (`src/client/src/app/`):
+- `auth/token-storage.ts`: reads and writes the refresh token (decision 1); the access token stays in memory only. One small class, so moving to a cookie later changes only this file and the refresh call.
+- `auth/auth.service.ts` (signals): `session` state, `setSession(response)`, `refresh()` (single flight, decision 4), `clear()`, `redirectToSignIn()` (the place 1.3-T4 extends with the message and the return URL). The refresh call uses an `HttpClient` built on `HttpBackend`, so it does not pass through the interceptor.
+- `auth/auth.interceptor.ts` (`HttpInterceptorFn`): adds `Authorization: Bearer`; refreshes first if the access token is known to be expired; on `401` refreshes once and repeats the request; parallel requests wait for the same refresh; when refreshing fails → `clear()` + `redirectToSignIn()`. Requests without a token (sign-up, sign-in, refresh, status) pass through untouched.
+- `auth/auth.guard.ts` (`CanMatchFn`): access token valid → allow; refresh token present → refresh, then allow; otherwise → `UrlTree` to `/sign-in`.
+- `app.routes.ts`: `/sign-in` → a placeholder P-01 page (1.3-T3 replaces it); `''` → a placeholder home page behind the guard (Story 1.6 builds the shell); `**` → `''`.
+- `app.config.ts`: `provideHttpClient(withInterceptors([authInterceptor]))`. The NSwag client is generated with the `Angular` template and uses `HttpClient`, so the interceptor sees its calls.
+- `api/error-messages.ts`: texts for `auth.unauthorized` and `auth.refresh_token_invalid` (the compiler requires a text for every code). `auth.invalid_credentials` becomes "That email and password don't match." (EXPERIENCE.md P-01).
+- Regenerated `api/generated/api-client.ts`.
+
+Not in scope (other cards; a clear place is left for each):
+- Sign-in screen and its validation: 1.3-T3 (#18). Here only a placeholder page.
+- "Please sign in again. Your drafts are saved." and returning to the same screen: 1.3-T4 (#19). Here `redirectToSignIn()` has no message and no return URL.
+- Data isolation between Providers: 1.3-T5 (#20). The `provider_id` claim is already in the token.
+- Sign out: 1.3-T6 (#21): an endpoint calling `IRefreshTokenStore` revoke + `AuthService.clear()`. Revoking other sessions after a password change: Story 1.9 (`RevokeAllAsync`).
+- Blocked accounts (FR-63): sign-in and refresh will check the flag when it exists.
+
+## 2. Data flow
+**Sign-in** (`POST /api/auth/sign-in`, anonymous, rate limited):
+1. Rate limiter `sign-in` (per IP) → over the limit `429 rate_limit.exceeded` with `Retry-After`.
+2. `SignInCommandHandler`: trims the email. An empty email or password, or one longer than the limits (256 / 128), is treated as wrong credentials without a database call: no field errors, so the response never hints at what was wrong (D6). The screen checks the format itself (1.3-T3).
+3. `IAccountService.FindByCredentialsAsync`: user by normalized email, then `CheckPasswordAsync` (PBKDF2). Unknown email or wrong password → `401 auth.invalid_credentials`, same body and about the same time.
+4. Success → `SessionIssuer.IssueAsync(userId, providerId)` → `200` `AuthSessionResponse`, `Cache-Control: no-store`.
+
+**Sign-up**: unchanged until success; then the same `SessionIssuer` → `201` with both tokens.
+
+**Refresh** (`POST /api/auth/refresh` `{ refreshToken }`, anonymous):
+1. The store hashes the token (SHA-256) and finds the row by `TokenHash`.
+2. Not found, expired, or revoked → `401 auth.refresh_token_invalid`.
+3. Already used:
+   - used less than 30 seconds ago (grace period, decision 4): `401 auth.refresh_token_invalid`, nothing else changes. The client re-reads storage, where the other tab has already saved the new token.
+   - used earlier: treated as a stolen token: every token of the same family (the same sign-in) is revoked, then `401`. Logged without the token.
+4. Unused: one atomic `UPDATE RefreshTokens SET UsedAt = @now WHERE Id = @id AND UsedAt IS NULL AND RevokedAt IS NULL` (EF `ExecuteUpdateAsync`); 0 rows changed means a parallel request won → the "already used" path. 1 row → `SessionIssuer` issues a new pair in the same family; the new refresh token is valid 7 days from now (sliding, D4 "after 7 days of inactivity, sign in again"). `200` `AuthSessionResponse`.
+
+**Any other request**: JwtBearer validates the signature, issuer, audience and lifetime (±30 s). Missing or invalid → `401 auth.unauthorized`. Valid → the controller reads `sub` and `provider_id`.
+
+**Table `RefreshTokens`**: `Id` (GUID v7), `UserId` (FK `AspNetUsers`, cascade delete), `FamilyId` (GUID, one per sign-in), `TokenHash` (`binary(32)`, unique index), `CreatedAt`, `ExpiresAt`, `UsedAt` (null), `RevokedAt` (null), all UTC `datetimeoffset`. Index on `UserId` for `RevokeAllAsync`. Old rows are not cleaned up in this task (follow-up: delete rows expired more than 30 days ago).
+
+**Token format**: 32 random bytes (`RandomNumberGenerator`), Base64Url (43 characters). Only the SHA-256 hash is stored; a database leak does not give working tokens.
+
+**Client**:
+1. After sign-in or sign-up: `AuthService.setSession(response)`: access token and its expiry in memory, refresh token in storage.
+2. App start (page reload): no access token in memory → the guard calls `refresh()` with the stored refresh token → new pair → page opens. No refresh token → `/sign-in`.
+3. Request: interceptor adds the token; if `accessTokenExpiresAt` is already passed it refreshes first (saves a `401` round trip).
+4. `401` on a request that carried a token → `refresh()` (one shared call for all waiting requests and, through the Web Locks API, for all tabs) → repeat the request once with the new token. A second `401` is returned to the caller as is (no loop).
+5. Refresh fails (`401`) → `clear()`, `redirectToSignIn()` → `/sign-in`. A network error during refresh is not a sign-out: the error goes to the caller and the tokens stay.
+
+| Case | Status | `code` |
+|---|---|---|
+| Wrong email or password (also empty or too long) | 401 | `auth.invalid_credentials` |
+| Refresh token unknown, expired, revoked or already used | 401 | `auth.refresh_token_invalid` |
+| Missing or invalid access token | 401 | `auth.unauthorized` |
+| Too many sign-in attempts | 429 | `rate_limit.exceeded` |
+| Unreadable body | 400 | `validation.failed` (existing handler) |
+
+## 3. Alternatives
+### Decision 1: where the client keeps the refresh token
+Hosting fact: in Azure the web app (Static Web Apps, `*.azurestaticapps.net`) and the API (Container Apps, `*.azurecontainerapps.io`) will probably be on different sites, and iPhone Safari blocks third-party cookies (ITP). **Question for Nazarii (1.1-T7):** will the web app and the API share one site (a custom domain such as `app.example.com` + `api.example.com`, or the API proxied under the web app's origin)?
+
+#### Option A: HttpOnly, Secure, SameSite cookie set by the API
+- Pros: JavaScript cannot read the token, so an XSS bug cannot steal it.
+- Cons: on different sites Safari does not send it at all, so every iPhone user would be signed out each hour; needs `SameSite=None`, CORS with credentials and CSRF protection for `/refresh`; depends on a hosting decision that is not made yet.
+
+#### Option B: `localStorage`, access token in memory only
+- Pros: works with any hosting and in Safari; simple; tabs share it; survives closing the browser (Story 1.3 "stay signed in on my phone").
+- Cons: an XSS bug can read it. Mitigations: Angular escapes templates by default, no `innerHTML`/`bypassSecurityTrust*`, a Content Security Policy at hosting (1.1-T7), rotation with reuse detection (a stolen token is killed as soon as one of the two uses it again), 7-day maximum.
+
+#### Option C: `sessionStorage`
+- Pros: cleared when the tab closes.
+- Cons: the user signs in again every time the PWA or tab is reopened, against the story; not shared between tabs.
+
+### Decision 2: access token lifetime
+- **Keep 1 hour:** matches D4 and the story text ("access token (1 hour)"); already in code and tests; a stolen access token works at most 1 hour, and sign-out (1.3-T6) cannot cancel it earlier. Cost: one refresh call per hour of use.
+- **2 hours:** half the refresh calls, but a longer window for a stolen token. Nothing in the product needs it.
+
+### Decision 3: how refresh tokens are stored, and reuse of a rotated token
+Storage:
+- **SHA-256 of a 32-byte random token:** the token has 256 bits of randomness, so a fast hash is safe (brute force is impossible) and the lookup is one indexed query.
+- PBKDF2/Identity hash: made for low-entropy passwords; too slow for a token checked every hour, and a salted hash cannot be looked up by index.
+- Plain text: a database leak gives working sessions. Not acceptable.
+
+Reuse of an already rotated token:
+- **Revoke the whole family** (OAuth 2.0 Security BCP): an attacker and the real user cannot both keep using a stolen token; the next refresh by either signs both out.
+- Only reject that one request: simpler, but the attacker who refreshed first keeps a working session for up to 7 days.
+
+### Decision 4: two tabs refreshing at the same moment
+Both tabs hold the same refresh token. With rotation and family revocation, the second refresh would look like theft and sign the user out everywhere.
+- **Client:** inside one tab, one shared refresh call (a single promise). Between tabs, `navigator.locks.request('auth-refresh', …)` (Web Locks API, Safari 15.4+): the second tab waits, then re-reads storage; if the token changed, it uses it instead of calling the server.
+- **Server:** a 30-second grace period: a token reused within 30 seconds of its rotation gets `401` without revoking the family. Covers browsers without Web Locks and a slow network.
+- Alternative (rejected): return the same new pair to the second caller. Needs the new token stored in a readable form, which decision 3 forbids.
+
+### Decision 5: rate limiting for sign-in
+- **A `sign-in` fixed-window policy per IP, like `sign-up`:** `RateLimiting:SignIn`, default 20 attempts per 15 minutes (failed ones count too), configurable per environment, same `429` body and `Retry-After`. Slows down password guessing and email checking.
+- Identity account lockout (per account after N failures): stops guessing one account from many IPs, but anyone can lock a real user out by typing wrong passwords. Not now; can be added later if needed.
+- `/refresh` is not rate limited: its token cannot be guessed (256 bits), and a page with several tabs refreshes often.
+
+### Decision 6: the mentor may still change sign-up
+- **Token issuing in one place (`SessionIssuer`):** sign-up calls it today. If the mentor chooses "sign in only after email confirmation", sign-up stops calling it and returns `202`; the confirmation step (1.2-T3) or sign-in calls it instead. Sign-in would then also reject unconfirmed emails (one check in `FindByCredentialsAsync`).
+- Copying the issuing code into each handler: no shared abstraction, but three places to change.
+
+## 4. Chosen approach and why
+- **Decision 1: Option B now** (`localStorage` behind `TokenStorage`, access token in memory), because the hosting is not decided and Option A would break every iPhone user on different sites. If Nazarii confirms one site for the web app and the API, moving to an HttpOnly cookie touches only `TokenStorage`, the refresh call and the `/refresh` endpoint, and is a follow-up card.
+- **Decision 2: keep 1 hour.**
+- **Decision 3: SHA-256 hash; reuse after the grace period revokes the family.**
+- **Decision 4: single flight in the tab + Web Locks between tabs + 30-second server grace period.**
+- **Decision 5: a `sign-in` policy per IP, 20 per 15 minutes; no account lockout; `/refresh` not limited.**
+- **Decision 6: `SessionIssuer` as the only place that issues tokens.**
+- **Protected by default** (fallback policy) instead of `[Authorize]` on each controller: a new endpoint cannot be left open by mistake. Tests list the anonymous endpoints explicitly.
+- **`401` for wrong credentials** (not `400` like sign-up): the request is understood, the credentials are not accepted. The interceptor does not try to refresh it, because the sign-in request carries no access token.
+- **Sliding 7 days:** every refresh gives a new 7-day token, so the user signs in again only after 7 days without use (D4 as recorded in Story 1.3). There is no absolute maximum session length; question 2 in section 7.
+
+## 5. Risks and impact
+- **Everything becomes protected.** A missing `[AllowAnonymous]` breaks an endpoint for everyone (e.g. health checks: Docker and Azure would mark the API unhealthy). Mitigation: integration tests call every anonymous endpoint without a token, and Compose `depends_on` health checks show it at once.
+- **Unknown URLs without a token return `401`, not `404`.** ASP.NET Core applies the fallback policy also when no endpoint matches. With a valid token they still return `404`. This hides which routes exist; the 1.1-T3 test "Swagger is not served in Production" now sends a token so it still checks for `404`.
+- **Other cards are affected by the fallback policy.** Endpoints that work without a signed-in user must be `[AllowAnonymous]`: `/dev/test-email` (PR #58, 1.2-T2), the email confirmation link (1.2-T3) and password reset (1.4). On the client, the sign-up route (1.2-T5) must stay outside the guard. Roman tells the team.
+- **XSS steals the refresh token** (decision 1, Option B): reduced by rotation, reuse detection, 7-day limit and a CSP; removed only by Option A when hosting allows it.
+- **Clock differences:** `ClockSkew` 30 seconds; the client trusts `accessTokenExpiresAt` from the server and refreshes on `401` anyway, so a wrong phone clock costs one extra request, not a sign-out.
+- **Changing `Jwt:SigningKey`** invalidates all access tokens; clients then refresh (refresh tokens do not depend on the key), so users are not signed out.
+- **Rate limiter behind the Azure proxy:** same as sign-up: needs forwarded headers (1.1-T7, Nazarii), otherwise all users share one limit of 20 sign-ins per 15 minutes.
+- **Contract change for sign-up:** `AccessTokenResponse` → `AuthSessionResponse` with two more fields. No client code uses it yet; Andriy and Nazarii are told in the PR.
+- **Shared branch:** `ErrorCodes`, `DependencyInjection`, `AppDbContext` and `error-messages.ts` are also changed by other 1.2/1.3 cards (e.g. 1.2-T3 email confirmation). Merge conflicts are likely but small; the migration is regenerated if another migration lands first.
+- **Table growth:** one row per refresh (about 1 per hour of use per user). Small for the MVP; cleanup is a follow-up.
+
+Blast radius: all existing and future endpoints (fallback policy); sign-up response; new table; the client's HTTP pipeline and routing.
+
+How it will be verified:
+- Unit tests (xUnit, NSubstitute):
+  - `SignInCommandHandler`: success returns a session for the found user; unknown email and wrong password give the same `auth.invalid_credentials` and issue nothing; empty or too long input fails without calling the account service; `ToString` hides the password.
+  - `RefreshSessionCommandHandler`: valid → new pair in the same family; unknown, expired, revoked → `auth.refresh_token_invalid`; reused within 30 seconds → `401`, family kept; reused after 30 seconds → family revoked.
+  - `SessionIssuer`: refresh token expires exactly 7 days after fake "now", access token 1 hour.
+  - `SignUpCommandHandler`: success now returns both tokens through `SessionIssuer`.
+  - `JwtBearerOptionsSetup`: a token from `JwtTokenService` validates; a token signed with another key, an expired one, a wrong issuer or audience, or `alg: none` does not.
+- Integration tests (`ApiFactory`):
+  - No database: a protected test endpoint (a controller in the test assembly, added with `AddApplicationPart`, so production gets no extra endpoint) returns `401 auth.unauthorized` without a token, with an expired token and with a token signed by another key, and `200` with a valid one; `/api/status`, `/health/live`, `/health/ready` and sign-up/sign-in/refresh answer without a token (not `401`); the `sign-in` limit of 2 gives `429` on the third attempt; `/refresh` with an unknown token → `401 auth.refresh_token_invalid`.
+  - `[RequiresDatabaseFact]`: sign-up returns both tokens; sign-in with the right password returns `200` with `Cache-Control: no-store`; wrong password and unknown email return identical bodies; refresh returns a new pair and the old token then fails; reuse after the grace period kills the newer token too; the database holds only the 32-byte hash, never the token.
+- Vitest (client):
+  - Interceptor: adds the header; passes requests through when signed out; on `401` refreshes once and repeats; three parallel `401`s cause one refresh call; a `401` after the refresh is not retried again; a failed refresh clears tokens and navigates to `/sign-in`; a network error during refresh keeps the tokens.
+  - Guard: valid token → allow; only a refresh token → refreshes, then allows; refresh fails or no tokens → `UrlTree('/sign-in')`.
+  - `AuthService`: `setSession` stores only the refresh token; a change made by another tab is picked up before calling the server.
+- Before each PR: `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test`, `dotnet list package --vulnerable --include-transitive`; `npm run check`, `npm audit --omit=dev`.
+- Manual check in Docker Compose: sign up → both tokens; sign in → `200`; wrong password → `401` "That email and password don't match." code; refresh → new pair, the old one fails; a protected endpoint without a token → `401`; in the browser, delete the access token from memory (reload) → the guard refreshes and the page opens; delete the refresh token from `localStorage` → reload goes to `/sign-in`; `RefreshTokens` holds hashes only (`sqlcmd`).
+
+## 6. Technologies
+All from the pre-approved list or part of the framework:
+- `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.x (new package; uses `Microsoft.IdentityModel.JsonWebTokens` 8.x, already pinned at 8.19.2).
+- ASP.NET Core authorization (fallback policy), built-in rate limiting, EF Core 10 `ExecuteUpdateAsync`, `System.Security.Cryptography` (`RandomNumberGenerator`, `SHA256`).
+- Angular 22: functional `HttpInterceptorFn`, `CanMatchFn`, signals; Web Locks API (browser, no package).
+- xUnit, NSubstitute, `Microsoft.AspNetCore.Mvc.Testing`, Vitest.
+
+## 7. Questions for the BA/QA intern
+1. Error texts: `auth.invalid_credentials` → "That email and password don't match." (EXPERIENCE.md P-01, replaces the current text). `auth.unauthorized` and `auth.refresh_token_invalid` are normally not shown (the user is taken to P-01); proposal: "Please sign in again." until 1.3-T4 adds "Your drafts are saved."
+2. Session length: with sliding refresh, a Provider who opens the app at least once a week is never asked to sign in again. D4 says "after 7 days of inactivity, sign in again", and D4 also says a 30-day session is too long. Is an endless session for an active user OK, or should there be an absolute maximum (e.g. sign in again every 30 days)? Proposal: no absolute maximum for the MVP.
+3. Sign-in limit: 20 attempts per IP per 15 minutes, failed ones included (same as sign-up). OK for production and for QA testing (configurable per environment)?
+4. For Nazarii (1.1-T7), not BA: will the web app and the API share one site in Azure (decision 1)? Also: a Content Security Policy for the web app.
+5. For the mentor (pending since 2026-11-04): auto sign-in after sign-up, or only after email confirmation? Section 3, decision 6 keeps both open.
+
+## 8. Estimate
+Estimated: **12 hours** (calibrated on 1.2-T1: 4.5 h actual against 6 h estimated). **Two PRs** into `feature/1.3-sign-in`, both for issue #17, so each one is small enough to review and the server contract is reviewed before the client is built on it:
+- **PR 1, server (7.5 h)** from `task/session-token-#17`: JwtBearer validation and fallback policy (0.75 h), `RefreshToken` entity, configuration and migration (0.75 h), `RefreshTokenStore` with rotation, reuse detection and grace period (1 h), `SessionIssuer` and sign-up change (0.5 h), sign-in handler, account service method, endpoint and rate limiter (1 h), refresh handler and endpoint (0.5 h), unit tests (1 h), integration tests (1 h), regenerated `openapi.json` and client (0.5 h), Compose check (0.5 h).
+- **PR 2, client (3.5 h)** from `task/session-token-client-#17` after PR 1 is merged: `TokenStorage` and `AuthService` with single flight and Web Locks (1 h), interceptor (0.75 h), guard, routes and placeholder pages (0.5 h), Vitest (1 h), error texts and browser check in Compose (0.25 h).
+- Design Note and updates (1 h).
+
+Not included: moving to an HttpOnly cookie if hosting allows it (follow-up, about 3 h); rework if the mentor changes sign-up.
