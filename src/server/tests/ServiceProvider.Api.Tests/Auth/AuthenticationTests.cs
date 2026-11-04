@@ -88,6 +88,8 @@ public sealed class AuthenticationTests
     [InlineData("GET", "/health/live")]
     [InlineData("GET", "/health/ready")]
     [InlineData("POST", "/api/auth/sign-up")]
+    [InlineData("POST", "/api/auth/sign-in")]
+    [InlineData("POST", "/api/auth/refresh")]
     public async Task Anonymous_endpoints_answer_without_a_token(string method, string url)
     {
         using var factory = new ApiFactory();
@@ -100,8 +102,14 @@ public sealed class AuthenticationTests
 
         using var response = await client.SendAsync(request);
 
-        // The status itself depends on the endpoint (no database here); it must not be a 401.
-        Assert.NotEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+        // The status itself depends on the endpoint (no database here). Sign-in and refresh answer 401 themselves
+        // for bad credentials or tokens; what must not happen is the token challenge (auth.unauthorized).
+        Assert.False(response.Headers.WwwAuthenticate.Count > 0, "The endpoint asked for an access token.");
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.NotEqual(ErrorCodes.Unauthorized, problem.RootElement.GetProperty("code").GetString());
+        }
     }
 
     [Fact]
@@ -117,7 +125,9 @@ public sealed class AuthenticationTests
             .ToArray();
 
         // A new anonymous endpoint must be added here on purpose; everything else needs a token.
-        Assert.Equal(["api/auth/sign-up", "api/status", "health/live", "health/ready"], anonymous);
+        Assert.Equal(
+            ["api/auth/refresh", "api/auth/sign-in", "api/auth/sign-up", "api/status", "health/live", "health/ready"],
+            anonymous);
     }
 
     private static ApiFactory CreateFactory() => new(configureServices: ProtectedProbeController.AddTo);

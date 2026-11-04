@@ -7,13 +7,19 @@ using Microsoft.AspNetCore.RateLimiting;
 using ServiceProvider.Api.Configuration;
 using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
+using ServiceProvider.Application.Auth.Refresh;
+using ServiceProvider.Application.Auth.Sessions;
+using ServiceProvider.Application.Auth.SignIn;
 using ServiceProvider.Application.Auth.SignUp;
 
 namespace ServiceProvider.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(SignUpCommandHandler signUpHandler) : ControllerBase
+public sealed class AuthController(
+    SignUpCommandHandler signUpHandler,
+    SignInCommandHandler signInHandler,
+    RefreshSessionCommandHandler refreshHandler) : ControllerBase
 {
     // The remarks stay on one line on purpose: a line break in them reaches openapi.json as \r\n on Windows
     // and \n on Linux, so the committed file would never match the CI build.
@@ -35,12 +41,61 @@ public sealed class AuthController(SignUpCommandHandler signUpHandler) : Control
 
         if (result.Response is { } signedIn)
         {
-            // A response with a token must not be stored by browsers or proxies.
-            Response.Headers.CacheControl = "no-store";
-            return StatusCode(StatusCodes.Status201Created, AuthSessionResponse.From(signedIn));
+            return SessionResult(StatusCodes.Status201Created, signedIn);
         }
 
         return ApiProblems.ToResult(ToProblem(result.Errors));
+    }
+
+    /// <summary>Signs a Provider in with email and password (Story 1.3).</summary>
+    /// <remarks>
+    /// Wrong email, wrong password, and empty or too long input all return the same <c>auth.invalid_credentials</c>:
+    /// the response never says which one was wrong (D6).
+    /// </remarks>
+    [HttpPost("sign-in", Name = "SignIn")]
+    [AllowAnonymous]
+    [EnableRateLimiting(SignInRateLimitSettings.PolicyName)]
+    [ProducesResponseType<AuthSessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status429TooManyRequests, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<AuthSessionResponse>> SignInAsync(SignInRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var command = new SignInCommand(request.Email ?? string.Empty, request.Password ?? string.Empty);
+        return ToActionResult(await signInHandler.HandleAsync(command, cancellationToken));
+    }
+
+    /// <summary>Exchanges a refresh token for a new access token and refresh token (Story 1.3).</summary>
+    /// <remarks>
+    /// The refresh token works once. An unknown, expired, revoked or already used token returns
+    /// <c>auth.refresh_token_invalid</c>, and the client opens P-01. Not rate limited: the token cannot be guessed.
+    /// </remarks>
+    [HttpPost("refresh", Name = "RefreshSession")]
+    [AllowAnonymous]
+    [ProducesResponseType<AuthSessionResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<AuthSessionResponse>> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return ToActionResult(await refreshHandler.HandleAsync(new RefreshSessionCommand(request.RefreshToken), cancellationToken));
+    }
+
+    private ActionResult<AuthSessionResponse> ToActionResult(AuthSessionResult result) =>
+        result.Session is { } session
+            ? SessionResult(StatusCodes.Status200OK, session)
+            : ApiProblems.ToResult(ApiProblems.Unauthorized(result.ErrorCode!));
+
+    private ObjectResult SessionResult(int statusCode, AuthSession session)
+    {
+        // A response with tokens must not be stored by browsers or proxies.
+        Response.Headers.CacheControl = "no-store";
+        return StatusCode(statusCode, AuthSessionResponse.From(session));
     }
 
     private static ApiProblemDetails ToProblem(IReadOnlyList<SignUpError> errors)

@@ -13,9 +13,6 @@ internal static class ErrorCodes
     /// <summary>An unhandled server error.</summary>
     public const string Unexpected = "server.unexpected";
 
-    /// <summary>Wrong email or password. No producer until sign-in is built (Story 1.3).</summary>
-    public const string InvalidCredentials = "auth.invalid_credentials";
-
     /// <summary>The access token is missing, expired or invalid; the client refreshes it or signs in again.</summary>
     public const string Unauthorized = "auth.unauthorized";
 
@@ -38,6 +35,12 @@ internal static class ErrorCodes
 
     /// <summary>The email confirmation link is wrong, changed or expired; the client offers to send a new one.</summary>
     public const string ConfirmationLinkInvalid = AuthErrorCodes.ConfirmationLinkInvalid;
+
+    /// <summary>Wrong email or password, never saying which one (D6).</summary>
+    public const string InvalidCredentials = AuthErrorCodes.InvalidCredentials;
+
+    /// <summary>The refresh token is unknown, expired, revoked or already used; sign in again.</summary>
+    public const string RefreshTokenInvalid = AuthErrorCodes.RefreshTokenInvalid;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)

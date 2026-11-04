@@ -2,7 +2,7 @@
 Story: [1.3-T2 session token](https://github.com/Reenbit/camp-2026-mmartsinko/issues/17) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-04
 Status: approved by Roman on 2026-11-04 (with the section 5 and section 8 changes); implementation in progress. Branch `task/session-token-#17` from `feature/1.3-sign-in`.
-Progress: step 1 (JwtBearer validation and the fallback policy), step 2 (`RefreshTokens` table) step 3 (`RefreshTokenStore` and `RefreshTokenRedeemer`) and step 4 (`SessionIssuer`, `AuthSessionResponse`, sign-up through `SessionIssuer`) done.
+Progress: step 1 (JwtBearer validation and the fallback policy), step 2 (`RefreshTokens` table) step 3 (`RefreshTokenStore` and `RefreshTokenRedeemer`) step 4 (`SessionIssuer`, `AuthSessionResponse`, sign-up through `SessionIssuer`) and step 5 (sign-in, refresh, sign-in rate limiter) done.
 
 Issue text: JWT access token with a refresh token. The access token is valid for 1–2 hours; the refresh token for at most 7 days. Client: an HTTP interceptor refreshes the access token and route guards protect the pages; when refreshing fails, go to P-01.
 
@@ -21,7 +21,9 @@ Server:
   - `Auth/Sessions/RefreshTokenRedeemer`: the rules of using a token (unknown, expired, revoked, reuse within or after the grace period, lost race), returning `Redeemed(userId, familyId)`, `Invalid` or `ReuseDetected`. In Application, not in the store, so every rule is unit-tested without a database; the store is tested against SQL Server.
   - `Auth/SignIn/SignInCommand` (`Email`, `Password`, `ToString` without the password) + `SignInCommandHandler` → `SignInResult` (an `AuthSession`, or `auth.invalid_credentials`).
   - `Auth/Refresh/RefreshSessionCommand` (`RefreshToken`) + `RefreshSessionCommandHandler` → a new `AuthSession`, or `auth.refresh_token_invalid`.
-  - `IAccountService.FindByCredentialsAsync(email, password)` → `(UserId, ProviderId)` or null.
+  - `IAccountService.FindByCredentialsAsync(email, password)` → `AccountIds(UserId, ProviderId)` or null; `FindProviderIdAsync(userId)` for refresh.
+  - `Persistence/IUnitOfWork` (port): runs the two writes of a refresh in one transaction; `Infrastructure/Persistence/UnitOfWork` implements it with an EF Core transaction.
+  - `Auth/Sessions/AuthSessionResult`: a session or one error code; shared by sign-in and refresh.
   - `AuthErrorCodes`: new `InvalidCredentials` (`auth.invalid_credentials`, the string already published in `ErrorCodes`, moved here so the handler can return it) and `RefreshTokenInvalid` (`auth.refresh_token_invalid`).
   - `SessionPolicy` constants: `RefreshTokenLifetime = 7 days` (D4), `RefreshReuseGracePeriod = 30 seconds` (decision 4). Constants, not settings, like `AccessTokenLifetime`, so configuration cannot make them longer.
 - `ServiceProvider.Infrastructure`:
@@ -34,7 +36,7 @@ Server:
   - `401` from JwtBearer is written as `ApiProblemDetails` with code `auth.unauthorized` (`OnChallenge`), so every error body has a code; `WWW-Authenticate: Bearer` stays.
   - `AuthController`: `POST /api/auth/sign-in` (`Dto/SignInRequest`: `email`, `password`) and `POST /api/auth/refresh` (`Dto/RefreshRequest`: `refreshToken`); both `200` with `Cache-Control: no-store`. Sign-up keeps `201`.
   - `Dto/AccessTokenResponse` → renamed `AuthSessionResponse` with `accessToken`, `accessTokenExpiresAt`, `refreshToken`, `refreshTokenExpiresAt` (additive for sign-up; no client code uses the old name yet, so renaming now is free).
-  - Rate limiter policy `sign-in` (`RateLimiting:SignIn`, decision 5); `ErrorCodes`: `Unauthorized`, `RefreshTokenInvalid`; `InvalidCredentials` now references `AuthErrorCodes`.
+  - Rate limiter policy `sign-in` (`RateLimiting:SignIn`, decision 5), with its own counters; the settings share a base class `FixedWindowRateLimitSettings` with sign-up; `ErrorCodes`: `Unauthorized`, `RefreshTokenInvalid`; `InvalidCredentials` now references `AuthErrorCodes`.
   - `openapi.json` regenerated.
 
 Client (`src/client/src/app/`):
@@ -159,7 +161,7 @@ Both tabs hold the same refresh token. With rotation and family revocation, the 
 - **Rate limiter behind the Azure proxy:** same as sign-up: needs forwarded headers (1.1-T7, Nazarii), otherwise all users share one limit of 20 sign-ins per 15 minutes.
 - **Contract change for sign-up:** `AccessTokenResponse` → `AuthSessionResponse` with two more fields. No client code uses it yet; Andriy and Nazarii are told in the PR.
 - **Shared branch:** `ErrorCodes`, `DependencyInjection`, `AppDbContext` and `error-messages.ts` are also changed by other 1.2/1.3 cards (e.g. 1.2-T3 email confirmation). Merge conflicts are likely but small; the migration is regenerated if another migration lands first.
-- **Refresh is two writes:** the old token is marked used (`ExecuteUpdateAsync`, outside `SaveChanges`), then the new one is inserted. If the insert fails in between, the user has no valid token and signs in again. Rare (a database error at that exact moment) and safe (no session is extended); the refresh handler (step 5) wraps both in one transaction if it is cheap.
+- **Refresh is two writes** (mark the old token used, insert the new one): they run in one transaction (`IUnitOfWork`, Application port, EF transaction in Infrastructure), so a database error in between rolls both back and the old token still works. The transaction is committed even when the refresh fails, because revoking a family on reuse must be kept. While it is open, the `UPDATE` holds a lock on the token row, so a parallel refresh with the same token waits and then sees it used.
 - **Sign-up saves the account, then the session.** If saving the refresh token fails after the account is created, the response is `500` and the account exists; the user can sign in. The account is not rolled back, because the session is not part of the account.
 - **Table growth:** one row per refresh (about 1 per hour of use per user). Small for the MVP; cleanup is a follow-up.
 

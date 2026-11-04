@@ -24,12 +24,15 @@ internal static class ApiProblems
         Status: StatusCodes.Status400BadRequest,
         Code: code);
 
-    /// <summary>401 <see cref="ErrorCodes.Unauthorized"/>: no valid access token.</summary>
-    public static ApiProblemDetails Unauthorized() => new(
+    /// <summary>
+    /// 401: <see cref="ErrorCodes.Unauthorized"/> (no valid access token) by default, or a sign-in code such as
+    /// <see cref="ErrorCodes.InvalidCredentials"/> or <see cref="ErrorCodes.RefreshTokenInvalid"/>.
+    /// </summary>
+    public static ApiProblemDetails Unauthorized(string code = ErrorCodes.Unauthorized) => new(
         Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.2",
         Title: "Sign in to continue.",
         Status: StatusCodes.Status401Unauthorized,
-        Code: ErrorCodes.Unauthorized);
+        Code: code);
 
     /// <summary>429 <see cref="ErrorCodes.RateLimitExceeded"/>.</summary>
     public static ApiProblemDetails TooManyRequests() => new(
