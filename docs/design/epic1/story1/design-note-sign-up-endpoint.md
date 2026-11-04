@@ -1,7 +1,7 @@
 # Design Note: ASP.NET Core Identity and POST /api/auth/sign-up (1.2-T1)
 Story: [1.2-T1 sign-up endpoint](https://github.com/Reenbit/camp-2026-mmartsinko/issues/11) (Story 1.2 "Sign up with email and password")
-Author: Roman Melnychuk   Date: 2026-11-03
-Status: draft, waiting for review. Section 4, Choice 1 is pending mentor confirmation.
+Author: Roman Melnychuk   Date: 2026-11-03, updated 2026-11-04
+Status: implemented, waiting for review (PR into `feature/1.2-sign-up`). Section 4, Choice 1 is pending mentor confirmation.
 
 ## 1. What this touches
 - `ServiceProvider.Domain` (new): `Provider` entity: `Id`, `UserId` (one to one with the Identity user), `TrialStartedAt` (UTC `DateTimeOffset`), `TimeZoneId` (IANA, e.g. `America/Chicago`), `CreatedAt`. No Identity or EF types in Domain.
@@ -98,12 +98,28 @@ How it will be verified:
 - Unit tests (xUnit, NSubstitute):
   - Domain: `Provider` requires a user id, a UTC trial start and a time zone.
   - Application: success creates the account with trial start = fake "now" and returns a token for the user and Provider; existing email returns `auth.sign_up_failed` (no field) and issues no token; invalid email and weak password return field errors and create nothing; missing, unknown or Windows time zone ids use the default; the command's `ToString` never contains the password.
-  - `AccountService` (transaction, unique index race) needs a real database, so it is covered by the manual Compose check, not by unit tests (Testcontainers is out of scope).
+  - `AccountService` (transaction, unique index race) needs a real database, so it is covered by the integration tests below and the manual Compose check, not by unit tests (Testcontainers is out of scope).
   - Password rules (D2), against Identity's real `PasswordValidator` with our options: `Short1A` (7 chars) fails; `password1` (no capital) fails; `Password` (no digit) fails; `PASSWORD1` (no lowercase) passes; `Password1` (no special) passes.
   - Token service: lifetime is exactly 1 hour from fake "now"; claims `sub` and `provider_id`; the signature validates with the configured key and fails with another key; settings validation rejects a missing or short key.
   - Architecture test: Domain and Application do not reference Identity or EF Core.
+- Integration tests (`AuthControllerTests`, in-memory API through `ApiFactory` from 1.1-T3):
+  - no database needed: weak password, invalid email, both at once (`validation.failed` with the field list); unreadable body (bad JSON, wrong types, empty) returns only `type`, `title`, `status`, `code`; the third attempt with a limit of 2 returns `429` with `Retry-After`.
+  - `[RequiresDatabaseFact]` (run when `TEST_CONNECTION_STRING` points at a migrated database): new email returns `201` with `Cache-Control: no-store` and a token that lives exactly 1 hour with `sub` = the user id, and saves a verifiable password hash and a `Providers` row (`America/Chicago`, UTC); an email with an apostrophe is accepted; the same email in upper case returns only `auth.sign_up_failed` (no `errors`, no token).
 - Manual check in Compose: sign up → `201` with a token (decoded on jwt.io: `exp` = `iat` + 3600); the database has a hashed password, a `Providers` row with UTC trial start and the time zone; same email again (also in different case) → `400 auth.sign_up_failed`; repeated calls → `429`.
 - `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test`, `dotnet list package --vulnerable --include-transitive`.
+
+Results (2026-11-04):
+- `dotnet format --verify-no-changes`: no changes. `dotnet build`: 0 warnings. `dotnet test`: all passed (Api.Tests 28 of 28 with `TEST_CONNECTION_STRING` set to the Compose database; without it the 5 database tests are skipped). `dotnet list package --vulnerable --include-transitive`: none.
+- Client: `npm run check` passed (78 tests, lint, build); `npm audit --omit=dev`: 0 vulnerabilities.
+- Compose (`docker compose down -v`, fresh `.env` from `.env.example`, `docker compose up --build`): both migrations applied; Swagger UI and `/openapi/v1.json` served. Same requests as Swagger UI "Try it out", sent with curl:
+  - `manual.check@example.com` → `201`, `Cache-Control: no-store`, expiry 1 hour after the request.
+  - `Manual.Check@Example.com` again → `400 auth.sign_up_failed`, no `errors`, no token.
+  - `password` → `400 validation.failed`, `errors: [{ field: password, code: auth.password_too_weak }]`.
+  - `o'brien@example.com` → `201`.
+  - Windows id `Central Standard Time` → `201`, stored as the default `America/New_York`.
+  - Rate limit (default 20 per 15 minutes): requests 1–20 accepted, request 21 → `429 rate_limit.exceeded`, `Retry-After: 900`.
+- `sqlcmd`: `AspNetUsers.PasswordHash` is an Identity V3 hash (PBKDF2 HMAC-SHA512, 100,000 iterations), never the password; each user has a `Providers` row with `TrialStartedAt` in UTC (`+00:00`) and the time zone sent (`America/Chicago`, `Europe/Kyiv`); no user without a Provider.
+- ICU in the `api` container: `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT` is not set, `libicuuc.so.74` and tzdata are present, and IANA ids are accepted (`Europe/Kyiv` stored as sent). The risk in this section did not happen.
 
 ## 6. Technologies
 All from the pre-approved list:
@@ -121,4 +137,17 @@ All from the pre-approved list:
 Decided (no question): emails are case-insensitive. Identity compares `NormalizedEmail`, so `John@x.com` and `john@x.com` are the same account, and the unique index is on `NormalizedEmail`.
 
 ## 8. Estimate
-6 hours. Includes: `Provider` entity, configuration and migration (1 h), Identity setup with D2 options and `PasswordPolicy` (0.5 h), command, handler and account service with the transaction (1.5 h), token service and settings validation (1 h), unit tests (1 h), controller, ProblemDetails mapping and rate limiting after 1.1-T3 (0.5 h), config docs and manual verification in Compose (0.5 h). Not included: rework if the mentor chooses Option 2.
+Estimated: 6 hours. Includes: `Provider` entity, configuration and migration (1 h), Identity setup with D2 options and `PasswordPolicy` (0.5 h), command, handler and account service with the transaction (1.5 h), token service and settings validation (1 h), unit tests (1 h), controller, ProblemDetails mapping and rate limiting after 1.1-T3 (0.5 h), config docs and manual verification in Compose (0.5 h). Not included: rework if the mentor chooses Option 2.
+
+Revised after 1.1-T3 and the SQL Server switch (#6) were merged: **+3 hours**, 9 hours in total. Actual time: _filled in by Roman before the PR_.
+- Merge of `feature/1.1-project-skeleton` and the migration regenerated for SQL Server (1 h).
+- Error contract with `ApiProblemDetails`: shared `ErrorCodes`, field list, invalid body handler (0.5 h).
+- Integration tests with `ApiFactory` (1 h), client generation and texts (0.5 h).
+
+Deviations from the first version of this note:
+- PostgreSQL → SQL Server (team change #6): duplicate email detected by SQL Server errors 2601/2627 instead of PostgreSQL `23505`; the UTC check in `Provider.Create` stays (SQL Server `datetimeoffset` would store any offset as given).
+- `ValidateOnStart` of `JwtSettings` is skipped during build-time `openapi.json` generation (`GetDocument.Insider`, section 1), which did not exist when this note was written.
+- `ApiProblemDetails` got an optional `errors` field list, and `[ApiController]` model binding errors use it with `validation.failed` (section 2; agreed with Andriy on 2026-11-04).
+- Rate limit default raised from the proposed 5 to 20 per 15 minutes: mobile carriers share one IP and failed attempts count too. The client IP behind the Azure proxy needs forwarded headers (section 5, 1.1-T7).
+- `AccountService` is now covered by integration tests against a real database (opt-in with `TEST_CONNECTION_STRING`), not only by the manual check.
+- The response DTO is `AccessTokenResponse` (reusable by sign-in), and token responses send `Cache-Control: no-store`.

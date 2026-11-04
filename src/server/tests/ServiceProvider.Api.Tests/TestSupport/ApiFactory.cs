@@ -5,7 +5,11 @@ using Microsoft.Extensions.Configuration;
 namespace ServiceProvider.Api.Tests.TestSupport;
 
 /// <summary>Hosts the API in memory. Without a real database the connection string points at a closed port, so every database call fails fast.</summary>
-internal sealed class ApiFactory(string environment = "Production", string? connectionString = null)
+/// <param name="settings">Extra configuration values for one test, e.g. a lower rate limit.</param>
+internal sealed class ApiFactory(
+    string environment = "Production",
+    string? connectionString = null,
+    IReadOnlyDictionary<string, string?>? settings = null)
     : WebApplicationFactory<Program>
 {
     public const string TestSigningKey = "test-only-jwt-signing-key-at-least-32-bytes";
@@ -15,11 +19,13 @@ internal sealed class ApiFactory(string environment = "Production", string? conn
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
-        builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:Default"] = connectionString ?? UnreachableConnectionString,
-            // Test-only key (at least 32 bytes); the API does not start without one.
-            ["Jwt:SigningKey"] = TestSigningKey,
-        }));
+        builder.ConfigureAppConfiguration((_, configuration) => configuration
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Default"] = connectionString ?? UnreachableConnectionString,
+                // Test-only key (at least 32 bytes); the API does not start without one.
+                ["Jwt:SigningKey"] = TestSigningKey,
+            })
+            .AddInMemoryCollection(settings ?? new Dictionary<string, string?>()));
     }
 }
