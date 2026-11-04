@@ -1,11 +1,12 @@
-﻿using ServiceProvider.Domain.Providers;
+﻿using ServiceProvider.Application.Auth.Sessions;
+using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Application.Auth.SignUp;
 
 /// <summary>Creates an account with its Provider, sends the email confirmation link and signs the new user in (Story 1.2).</summary>
 public sealed class SignUpCommandHandler(
     IAccountService accountService,
-    ITokenService tokenService,
+    ISessionIssuer sessionIssuer,
     IConfirmationEmailDispatcher confirmationEmails,
     TimeProvider timeProvider)
 {
@@ -55,7 +56,9 @@ public sealed class SignUpCommandHandler(
             // Not sent for a taken email (below): that would reveal it to anyone who types it (D6).
             await confirmationEmails.SendAsync(email, cancellationToken);
 
-            return SignUpResult.Success(IssueToken(provider));
+            // Auto sign-in after sign-up, confirmed by the mentor on 2026-11-04: the same session as sign-in.
+            var session = await sessionIssuer.IssueAsync(provider.UserId, provider.Id, familyId: null, cancellationToken);
+            return SignUpResult.Success(session);
         }
 
         return result switch
@@ -66,13 +69,6 @@ public sealed class SignUpCommandHandler(
                 new SignUpError(AuthErrorCodes.PasswordTooWeak, nameof(SignUpCommand.Password))),
             _ => throw new InvalidOperationException($"Unknown {nameof(CreateAccountResult)}: {result}."),
         };
-    }
-
-    private SignUpResponse IssueToken(Provider provider)
-    {
-        var accessToken = tokenService.IssueAccessToken(provider.UserId, provider.Id);
-
-        return new SignUpResponse(accessToken.Token, accessToken.ExpiresAt);
     }
 
     /// <summary>Keeps a valid IANA id; anything else (missing, unknown, a Windows id) becomes the default.</summary>

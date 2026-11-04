@@ -1,6 +1,7 @@
 ﻿using NSubstitute;
 
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Auth.SignUp;
 using ServiceProvider.Domain.Providers;
 
@@ -13,10 +14,10 @@ public sealed class SignUpCommandHandlerTests
     private const string TimeZoneId = "America/Chicago";
 
     private static readonly DateTimeOffset UtcNow = new(2026, 11, 3, 14, 30, 0, TimeSpan.Zero);
-    private static readonly AccessToken Token = new("signed.jwt.token", UtcNow.AddHours(1));
+    private static readonly AuthSession Session = new("signed.jwt.token", UtcNow.AddHours(1), "refresh-token", UtcNow.AddDays(7));
 
     private readonly IAccountService _accountService = Substitute.For<IAccountService>();
-    private readonly ITokenService _tokenService = Substitute.For<ITokenService>();
+    private readonly ISessionIssuer _sessionIssuer = Substitute.For<ISessionIssuer>();
     private readonly IConfirmationEmailDispatcher _confirmationEmails = Substitute.For<IConfirmationEmailDispatcher>();
     private readonly SignUpCommandHandler _handler;
 
@@ -25,9 +26,11 @@ public sealed class SignUpCommandHandlerTests
         _accountService
             .CreateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Provider>(), Arg.Any<CancellationToken>())
             .Returns(CreateAccountResult.Created);
-        _tokenService.IssueAccessToken(Arg.Any<Guid>(), Arg.Any<Guid>()).Returns(Token);
+        _sessionIssuer
+            .IssueAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            .Returns(Session);
 
-        _handler = new SignUpCommandHandler(_accountService, _tokenService, _confirmationEmails, new FixedTimeProvider(UtcNow));
+        _handler = new SignUpCommandHandler(_accountService, _sessionIssuer, _confirmationEmails, new FixedTimeProvider(UtcNow));
     }
 
     [Fact]
@@ -44,13 +47,14 @@ public sealed class SignUpCommandHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_ValidRequest_SignsInWithTokenForUserAndProvider()
+    public async Task HandleAsync_ValidRequest_SignsInWithANewSessionForUserAndProvider()
     {
         var result = await HandleAsync(new SignUpCommand(Email, Password, TimeZoneId));
 
         var provider = CreatedProvider();
-        _tokenService.Received(1).IssueAccessToken(provider.UserId, provider.Id);
-        Assert.Equal(new SignUpResponse(Token.Token, Token.ExpiresAt), result.Response);
+        // A new sign-in: no family yet (familyId null), the same path as sign-in.
+        await _sessionIssuer.Received(1).IssueAsync(provider.UserId, provider.Id, null, Arg.Any<CancellationToken>());
+        Assert.Same(Session, result.Response);
         Assert.Empty(result.Errors);
     }
 
@@ -114,7 +118,7 @@ public sealed class SignUpCommandHandlerTests
         Assert.Null(result.Response);
         // D6: no field and no "already registered" code, only the generic one.
         Assert.Equal(new SignUpError(AuthErrorCodes.SignUpFailed), Assert.Single(result.Errors));
-        _tokenService.DidNotReceiveWithAnyArgs().IssueAccessToken(default, default);
+        await _sessionIssuer.DidNotReceiveWithAnyArgs().IssueAsync(default, default, default, default);
     }
 
     [Fact]
@@ -129,7 +133,7 @@ public sealed class SignUpCommandHandlerTests
         Assert.Equal(
             new SignUpError(AuthErrorCodes.PasswordTooWeak, nameof(SignUpCommand.Password)),
             Assert.Single(result.Errors));
-        _tokenService.DidNotReceiveWithAnyArgs().IssueAccessToken(default, default);
+        await _sessionIssuer.DidNotReceiveWithAnyArgs().IssueAsync(default, default, default, default);
     }
 
     [Theory]
@@ -226,7 +230,7 @@ public sealed class SignUpCommandHandlerTests
     private async Task AssertNothingCreatedAsync()
     {
         await _accountService.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!, default!, default);
-        _tokenService.DidNotReceiveWithAnyArgs().IssueAccessToken(default, default);
         await _confirmationEmails.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
+        await _sessionIssuer.DidNotReceiveWithAnyArgs().IssueAsync(default, default, default, default);
     }
 }
