@@ -76,6 +76,8 @@ Every valid request returns the same `202` "Check your email to continue". The a
 **Choice 1: Option 1, pending mentor confirmation.** It keeps the acceptance criterion and the "use the app right away" goal, while following D6 in what the response says: a generic code and message, no "already registered" text, and rate limiting against mass checking of emails. The remaining gap (a taken email still gives a different response) is stated openly here for the mentor. If the mentor chooses Option 2, the token step moves to email confirmation (1.2-T3) and this endpoint returns `202` for every valid request.
 Follow-up, not in this task: once `IEmailSender` exists (1.2-T2), the owner of an existing address gets an email "Someone tried to sign up with your email" with sign-in and reset links. It will be a separate task.
 
+Follow-up agreed at the sync on 2026-11-04, not in this task: only the 11 US time zones are allowed, and any other zone, including non-US ones such as `Europe/Kyiv`, becomes Eastern (`America/New_York`). Today sign-up still accepts any valid IANA zone; the restriction is done in Story 1.8 together with the time zone setting.
+
 **Choice 2: Option A.** It follows the existing Clean Architecture and CQRS split without taking an open team decision.
 
 ## 5. Risks and impact
@@ -131,7 +133,7 @@ All from the pre-approved list:
 
 ## 7. Questions for the BA/QA intern
 1. Which text should the screen show for an existing email (`auth.sign_up_failed`)? Proposal: "We couldn't create an account with this email. Try signing in or resetting your password." It must not say the email is registered (D6).
-2. If the browser sends no time zone or an unknown one, which default should we store? Proposal: `America/New_York`; the user can change it in Story 1.8.
+2. If the browser sends no time zone or an unknown one, which default should we store? Proposal: `America/New_York`; the user can change it in Story 1.8. Agreed at the sync on 2026-11-04: `America/New_York` (Eastern) is also the zone for any non-US zone once Story 1.8 restricts the list to the 11 US time zones (section 4).
 3. Rate limit proposal: 20 sign-up attempts per IP per 15 minutes in production (failed attempts count too, and mobile carriers share one IP between many users), higher in the test environment so QA can create many accounts. Is that OK for testing?
 
 Decided (no question): emails are case-insensitive. Identity compares `NormalizedEmail`, so `John@x.com` and `john@x.com` are the same account, and the unique index is on `NormalizedEmail`.
@@ -139,7 +141,7 @@ Decided (no question): emails are case-insensitive. Identity compares `Normalize
 ## 8. Estimate
 Estimated: 6 hours. Includes: `Provider` entity, configuration and migration (1 h), Identity setup with D2 options and `PasswordPolicy` (0.5 h), command, handler and account service with the transaction (1.5 h), token service and settings validation (1 h), unit tests (1 h), controller, ProblemDetails mapping and rate limiting after 1.1-T3 (0.5 h), config docs and manual verification in Compose (0.5 h). Not included: rework if the mentor chooses Option 2.
 
-Revised after 1.1-T3 and the SQL Server switch (#6) were merged: **+3 hours**, 9 hours in total. Actual time: _filled in by Roman before the PR_.
+Revised after 1.1-T3 and the SQL Server switch (#6) were merged: **+3 hours**, 9 hours in total. Actual time: about 4.5 hours: Design Note and part 1 about 2 hours (2026-11-03), merge and part 2 about 2.5 hours (2026-11-04).
 - Merge of `feature/1.1-project-skeleton` and the migration regenerated for SQL Server (1 h).
 - Error contract with `ApiProblemDetails`: shared `ErrorCodes`, field list, invalid body handler (0.5 h).
 - Integration tests with `ApiFactory` (1 h), client generation and texts (0.5 h).
