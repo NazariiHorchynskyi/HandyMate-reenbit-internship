@@ -1,5 +1,9 @@
-﻿using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+﻿using System.Globalization;
+using System.Threading.RateLimiting;
+
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 using ServiceProvider.Api.Configuration;
@@ -48,6 +52,8 @@ internal static class DependencyInjection
             .WithOrigins(corsSettings.AllowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()));
+
+        AddRateLimiting(services, configuration);
         return services;
     }
 
@@ -67,10 +73,52 @@ internal static class DependencyInjection
 
         app.UseHttpsRedirection();
         app.UseCors(CorsSettings.ClientPolicyName);
+        app.UseRateLimiter();
 
         app.MapControllers();
         MapHealthEndpoints(app);
         return app;
+    }
+
+    private static void AddRateLimiting(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<SignUpRateLimitSettings>()
+            .Bind(configuration.GetSection(SignUpRateLimitSettings.SectionName))
+            .Validate(settings => settings.PermitLimit > 0 && settings.Window > TimeSpan.Zero,
+                $"{SignUpRateLimitSettings.SectionName}: PermitLimit and Window must be greater than zero.")
+            .ValidateOnStart();
+
+        // In memory, per API instance: enough for one App Service instance. Behind a proxy the client IP needs
+        // forwarded headers with known proxies
+        // (1.1-T7), or all clients share one partition.
+        services.AddRateLimiter(options =>
+        {
+            options.AddPolicy(SignUpRateLimitSettings.PolicyName, httpContext =>
+            {
+                var settings = httpContext.RequestServices.GetRequiredService<IOptions<SignUpRateLimitSettings>>().Value;
+                var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+                return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = settings.PermitLimit,
+                    Window = settings.Window,
+                    QueueLimit = 0,
+                });
+            });
+
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                var response = context.HttpContext.Response;
+                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                {
+                    response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                }
+
+                var problem = ApiProblems.TooManyRequests();
+                response.StatusCode = problem.Status;
+                await response.WriteAsJsonAsync(problem, options: null, ApiProblems.ContentType, cancellationToken);
+            };
+        });
     }
 
     private static void MapHealthEndpoints(WebApplication app)
