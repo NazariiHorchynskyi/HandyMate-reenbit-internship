@@ -17,4 +17,4 @@ internal sealed class SignUpRateLimitSettings : IIpRateLimitSettings
 
     /// <summary>Window length. Default: 15 minutes.</summary>
     public TimeSpan Window { get; init; } = TimeSpan.FromMinutes(15);
-}
+}

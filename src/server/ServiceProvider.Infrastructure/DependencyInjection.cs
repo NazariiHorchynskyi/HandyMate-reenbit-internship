@@ -12,6 +12,7 @@ using Microsoft.Extensions.Options;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Email;
+using ServiceProvider.Application.Persistence;
 using ServiceProvider.Application.Status;
 using ServiceProvider.Infrastructure.Auth;
 using ServiceProvider.Infrastructure.Client;
@@ -58,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
         services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
 
         // Validated when the host starts: a missing or short signing key stops the API instead of failing later.
         // Not during build-time openapi.json generation: it starts the host without secrets and issues no tokens

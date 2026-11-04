@@ -9,7 +9,7 @@ using ServiceProvider.Infrastructure.Persistence;
 
 namespace ServiceProvider.Infrastructure.Identity;
 
-/// <summary>Creates the Identity user and its Provider in one database transaction.</summary>
+/// <summary>Creates the Identity user and its Provider in one database transaction, and checks credentials.</summary>
 public sealed partial class AccountService(
     AppDbContext dbContext,
     UserManager<ApplicationUser> userManager,
@@ -17,6 +17,12 @@ public sealed partial class AccountService(
 {
     // SQL Server errors for a duplicate key: 2601 (unique index), 2627 (unique or primary key constraint).
     private static readonly HashSet<int> UniqueViolationErrorNumbers = [2601, 2627];
+
+    // A user and hash that are never stored: used only to spend the same hashing time for an unknown email.
+    private static readonly ApplicationUser DummyUser = new();
+
+    private static readonly Lazy<string> DummyPasswordHash = new(() =>
+        new PasswordHasher<ApplicationUser>().HashPassword(DummyUser, Guid.NewGuid().ToString()));
 
     private static readonly HashSet<string> DuplicateErrorCodes =
     [
@@ -61,6 +67,35 @@ public sealed partial class AccountService(
 
         return CreateAccountResult.Created;
     }
+
+    public async Task<AccountIds?> FindByCredentialsAsync(
+        string email,
+        string password,
+        CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByEmailAsync(email);
+        if (user is null)
+        {
+            // Hash the password anyway, so an unknown email takes as long as a wrong password (D6: no timing hint).
+            userManager.PasswordHasher.VerifyHashedPassword(DummyUser, DummyPasswordHash.Value, password);
+            return null;
+        }
+
+        // Also upgrades an old hash format when needed (Identity rehashes on success).
+        if (!await userManager.CheckPasswordAsync(user, password))
+        {
+            return null;
+        }
+
+        var providerId = await FindProviderIdAsync(user.Id, cancellationToken);
+        return providerId is { } id ? new AccountIds(user.Id, id) : null;
+    }
+
+    public async Task<Guid?> FindProviderIdAsync(Guid userId, CancellationToken cancellationToken) =>
+        await dbContext.Providers
+            .Where(p => p.UserId == userId)
+            .Select(p => (Guid?)p.Id)
+            .SingleOrDefaultAsync(cancellationToken);
 
     private CreateAccountResult ToFailure(IdentityResult identityResult)
     {

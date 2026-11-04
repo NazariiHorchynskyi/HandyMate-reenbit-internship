@@ -157,6 +157,7 @@ internal static class DependencyInjection
     private static void AddRateLimiting(IServiceCollection services, IConfiguration configuration)
     {
         AddIpLimitOptions<SignUpRateLimitSettings>(services, configuration, SignUpRateLimitSettings.SectionName);
+        AddIpLimitOptions<SignInRateLimitSettings>(services, configuration, SignInRateLimitSettings.SectionName);
         AddIpLimitOptions<ResendConfirmationRateLimitSettings>(services, configuration, ResendConfirmationRateLimitSettings.SectionName);
         AddIpLimitOptions<ConfirmEmailRateLimitSettings>(services, configuration, ConfirmEmailRateLimitSettings.SectionName);
 
@@ -164,7 +165,9 @@ internal static class DependencyInjection
         // forwarded headers from the known ingress network (ForwardedHeadersSettings, UseForwardedHeaders), or all clients share one partition.
         services.AddRateLimiter(options =>
         {
+            // /api/auth/refresh has no limit: its token cannot be guessed (Design Note 1.3-T2, decision 5).
             AddIpPolicy<SignUpRateLimitSettings>(options, SignUpRateLimitSettings.PolicyName);
+            AddIpPolicy<SignInRateLimitSettings>(options, SignInRateLimitSettings.PolicyName);
             AddIpPolicy<ResendConfirmationRateLimitSettings>(options, ResendConfirmationRateLimitSettings.PolicyName);
             AddIpPolicy<ConfirmEmailRateLimitSettings>(options, ConfirmEmailRateLimitSettings.PolicyName);
 
