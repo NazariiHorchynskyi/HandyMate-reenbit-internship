@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,6 +59,11 @@ public static class DependencyInjection
 
         services.AddSingleton<IValidateOptions<JwtSettings>, JwtSettingsValidator>();
         services.AddSingleton<ITokenService, JwtTokenService>();
+
+        // Incoming access tokens are validated with the same settings they are issued with.
+        // Which endpoints require a token is decided by the Api (authorization policies).
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.ConfigureOptions<JwtBearerOptionsSetup>();
 
         // The real clock; tests replace it to control "now".
         services.TryAddSingleton(TimeProvider.System);

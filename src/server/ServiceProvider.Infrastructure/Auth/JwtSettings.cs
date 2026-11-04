@@ -15,6 +15,12 @@ public sealed class JwtSettings
     /// <summary>Decision D4. A constant, not a setting, so configuration cannot make it longer.</summary>
     public static readonly TimeSpan AccessTokenLifetime = TimeSpan.FromHours(1);
 
+    /// <summary>
+    /// Allowed clock difference when a token is validated. Smaller than the 5-minute default, so an expired token
+    /// stops working soon after its "exp"; the client refreshes on 401 anyway.
+    /// </summary>
+    public static readonly TimeSpan ClockSkew = TimeSpan.FromSeconds(30);
+
     public string Issuer { get; set; } = "service-provider-api";
 
     public string Audience { get; set; } = "service-provider-client";

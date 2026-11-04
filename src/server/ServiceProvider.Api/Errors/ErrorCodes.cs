@@ -16,6 +16,9 @@ internal static class ErrorCodes
     /// <summary>Wrong email or password. No producer until sign-in is built (Story 1.3).</summary>
     public const string InvalidCredentials = "auth.invalid_credentials";
 
+    /// <summary>The access token is missing, expired or invalid; the client refreshes it or signs in again.</summary>
+    public const string Unauthorized = "auth.unauthorized";
+
     /// <summary>The request body or its fields are invalid; per-field codes are in <c>errors</c>.</summary>
     public const string ValidationFailed = "validation.failed";
 
