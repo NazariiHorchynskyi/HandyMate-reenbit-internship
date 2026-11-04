@@ -15,7 +15,7 @@ Status: draft, waiting for review. Section 4, Choice 1 is pending mentor confirm
   - `Identity/ApplicationUser : IdentityUser<Guid>`; `AppDbContext` becomes `IdentityUserContext<ApplicationUser, Guid>` (users, claims, logins, tokens; no role tables until a story needs roles, e.g. Epic 10 Admin).
   - `AddIdentityCore<ApplicationUser>` with D2 rules: `RequiredLength = 8`, `RequireUppercase = true`, `RequireDigit = true`, `RequireLowercase = false`, `RequireNonAlphanumeric = false` (Identity's defaults require both). `User.RequireUniqueEmail = true`.
   - `ProviderConfiguration`: table `Providers`, FK `UserId` → `AspNetUsers` with cascade delete and a unique index on `UserId`, so one user has exactly one Provider. `ApplicationUserConfiguration`: makes Identity's `EmailIndex` on `AspNetUsers.NormalizedEmail` **unique** (by default it is not, so two parallel requests could create the same email). The email is the user name, and Identity's user name character check is turned off so emails like `o'brien@example.com` are accepted.
-  - `Auth/JwtTokenService : ITokenService` and `JwtSettings` (`Issuer`, `Audience` with non-secret defaults, `SigningKey`), validated on startup (`ValidateOnStart`): the API does not start if the key is missing or shorter than 32 bytes. The 1-hour lifetime (D4) is a constant in code, not a setting, so configuration cannot make it longer.
+  - `Auth/JwtTokenService : ITokenService` and `JwtSettings` (`Issuer`, `Audience` with non-secret defaults, `SigningKey`), validated on startup (`ValidateOnStart`): the API does not start if the key is missing or shorter than 32 bytes. One exception: `ValidateOnStart` is skipped when the entry assembly is `GetDocument.Insider`. That is the tool the build runs to write `openapi.json` (from 1.1-T3); it starts the host without any secrets, so with the check on, every `dotnet build` would fail. It issues no tokens, and the key is still validated on first use. The 1-hour lifetime (D4) is a constant in code, not a setting, so configuration cannot make it longer.
   - Migration `AddIdentityAndProvider`: the `AspNet*` user tables and `Providers`.
 - `ServiceProvider.Api`: `AuthController` with `POST /api/auth/sign-up`; a fixed-window rate limiter policy `sign-up` on this endpoint.
 - Configuration: the key comes only from configuration, never from code or committed `appsettings`:
@@ -30,7 +30,7 @@ Status: draft, waiting for review. Section 4, Choice 1 is pending mentor confirm
 2. The rate limiter checks the client IP (policy `sign-up`); over the limit → `429` ProblemDetails `rate_limit.exceeded`.
 3. `AuthController` maps the body to `SignUpCommand` and calls `SignUpCommandHandler`.
 4. The handler trims the email and validates it (format, max 256 characters) and the password (D2 rules, max 128 characters to cap hashing cost). An unknown or empty `timeZoneId` is replaced by the default (question 2 in section 7). Invalid input → `400`.
-5. `IAccountService.CreateAsync` opens a transaction: `UserManager.CreateAsync` (salted PBKDF2 hash, unique email check), then inserts `Provider` with `TrialStartedAt = TimeProvider.GetUtcNow()` and the time zone, then commits. If the email is taken (also via the unique index in a race), nothing is saved.
+5. `IAccountService.CreateAsync` opens a transaction: `UserManager.CreateAsync` (salted PBKDF2 hash, unique email check), then inserts `Provider` with `TrialStartedAt = TimeProvider.GetUtcNow()` and the time zone, then commits. If the email is taken (also via the unique index in a race: SQL Server errors 2601 or 2627), nothing is saved.
 6. Success: `ITokenService` issues a JWT (HS256, 1 hour; claims `sub` = user id, `provider_id`, `jti`). Response `201` `{ accessToken, accessTokenExpiresAt }`; the user is signed in.
 7. Existing email: `400` ProblemDetails `auth.sign_up_failed`, no token, no details (section 4).
 
@@ -81,7 +81,7 @@ What can break:
   Risk: two error code classes drifting apart. Mitigation: this task adds only the feature-scoped `AuthErrorCodes` (no global class, no name clash); after 1.1-T3 is merged, Andriy and I align it with his `ErrorCodes` (naming, location, how the handler maps them).
 - **Enumeration** (Option 1): reduced, not removed (section 3). The existing-email path is also faster (no hashing), a timing hint; rate limiting covers it too.
 - **Rate limiting:** in-memory and per instance (fine for one App Service instance). Behind Azure the client IP must come from `X-Forwarded-For` (forwarded headers), or all users share one limit. QA testing many sign-ups from one IP can hit the limit: the limit is configurable per environment (question 3).
-- **Signing key:** a missing or short key stops the API on startup (intended). Changing the key signs out everyone (fine before Story 1.3).
+- **Signing key:** a missing or short key stops the API on startup (intended). Build-time `openapi.json` generation is detected by the entry assembly name `GetDocument.Insider` and skips this check; if a future tool version renames it, the build fails with "Jwt:SigningKey is not configured" (loud, not silent), and the name check is the one line to update. Changing the key signs out everyone (fine before Story 1.3).
 - **Time zones:** the handler accepts only IANA ids (`TimeZoneInfo.TryConvertIanaIdToWindowsId`, which uses ICU). If the runtime image ran in invariant globalization mode (no ICU), every user would silently get the default time zone. The Debian-based `aspnet:10.0` image should include ICU and `tzdata`; this is checked in Compose in the controller step (sign up with `America/Chicago` and read it back from `Providers`).
 - **Schema:** switching `AppDbContext` to `IdentityUserContext` adds several tables in one migration; it is new and empty, so no data is affected.
 - **Atomicity:** user and `Provider` are saved in one transaction; if the `Provider` insert fails, no user without a Provider is left.
@@ -96,12 +96,12 @@ How it will be verified:
   - Password rules (D2), against Identity's real `PasswordValidator` with our options: `Short1A` (7 chars) fails; `password1` (no capital) fails; `Password` (no digit) fails; `PASSWORD1` (no lowercase) passes; `Password1` (no special) passes.
   - Token service: lifetime is exactly 1 hour from fake "now"; claims `sub` and `provider_id`; the signature validates with the configured key and fails with another key; settings validation rejects a missing or short key.
   - Architecture test: Domain and Application do not reference Identity or EF Core.
-- Manual check in Compose: sign up → `201` with a token (decoded on jwt.io: `exp` = `iat` + 3600); the database has a hashed password, a `providers` row with UTC trial start and the time zone; same email again (also in different case) → `400 auth.sign_up_failed`; repeated calls → `429`.
+- Manual check in Compose: sign up → `201` with a token (decoded on jwt.io: `exp` = `iat` + 3600); the database has a hashed password, a `Providers` row with UTC trial start and the time zone; same email again (also in different case) → `400 auth.sign_up_failed`; repeated calls → `429`.
 - `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test`, `dotnet list package --vulnerable --include-transitive`.
 
 ## 6. Technologies
 All from the pre-approved list:
-- ASP.NET Core Identity (`Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10) with EF Core 10 and PostgreSQL.
+- ASP.NET Core Identity (`Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10) with EF Core 10 and SQL Server (`Microsoft.EntityFrameworkCore.SqlServer`).
 - JWT: `Microsoft.IdentityModel.JsonWebTokens` 8.19.2 to issue tokens, the same version `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.x depends on. JwtBearer itself (the validation middleware) is added in Story 1.3.
 - ASP.NET Core built-in rate limiting (`Microsoft.AspNetCore.RateLimiting`, part of the framework).
 - ProblemDetails with stable error codes (from 1.1-T3).

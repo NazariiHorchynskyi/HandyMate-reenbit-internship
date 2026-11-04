@@ -33,7 +33,8 @@ public sealed class Provider
             throw new ArgumentException("User id is required.", nameof(userId));
         }
 
-        // PostgreSQL timestamptz stores UTC; Npgsql rejects other offsets, so fail early and clearly.
+        // The Trial is counted in UTC. SQL Server datetimeoffset keeps any offset as given,
+        // so a local time would be stored silently; fail early and clearly instead.
         if (utcNow.Offset != TimeSpan.Zero)
         {
             throw new ArgumentException("Time must be in UTC.", nameof(utcNow));

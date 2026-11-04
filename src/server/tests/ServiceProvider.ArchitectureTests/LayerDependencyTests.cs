@@ -14,7 +14,7 @@ public sealed class LayerDependencyTests
         "Microsoft.EntityFrameworkCore",
         "Microsoft.Extensions.Identity",
         "Microsoft.IdentityModel",
-        "Npgsql",
+        "Microsoft.Data.SqlClient",
     ];
 
     [Fact]
