@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
@@ -123,29 +124,17 @@ internal static class DependencyInjection
 
     private static void AddRateLimiting(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<SignUpRateLimitSettings>()
-            .Bind(configuration.GetSection(SignUpRateLimitSettings.SectionName))
-            .Validate(settings => settings.PermitLimit > 0 && settings.Window > TimeSpan.Zero,
-                $"{SignUpRateLimitSettings.SectionName}: PermitLimit and Window must be greater than zero.")
-            .ValidateOnStart();
+        AddRateLimitSettings<SignUpRateLimitSettings>(services, configuration, SignUpRateLimitSettings.SectionName);
+        AddRateLimitSettings<SignInRateLimitSettings>(services, configuration, SignInRateLimitSettings.SectionName);
 
         // In memory, per API instance: enough for one App Service instance. Behind a proxy the client IP needs
         // forwarded headers with known proxies
         // (1.1-T7), or all clients share one partition.
         services.AddRateLimiter(options =>
         {
-            options.AddPolicy(SignUpRateLimitSettings.PolicyName, httpContext =>
-            {
-                var settings = httpContext.RequestServices.GetRequiredService<IOptions<SignUpRateLimitSettings>>().Value;
-                var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-
-                return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = settings.PermitLimit,
-                    Window = settings.Window,
-                    QueueLimit = 0,
-                });
-            });
+            // /api/auth/refresh has no limit: its token cannot be guessed (Design Note 1.3-T2, decision 5).
+            AddPerIpPolicy<SignUpRateLimitSettings>(options, SignUpRateLimitSettings.PolicyName);
+            AddPerIpPolicy<SignInRateLimitSettings>(options, SignInRateLimitSettings.PolicyName);
 
             options.OnRejected = async (context, cancellationToken) =>
             {
@@ -161,6 +150,33 @@ internal static class DependencyInjection
             };
         });
     }
+
+    private static void AddRateLimitSettings<TSettings>(
+        IServiceCollection services,
+        IConfiguration configuration,
+        string sectionName)
+        where TSettings : FixedWindowRateLimitSettings =>
+        services.AddOptions<TSettings>()
+            .Bind(configuration.GetSection(sectionName))
+            .Validate(settings => settings.PermitLimit > 0 && settings.Window > TimeSpan.Zero,
+                $"{sectionName}: PermitLimit and Window must be greater than zero.")
+            .ValidateOnStart();
+
+    /// <summary>A fixed window per client IP; each policy has its own counters.</summary>
+    private static void AddPerIpPolicy<TSettings>(RateLimiterOptions options, string policyName)
+        where TSettings : FixedWindowRateLimitSettings =>
+        options.AddPolicy(policyName, httpContext =>
+        {
+            var settings = httpContext.RequestServices.GetRequiredService<IOptions<TSettings>>().Value;
+            var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+            return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = settings.PermitLimit,
+                Window = settings.Window,
+                QueueLimit = 0,
+            });
+        });
 
     private static void MapHealthEndpoints(WebApplication app)
     {

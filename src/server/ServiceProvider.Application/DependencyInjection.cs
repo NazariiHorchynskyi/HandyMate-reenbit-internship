@@ -1,7 +1,9 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using ServiceProvider.Application.Auth.Refresh;
 using ServiceProvider.Application.Auth.Sessions;
+using ServiceProvider.Application.Auth.SignIn;
 using ServiceProvider.Application.Auth.SignUp;
 using ServiceProvider.Application.Status;
 
@@ -18,6 +20,8 @@ public static class DependencyInjection
 
         // Command handlers are plain classes (no MediatR yet: a team decision still open).
         services.AddScoped<SignUpCommandHandler>();
+        services.AddScoped<SignInCommandHandler>();
+        services.AddScoped<RefreshSessionCommandHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
 

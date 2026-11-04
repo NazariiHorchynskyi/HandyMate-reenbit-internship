@@ -99,6 +99,158 @@ export class AuthClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Signs a Provider in with email and password (Story 1.3).
+     * @return OK
+     */
+    signIn(body: SignInRequest): Observable<AuthSessionResponse> {
+        let url_ = this.baseUrl + "/api/auth/sign-in";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processSignIn(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processSignIn(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AuthSessionResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AuthSessionResponse>;
+        }));
+    }
+
+    protected processSignIn(response: HttpResponseBase): Observable<AuthSessionResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AuthSessionResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Exchanges a refresh token for a new access token and refresh token (Story 1.3).
+     * @return OK
+     */
+    refreshSession(body: RefreshRequest): Observable<AuthSessionResponse> {
+        let url_ = this.baseUrl + "/api/auth/refresh";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRefreshSession(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRefreshSession(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AuthSessionResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AuthSessionResponse>;
+        }));
+    }
+
+    protected processRefreshSession(response: HttpResponseBase): Observable<AuthSessionResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AuthSessionResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable({
@@ -212,6 +364,24 @@ export interface AuthSessionResponse {
     [key: string]: any;
 }
 
+/** Body of `POST /api/auth/refresh`. */
+export interface RefreshRequest {
+    /** The refresh token from the last sign-in, sign-up or refresh. It works once. */
+    refreshToken: string | undefined;
+
+    [key: string]: any;
+}
+
+/** Body of `POST /api/auth/sign-in`. */
+export interface SignInRequest {
+    /** The sign-in email. */
+    email: string | undefined;
+    /** The password. */
+    password: string | undefined;
+
+    [key: string]: any;
+}
+
 /** Body of `POST /api/auth/sign-up`. */
 export interface SignUpRequest {
     /** The sign-in email. */
@@ -238,24 +408,26 @@ export interface StatusResponse {
 
 export enum ApiFieldErrorCode {
     Server_unexpected = "server.unexpected",
-    Auth_invalid_credentials = "auth.invalid_credentials",
     Auth_unauthorized = "auth.unauthorized",
     Validation_failed = "validation.failed",
     Rate_limit_exceeded = "rate_limit.exceeded",
     Auth_email_invalid = "auth.email_invalid",
     Auth_password_too_weak = "auth.password_too_weak",
     Auth_sign_up_failed = "auth.sign_up_failed",
+    Auth_invalid_credentials = "auth.invalid_credentials",
+    Auth_refresh_token_invalid = "auth.refresh_token_invalid",
 }
 
 export enum ApiProblemDetailsCode {
     Server_unexpected = "server.unexpected",
-    Auth_invalid_credentials = "auth.invalid_credentials",
     Auth_unauthorized = "auth.unauthorized",
     Validation_failed = "validation.failed",
     Rate_limit_exceeded = "rate_limit.exceeded",
     Auth_email_invalid = "auth.email_invalid",
     Auth_password_too_weak = "auth.password_too_weak",
     Auth_sign_up_failed = "auth.sign_up_failed",
+    Auth_invalid_credentials = "auth.invalid_credentials",
+    Auth_refresh_token_invalid = "auth.refresh_token_invalid",
 }
 
 export class SwaggerException extends Error {

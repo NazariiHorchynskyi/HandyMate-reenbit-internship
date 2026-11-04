@@ -45,11 +45,16 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 
 | Endpoint | Description |
 | --- | --- |
+| `POST /api/auth/sign-up` | Creates an account and signs the user in: `201` with an access token (1 hour) and a refresh token (7 days). Rate limited per IP |
+| `POST /api/auth/sign-in` | Email and password: `200` with a new token pair, or `401 auth.invalid_credentials` (never says which one is wrong). Rate limited per IP |
+| `POST /api/auth/refresh` | Exchanges a refresh token for a new pair; each refresh token works once. `401 auth.refresh_token_invalid` when it is unknown, expired, revoked or already used |
 | `GET /api/status` | `{ version, environment, lastMigration }`; `lastMigration` is the creation time of the newest applied migration (`null` for an empty database). On in every environment |
 | `GET /health/live` | `200` while the process runs; no database check, empty body |
 | `GET /health/ready` | `200` when the database is reachable and all migrations are applied, otherwise `503`; empty body. Used by the Docker Compose healthcheck |
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
 | `GET /swagger` | Swagger UI over that document, to read and try the API in a browser (Development only) |
+
+Every endpoint needs a valid access token (`Authorization: Bearer <token>`) unless it is marked `[AllowAnonymous]` (or `.AllowAnonymous()` for mapped endpoints): sign-up, sign-in, refresh, status, the health checks and the Development OpenAPI document. Without a valid token the API returns `401 auth.unauthorized`, also for unknown URLs. A test lists the anonymous endpoints, so a new one has to be added there on purpose.
 
 Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
 
@@ -134,7 +139,7 @@ dotnet format --verify-no-changes    # code style check (CI)
 dotnet format                        # fix code style
 ```
 
-Two API tests need a migrated database and are skipped unless `TEST_CONNECTION_STRING` is set. Start the database and migrator (`docker compose up -d sqlserver migrator`), then set it to a connection string for the container. Use `127.0.0.1`, not `localhost`: Docker publishes the port on IPv4 only, and on some machines `localhost` tries IPv6 first and the connection hangs until the 15 second timeout.
+Tests that need a migrated database (in Api.Tests and Infrastructure.Tests) are skipped unless `TEST_CONNECTION_STRING` is set. Start the database and migrator (`docker compose up -d sqlserver migrator`), then set it to a connection string for the container. Use `127.0.0.1`, not `localhost`: Docker publishes the port on IPv4 only, and on some machines `localhost` tries IPv6 first and the connection hangs until the 15 second timeout.
 
 ```sh
 set -a && . ../../.env && set +a
@@ -155,4 +160,7 @@ The build treats analyzer and code-style warnings as errors.
 | --- | --- | --- |
 | `Cors:AllowedOrigins` | `http://localhost:4200` | Browser origins allowed to call the API (the Angular dev server) |
 | `ConnectionStrings:Default` | — (user secrets or environment) | SQL Server connection string; set by Docker Compose from `.env` |
+| `Jwt:SigningKey` | — (user secrets or environment) | Signs and validates access tokens; at least 32 bytes. Set by Docker Compose from `JWT_SIGNING_KEY` in `.env` |
+| `RateLimiting:SignUp:PermitLimit`, `RateLimiting:SignUp:Window` | `20`, `00:15:00` (defaults) | Sign-up attempts per client IP per window |
+| `RateLimiting:SignIn:PermitLimit`, `RateLimiting:SignIn:Window` | `20`, `00:15:00` (defaults) | Sign-in attempts per client IP per window; counted separately from sign-up |
 

@@ -1,4 +1,6 @@
-﻿namespace ServiceProvider.Application.Auth.Sessions;
+﻿using System.Diagnostics.CodeAnalysis;
+
+namespace ServiceProvider.Application.Auth.Sessions;
 
 /// <summary>
 /// Exchanges a refresh token for its owner, once: the rules of rotation and reuse detection
@@ -8,7 +10,7 @@ public sealed class RefreshTokenRedeemer(IRefreshTokenStore store, TimeProvider 
 {
     public async Task<RefreshTokenRedemption> RedeemAsync(string? token, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(token) || token.Length > SessionPolicy.RefreshTokenMaxLength)
+        if (!IsWellFormed(token))
         {
             return RefreshTokenRedemption.Invalid;
         }
@@ -44,6 +46,10 @@ public sealed class RefreshTokenRedeemer(IRefreshTokenStore store, TimeProvider 
 
         return RefreshTokenRedemption.Redeemed(stored.UserId, stored.FamilyId);
     }
+
+    /// <summary>False for input no issued token can match (empty or too long); checked without a database call.</summary>
+    public static bool IsWellFormed([NotNullWhen(true)] string? token) =>
+        !string.IsNullOrWhiteSpace(token) && token.Length <= SessionPolicy.RefreshTokenMaxLength;
 }
 
 /// <summary>The result of <see cref="RefreshTokenRedeemer.RedeemAsync"/>.</summary>
