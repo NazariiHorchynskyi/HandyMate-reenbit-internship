@@ -7,6 +7,7 @@
 
   <ItemGroup Label="ASP.NET Core">
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.14" />
+    <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerUI" Version="10.2.3" />
     <!-- Build-time openapi.json generation (see ServiceProvider.Api.csproj). -->
     <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.14" />
   </ItemGroup>

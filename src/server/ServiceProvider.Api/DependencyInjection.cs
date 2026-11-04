@@ -49,7 +49,9 @@ internal static class DependencyInjection
 
         if (app.Environment.IsDevelopment())
         {
-            app.MapOpenApi();        }
+            app.MapOpenApi();
+            app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "ServiceProvider API v1"));
+        }
         else
         {
             app.UseHsts();

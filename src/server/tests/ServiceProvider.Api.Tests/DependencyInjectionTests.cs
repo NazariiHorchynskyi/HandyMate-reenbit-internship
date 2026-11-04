@@ -1,4 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc.Testing;
+﻿using System.Net;
+
+using Microsoft.AspNetCore.Mvc.Testing;
 
 using ServiceProvider.Api.Tests.TestSupport;
 
@@ -25,6 +27,21 @@ public sealed class DependencyInjectionTests
 
         Assert.True(response.Headers.TryGetValues("Strict-Transport-Security", out var values));
         Assert.Equal(expected, Assert.Single(values));
+    }
+
+    [Theory]
+    [InlineData("Development", HttpStatusCode.OK)]
+    [InlineData("Production", HttpStatusCode.NotFound)]
+    public async Task Swagger_ui_and_openapi_document_are_served_only_in_development(string environment, HttpStatusCode expected)
+    {
+        using var factory = new ApiFactory(environment);
+        using var client = factory.CreateClient();
+
+        using var ui = await client.GetAsync("/swagger/index.html", CancellationToken.None);
+        using var document = await client.GetAsync("/openapi/v1.json", CancellationToken.None);
+
+        Assert.Equal(expected, ui.StatusCode);
+        Assert.Equal(expected, document.StatusCode);
     }
 
     [Fact]

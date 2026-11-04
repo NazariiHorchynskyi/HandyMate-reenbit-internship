@@ -49,6 +49,7 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 | `GET /health/live` | `200` while the process runs; no database check, empty body |
 | `GET /health/ready` | `200` when the database is reachable and all migrations are applied, otherwise `503`; empty body. Used by the Docker Compose healthcheck |
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
+| `GET /swagger` | Swagger UI over that document, to read and try the API in a browser (Development only) |
 
 Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
 

@@ -5,7 +5,7 @@ Author: Andriy Kravchenko Date: 03/11/2026
 
 ## 1. What this touches
 
-Backend: `GET /api/status`, `/health/live`, `/health/ready`, ProblemDetails handler with stable code (`ErrorCodes` static class), HTTPS redirection + HSTS, `openapi.json` generated at build.
+Backend: `GET /api/status`, `/health/live`, `/health/ready`, ProblemDetails handler with stable code (`ErrorCodes` static class), HTTPS redirection + HSTS, `openapi.json` generated at build, Swagger UI in Development.
 Layers: Application (`StatusService` and its ports), Infrastructure (database status, ready health check), Api (controller, DTOs in `Dto/`, error handler).
 Frontend: committed NSwag client, API base URL per environment, error-code-to-text mapping. No screen uses the client yet.
 
@@ -35,6 +35,8 @@ Layers follow the dependency rule, and a test enforces it:
 - Infrastructure: `DatabaseStatus` implements the port through EF Core and parses the migration id (a persistence detail); `DatabaseReadyHealthCheck` is registered here and picked by the `ready` tag.
 - Api: the controller, `ApplicationInfo`, the error handler and the DTOs (`Dto/`). The Api does not use `AppDbContext`.
 
+Swagger UI (`Swashbuckle.AspNetCore.SwaggerUI`, `/swagger`) shows the same document. It is mapped in Development only, next to `/openapi/v1.json`.
+
 The client reads the API base URL from `src/environments/` (development build replaces the production default).
 
 ## 5. Risks and impact
@@ -51,7 +53,7 @@ The client reads the API base URL from `src/environments/` (development build re
 
 ## 6. Technologies
 
-Approved stack, plus built-in ProblemDetails and health checks (`Microsoft.Extensions.Diagnostics.HealthChecks`). NSwag for Typed client from OpenAPI Alternatives: OpenAPI Generator, ng-openapi-gen. `Microsoft.Extensions.ApiDescription.Server` writes `openapi.json` at build. `Microsoft.AspNetCore.Mvc.Testing` for the integration tests.
+Approved stack, plus built-in ProblemDetails and health checks (`Microsoft.Extensions.Diagnostics.HealthChecks`). NSwag for Typed client from OpenAPI Alternatives: OpenAPI Generator, ng-openapi-gen. `Microsoft.Extensions.ApiDescription.Server` writes `openapi.json` at build. `Swashbuckle.AspNetCore.SwaggerUI` for Swagger UI. `Microsoft.AspNetCore.Mvc.Testing` for the integration tests.
 
 ## 7. Questions for the BA/QA intern
 
