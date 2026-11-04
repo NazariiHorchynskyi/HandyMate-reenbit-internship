@@ -6,7 +6,10 @@ import { API_BASE_URL, AuthClient, AuthSessionResponse } from '../api/generated/
 import { TokenStorage } from './token-storage';
 
 /** The P-01 route. A placeholder page until 1.3-T3 builds the sign-in screen. */
-export const SIGN_IN_PATH = '/sign-in';
+export const SIGN_IN_ROUTE = 'sign-in';
+
+/** The P-01 URL. */
+export const SIGN_IN_PATH = `/${SIGN_IN_ROUTE}`;
 
 /** Web Locks lock that lets only one tab refresh at a time. */
 export const REFRESH_LOCK_NAME = 'serviceProvider.refresh';
