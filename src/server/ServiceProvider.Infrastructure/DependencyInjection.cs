@@ -2,6 +2,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using ServiceProvider.Application.Status;
+using ServiceProvider.Infrastructure.Health;
 using ServiceProvider.Infrastructure.Persistence;
 
 namespace ServiceProvider.Infrastructure;
@@ -23,6 +25,9 @@ public static class DependencyInjection
             configuration.GetConnectionString(ConnectionStringName)
             ?? throw new InvalidOperationException(
                 $"Connection string '{ConnectionStringName}' is not configured. Set ConnectionStrings__{ConnectionStringName}.")));
+        services.AddScoped<IDatabaseStatus, DatabaseStatus>();
+        services.AddHealthChecks()
+            .AddCheck<DatabaseReadyHealthCheck>(DatabaseReadyHealthCheck.Name, tags: [HealthCheckTags.Ready]);
 
         return services;
     }

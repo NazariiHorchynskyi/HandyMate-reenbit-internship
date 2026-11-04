@@ -1,5 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 
+using ServiceProvider.Application.Status;
+
 namespace ServiceProvider.Application;
 
 public static class DependencyInjection
@@ -8,6 +10,8 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        services.AddScoped<StatusService>();
 
         return services;
     }

@@ -1,0 +1,46 @@
+import { ApiProblemDetailsCode, SwaggerException } from './generated/api-client';
+
+/**
+ * Texts shown to the user for the stable error codes the API returns in `ApiProblemDetails.code`.
+ * `ApiProblemDetailsCode` is generated from the server's `ErrorCodes`, so a new server code
+ * does not compile here until it gets a text.
+ */
+export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
+  [ApiProblemDetailsCode.Server_unexpected]:
+    'Something went wrong on our side. Please try again later.',
+  [ApiProblemDetailsCode.Auth_invalid_credentials]: 'The email or password is incorrect.',
+};
+
+export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';
+
+export const NETWORK_ERROR_MESSAGE =
+  'Cannot reach the server. Check your connection and try again.';
+
+export function errorMessageFor(code: string | undefined): string {
+  const messages: Readonly<Record<string, string | undefined>> = ERROR_MESSAGES;
+  return (code !== undefined ? messages[code] : undefined) ?? FALLBACK_ERROR_MESSAGE;
+}
+
+/**
+ * Text for anything thrown by a generated API client call. The client throws the problem body itself
+ * for responses that have one, and a `SwaggerException` for everything else, including status 0
+ * when the server cannot be reached.
+ */
+export function errorToMessage(error: unknown): string {
+  if (isProblem(error)) {
+    return errorMessageFor(error.code);
+  }
+  if (error instanceof SwaggerException && error.status === 0) {
+    return NETWORK_ERROR_MESSAGE;
+  }
+  return FALLBACK_ERROR_MESSAGE;
+}
+
+function isProblem(error: unknown): error is { code: string } {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    typeof (error as { code: unknown }).code === 'string'
+  );
+}
