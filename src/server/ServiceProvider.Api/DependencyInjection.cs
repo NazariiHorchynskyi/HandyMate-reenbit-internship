@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
+using ServiceProvider.Api.Auth;
 using ServiceProvider.Api.Configuration;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Status;
@@ -55,7 +56,7 @@ internal static class DependencyInjection
             .AllowAnyHeader()
             .AllowAnyMethod()));
 
-        AddAuthorization(services);
+        AddJwtAuthentication(services);
         AddRateLimiting(services, configuration);
         return services;
     }
@@ -85,10 +86,14 @@ internal static class DependencyInjection
         return app;
     }
 
-    private static void AddAuthorization(IServiceCollection services)
+    private static void AddJwtAuthentication(IServiceCollection services)
     {
+        // Incoming access tokens are validated with the same settings (JwtSettings) they are issued with.
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.ConfigureOptions<JwtBearerOptionsSetup>();
+
         // Protected by default: an endpoint without [AllowAnonymous] (or .AllowAnonymous()) needs a valid access token,
-        // so a new endpoint cannot be left open by mistake. Token validation itself is set up by AddInfrastructure.
+        // so a new endpoint cannot be left open by mistake.
         services.AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
                 .RequireAuthenticatedUser()
