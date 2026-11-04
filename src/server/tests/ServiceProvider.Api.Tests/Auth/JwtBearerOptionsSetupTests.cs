@@ -4,16 +4,18 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 
+using ServiceProvider.Api.Auth;
+using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Infrastructure.Auth;
 
-namespace ServiceProvider.Infrastructure.Tests.Auth;
+namespace ServiceProvider.Api.Tests.Auth;
 
 public sealed class JwtBearerOptionsSetupTests
 {
     private static readonly Guid UserId = Guid.NewGuid();
     private static readonly Guid ProviderId = Guid.NewGuid();
 
-    private static readonly JwtSettings Settings = new() { SigningKey = InfrastructureServices.TestSigningKey };
+    private static readonly JwtSettings Settings = new() { SigningKey = ApiFactory.TestSigningKey };
 
     [Fact]
     public async Task Token_issued_now_is_valid_and_keeps_its_claim_names()
@@ -104,11 +106,11 @@ public sealed class JwtBearerOptionsSetupTests
     }
 
     [Fact]
-    public void AddInfrastructure_registers_the_setup()
+    public void AddPresentation_registers_the_setup()
     {
-        using var services = InfrastructureServices.Build();
+        using var factory = new ApiFactory();
 
-        var setups = services.GetServices<IConfigureOptions<JwtBearerOptions>>();
+        var setups = factory.Services.GetServices<IConfigureOptions<JwtBearerOptions>>();
 
         Assert.Contains(setups, setup => setup is JwtBearerOptionsSetup);
     }

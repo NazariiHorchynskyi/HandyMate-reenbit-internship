@@ -2,13 +2,19 @@
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
-namespace ServiceProvider.Infrastructure.Auth;
+using ServiceProvider.Infrastructure.Auth;
+
+namespace ServiceProvider.Api.Auth;
 
 /// <summary>
 /// Validates incoming access tokens with the same settings and key that <see cref="JwtTokenService"/> signs them with.
 /// </summary>
-/// <remarks>Read when the first request is authenticated, not at startup, so it sees the final configuration.</remarks>
-public sealed class JwtBearerOptionsSetup(IOptions<JwtSettings> jwtOptions) : IConfigureNamedOptions<JwtBearerOptions>
+/// <remarks>
+/// Read when the first request is authenticated, not at startup, so it sees the final configuration.
+/// In the Api, not in Infrastructure: JwtBearer needs the ASP.NET Core framework, and the migration bundle built
+/// from Infrastructure runs on the plain .NET runtime image.
+/// </remarks>
+internal sealed class JwtBearerOptionsSetup(IOptions<JwtSettings> jwtOptions) : IConfigureNamedOptions<JwtBearerOptions>
 {
     public void Configure(string? name, JwtBearerOptions options)
     {
