@@ -1,13 +1,15 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Reflection;
+using System.Text.RegularExpressions;
 
 using ServiceProvider.Api.Errors;
+using ServiceProvider.Application.Auth;
 
 namespace ServiceProvider.Api.Tests.Errors;
 
 public sealed partial class ErrorCodesTests
 {
     [Fact]
-    public void Codes_are_unique_and_follow_area_dot_name_format()
+    public void Codes_are_unique_and_follow_snake_case_area_dot_name_format()
     {
         var codes = ErrorCodes.All;
 
@@ -21,8 +23,24 @@ public sealed partial class ErrorCodesTests
     {
         Assert.Contains(ErrorCodes.Unexpected, ErrorCodes.All);
         Assert.Contains(ErrorCodes.InvalidCredentials, ErrorCodes.All);
+        Assert.Contains(ErrorCodes.ValidationFailed, ErrorCodes.All);
+        Assert.Contains(ErrorCodes.RateLimitExceeded, ErrorCodes.All);
     }
 
-    [GeneratedRegex(@"^[a-z]+\.[a-z_]+$")]
+    [Fact]
+    public void Every_auth_code_from_Application_is_published()
+    {
+        var authCodes = typeof(AuthErrorCodes)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.IsLiteral)
+            .Select(field => (string)field.GetRawConstantValue()!)
+            .ToArray();
+
+        Assert.NotEmpty(authCodes);
+        Assert.All(authCodes, code => Assert.Contains(code, ErrorCodes.All));
+    }
+
+    // snake_case on both sides of the dot, e.g. "rate_limit.exceeded".
+    [GeneratedRegex(@"^[a-z]+(_[a-z]+)*\.[a-z]+(_[a-z]+)*$")]
     private static partial Regex CodeFormat();
 }

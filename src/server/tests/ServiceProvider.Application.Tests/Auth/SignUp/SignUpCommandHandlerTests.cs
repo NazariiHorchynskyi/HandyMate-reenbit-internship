@@ -1,0 +1,192 @@
+﻿using NSubstitute;
+
+using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Auth.SignUp;
+using ServiceProvider.Domain.Providers;
+
+namespace ServiceProvider.Application.Tests.Auth.SignUp;
+
+public sealed class SignUpCommandHandlerTests
+{
+    private const string Email = "provider@example.com";
+    private const string Password = "Password1";
+    private const string TimeZoneId = "America/Chicago";
+
+    private static readonly DateTimeOffset UtcNow = new(2026, 11, 3, 14, 30, 0, TimeSpan.Zero);
+    private static readonly AccessToken Token = new("signed.jwt.token", UtcNow.AddHours(1));
+
+    private readonly IAccountService _accountService = Substitute.For<IAccountService>();
+    private readonly ITokenService _tokenService = Substitute.For<ITokenService>();
+    private readonly SignUpCommandHandler _handler;
+
+    public SignUpCommandHandlerTests()
+    {
+        _accountService
+            .CreateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Provider>(), Arg.Any<CancellationToken>())
+            .Returns(CreateAccountResult.Created);
+        _tokenService.IssueAccessToken(Arg.Any<Guid>(), Arg.Any<Guid>()).Returns(Token);
+
+        _handler = new SignUpCommandHandler(_accountService, _tokenService, new FixedTimeProvider(UtcNow));
+    }
+
+    [Fact]
+    public async Task HandleAsync_ValidRequest_CreatesAccountWithTrialStartAndTimeZone()
+    {
+        var result = await HandleAsync(new SignUpCommand(Email, Password, TimeZoneId));
+
+        Assert.True(result.Succeeded);
+        var provider = CreatedProvider();
+        Assert.Equal(UtcNow, provider.TrialStartedAt);
+        Assert.Equal(TimeZoneId, provider.TimeZoneId);
+        Assert.NotEqual(Guid.Empty, provider.UserId);
+        await _accountService.Received(1).CreateAsync(Email, Password, provider, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task HandleAsync_ValidRequest_SignsInWithTokenForUserAndProvider()
+    {
+        var result = await HandleAsync(new SignUpCommand(Email, Password, TimeZoneId));
+
+        var provider = CreatedProvider();
+        _tokenService.Received(1).IssueAccessToken(provider.UserId, provider.Id);
+        Assert.Equal(new SignUpResponse(Token.Token, Token.ExpiresAt), result.Response);
+        Assert.Empty(result.Errors);
+    }
+
+    [Fact]
+    public async Task HandleAsync_EmailWithSpaces_IsTrimmed()
+    {
+        await HandleAsync(new SignUpCommand("  provider@example.com ", Password, TimeZoneId));
+
+        await _accountService.Received(1)
+            .CreateAsync(Email, Password, Arg.Any<Provider>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task HandleAsync_EmailTaken_ReturnsGenericErrorWithoutToken()
+    {
+        _accountService
+            .CreateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Provider>(), Arg.Any<CancellationToken>())
+            .Returns(CreateAccountResult.EmailTaken);
+
+        var result = await HandleAsync(new SignUpCommand(Email, Password, TimeZoneId));
+
+        Assert.False(result.Succeeded);
+        Assert.Null(result.Response);
+        // D6: no field and no "already registered" code, only the generic one.
+        Assert.Equal(new SignUpError(AuthErrorCodes.SignUpFailed), Assert.Single(result.Errors));
+        _tokenService.DidNotReceiveWithAnyArgs().IssueAccessToken(default, default);
+    }
+
+    [Fact]
+    public async Task HandleAsync_PasswordRejectedByIdentity_ReturnsPasswordTooWeak()
+    {
+        _accountService
+            .CreateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Provider>(), Arg.Any<CancellationToken>())
+            .Returns(CreateAccountResult.PasswordRejected);
+
+        var result = await HandleAsync(new SignUpCommand(Email, Password, TimeZoneId));
+
+        Assert.Equal(
+            new SignUpError(AuthErrorCodes.PasswordTooWeak, nameof(SignUpCommand.Password)),
+            Assert.Single(result.Errors));
+        _tokenService.DidNotReceiveWithAnyArgs().IssueAccessToken(default, default);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("not-an-email")]
+    [InlineData("provider@")]
+    [InlineData("John <provider@example.com>")]
+    [InlineData("pro vider@example.com")]
+    public async Task HandleAsync_InvalidEmail_ReturnsEmailInvalid_AndCreatesNothing(string email)
+    {
+        var result = await HandleAsync(new SignUpCommand(email, Password, TimeZoneId));
+
+        Assert.Equal(
+            new SignUpError(AuthErrorCodes.EmailInvalid, nameof(SignUpCommand.Email)),
+            Assert.Single(result.Errors));
+        await AssertNothingCreatedAsync();
+    }
+
+    [Fact]
+    public async Task HandleAsync_EmailLongerThan256_ReturnsEmailInvalid()
+    {
+        var email = new string('a', SignUpCommandHandler.EmailMaxLength - "@example.com".Length + 1) + "@example.com";
+
+        var result = await HandleAsync(new SignUpCommand(email, Password, TimeZoneId));
+
+        Assert.Equal(AuthErrorCodes.EmailInvalid, Assert.Single(result.Errors).Code);
+    }
+
+    [Theory]
+    [InlineData("Short1A")]
+    [InlineData("password1")]
+    [InlineData("Password")]
+    public async Task HandleAsync_WeakPassword_ReturnsPasswordTooWeak_AndCreatesNothing(string password)
+    {
+        var result = await HandleAsync(new SignUpCommand(Email, password, TimeZoneId));
+
+        Assert.Equal(
+            new SignUpError(AuthErrorCodes.PasswordTooWeak, nameof(SignUpCommand.Password)),
+            Assert.Single(result.Errors));
+        await AssertNothingCreatedAsync();
+    }
+
+    [Fact]
+    public async Task HandleAsync_InvalidEmailAndWeakPassword_ReturnsBothErrors()
+    {
+        var result = await HandleAsync(new SignUpCommand("not-an-email", "weak", TimeZoneId));
+
+        Assert.Equal(
+            [AuthErrorCodes.EmailInvalid, AuthErrorCodes.PasswordTooWeak],
+            result.Errors.Select(e => e.Code));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Mars/Olympus_Mons")]
+    [InlineData("Eastern Standard Time")] // a Windows id, not IANA
+    public async Task HandleAsync_MissingOrUnknownTimeZone_StoresDefault(string? timeZoneId)
+    {
+        await HandleAsync(new SignUpCommand(Email, Password, timeZoneId));
+
+        Assert.Equal(SignUpCommandHandler.DefaultTimeZoneId, CreatedProvider().TimeZoneId);
+    }
+
+    [Theory]
+    [InlineData("America/Los_Angeles")]
+    [InlineData("Pacific/Honolulu")]
+    [InlineData("Europe/London")]
+    public async Task HandleAsync_IanaTimeZone_IsStored(string timeZoneId)
+    {
+        await HandleAsync(new SignUpCommand(Email, Password, timeZoneId));
+
+        Assert.Equal(timeZoneId, CreatedProvider().TimeZoneId);
+    }
+
+    [Fact]
+    public void Command_ToString_DoesNotContainPassword()
+    {
+        var command = new SignUpCommand(Email, Password, TimeZoneId);
+
+        Assert.DoesNotContain(Password, command.ToString(), StringComparison.Ordinal);
+    }
+
+    private Task<SignUpResult> HandleAsync(SignUpCommand command) =>
+        _handler.HandleAsync(command, CancellationToken.None);
+
+    private Provider CreatedProvider()
+    {
+        var call = Assert.Single(_accountService.ReceivedCalls());
+        return Assert.IsType<Provider>(call.GetArguments()[2]);
+    }
+
+    private async Task AssertNothingCreatedAsync()
+    {
+        await _accountService.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!, default!, default);
+        _tokenService.DidNotReceiveWithAnyArgs().IssueAccessToken(default, default);
+    }
+}

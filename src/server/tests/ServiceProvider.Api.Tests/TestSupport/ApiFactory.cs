@@ -12,13 +12,17 @@ namespace ServiceProvider.Api.Tests.TestSupport;
 /// Hosts the API in memory. The database connection string points at a closed port, so database calls fail fast.
 /// Email settings are valid (they are checked on start): SMTP in Development, ACS with a made-up connection string elsewhere.
 /// </summary>
+/// <param name="settings">Extra configuration values for one test, e.g. a lower rate limit or another email provider.</param>
+/// <param name="emailSender">Replaces the real email sender, to record or fail sends.</param>
 internal sealed class ApiFactory(
     string environment = "Production",
     string? connectionString = null,
-    IReadOnlyDictionary<string, string?>? emailSettings = null,
+    IReadOnlyDictionary<string, string?>? settings = null,
     IEmailSender? emailSender = null)
     : WebApplicationFactory<Program>
 {
+    public const string TestSigningKey = "test-only-jwt-signing-key-at-least-32-bytes";
+
     public const string UnreachableConnectionString = "Server=127.0.0.1,1;Database=none;User Id=none;Password=none;Encrypt=False;Connect Timeout=1";
 
     public const string FakeAcsConnectionString = "endpoint=https://test.communication.azure.com/;accesskey=dGVzdA==";
@@ -31,13 +35,11 @@ internal sealed class ApiFactory(
             configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:Default"] = connectionString ?? UnreachableConnectionString,
+                // Test-only key (at least 32 bytes); the API does not start without one.
+                ["Jwt:SigningKey"] = TestSigningKey,
             });
             configuration.AddInMemoryCollection(DefaultEmailSettings(environment));
-
-            if (emailSettings is not null)
-            {
-                configuration.AddInMemoryCollection(emailSettings);
-            }
+            configuration.AddInMemoryCollection(settings ?? new Dictionary<string, string?>());
         });
 
         if (emailSender is not null)

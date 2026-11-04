@@ -63,7 +63,7 @@ public sealed class DevEmailControllerTests
     [Fact]
     public async Task Route_does_not_exist_in_development_with_the_acs_provider()
     {
-        using var factory = new ApiFactory("Development", emailSettings: Acs, emailSender: new RecordingSender());
+        using var factory = new ApiFactory("Development", settings: Acs, emailSender: new RecordingSender());
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsync("/dev/test-email", content: null, CancellationToken.None);
@@ -92,7 +92,7 @@ public sealed class DevEmailControllerTests
             ["Email:SmtpHost"] = "127.0.0.1",
             ["Email:SmtpPort"] = "1025",
         };
-        using var factory = new ApiFactory("Production", emailSettings: settings);
+        using var factory = new ApiFactory("Production", settings: settings);
 
         var exception = Record.Exception(() => factory.CreateClient());
 

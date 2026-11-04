@@ -37,6 +37,8 @@ Services start in this order (see the design notes in `docs/design/epic1/story1/
 
 Host ports can be changed in `.env` (`MSSQL_PORT`, `API_PORT`, `WEB_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`), for example when a locally installed SQL Server already uses 1433. Without `.env`, Compose stops with "... is not set. Copy .env.example to .env".
 
+> **Existing `.env` files:** sign-up (1.2-T1) added the required `JWT_SIGNING_KEY`. If your `.env` was created earlier, copy the `JWT_SIGNING_KEY` line from `.env.example` into it; otherwise Compose stops with "JWT_SIGNING_KEY is not set". The value in `.env.example` is a public, dev-only key. The real key for Azure comes from Key Vault and is never stored in the repository.
+
 Useful commands:
 
 ```sh
