@@ -7,7 +7,7 @@ using ServiceProvider.Infrastructure.Identity;
 namespace ServiceProvider.Infrastructure.Persistence;
 
 /// <summary>
-/// EF Core session for the application's PostgreSQL database, including the Identity user tables.
+/// EF Core session for the application's SQL Server database, including the Identity user tables.
 /// </summary>
 /// <remarks>
 /// <see cref="IdentityUserContext{TUser, TKey}"/> maps users, claims, logins and tokens, without role tables:

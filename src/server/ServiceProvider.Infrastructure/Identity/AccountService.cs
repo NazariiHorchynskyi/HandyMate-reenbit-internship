@@ -1,8 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-
-using Npgsql;
 
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Domain.Providers;
@@ -16,6 +15,9 @@ public sealed partial class AccountService(
     UserManager<ApplicationUser> userManager,
     ILogger<AccountService> logger) : IAccountService
 {
+    // SQL Server errors for a duplicate key: 2601 (unique index), 2627 (unique or primary key constraint).
+    private static readonly HashSet<int> UniqueViolationErrorNumbers = [2601, 2627];
+
     private static readonly HashSet<string> DuplicateErrorCodes =
     [
         nameof(IdentityErrorDescriber.DuplicateEmail),
@@ -79,7 +81,7 @@ public sealed partial class AccountService(
     }
 
     private static bool IsUniqueViolation(DbUpdateException exception) =>
-        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+        exception.InnerException is SqlException sqlException && UniqueViolationErrorNumbers.Contains(sqlException.Number);
 
     // No email in the log: it is personal data. The count of such events is enough to notice abuse.
     [LoggerMessage(Level = LogLevel.Information, Message = "Sign-up rejected: the email already has an account.")]

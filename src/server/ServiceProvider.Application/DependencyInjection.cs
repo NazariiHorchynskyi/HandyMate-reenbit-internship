@@ -2,6 +2,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using ServiceProvider.Application.Auth.SignUp;
+using ServiceProvider.Application.Status;
 
 namespace ServiceProvider.Application;
 
@@ -11,6 +12,8 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        services.AddScoped<StatusService>();
 
         // Command handlers are plain classes (no MediatR yet: a team decision still open).
         services.AddScoped<SignUpCommandHandler>();

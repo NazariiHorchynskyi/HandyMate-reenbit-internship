@@ -1,28 +1,35 @@
-# Local development stack: postgres -> migrator -> api -> web.
+# Local development stack: sqlserver -> migrator -> api -> web.
 # Usage: copy .env.example to .env, then `docker compose up --build`.
 # Required variables fail fast (${VAR:?message}); ports have defaults (${VAR:-default}).
 
 name: serviceprovider
 
 services:
-  postgres:
-    # Major version 17 is supported by Azure Database for PostgreSQL Flexible Server.
-    image: postgres:17-alpine
+  sqlserver:
+    # SQL Server 2022, free Developer edition (development and testing only). Staging runs on Azure SQL Database.
+    # The container has only the sa login. It does not create the database: the migrator does (EF Core Migrate()).
+    image: mcr.microsoft.com/mssql/server:2022-latest
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is not set. Copy .env.example to .env}
-      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is not set. Copy .env.example to .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set. Copy .env.example to .env}
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      # Must meet the SQL Server password policy, or the container exits on start (see `docker compose logs sqlserver`).
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is not set. Copy .env.example to .env}
+      # Read by sqlcmd in the healthcheck, so the password is not on its command line.
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is not set. Copy .env.example to .env}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Loopback only: the sa login must not be reachable from other machines.
+      - "127.0.0.1:${MSSQL_PORT:-1433}:1433"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - sqlserver-data:/var/opt/mssql
     healthcheck:
-      # $$ escapes Compose interpolation: the variables are read inside the container.
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # -C trusts the container's self-signed certificate; -b makes a failed query return a non-zero exit code;
+      # -l 3 keeps the login timeout below the healthcheck timeout.
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-C", "-b", "-l", "3", "-Q", "SELECT 1"]
       interval: 5s
       timeout: 5s
-      retries: 10
-      start_period: 10s
+      retries: 20
+      # SQL Server takes longer to start than the other services.
+      start_period: 30s
 
   migrator:
     # One-off job: applies pending EF Core migrations and exits. Its health is its exit code.
@@ -30,9 +37,9 @@ services:
       context: ./src/server
       target: migrator
     environment:
-      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:?POSTGRES_DB is not set};Username=${POSTGRES_USER:?POSTGRES_USER is not set};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}
+      ConnectionStrings__Default: Server=sqlserver,1433;Database=${MSSQL_DB:?MSSQL_DB is not set};User Id=sa;Password=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is not set};Encrypt=True;TrustServerCertificate=True
     depends_on:
-      postgres:
+      sqlserver:
         condition: service_healthy
 
   api:
@@ -41,14 +48,14 @@ services:
       target: api
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:?POSTGRES_DB is not set};Username=${POSTGRES_USER:?POSTGRES_USER is not set};Password=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}
+      ConnectionStrings__Default: Server=sqlserver,1433;Database=${MSSQL_DB:?MSSQL_DB is not set};User Id=sa;Password=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is not set};Encrypt=True;TrustServerCertificate=True
       Cors__AllowedOrigins__0: http://localhost:${WEB_PORT:-4200}
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY is not set. Add it to .env from .env.example}
     ports:
       - "${API_PORT:-5000}:8080"
     healthcheck:
-      # Temporary TCP check (the aspnet image has no curl/wget); replaced by /health/ready in 1.1-T3.
-      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8080"]
+      # Ready only when the database is reachable and migrated. The aspnet image has no curl/wget, so bash sends the HTTP request itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; read -r line <&3; [[ $$line == *' 200 '* ]]"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -83,4 +90,4 @@ services:
         condition: service_healthy
 
 volumes:
-  postgres-data:
+  sqlserver-data:

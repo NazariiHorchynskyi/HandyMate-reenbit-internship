@@ -45,17 +45,35 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 
 | Endpoint | Description |
 | --- | --- |
+| `GET /api/status` | `{ version, environment, lastMigration }`; `lastMigration` is the creation time of the newest applied migration (`null` for an empty database). On in every environment |
+| `GET /health/live` | `200` while the process runs; no database check, empty body |
+| `GET /health/ready` | `200` when the database is reachable and all migrations are applied, otherwise `503`; empty body. Used by the Docker Compose healthcheck |
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
+| `GET /swagger` | Swagger UI over that document, to read and try the API in a browser (Development only) |
+
+Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
+
+Unhandled errors return `application/problem+json` (RFC 9457) with only `type`, `title`, `status` and a stable `code` from `Errors/ErrorCodes.cs`; the exception is logged, never returned. The codes are listed in the OpenAPI document as an enum, so the generated client has them as a type (`ApiProblemDetailsCode`) and `src/client/src/app/api/error-messages.ts` does not compile until a new code has a text.
+
+### OpenAPI document and client
+
+Every build writes `ServiceProvider.Api/openapi.json` (OpenAPI 3.0, through `Microsoft.Extensions.ApiDescription.Server`); commit it when it changes. The Angular client is generated from it: see [`src/client/README.md`](../client/README.md#api-client).
+
+### HTTPS and HSTS
+
+HTTP is redirected to HTTPS when an HTTPS port is configured (the `https` launch profile, or `HTTPS_PORT`). Outside Development the API sends `Strict-Transport-Security`: `max-age` of 365 days in Production and 5 minutes in any other environment, so a wrong value does not stay cached in browsers. Both need the app to see the original scheme: behind a proxy that terminates TLS they need forwarded headers (`UseForwardedHeaders`, or `ASPNETCORE_FORWARDEDHEADERS_ENABLED` where the host sets it), which is not configured yet. In Docker Compose the API serves HTTP only, so neither is active there.
 
 ### Run the API outside Docker
 
 The API reads the `Default` connection string (`ConnectionStrings__Default`). It starts without one, but fails on the first database call. Start only the database and the migrator from the repository root, then give the API the connection string through user secrets (never in `appsettings.Development.json`):
 
 ```sh
-docker compose up -d postgres migrator
+docker compose up -d sqlserver migrator
 cd src/server
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=serviceprovider;Username=serviceprovider;Password=<POSTGRES_PASSWORD from .env>" --project ServiceProvider.Api
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Database=serviceprovider;User Id=sa;Password=<MSSQL_SA_PASSWORD from .env>;Encrypt=True;TrustServerCertificate=True" --project ServiceProvider.Api
 ```
+
+Use the `MSSQL_PORT` and `MSSQL_DB` from `.env` instead of 1433 and `serviceprovider` if you changed them. `TrustServerCertificate=True` is only for the container's self-signed certificate; never use it for Azure SQL Database.
 
 The API also needs a JWT signing key of at least 32 characters, or it does not start ("Jwt:SigningKey is not configured"). Locally use the dev-only key from `.env.example`:
 
@@ -69,7 +87,7 @@ Stop the `api` container first (`docker compose stop api`) if it is running: bot
 
 ## Database and migrations
 
-PostgreSQL with EF Core (Npgsql). `AppDbContext` and its migrations live in `ServiceProvider.Infrastructure/Persistence`.
+Microsoft SQL Server with EF Core (`Microsoft.EntityFrameworkCore.SqlServer`): SQL Server 2022 Developer edition in Docker Compose locally, Azure SQL Database in staging. There is one provider and one migration set. `AppDbContext` and its migrations live in `ServiceProvider.Infrastructure/Persistence`.
 
 - Migrations are applied **only** by the `migrator` service (an EF Core migration bundle), never on API start.
 - `AppDbContextFactory` lets `dotnet ef` work from Infrastructure alone. It contains no password: it reads `ConnectionStrings__Default` from the environment or uses a local placeholder. Adding a migration does not connect to a database.
@@ -86,11 +104,11 @@ Add a migration (replace `<MigrationName>`, e.g. `AddProviders`) and review the 
 dotnet tool run dotnet-ef migrations add <MigrationName> --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure --output-dir Persistence/Migrations
 ```
 
-Remove the last migration (only one that is not applied or pushed yet). Unlike `migrations add`, this connects to the database to check whether the migration was applied, so the password-less placeholder fails with "No password has been provided". Start `postgres` (`docker compose up -d postgres`) and pass the real connection string in `ConnectionStrings__Default`, read from `.env` (sh / Git Bash, from `src/server`):
+Remove the last migration (only one that is not applied or pushed yet). Unlike `migrations add`, this connects to the database to check whether the migration was applied, so the password-less placeholder fails with "Login failed for user ''". Start `sqlserver` (`docker compose up -d sqlserver`) and pass the real connection string in `ConnectionStrings__Default`, read from `.env` (sh / Git Bash, from `src/server`):
 
 ```sh
 set -a && . ../../.env && set +a
-export ConnectionStrings__Default="Host=localhost;Port=${POSTGRES_PORT:-5432};Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD"
+export ConnectionStrings__Default="Server=localhost,${MSSQL_PORT:-1433};Database=$MSSQL_DB;User Id=sa;Password=$MSSQL_SA_PASSWORD;Encrypt=True;TrustServerCertificate=True"
 dotnet tool run dotnet-ef migrations remove --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure
 ```
 
@@ -106,7 +124,7 @@ Apply it from the repository root. `--build` rebuilds the migrator image so the 
 docker compose run --build --rm migrator
 ```
 
-`Microsoft.EntityFrameworkCore.Design` in `Directory.Packages.props` and `dotnet-ef` in `dotnet-tools.json` must have the same version; update them together.
+`Microsoft.EntityFrameworkCore.SqlServer` and `Microsoft.EntityFrameworkCore.Design` in `Directory.Packages.props` and `dotnet-ef` in `dotnet-tools.json` must have the same version; update them together. `Microsoft.Data.SqlClient` is pinned to a patched version above the provider's own dependency (see the comment in `Directory.Packages.props`).
 
 ## Test and lint
 
@@ -114,6 +132,14 @@ docker compose run --build --rm migrator
 dotnet test                          # unit and architecture tests
 dotnet format --verify-no-changes    # code style check (CI)
 dotnet format                        # fix code style
+```
+
+Two API tests need a migrated database and are skipped unless `TEST_CONNECTION_STRING` is set. Start the database and migrator (`docker compose up -d sqlserver migrator`), then set it to a connection string for the container. Use `127.0.0.1`, not `localhost`: Docker publishes the port on IPv4 only, and on some machines `localhost` tries IPv6 first and the connection hangs until the 15 second timeout.
+
+```sh
+set -a && . ../../.env && set +a
+export TEST_CONNECTION_STRING="Server=127.0.0.1,${MSSQL_PORT:-1433};Database=$MSSQL_DB;User Id=sa;Password=$MSSQL_SA_PASSWORD;Encrypt=True;TrustServerCertificate=True"
+dotnet test
 ```
 
 The build treats analyzer and code-style warnings as errors.
@@ -128,5 +154,5 @@ The build treats analyzer and code-style warnings as errors.
 | Key | Development value | Description |
 | --- | --- | --- |
 | `Cors:AllowedOrigins` | `http://localhost:4200` | Browser origins allowed to call the API (the Angular dev server) |
-| `ConnectionStrings:Default` | — (user secrets or environment) | PostgreSQL connection string; set by Docker Compose from `.env` |
+| `ConnectionStrings:Default` | — (user secrets or environment) | SQL Server connection string; set by Docker Compose from `.env` |
 
