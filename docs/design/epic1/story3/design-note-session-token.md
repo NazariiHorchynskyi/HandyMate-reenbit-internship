@@ -1,8 +1,8 @@
 # Design Note: issue and handle the session token (1.3-T2)
 Story: [1.3-T2 session token](https://github.com/Reenbit/camp-2026-mmartsinko/issues/17) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-04
-Status: approved by Roman on 2026-11-04 (with the section 5 and section 8 changes); implementation in progress. Branch `task/session-token-#17` from `feature/1.3-sign-in`.
-Progress: step 1 (JwtBearer validation and the fallback policy), step 2 (`RefreshTokens` table) step 3 (`RefreshTokenStore` and `RefreshTokenRedeemer`) step 4 (`SessionIssuer`, `AuthSessionResponse`, sign-up through `SessionIssuer`) and step 5 (sign-in, refresh, sign-in rate limiter) done.
+Status: approved by Roman on 2026-11-04 (with the section 5 and section 8 changes). PR 1 (server) implemented and checked in Docker Compose, waiting for review (PR into `feature/1.3-sign-in`, branch `task/session-token-#17`). PR 2 (client) not started.
+Progress: step 1 (JwtBearer validation and the fallback policy), step 2 (`RefreshTokens` table), step 3 (`RefreshTokenStore` and `RefreshTokenRedeemer`), step 4 (`SessionIssuer`, `AuthSessionResponse`, sign-up through `SessionIssuer`) and step 5 (sign-in, refresh, sign-in rate limiter) done; results in section 5.
 
 Issue text: JWT access token with a refresh token. The access token is valid for 1–2 hours; the refresh token for at most 7 days. Client: an HTTP interceptor refreshes the access token and route guards protect the pages; when refreshing fails, go to P-01.
 
@@ -182,7 +182,23 @@ How it will be verified:
   - Guard: valid token → allow; only a refresh token → refreshes, then allows; refresh fails or no tokens → `UrlTree('/sign-in')`.
   - `AuthService`: `setSession` stores only the refresh token; a change made by another tab is picked up before calling the server.
 - Before each PR: `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test`, `dotnet list package --vulnerable --include-transitive`; `npm run check`, `npm audit --omit=dev`.
-- Manual check in Docker Compose: sign up → both tokens; sign in → `200`; wrong password → `401` "That email and password don't match." code; refresh → new pair, the old one fails; a protected endpoint without a token → `401`; in the browser, delete the access token from memory (reload) → the guard refreshes and the page opens; delete the refresh token from `localStorage` → reload goes to `/sign-in`; `RefreshTokens` holds hashes only (`sqlcmd`).
+- Manual check in Docker Compose: sign up → both tokens; sign in → `200`; wrong password → `401` "That email and password don't match." code; refresh → new pair, the old one fails; a protected endpoint without a token → `401`; in the browser, delete the access token from memory (reload) → the guard refreshes and the page opens; delete the refresh token from `localStorage` → reload goes to `/sign-in`; `RefreshTokens` holds hashes only (`sqlcmd`). The browser steps belong to PR 2 (client).
+
+Results for PR 1 (server), 2026-11-04:
+- `dotnet format --verify-no-changes`: no changes. `dotnet build`: 0 warnings. `dotnet list package --vulnerable --include-transitive`: none.
+- `dotnet test` with `TEST_CONNECTION_STRING` set to the Compose database: all passed, none skipped (Domain 6, Application 69, Architecture 5, Infrastructure 57, Api 63). Without it the 25 database tests are skipped and the rest pass.
+- Client: `npm run check` passed (84 tests, lint, build); `npm audit --omit=dev`: 0 vulnerabilities.
+- Docker Compose (`docker compose up -d --build`, existing database volume): the migrator applied `AddRefreshTokens` (on the first run of step 3), then "already up to date"; `api` healthy. Checked with HTTP requests from a script that prints statuses and codes only:
+  - sign-up → `201`, `Cache-Control: no-store`; access token `exp - iat` = 3600 s, claims `sub`, `provider_id`, `jti`, `iss`, `aud`, no email; refresh token 43 characters, expiry 7 days later.
+  - sign-in with the email in upper case → `200`, `no-store`.
+  - wrong password and unknown email → both `401 auth.invalid_credentials`, identical bodies.
+  - refresh → `200` with a new pair; the old refresh token again (within 30 s) → `401 auth.refresh_token_invalid`, and the new one still works; an unknown token → `401 auth.refresh_token_invalid`.
+  - reuse after the grace period (waited 31 s): the old token → `401`, the newer token of the same family → `401` (family revoked), a token of another sign-in → `200`. The API logged a warning with the family id only.
+  - unknown URL: without a token → `401 auth.unauthorized`, `WWW-Authenticate: Bearer`; with an invalid token → `401`, `Bearer error="invalid_token"`; with a valid token → `404`.
+  - without a token: `/api/status`, `/health/live`, `/health/ready`, `/openapi/v1.json` → `200`.
+  - sign-in rate limit (default 20 per 15 minutes per IP): attempts 1–20 answered, attempt 21 → `429 rate_limit.exceeded`, `Retry-After: 900`; refresh is not limited.
+- `sqlcmd`: `RefreshTokens.TokenHash` is `binary(32)`, every row has a 32-byte hash and no column holds the token; times are UTC (`+00:00`), lifetime 7 days; indexes on `TokenHash` (unique), `UserId`, `FamilyId`. For the test account: 7 tokens in 3 families, 4 used, 2 revoked, matching the requests above.
+- Found by the Compose check: the migrator did not start after step 1 (JwtBearer in Infrastructure needs ASP.NET Core; the migration bundle runs on `dotnet/runtime`). Fixed by moving token validation to the Api (section 1).
 
 ## 6. Technologies
 All from the pre-approved list or part of the framework:
@@ -205,3 +221,11 @@ Estimated: **12 hours** (calibrated on 1.2-T1: 4.5 h actual against 6 h estimate
 - Design Note and updates (1 h).
 
 Not included: moving to an HttpOnly cookie if hosting allows it (follow-up, about 3 h).
+
+Actual time for PR 1 (server) and the Design Note: about **1 h 40 min** (2026-11-04, 20:15–21:55), against 8.5 h estimated (7.5 h server + 1 h Design Note). PR 2 (client) is not started; its 3.5 h estimate stays.
+Deviations from the first version of this note:
+- `JwtBearerOptionsSetup` and the JwtBearer package are in the Api, not in Infrastructure: the migrator could not start otherwise (section 1, section 5 results).
+- The rules of using a refresh token are in `RefreshTokenRedeemer` (Application); the store has simple storage operations only, so every rule is unit-tested without a database.
+- Refresh runs in one transaction through a new port, `IUnitOfWork` (requested at review of step 3).
+- Unknown URLs without a token return `401`, not `404` (agreed on 2026-11-04, section 5).
+- Decision 6 is resolved: the mentor keeps auto sign-in after sign-up.
