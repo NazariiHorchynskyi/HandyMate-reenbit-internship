@@ -2,7 +2,7 @@
 Story: [1.3-T2 session token](https://github.com/Reenbit/camp-2026-mmartsinko/issues/17) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-04
 Status: approved by Roman on 2026-11-04 (with the section 5 and section 8 changes); implementation in progress. Branch `task/session-token-#17` from `feature/1.3-sign-in`.
-Progress: step 1 (JwtBearer validation and the fallback policy), step 2 (`RefreshTokens` table) and step 3 (`RefreshTokenStore` and `RefreshTokenRedeemer`) done.
+Progress: step 1 (JwtBearer validation and the fallback policy), step 2 (`RefreshTokens` table) step 3 (`RefreshTokenStore` and `RefreshTokenRedeemer`) and step 4 (`SessionIssuer`, `AuthSessionResponse`, sign-up through `SessionIssuer`) done.
 
 Issue text: JWT access token with a refresh token. The access token is valid for 1–2 hours; the refresh token for at most 7 days. Client: an HTTP interceptor refreshes the access token and route guards protect the pages; when refreshing fails, go to P-01.
 
@@ -160,6 +160,7 @@ Both tabs hold the same refresh token. With rotation and family revocation, the 
 - **Contract change for sign-up:** `AccessTokenResponse` → `AuthSessionResponse` with two more fields. No client code uses it yet; Andriy and Nazarii are told in the PR.
 - **Shared branch:** `ErrorCodes`, `DependencyInjection`, `AppDbContext` and `error-messages.ts` are also changed by other 1.2/1.3 cards (e.g. 1.2-T3 email confirmation). Merge conflicts are likely but small; the migration is regenerated if another migration lands first.
 - **Refresh is two writes:** the old token is marked used (`ExecuteUpdateAsync`, outside `SaveChanges`), then the new one is inserted. If the insert fails in between, the user has no valid token and signs in again. Rare (a database error at that exact moment) and safe (no session is extended); the refresh handler (step 5) wraps both in one transaction if it is cheap.
+- **Sign-up saves the account, then the session.** If saving the refresh token fails after the account is created, the response is `500` and the account exists; the user can sign in. The account is not rolled back, because the session is not part of the account.
 - **Table growth:** one row per refresh (about 1 per hour of use per user). Small for the MVP; cleanup is a follow-up.
 
 Blast radius: all existing and future endpoints (fallback policy); sign-up response; new table; the client's HTTP pipeline and routing.

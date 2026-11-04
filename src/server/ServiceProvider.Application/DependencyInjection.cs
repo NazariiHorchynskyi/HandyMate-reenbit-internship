@@ -25,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<ResendConfirmationCommandHandler>();
         services.AddScoped<IConfirmationEmailDispatcher, ConfirmationEmailDispatcher>();
         services.AddScoped<RefreshTokenRedeemer>();
+        services.AddScoped<ISessionIssuer, SessionIssuer>();
 
         // The real clock; tests replace it to control "now".
         services.TryAddSingleton(TimeProvider.System);

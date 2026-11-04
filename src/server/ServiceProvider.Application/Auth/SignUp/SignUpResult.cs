@@ -1,21 +1,23 @@
-﻿namespace ServiceProvider.Application.Auth.SignUp;
+﻿using ServiceProvider.Application.Auth.Sessions;
 
-/// <summary>Outcome of sign-up: a response, or expected errors (not exceptions) that the API maps to ProblemDetails.</summary>
+namespace ServiceProvider.Application.Auth.SignUp;
+
+/// <summary>Outcome of sign-up: the new user's session (signed in right away), or expected errors (not exceptions) that the API maps to ProblemDetails.</summary>
 public sealed class SignUpResult
 {
-    private SignUpResult(SignUpResponse? response, IReadOnlyList<SignUpError> errors)
+    private SignUpResult(AuthSession? response, IReadOnlyList<SignUpError> errors)
     {
         Response = response;
         Errors = errors;
     }
 
-    public SignUpResponse? Response { get; }
+    public AuthSession? Response { get; }
 
     public IReadOnlyList<SignUpError> Errors { get; }
 
     public bool Succeeded => Response is not null;
 
-    public static SignUpResult Success(SignUpResponse response) => new(response, []);
+    public static SignUpResult Success(AuthSession response) => new(response, []);
 
     public static SignUpResult Failure(params SignUpError[] errors) => new(null, errors);
 }
