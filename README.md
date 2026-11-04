@@ -31,10 +31,11 @@ Services start in this order (see the design notes in `docs/design/epic1/story1/
 | --- | --- | --- |
 | `sqlserver` | `localhost:1433` | SQL Server 2022 Developer edition, data kept in the `sqlserver-data` volume. Staging uses Azure SQL Database |
 | `migrator` | — | Applies pending EF Core migrations, then exits with code 0 |
-| `api` | http://localhost:5000 | Starts only after `migrator` succeeded |
+| `mailpit` | http://localhost:8025 (SMTP `localhost:1025`) | Local mail catcher: the API sends email to it and every message appears in its web inbox; nothing is delivered. Development only |
+| `api` | http://localhost:5000 | Starts only after `migrator` succeeded and `mailpit` is healthy |
 | `web` | http://localhost:4200 | Angular dev server; edits in `src/client` reload the page |
 
-Host ports can be changed in `.env` (`MSSQL_PORT`, `API_PORT`, `WEB_PORT`), for example when a locally installed SQL Server already uses 1433. Without `.env`, Compose stops with "... is not set. Copy .env.example to .env".
+Host ports can be changed in `.env` (`MSSQL_PORT`, `API_PORT`, `WEB_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`), for example when a locally installed SQL Server already uses 1433. Without `.env`, Compose stops with "... is not set. Copy .env.example to .env".
 
 > **Existing `.env` files:** sign-up (1.2-T1) added the required `JWT_SIGNING_KEY`. If your `.env` was created earlier, copy the `JWT_SIGNING_KEY` line from `.env.example` into it; otherwise Compose stops with "JWT_SIGNING_KEY is not set". The value in `.env.example` is a public, dev-only key. The real key for Azure comes from Key Vault and is never stored in the repository.
 
@@ -53,7 +54,7 @@ The `sqlserver` image is about 1.5 GB, needs at least 2 GB of memory for Docker,
 
 ## Run without Docker
 
-Start each project in its own terminal. The API needs a database for any endpoint that uses it; see [`src/server/README.md`](src/server/README.md#run-the-api-outside-docker).
+Start each project in its own terminal. The API needs a database for any endpoint that uses it; see [`src/server/README.md`](src/server/README.md#run-the-api-outside-docker). To see the emails it sends, also start the mail catcher: `docker compose up -d mailpit` (inbox at http://localhost:8025; the Development settings already point the API at it).
 
 **API:** http://localhost:5000
 
