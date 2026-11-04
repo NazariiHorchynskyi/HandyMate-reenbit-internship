@@ -1,0 +1,47 @@
+// Layout widths (DESIGN.md spacing, UX-DR48): phone 360–599 px, tablet 600–1023 px, desktop 1024 px and up.
+// Media queries cannot read custom properties, so the widths live here as Sass values.
+// They are CSS px, so browser zoom moves a page to the narrower layout as it should.
+@use 'functions' as *;
+
+$tablet-min: 600px;
+$desktop-min: 1024px;
+
+// Width of the centred card that holds a signed-out form on desktop (sign up, sign in, reset).
+// Not a DESIGN.md token: a layout constant of the signed-out pages.
+$auth-card-max-width: rem(560px);
+
+// 600 px and up: tablet and desktop.
+@mixin tablet-up {
+  @media (min-width: $tablet-min) {
+    @content;
+  }
+}
+
+// 1024 px and up: desktop.
+@mixin desktop-up {
+  @media (min-width: $desktop-min) {
+    @content;
+  }
+}
+
+// Below 1024 px: phone and tablet.
+@mixin below-desktop {
+  @media (max-width: ($desktop-min - 0.02px)) {
+    @content;
+  }
+}
+
+// The page column: 16 px side margins on a phone, capped at the content width (640 px) and centred on a tablet.
+// On desktop the card supplies the padding, so the column fills it.
+@mixin page-column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-mobile));
+  margin-inline: auto;
+  padding-inline: var(--spacing-margin-mobile);
+
+  @include desktop-up {
+    max-width: none;
+    padding-inline: 0;
+  }
+}

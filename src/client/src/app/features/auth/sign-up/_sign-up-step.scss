@@ -1,0 +1,62 @@
+// Layout and text shared by the two sign-up steps. Each step's stylesheet includes `step` once.
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+@mixin step {
+  // The routed step fills the rest of the shell column, so the action bar sits at the bottom.
+  :host {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .content {
+    @include page-column;
+
+    flex: 1;
+    padding-block: var(--spacing-6) var(--spacing-5);
+  }
+
+  .title {
+    @include typography('headline');
+
+    margin: 0;
+    color: var(--color-ink-primary);
+  }
+
+  .lead {
+    margin-block: var(--spacing-1) 0;
+    color: var(--color-ink-secondary);
+  }
+
+  .label {
+    @include field-label;
+
+    margin-block-start: var(--spacing-5);
+  }
+
+  .input {
+    @include field-input;
+  }
+
+  .link {
+    @include text-action;
+  }
+
+  .primary {
+    @include button-primary;
+  }
+
+  @include desktop-up {
+    .content {
+      flex: none;
+      padding-block-end: var(--spacing-6);
+    }
+  }
+}

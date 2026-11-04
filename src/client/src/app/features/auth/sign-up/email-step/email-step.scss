@@ -1,0 +1,8 @@
+@use '../sign-up-step' as *;
+
+@include step;
+
+.sign-in {
+  margin-block: var(--spacing-5) 0;
+  color: var(--color-ink-secondary);
+}

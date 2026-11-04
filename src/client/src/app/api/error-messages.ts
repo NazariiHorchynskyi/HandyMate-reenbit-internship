@@ -13,9 +13,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
     'Some fields are not filled in correctly. Check them and try again.',
   [ApiProblemDetailsCode.Rate_limit_exceeded]:
     'Too many attempts. Please wait a few minutes and try again.',
-  [ApiProblemDetailsCode.Auth_email_invalid]: 'Enter a valid email address.',
+  [ApiProblemDetailsCode.Auth_email_invalid]: 'Enter an email like name@example.com.',
   [ApiProblemDetailsCode.Auth_password_too_weak]:
-    'At least 8 characters, with a capital letter and a digit',
+    'Use at least 8 characters, with a capital letter and a digit.',
   // D6: never says that the email is already registered.
   [ApiProblemDetailsCode.Auth_sign_up_failed]:
     "We couldn't create an account. If this is your email, sign in or reset your password.",
