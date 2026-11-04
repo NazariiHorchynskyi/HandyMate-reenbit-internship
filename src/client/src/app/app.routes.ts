@@ -1,6 +1,13 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './auth/auth.guard';
+import { SIGN_IN_ROUTE } from './auth/auth.service';
 
 export const routes: Routes = [
+  // Without the guard: pages for signed-out users (P-01 sign-in, sign-up).
+  {
+    path: SIGN_IN_ROUTE,
+    loadComponent: () => import('./sign-in/sign-in-page').then((m) => m.SignInPage),
+  },
   {
     path: 'sign-up',
     loadChildren: () =>
@@ -12,4 +19,11 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/auth/verify-email/verify-email.routes').then((m) => m.VERIFY_EMAIL_ROUTES),
   },
+  // Behind the guard: every page that needs a signed-in Provider.
+  {
+    path: '',
+    canMatch: [authGuard],
+    loadComponent: () => import('./home/home-page').then((m) => m.HomePage),
+  },
+  { path: '**', redirectTo: '' },
 ];
