@@ -9,11 +9,29 @@ import {
   errorMessageFor,
   errorToMessage,
 } from './error-messages';
-import { ApiProblemDetailsCode, StatusClient } from './generated/api-client';
+import { ApiFieldErrorCode, ApiProblemDetailsCode, StatusClient } from './generated/api-client';
 
 describe('ERROR_MESSAGES', () => {
   it.each(Object.values(ApiProblemDetailsCode))('has a text for the server code %s', (code) => {
     expect(ERROR_MESSAGES[code].trim()).not.toBe('');
+  });
+});
+
+describe('sign-up texts', () => {
+  it('uses the agreed password rule text (D2)', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_password_too_weak]).toBe(
+      'At least 8 characters, with a capital letter and a digit',
+    );
+  });
+
+  it('does not say that the email is registered (D6)', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_sign_up_failed]).toBe(
+      "We couldn't create an account. If this is your email, sign in or reset your password.",
+    );
+  });
+
+  it.each(Object.values(ApiFieldErrorCode))('has a text for the field code %s', (code) => {
+    expect(errorMessageFor(code)).not.toBe(FALLBACK_ERROR_MESSAGE);
   });
 });
 

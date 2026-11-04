@@ -6,4 +6,9 @@
     <ProjectReference Include="..\..\ServiceProvider.Application\ServiceProvider.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Fakes for Application ports (IAccountService, ITokenService). -->
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+
 </Project>

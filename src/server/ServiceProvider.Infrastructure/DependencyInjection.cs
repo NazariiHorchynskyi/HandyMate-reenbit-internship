@@ -1,9 +1,16 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Reflection;
+
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
+using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Status;
+using ServiceProvider.Infrastructure.Auth;
 using ServiceProvider.Infrastructure.Health;
+using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Infrastructure.Persistence;
 
 namespace ServiceProvider.Infrastructure;
@@ -11,6 +18,10 @@ namespace ServiceProvider.Infrastructure;
 public static class DependencyInjection
 {
     private const string ConnectionStringName = "Default";
+
+    // The entry assembly of dotnet-getdocument, which runs the app at build time to write openapi.json.
+    private static bool IsBuildTimeDocumentGeneration =>
+        Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 
     /// <summary>Registers persistence, email and other external-service implementations of Application ports.</summary>
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
@@ -28,6 +39,28 @@ public static class DependencyInjection
         services.AddScoped<IDatabaseStatus, DatabaseStatus>();
         services.AddHealthChecks()
             .AddCheck<DatabaseReadyHealthCheck>(DatabaseReadyHealthCheck.Name, tags: [HealthCheckTags.Ready]);
+
+        // Users only (UserManager, password hashing and validation); no cookies or roles: the API issues JWTs.
+        services
+            .AddIdentityCore<ApplicationUser>(IdentityOptionsSetup.Configure)
+            .AddEntityFrameworkStores<AppDbContext>();
+        services.AddScoped<IAccountService, AccountService>();
+
+        // Validated when the host starts: a missing or short signing key stops the API instead of failing later.
+        // Not during build-time openapi.json generation: it starts the host without secrets and issues no tokens
+        // (the key is still validated on first use).
+        var jwtOptions = services.AddOptions<JwtSettings>()
+            .Bind(configuration.GetSection(JwtSettings.SectionName));
+        if (!IsBuildTimeDocumentGeneration)
+        {
+            jwtOptions.ValidateOnStart();
+        }
+
+        services.AddSingleton<IValidateOptions<JwtSettings>, JwtSettingsValidator>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+
+        // The real clock; tests replace it to control "now".
+        services.TryAddSingleton(TimeProvider.System);
 
         return services;
     }
