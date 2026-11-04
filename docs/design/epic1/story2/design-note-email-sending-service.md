@@ -42,11 +42,11 @@ Delivery status and bounces are out of scope (Epic 4).
 
 Option A. ACS fits the Azure hosting and keeps the resource and the sending domain in one place. The port is in Application and the SDKs stay in Infrastructure, so changing provider touches one class. Local SMTP to Mailpit is a second real implementation of the same port, because ACS has no emulator.
 
-Safeguards: options are validated on start; the `Smtp` provider is accepted only in Development, so local settings cannot send production mail to a test inbox; From address and sender name are configuration; logs hold only provider, operation id and recipient domain (verification links are secrets).
+Safeguards: options are validated on start; the `Smtp` provider is accepted only in Development, so local settings cannot send production mail to a test inbox; From address and sender name are configuration; logs hold only provider, operation id and recipient domain, and on a failure the provider's status or code, never its message, which often repeats the address; `EmailSendException` carries the same and does not wrap the provider's exception (verification links are secrets).
 
 ## 5. Risks and impact
 
-- No deployment yet, so `AcsEmailSender` is not run against a real ACS resource until phase 2. The task is complete only after phase 2.
+- No deployment yet, so `AcsEmailSender` is not run against a real ACS resource in this task. Its code is verified locally (unit tests with a fake client, Mailpit for the SMTP sender, whose web inbox at `http://localhost:8025` shows what was sent). Checking the deployed setup (a real send, SPF, DKIM, DMARC, the secret in the pipeline) is done in the deployment and CI/CD tasks (phase 2).
 - Product name and sending domain are undecided (OQ-23): placeholders in configuration until then; the domain must be verified for the final one. DMARC starts at `p=none`.
 - To start, phase 2 can use the free Azure-managed domain (no DNS work, fixed sender address, lower limits, no own DMARC). It is enough for development and staging; moving to our own domain later is a configuration change plus the DNS records.
 - The ACS connection string comes from environment variables or user secrets, never from git.

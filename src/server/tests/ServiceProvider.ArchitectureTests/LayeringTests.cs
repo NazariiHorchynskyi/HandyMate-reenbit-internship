@@ -30,6 +30,17 @@ public sealed class LayeringTests
         Assert.DoesNotContain(Api.GetName().Name, references);
     }
 
+    [Theory]
+    [InlineData("Azure.Communication.Email")]
+    [InlineData("MailKit")]
+    [InlineData("MimeKit")]
+    public void Email_provider_SDKs_stay_in_Infrastructure(string sdk)
+    {
+        Assert.DoesNotContain(sdk, Application.GetReferencedAssemblies().Select(name => name.Name));
+        Assert.DoesNotContain(sdk, Api.GetReferencedAssemblies().Select(name => name.Name));
+        Assert.Contains(sdk, Infrastructure.GetReferencedAssemblies().Select(name => name.Name));
+    }
+
     [Fact]
     public void Api_reaches_the_database_only_through_Application_ports()
     {

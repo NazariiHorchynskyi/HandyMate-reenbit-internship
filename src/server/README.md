@@ -48,10 +48,11 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 | `GET /api/status` | `{ version, environment, lastMigration }`; `lastMigration` is the creation time of the newest applied migration (`null` for an empty database). On in every environment |
 | `GET /health/live` | `200` while the process runs; no database check, empty body |
 | `GET /health/ready` | `200` when the database is reachable and all migrations are applied, otherwise `503`; empty body. Used by the Docker Compose healthcheck |
+| `POST /dev/test-email` | Sends a test email through `IEmailSender`; `202` means accepted, not delivered. No body; the recipient is fixed (`developer@example.com`), Mailpit keeps any address. Development with `Email:Provider` = `Smtp` only (otherwise `404`); not in the OpenAPI document. The message appears in Mailpit at http://localhost:8025 |
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
 | `GET /swagger` | Swagger UI over that document, to read and try the API in a browser (Development only) |
 
-Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
+Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. `DevEmailController` is the one development-only controller: `DevEmailControllerFeatureProvider` removes it unless the environment is Development and the email provider is `Smtp`, and `[ApiExplorerSettings(IgnoreApi = true)]` keeps it out of `openapi.json`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
 
 Unhandled errors return `application/problem+json` (RFC 9457) with only `type`, `title`, `status` and a stable `code` from `Errors/ErrorCodes.cs`; the exception is logged, never returned. The codes are listed in the OpenAPI document as an enum, so the generated client has them as a type (`ApiProblemDetailsCode`) and `src/client/src/app/api/error-messages.ts` does not compile until a new code has a text.
 
@@ -134,7 +135,34 @@ export TEST_CONNECTION_STRING="Server=127.0.0.1,${MSSQL_PORT:-1433};Database=$MS
 dotnet test
 ```
 
+One Infrastructure test sends a real message to Mailpit and reads it back through Mailpit's API. It is skipped unless `TEST_MAILPIT_SMTP` (host and port) and `TEST_MAILPIT_URL` (web address) are set. Start Mailpit (`docker compose up -d mailpit`) and use `127.0.0.1`, not `localhost`, for the same reason as above:
+
+```sh
+export TEST_MAILPIT_SMTP="127.0.0.1:1025"
+export TEST_MAILPIT_URL="http://127.0.0.1:8025"
+dotnet test
+```
+
 The build treats analyzer and code-style warnings as errors.
+
+## Email
+
+Application code sends mail through `IEmailSender` (`ServiceProvider.Application/Email`) and never touches a provider SDK. `Email:Provider` picks the implementation in `ServiceProvider.Infrastructure/Email`:
+
+- `AzureCommunicationServices` (Staging, Production): `AcsEmailSender`. A successful call means ACS accepted the message (`WaitUntil.Started`), not that it was delivered. The sender name shown to the recipient is the sender username of the verified domain in Azure.
+- `Smtp` (local): `SmtpEmailSender` to Mailpit, without authentication or TLS. The API refuses to start with this provider outside Development.
+
+The settings are validated when the API starts, so a missing or wrong value stops it with a message naming the key. Logs hold only the provider, the operation id and the recipient's domain; on a failure also the provider's status or code (HTTP status and ACS error code, SMTP code), never its message, because providers often repeat the address in it. If the provider refuses the message or cannot be reached, `IEmailSender` throws `EmailSendException` with the same status or code and without the provider's exception inside, so a caller or the global exception handler cannot log the address by accident; the caller decides what the user sees.
+
+Locally, every message the API sends is kept in Mailpit; open its web inbox at http://localhost:8025 (`docker compose up -d mailpit`) to read it, with the HTML and plain-text parts and the headers. `POST /dev/test-email` sends one.
+
+Sending through a real ACS resource is not covered here: `AcsEmailSender` is tested only with a fake client. Checking the deployed setup (a real send, SPF, DKIM, DMARC, the secret in the pipeline) belongs to the deployment and CI/CD tasks.
+
+Give the ACS connection string through user secrets or an environment variable, never a file in git:
+
+```sh
+dotnet user-secrets set "Email:AcsConnectionString" "<connection string from the Communication Services resource>" --project ServiceProvider.Api
+```
 
 ## Configuration
 
@@ -147,4 +175,9 @@ The build treats analyzer and code-style warnings as errors.
 | --- | --- | --- |
 | `Cors:AllowedOrigins` | `http://localhost:4200` | Browser origins allowed to call the API (the Angular dev server) |
 | `ConnectionStrings:Default` | — (user secrets or environment) | SQL Server connection string; set by Docker Compose from `.env` |
+| `Email:Provider` | `Smtp` | `AzureCommunicationServices` or `Smtp`. `Smtp` is accepted only in Development |
+| `Email:FromAddress` | `noreply@serviceprovider.local` | Sender address. With ACS it must belong to a verified sending domain |
+| `Email:SenderName` | `Service Provider` | Sender name (the product name, placeholder until OQ-23 is decided) |
+| `Email:SmtpHost`, `Email:SmtpPort` | `127.0.0.1`, `1025` | Mailpit. Docker Compose sets `mailpit` and `1025` for the `api` container |
+| `Email:AcsConnectionString` | — (user secrets or environment) | ACS connection string; required with `AzureCommunicationServices`. A secret |
 

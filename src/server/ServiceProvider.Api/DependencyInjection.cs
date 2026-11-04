@@ -16,7 +16,7 @@ internal static class DependencyInjection
     // A wrong HSTS value is cached by browsers, so outside production it expires quickly.
     private static readonly TimeSpan NonProductionHstsMaxAge = TimeSpan.FromMinutes(5);
 
-    public static IServiceCollection AddPresentation(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddPresentation(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         // OpenAPI 3.0: NSwag does not fully support the 3.1 default (type arrays such as ["null","string"]).
         services.AddOpenApi(options =>
@@ -26,7 +26,9 @@ internal static class DependencyInjection
         });
         services.AddControllers()
             // Keep plain 404s empty; the stable error body is only for unhandled exceptions so far.
-            .ConfigureApiBehaviorOptions(options => options.SuppressMapClientErrors = true);
+            .ConfigureApiBehaviorOptions(options => options.SuppressMapClientErrors = true)
+            .ConfigureApplicationPartManager(manager => manager.FeatureProviders.Add(
+                new DevEmailControllerFeatureProvider(environment, configuration)));
         services.AddProblemDetails();
         services.AddExceptionHandler<ApiExceptionHandler>();
 
