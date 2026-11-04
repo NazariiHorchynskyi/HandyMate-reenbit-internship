@@ -18,6 +18,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<Provider> Providers => Set<Provider>();
 
+    /// <summary>Refresh tokens as SHA-256 hashes (Story 1.3).</summary>
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // Identity's model first, so the configurations below can change it (e.g. the unique email index).
