@@ -39,17 +39,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessTokenResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessTokenResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessTokenResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               }
             }
@@ -131,25 +131,6 @@
   },
   "components": {
     "schemas": {
-      "AccessTokenResponse": {
-        "required": [
-          "accessToken",
-          "accessTokenExpiresAt"
-        ],
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string",
-            "description": "The JWT access token."
-          },
-          "accessTokenExpiresAt": {
-            "type": "string",
-            "description": "When the token expires (UTC), 1 hour after it was issued (D4).",
-            "format": "date-time"
-          }
-        },
-        "description": "The user is signed in: a JWT access token for the `Authorization: Bearer` header."
-      },
       "ApiFieldError": {
         "required": [
           "field",
@@ -224,6 +205,36 @@
           }
         },
         "description": "Error body (RFC 9457 problem details) with the stable ErrorCodes code. Nothing else is exposed."
+      },
+      "AuthSessionResponse": {
+        "required": [
+          "accessToken",
+          "accessTokenExpiresAt",
+          "refreshToken",
+          "refreshTokenExpiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "The JWT access token for the `Authorization: Bearer` header."
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "description": "When the access token expires (UTC), 1 hour after it was issued (D4).",
+            "format": "date-time"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Sent once to `POST /api/auth/refresh` for a new pair; it then stops working."
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "description": "When the refresh token expires (UTC), 7 days after it was issued (D4).",
+            "format": "date-time"
+          }
+        },
+        "description": "The user is signed in: returned by sign-up, sign-in and refresh."
       },
       "SignUpRequest": {
         "required": [

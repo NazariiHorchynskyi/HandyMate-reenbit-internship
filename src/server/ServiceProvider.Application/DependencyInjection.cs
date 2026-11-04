@@ -19,6 +19,7 @@ public static class DependencyInjection
         // Command handlers are plain classes (no MediatR yet: a team decision still open).
         services.AddScoped<SignUpCommandHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
+        services.AddScoped<ISessionIssuer, SessionIssuer>();
 
         // The real clock; tests replace it to control "now".
         services.TryAddSingleton(TimeProvider.System);

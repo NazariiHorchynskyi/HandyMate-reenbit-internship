@@ -23,11 +23,11 @@ public sealed class AuthController(SignUpCommandHandler signUpHandler) : Control
     [HttpPost("sign-up", Name = "SignUp")]
     [AllowAnonymous]
     [EnableRateLimiting(SignUpRateLimitSettings.PolicyName)]
-    [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<AuthSessionResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status429TooManyRequests, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public async Task<ActionResult<AccessTokenResponse>> SignUpAsync(SignUpRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<AuthSessionResponse>> SignUpAsync(SignUpRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -38,9 +38,7 @@ public sealed class AuthController(SignUpCommandHandler signUpHandler) : Control
         {
             // A response with a token must not be stored by browsers or proxies.
             Response.Headers.CacheControl = "no-store";
-            return StatusCode(
-                StatusCodes.Status201Created,
-                new AccessTokenResponse(signedIn.AccessToken, signedIn.AccessTokenExpiresAt));
+            return StatusCode(StatusCodes.Status201Created, AuthSessionResponse.From(signedIn));
         }
 
         return ApiProblems.ToResult(ToProblem(result.Errors));

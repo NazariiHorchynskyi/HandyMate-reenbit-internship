@@ -1,11 +1,15 @@
 ﻿using System.Net.Mail;
 
+using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Application.Auth.SignUp;
 
 /// <summary>Creates an account with its Provider and signs the new user in (Story 1.2).</summary>
-public sealed class SignUpCommandHandler(IAccountService accountService, ITokenService tokenService, TimeProvider timeProvider)
+public sealed class SignUpCommandHandler(
+    IAccountService accountService,
+    ISessionIssuer sessionIssuer,
+    TimeProvider timeProvider)
 {
     /// <summary>The Identity column length for emails.</summary>
     public const int EmailMaxLength = 256;
@@ -47,22 +51,21 @@ public sealed class SignUpCommandHandler(IAccountService accountService, ITokenS
 
         var result = await accountService.CreateAsync(email, command.Password, provider, cancellationToken);
 
+        if (result == CreateAccountResult.Created)
+        {
+            // Auto sign-in after sign-up, confirmed by the mentor on 2026-11-04: the same session as sign-in.
+            var session = await sessionIssuer.IssueAsync(provider.UserId, provider.Id, familyId: null, cancellationToken);
+            return SignUpResult.Success(session);
+        }
+
         return result switch
         {
-            CreateAccountResult.Created => SignUpResult.Success(IssueToken(provider)),
             // D6: the same generic code whatever the reason; never "this email is already registered".
             CreateAccountResult.EmailTaken => SignUpResult.Failure(new SignUpError(AuthErrorCodes.SignUpFailed)),
             CreateAccountResult.PasswordRejected => SignUpResult.Failure(
                 new SignUpError(AuthErrorCodes.PasswordTooWeak, nameof(SignUpCommand.Password))),
             _ => throw new InvalidOperationException($"Unknown {nameof(CreateAccountResult)}: {result}."),
         };
-    }
-
-    private SignUpResponse IssueToken(Provider provider)
-    {
-        var accessToken = tokenService.IssueAccessToken(provider.UserId, provider.Id);
-
-        return new SignUpResponse(accessToken.Token, accessToken.ExpiresAt);
     }
 
     private static bool IsValidEmail(string email) =>

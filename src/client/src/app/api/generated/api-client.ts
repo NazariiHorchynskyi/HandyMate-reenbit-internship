@@ -31,7 +31,7 @@ export class AuthClient {
      * Creates an account with its Provider and signs the new user in (Story 1.2).
      * @return Created
      */
-    signUp(body: SignUpRequest): Observable<AccessTokenResponse> {
+    signUp(body: SignUpRequest): Observable<AuthSessionResponse> {
         let url_ = this.baseUrl + "/api/auth/sign-up";
         url_ = url_.replace(/[?&]$/, "");
 
@@ -54,14 +54,14 @@ export class AuthClient {
                 try {
                     return this.processSignUp(response_ as any);
                 } catch (e) {
-                    return _observableThrow(e) as any as Observable<AccessTokenResponse>;
+                    return _observableThrow(e) as any as Observable<AuthSessionResponse>;
                 }
             } else
-                return _observableThrow(response_) as any as Observable<AccessTokenResponse>;
+                return _observableThrow(response_) as any as Observable<AuthSessionResponse>;
         }));
     }
 
-    protected processSignUp(response: HttpResponseBase): Observable<AccessTokenResponse> {
+    protected processSignUp(response: HttpResponseBase): Observable<AuthSessionResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -71,7 +71,7 @@ export class AuthClient {
         if (status === 201) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result201: any = null;
-            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AccessTokenResponse;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AuthSessionResponse;
             return _observableOf(result201);
             }));
         } else if (status === 400) {
@@ -172,16 +172,6 @@ export class StatusClient {
     }
 }
 
-/** The user is signed in: a JWT access token for the `Authorization: Bearer` header. */
-export interface AccessTokenResponse {
-    /** The JWT access token. */
-    accessToken: string;
-    /** When the token expires (UTC), 1 hour after it was issued (D4). */
-    accessTokenExpiresAt: string;
-
-    [key: string]: any;
-}
-
 /** An error of one request field. */
 export interface ApiFieldError {
     /** Request field name as sent by the client, e.g. `password`. */
@@ -204,6 +194,20 @@ export interface ApiProblemDetails {
     code: ApiProblemDetailsCode;
     /** Errors of single request fields, so a form can show each one under its field. Omitted when there are none. */
     errors?: ApiFieldError[] | undefined;
+
+    [key: string]: any;
+}
+
+/** The user is signed in: returned by sign-up, sign-in and refresh. */
+export interface AuthSessionResponse {
+    /** The JWT access token for the `Authorization: Bearer` header. */
+    accessToken: string;
+    /** When the access token expires (UTC), 1 hour after it was issued (D4). */
+    accessTokenExpiresAt: string;
+    /** Sent once to `POST /api/auth/refresh` for a new pair; it then stops working. */
+    refreshToken: string;
+    /** When the refresh token expires (UTC), 7 days after it was issued (D4). */
+    refreshTokenExpiresAt: string;
 
     [key: string]: any;
 }
