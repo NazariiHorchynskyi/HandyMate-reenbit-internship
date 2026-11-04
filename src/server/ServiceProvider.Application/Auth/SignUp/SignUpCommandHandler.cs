@@ -11,9 +11,13 @@ public sealed class SignUpCommandHandler(IAccountService accountService, ITokenS
     public const int EmailMaxLength = 256;
 
     /// <summary>
-    /// Stored when the browser sends no time zone or an unknown one; the user can change it in Story 1.8.
-    /// Pending BA confirmation (Design Note, section 7, question 2).
+    /// Eastern, stored when the browser sends no time zone or an unknown one (agreed at the 2026-11-04 sync).
+    /// The user can change it in Story 1.8.
     /// </summary>
+    /// <remarks>
+    /// Follow-up for Story 1.8: allow only the 11 US time zones and store this default for any other zone.
+    /// Until then any valid IANA zone is kept as sent (Design Note, section 4).
+    /// </remarks>
     public const string DefaultTimeZoneId = "America/New_York";
 
     public async Task<SignUpResult> HandleAsync(SignUpCommand command, CancellationToken cancellationToken)
