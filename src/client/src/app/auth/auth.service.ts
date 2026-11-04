@@ -67,6 +67,14 @@ export class AuthService {
       : null;
   }
 
+  /**
+   * The newest access token without the expiry check: right after `refresh()` it is fresh by definition, even
+   * when the device clock is wrong and `getValidAccessToken()` would call it expired.
+   */
+  getLatestAccessToken(): string | null {
+    return this.accessToken()?.token ?? null;
+  }
+
   /** True when a refresh token is stored, so a new access token can be requested. */
   hasRefreshToken(): boolean {
     return this.storage.getRefreshToken() !== null;
