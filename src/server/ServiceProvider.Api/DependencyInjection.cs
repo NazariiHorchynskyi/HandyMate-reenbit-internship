@@ -25,8 +25,16 @@ internal static class DependencyInjection
             options.AddSchemaTransformer<ErrorCodeSchemaTransformer>();
         });
         services.AddControllers()
-            // Keep plain 404s empty; the stable error body is only for unhandled exceptions so far.
-            .ConfigureApiBehaviorOptions(options => options.SuppressMapClientErrors = true);
+            .ConfigureApiBehaviorOptions(options =>
+            {
+                // Keep plain 404s empty; error bodies come only from ApiProblems and ApiExceptionHandler.
+                options.SuppressMapClientErrors = true;
+
+                // [ApiController] answers an unreadable body (bad JSON, wrong types) with 400 before the action runs.
+                // Return our format with a code instead of the default ValidationProblemDetails: its messages
+                // come from the JSON parser and are not stable codes the client could map to text.
+                options.InvalidModelStateResponseFactory = _ => ApiProblems.ToResult(ApiProblems.ValidationFailed());
+            });
         services.AddProblemDetails();
         services.AddExceptionHandler<ApiExceptionHandler>();
 

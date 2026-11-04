@@ -4,7 +4,7 @@
 /// Stable error codes of the auth feature. They are a public contract: the frontend maps each code to text,
 /// so a code is never renamed. Messages never say whether an email is registered (decision D6).
 /// </summary>
-/// <remarks>Feature-scoped for now; aligned with the shared ErrorCodes from 1.1-T3 once it is merged.</remarks>
+/// <remarks>Application handlers return these codes; the Api's ErrorCodes references them, so each string is defined once.</remarks>
 public static class AuthErrorCodes
 {
     /// <summary>The email is empty, too long or not a valid address.</summary>

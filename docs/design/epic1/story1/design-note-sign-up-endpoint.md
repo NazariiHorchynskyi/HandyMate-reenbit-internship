@@ -34,7 +34,11 @@ Status: draft, waiting for review. Section 4, Choice 1 is pending mentor confirm
 6. Success: `ITokenService` issues a JWT (HS256, 1 hour; claims `sub` = user id, `provider_id`, `jti`). Response `201` `{ accessToken, accessTokenExpiresAt }`; the user is signed in.
 7. Existing email: `400` ProblemDetails `auth.sign_up_failed`, no token, no details (section 4).
 
-Error contract (ProblemDetails with a stable `code` extension, following the 1.1-T3 Design Note: codes are `const string` values in `dot.snake` style in one `ErrorCodes` class; the frontend maps codes to text). Handlers in Application return these codes, so the sign-up codes are defined in Application, in the feature-scoped `Auth/AuthErrorCodes` class (no global `ErrorCodes` in this task). When Andriy's 1.1-T3 PR is merged, we align both: same naming, one place the ProblemDetails handler reads codes from, no duplicated values:
+Error contract: `ApiProblemDetails` from 1.1-T3 (`type`, `title`, `status`, `code`; codes are `const string` values in `dot.snake` style in the Api's `ErrorCodes`, published in `openapi.json` as an enum; the frontend maps codes to text). Handlers in Application return codes, so the sign-up codes are defined in Application (`Auth/AuthErrorCodes`) and `ErrorCodes` references them (`EmailInvalid = AuthErrorCodes.EmailInvalid`): each string is defined once, and a test checks that every `AuthErrorCodes` value is published. `validation.failed` and `rate_limit.exceeded` are not auth-specific, so they are defined in `ErrorCodes` itself. Two additions to the 1.1-T3 contract, **agreed with Andriy on 2026-11-04: field errors only for input format, never for an existing email or wrong credentials**:
+- an optional `errors` list (`[{ "field": "password", "code": "auth.password_too_weak" }]`) so the form can show each error under its field; omitted when empty. Its `code` is the same enum as the top-level `code`.
+- the automatic `[ApiController]` 400 for an unreadable body (bad JSON, wrong types) goes through `InvalidModelStateResponseFactory` and returns `validation.failed` without a field list: the default `ValidationProblemDetails` messages come from the JSON parser and are not stable codes. So no error body is returned without a code.
+
+Also changed: `ErrorCodesTests` from 1.1-T3 allowed `_` only after the dot; it now accepts snake_case on both sides, so `rate_limit.exceeded` is valid.
 
 | Case | Status | `code` |
 |---|---|---|

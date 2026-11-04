@@ -49,6 +49,33 @@
   },
   "components": {
     "schemas": {
+      "ApiFieldError": {
+        "required": [
+          "field",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Request field name as sent by the client, e.g. `password`."
+          },
+          "code": {
+            "enum": [
+              "server.unexpected",
+              "auth.invalid_credentials",
+              "validation.failed",
+              "rate_limit.exceeded",
+              "auth.email_invalid",
+              "auth.password_too_weak",
+              "auth.sign_up_failed"
+            ],
+            "type": "string",
+            "description": "Stable machine-readable error code."
+          }
+        },
+        "description": "An error of one request field."
+      },
       "ApiProblemDetails": {
         "required": [
           "type",
@@ -74,10 +101,23 @@
           "code": {
             "enum": [
               "server.unexpected",
-              "auth.invalid_credentials"
+              "auth.invalid_credentials",
+              "validation.failed",
+              "rate_limit.exceeded",
+              "auth.email_invalid",
+              "auth.password_too_weak",
+              "auth.sign_up_failed"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiFieldError"
+            },
+            "description": "Errors of single request fields, so a form can show each one under its field. Omitted when there are none.",
+            "nullable": true
           }
         },
         "description": "Error body (RFC 9457 problem details) with the stable ErrorCodes code. Nothing else is exposed."
