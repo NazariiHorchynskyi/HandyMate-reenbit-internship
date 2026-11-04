@@ -9,6 +9,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Server_unexpected]:
     'Something went wrong on our side. Please try again later.',
   [ApiProblemDetailsCode.Auth_invalid_credentials]: 'The email or password is incorrect.',
+  // Normally not shown: the client refreshes the token or opens P-01. 1.3-T4 adds "Your drafts are saved."
+  [ApiProblemDetailsCode.Auth_unauthorized]: 'Please sign in again.',
   [ApiProblemDetailsCode.Validation_failed]:
     'Some fields are not filled in correctly. Check them and try again.',
   [ApiProblemDetailsCode.Rate_limit_exceeded]:

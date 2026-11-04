@@ -295,6 +295,7 @@
             "enum": [
               "server.unexpected",
               "auth.invalid_credentials",
+              "auth.unauthorized",
               "validation.failed",
               "rate_limit.exceeded",
               "auth.email_invalid",
@@ -334,6 +335,7 @@
             "enum": [
               "server.unexpected",
               "auth.invalid_credentials",
+              "auth.unauthorized",
               "validation.failed",
               "rate_limit.exceeded",
               "auth.email_invalid",

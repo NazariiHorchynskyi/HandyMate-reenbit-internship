@@ -407,6 +407,7 @@ export interface StatusResponse {
 export enum ApiFieldErrorCode {
     Server_unexpected = "server.unexpected",
     Auth_invalid_credentials = "auth.invalid_credentials",
+    Auth_unauthorized = "auth.unauthorized",
     Validation_failed = "validation.failed",
     Rate_limit_exceeded = "rate_limit.exceeded",
     Auth_email_invalid = "auth.email_invalid",
@@ -418,6 +419,7 @@ export enum ApiFieldErrorCode {
 export enum ApiProblemDetailsCode {
     Server_unexpected = "server.unexpected",
     Auth_invalid_credentials = "auth.invalid_credentials",
+    Auth_unauthorized = "auth.unauthorized",
     Validation_failed = "validation.failed",
     Rate_limit_exceeded = "rate_limit.exceeded",
     Auth_email_invalid = "auth.email_invalid",

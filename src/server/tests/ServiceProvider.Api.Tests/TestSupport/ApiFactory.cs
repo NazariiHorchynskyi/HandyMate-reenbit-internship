@@ -17,11 +17,13 @@ namespace ServiceProvider.Api.Tests.TestSupport;
 /// Replaces the real email sender, to record or fail sends. Without one the emails are recorded and dropped:
 /// sign-up sends a confirmation email, and a test must never reach a real mail server.
 /// </param>
+/// <param name="configureServices">Service changes for one test, applied after the API's own registrations.</param>
 internal sealed class ApiFactory(
     string environment = "Production",
     string? connectionString = null,
     IReadOnlyDictionary<string, string?>? settings = null,
-    IEmailSender? emailSender = null)
+    IEmailSender? emailSender = null,
+    Action<IServiceCollection>? configureServices = null)
     : WebApplicationFactory<Program>
 {
     public const string TestSigningKey = "test-only-jwt-signing-key-at-least-32-bytes";
@@ -49,6 +51,11 @@ internal sealed class ApiFactory(
 
         var sender = emailSender ?? new RecordingEmailSender();
         builder.ConfigureTestServices(services => services.AddSingleton(sender));
+
+        if (configureServices is not null)
+        {
+            builder.ConfigureTestServices(configureServices);
+        }
     }
 
     private static Dictionary<string, string?> DefaultEmailSettings(string environment)

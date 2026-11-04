@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -19,6 +20,7 @@ public sealed class AuthController(SignUpCommandHandler signUpHandler) : Control
     /// <summary>Creates an account with its Provider and signs the new user in (Story 1.2).</summary>
     /// <remarks>Invalid fields return <c>validation.failed</c> with a code per field. An email that is already registered returns the generic <c>auth.sign_up_failed</c> without a field or a token: the response never says that the email exists (D6).</remarks>
     [HttpPost("sign-up", Name = "SignUp")]
+    [AllowAnonymous]
     [EnableRateLimiting(SignUpRateLimitSettings.PolicyName)]
     [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]

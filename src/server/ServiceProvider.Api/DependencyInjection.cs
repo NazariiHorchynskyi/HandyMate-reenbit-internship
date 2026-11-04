@@ -1,6 +1,8 @@
 ﻿using System.Globalization;
 using System.Threading.RateLimiting;
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.HttpsPolicy;
@@ -58,6 +60,7 @@ internal static class DependencyInjection
             .AllowAnyMethod()));
 
         AddForwardedHeaders(services, configuration);
+        AddAuthorization(services);
         AddRateLimiting(services, configuration);
         return services;
     }
@@ -96,7 +99,7 @@ internal static class DependencyInjection
 
         if (app.Environment.IsDevelopment())
         {
-            app.MapOpenApi();
+            app.MapOpenApi().AllowAnonymous();
             app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "ServiceProvider API v1"));
         }
         else
@@ -106,11 +109,44 @@ internal static class DependencyInjection
 
         app.UseHttpsRedirection();
         app.UseCors(CorsSettings.ClientPolicyName);
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseRateLimiter();
 
         app.MapControllers();
         MapHealthEndpoints(app);
         return app;
+    }
+
+    private static void AddAuthorization(IServiceCollection services)
+    {
+        // Protected by default: an endpoint without [AllowAnonymous] (or .AllowAnonymous()) needs a valid access token,
+        // so a new endpoint cannot be left open by mistake. Token validation itself is set up by AddInfrastructure.
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser()
+                .Build());
+
+        // A missing or invalid token gets our error body with a stable code, not an empty 401.
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure(options =>
+            options.Events = new JwtBearerEvents
+            {
+                OnChallenge = async context =>
+                {
+                    // Replaces the default challenge, which writes only the header.
+                    context.HandleResponse();
+
+                    var response = context.Response;
+                    // RFC 6750: say "invalid_token" when a token was sent but rejected; no details about why.
+                    response.Headers.WWWAuthenticate = context.AuthenticateFailure is null
+                        ? JwtBearerDefaults.AuthenticationScheme
+                        : $"{JwtBearerDefaults.AuthenticationScheme} error=\"invalid_token\"";
+
+                    var problem = ApiProblems.Unauthorized();
+                    response.StatusCode = problem.Status;
+                    await response.WriteAsJsonAsync(problem, options: null, ApiProblems.ContentType, context.HttpContext.RequestAborted);
+                },
+            });
     }
 
     private static void AddRateLimiting(IServiceCollection services, IConfiguration configuration)
@@ -173,16 +209,17 @@ internal static class DependencyInjection
     private static void MapHealthEndpoints(WebApplication app)
     {
         // Status code only (200 or 503): the body stays empty so nothing about the database leaks.
+        // Anonymous: Docker Compose and Azure call them without a token.
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {
             Predicate = _ => false,
             ResponseWriter = static (_, _) => Task.CompletedTask,
-        });
+        }).AllowAnonymous();
         app.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             // The checks themselves are registered by Infrastructure (AddInfrastructure); the endpoint only picks them by tag.
             Predicate = static check => check.Tags.Contains(HealthCheckTags.Ready),
             ResponseWriter = static (_, _) => Task.CompletedTask,
-        });
+        }).AllowAnonymous();
     }
 }
