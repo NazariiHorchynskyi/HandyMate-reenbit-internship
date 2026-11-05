@@ -33,6 +33,9 @@ internal static class ErrorCodes
     /// <summary>The account could not be created; never says that the email is registered (D6).</summary>
     public const string SignUpFailed = AuthErrorCodes.SignUpFailed;
 
+    /// <summary>The email confirmation link is wrong, changed or expired; the client offers to send a new one.</summary>
+    public const string ConfirmationLinkInvalid = AuthErrorCodes.ConfirmationLinkInvalid;
+
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

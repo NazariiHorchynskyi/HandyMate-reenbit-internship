@@ -13,7 +13,10 @@ namespace ServiceProvider.Api.Tests.TestSupport;
 /// Email settings are valid (they are checked on start): SMTP in Development, ACS with a made-up connection string elsewhere.
 /// </summary>
 /// <param name="settings">Extra configuration values for one test, e.g. a lower rate limit or another email provider.</param>
-/// <param name="emailSender">Replaces the real email sender, to record or fail sends.</param>
+/// <param name="emailSender">
+/// Replaces the real email sender, to record or fail sends. Without one the emails are recorded and dropped:
+/// sign-up sends a confirmation email, and a test must never reach a real mail server.
+/// </param>
 internal sealed class ApiFactory(
     string environment = "Production",
     string? connectionString = null,
@@ -37,15 +40,15 @@ internal sealed class ApiFactory(
                 ["ConnectionStrings:Default"] = connectionString ?? UnreachableConnectionString,
                 // Test-only key (at least 32 bytes); the API does not start without one.
                 ["Jwt:SigningKey"] = TestSigningKey,
+                // Where links in emails point to; the API does not start without it.
+                ["Client:BaseUrl"] = "https://app.example.com",
             });
             configuration.AddInMemoryCollection(DefaultEmailSettings(environment));
             configuration.AddInMemoryCollection(settings ?? new Dictionary<string, string?>());
         });
 
-        if (emailSender is not null)
-        {
-            builder.ConfigureTestServices(services => services.AddSingleton(emailSender));
-        }
+        var sender = emailSender ?? new RecordingEmailSender();
+        builder.ConfigureTestServices(services => services.AddSingleton(sender));
     }
 
     private static Dictionary<string, string?> DefaultEmailSettings(string environment)

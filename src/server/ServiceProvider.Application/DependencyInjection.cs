@@ -1,6 +1,9 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Auth.ConfirmEmail;
+using ServiceProvider.Application.Auth.ResendConfirmation;
 using ServiceProvider.Application.Auth.SignUp;
 using ServiceProvider.Application.Status;
 
@@ -17,6 +20,9 @@ public static class DependencyInjection
 
         // Command handlers are plain classes (no MediatR yet: a team decision still open).
         services.AddScoped<SignUpCommandHandler>();
+        services.AddScoped<ConfirmEmailCommandHandler>();
+        services.AddScoped<ResendConfirmationCommandHandler>();
+        services.AddScoped<IConfirmationEmailDispatcher, ConfirmationEmailDispatcher>();
 
         // The real clock; tests replace it to control "now".
         services.TryAddSingleton(TimeProvider.System);

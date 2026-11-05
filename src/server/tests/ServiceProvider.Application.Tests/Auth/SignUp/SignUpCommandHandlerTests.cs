@@ -17,6 +17,7 @@ public sealed class SignUpCommandHandlerTests
 
     private readonly IAccountService _accountService = Substitute.For<IAccountService>();
     private readonly ITokenService _tokenService = Substitute.For<ITokenService>();
+    private readonly IConfirmationEmailDispatcher _confirmationEmails = Substitute.For<IConfirmationEmailDispatcher>();
     private readonly SignUpCommandHandler _handler;
 
     public SignUpCommandHandlerTests()
@@ -26,7 +27,7 @@ public sealed class SignUpCommandHandlerTests
             .Returns(CreateAccountResult.Created);
         _tokenService.IssueAccessToken(Arg.Any<Guid>(), Arg.Any<Guid>()).Returns(Token);
 
-        _handler = new SignUpCommandHandler(_accountService, _tokenService, new FixedTimeProvider(UtcNow));
+        _handler = new SignUpCommandHandler(_accountService, _tokenService, _confirmationEmails, new FixedTimeProvider(UtcNow));
     }
 
     [Fact]
@@ -51,6 +52,44 @@ public sealed class SignUpCommandHandlerTests
         _tokenService.Received(1).IssueAccessToken(provider.UserId, provider.Id);
         Assert.Equal(new SignUpResponse(Token.Token, Token.ExpiresAt), result.Response);
         Assert.Empty(result.Errors);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ValidRequest_SendsTheConfirmationLinkAfterTheAccountIsSaved()
+    {
+        await HandleAsync(new SignUpCommand("  provider@example.com ", Password, TimeZoneId));
+
+        // The trimmed address, and only after the account exists (the link looks the account up).
+        Received.InOrder(() =>
+        {
+            _accountService.CreateAsync(Email, Password, Arg.Any<Provider>(), Arg.Any<CancellationToken>());
+            _confirmationEmails.SendAsync(Email, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task HandleAsync_EmailTaken_SendsNoEmail()
+    {
+        _accountService
+            .CreateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Provider>(), Arg.Any<CancellationToken>())
+            .Returns(CreateAccountResult.EmailTaken);
+
+        await HandleAsync(new SignUpCommand(Email, Password, TimeZoneId));
+
+        // D6: sending to the owner of a taken address would show that it is registered.
+        await _confirmationEmails.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
+    }
+
+    [Fact]
+    public async Task HandleAsync_PasswordRejectedByIdentity_SendsNoEmail()
+    {
+        _accountService
+            .CreateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<Provider>(), Arg.Any<CancellationToken>())
+            .Returns(CreateAccountResult.PasswordRejected);
+
+        await HandleAsync(new SignUpCommand(Email, Password, TimeZoneId));
+
+        await _confirmationEmails.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
     }
 
     [Fact]
@@ -188,5 +227,6 @@ public sealed class SignUpCommandHandlerTests
     {
         await _accountService.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!, default!, default);
         _tokenService.DidNotReceiveWithAnyArgs().IssueAccessToken(default, default);
+        await _confirmationEmails.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
     }
 }

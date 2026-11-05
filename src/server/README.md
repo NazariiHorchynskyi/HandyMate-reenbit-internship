@@ -48,11 +48,12 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 | `GET /api/status` | `{ version, environment, lastMigration }`; `lastMigration` is the creation time of the newest applied migration (`null` for an empty database). On in every environment |
 | `GET /health/live` | `200` while the process runs; no database check, empty body |
 | `GET /health/ready` | `200` when the database is reachable and all migrations are applied, otherwise `503`; empty body. Used by the Docker Compose healthcheck |
-| `POST /dev/test-email` | Sends a test email through `IEmailSender`; `202` means accepted, not delivered. No body; the recipient is fixed (`developer@example.com`), Mailpit keeps any address. Development with `Email:Provider` = `Smtp` only (otherwise `404`); not in the OpenAPI document. The message appears in Mailpit at http://localhost:8025 |
+| `POST /api/auth/confirm-email` | Body `{ userId, token }` from the confirmation link. `204` when the email is confirmed (also when it already was); anything else is `400` `auth.confirmation_link_invalid`. Called by the client page the link opens (not built yet: use Swagger). Limit: `RateLimiting:ConfirmEmail` |
+| `POST /api/auth/resend-confirmation` | Body `{ email }`. Always `202`, whether or not the email is registered or a mail was sent, so it never says that an email exists; the link is sent only if the account exists and is not confirmed, and at most once per address per minute. Limit: `RateLimiting:ResendConfirmation` |
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
 | `GET /swagger` | Swagger UI over that document, to read and try the API in a browser (Development only) |
 
-Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. `DevEmailController` is the one development-only controller: `DevEmailControllerFeatureProvider` removes it unless the environment is Development and the email provider is `Smtp`, and `[ApiExplorerSettings(IgnoreApi = true)]` keeps it out of `openapi.json`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
+Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
 
 Unhandled errors return `application/problem+json` (RFC 9457) with only `type`, `title`, `status` and a stable `code` from `Errors/ErrorCodes.cs`; the exception is logged, never returned. The codes are listed in the OpenAPI document as an enum, so the generated client has them as a type (`ApiProblemDetailsCode`) and `src/client/src/app/api/error-messages.ts` does not compile until a new code has a text.
 
@@ -162,7 +163,7 @@ Application code sends mail through `IEmailSender` (`ServiceProvider.Application
 
 The settings are validated when the API starts, so a missing or wrong value stops it with a message naming the key. Logs hold only the provider, the operation id and the recipient's domain; on a failure also the provider's status or code (HTTP status and ACS error code, SMTP code), never its message, because providers often repeat the address in it. If the provider refuses the message or cannot be reached, `IEmailSender` throws `EmailSendException` with the same status or code and without the provider's exception inside, so a caller or the global exception handler cannot log the address by accident; the caller decides what the user sees.
 
-Locally, every message the API sends is kept in Mailpit; open its web inbox at http://localhost:8025 (`docker compose up -d mailpit`) to read it, with the HTML and plain-text parts and the headers. `POST /dev/test-email` sends one.
+Locally, every message the API sends is kept in Mailpit; open its web inbox at http://localhost:8025 (`docker compose up -d mailpit`) to read it, with the HTML and plain-text parts and the headers. To see one, sign up: the confirmation email appears in Mailpit with a link `{Client:BaseUrl}/verify-email?userId=…&token=…` (`POST /api/auth/resend-confirmation` sends another one after a minute). Until the client page exists, copy `userId` and `token` from the link into `POST /api/auth/confirm-email` (`204`).
 
 Sending through a real ACS resource is not covered here: `AcsEmailSender` is tested only with a fake client. Checking the deployed setup (a real send, SPF, DKIM, DMARC, the secret in the pipeline) belongs to the deployment and CI/CD tasks.
 
@@ -171,6 +172,16 @@ Give the ACS connection string through user secrets or an environment variable, 
 ```sh
 dotnet user-secrets set "Email:AcsConnectionString" "<connection string from the Communication Services resource>" --project ServiceProvider.Api
 ```
+
+### Email confirmation
+
+Sign-up sends the link right after the account is saved, and `resend-confirmation` sends a new one (`ConfirmationEmail`, placeholder text until OQ-23); both go through `IConfirmationEmailDispatcher`, so the same limit applies: one email per address per minute (`EmailConfirmation:ResendInterval`). A failed send does not fail sign-up. Nothing is sent for an email that is already registered. The token comes from Identity through its own provider (`EmailConfirmationTokenProvider`): it works for 60 minutes, a constant in code, not a setting, and it does not change the lifespan of any other token. It is not single-use, so an old link keeps working until it expires. Tokens are signed with ASP.NET Core Data Protection keys, which are on the container's disk for now: after the container is recreated, links sent before stop working until the keys are persisted (1.1-T7).
+
+A failed send does not reach the user (`resend-confirmation` still answers `202`), so it is only visible in the log: an `Error` entry with the event name `ConfirmationEmailSendFailed` (event id 2001), the `UserId` and the failure kind (`Rejected` or `Unavailable`), never the address, link or token. Alert on that event name (for example an Application Insights query on `customDimensions.EventName`, or a log-based metric); the user id finds the account. There is no alert rule yet: it belongs to the deployment and monitoring tasks.
+
+The link base is `Client:BaseUrl`, never the request's host. The path `/verify-email` is one constant, `ClientLinkBuilder.VerifyEmailPath`.
+
+**Deployment: Staging and Production may not start after this is merged.** Without `Client:BaseUrl` in the Azure settings the API fails on start (the setting is validated on start). Add `Client__BaseUrl` (the real https address of the client) to the deployment settings before the release.
 
 ## Configuration
 
@@ -188,4 +199,7 @@ dotnet user-secrets set "Email:AcsConnectionString" "<connection string from the
 | `Email:SenderName` | `Service Provider` | Sender name (the product name, placeholder until OQ-23 is decided) |
 | `Email:SmtpHost`, `Email:SmtpPort` | `127.0.0.1`, `1025` | Mailpit. Docker Compose sets `mailpit` and `1025` for the `api` container |
 | `Email:AcsConnectionString` | — (user secrets or environment) | ACS connection string; required with `AzureCommunicationServices`. A secret |
+| `Client:BaseUrl` | `http://localhost:4200` | Public address of the client; links in emails start with it. Required: the API does not start without it. `https` unless the host is localhost. Docker Compose sets it from `WEB_PORT`. **Add it to the Staging and Production settings in Azure** |
+| `EmailConfirmation:ResendInterval` | `00:01:00` | Time between two confirmation emails to the same address (in memory, per API instance) |
+| `RateLimiting:SignUp`, `RateLimiting:ResendConfirmation`, `RateLimiting:ConfirmEmail` (`PermitLimit`, `Window`) | 20, 10 and 20 requests per client IP per `00:15:00` | Fixed-window limits; a rejected request is `429` `rate_limit.exceeded` |
 
