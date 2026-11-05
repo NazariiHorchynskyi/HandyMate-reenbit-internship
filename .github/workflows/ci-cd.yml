@@ -80,3 +80,25 @@ jobs:
 
       - name: Audit dependencies
         run: npm audit --audit-level=high
+
+  # Temporary diagnostic, manual run only: can this repository push a private package to GHCR?
+  # 1. "Set up job" log -> "GITHUB_TOKEN Permissions" must list "Packages: write".
+  # 2. The push step fails with "permission_denied: create_package" when the Reenbit organization
+  #    does not allow creating private packages (an organization setting, not the workflow).
+  ghcr-diagnostic:
+    name: GHCR push check
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push a test image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/diagnostic:test"
+          docker pull alpine:3.20
+          docker tag alpine:3.20 "$image"
+          docker push "$image"
