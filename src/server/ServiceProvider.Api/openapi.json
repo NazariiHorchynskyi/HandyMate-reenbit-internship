@@ -39,17 +39,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessTokenResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessTokenResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessTokenResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               }
             }
@@ -66,6 +66,180 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sign-in": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Signs a Provider in with email and password (Story 1.3).",
+        "description": "Wrong email, wrong password, and empty or too long input all return the same `auth.invalid_credentials`:\r\nthe response never says which one was wrong (D6).",
+        "operationId": "SignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Exchanges a refresh token for a new access token and refresh token (Story 1.3).",
+        "description": "The refresh token works once. An unknown, expired, revoked or already used token returns\r\n`auth.refresh_token_invalid`, and the client opens P-01. Not rate limited: the token cannot be guessed.",
+        "operationId": "RefreshSession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -131,25 +305,6 @@
   },
   "components": {
     "schemas": {
-      "AccessTokenResponse": {
-        "required": [
-          "accessToken",
-          "accessTokenExpiresAt"
-        ],
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string",
-            "description": "The JWT access token."
-          },
-          "accessTokenExpiresAt": {
-            "type": "string",
-            "description": "When the token expires (UTC), 1 hour after it was issued (D4).",
-            "format": "date-time"
-          }
-        },
-        "description": "The user is signed in: a JWT access token for the `Authorization: Bearer` header."
-      },
       "ApiFieldError": {
         "required": [
           "field",
@@ -164,12 +319,14 @@
           "code": {
             "enum": [
               "server.unexpected",
-              "auth.invalid_credentials",
+              "auth.unauthorized",
               "validation.failed",
               "rate_limit.exceeded",
               "auth.email_invalid",
               "auth.password_too_weak",
-              "auth.sign_up_failed"
+              "auth.sign_up_failed",
+              "auth.invalid_credentials",
+              "auth.refresh_token_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -202,12 +359,14 @@
           "code": {
             "enum": [
               "server.unexpected",
-              "auth.invalid_credentials",
+              "auth.unauthorized",
               "validation.failed",
               "rate_limit.exceeded",
               "auth.email_invalid",
               "auth.password_too_weak",
-              "auth.sign_up_failed"
+              "auth.sign_up_failed",
+              "auth.invalid_credentials",
+              "auth.refresh_token_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -222,6 +381,70 @@
           }
         },
         "description": "Error body (RFC 9457 problem details) with the stable ErrorCodes code. Nothing else is exposed."
+      },
+      "AuthSessionResponse": {
+        "required": [
+          "accessToken",
+          "accessTokenExpiresAt",
+          "refreshToken",
+          "refreshTokenExpiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "The JWT access token for the `Authorization: Bearer` header."
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "description": "When the access token expires (UTC), 1 hour after it was issued (D4).",
+            "format": "date-time"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Sent once to `POST /api/auth/refresh` for a new pair; it then stops working."
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "description": "When the refresh token expires (UTC), 7 days after it was issued (D4).",
+            "format": "date-time"
+          }
+        },
+        "description": "The user is signed in: returned by sign-up, sign-in and refresh."
+      },
+      "RefreshRequest": {
+        "required": [
+          "refreshToken"
+        ],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "The refresh token from the last sign-in, sign-up or refresh. It works once.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/refresh`."
+      },
+      "SignInRequest": {
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The sign-in email.",
+            "nullable": true
+          },
+          "password": {
+            "type": "string",
+            "description": "The password.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/sign-in`."
       },
       "SignUpRequest": {
         "required": [

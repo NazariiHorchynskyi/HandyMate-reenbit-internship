@@ -8,7 +8,12 @@ import { ApiProblemDetailsCode, SwaggerException } from './generated/api-client'
 export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Server_unexpected]:
     'Something went wrong on our side. Please try again later.',
-  [ApiProblemDetailsCode.Auth_invalid_credentials]: 'The email or password is incorrect.',
+  // D6 and EXPERIENCE.md P-01: never says which of the two is wrong.
+  [ApiProblemDetailsCode.Auth_invalid_credentials]: "That email and password don't match.",
+  // Normally not shown: the client refreshes the token or opens P-01. 1.3-T4 adds "Your drafts are saved."
+  [ApiProblemDetailsCode.Auth_unauthorized]: 'Please sign in again.',
+  // Normally not shown either: a failed refresh opens P-01.
+  [ApiProblemDetailsCode.Auth_refresh_token_invalid]: 'Please sign in again.',
   [ApiProblemDetailsCode.Validation_failed]:
     'Some fields are not filled in correctly. Check them and try again.',
   [ApiProblemDetailsCode.Rate_limit_exceeded]:

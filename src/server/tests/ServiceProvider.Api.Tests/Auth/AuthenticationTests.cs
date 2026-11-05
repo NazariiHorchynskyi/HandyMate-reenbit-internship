@@ -1,0 +1,160 @@
+﻿using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+
+using ServiceProvider.Api.Errors;
+using ServiceProvider.Api.Tests.TestSupport;
+using ServiceProvider.Application.Auth;
+using ServiceProvider.Infrastructure.Auth;
+
+namespace ServiceProvider.Api.Tests.Auth;
+
+/// <summary>Access token validation and the "protected by default" fallback policy (1.3-T2).</summary>
+public sealed class AuthenticationTests
+{
+    private static readonly Guid UserId = Guid.NewGuid();
+    private static readonly Guid ProviderId = Guid.NewGuid();
+
+    [Fact]
+    public async Task Valid_token_reaches_the_endpoint_with_sub_and_provider_id()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(UserId, ProviderId).Token;
+
+        using var response = await SendProbeAsync(client, token);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<ProtectedProbeController.ProbeResponse>();
+        Assert.Equal(new ProtectedProbeController.ProbeResponse(UserId.ToString(), ProviderId.ToString()), body);
+    }
+
+    [Fact]
+    public async Task No_token_returns_401_unauthorized_problem()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await SendProbeAsync(client, token: null);
+
+        await AssertUnauthorizedAsync(response);
+        Assert.Equal("Bearer", response.Headers.WwwAuthenticate.ToString());
+    }
+
+    [Fact]
+    public async Task Expired_token_returns_401()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        var token = IssueAt(DateTimeOffset.UtcNow.AddHours(-2), ApiFactory.TestSigningKey);
+
+        using var response = await SendProbeAsync(client, token);
+
+        await AssertUnauthorizedAsync(response);
+        Assert.Equal("Bearer error=\"invalid_token\"", response.Headers.WwwAuthenticate.ToString());
+    }
+
+    [Fact]
+    public async Task Token_signed_with_another_key_returns_401()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        var token = IssueAt(DateTimeOffset.UtcNow, "another-key-another-key-another-key-0000");
+
+        using var response = await SendProbeAsync(client, token);
+
+        await AssertUnauthorizedAsync(response);
+    }
+
+    [Fact]
+    public async Task Garbage_token_returns_401()
+    {
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await SendProbeAsync(client, "not-a-jwt");
+
+        await AssertUnauthorizedAsync(response);
+    }
+
+    [Theory]
+    [InlineData("GET", "/api/status")]
+    [InlineData("GET", "/health/live")]
+    [InlineData("GET", "/health/ready")]
+    [InlineData("POST", "/api/auth/sign-up")]
+    [InlineData("POST", "/api/auth/sign-in")]
+    [InlineData("POST", "/api/auth/refresh")]
+    public async Task Anonymous_endpoints_answer_without_a_token(string method, string url)
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        using var request = new HttpRequestMessage(new HttpMethod(method), url);
+        if (method == "POST")
+        {
+            request.Content = JsonContent.Create(new { });
+        }
+
+        using var response = await client.SendAsync(request);
+
+        // The status itself depends on the endpoint (no database here). Sign-in and refresh answer 401 themselves
+        // for bad credentials or tokens; what must not happen is the token challenge (auth.unauthorized).
+        Assert.False(response.Headers.WwwAuthenticate.Count > 0, "The endpoint asked for an access token.");
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            Assert.NotEqual(ErrorCodes.Unauthorized, problem.RootElement.GetProperty("code").GetString());
+        }
+    }
+
+    [Fact]
+    public void Only_the_expected_endpoints_are_anonymous()
+    {
+        using var factory = new ApiFactory();
+
+        var anonymous = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null)
+            .Select(endpoint => endpoint.RoutePattern.RawText!.TrimStart('/'))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        // A new anonymous endpoint must be added here on purpose; everything else needs a token.
+        Assert.Equal(
+            ["api/auth/refresh", "api/auth/sign-in", "api/auth/sign-up", "api/status", "health/live", "health/ready"],
+            anonymous);
+    }
+
+    private static ApiFactory CreateFactory() => new(configureServices: ProtectedProbeController.AddTo);
+
+    private static Task<HttpResponseMessage> SendProbeAsync(HttpClient client, string? token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/" + ProtectedProbeController.Path);
+        if (token is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        return client.SendAsync(request);
+    }
+
+    private static string IssueAt(DateTimeOffset now, string signingKey) =>
+        new JwtTokenService(Options.Create(new JwtSettings { SigningKey = signingKey }), new FixedTimeProvider(now))
+            .IssueAccessToken(UserId, ProviderId)
+            .Token;
+
+    private static async Task AssertUnauthorizedAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(ApiProblems.ContentType, response.Content.Headers.ContentType?.MediaType);
+
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.Unauthorized, problem.RootElement.GetProperty("code").GetString());
+        Assert.Equal(401, problem.RootElement.GetProperty("status").GetInt32());
+    }
+}

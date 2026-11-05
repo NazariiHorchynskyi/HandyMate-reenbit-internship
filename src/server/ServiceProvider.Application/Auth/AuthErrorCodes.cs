@@ -15,4 +15,10 @@ public static class AuthErrorCodes
 
     /// <summary>The account could not be created. Used for an already registered email, without saying so.</summary>
     public const string SignUpFailed = "auth.sign_up_failed";
+
+    /// <summary>Wrong email or password, never saying which one (D6). Also for an empty or too long input.</summary>
+    public const string InvalidCredentials = "auth.invalid_credentials";
+
+    /// <summary>The refresh token is unknown, expired, revoked or already used; the user signs in again.</summary>
+    public const string RefreshTokenInvalid = "auth.refresh_token_invalid";
 }

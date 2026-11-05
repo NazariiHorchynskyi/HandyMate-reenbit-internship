@@ -14,7 +14,20 @@ public interface IAccountService
         string password,
         Provider provider,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The account with this email and password, or null when the email is unknown or the password is wrong.
+    /// Both failures take about the same time, so the response time does not tell whether the email exists (D6).
+    /// </summary>
+    Task<AccountIds?> FindByCredentialsAsync(string email, string password, CancellationToken cancellationToken);
+
+    /// <summary>The Provider of the user, or null if the user no longer exists.</summary>
+    Task<Guid?> FindProviderIdAsync(Guid userId, CancellationToken cancellationToken);
 }
+
+/// <param name="UserId">The Identity user.</param>
+/// <param name="ProviderId">The user's Provider.</param>
+public sealed record AccountIds(Guid UserId, Guid ProviderId);
 
 public enum CreateAccountResult
 {

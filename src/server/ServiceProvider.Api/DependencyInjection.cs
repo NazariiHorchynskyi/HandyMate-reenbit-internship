@@ -1,11 +1,15 @@
 ﻿using System.Globalization;
 using System.Threading.RateLimiting;
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
+using ServiceProvider.Api.Auth;
 using ServiceProvider.Api.Configuration;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Status;
@@ -53,6 +57,7 @@ internal static class DependencyInjection
             .AllowAnyHeader()
             .AllowAnyMethod()));
 
+        AddJwtAuthentication(services);
         AddRateLimiting(services, configuration);
         return services;
     }
@@ -63,7 +68,7 @@ internal static class DependencyInjection
 
         if (app.Environment.IsDevelopment())
         {
-            app.MapOpenApi();
+            app.MapOpenApi().AllowAnonymous();
             app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "ServiceProvider API v1"));
         }
         else
@@ -73,6 +78,8 @@ internal static class DependencyInjection
 
         app.UseHttpsRedirection();
         app.UseCors(CorsSettings.ClientPolicyName);
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseRateLimiter();
 
         app.MapControllers();
@@ -80,31 +87,54 @@ internal static class DependencyInjection
         return app;
     }
 
+    private static void AddJwtAuthentication(IServiceCollection services)
+    {
+        // Incoming access tokens are validated with the same settings (JwtSettings) they are issued with.
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services.ConfigureOptions<JwtBearerOptionsSetup>();
+
+        // Protected by default: an endpoint without [AllowAnonymous] (or .AllowAnonymous()) needs a valid access token,
+        // so a new endpoint cannot be left open by mistake.
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder(JwtBearerDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser()
+                .Build());
+
+        // A missing or invalid token gets our error body with a stable code, not an empty 401.
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure(options =>
+            options.Events = new JwtBearerEvents
+            {
+                OnChallenge = async context =>
+                {
+                    // Replaces the default challenge, which writes only the header.
+                    context.HandleResponse();
+
+                    var response = context.Response;
+                    // RFC 6750: say "invalid_token" when a token was sent but rejected; no details about why.
+                    response.Headers.WWWAuthenticate = context.AuthenticateFailure is null
+                        ? JwtBearerDefaults.AuthenticationScheme
+                        : $"{JwtBearerDefaults.AuthenticationScheme} error=\"invalid_token\"";
+
+                    var problem = ApiProblems.Unauthorized();
+                    response.StatusCode = problem.Status;
+                    await response.WriteAsJsonAsync(problem, options: null, ApiProblems.ContentType, context.HttpContext.RequestAborted);
+                },
+            });
+    }
+
     private static void AddRateLimiting(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<SignUpRateLimitSettings>()
-            .Bind(configuration.GetSection(SignUpRateLimitSettings.SectionName))
-            .Validate(settings => settings.PermitLimit > 0 && settings.Window > TimeSpan.Zero,
-                $"{SignUpRateLimitSettings.SectionName}: PermitLimit and Window must be greater than zero.")
-            .ValidateOnStart();
+        AddRateLimitSettings<SignUpRateLimitSettings>(services, configuration, SignUpRateLimitSettings.SectionName);
+        AddRateLimitSettings<SignInRateLimitSettings>(services, configuration, SignInRateLimitSettings.SectionName);
 
         // In memory, per API instance: enough for one App Service instance. Behind a proxy the client IP needs
         // forwarded headers with known proxies
         // (1.1-T7), or all clients share one partition.
         services.AddRateLimiter(options =>
         {
-            options.AddPolicy(SignUpRateLimitSettings.PolicyName, httpContext =>
-            {
-                var settings = httpContext.RequestServices.GetRequiredService<IOptions<SignUpRateLimitSettings>>().Value;
-                var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-
-                return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = settings.PermitLimit,
-                    Window = settings.Window,
-                    QueueLimit = 0,
-                });
-            });
+            // /api/auth/refresh has no limit: its token cannot be guessed (Design Note 1.3-T2, decision 5).
+            AddPerIpPolicy<SignUpRateLimitSettings>(options, SignUpRateLimitSettings.PolicyName);
+            AddPerIpPolicy<SignInRateLimitSettings>(options, SignInRateLimitSettings.PolicyName);
 
             options.OnRejected = async (context, cancellationToken) =>
             {
@@ -121,19 +151,47 @@ internal static class DependencyInjection
         });
     }
 
+    private static void AddRateLimitSettings<TSettings>(
+        IServiceCollection services,
+        IConfiguration configuration,
+        string sectionName)
+        where TSettings : FixedWindowRateLimitSettings =>
+        services.AddOptions<TSettings>()
+            .Bind(configuration.GetSection(sectionName))
+            .Validate(settings => settings.PermitLimit > 0 && settings.Window > TimeSpan.Zero,
+                $"{sectionName}: PermitLimit and Window must be greater than zero.")
+            .ValidateOnStart();
+
+    /// <summary>A fixed window per client IP; each policy has its own counters.</summary>
+    private static void AddPerIpPolicy<TSettings>(RateLimiterOptions options, string policyName)
+        where TSettings : FixedWindowRateLimitSettings =>
+        options.AddPolicy(policyName, httpContext =>
+        {
+            var settings = httpContext.RequestServices.GetRequiredService<IOptions<TSettings>>().Value;
+            var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+            return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = settings.PermitLimit,
+                Window = settings.Window,
+                QueueLimit = 0,
+            });
+        });
+
     private static void MapHealthEndpoints(WebApplication app)
     {
         // Status code only (200 or 503): the body stays empty so nothing about the database leaks.
+        // Anonymous: Docker Compose and Azure call them without a token.
         app.MapHealthChecks("/health/live", new HealthCheckOptions
         {
             Predicate = _ => false,
             ResponseWriter = static (_, _) => Task.CompletedTask,
-        });
+        }).AllowAnonymous();
         app.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             // The checks themselves are registered by Infrastructure (AddInfrastructure); the endpoint only picks them by tag.
             Predicate = static check => check.Tags.Contains(HealthCheckTags.Ready),
             ResponseWriter = static (_, _) => Task.CompletedTask,
-        });
+        }).AllowAnonymous();
     }
 }
