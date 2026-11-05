@@ -8,12 +8,9 @@ Author: Andriy Kravchenko  Date: 03/11/2026
 - Trigger: pull requests into `main` or `feature/**`, and manual `workflow_dispatch`. Each stack is one job, and the two jobs run in parallel (no `needs`); `contents: read` is the only permission, and a new push to the same ref cancels the running one.
 
 ## 2. Data flow
-**Pull request (implemented).**
 1. Pull request, two parallel jobs:
    - .NET job (`src/server`, SDK from `global.json`): restore - `dotnet format --verify-no-changes` - build with analyzers - tests - `dotnet list package --vulnerable --include-transitive`. That command exits 0 even when it finds something, so the step reads its output and fails on "has the following vulnerable packages".
    - Angular job (`src/client`, Node from `.nvmrc`): `npm ci` - ESLint - Prettier check - tests (Vitest on jsdom, headless, no browser to install) - build - `npm audit --audit-level=high`. `npm run build` does not lint or check formatting, so those are separate steps.
-
-**Merge to main and deploy (planned, not in the workflow).**
 2. Merge to main: the same two jobs, then a `smoke` job. It starts SQL Server 2022 as a service container on the runner, applies the migrations with the migration bundle (the same one as the Compose `migrator`), starts the API and calls `/api/status`; the run fails if it does not return 200. `/api/status` and the health endpoints exist now. The workflow also needs a `push` trigger on `main`.
 3. A `deploy` job (Azure login via OIDC, push images to GitHub Container Registry, start the migrator job, update `api` and `web` in Container Apps, smoke test of the staging URL) follows the Azure note (1.1-T7/T8). It is in the workflow but skipped until the Azure services are set up, and is enabled by setting the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. The staging database may be paused, so the smoke call to the staging URL retries.
 
