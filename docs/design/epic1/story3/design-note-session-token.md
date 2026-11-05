@@ -1,8 +1,8 @@
 # Design Note: issue and handle the session token (1.3-T2)
 Story: [1.3-T2 session token](https://github.com/Reenbit/camp-2026-mmartsinko/issues/17) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-04
-Status: approved by Roman on 2026-11-04 (with the section 5 and section 8 changes). PR 1 (server) implemented and checked in Docker Compose, waiting for review (PR into `feature/1.3-sign-in`, branch `task/session-token-#17`). PR 2 (client) not started.
-Progress: step 1 (JwtBearer validation and the fallback policy), step 2 (`RefreshTokens` table), step 3 (`RefreshTokenStore` and `RefreshTokenRedeemer`), step 4 (`SessionIssuer`, `AuthSessionResponse`, sign-up through `SessionIssuer`) and step 5 (sign-in, refresh, sign-in rate limiter) done; results in section 5.
+Status: approved by Roman on 2026-11-04 (with the section 5 and section 8 changes). PR 1 (server) implemented and checked in Docker Compose, waiting for review (PR into `feature/1.3-sign-in`, branch `task/session-token-#17`). PR 2 (client) implemented and checked in the browser, branch `task/session-token-client-#17`; it targets `feature/1.3-sign-in` after PR 1 is merged.
+Progress: step 1 (JwtBearer validation and the fallback policy), step 2 (`RefreshTokens` table), step 3 (`RefreshTokenStore` and `RefreshTokenRedeemer`), step 4 (`SessionIssuer`, `AuthSessionResponse`, sign-up through `SessionIssuer`) and step 5 (sign-in, refresh, sign-in rate limiter) done for PR 1; client steps 1 (`TokenStorage`, `AuthService`), 2 (interceptor) and 3 (guard, routes, placeholder pages) done for PR 2; results in section 5.
 
 Issue text: JWT access token with a refresh token. The access token is valid for 1–2 hours; the refresh token for at most 7 days. Client: an HTTP interceptor refreshes the access token and route guards protect the pages; when refreshing fails, go to P-01.
 
@@ -200,6 +200,18 @@ Results for PR 1 (server), 2026-11-04:
 - `sqlcmd`: `RefreshTokens.TokenHash` is `binary(32)`, every row has a 32-byte hash and no column holds the token; times are UTC (`+00:00`), lifetime 7 days; indexes on `TokenHash` (unique), `UserId`, `FamilyId`. For the test account: 7 tokens in 3 families, 4 used, 2 revoked, matching the requests above.
 - Found by the Compose check: the migrator did not start after step 1 (JwtBearer in Infrastructure needs ASP.NET Core; the migration bundle runs on `dotnet/runtime`). Fixed by moving token validation to the Api (section 1).
 
+Results for PR 2 (client), 2026-11-04:
+- `npm run check` passed: Prettier, lint, 128 Vitest tests (44 new: `AuthService` 14, `TokenStorage` 2, interceptor 17, guard 6, routes 5), build. `npm audit --omit=dev`: 0 vulnerabilities. Every new test file was checked by breaking the code on purpose (no shared refresh, no retry with another tab's token, tokens kept after a rejection, token sent to other sites, no repeat after `401`, no redirect, expiry check after refresh, no refresh in the guard, sign-out on a network error, home page without the guard): each break made at least one test fail.
+- CORS from `http://localhost:4200` (curl against the Compose API): the preflight for `POST /api/auth/refresh` and for a request with `Authorization` returns `204` with the web origin allowed; a `401` carries `Access-Control-Allow-Origin`, so the browser lets the interceptor see the status.
+- Browser (Docker Compose, `web` with `ng serve`, private window, DevTools), done by Roman:
+  1. `/` without a session → `/sign-in` ("Sign in"), no API calls.
+  2. Signed in from the console (the P-01 screen comes in 1.3-T3) and opened `/` → "Jobs"; `POST /api/auth/refresh` `200` (the guard after the reload); Local Storage holds only `serviceProvider.refreshToken`, no access token.
+  3. F5 → "Jobs" again with a new refresh; the stored token changed.
+  4. Two tabs reloaded quickly → both "Jobs". `sqlcmd`: the sign-in family has a straight chain of 8 refreshes, every token used exactly once, none revoked, no reuse warning in the API log; the two tabs refreshed 4 seconds apart, the second with the token the first one stored.
+  5. Invalid refresh token in Local Storage → refresh `401`, `/sign-in`, the key removed.
+  6. `/abc` without a token → `/sign-in`, no API calls.
+- Not checked in the browser: the interceptor's "401 → refresh → repeat" path, because the client calls no protected endpoint yet (the home page is a placeholder). It is covered by the interceptor tests; the first real check comes with 1.3-T5.
+
 ## 6. Technologies
 All from the pre-approved list or part of the framework:
 - `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.x (new package; uses `Microsoft.IdentityModel.JsonWebTokens` 8.x, already pinned at 8.19.2).
@@ -215,17 +227,23 @@ All from the pre-approved list or part of the framework:
 5. ~~For the mentor: auto sign-in after sign-up, or only after email confirmation?~~ **Resolved on 2026-11-04:** the mentor (Andriy Sova) confirmed auto sign-in stays (section 3, decision 6).
 
 ## 8. Estimate
-Estimated: **12 hours** (calibrated on 1.2-T1: 4.5 h actual against 6 h estimated). **Two PRs** into `feature/1.3-sign-in`, both for issue #17, so each one is small enough to review and the server contract is reviewed before the client is built on it:
+Estimated: **12 hours** (scaled down from the AI assistants' 16 h draft). **Two PRs** into `feature/1.3-sign-in`, both for issue #17, so each one is small enough to review and the server contract is reviewed before the client is built on it:
 - **PR 1, server (7.5 h)** from `task/session-token-#17`: JwtBearer validation and fallback policy (0.75 h), `RefreshToken` entity, configuration and migration (0.75 h), `RefreshTokenStore` with rotation, reuse detection and grace period (1 h), `SessionIssuer` and sign-up change (0.5 h), sign-in handler, account service method, endpoint and rate limiter (1 h), refresh handler and endpoint (0.5 h), unit tests (1 h), integration tests (1 h), regenerated `openapi.json` and client (0.5 h), Compose check (0.5 h).
 - **PR 2, client (3.5 h)** from `task/session-token-client-#17` after PR 1 is merged: `TokenStorage` and `AuthService` with single flight and Web Locks (1 h), interceptor (0.75 h), guard, routes and placeholder pages (0.5 h), Vitest (1 h), error texts and browser check in Compose (0.25 h).
 - Design Note and updates (1 h).
 
 Not included: moving to an HttpOnly cookie if hosting allows it (follow-up, about 3 h).
 
-Actual time for PR 1 (server) and the Design Note: about **1 h 40 min** (2026-11-04, 20:15–21:55), against 8.5 h estimated (7.5 h server + 1 h Design Note). PR 2 (client) is not started; its 3.5 h estimate stays.
+Actual time for PR 1 (server) and the Design Note: about **1 h 40 min** (2026-11-04, 20:15–21:55), against 8.5 h estimated (7.5 h server + 1 h Design Note).
+Actual time for PR 2 (client): about **50 min** (2026-11-04, 22:23–23:15), against 3.5 h estimated. In total about 2.5 hours against 12 hours.
+
+About the estimate: the 12 hours stay as the estimate of record. It came from the AI assistants (the first draft said 16 h, then it was scaled to 12 h), and I accepted it without comparing it with a similar task. 1.2-T1 (sign-up) took 4.5 h, and this task is about twice its size, so 6–8 h would have been realistic. Next time I estimate myself, from the actual times of similar tasks.
 Deviations from the first version of this note:
 - `JwtBearerOptionsSetup` and the JwtBearer package are in the Api, not in Infrastructure: the migrator could not start otherwise (section 1, section 5 results).
 - The rules of using a refresh token are in `RefreshTokenRedeemer` (Application); the store has simple storage operations only, so every rule is unit-tested without a database.
 - Refresh runs in one transaction through a new port, `IUnitOfWork` (requested at review of step 3).
 - Unknown URLs without a token return `401`, not `404` (agreed on 2026-11-04, section 5).
 - Decision 6 is resolved: the mentor keeps auto sign-in after sign-up.
+- Client: `AuthService.getLatestAccessToken()` uses the token right after a refresh without the 30-second check, so a device clock that is far ahead does not stop the header from being sent.
+- Client: when a refresh fails on the network, the guard opens the page instead of P-01 (the session may still be valid).
+- The P-01 and home placeholder pages have no route titles; the screens (1.3-T3, Story 1.6) add them.
