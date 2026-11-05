@@ -3,6 +3,9 @@ name: CI/CD
 on:
   pull_request:
     branches: [main, 'feature/**']
+  # Temporary, for the ghcr-diagnostic job: lets it run on a push before the workflow is on main.
+  push:
+    branches: [task/Add-the-CI-CD-pipeline]
   workflow_dispatch:
 
 permissions:
@@ -81,13 +84,13 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
-  # Temporary diagnostic, manual run only: can this repository push a private package to GHCR?
+  # Temporary diagnostic, runs on push to the task branch and manually (not on pull requests): can this repository push a private package to GHCR?
   # 1. "Set up job" log -> "GITHUB_TOKEN Permissions" must list "Packages: write".
   # 2. The push step fails with "permission_denied: create_package" when the Reenbit organization
   #    does not allow creating private packages (an organization setting, not the workflow).
   ghcr-diagnostic:
     name: GHCR push check
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
