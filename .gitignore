@@ -7,3 +7,6 @@ _bmad/*
 !_bmad/custom/
 _bmad/custom/*
 !_bmad/custom/config.toml
+
+# Local Docker Compose secrets; only .env.example is committed.
+.env
