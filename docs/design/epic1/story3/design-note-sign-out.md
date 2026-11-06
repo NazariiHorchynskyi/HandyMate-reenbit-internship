@@ -15,7 +15,7 @@ inputDocuments:
 Story: [1.3-T6 sign out](https://github.com/Reenbit/camp-2026-mmartsinko/issues/21) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-06
 Status: approved by Roman on 2026-11-06 (all six decisions, including the guard change in risk 5). In progress on branch `task/sign-out-#21` from `feature/1.3-sign-in` (1.3-T2 merged there: PR #60 server, PR #61 client).
-Progress: step 1 (`SignOutCommandHandler`, the revocation reason on `RevokeFamilyAsync`, unit tests) and step 2 (`POST /api/auth/sign-out`, integration tests, regenerated `openapi.json` and client) done; both checked against the Compose database (`TEST_CONNECTION_STRING`), no test skipped.
+Progress: step 1 (`SignOutCommandHandler`, the revocation reason on `RevokeFamilyAsync`, unit tests) and step 2 (`POST /api/auth/sign-out`, integration tests, regenerated `openapi.json` and client) done; both checked against the Compose database (`TEST_CONNECTION_STRING`), no test skipped. Step 3 (client: `AuthService.signOut()`, the `storage` listener, guard, interceptor, Vitest) done.
 
 Issue text: the issue has no description yet. Scope taken from Story 1.3 and from the task prompt (below).
 
@@ -42,7 +42,7 @@ Server:
   - No new error code. `openapi.json` and the NSwag client regenerated.
 
 Client (`src/client/src/app/`):
-- `auth/auth.service.ts`: `signOut()`: sends the stored refresh token to `/api/auth/sign-out` (through the `HttpBackend` client, like refresh, so the interceptor never tries to refresh it), with a 5-second timeout; then, whatever the answer, `clear()` and navigate to `/sign-in` with `replaceUrl: true`. Also listens to the `storage` event: when another tab removes the refresh token, this tab forgets its access token and opens `/sign-in` (decision 3).
+- `auth/auth.service.ts`: `signOut()`: sends the stored refresh token to `/api/auth/sign-out` (through the `HttpBackend` client, like refresh, so the interceptor never tries to refresh it), with a 5-second timeout; then, whatever the answer, `clear()` and navigate to `/sign-in` with `replaceUrl: true`. It first waits for a refresh already running in this tab and then works inside the refresh Web Lock (section 2). Also listens to the `storage` event: when the shared refresh token is gone, a tab that was signed in forgets its access token and opens `/sign-in` (decision 3).
 - `auth/auth.interceptor.ts`: `/api/auth/sign-out` added to `SESSION_PATHS` (it never carries an access token).
 - `auth/auth.guard.ts`: also requires a stored refresh token. Today a valid access token in memory is enough, so a tab that missed the `storage` event could still open pages for up to an hour after sign-out in another tab.
 - `home/home-page.ts`: a **Sign out** button on the placeholder home page (disabled while signing out). P-26 Account comes with Story 1.9 (next week); the button moves there then. Told to the team in the PR.
@@ -64,13 +64,14 @@ Why "any state": if another tab refreshed a second ago, the token this tab sends
 
 **Sign-out on the client** (button on the home page):
 1. `AuthService.signOut()`; a second click while it runs reuses the same promise.
-2. Read the refresh token. If there is one, `POST /api/auth/sign-out` with it; wait at most 5 seconds. Any answer, error or timeout → go on (decision 4).
-3. `clear()`: access token out of memory, refresh token out of `localStorage`.
-4. `router.navigateByUrl('/sign-in', { replaceUrl: true })`.
+2. Wait for a refresh already running in this tab, then take the refresh Web Lock (`serviceProvider.refresh`, from 1.3-T2) for steps 3–4. Found while writing the client: without this, a refresh that answers after `clear()` stores a new token and signs the user back in. Inside the lock no tab can refresh, and the token read in step 3 is the newest one. Without Web Locks (old browsers) the server still revokes the whole family, so a token stored by such a late refresh no longer works.
+3. Read the refresh token. If there is one, `POST /api/auth/sign-out` with it; wait at most 5 seconds. Any answer, error or timeout → go on (decision 4).
+4. `clear()`: access token out of memory, refresh token out of `localStorage`.
+5. `router.navigateByUrl('/sign-in', { replaceUrl: true })`.
 
 **Other tabs** (same browser, same origin):
-1. Step 3 removes `serviceProvider.refreshToken`; the browser fires a `storage` event in every other tab (`key` = that key, `newValue` = null).
-2. Each tab: forget the access token, navigate to `/sign-in` with `replaceUrl: true`. Events with a new value (a refresh in another tab) are ignored.
+1. Step 4 removes `serviceProvider.refreshToken`; the browser fires a `storage` event in every other tab (`key` = that key, `newValue` = null).
+2. Each tab checks storage itself: if the refresh token is gone and the tab was signed in, it forgets the access token and navigates to `/sign-in` with `replaceUrl: true`. A refreshed token or another key leaves the token in place, so nothing happens; a tab already on P-01 stays. The event's key is not checked: storage decides, which also covers another tab clearing all of storage.
 3. A tab that was frozen or in the background and missed the event: its next navigation goes through the guard, which now finds no refresh token → `/sign-in`; its next API request gets `401` when the access token expires, the refresh finds no token → `/sign-in`.
 
 **Back after sign-out**: Back is a router navigation inside the app, so the guard runs again for `''`: no refresh token → `/sign-in`. The home component was destroyed, and the access token is gone from memory, so no data is left to show. `replaceUrl` keeps the history short (Back from P-01 does not land on the protected page first).
@@ -150,8 +151,8 @@ How it will be verified:
   - No database: `/api/auth/sign-out` answers without a token (no challenge) and is in the anonymous list; empty body → `204`.
   - `[RequiresDatabaseFact]`: sign in → sign out → refresh with that token → `401 auth.refresh_token_invalid`; sign in → refresh (rotate) → sign out with the **old** token → the new token also fails; signing out twice → `204` both times; an unknown token → `204`; another sign-in of the same user still refreshes (`200`); `RefreshTokenStore` logs the warning only for reuse.
 - Vitest (client):
-  - `signOut()`: sends the stored token; clears and navigates to `/sign-in` with `replaceUrl` on `204`, on a network error, on a `500` and after the 5-second timeout; without a stored token does not call the server; two clicks → one request.
-  - `storage` event: key removed → access token forgotten and `/sign-in`; a new value or another key → nothing.
+  - `signOut()`: sends the stored token; clears and navigates to `/sign-in` with `replaceUrl` on `204`, on a network error, on a `500` and after the 5-second timeout; without a stored token does not call the server; two clicks → one request; waits for a refresh in progress and revokes the token it stored; with Web Locks, runs inside the refresh lock; does not pass through the interceptors.
+  - `storage` event: token removed (or all of storage cleared) → access token forgotten and `/sign-in`; a new value or another key → nothing; a tab without a session does not navigate; the listener is removed when the service is destroyed.
   - Guard: valid access token but no refresh token → `/sign-in`.
   - Interceptor: `/api/auth/sign-out` passes without a token.
   - Home page: the button calls `signOut()` and is disabled while it runs.

@@ -114,6 +114,7 @@ describe('authInterceptor', () => {
     `${API}/not-api/jobs`,
     `${API}/api/auth/sign-in`,
     `${API}/api/auth/sign-up`,
+    `${API}/api/auth/sign-out`,
   ])('does not add the token to %s', async (url) => {
     auth.setSession(session('a'));
 
