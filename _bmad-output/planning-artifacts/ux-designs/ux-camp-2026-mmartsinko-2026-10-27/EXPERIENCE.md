@@ -4,7 +4,7 @@ status: draft
 created: '2026-10-27'
 updated: '2026-11-06'
 sources:
-  - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 4, FR-1..FR-65, NFR-1..NFR-26, UJ-1..UJ-7; the copy at docs/discovery/27-10-26/prd.md is version 3
+  - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 6, FR-1..FR-65, NFR-1..NFR-26, UJ-1..UJ-7; the copy at docs/discovery/27-10-26/prd.md is version 3
   - _bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md # 30 Oct 2026 client meeting
   - _bmad-output/planning-artifacts/#1 Additional answers.md # follow-up answers and team decisions after 30 Oct
   - _bmad-output/planning-artifacts/Tax settings_2026.11.02.md # client's written tax answers
@@ -21,7 +21,7 @@ sources:
 
 > How the product works: surfaces, flows, states, interactions and accessibility. How it looks lives in [DESIGN.md](DESIGN.md), and this file refers to its tokens as `{path.to.token}`. Product scope and rules live in the PRD. This file adds behaviour only and cites PRD IDs (FR, NFR, BR, UJ, OQ).
 >
-> **"T 13:20"** is a timestamp in the client call. **`[ASSUMPTION]`** marks a UX decision the client hasn't confirmed; each one is indexed at the end. Glossary terms (Job, Visit, Version, Customer link…) follow PRD §3.
+> **"T 13:20"** is a timestamp in the client call. **`[ASSUMPTION]`** marks a UX default written by the AI agent while drafting the documents, which the client hasn't stated; each one is indexed at the end. Glossary terms (Job, Visit, Version, Customer link…) follow PRD §3.
 
 ## Foundation
 
@@ -101,10 +101,9 @@ sources:
 | P-09 | Customers list | Customers tab | Search by name or phone; **New customer** | FR-12 |
 | P-10 | Customer card | A Customer row; Customer picker → "New customer" | Details, Addresses, Private notes; start an Estimate, Invoice or Job | FR-11, FR-13–FR-15 |
 | P-11 | **Estimate editor** | "New Estimate" (Jobs home, Customer card, Estimates list, Job detail); Edit; Copy | Customer, items, tax, totals; **Send to {Customer}** | FR-26, FR-27, FR-34, FR-40 |
-| P-12 | **Invoice editor** | "Create Invoice" (Job detail, Approved Estimate); "New Invoice" (Customer card, Invoices list, Job detail); Edit; Copy | Customer, items, tax, totals, Photos; **Send Invoice to {Customer}**; **Record payment** | FR-37–FR-40, FR-42, FR-44, FR-51 |
+| P-12 | **Invoice editor** | "Create Invoice" (Job detail, Approved Estimate); "New Invoice" (Customer card, Invoices list, Job detail); Edit; Copy | Customer, items, tax, totals, Photos; **Send Invoice to {Customer}** | FR-37–FR-40, FR-42, FR-44 |
 | P-13 | Item picker sheet | Editor → "Add item" | Pick from My prices, or type a new item and save it | FR-17 |
-| P-14 | **Document view** | After sending; from lists, Job detail, Notifications | What the Customer sees, plus the status timeline, Versions and the actions for its status | FR-28–FR-36, FR-41–FR-46, FR-52–FR-54 |
-| P-15 | Record payment sheet | Invoice editor; Document view (Invoice) | Cash or Check, and a date | FR-51 |
+| P-14 | **Document view** | After sending; from lists, Job detail, Notifications | What the Customer sees, plus the status timeline, Versions and the actions for its status | FR-28–FR-36, FR-41–FR-46, FR-53, FR-54 |
 | P-16 | Expense sheet | Job detail → "Add expense" | Description, amount, date, Visit | FR-57 |
 | P-17 | **More** | More tab | Two groups of rows: Lists and Settings | — |
 | P-18 | Estimates list | More → Estimates | Every Estimate: number, Customer, total, date, status; **New Estimate** | FR-36 |
@@ -153,7 +152,7 @@ Every PRD feature reaches a surface, and every surface is reached by a flow:
 | 4.5 Jobs and Visits | P-03, P-07, P-08 | Flows 0, 2 and 3 |
 | 4.6 Estimates | P-11, P-14, P-18, C-01, C-04 | Flows 0, 1 and 2 |
 | 4.7 Invoices | P-12, P-14, P-19, C-02, C-04 | Flows 0, 4 and 5 |
-| 4.8 Payments | P-15, P-24, C-02, C-03, P-20 | Flows 4 and 5 |
+| 4.8 Payments | P-24, C-02, C-03, P-20 | Flows 4 and 5 |
 | 4.9 Notifications | P-03 cards, P-04 | Flows 1, 2 and 4 |
 | 4.10 Expenses and Profit | P-16, P-07, P-20 | Flows 0 and 6 |
 | 4.11 Calendar | P-05, P-06 | Flow 3 |
@@ -168,7 +167,6 @@ The product's brand voice lives in DESIGN.md (Brand & Style). This section cover
 | "Estimate E-0001 sent to linda@example.com, $180.00." | "Estimate successfully dispatched" |
 | "Linda approved Estimate E-0001, $150.00. Schedule the work." | "Status changed: APPROVED" |
 | "Couldn't save. Check your signal and try again. Nothing you typed is lost." | "Error 500" / "Network error" |
-| "Record payment: Cash / Check" | "Record manual payment transaction" |
 | "This week you made $920.20." | "Net profit (period): 920.2" |
 | Short sentences. One idea each. Name the person. | Jargon, abbreviations, all caps, exclamation marks. |
 
@@ -186,7 +184,6 @@ The product's brand voice lives in DESIGN.md (Brand & Style). This section cover
 | Payment fee | Payment fee |
 | Expense | Expense |
 | Profit overview, Payments log | "Profit & payments", with the tabs "Profit" and "Payments" |
-| Manual Payment | Record payment |
 | Read-only mode | "Your trial has ended" or "Your subscription has ended"; blocked actions say "Subscribe to continue" (FR-9) |
 | Private note | "Notes (only you see these)" |
 | Company profile | Company profile |
@@ -217,7 +214,7 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | **Totals block** | P-11, P-12, P-14, C-01, C-02 | Subtotal, tax (with its name and %), and the **Total**. Recalculated live as the Provider types. |
 | **Photo slots** | P-12 | Two labelled slots, "Before" and "After", then "Add more", up to 10 in total (FR-39). Each slot offers **Take photo** (camera) and **Choose from phone**. An upload shows a progress ring and keeps going while the Provider edits. A failed upload shows "Didn't upload" and **Try again**. |
 | **Send confirmation sheet** | Every Send (P-11, P-12, P-14) | Before anything is emailed: "Send Estimate E-0001?", the recipient's email, and the Total. Buttons: **Send** and **Not yet**. A Resend shows the same sheet with "Send again?" `[ASSUMPTION — module-4 UX-5]`. |
-| **Bottom sheet** | P-06, P-08, P-13, P-15, P-16, pickers | Short forms of 4 fields or fewer slide up from the bottom. Longer forms get a full screen. Sheets never open on top of other sheets. |
+| **Bottom sheet** | P-06, P-08, P-13, P-16, pickers | Short forms of 4 fields or fewer slide up from the bottom. Longer forms get a full screen. Sheets never open on top of other sheets. |
 | **Confirm dialog** | Destructive or irreversible actions | Says what will happen in plain words: "Cancel this Estimate? Linda's link will say it was cancelled." The buttons are verbs, such as "Cancel Estimate" and "Keep it", never "OK" and "Cancel". |
 | **Banner** | Top of the content | Trial countdown, Read-only mode, payment failed, email not verified, Payout account restricted, couldn't save, an older Version, a cancelled Job. Each states the problem and has at most one action button. A banner can't be dismissed while the problem remains. |
 | **Toast** | Bottom, above the action bar | A short confirmation such as "Saved." or "Estimate E-0001 sent to linda@example.com, $180.00.", visible for 6 seconds. **It never carries an action the user must take** `[ASSUMPTION]`. |
@@ -276,7 +273,6 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | P-11 Estimate editor | Empty item list with a large **Add item** button | — | Field errors under each field, in words | "Saved" in the header |
 | P-12 Invoice editor | The same, plus empty Before and After slots | Photo progress rings | Field errors; a failed Photo shows Try again | "Saved" in the header |
 | P-14 Document view | — | Skeleton | Try again | Timeline and actions by status (below) |
-| P-15 Record payment | Method: none picked; Date: today | — | Pick Cash or Check | Paid; Job Completed (FR-21) |
 | P-16 Expense sheet | Date: today | — | Amount must be more than $0 (FR-57) | Saved; Profit recalculated |
 | P-18 Estimates, P-19 Invoices | "No Estimates yet." with **New Estimate** (or "No Invoices yet." with **New Invoice**) | Skeleton rows | Try again | Rows: number, Customer, total, date, status chip. Newest first |
 | P-20 Profit & payments | Profit: "No completed Jobs this week yet. Completed Jobs and their profit will show here." Payments: "No payments yet." | Skeleton figures | Try again | Profit: the overview and Job list. Payments: the log, newest first |
@@ -298,8 +294,8 @@ The sticky bar follows the Job's Documents. **Add visit** and **Add expense** ar
 | Estimate Rejected | Revise Estimate | — |
 | Estimate Approved, no Invoice | **Create Invoice** (FR-37) | Add visit |
 | Estimate Cancelled, no Invoice | New Estimate | New Invoice |
-| Invoice Draft | Open Invoice | Record payment |
-| Invoice Sent | Record payment | Open Invoice |
+| Invoice Draft | Open Invoice | — |
+| Invoice Sent | Open Invoice | — |
 | Invoice Paid | — | Open Invoice |
 | Job Cancelled | — (banner "This Job is cancelled." The status control can reopen it) | — |
 
@@ -325,10 +321,9 @@ An Approved Estimate can't be edited (§6.2). **Copy** goes to a new Job, unless
 
 | Status | Primary | Secondary | More actions |
 |---|---|---|---|
-| Draft, Customer has email | Send Invoice to Linda | Record payment | Edit, Copy, Void, Delete draft |
-| Sent | Record payment | — | Edit (confirm: "Linda's link will say the Invoice was updated." FR-42), Resend, Copy, Void |
-| Sent + Not delivered | Fix email | Resend | Record payment, Edit, Void |
-| Paid, manual | — | — | Undo payment (asks for a reason, FR-52), Copy |
+| Draft, Customer has email | Send Invoice to Linda | — | Edit, Copy, Void, Delete draft |
+| Sent | Resend | — | Edit (confirm: "Linda's link will say the Invoice was updated." FR-42), Copy, Void |
+| Sent + Not delivered | Fix email | Resend | Edit, Void |
 | Paid, online | — | — | Copy. A line reads "Paid Invoices are locked. Refunds are made in your payment account." (FR-46) |
 | Paid + Refunded, Partially refunded or Disputed | — | — | Copy. `banner-neutral` (or `banner-danger` for Disputed) names the event and the amount, with a link to the payment account (FR-53) |
 | Paid + Possible duplicate payment | — | — | Copy. `banner-warning`: "Linda may have paid twice: $150.00 by card on 11/06/2026. Refund it in your payment account." with a link (FR-54) |
@@ -383,7 +378,7 @@ Every state keeps the Provider's Document header and the support footer (FR-65).
   - Visit times offer quick picks, **Morning 8–12**, **Afternoon 12–4** and **All day (8–5)**, plus **Custom** with two native time pickers `[ASSUMPTION]`.
 - **Photos:** "Take photo" opens the camera directly (`capture`). "Choose from phone" opens the gallery. Uploads continue while the Provider keeps editing.
 - **Send asks once.** Every Send and Resend shows the send confirmation sheet with the recipient's email and the Total, so a wrong address is caught before the Customer sees anything. After **Send**, the chip turns **Sent** and the toast confirms.
-- **Confirm only when it can't be undone** or the Customer will see it: send, cancel, void, delete, edit a Sent Invoice, undo payment, cancel a Job. Customer pages confirm **Approve**, **Reject** and **Pay** with a second tap, which also stops email scanners from acting (NFR-9).
+- **Confirm only when it can't be undone** or the Customer will see it: send, cancel, void, delete, edit a Sent Invoice, cancel a Job. Customer pages confirm **Approve**, **Reject** and **Pay** with a second tap, which also stops email scanners from acting (NFR-9).
 - **Cancel subscription is undoable instead of confirmed.** One tap cancels, and P-25 offers **Keep my subscription** until the period ends. This keeps FR-7 at 3 taps: More → Subscription → Cancel subscription `[ASSUMPTION]`.
 - **Back always works.** The browser Back button and the header ← return to the previous screen without losing typed data (drafts autosave).
 - **Phone numbers and addresses are links:** tapping a phone number calls it; tapping an Address opens the phone's maps app `[ASSUMPTION]`.
@@ -495,14 +490,14 @@ Taps from the Approved Estimate to the sent Invoice: 3, not counting Photos. Tha
 
 **Failure:** Linda's card is declined on the gateway page. She's back on C-02 with "The payment didn't go through. You weren't charged. Try again or use another card." Nothing changes for Frank until she pays.
 
-### Flow 5: Paid by check at the door (Rosa, 61, lawn care; Mr. Doyle, 74; UJ-5)
+### Flow 5: A regular Customer pays by link (Rosa, 61, lawn care; Mr. Doyle, 74; UJ-5)
 
-1. On Mr. Doyle's Customer card (**P-10**), Rosa taps **New Invoice**. The sheet asks "Add to the open Job 'Lawn – October'?" She taps **Add to this Job**.
-2. **P-12**: **Add item**, then "Mowing, $45" from My prices. She doesn't send it: Mr. Doyle pays her on the spot.
-3. Mr. Doyle hands her a check. She taps **Record payment**, which opens **P-15**: **Check**, today. **Save**.
-4. **Climax:** the chip reads **Paid**, followed by "Check · 11/05/2026". The Job is **Completed**, and $45.00 shows in Payments and Profit.
+1. On Mr. Doyle's Customer card (**P-10**), Rosa taps **New Invoice**, without an Estimate. The sheet asks "Add to the open Job 'Lawn – October'?" She taps **Add to this Job**.
+2. **P-12**: **Add item**, then "Mowing, $45" from My prices. **Send Invoice to Mr. Doyle** → **Send**.
+3. Mr. Doyle opens the email, and on **C-02** taps **Pay $45.00** and pays by card (FR-47, FR-48; T 57:49).
+4. **Climax:** the chip reads **Paid**, followed by "Card · 11/05/2026". The Job is **Completed**, and $45.00 shows in Payments and Profit.
 
-**Mistake:** she recorded the wrong Invoice. She opens it, taps **More actions → Undo payment**, gives the reason "Wrong Invoice", and the Invoice is back to Draft. The Job returns to In progress, and its completion date is cleared. Payments shows the reversal as −$45.00 (FR-52).
+**Delay:** a week later Mr. Doyle still hasn't paid. Rosa opens the Invoice and taps **Resend** (FR-41).
 
 ### Flow 6: Friday evening, did I make money? (Frank, on the sofa; UJ-6)
 
