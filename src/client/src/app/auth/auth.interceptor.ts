@@ -11,15 +11,20 @@ import { Observable, catchError, from, of, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL } from '../api/generated/api-client';
 import { AuthService } from './auth.service';
 
-/** API calls that never carry an access token: they are how a session starts or continues. */
-const SESSION_PATHS = ['/api/auth/sign-up', '/api/auth/sign-in', '/api/auth/refresh'];
+/** API calls that never carry an access token: they are how a session starts, continues or ends. */
+const SESSION_PATHS = [
+  '/api/auth/sign-up',
+  '/api/auth/sign-in',
+  '/api/auth/refresh',
+  '/api/auth/sign-out',
+];
 
 /**
  * Adds the access token to API requests and keeps it fresh (Design Note 1.3-T2):
  * - refreshes first when the token is known to be expired;
  * - on `401` refreshes once and repeats the request once; parallel requests share one refresh (`AuthService`);
  * - when the refresh token is rejected, clears the session and opens P-01.
- * Requests to other sites, and sign-up, sign-in and refresh themselves, pass through untouched.
+ * Requests to other sites, and sign-up, sign-in, refresh and sign-out themselves, pass through untouched.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
