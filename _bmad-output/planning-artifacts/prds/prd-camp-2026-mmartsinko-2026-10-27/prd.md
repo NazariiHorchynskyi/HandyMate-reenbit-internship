@@ -3,7 +3,7 @@ title: 'PRD: Solo Service Provider App (working title)'
 status: draft
 created: '2026-10-27'
 updated: '2026-11-06'
-version: 5
+version: 6
 inputDocuments:
   - 'docs/tnovik-module-4/PRD.md' # module-4 team PRD from the same 26 Oct 2026 workshop; cited as "TN Q-n"
   - '_bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md'
@@ -40,7 +40,7 @@ This PRD is the main input for the UX specification, the architecture and the ba
 - **"T 13:20"** is a timestamp in the call transcript. It marks something the client said.
 - **"TN Q-27"** is a client answer as recorded by the module-4 team (question Q-27 in its Organized notes, cited in [its PRD](../../tnovik-module-4/PRD.md)). Version 3 added these.
 - **"M05 D3"**, **"M05 slide 7"** and **"M05 00:23:04"** come from the 5 Nov 2026 client meeting: a decision in `#2_Decisions_meeting_2026.11.05.md`, a slide in `#2_Client Meeting_2026.11.05.pdf` (the client accepted the field rules on slides 7–11, M05 D7), or a transcript timestamp in `#2_Client meeting notes_2026.11.05.md`. Version 5 added these.
-- **`[ASSUMPTION]`** marks a proposed default the client did **not** state. Design can proceed on it, but the client or the named owner must confirm it. Every tag is indexed in §12.
+- **`[ASSUMPTION]`** marks a default written by the AI agent while drafting the documents; the client did **not** state it. Design can proceed on it, but the client or the named owner must confirm it. Every tag is indexed in §12.
 - **`[OQ-n]`** links to an open question in §11. "List #n" is its number in the team's [open-questions.md](open-questions.md).
 - Technical and US-legal context that isn't a requirement lives in [addendum.md](addendum.md).
 
@@ -52,7 +52,7 @@ This product gives them one simple, phone-first place for the paperwork the clie
 - customers and a price catalog;
 - Estimates the customer approves from a link;
 - Invoices with before-and-after photos;
-- payment, online by link or recorded as cash or check (T 57:49);
+- payment online by link (T 57:49, T 58:30);
 - **the profit of every Job after expenses.** The client calls this "revenue per job".
 
 **The thesis.** Invoice Simple shows that fast, simple invoicing appeals to solo providers (T 0:04). It doesn't calculate profit, though (T 20:32), and doesn't follow how a service job actually runs: estimate, visit, invoice, expenses. Platforms like Housecall Pro do follow it, but they're too complex for one person (T 0:04) and too big for their business (T 1:19:13). We bet that **profit per job, combined with simplicity, at a low price** is worth paying for, for someone around 60 who isn't comfortable with technology (T 1:21:49). That they will pay is the bet itself, and it's unvalidated `[ASSUMPTION]` (risk 1).
@@ -139,15 +139,15 @@ Many providers are older and not comfortable with technology, so the design targ
 - **Resolution:** Linda's link now shows "Paid on 11/05/2026" with no pay button (FR-48).
 - **Edge case:** during the repair Frank finds a corroded pipe. He calls Linda, texts her photos from his phone, and doesn't continue without her approval (T 24:37; TN Q-12, Q-50). Until OQ-2 is answered, he copies the Approved Estimate, adds the extra work and sends the copy for approval (§4.6 Notes). How the extra work then shows on the Invoice is OQ-2.
 
-**UJ-5. Rosa records a check paid at the door.**
-- **Persona and context:** Rosa, 61, a solo lawn-care operator. Mr. Doyle, 74, has his lawn mowed every two weeks and pays by check at the door (T 48:16). Rosa never connected a Payout account.
+**UJ-5. Rosa invoices a regular Customer, who pays by link.**
+- **Persona and context:** Rosa, 61, a solo lawn-care operator. Mr. Doyle, 74, has his lawn mowed every two weeks. Rosa has connected her Payout account (FR-50).
 - **Entry state:** signed in, on Mr. Doyle's Customer card.
 - **Path:**
-  1. Starts an Invoice from the card (FR-14, FR-38). The app asks "Add to the open Job 'Lawn – October'?" and she taps Yes (FR-19).
-  2. Picks "Mowing, $45" from the Catalog. She doesn't send it: Mr. Doyle pays her on the spot.
-  3. Takes the check and taps **Record payment** → Check, today (FR-51).
+  1. Starts an Invoice from the card, without an Estimate (FR-14, FR-38). The app asks "Add to the open Job 'Lawn – October'?" and she taps Yes (FR-19).
+  2. Picks "Mowing, $45" from the Catalog and sends the Invoice (FR-41).
+  3. Mr. Doyle opens the link and pays online (FR-47, FR-48; T 57:49).
 - **Climax:** the Invoice is Paid, the Job is Completed, and the $45 shows in her Payments log and Profit (FR-21, FR-55, FR-58).
-- **Edge case:** she tapped Record payment on the wrong Invoice. She opens it, taps **Undo payment**, enters a reason, and the Invoice returns to Draft (FR-52).
+- **Edge case:** a week later Mr. Doyle still hasn't paid. Rosa opens the Invoice and taps **Resend** (FR-41).
 
 **UJ-6. Friday evening: did this week make money?**
 - **Persona and context:** Frank, on the sofa on Friday, phone in hand (T 36:35).
@@ -189,7 +189,7 @@ Many providers are older and not comfortable with technology, so the design targ
 - **Expense** — A cost the Provider paid for a Job, for example a part, filter or fuel (T 1:16:52). Optionally tied to one Visit.
 - **Photo** — An image on an Invoice, labelled Before or After.
 - **Customer link** — A unique, unguessable URL emailed to a Customer, bound to one Version of one Document.
-- **Payment** — Money recorded against an Invoice: **online** (through the Payment gateway) or **manual** (cash or check).
+- **Payment** — Money paid online against an Invoice through the Payment gateway (T 57:49, T 1:38:39).
 - **Payment gateway** — The third-party service that takes online payments, pays the Provider and sends receipts (T 58:21).
 - **Payout account** — The Provider's own account at the Payment gateway, where online Payments are paid out `[ASSUMPTION — OQ-8]`.
 - **Payment fee** — The fee the Payment gateway charges on an online Payment, paid by the Provider (T 1:09:19).
@@ -296,7 +296,7 @@ Private notes never appear on a Document, a Version, an email or a Customer link
 From a Customer card, a Provider can start a new Job, Estimate or Invoice with the Customer's details filled in (T 50:02, T 50:29). Realises UJ-1 and UJ-5.
 
 #### FR-15: Delete a Customer
-A Provider can delete a Customer card only if none of its Jobs has a sent Document or a Payment. Deleting it also deletes its remaining Jobs, Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION]`.
+A Provider can delete a Customer card only if none of its Jobs has a sent Document or a Payment. Deleting it also deletes its remaining Jobs, Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION — OQ-42]`.
 
 ### 4.4 Catalog
 
@@ -363,7 +363,7 @@ A Provider can list Jobs, filtered by status. Completed and Cancelled Jobs are h
 - Each row shows the Customer, the Job title, the status and the amount: the Invoice total, or the Estimate total if there's no Invoice yet `[ASSUMPTION]` (TN A-15).
 
 #### FR-25: Delete a Job
-A Provider can delete a Job only if it has no sent Document and no Payment. This deletes its Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION]`.
+A Provider can delete a Job only if it has no sent Document and no Payment. This deletes its Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION — OQ-42]`.
 
 ### 4.6 Estimates
 
@@ -430,7 +430,7 @@ A Provider can list Estimates with number, Customer, total, date and status. Fro
 
 ### 4.7 Invoices
 
-**Description:** an Invoice usually comes from the Job's Approved Estimate and adds Photos. If the Provider has a Payout account, it's emailed with an online payment option. Otherwise it's sent without one, or simply recorded as paid in cash or by check (T 44:08, T 58:30, T 1:27:33). Realises UJ-4 and UJ-5.
+**Description:** an Invoice usually comes from the Job's Approved Estimate and adds Photos. If the Provider has a Payout account, it's emailed with an online payment option. Otherwise it's sent without one (T 44:08, T 58:30, T 1:27:33). Realises UJ-4 and UJ-5.
 
 #### FR-37: Create an Invoice from an Approved Estimate
 From an Approved Estimate, the Provider can create the Job's Invoice in one tap. It copies the Line items and tax, and they stay editable. Realises UJ-4.
@@ -450,7 +450,7 @@ Every Document gets a sequential number per Provider: E-0001 for Estimates and I
 
 #### FR-41: Send an Invoice
 A Provider can email an Invoice in one tap. This creates a Version, and the email carries a Customer link (T 57:49, T 1:27:33). Realises UJ-4.
-- If the Payout account is connected and active, the link offers **Pay online**. If not, the Invoice is still sent, and the link says "Pay {business name} directly" with the Provider's phone `[ASSUMPTION — OQ-8]`.
+- If the Payout account is connected and active, the link offers **Pay online**. If not, the Invoice is still sent, and the link says "Pay {business name} directly" with the Provider's phone `[ASSUMPTION — OQ-8]`. An Invoice paid directly isn't marked Paid in the app; the Provider can complete the Job by hand (FR-20) `[ASSUMPTION — OQ-8]`.
 - Sending needs no step in the Payment gateway: the Provider taps Send, and the app sets up the online payment (TN Q-54).
 - Resend and bounce handling work as in FR-28.
 - Online payment is offered only when the total is at least the gateway's minimum charge.
@@ -468,11 +468,11 @@ Tax works as on Estimates (FR-27).
 A Provider can list Invoices with number, Customer, total, date and status. From the list, they can copy any Invoice and delete Drafts (T 44:08).
 
 #### FR-46: Paid Invoices are locked
-A Paid Invoice can't be edited, voided or deleted. A wrong manual Payment can be undone (FR-52), and refunds come from the Payment gateway (FR-53) `[ASSUMPTION]`.
+A Paid Invoice can't be edited, voided or deleted. Refunds come from the Payment gateway (FR-53) `[ASSUMPTION]`.
 
 ### 4.8 Payments
 
-**Description:** online payments run through a third-party Payment gateway, whichever is simplest and cheapest to build, and **not PayPal** (T 58:21; TN Q-78; BR-20). The gateway handles card data, receipts and payouts. Cash and checks are recorded by hand. The Payments log shows both (T 1:38:39). Realises UJ-4 and UJ-5.
+**Description:** online payments run through a third-party Payment gateway, whichever is simplest and cheapest to build, and **not PayPal** (T 58:21; TN Q-78; BR-20). The gateway handles card data, receipts and payouts. The Payments log shows every payment received (T 1:38:39). Cash and checks, today's way of paying (T 27:03, T 48:16), aren't recorded in the app. Realises UJ-4 and UJ-5.
 
 #### FR-47: Customer pays online
 From the Invoice's Customer link, the Customer can pay the full amount on the Payment gateway's hosted page by card, with no account. Card wallets are included where the gateway supports them `[ASSUMPTION — OQ-27: no bank transfer and no partial payments in v1]`. Realises UJ-4.
@@ -488,22 +488,20 @@ After an online payment, the Customer gets a receipt from the Payment gateway (T
 A Provider can connect their own Payout account at the Payment gateway from settings, at any time. The gateway runs its own identity checks `[ASSUMPTION — OQ-8]`.
 - If the gateway later restricts the account, links stop offering Pay online and the Provider gets a Notification.
 
-#### FR-51: Record a cash or check Payment
-On a Draft or Sent Invoice, a Provider can tap **Record payment**, choose Cash or Check and a date. The Invoice becomes Paid. No email and no Payout account are needed (T 48:16) `[ASSUMPTION — OQ-1]`. Realises UJ-5.
+#### FR-51: Record a cash or check Payment (removed)
+**Removed (6 Nov 2026).** The client described cash and check as today's offline process; the app takes payment online by link (T 27:03, T 48:16, T 57:49). The ID stays reserved.
 
-#### FR-52: Undo a manual Payment
-A Provider can undo a manual Payment, with a reason. The Invoice returns to its previous status and the Payments log shows the reversal `[ASSUMPTION]`.
-- If the Job was Completed by FR-21, it returns to In progress and its completion date is cleared.
-- If the Invoice returns to Sent, its Customer link offers Pay online again, through a new checkout session.
+#### FR-52: Undo a manual Payment (removed)
+**Removed (6 Nov 2026)** together with FR-51 (T 27:03, T 48:16, T 57:49). The ID stays reserved.
 
 #### FR-53: Refunds and disputes
 Refunds are issued from the Payment gateway's dashboard, not in the app. When the gateway reports a refund or a dispute, the Invoice shows **Refunded**, **Partially refunded** or **Disputed**, and the Payments log adds a negative entry. Profit uses the net amount `[ASSUMPTION]`.
 
 #### FR-54: Duplicate payment
-If an online payment arrives on an Invoice that's already Paid (for example, after cash was recorded) or Void, it's still logged and the Invoice's status doesn't change. The Invoice is flagged **Possible duplicate payment**, and the Provider gets a Notification with a link to refund it in the gateway `[ASSUMPTION]`.
+If an online payment arrives on an Invoice that's already Paid or Void, it's still logged and the Invoice's status doesn't change. The Invoice is flagged **Possible duplicate payment**, and the Provider gets a Notification with a link to refund it in the gateway `[ASSUMPTION]`.
 
 #### FR-55: Payments log
-A Provider can see every Payment, refund and reversal in a list with date, Customer, Invoice number, amount, method (Card, Cash or Check) and Payment fee (T 1:38:39). Realises UJ-4 and UJ-5.
+A Provider can see every Payment and refund in a list with date, Customer, Invoice number, amount, method (card) and Payment fee (T 1:38:39). Realises UJ-4 and UJ-5.
 - An export of online Payments is available only through the Payment gateway's own tools (T 1:38:39). The product builds no export of its own (T 1:42:34).
 
 ### 4.9 Notifications
@@ -511,7 +509,7 @@ A Provider can see every Payment, refund and reversal in a list with date, Custo
 **Description:** the Provider must learn about what happens on Customer links. The client left the channel to the team: "see what the technology allows" (T 1:01:54).
 
 #### FR-56: Provider Notifications
-The Provider gets a Notification in the app's notification list, with an unread badge, **and** by email `[team decision — OQ-13]`, when:
+The Provider gets a Notification in the app's notification list, with an unread badge, **and** by email `[ASSUMPTION — OQ-13]`, when:
 - an Estimate is approved or rejected;
 - an Invoice is paid online;
 - a refund, dispute or possible duplicate payment is reported;
@@ -614,8 +612,8 @@ Every Customer link and Customer email shows the product's support email, so a C
 | NFR-15 | Availability | **99.5%** monthly uptime for Provider screens and Customer links. Maintenance happens 1–5 AM US Eastern. | Team decision (OQ-19) |
 | NFR-16 | Connectivity | No offline mode (T 1:06:34). If saving fails, what the Provider typed stays on screen with "Couldn't save, try again". | message `[ASSUMPTION]` |
 | NFR-17 | Usability | Customer actions feel "as easy as texting": one link, one tap, no login (client brief). The Provider is someone around 60 who isn't comfortable with technology, so steps are kept to a minimum (T 1:21:49). Approved Estimate → sent Invoice takes **at most 3 taps**, not counting Photos. | 3 taps `[ASSUMPTION]` |
-| NFR-18 | Accessibility | No special accessibility features and no voice features such as reading aloud: the Provider drives a car (T 1:21:49; TN Q-89). Layouts stay usable at 200% browser zoom and with the phone's large-text setting. Tap targets are at least 44 × 44 px. Full WCAG compliance is not required; only an enlarged text size. | Our team's suggestion (T 1:23:00) `[ASSUMPTION]`; WCAG and text size M30 D9 (OQ-20) |
-| NFR-19 | Data retention | Documents, Payments and Customers stay accessible for **at least 2 years**, including in Read-only mode. Nothing is deleted automatically in v1. | T 51:40 `[ASSUMPTION about "at least"]`; OQ-12, OQ-28 |
+| NFR-18 | Accessibility | No special accessibility features and no voice features such as reading aloud: the Provider drives a car (T 1:21:49; TN Q-89). Layouts stay usable at 200% browser zoom and with the phone's large-text setting. Tap targets are at least 44 × 44 px. Full WCAG compliance is not required; only an enlarged text size. | Large text: Diana Lukashchuk (T 1:23:00), confirmed M30 D9; 200% zoom and 44 px `[ASSUMPTION]`; WCAG M30 D9 (OQ-20) |
+| NFR-19 | Data retention | Documents, Payments and Customers stay accessible for **at least 2 years**, including in Read-only mode. Nothing is deleted automatically in v1. | T 51:40 `[ASSUMPTION about "at least"]`; OQ-12 |
 | NFR-20 | Email | Emails with a Customer link are handed to the email service within **1 minute** of the tap. They're sent from a verified domain with the Provider's business name as the sender name. Bounces are tracked (FR-28). | `[ASSUMPTION]` |
 | NFR-21 | Concurrency | If a record changed on another device since it was opened, saving is refused with "This was changed elsewhere, reload". | `[ASSUMPTION]` |
 | NFR-22 | Maintainability | The architecture is planned up front for the agreed scope, so later features don't need a rewrite. v1 stays single-user; a product for bigger businesses would be separate, and is considered only after the 1,500-paying-user goal (BR-15) is reached. | T 1:24:42, T 36:35; TN Q-84 |
@@ -672,8 +670,7 @@ Every Customer link and Customer email shows the product's support email, so a C
 |---|---|---|
 | Draft | Sent | The Provider sends it (FR-41) |
 | Sent | Draft | The Provider taps Edit (FR-42) |
-| Draft or Sent | Paid | Online payment confirmed (FR-48), or cash or check recorded (FR-51) |
-| Paid | its previous status | The Provider undoes a manual Payment (FR-52) |
+| Draft or Sent | Paid | Online payment confirmed (FR-48) |
 | Draft or Sent | Void | The Provider voids it (FR-43) |
 
 - **Flags on a Paid Invoice:** Refunded, Partially refunded, Disputed, Possible duplicate payment (FR-53, FR-54).
@@ -703,7 +700,6 @@ Every Customer link and Customer email shows the product's support email, so a C
 | Create, send, edit, withdraw, cancel, void or delete Documents | ✅ not in Read-only mode | — | — | — |
 | View one Version; approve or reject an Estimate | — | ✅ via its link | — | — |
 | Pay an Invoice online | — | ✅ via its link | — | — |
-| Record or undo a cash or check Payment | ✅ not in Read-only mode | — | — | — |
 | Mark an Invoice Paid after online payment; set refund and dispute flags | — | — | — | ✅ from gateway events |
 | Set a Job to Completed | ✅ | — | — | ✅ when the Invoice is Paid |
 | See Profit, Expenses and Private notes | ✅ | ❌ never | ❌ never `[ASSUMPTION]` | — |
@@ -730,18 +726,17 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 
 **Suggested delivery order** `[ASSUMPTION — for the epics workflow]`:
 
-1. **Walking skeleton (UJ-1, UJ-2, UJ-5), FR-1–FR-4, FR-11–FR-21, FR-23–FR-40, FR-43–FR-46, FR-51, FR-52, FR-55–FR-58:**
+1. **Walking skeleton (UJ-1, UJ-2), FR-1–FR-4, FR-11–FR-20, FR-23–FR-40, FR-43–FR-46, FR-56–FR-58:**
    - account and Company profile;
    - Customers list and card + additional notes abot customer;
    - Jobs; item\catalog
    - Estimates with Versions, approve and reject;
    - Invoices;
-   - Payments log;
    - Job Profit.
 
    The Trial (FR-5) is treated as always on.
 2. **The thesis (UJ-3, UJ-6), FR-22, FR-59–FR-62:** Visits, Calendar and the Profit overview.
-3. **Getting paid online (UJ-4), FR-41, FR-42, FR-47–FR-50, FR-53, FR-54:** Payout account, online payment, refunds and duplicates.
+3. **Getting paid online (UJ-4, UJ-5), FR-21, FR-41, FR-42, FR-47–FR-50, FR-53–FR-55:** Payout account, online payment, Payments log, refunds and duplicates.
 4. **Running the business (UJ-7), FR-5–FR-10, FR-63–FR-65:** Subscription, Read-only mode, Admin, support contact.
 
 ### 8.2 Out of scope for MVP
@@ -774,18 +769,17 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 **Primary**
 - **SM-1: Paying Providers.** Accounts in Subscription state Active or Past due with at least one successful Subscription charge, counted monthly. **Target: 1,500 within 12 months of the production launch** (BR-15). Validates the product as a whole and FR-5 to FR-10.
 
-**Secondary** `[ASSUMPTION — targets proposed by the team, not set by the client]`
+**Secondary** `[ASSUMPTION — targets written by the AI agent, not set by the client]`
 - **SM-2: Trial-to-paid conversion.** The share of Trials that become a Subscription within 30 days of sign-up. Target ≥ 15%. Validates FR-1 to FR-10.
 - **SM-3: Time to first sent Estimate.** Median time from sign-up to the first Estimate sent. Target ≤ 15 minutes. Validates FR-2, FR-11, FR-17, FR-26 and FR-28.
 - **SM-4: Jobs with cost data.** The share of Completed Jobs with at least one Expense. Target ≥ 50%. Validates FR-57 to FR-59.
 - **SM-5: Profit drives retention (thesis test).** 90-day paid retention for Providers who opened the Profit overview at least twice in their first month, compared with those who didn't. Target: at least **10 percentage points higher**. Validates FR-58 and FR-59, and the thesis in §1.
 - **SM-6: Estimate response rate.** The share of Sent Estimates approved or rejected within 7 days. Target ≥ 70%. Validates FR-28 to FR-32, and tests email-only delivery (OQ-3).
 - **SM-7: Invoices paid online.** The share of Paid Invoices paid online by link, out of all Paid Invoices. No target yet: the first 3 months set the baseline (TN A-35). Validates FR-41 and FR-47 to FR-50.
-- **SM-8: Time to payment.** Median time from Estimate sent to Invoice Paid, and from Invoice sent to Invoice Paid. No target yet: the first 3 months set the baseline (TN A-35). Validates the core flow from FR-28 to FR-51.
+- **SM-8: Time to payment.** Median time from Estimate sent to Invoice Paid, and from Invoice sent to Invoice Paid. No target yet: the first 3 months set the baseline (TN A-35). Validates the core flow from FR-28 to FR-48.
 
 **Counter-metrics (do not optimise; act when they cross the alert level)**
 - **SM-C1: Monthly churn of paying Providers.** Alert above 8% a month. Counterbalances SM-1, which could otherwise be reached through heavy trial volume.
-- **SM-C2: Completed Jobs with no Payment recorded.** Alert above 20%. A high share means cash isn't being recorded, so Profit is wrong. Counterbalances SM-4 and SM-7. Never push online payment at the expense of recording cash.
 - **SM-C3: Emails per Customer per Job.** Alert above 4. Counterbalances SM-6: more emails risk the spam folder.
 - **SM-C4: Taps from Approved Estimate to sent Invoice.** Alert above 3 (NFR-17). Guards simplicity against feature growth.
 - **SM-C5: Features per screen.** The number of actions and fields on each Provider screen, reviewed at every release. It should not grow; any increase needs a reason. Simplicity is the product's main promise (T 1:21:49; TN A-36).
@@ -793,7 +787,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 ## 10. Risks
 
 1. **Demand isn't validated.** No real Provider has been interviewed (T 1:10:10). Free invoicing apps exist (T 1:19:13).
-2. **Cash and checks.** FR-51 handles them, but if Providers don't bother recording cash, Profit is wrong for 99.9% of jobs (BR-7). Watch SM-C2.
+2. **Payment outside the app.** Today most jobs are paid in cash or by check (BR-7; T 27:03, T 48:16). If Customers keep paying that way, their Invoices stay unpaid in the app, and Profit counts them as Expected. Watch SM-8.
 3. **Email only vs "as easy as texting".** The client's original bar was texting-level ease, but Documents are sent by email only (T 1:27:33). A Customer the Provider can't email isn't added to the app, so that work and its Profit aren't tracked (OQ-3).
 4. **The differentiator is narrow.** Competitors already offer jobs and calendars, at higher prices. Our edge is profit per job, simplicity and a low price (OQ-6), and a competitor could add profit per job.
 5. **Price unclear.** At $3 a month, 1,500 users bring in about $4,500 a month, against a build budget in the tens of thousands (OQ-6).
@@ -813,19 +807,19 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 
 | ID | Question | Type | Owner | Affects | List # |
 |---|---|---|---|---|---|
-| OQ-1 | Confirm cash and check recording, including straight from Draft without sending. Does it count in Profit and complete the Job? | Data model | Client | FR-51, FR-52, FR-21 | 1 |
+| OQ-1 | **Withdrawn: not applicable.** The app takes payment online by link; recording cash or check isn't in scope (T 27:03, T 48:16, T 57:49). | Data model | Client | FR-51, FR-52 | 1 |
 | OQ-2 | When extra work is found after approval: edit and re-approve, a new Estimate, or add it to the Invoice? Should Estimates allow photos of the problem? | Flow | Client | FR-34 to FR-37 | 4 |
 | OQ-3 | **Closed:** Estimates and Invoices are emailed (T 1:27:33, T 1:32:28, M30 00:03:33); Customer email is required and Customers without email aren't added (team decision); no separate On-site contact, someone else receiving the work goes into the Private notes (T 1:10:10). | Flow | Client | FR-11, FR-28, FR-41 | 7 |
 | OQ-4 | Is a Job created first, or with the Document? Can an Invoice exist without an Estimate? At most one Estimate and one Invoice per Job? | Data model | Client | FR-19, FR-38, Glossary | 3 |
 | OQ-5 | Profit: invoiced or paid amount? Before or after tax? Are Payment fees included? Track Expenses not tied to a Job? Which periods? | Data model | Client | FR-57 to FR-59 | 5 |
 | OQ-6 | What is the final price and billing period? | Config | Client | BR-3, FR-6 | 6 |
 | OQ-7 | Does the Trial need a card? | Flow | Client | FR-5 | 6 |
-| OQ-8 | Each Provider has their own Payout account, connected at any time: confirm. Who covers chargebacks? | Flow | Client + Team | FR-41, FR-50 | 2 |
+| OQ-8 | Each Provider has their own Payout account, connected at any time: confirm. Who covers chargebacks? Without cash or check recording, an Invoice paid directly ("Pay {business name} directly") is never Paid in the app: is that acceptable, or should Invoices be sent only with online payment? | Flow | Client + Team | FR-41, FR-50 | 2 |
 | OQ-9 | Confirm Draft, Sent, Cancelled and Void, and the Job status Cancelled. Do Estimates expire (for example after 30 days)? Is an Overdue status needed for Invoices? | Data model | Client | §6.2 | 13 |
 | OQ-10 | Are repeating Visits needed for regular Customers (weekly mowing, quarterly filters)? | Flow | Client | FR-22 | 9 |
 | OQ-11 | Who handles complaints? Is an Admin screen needed in the MVP, or will a script with an audit log do? | Flow | Client | FR-63, FR-64 | 11 |
-| OQ-12 | Is "2 years" a minimum retention or a visible window in lists? How long is data kept after Read-only mode starts? Do links keep working in Read-only mode? May a Read-only Provider record a cash payment, which conflicts with "no edits" (T 52:45)? | Later | Client | FR-9, NFR-19 | 12 |
-| OQ-13 | Notification channel: team decision, in-app plus email (T 1:01:54). Confirm at the developer kickoff. | Config | Team | FR-56 | 7 |
+| OQ-12 | Is "2 years" a minimum retention or a visible window in lists? How long is data kept after Read-only mode starts? Do links keep working in Read-only mode? | Later | Client | FR-9, NFR-19 | 12 |
+| OQ-13 | Notification channel. The client left the channel to the team (T 1:01:54); in-app plus email was written by the AI agent while drafting the documents. Confirm with the developers. | Config | Team | FR-56 | 7 |
 | OQ-14 | **Closed:** email and password only (M30 D12). | Flow | Client + Team | FR-1 | — |
 | OQ-15 | Should Expenses have receipt photos or categories? The client mentioned receipts (T 16:35) but didn't decide. | Later | Client | FR-57 | — |
 | OQ-16 | Which browsers and phones must be supported? | Config | Team | NFR-3 | — |
@@ -840,7 +834,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | OQ-25 | May Providers pass Payment fees to the Customer? Some states ban surcharges. | Later | Client + Legal | BR-5 | — |
 | OQ-26 | Should there be reminders for unanswered Estimates and unpaid Invoices? | Later | Client | FR-28, FR-41 | — |
 | OQ-27 | Partial payments, and bank transfers (which can fail days later)? | Later | Client | FR-47, BR-9 | — |
-| OQ-28 | How do we handle account deletion and Customer privacy requests, given "no deletion" (BR-14)? | Later | Legal | NFR-19 | — |
+| OQ-28 | **Withdrawn: not applicable.** The client's "don't delete" is about the system keeping documents for 2 years (T 50:55–51:40), not about deletion by the Provider. Privacy requests are for the client's legal department (NFR-23, T 57:09). | Later | Legal | NFR-19 | — |
 | OQ-29 | **Closed:** no license number on Documents, licenses aren't verified; legal questions are owned by the client (T 1:28:27, T 55:43, T 57:09). | Later | Legal | FR-3 | — |
 | OQ-30 | Job statuses: keep Created, Scheduled, In progress, Completed, or use Joist-style Active / Complete instead? (TN OQ-08 point 6) | Data model | Client | FR-20, FR-21, FR-59, §6.2 | — |
 | OQ-31 | Can a Visit exist without a Job, for example a first Estimate visit? (TN OQ-08 point 5) | Data model | Client | FR-22, FR-60 to FR-62 | — |
@@ -854,6 +848,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | OQ-39 | When the Provider adds a new Line item to a Document, is it taxable or not taxable by default? | Flow | Client | FR-27 | — |
 | OQ-40 | Who owns the accounts for hosting, the domain and the email service: the client's company, or the team until launch? | Later | Client | NFR-23 | — |
 | OQ-41 | What is the logo size limit? The client said 5 MB is too large (M05 D5); no new value was recorded. | Data model | Client | FR-3 | — |
+| OQ-42 | What can the Provider delete himself: unsent draft Estimates and Invoices; sent Estimates and Invoices; a Customer card with sent Documents or Payments; a Job with sent Documents or Payments? The client said only that the system doesn't delete documents for 2 years (T 51:40). | Data model | Client | FR-15, FR-25, FR-36, FR-45 | — |
 
 ## 12. Assumptions index
 
@@ -869,7 +864,7 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | FR-9 | Read-only Providers can subscribe and change password and billing; Customer links keep working |
 | FR-12 | Search by name or phone |
 | FR-13, NFR-11 | Private notes never appear on Customer-facing output |
-| FR-15, FR-25 | Delete rules for Customers and Jobs |
+| FR-15, FR-25 | Delete rules for Customers and Jobs (OQ-42) |
 | FR-16 | Catalog changes don't alter existing Line items |
 | FR-19, Glossary "Job" | Automatic Job creation and the "Add to open Job?" prompt; at most one Estimate and one Invoice per Job |
 | FR-20, §6.2 Job | Cancelled Job status |
@@ -891,9 +886,8 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | FR-41, FR-50, Glossary "Payout account" | Own Payout account, optional; Invoice sent without pay online when not connected |
 | FR-42, FR-43, FR-46, §6.2 Invoice | Edit returns a Sent Invoice to Draft; Void; Paid locked; Invoice statuses |
 | FR-47, BR-9 | Cards and wallets only; no partial payments or bank transfers |
-| FR-51, Glossary "Payment" | Manual cash or check Payments, recorded from Draft or Sent |
-| FR-52, FR-53, FR-54 | Undoing a manual Payment; refund and dispute flags; duplicate-payment flag |
-| FR-56 | In-app plus email Notifications (team decision) |
+| FR-53, FR-54 | Refund and dispute flags; duplicate-payment flag |
+| FR-56 | In-app plus email Notifications (OQ-13) |
 | FR-57 | No receipt photos, categories or general Expenses in v1 |
 | FR-58, FR-59, Glossary "Profit" | Profit formula including Payment fees; "Expected" label; "Costs so far"; Monday-to-Sunday weeks; attribution by completion date; costs on unbilled Jobs |
 | FR-63, FR-64, Glossary "Admin", §6.3 | Block side effects; unblock and search; separate sign-in with two-factor authentication; audit log; Admin can't see Private notes or Profit |
