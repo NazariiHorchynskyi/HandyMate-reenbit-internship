@@ -2,7 +2,7 @@
 status: final
 stepsCompleted: [1, 2, 3, 4]
 inputDocuments:
-  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md' # version 5, 2026-11-06
+  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md' # version 6, 2026-11-06
   - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md'
   - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/DESIGN.md' # from commit 18bf9d6 "merge"
   - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/EXPERIENCE.md' # updated 2026-11-03
@@ -18,6 +18,7 @@ notes:
   - 'Updated 2026-11-03 per the client meeting of 30 Oct 2026 (Decisions_meeting_2026.10.30.md) and follow-up answers (#1 Additional answers.md, Tax settings_2026.11.02.md). [DEV DECISION] marks a choice left to the developers.'
   - 'Updated 2026-11-03 per #1 Additional answers.md: OQ-3 closed, OQ-24 withdrawn, OQ-39 notes.'
   - 'Updated 2026-11-06 per the client meeting of 5 Nov 2026 (#2_Decisions_meeting_2026.11.05.md, slides #2_Client Meeting_2026.11.05.pdf, transcript #2_Client meeting notes_2026.11.05.md): Epic 1 field rules, Company profile email, required-field asterisks, password show/hide, bell placeholder, tax 0–100%, time zone detection, refresh token revocation.'
+  - 'Updated 2026-11-06 per the 26 Oct 2026 call (T 27:03, T 48:16, T 57:49, T 51:40): cash and check recording removed (FR51, FR52; Stories 5.5 and 5.6 removed, Payments log moved to Story 8.8, Epic 5 Stories renumbered), OQ-1 and OQ-28 withdrawn, OQ-42 added.'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -30,7 +31,7 @@ This document provides the complete epic and story breakdown for camp-2026-mmart
 
 ### Functional Requirements
 
-*Trace notation (BL-1): `T m:ss` = 26 Oct 2026 call timestamp; `TN Q-n` / `TN A-n` = module-4 team record of a client answer; `[ASSUMPTION]` = team default not stated by the client; `M05 D-n` / `M05 slide n` / `M05 hh:mm:ss` = 5 Nov 2026 client meeting: decision, slide or transcript timestamp; `[ASSUMPTION — OQ-n]` = assumption covered by open question OQ-n (PRD §11); "Open: OQ-n" = undecided, not built in v1. Rules are carried verbatim from PRD v3 §4.*
+*Trace notation (BL-1): `T m:ss` = 26 Oct 2026 call timestamp; `TN Q-n` / `TN A-n` = module-4 team record of a client answer; `[ASSUMPTION]` = written by the AI agent while drafting the documents, not stated by the client; `M05 D-n` / `M05 slide n` / `M05 hh:mm:ss` = 5 Nov 2026 client meeting: decision, slide or transcript timestamp; `[ASSUMPTION — OQ-n]` = assumption covered by open question OQ-n (PRD §11); "Open: OQ-n" = undecided, not built in v1. Rules are carried verbatim from PRD v3 §4.*
 
 **4.1 Account, onboarding and Company profile** (T 1:28:27, T 1:44:12; UJ-1)
 
@@ -100,7 +101,7 @@ FR13: Private notes never appear on a Document, Version, email or Customer link 
 
 FR14: From a Customer card, a Provider can start a new Job, Estimate or Invoice with the Customer's details filled in (T 50:02, T 50:29).
 
-FR15: A Provider can delete a Customer card only if none of its Jobs has a sent Document or a Payment. Deleting it also deletes its remaining Jobs, Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION]`.
+FR15: A Provider can delete a Customer card only if none of its Jobs has a sent Document or a Payment. Deleting it also deletes its remaining Jobs, Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION — OQ-42]`.
 
 **4.4 Catalog** (T 41:04, T 42:33)
 
@@ -145,7 +146,7 @@ FR23: The Job screen shows the Customer, the Visits, the Estimate and the Invoic
 FR24: A Provider can list Jobs filtered by status; Completed and Cancelled Jobs are hidden by default `[ASSUMPTION]`.
 - Each row shows the Customer, Job title, status and amount: the Invoice total, or the Estimate total if there's no Invoice yet `[ASSUMPTION]` (TN A-15).
 
-FR25: A Provider can delete a Job only if it has no sent Document and no Payment. This deletes its Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION]`.
+FR25: A Provider can delete a Job only if it has no sent Document and no Payment. This deletes its Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION — OQ-42]`.
 
 **4.6 Estimates** (T 44:08, T 1:32:28, T 1:35:20; UJ-1, UJ-2)
 
@@ -204,7 +205,7 @@ FR39: A Provider can attach Photos to an Invoice from the camera or gallery, lab
 FR40: Every Document gets a sequential number per Provider, E-0001 for Estimates and I-0001 for Invoices, and an issue date. Invoices say "Due on receipt" `[ASSUMPTION — OQ-22]`.
 
 FR41: A Provider can email an Invoice in one tap. This creates a Version, and the email carries a Customer link (T 57:49, T 1:27:33).
-- If the Payout account is connected and active, the link offers Pay online. If not, the Invoice is still sent and the link says "Pay {business name} directly" with the Provider's phone `[ASSUMPTION — OQ-8]`.
+- If the Payout account is connected and active, the link offers Pay online. If not, the Invoice is still sent and the link says "Pay {business name} directly" with the Provider's phone `[ASSUMPTION — OQ-8]`. An Invoice paid directly isn't marked Paid in the app; the Provider can complete the Job by hand (FR20) `[ASSUMPTION — OQ-8]`.
 - No Payment gateway step for the Provider: tap Send and the app sets up the online payment (TN Q-54).
 - Resend and bounce handling as in FR28.
 - Online payment is offered only when the total is at least the gateway's minimum charge (BR-13).
@@ -217,7 +218,7 @@ FR44: Tax on Invoices works as on Estimates (FR27) (T 43:06, T 43:17; TN Q-27).
 
 FR45: A Provider can list Invoices with number, Customer, total, date and status; from the list they can copy any Invoice and delete Drafts (T 44:08).
 
-FR46: A Paid Invoice can't be edited, voided or deleted. A wrong manual Payment can be undone (FR52); refunds come from the Payment gateway (FR53) `[ASSUMPTION]`.
+FR46: A Paid Invoice can't be edited, voided or deleted. Refunds come from the Payment gateway (FR53) `[ASSUMPTION]`.
 
 **4.8 Payments** (T 58:21, T 1:38:39; TN Q-78; UJ-4, UJ-5)
 
@@ -231,22 +232,20 @@ FR49: After an online payment, the Customer gets a receipt from the Payment gate
 FR50: A Provider can connect their own Payout account at the Payment gateway from settings, at any time. The gateway runs its own identity checks `[ASSUMPTION — OQ-8]`.
 - If the gateway later restricts the account, links stop offering Pay online and the Provider gets a Notification.
 
-FR51: On a Draft or Sent Invoice, a Provider can tap Record payment and choose Cash or Check and a date. The Invoice becomes Paid. No email and no Payout account are needed (T 48:16) `[ASSUMPTION — OQ-1]`.
+FR51: Removed (6 Nov 2026). The client described cash and check as today's offline process; the app takes payment online by link (T 27:03, T 48:16, T 57:49).
 
-FR52: A Provider can undo a manual Payment, with a reason. The Invoice returns to its previous status and the Payments log shows the reversal `[ASSUMPTION]`.
-- If the Job was Completed by FR21, it returns to In progress and its completion date is cleared.
-- If the Invoice returns to Sent, its link offers Pay online again through a new checkout session.
+FR52: Removed (6 Nov 2026) together with FR51 (T 27:03, T 48:16, T 57:49).
 
 FR53: Refunds are issued from the Payment gateway's dashboard, not in the app. When the gateway reports a refund or dispute, the Invoice shows Refunded, Partially refunded or Disputed, and the Payments log adds a negative entry. Profit uses the net amount `[ASSUMPTION]`.
 
 FR54: An online payment arriving on an Invoice that's already Paid or Void is still logged and the status doesn't change. The Invoice is flagged Possible duplicate payment and the Provider gets a Notification with a link to refund it in the gateway `[ASSUMPTION]`.
 
-FR55: A Provider can see every Payment, refund and reversal in a list with date, Customer, Invoice number, amount, method (Card, Cash or Check) and Payment fee (T 1:38:39).
+FR55: A Provider can see every Payment and refund in a list with date, Customer, Invoice number, amount, method (card) and Payment fee (T 1:38:39).
 - Export of online Payments only through the gateway's own tools (T 1:38:39); the product builds no export (T 1:42:34).
 
 **4.9 Notifications** (T 1:01:54; UJ-1, UJ-2, UJ-4)
 
-FR56: The Provider gets a Notification in the app's notification list, with an unread badge, and by email `[team decision — OQ-13]`, when:
+FR56: The Provider gets a Notification in the app's notification list, with an unread badge, and by email `[ASSUMPTION — OQ-13]`, when:
 - an Estimate is approved or rejected;
 - an Invoice is paid online;
 - a refund, dispute or possible duplicate payment is reported;
@@ -315,8 +314,8 @@ NFR14: Performance (Photos) — compressed in the browser to ≤ 2 MB before upl
 NFR15: Availability — 99.5% monthly uptime for Provider screens and Customer links; maintenance 1–5 AM US Eastern. (team decision; OQ-19)
 NFR16: Connectivity — no offline mode (T 1:06:34). If saving fails, what the Provider typed stays on screen with "Couldn't save, try again". (message `[ASSUMPTION]`)
 NFR17: Usability — Customer actions feel "as easy as texting": one link, one tap, no login (client brief). Steps kept to a minimum for a Provider around 60 (T 1:21:49). Approved Estimate → sent Invoice takes at most 3 taps, not counting Photos. (3 taps `[ASSUMPTION]`)
-NFR18: Accessibility — no special accessibility features and no voice features (T 1:21:49; TN Q-89). Layouts usable at 200% browser zoom and with the phone's large-text setting; tap targets ≥ 44 × 44 px. Full WCAG compliance not required; only an enlarged text size (M30 D9). (team suggestion, T 1:23:00 `[ASSUMPTION]`)
-NFR19: Data retention — Documents, Payments and Customers accessible for at least 2 years, including in Read-only mode; nothing deleted automatically in v1. (T 51:40; "at least" `[ASSUMPTION]`; OQ-12, OQ-28)
+NFR18: Accessibility — no special accessibility features and no voice features (T 1:21:49; TN Q-89). Layouts usable at 200% browser zoom and with the phone's large-text setting; tap targets ≥ 44 × 44 px. Full WCAG compliance not required; only an enlarged text size (M30 D9). (large text: Diana Lukashchuk, T 1:23:00; 200% zoom and 44 px `[ASSUMPTION]`)
+NFR19: Data retention — Documents, Payments and Customers accessible for at least 2 years, including in Read-only mode; nothing deleted automatically in v1. (T 51:40; "at least" `[ASSUMPTION]`; OQ-12)
 NFR20: Email — emails with a Customer link handed to the email service within 1 minute of the tap; sent from a verified domain with the Provider's business name as sender name; bounces tracked (FR28). `[ASSUMPTION]`
 NFR21: Concurrency — if a record changed on another device since it was opened, saving is refused with "This was changed elsewhere, reload". `[ASSUMPTION]`
 NFR22: Maintainability — architecture planned up front for the agreed scope so later features don't need a rewrite; v1 stays single-user; a product for bigger businesses would be separate and only after the 1,500-paying-user goal. (T 1:24:42, T 36:35; TN Q-84)
@@ -338,7 +337,7 @@ NFR26: Error messages — no message reveals system details, for example whether
 **No architecture document.** There is no architecture spine. The items below come from the PRD's business rules, status model and permissions, and from the addendum (which is explicitly *context, not requirements*). Stories needing a technical decision are tagged `[NEEDS-ARCH]`.
 
 - **Starter template: none specified.** Epic 1 Story 1 must set up the project skeleton (repo, front end, back end, database, hosting, CI) on a stack still to be chosen by the team [NEEDS-ARCH].
-- **Delivery order (PRD §8.1, suggested):** (1) walking skeleton for UJ-1, UJ-2, UJ-5 with the Trial treated as always on; (2) the thesis: Visits, Calendar, Profit overview; (3) getting paid online; (4) running the business: Subscription, Read-only mode, Admin, support contact.
+- **Delivery order (PRD §8.1, suggested):** (1) walking skeleton for UJ-1, UJ-2 with the Trial treated as always on; (2) the thesis: Visits, Calendar, Profit overview; (3) getting paid online (UJ-4, UJ-5); (4) running the business: Subscription, Read-only mode, Admin, support contact.
 - **Status machines (PRD §6.2)** must be enforced server-side: Estimate (Draft, Sent, Approved, Rejected, Cancelled), Invoice (Draft, Sent, Paid, Void, with flags Refunded, Partially refunded, Disputed, Possible duplicate payment; no Overdue), Job (any → any by hand; → Completed by system on Paid), Subscription (Trialing, Active, Past due, Expired). An Approved Estimate can't be edited.
 - **Permissions (PRD §6.3):** Provider actions blocked in Read-only mode; Customer acts only via a link; system sets Paid and refund/dispute flags from gateway events; Admin can block, unblock and find but never see Profit, Expenses or Private notes.
 - **Data model constraints:** exactly one Provider per account; at most one non-Cancelled Estimate and one non-Void Invoice per Job; Invoice Line items keep a link to their source Estimate line (FR23); Versions are immutable snapshots; per-Provider sequential numbering E-0001 / I-0001; single-user model with no teams (NFR22, addendum). [OQ-4]
@@ -367,7 +366,7 @@ UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen)
 UX-DR7: Navigation — bottom tab bar (< 1024 px) and left nav rail (≥ 1024 px) with four labelled items: Jobs, Calendar, Customers, More. The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with title (+ Back below a tab) and Notifications bell with count badge ("9+" above nine); until notifications ship, tapping the bell shows "Coming soon" (M05 D2). No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
 UX-DR8: More menu (P-17) — list rows in two groups: Lists (Estimates, Invoices, Profit & payments) and Settings (Company profile, My prices, Tax and time zone, Get paid by card, Subscription, Account).
 UX-DR9: Sticky action bar — pinned bottom bar with at most one primary and one secondary; other actions behind a "More actions" bottom sheet whose items depend on status.
-UX-DR10: List row, Job row and Payments log row layouts (64 px min; name in body-strong, meta line, amount + chip + chevron on the right; refunds/reversals in ink with "−" and the word "Refund"/"Reversal", never red).
+UX-DR10: List row, Job row and Payments log row layouts (64 px min; name in body-strong, meta line, amount + chip + chevron on the right; refunds in ink with "−" and the word "Refund", never red).
 UX-DR11: Status chip — word + one of five colour families, per the mapping table for Estimate, Invoice, Job, Version marker, Paid-Invoice flags and the "Expected" label; marker/flag shown as a second chip after the status. Payment method shown as meta text, not a chip.
 UX-DR12: Attention card ("Needs you") on Jobs home — one per actionable FR56 event, newest first, 4 px left edge in the event's family colour, one sentence and one text button (Schedule the work / Revise / Fix email / Open / Fix). Disappears once acted on or opened; section hidden when empty.
 UX-DR13: Banners — info, warning, danger, neutral variants; one sentence + at most one button; not dismissible while the problem lasts (trial countdown, email not verified, payment failed, Payout restricted, couldn't save, Read-only, older Version, cancelled Job).
@@ -401,11 +400,11 @@ UX-DR37: Loading — nothing for the first 300 ms, then a content-shaped skeleto
 UX-DR38: Save failure, autosave and concurrency — failed save keeps input with the danger banner and Try again; Document drafts autosave every few seconds and on leave with "Saved"/"Saving…" in the header; "changed on another device" banner with Reload; expired session returns to P-01 with "Please sign in again. Your drafts are saved." and back to the same screen.
 UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs home first run "Welcome, {name}. Start with your first Estimate."). Every tab and sub-tab has its own empty state, e.g. Open, Completed and Canceled on Jobs (M05 00:15:36).
 UX-DR40: Job detail actions by state — sticky bar primary/secondary per the EXPERIENCE.md table (no documents, Estimate Draft/Sent/Rejected/Approved/Cancelled, Invoice Draft/Sent/Paid, Job Cancelled); More actions: Edit Job title, Copy Estimate, Delete Job (only when allowed); "To invoice now, withdraw or cancel the Estimate first." while Estimate is Sent.
-UX-DR41: Document view actions by status — Estimate and Invoice primary/secondary/More actions per the EXPERIENCE.md tables, including Not delivered, Paid manual vs online, refund/dispute/duplicate banners.
+UX-DR41: Document view actions by status — Estimate and Invoice primary/secondary/More actions per the EXPERIENCE.md tables, including Not delivered, Paid online, refund/dispute/duplicate banners.
 UX-DR42: Sending states — email not verified banner, business name or phone missing (disabled + link to P-21), Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card; once-per-Provider "Send anyway / Set up card payments" note for Invoices without a Payout account; below-gateway-minimum line.
 UX-DR43: Customer page states for C-01/C-02/C-04 — normal, loading, reject comment box (counter from 900), after action, rejected, superseded, withdrawn, cancelled/void, Invoice issued, Provider blocked, Payout restricted, payment failed, Photo unavailable, link not found; all keep the Provider header and support footer.
 UX-DR44: Trial, Subscription and Read-only presentation — nothing on days 1–10; info banner from day 11; P-25 states for Active, Active-cancelled ("Keep my subscription"), Past due warning banner on every screen, Expired neutral banner with blocked buttons, "Welcome back" toast on return.
-UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary → on-screen word mapping (Item, My prices, link, Get paid by card, Record payment, "Notes (only you see these)", etc.); Customer pages speak in the Provider business's voice.
+UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary → on-screen word mapping (Item, My prices, link, Get paid by card, "Notes (only you see these)", etc.); Customer pages speak in the Provider business's voice.
 
 **Interaction, accessibility and responsive**
 
@@ -437,7 +436,7 @@ FR17: Epic 2 - Save a new item while writing a Document (item picker used by Epi
 FR18: Epic 3 - Create and edit a Job
 FR19: Epic 4 - Jobs created with Documents and "Add to open Job?" (Invoice case in Epic 5)
 FR20: Epic 3 - Change Job status by hand
-FR21: Epic 5 - Job completes when the Invoice is Paid
+FR21: Epic 8 - Job completes when the Invoice is paid online
 FR22: Epic 7 - Visits on a Job
 FR23: Epic 3 - Job overview skeleton; Epic 5 - Estimate vs Invoice comparison
 FR24: Epic 3 - Job list on the Jobs home
@@ -467,11 +466,11 @@ FR47: Epic 8 - Customer pays online on the hosted page
 FR48: Epic 8 - Paid status from the gateway; no second payment
 FR49: Epic 8 - Gateway receipt
 FR50: Epic 8 - Connect a Payout account; restriction handling
-FR51: Epic 5 - Record a cash or check Payment
-FR52: Epic 5 - Undo a manual Payment
+FR51: Removed
+FR52: Removed
 FR53: Epic 8 - Refunds and disputes
 FR54: Epic 8 - Duplicate payment flag
-FR55: Epic 5 - Payments log (card entries and fees added in Epic 8)
+FR55: Epic 8 - Payments log
 FR56: Epic 4 - Notification list, badge, email, approve/reject/bounce triggers; Epic 8 - payment, refund, dispute, duplicate, restriction triggers; Epic 9 - renewal failure trigger
 FR57: Epic 6 - Log Expenses
 FR58: Epic 6 - Job Profit
@@ -500,7 +499,7 @@ FR65: Epic 4 - Support contact on Customer links and emails
 
 ## Epic List
 
-Delivery follows PRD §8.1: Epics 1–6 are the walking skeleton (UJ-1, UJ-2, UJ-5; the Trial is treated as always on), Epic 7 completes the thesis (UJ-3, UJ-6), Epic 8 is getting paid online (UJ-4), Epics 9–10 run the business (UJ-7). Each epic builds only on earlier epics.
+Delivery follows PRD §8.1: Epics 1–6 are the walking skeleton (UJ-1, UJ-2; the Trial is treated as always on), Epic 7 completes the thesis (UJ-3, UJ-6), Epic 8 is getting paid online (UJ-4, UJ-5), Epics 9–10 run the business (UJ-7). Each epic builds only on earlier epics.
 
 ```
 1 → 2 → 3 → 4 → 5 → 6
@@ -526,9 +525,9 @@ A Provider can open a Job for a Customer, move it through its statuses by hand, 
 A Provider can build a priced Estimate, send it by email in one tap, and get the Customer's approval or rejection with a comment from a no-login link; then revise, withdraw, cancel or copy it, with every sent Version kept and the Provider notified in the app and by email.
 **FRs covered:** FR19, FR26, FR27, FR28, FR29, FR30, FR31, FR32, FR33, FR34, FR35, FR36, FR40 (Estimate numbers), FR56 (notification list and approve/reject/bounce triggers), FR65
 
-### Epic 5: Invoices and getting paid in cash or check
-A Provider can turn an Approved Estimate into an Invoice in at most 3 taps, or invoice directly, add Before and After Photos, send it with "Pay directly", record or undo a cash or check payment, see the Job complete and compare Estimate and Invoice, and review every payment in the Payments log.
-**FRs covered:** FR21, FR23 (comparison), FR37, FR38, FR39, FR40 (Invoice numbers), FR41 (send without online payment), FR42, FR43, FR44, FR45, FR46, FR51, FR52, FR55
+### Epic 5: Invoices
+A Provider can turn an Approved Estimate into an Invoice in at most 3 taps, or invoice directly, add Before and After Photos, send it with "Pay directly", and compare Estimate and Invoice.
+**FRs covered:** FR23 (comparison), FR37, FR38, FR39, FR40 (Invoice numbers), FR41 (send without online payment), FR42, FR43, FR44, FR45, FR46
 
 ### Epic 6: Expenses and Profit
 A Provider can log what a Job cost and see its Profit, plus a this-week and this-month overview of what they actually made: the product's reason to exist.
@@ -540,7 +539,7 @@ A Provider can schedule Estimate and Work visits on a Job and see them on a simp
 
 ### Epic 8: Getting paid online
 A Provider can connect their own Payout account so Customers pay by card from the Invoice link; payments, refunds, disputes and duplicate payments flow back automatically and update the Invoice, Job, Payments log and Profit.
-**FRs covered:** FR41 (Pay online), FR47, FR48, FR49, FR50, FR53, FR54, FR56 (payment and restriction triggers)
+**FRs covered:** FR21, FR41 (Pay online), FR47, FR48, FR49, FR50, FR53, FR54, FR55, FR56 (payment and restriction triggers)
 
 ### Epic 9: Trial, Subscription and Read-only mode
 A Provider gets a 14-day Trial, can subscribe, cancel or fix a failed renewal, and in Read-only mode still sees everything while Customer links keep working.
@@ -976,16 +975,17 @@ So that my list stays clean without losing anything I've already sent.
 
 **Given** a Customer card in edit mode
 **When** I tap **Delete customer**
-**Then** a confirm dialog lists what goes with them ("Delete Linda? Her draft documents, Jobs, visits and expenses will be deleted too.") with **Delete customer** (danger) and **Keep it** (FR15 `[ASSUMPTION]`; UX-DR15)
+**Then** a confirm dialog lists what goes with them ("Delete Linda? Her draft documents, Jobs, visits and expenses will be deleted too.") with **Delete customer** (danger) and **Keep it** (FR15 `[ASSUMPTION — OQ-42]`; UX-DR15)
 
 **Given** I confirm
 **When** the Customer has no Job with a sent Document or a Payment
-**Then** the Customer and all their remaining Jobs, Visits, draft Documents and Expenses are deleted (FR15 `[ASSUMPTION]`)
+**Then** the Customer and all their remaining Jobs, Visits, draft Documents and Expenses are deleted (FR15 `[ASSUMPTION — OQ-42]`)
 
 **Given** a Customer has a Job with a sent Document or a Payment
 **When** I tap **Delete customer**
-**Then** the action is blocked with "Linda has sent documents or payments, so she can't be deleted." (FR15 `[ASSUMPTION]`; EXPERIENCE.md P-10)
+**Then** the action is blocked with "Linda has sent documents or payments, so she can't be deleted." (FR15 `[ASSUMPTION — OQ-42]`; EXPERIENCE.md P-10)
 **And** the guard is implemented as one check that later epics extend as Jobs, Documents and Payments are added; until then every Customer is deletable
+**And** Open: what the Provider may delete himself is a question for the client (OQ-42)
 
 ### Story 2.4: My prices: manage Catalog items
 
@@ -1174,12 +1174,13 @@ So that my Job list stays accurate.
 
 **Given** the Job has no sent Document and no Payment
 **When** I tap Delete Job and confirm "Delete this Job? Its visits, draft documents and expenses will be deleted too."
-**Then** the Job and its Visits, draft Documents and Expenses are deleted and I return to P-03 (FR25 `[ASSUMPTION]`; UX-DR15)
+**Then** the Job and its Visits, draft Documents and Expenses are deleted and I return to P-03 (FR25 `[ASSUMPTION — OQ-42]`; UX-DR15)
 
 **Given** the Job has a sent Document or a Payment
 **When** I open More actions
-**Then** Delete Job is not offered (FR25 `[ASSUMPTION]`; EXPERIENCE.md Job detail actions)
+**Then** Delete Job is not offered (FR25 `[ASSUMPTION — OQ-42]`; EXPERIENCE.md Job detail actions)
 **And** this guard is the same single check used by Story 2.3, extended per Job
+**And** Open: what the Provider may delete himself is a question for the client (OQ-42)
 
 ## Epic 4: Estimates the Customer approves from a link
 
@@ -1417,7 +1418,7 @@ So that I can act right away, like scheduling the work.
 
 **Given** a Customer approves or rejects
 **When** the response is stored
-**Then** a Notification is created with the Customer, result, total and any comment, and an email is sent to me (FR32, FR56 `[team decision — OQ-13]`; T 1:01:54)
+**Then** a Notification is created with the Customer, result, total and any comment, and an email is sent to me (FR32, FR56 `[ASSUMPTION — OQ-13]`; T 1:01:54)
 
 **Given** the header
 **When** I have unread Notifications
@@ -1526,9 +1527,9 @@ So that repeat Jobs take seconds.
 **When** I tap **Delete draft** and confirm
 **Then** it is deleted; Sent, Approved, Rejected and Cancelled Estimates can't be deleted (FR36; UX-DR15)
 
-## Epic 5: Invoices and getting paid in cash or check
+## Epic 5: Invoices
 
-A Provider can turn an Approved Estimate into an Invoice in at most 3 taps, or invoice directly, add Before and After Photos, send it with "Pay directly", record or undo a cash or check payment, see the Job complete and compare Estimate and Invoice, and review every payment in the Payments log.
+A Provider can turn an Approved Estimate into an Invoice in at most 3 taps, or invoice directly, add Before and After Photos, send it with "Pay directly", and compare Estimate and Invoice.
 
 ### Story 5.1: Create an Invoice from an Approved Estimate
 
@@ -1595,7 +1596,7 @@ So that quick and repeat Jobs don't need an Estimate first.
 
 **Given** P-07
 **When** the Job has an Invoice
-**Then** the Invoice section shows number, total and status chip, the sticky bar follows the EXPERIENCE.md table (Invoice Draft → Open Invoice / Record payment; Sent → Record payment / Open Invoice; Paid → Open Invoice), and the Job row amount is the Invoice total (FR23, FR24 `[ASSUMPTION]`; UX-DR40)
+**Then** the Invoice section shows number, total and status chip, the sticky bar follows the EXPERIENCE.md table (Invoice Draft → Open Invoice; Sent → Open Invoice; Paid → Open Invoice), and the Job row amount is the Invoice total (FR23, FR24 `[ASSUMPTION]`; UX-DR40)
 
 ### Story 5.3: Before and After Photos on an Invoice
 
@@ -1652,54 +1653,7 @@ So that I get paid even without card payments set up.
 **When** it happens on an Invoice
 **Then** Not delivered, the Notification, the "Fix email" card and Resend work as in Story 4.8 (FR41, FR28, FR56)
 
-### Story 5.5: Record a cash or check payment
-
-As a Provider,
-I want to mark an Invoice paid when the customer hands me cash or a check,
-So that my records and profit are right for the way I'm actually paid.
-
-**Acceptance Criteria:**
-
-**Given** a Draft or Sent Invoice
-**When** I tap **Record payment**
-**Then** the P-15 sheet asks for Cash or Check (none picked) and a date (today by default) (FR51 `[ASSUMPTION — OQ-1]`; T 48:16; UX-DR17)
-**And** saving without a method shows "Pick Cash or Check"
-
-**Given** I save
-**When** the payment is recorded
-**Then** the Invoice becomes Paid, shown as the Paid chip followed by "Check · 11/05/2026"; no email and no Payout account are needed (FR51; §6.2 Invoice; UX-DR11)
-**And** the Job changes to Completed automatically with the completion date recorded (FR21, T 1:58:34; FR20 `[ASSUMPTION]`)
-**And** if the Invoice had been sent, its link shows "Paid on 11/05/2026" with no payment option (FR48 `[ASSUMPTION]`; UX-DR43)
-
-**Given** a Paid Invoice
-**When** I look for Edit, Void or Delete
-**Then** none is offered; P-14 shows the More action Undo payment for a manual Payment (FR46 `[ASSUMPTION]`; UX-DR41)
-
-**Given** I tap Save on Record payment
-**When** the request is in flight, or the Invoice was paid or changed on another device meanwhile
-**Then** the button shows a spinner and stays disabled so the payment can't be recorded twice, and a stale save is refused with "This was changed on another device. Reload to see the latest." (UX-DR37; NFR21 `[ASSUMPTION]`)
-
-### Story 5.6: Undo a manual payment
-
-As a Provider,
-I want to undo a cash or check payment I recorded by mistake,
-So that a wrong tap doesn't spoil my records.
-
-**Acceptance Criteria:**
-
-**Given** a Paid Invoice with a manual Payment
-**When** I tap More actions → **Undo payment** and enter a reason
-**Then** the Invoice returns to its previous status (Draft or Sent) and the Payments log shows a reversal of −$45.00 in ink with "Reversal" (FR52 `[ASSUMPTION]`; UX-DR10)
-
-**Given** the Job was Completed by the payment
-**When** the payment is undone
-**Then** the Job returns to In progress and its completion date is cleared (FR52 `[ASSUMPTION]`)
-
-**Given** the reason is empty
-**When** I confirm
-**Then** it is refused in words (FR52)
-
-### Story 5.7: Correct or void a Sent Invoice
+### Story 5.5: Correct or void a Sent Invoice
 
 As a Provider,
 I want to fix a sent Invoice or cancel it,
@@ -1720,25 +1674,7 @@ So that the customer always sees the right bill.
 **When** I look at its actions
 **Then** Void isn't offered on Paid; a Void Invoice offers only Copy (FR43, FR46; UX-DR41)
 
-### Story 5.8: Payments log
-
-As a Provider,
-I want one list of every payment I've received,
-So that I can see who paid what and how.
-
-**Acceptance Criteria:**
-
-**Given** More → Profit & payments (P-20)
-**When** I select the **Payments** tab
-**Then** every Payment and reversal is listed newest first: line 1 Customer and Invoice number; line 2 date and method (Cash or Check); amount on the right; reversals as "−$45.00" in ink with "Reversal", never red (FR55, T 1:38:39; UX-DR10)
-**And** with none: "No payments yet." (EXPERIENCE.md P-20 empty)
-**And** the More menu shows "Profit & payments" under Lists; the Profit tab is added in Epic 6 (UX-DR8)
-
-**Given** the log
-**When** I look for an export
-**Then** there is none in the product (FR55; T 1:38:39, T 1:42:34)
-
-### Story 5.9: Compare the Estimate and the Invoice on the Job
+### Story 5.6: Compare the Estimate and the Invoice on the Job
 
 As a Provider,
 I want to see what changed between my Estimate and my Invoice,
@@ -1760,7 +1696,7 @@ So that I know exactly why the final bill differs.
 **When** P-07 renders
 **Then** that Document's items and Total show alone (FR23)
 
-### Story 5.10: Invoices list, copy and delete drafts
+### Story 5.7: Invoices list, copy and delete drafts
 
 As a Provider,
 I want to see all my Invoices and copy an old one,
@@ -1836,7 +1772,7 @@ So that I finally know whether a Job made money.
 **When** P-07 renders
 **Then** the Profit figure shows "Invoiced $150.00 · Expenses $50.00 · Payment fees $0.00" and the result "Profit $100.00" in green, large (FR58 `[ASSUMPTION — OQ-5]`; Glossary "Profit"; UX-DR27)
 **And** "Invoiced" is the Invoice total **excluding tax** (FR58 `[ASSUMPTION — OQ-5]`)
-**And** Payment fees are $0.00 for manual payments; card fees are added in Epic 8 (FR58; BR-5)
+**And** Payment fees are $0.00 until card payments arrive in Epic 8 (FR58; BR-5)
 
 **Given** the result is negative
 **When** P-07 renders
@@ -1870,6 +1806,7 @@ So that I can raise prices on Jobs that don't pay.
 **Given** More → Profit & payments (P-20)
 **When** I open it
 **Then** the **Profit** tab and **This week** are selected; a segmented control switches This week / This month (FR59; UX-DR8; DESIGN.md segmented-control)
+**And** the More menu shows "Profit & payments" under Lists; the **Payments** tab is added in Epic 8 (UX-DR8)
 
 **Given** a period
 **When** the overview loads
@@ -2125,11 +2062,11 @@ So that my records update without me doing anything.
 
 **Given** the Invoice is paid online
 **When** it is processed
-**Then** I get a Notification and email "Linda paid Invoice I-0001, $150.00." and a green "Needs you" card with **Open** (FR56 `[team decision — OQ-13]`; UX-DR12)
+**Then** I get a Notification and email "Linda paid Invoice I-0001, $150.00." and a green "Needs you" card with **Open** (FR56 `[ASSUMPTION — OQ-13]`; UX-DR12)
 
 **Given** a Paid online Invoice on P-14
 **When** it renders
-**Then** it has no Undo payment; the line reads "Paid Invoices are locked. Refunds are made in your payment account." and only Copy is in More actions (FR46 `[ASSUMPTION]`; UX-DR41)
+**Then** the line reads "Paid Invoices are locked. Refunds are made in your payment account." and only Copy is in More actions (FR46 `[ASSUMPTION]`; UX-DR41)
 
 ### Story 8.4: Checkouts follow Invoice changes
 
@@ -2142,10 +2079,6 @@ So that I never pay the wrong amount.
 **Given** a Sent Invoice with an open checkout session
 **When** the Provider taps Edit (FR42) or Void (FR43)
 **Then** the open checkout session is cancelled at the gateway before the status changes (FR42, FR43 `[ASSUMPTION]`)
-
-**Given** a manual Payment is undone and the Invoice returns to Sent
-**When** the Customer opens the link
-**Then** Pay online is offered again through a new checkout session (FR52 `[ASSUMPTION]`)
 
 **Given** a cancelled checkout
 **When** the Customer tries to complete it
@@ -2197,11 +2130,29 @@ So that I can refund them before they complain.
 
 **Acceptance Criteria:**
 
-**Given** an Invoice already Paid (for example cash was recorded) or Void
+**Given** an Invoice already Paid or Void
 **When** an online payment for it arrives
 **Then** the Payment is still logged, the Invoice status doesn't change, and it is flagged **Possible duplicate payment** (FR54 `[ASSUMPTION]`; UX-DR11)
 **And** I get a Notification and an amber "Needs you" card with **Open** (FR56; UX-DR12)
 **And** P-14 shows the warning banner "Linda may have paid twice: $150.00 by card on 11/06/2026. Refund it in your payment account." with a link (FR54; UX-DR41)
+
+### Story 8.8: Payments log
+
+As a Provider,
+I want one list of every payment I've received online,
+So that I can see who paid what and how.
+
+**Acceptance Criteria:**
+
+**Given** More → Profit & payments (P-20)
+**When** I select the **Payments** tab
+**Then** every Payment and refund is listed newest first: line 1 Customer and Invoice number; line 2 date, method "Card" and the Payment fee; amount on the right; refunds as "−$45.00" in ink with "Refund", never red (FR55, T 1:38:39; UX-DR10)
+**And** with none: "No payments yet." (EXPERIENCE.md P-20 empty)
+**And** the **Payments** tab is added next to the Profit tab from Story 6.3 (UX-DR8)
+
+**Given** the log
+**When** I look for an export
+**Then** there is none in the product (FR55; T 1:38:39, T 1:42:34)
 
 ## Epic 9: Trial, Subscription and Read-only mode
 
@@ -2246,7 +2197,7 @@ So that I'm never surprised and never lose anything.
 
 **Given** Read-only mode
 **When** I look at Documents, Payments and Customers
-**Then** all of them stay accessible; nothing is deleted automatically (NFR19, T 51:40 `[ASSUMPTION about "at least"]`; OQ-12, OQ-28)
+**Then** all of them stay accessible; nothing is deleted automatically (NFR19, T 51:40 `[ASSUMPTION about "at least"]`; OQ-12)
 
 ### Story 9.2: Subscribe and restore access
 
