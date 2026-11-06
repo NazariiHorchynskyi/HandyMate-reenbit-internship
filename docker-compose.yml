@@ -1,0 +1,92 @@
+# Local development stack: sqlserver -> migrator -> api -> web.
+# Usage: copy .env.example to .env, then `docker compose up --build`.
+# Required variables fail fast (${VAR:?message}); ports have defaults (${VAR:-default}).
+
+name: serviceprovider
+
+services:
+  sqlserver:
+    # SQL Server 2022, free Developer edition (development and testing only). Staging runs on Azure SQL Database.
+    # The container has only the sa login. It does not create the database: the migrator does (EF Core Migrate()).
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      # Must meet the SQL Server password policy, or the container exits on start (see `docker compose logs sqlserver`).
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is not set. Copy .env.example to .env}
+      # Read by sqlcmd in the healthcheck, so the password is not on its command line.
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is not set. Copy .env.example to .env}
+    ports:
+      # Loopback only: the sa login must not be reachable from other machines.
+      - "127.0.0.1:${MSSQL_PORT:-1433}:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      # -C trusts the container's self-signed certificate; -b makes a failed query return a non-zero exit code;
+      # -l 3 keeps the login timeout below the healthcheck timeout.
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-C", "-b", "-l", "3", "-Q", "SELECT 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      # SQL Server takes longer to start than the other services.
+      start_period: 30s
+
+  migrator:
+    # One-off job: applies pending EF Core migrations and exits. Its health is its exit code.
+    build:
+      context: ./src/server
+      target: migrator
+    environment:
+      ConnectionStrings__Default: Server=sqlserver,1433;Database=${MSSQL_DB:?MSSQL_DB is not set};User Id=sa;Password=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is not set};Encrypt=True;TrustServerCertificate=True
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ./src/server
+      target: api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Default: Server=sqlserver,1433;Database=${MSSQL_DB:?MSSQL_DB is not set};User Id=sa;Password=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is not set};Encrypt=True;TrustServerCertificate=True
+      Cors__AllowedOrigins__0: http://localhost:${WEB_PORT:-4200}
+    ports:
+      - "${API_PORT:-5000}:8080"
+    healthcheck:
+      # Ready only when the database is reachable and migrated. The aspnet image has no curl/wget, so bash sends the HTTP request itself.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; read -r line <&3; [[ $$line == *' 200 '* ]]"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./src/client
+    # Polling: file change events from a Windows folder do not reach the container, so ng serve checks every 2 s.
+    command: ["npx", "ng", "serve", "--host", "0.0.0.0", "--port", "4200", "--poll", "2000"]
+    ports:
+      - "${WEB_PORT:-4200}:4200"
+    volumes:
+      # Source from the host for live reload.
+      - ./src/client:/app
+      # Keeps node_modules from the image instead of the host folder.
+      # After package.json changes run `docker compose up --build --renew-anon-volumes`.
+      - /app/node_modules
+    healthcheck:
+      # 127.0.0.1, not localhost: the dev server listens on IPv4 only.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:4200/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # The dev server compiles the app on start.
+      start_period: 60s
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  sqlserver-data:

@@ -1,0 +1,14 @@
+@use 'sass:math';
+
+// Browser default root font size. The root font size is never set in CSS,
+// so 1rem follows the user's browser text-size setting and zoom.
+$root-font-size: 16px;
+
+// Converts a px value to rem: rem(18px) -> 1.125rem.
+@function rem($value) {
+  @if math.unit($value) != 'px' {
+    @error 'rem() expects a px value, got #{$value}.';
+  }
+
+  @return math.div($value, $root-font-size) * 1rem;
+}

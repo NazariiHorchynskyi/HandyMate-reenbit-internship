@@ -1,0 +1,23 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="ServiceProvider.Domain/ServiceProvider.Domain.csproj" />
+    <Project Path="ServiceProvider.Application/ServiceProvider.Application.csproj" />
+    <Project Path="ServiceProvider.Infrastructure/ServiceProvider.Infrastructure.csproj" />
+    <Project Path="ServiceProvider.Api/ServiceProvider.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/ServiceProvider.Domain.Tests/ServiceProvider.Domain.Tests.csproj" />
+    <Project Path="tests/ServiceProvider.Application.Tests/ServiceProvider.Application.Tests.csproj" />
+    <Project Path="tests/ServiceProvider.Infrastructure.Tests/ServiceProvider.Infrastructure.Tests.csproj" />
+    <Project Path="tests/ServiceProvider.Api.Tests/ServiceProvider.Api.Tests.csproj" />
+    <Project Path="tests/ServiceProvider.ArchitectureTests/ServiceProvider.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>

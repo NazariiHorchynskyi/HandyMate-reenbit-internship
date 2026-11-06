@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Mirrors ServiceProvider.Api: a test class lives at the same relative path and namespace as the class it tests. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ServiceProvider.Api\ServiceProvider.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+
+</Project>
