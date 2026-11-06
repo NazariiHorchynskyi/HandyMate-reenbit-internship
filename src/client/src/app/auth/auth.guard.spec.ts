@@ -33,9 +33,18 @@ describe('authGuard', () => {
   }
 
   it('lets a user with a valid access token in without a refresh', async () => {
+    auth.hasRefreshToken.mockReturnValue(true);
     auth.getValidAccessToken.mockReturnValue('access');
 
     await expect(runGuard()).resolves.toBe(true);
+    expect(auth.refresh).not.toHaveBeenCalled();
+  });
+
+  it('sends the user to P-01 when the refresh token is gone, even with a valid access token in memory', async () => {
+    // Another tab signed out, and this tab missed the storage event (e.g. it was frozen in the background).
+    auth.getValidAccessToken.mockReturnValue('access');
+
+    await expect(runGuard()).resolves.toBe(signInTree);
     expect(auth.refresh).not.toHaveBeenCalled();
   });
 
