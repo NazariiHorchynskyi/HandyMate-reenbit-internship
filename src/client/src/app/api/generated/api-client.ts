@@ -172,23 +172,15 @@ export class StatusClient {
     }
 }
 
-/** The user is signed in: a JWT access token for the `Authorization: Bearer` header. */
 export interface AccessTokenResponse {
-    /** The JWT access token. */
     accessToken: string;
-    /** When the token expires (UTC), 1 hour after it was issued (D4). */
     accessTokenExpiresAt: string;
-
     [key: string]: any;
 }
 
-/** An error of one request field. */
 export interface ApiFieldError {
-    /** Request field name as sent by the client, e.g. `password`. */
     field: string;
-    /** Stable machine-readable error code. */
     code: ApiFieldErrorCode;
-
     [key: string]: any;
 }
 

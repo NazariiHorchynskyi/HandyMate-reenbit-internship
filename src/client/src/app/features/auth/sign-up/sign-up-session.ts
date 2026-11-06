@@ -7,8 +7,7 @@ export interface SignUpSession {
 }
 
 /**
- * Stand-in for the session of 1.3-T2 (#17) until that branch is merged: it keeps the response in memory only,
- * never in browser storage, so a reload forgets it.
+ * Stub session: it keeps the response in memory only, never in browser storage, so a reload forgets it.
  */
 @Injectable({ providedIn: 'root' })
 export class InMemorySignUpSession implements SignUpSession {
@@ -22,9 +21,7 @@ export class InMemorySignUpSession implements SignUpSession {
 }
 
 /**
- * The session sign-up signs the new user into.
- * After #17 is merged, provide `AuthService` here instead: `factory: () => inject(AuthService)`.
- * Its `setSession` takes the regenerated sign-up response, so this is the one line to change.
+ * The session sign-up signs the new user into. Provide the real session here; nothing else changes.
  */
 export const SIGN_UP_SESSION = new InjectionToken<SignUpSession>('SIGN_UP_SESSION', {
   providedIn: 'root',

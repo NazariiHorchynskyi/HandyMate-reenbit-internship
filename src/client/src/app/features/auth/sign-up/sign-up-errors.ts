@@ -1,5 +1,9 @@
 import { errorMessageFor, errorToMessage } from '../../../api/error-messages';
-import { ApiFieldError, ApiProblemDetails } from '../../../api/generated/api-client';
+import {
+  ApiFieldError,
+  ApiProblemDetails,
+  ApiProblemDetailsCode,
+} from '../../../api/generated/api-client';
 
 /** Where a failed sign-up is shown: under the fields, or as a message for the whole form. */
 export type SignUpError =
@@ -11,14 +15,18 @@ type SignUpField = 'email' | 'password';
 /**
  * Maps anything `AuthClient.signUp` throws to what the screen shows.
  * - `validation.failed` with errors of known fields: each text goes under its field.
- * - any other problem (`auth.sign_up_failed`, `rate_limit.exceeded`, `validation.failed` with no known field,
- *   `server.unexpected`): the text of its code as a form message. D6: `auth.sign_up_failed` never says
+ * - `auth.sign_up_failed` (the email is registered): its generic D6 text under the email field. It never says
  *   that the email is registered.
+ * - any other problem (`rate_limit.exceeded`, `validation.failed` with no known field, `server.unexpected`):
+ *   the text of its code as a form message.
  * - no problem body (status 0, an unexpected status): the form message from `errorToMessage`.
  */
 export function toSignUpError(error: unknown): SignUpError {
   if (!isProblem(error)) {
     return { kind: 'form', message: errorToMessage(error) };
+  }
+  if (error.code === ApiProblemDetailsCode.Auth_sign_up_failed) {
+    return { kind: 'fields', email: errorMessageFor(error.code) };
   }
 
   const fields: Partial<Record<SignUpField, string>> = {};

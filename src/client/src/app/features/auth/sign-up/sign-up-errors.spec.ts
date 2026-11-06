@@ -57,12 +57,12 @@ describe('toSignUpError', () => {
     });
   });
 
-  it('shows the generic D6 message when the email is in use', () => {
+  it('puts the generic D6 message under Email when the email is in use', () => {
     const result = toSignUpError(problem(400, 'auth.sign_up_failed'));
 
     expect(result).toEqual({
-      kind: 'form',
-      message: ERROR_MESSAGES[ApiProblemDetailsCode.Auth_sign_up_failed],
+      kind: 'fields',
+      email: ERROR_MESSAGES[ApiProblemDetailsCode.Auth_sign_up_failed],
     });
     expect(JSON.stringify(result)).not.toMatch(/registered|already|exists/i);
   });

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type IconName = 'back' | 'eye' | 'eye-off' | 'alert';
+export type IconName = 'eye' | 'eye-off' | 'alert';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -20,9 +20,6 @@ export type IconName = 'back' | 'eye' | 'eye-off' | 'alert';
       focusable="false"
     >
       @switch (name()) {
-        @case ('back') {
-          <path d="M15 18l-6-6 6-6" />
-        }
         @case ('eye') {
           <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
           <circle cx="12" cy="12" r="3" />
