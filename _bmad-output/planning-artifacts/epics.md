@@ -123,7 +123,7 @@ FR20: A Provider can set a Job's status by hand: Created, Scheduled, In progress
 - Open: Joist-style statuses Active / Complete instead (OQ-30).
 
 FR21: When a Job's Invoice becomes Paid, the Job changes to Completed automatically (T 1:58:34).
-- Open: whether the app also asks "Is the job completed?" (OQ-33).
+- Open: whether the app also asks "Is the Job completed?" (OQ-33).
 
 FR22: A Provider can add, edit and delete Visits on a Job. Each Visit has:
 - a date;
@@ -373,17 +373,17 @@ UX-DR12: Attention card ("Needs you") on Jobs home — one per actionable FR56 e
 UX-DR13: Banners — info, warning, danger, neutral variants; one sentence + at most one button; not dismissible while the problem lasts (trial countdown, email not verified, payment failed, Payout restricted, couldn't save, Read-only, older Version, cancelled Job).
 UX-DR14: Toast — dark ink block, 18 px white text, above the action bar, 6 s, never carries an action, announced politely to screen readers.
 UX-DR15: Confirm dialog — title + one sentence + two stacked full-width verb buttons (action on top, "Keep it"/"Not yet" below); used only for irreversible or Customer-visible actions.
-UX-DR16: Send confirmation sheet — on every Send and Resend: "Send estimate E-0001?" / "Send again?", recipient email in body-strong, Total in amount-large, Send + Not yet.
+UX-DR16: Send confirmation sheet — on every Send and Resend: "Send Estimate E-0001?" / "Send again?", recipient email in body-strong, Total in amount-large, Send + Not yet.
 UX-DR17: Bottom sheet — for forms of ≤ 4 fields; never stacked; becomes a centred dialog on desktop; sheets and dialogs trap and return focus.
 UX-DR18: Customer picker — search with list; first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
-UX-DR19: "Add to open job?" sheet (FR19) — Add to this job / Start a new job; silent new Job titled "{Customer name} – {date}" when no match.
+UX-DR19: "Add to open Job?" sheet (FR19) — Add to this Job / Start a new Job; silent new Job titled "{Customer name} – {date}" when no match.
 UX-DR20: Item row and item picker — row with name, −/+ quantity stepper, unit price with decimal keypad and "$" prefix, amount; tap to edit, Remove inside the row editor, no swipe-to-delete. Picker: search + My prices; no match offers "Add '{text}' as a new item" with price and "Save to My prices" ticked by default.
 UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate (0–100%, M05 slide 9) for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4).
 UX-DR22: Totals block — subtle panel with subtotal, tax (name and %), Total in amount-large, recalculated live.
 UX-DR23: Photo slots — Before and After 120 px dashed slots, "Add more" 3-column grid with "n of 10" counter, Take photo (camera capture) and Choose from phone; progress ring; "Didn't upload" + Try again; Replace/Remove when filled; uploads continue while editing; "Photo no longer available" placeholder.
 UX-DR24: Status timeline and Version view on P-14 — events with dates and rejection comments; each "Version n sent" opens that Version read-only with a neutral banner "Version 1 · sent … · read only" and no actions.
 UX-DR25: Quoted comment — amber block "Linda asked:" + plain-text comment, pinned in the Estimate editor when revising and on P-14.
-UX-DR26: Estimate vs invoice comparison (FR23) — phone: stacked rows "Estimate $90.00 → Invoice $120.00", chips Added/Removed (struck through)/Changed, unchanged lines collapsed into "n items unchanged", final difference row; desktop: two columns.
+UX-DR26: Estimate vs Invoice comparison (FR23) — phone: stacked rows "Estimate $90.00 → Invoice $120.00", chips Added/Removed (struck through)/Changed, unchanged lines collapsed into "n items unchanged", final difference row; desktop: two columns.
 UX-DR27: Profit figure — rows Invoiced (or "Invoiced, after refunds"), Expenses, Payment fees; result line per case: green "Profit", red "Loss −$x" with word and minus, ink "Expected profit" + Expected chip, "Costs so far" with no result line, Completed-with-no-Invoice as Loss.
 UX-DR28: Document header for Customer pages and Provider preview — logo (≤ 56 px) or 48 px initials monogram, business name, all phones as tap-to-call links, address, email if set (M05 D3), divider, Document title and number, "Issued …" (+ "Due on receipt" on Invoices), Customer block.
 UX-DR29: Customer action buttons — Approve and "Pay $150.00" as primary with amount; Reject as secondary; the confirming button ("Yes, approve", "Yes, pay", "Send to Frank") replaces the first in place.
@@ -399,11 +399,11 @@ UX-DR36: Overlap warning — inline warning banner under the Visit time fields; 
 
 UX-DR37: Loading — nothing for the first 300 ms, then a content-shaped skeleton (no shimmer with reduced motion); working buttons show a spinner and stay disabled (prevents double send or pay).
 UX-DR38: Save failure, autosave and concurrency — failed save keeps input with the danger banner and Try again; Document drafts autosave every few seconds and on leave with "Saved"/"Saving…" in the header; "changed on another device" banner with Reload; expired session returns to P-01 with "Please sign in again. Your drafts are saved." and back to the same screen.
-UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs home first run "Welcome, {name}. Start with your first estimate."). Every tab and sub-tab has its own empty state, e.g. Open, Completed and Canceled on Jobs (M05 00:15:36).
-UX-DR40: Job detail actions by state — sticky bar primary/secondary per the EXPERIENCE.md table (no documents, Estimate Draft/Sent/Rejected/Approved/Cancelled, Invoice Draft/Sent/Paid, Job Cancelled); More actions: Edit job title, Copy estimate, Delete job (only when allowed); "To invoice now, withdraw or cancel the estimate first." while Estimate is Sent.
+UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs home first run "Welcome, {name}. Start with your first Estimate."). Every tab and sub-tab has its own empty state, e.g. Open, Completed and Canceled on Jobs (M05 00:15:36).
+UX-DR40: Job detail actions by state — sticky bar primary/secondary per the EXPERIENCE.md table (no documents, Estimate Draft/Sent/Rejected/Approved/Cancelled, Invoice Draft/Sent/Paid, Job Cancelled); More actions: Edit Job title, Copy Estimate, Delete Job (only when allowed); "To invoice now, withdraw or cancel the Estimate first." while Estimate is Sent.
 UX-DR41: Document view actions by status — Estimate and Invoice primary/secondary/More actions per the EXPERIENCE.md tables, including Not delivered, Paid manual vs online, refund/dispute/duplicate banners.
 UX-DR42: Sending states — email not verified banner, business name or phone missing (disabled + link to P-21), Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card; once-per-Provider "Send anyway / Set up card payments" note for Invoices without a Payout account; below-gateway-minimum line.
-UX-DR43: Customer page states for C-01/C-02/C-04 — normal, loading, reject comment box (counter from 900), after action, rejected, superseded, withdrawn, cancelled/void, invoice issued, Provider blocked, Payout restricted, payment failed, Photo unavailable, link not found; all keep the Provider header and support footer.
+UX-DR43: Customer page states for C-01/C-02/C-04 — normal, loading, reject comment box (counter from 900), after action, rejected, superseded, withdrawn, cancelled/void, Invoice issued, Provider blocked, Payout restricted, payment failed, Photo unavailable, link not found; all keep the Provider header and support footer.
 UX-DR44: Trial, Subscription and Read-only presentation — nothing on days 1–10; info banner from day 11; P-25 states for Active, Active-cancelled ("Keep my subscription"), Past due warning banner on every screen, Expired neutral banner with blocked buttons, "Welcome back" toast on return.
 UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary → on-screen word mapping (Item, My prices, link, Get paid by card, Record payment, "Notes (only you see these)", etc.); Customer pages speak in the Provider business's voice.
 
@@ -430,16 +430,16 @@ FR10: Epic 9 - Restore access on subscribing
 FR11: Epic 2 - Create and edit a Customer card
 FR12: Epic 2 - List and search Customers
 FR13: Epic 2 - Private notes never customer-facing (re-verified in Epics 4 and 5)
-FR14: Epic 3 - "New job" on the Customer card; Epic 4 - "New estimate"; Epic 5 - "New invoice" (Customer card itself in Epic 2)
+FR14: Epic 3 - "New Job" on the Customer card; Epic 4 - "New Estimate"; Epic 5 - "New Invoice" (Customer card itself in Epic 2)
 FR15: Epic 2 - Delete a Customer (guard rules completed as Documents and Payments arrive)
 FR16: Epic 2 - Manage My prices (Catalog items)
 FR17: Epic 2 - Save a new item while writing a Document (item picker used by Epics 4 and 5)
 FR18: Epic 3 - Create and edit a Job
-FR19: Epic 4 - Jobs created with Documents and "Add to open job?" (Invoice case in Epic 5)
+FR19: Epic 4 - Jobs created with Documents and "Add to open Job?" (Invoice case in Epic 5)
 FR20: Epic 3 - Change Job status by hand
 FR21: Epic 5 - Job completes when the Invoice is Paid
 FR22: Epic 7 - Visits on a Job
-FR23: Epic 3 - Job overview skeleton; Epic 5 - Estimate vs invoice comparison
+FR23: Epic 3 - Job overview skeleton; Epic 5 - Estimate vs Invoice comparison
 FR24: Epic 3 - Job list on the Jobs home
 FR25: Epic 3 - Delete a Job
 FR26: Epic 4 - Create an Estimate (scratch, Customer card, copy)
@@ -692,7 +692,7 @@ So that I can get back into my account if I forget it.
 
 As a new Provider,
 I want to be asked only for my business name and phone,
-So that I can get to my first estimate in minutes.
+So that I can get to my first Estimate in minutes.
 
 **Acceptance Criteria:**
 
@@ -707,7 +707,7 @@ So that I can get to my first estimate in minutes.
 
 **Given** I enter both and tap **Continue**
 **When** the save succeeds
-**Then** I land on the Jobs tab, which shows "Welcome, {first name or business name}." (EXPERIENCE.md P-03 first run; the "New estimate" button arrives with Epic 4)
+**Then** I land on the Jobs tab, which shows "Welcome, {first name or business name}." (EXPERIENCE.md P-03 first run; the "New Estimate" button arrives with Epic 4)
 **And** no tour or pop-up is shown (UX-DR46, EXPERIENCE.md Inspiration & Anti-patterns)
 
 **Given** I tap **Skip for now**
@@ -789,7 +789,7 @@ So that my documents look professional and customers can reach me.
 
 **Given** the email field
 **When** I open the Company profile for the first time
-**Then** it is pre-filled with the email I signed up with; I can change it to another address, for example a separate email for invoices, or clear it (FR3; M05 D3)
+**Then** it is pre-filled with the email I signed up with; I can change it to another address, for example a separate email for Invoices, or clear it (FR3; M05 D3)
 
 **Given** I upload a logo
 **When** it is a JPG or PNG within the size limit
@@ -976,7 +976,7 @@ So that my list stays clean without losing anything I've already sent.
 
 **Given** a Customer card in edit mode
 **When** I tap **Delete customer**
-**Then** a confirm dialog lists what goes with them ("Delete Linda? Her draft documents, jobs, visits and expenses will be deleted too.") with **Delete customer** (danger) and **Keep it** (FR15 `[ASSUMPTION]`; UX-DR15)
+**Then** a confirm dialog lists what goes with them ("Delete Linda? Her draft documents, Jobs, visits and expenses will be deleted too.") with **Delete customer** (danger) and **Keep it** (FR15 `[ASSUMPTION]`; UX-DR15)
 
 **Given** I confirm
 **When** the Customer has no Job with a sent Document or a Payment
@@ -991,7 +991,7 @@ So that my list stays clean without losing anything I've already sent.
 
 As a Provider,
 I want a single list of my services, materials and parts with default prices,
-So that I don't retype prices on every estimate and invoice.
+So that I don't retype prices on every Estimate and Invoice.
 
 **Acceptance Criteria:**
 
@@ -1058,13 +1058,13 @@ A Provider can open a Job for a Customer, move it through its statuses by hand, 
 ### Story 3.1: Create a Job and see its detail screen
 
 As a Provider,
-I want to open a job for a customer and see it on one screen,
+I want to open a Job for a customer and see it on one screen,
 So that each piece of work has one place instead of a note in the van.
 
 **Acceptance Criteria:**
 
 **Given** I am on a Customer card (P-10)
-**When** I tap **New job**
+**When** I tap **New Job**
 **Then** a Job is created for that Customer in status Created, titled "{Customer name} – {date}", and P-07 Job detail opens (FR14, FR18; T 1:57:01, T 50:02; status Created T 1:58:34; default title `[ASSUMPTION]`)
 
 **Given** P-07 Job detail
@@ -1073,7 +1073,7 @@ So that each piece of work has one place instead of a note in the van.
 **And** sections for Visits, Estimate and Invoice, Expenses and Profit are added to this screen by Epics 4–7; this story renders only what exists (FR23 `[ASSUMPTION — layout]`)
 **And** on ≥ 1024 px it uses the two-column layout from EXPERIENCE.md (UX-DR48)
 
-**Given** I open More actions → Edit job title
+**Given** I open More actions → Edit Job title
 **When** I change the title or details and save
 **Then** the change is saved, with the shared save-failure and concurrency behaviours (FR18; NFR16, NFR21 `[ASSUMPTION]`)
 
@@ -1089,8 +1089,8 @@ So that each piece of work has one place instead of a note in the van.
 ### Story 3.2: Change a Job's status by hand
 
 As a Provider,
-I want to set a job to Scheduled, In progress, Completed or Cancelled myself,
-So that my list reflects where each job really is.
+I want to set a Job to Scheduled, In progress, Completed or Cancelled myself,
+So that my list reflects where each Job really is.
 
 **Acceptance Criteria:**
 
@@ -1108,8 +1108,8 @@ So that my list reflects where each job really is.
 **And** moving the Job away from Completed clears the completion date (FR20 `[ASSUMPTION]`)
 
 **Given** I pick Cancelled
-**When** I confirm "Cancel this job? Its visits stay on the calendar, greyed out."
-**Then** the Job is Cancelled and P-07 shows the neutral banner "This job is cancelled."; the status control can reopen it (EXPERIENCE.md Job status control and Job detail actions; UX-DR13, UX-DR40)
+**When** I confirm "Cancel this Job? Its visits stay on the calendar, greyed out."
+**Then** the Job is Cancelled and P-07 shows the neutral banner "This Job is cancelled."; the status control can reopen it (EXPERIENCE.md Job status control and Job detail actions; UX-DR13, UX-DR40)
 
 **Given** status chips
 **When** they render anywhere
@@ -1122,7 +1122,7 @@ So that my list reflects where each job really is.
 ### Story 3.3: Jobs home with the Job list
 
 As a Provider,
-I want the app to open on my list of open jobs,
+I want the app to open on my list of open Jobs,
 So that I see what's on my plate as soon as I open it.
 
 **Acceptance Criteria:**
@@ -1146,7 +1146,7 @@ So that I see what's on my plate as soon as I open it.
 
 **Given** a filter has no Jobs
 **When** it is selected
-**Then** I see "No open jobs." (or the matching group) (EXPERIENCE.md P-03 empty)
+**Then** I see "No open Jobs yet" (or the matching group) (EXPERIENCE.md P-03 empty)
 
 **Given** I tap a row
 **When** it opens
@@ -1163,22 +1163,22 @@ So that I see what's on my plate as soon as I open it.
 ### Story 3.4: Delete a Job
 
 As a Provider,
-I want to delete a job I created by mistake,
-So that my job list stays accurate.
+I want to delete a Job I created by mistake,
+So that my Job list stays accurate.
 
 **Acceptance Criteria:**
 
 **Given** P-07
 **When** I open **More actions**
-**Then** a bottom sheet lists Edit job title and Delete job in words (UX-DR9; EXPERIENCE.md Job detail actions)
+**Then** a bottom sheet lists Edit Job title and Delete Job in words (UX-DR9; EXPERIENCE.md Job detail actions)
 
 **Given** the Job has no sent Document and no Payment
-**When** I tap Delete job and confirm "Delete this job? Its visits, draft documents and expenses will be deleted too."
+**When** I tap Delete Job and confirm "Delete this Job? Its visits, draft documents and expenses will be deleted too."
 **Then** the Job and its Visits, draft Documents and Expenses are deleted and I return to P-03 (FR25 `[ASSUMPTION]`; UX-DR15)
 
 **Given** the Job has a sent Document or a Payment
 **When** I open More actions
-**Then** Delete job is not offered (FR25 `[ASSUMPTION]`; EXPERIENCE.md Job detail actions)
+**Then** Delete Job is not offered (FR25 `[ASSUMPTION]`; EXPERIENCE.md Job detail actions)
 **And** this guard is the same single check used by Story 2.3, extended per Job
 
 ## Epic 4: Estimates the Customer approves from a link
@@ -1188,15 +1188,15 @@ A Provider can build a priced Estimate, send it by email in one tap, and get the
 ### Story 4.1: Estimate editor: Customer and items
 
 As a Provider,
-I want to start an estimate and add items from My prices or by typing,
-So that I can price a job on my phone in a couple of minutes.
+I want to start an Estimate and add items from My prices or by typing,
+So that I can price a Job on my phone in a couple of minutes.
 
 **Acceptance Criteria:**
 
 **Given** the Jobs home, a Customer card, or the Estimate section of a Job
-**When** I tap **New estimate**
+**When** I tap **New Estimate**
 **Then** P-11 Estimate editor opens; from a Customer card or Job the Customer is already filled in (FR26, FR14; T 44:08, T 50:29; EXPERIENCE.md P-11, from module-4 UX-2)
-**And** the Jobs home first-run screen now shows **New estimate** in the sticky action bar (EXPERIENCE.md P-03 empty)
+**And** the Jobs home first-run screen now shows **New Estimate** in the sticky action bar (EXPERIENCE.md P-03 empty)
 
 **Given** the editor starts without a Customer
 **When** it opens
@@ -1240,16 +1240,16 @@ So that I can price a job on my phone in a couple of minutes.
 ### Story 4.2: Estimates always belong to a Job
 
 As a Provider,
-I want each new estimate to land on the right job automatically,
-So that I never have to set up a job before quoting.
+I want each new Estimate to land on the right Job automatically,
+So that I never have to set up a Job before quoting.
 
 **Acceptance Criteria:**
 
 **Given** I start an Estimate outside a Job and pick a Customer
 **When** that Customer has an open Job (not Completed or Cancelled) with no Estimate
-**Then** the sheet "Add to the open job '{title}'?" offers **Add to this job** (primary) and **Start a new job** (secondary) (FR19 `[ASSUMPTION — OQ-4]`; UX-DR19)
+**Then** the sheet "Add to the open Job '{title}'?" offers **Add to this Job** (primary) and **Start a new Job** (secondary) (FR19 `[ASSUMPTION — OQ-4]`; UX-DR19)
 
-**Given** no such Job exists, or I tap Start a new job
+**Given** no such Job exists, or I tap Start a new Job
 **When** the Estimate is saved
 **Then** a new Job in status Created titled "{Customer name} – {date}" is created and the Estimate is put on it (FR19 `[ASSUMPTION — OQ-4]`; title `[ASSUMPTION]`)
 
@@ -1259,8 +1259,8 @@ So that I never have to set up a job before quoting.
 
 **Given** P-07 Job detail
 **When** the Job has an Estimate
-**Then** an Estimate section shows its number, total and status chip, and tapping the title opens P-14 (FR23; EXPERIENCE.md Estimate vs invoice, one Document)
-**And** the sticky bar follows the EXPERIENCE.md table: no Documents → **New estimate**; Estimate Draft → **Open estimate**; Estimate Cancelled → **New estimate** (UX-DR40)
+**Then** an Estimate section shows its number, total and status chip, and tapping the title opens P-14 (FR23; EXPERIENCE.md Estimate vs Invoice, one Document)
+**And** the sticky bar follows the EXPERIENCE.md table: no Documents → **New Estimate**; Estimate Draft → **Open Estimate**; Estimate Cancelled → **New Estimate** (UX-DR40)
 **And** the Job row on P-03 shows the Estimate total as its amount (FR24 `[ASSUMPTION]` (TN A-15))
 
 ### Story 4.3: Tax and totals on an Estimate
@@ -1299,14 +1299,14 @@ So that my numbers are right without doing maths on site.
 ### Story 4.4: Send an Estimate by email
 
 As a Provider,
-I want to send an estimate to my customer in one tap after checking who it goes to,
+I want to send an Estimate to my customer in one tap after checking who it goes to,
 So that it feels like sending a text, with no wrong address.
 
 **Acceptance Criteria:**
 
 **Given** a Draft Estimate whose Customer has an email, my email is verified, and my business name and phone are set
 **When** I tap **Send to {Customer}**
-**Then** the send confirmation sheet shows "Send estimate E-0001?", the recipient email in body-strong and the Total in amount-large, with **Send** and **Not yet** (FR28; UX-DR16, from module-4 UX-5)
+**Then** the send confirmation sheet shows "Send Estimate E-0001?", the recipient email in body-strong and the Total in amount-large, with **Send** and **Not yet** (FR28; UX-DR16, from module-4 UX-5)
 
 **Given** I tap **Send**
 **When** the email service accepts the message
@@ -1328,7 +1328,7 @@ So that it feels like sending a text, with no wrong address.
 
 **Given** P-14 Document view for an Estimate
 **When** it renders for Draft or Sent
-**Then** the actions follow the EXPERIENCE.md table: Draft → **Send to Linda** / Edit / More: Copy, Cancel estimate, Delete draft; Sent → "Waiting for Linda's answer" / Withdraw to edit / More: Resend, Copy, Cancel estimate (UX-DR41)
+**Then** the actions follow the EXPERIENCE.md table: Draft → **Send to Linda** / Edit / More: Copy, Cancel Estimate, Delete draft; Sent → "Waiting for Linda's answer" / Withdraw to edit / More: Resend, Copy, Cancel Estimate (UX-DR41)
 **And** no work date is asked for or shown on the Estimate (FR28; T 1:01:54; TN Q-44)
 **And** the delete guard from Stories 2.3 and 3.4 now counts this sent Estimate
 
@@ -1343,7 +1343,7 @@ So that it feels like sending a text, with no wrong address.
 ### Story 4.5: Customer opens the Estimate link
 
 As a Customer,
-I want to open the estimate from the email on any device without logging in,
+I want to open the Estimate from the email on any device without logging in,
 So that I can read it as easily as a text message.
 
 **Acceptance Criteria:**
@@ -1375,7 +1375,7 @@ So that I can read it as easily as a text message.
 ### Story 4.6: Customer approves or rejects the Estimate
 
 As a Customer,
-I want to approve the estimate, or reject it and say what I'd like changed,
+I want to approve the Estimate, or reject it and say what I'd like changed,
 So that I can reply in one tap without a phone call.
 
 **Acceptance Criteria:**
@@ -1405,7 +1405,7 @@ So that I can reply in one tap without a phone call.
 
 **Given** an Approved Estimate
 **When** I, the Provider, open it
-**Then** it can't be edited; P-14 shows "Approved" and the More actions Copy and Cancel estimate (§6.2 Estimate; UX-DR41)
+**Then** it can't be edited; P-14 shows "Approved" and the More actions Copy and Cancel Estimate (§6.2 Estimate; UX-DR41)
 
 ### Story 4.7: Notifications and "Needs you" cards
 
@@ -1440,18 +1440,18 @@ So that I can act right away, like scheduling the work.
 ### Story 4.8: Bounced emails and Resend
 
 As a Provider,
-I want to know when an estimate email didn't arrive and fix it,
-So that a typo in an email address doesn't cost me the job.
+I want to know when an Estimate email didn't arrive and fix it,
+So that a typo in an email address doesn't cost me the Job.
 
 **Acceptance Criteria:**
 
 **Given** a sent Estimate email bounces
 **When** the email service reports it
-**Then** the Version is marked **Not delivered** (danger chip next to the status), a Notification and email go to me, and a red "Needs you" card reads "Your estimate to Linda wasn't delivered. Check her email address." with **Fix email** opening the Customer card (FR28, FR56; UX-DR11, UX-DR12, UX-DR42)
+**Then** the Version is marked **Not delivered** (danger chip next to the status), a Notification and email go to me, and a red "Needs you" card reads "Your Estimate to Linda wasn't delivered. Check her email address." with **Fix email** opening the Customer card (FR28, FR56; UX-DR11, UX-DR12, UX-DR42)
 
 **Given** a Sent + Not delivered Estimate on P-14
 **When** it renders
-**Then** the actions are **Fix email** / **Resend** / More: Withdraw to edit, Copy, Cancel estimate (UX-DR41)
+**Then** the actions are **Fix email** / **Resend** / More: Withdraw to edit, Copy, Cancel Estimate (UX-DR41)
 
 **Given** I tap **Resend**
 **When** the "Send again?" sheet shows the Customer's current email and I tap Send
@@ -1460,7 +1460,7 @@ So that a typo in an email address doesn't cost me the job.
 ### Story 4.9: Revise a Rejected Estimate and send a new Version
 
 As a Provider,
-I want to change a rejected estimate with the customer's comment in front of me and send version 2,
+I want to change a rejected Estimate with the customer's comment in front of me and send version 2,
 So that I can answer a price objection quickly.
 
 **Acceptance Criteria:**
@@ -1482,7 +1482,7 @@ So that I can answer a price objection quickly.
 ### Story 4.10: Withdraw or cancel an Estimate
 
 As a Provider,
-I want to take back an estimate before the customer answers, or cancel it when the job is off,
+I want to take back an Estimate before the customer answers, or cancel it when the Job is off,
 So that the customer never acts on something out of date.
 
 **Acceptance Criteria:**
@@ -1492,7 +1492,7 @@ So that the customer never acts on something out of date.
 **Then** it returns to Draft and its link shows "This estimate was withdrawn. Frank's Heating & Air may send a new one." (FR33 `[ASSUMPTION]`; UX-DR43)
 
 **Given** a Draft, Sent, Rejected or Approved Estimate
-**When** I tap Cancel estimate and confirm "Cancel this estimate? Linda's link will say it was cancelled."
+**When** I tap Cancel Estimate and confirm "Cancel this Estimate? Linda's link will say it was cancelled."
 **Then** it becomes Cancelled and its link shows "This estimate was cancelled. Questions? Call Frank's Heating & Air: (555) 010-2000." (FR35 `[ASSUMPTION — OQ-9]`; UX-DR15, UX-DR43)
 **And** the Job can now get a new Estimate (Glossary "Job" `[ASSUMPTION — OQ-4]`)
 
@@ -1507,20 +1507,20 @@ So that the customer never acts on something out of date.
 ### Story 4.11: Estimates list, copy and delete drafts
 
 As a Provider,
-I want to see all my estimates and copy an old one,
-So that repeat jobs take seconds.
+I want to see all my Estimates and copy an old one,
+So that repeat Jobs take seconds.
 
 **Acceptance Criteria:**
 
 **Given** More → Estimates (P-18)
 **When** it loads
-**Then** rows show number, Customer, total, date and status chip, newest first, with **New estimate** in the sticky bar; with none: "No estimates yet." (FR36, T 44:08; UX-DR10; EXPERIENCE.md P-18, from module-4 S-08)
+**Then** rows show number, Customer, total, date and status chip, newest first, with **New Estimate** in the sticky bar; with none: "No Estimates yet." (FR36, T 44:08; UX-DR10; EXPERIENCE.md P-18, from module-4 S-08)
 **And** the More menu shows "Estimates" under Lists (UX-DR8)
 
 **Given** any Estimate, including a Cancelled one
 **When** I tap **Copy**
 **Then** a new Draft is created with the Line items and tax but no status, comments or Customer links (FR26 `[ASSUMPTION]`)
-**And** it goes onto a new Job, unless I started it inside a Job that has no Estimate or a Cancelled one; the toast says where, for example "Copied to a new job for Linda." (FR26 `[ASSUMPTION]`; EXPERIENCE.md Document view)
+**And** it goes onto a new Job, unless I started it inside a Job that has no Estimate or a Cancelled one; the toast says where, for example "Copied to a new Job for Linda." (FR26 `[ASSUMPTION]`; EXPERIENCE.md Document view)
 
 **Given** a Draft Estimate
 **When** I tap **Delete draft** and confirm
@@ -1533,13 +1533,13 @@ A Provider can turn an Approved Estimate into an Invoice in at most 3 taps, or i
 ### Story 5.1: Create an Invoice from an Approved Estimate
 
 As a Provider,
-I want to turn the approved estimate into an invoice in one tap,
+I want to turn the approved Estimate into an Invoice in one tap,
 So that I can bill from the driveway without retyping anything.
 
 **Acceptance Criteria:**
 
 **Given** a Job whose Estimate is Approved and has no Invoice
-**When** I tap **Create invoice** on P-07 or P-14
+**When** I tap **Create Invoice** on P-07 or P-14
 **Then** a Draft Invoice is created on the same Job with the Estimate's Line items and tax copied in, and P-12 Invoice editor opens with them editable (FR37; UX-DR40, UX-DR41)
 **And** each copied Line item keeps a link to its source Estimate line (FR23 `[ASSUMPTION — layout]`)
 
@@ -1551,7 +1551,7 @@ So that I can bill from the driveway without retyping anything.
 **Given** an Invoice now exists for the Estimate
 **When** the Customer opens the Estimate's link
 **Then** it shows "An invoice was issued for this estimate. Check your email." with no buttons (FR37 `[ASSUMPTION]`; UX-DR43)
-**And** P-14 for that Estimate shows **Open invoice** as primary and Copy in More actions (UX-DR41)
+**And** P-14 for that Estimate shows **Open Invoice** as primary and Copy in More actions (UX-DR41)
 
 **Given** P-12 on phone or desktop
 **When** it renders
@@ -1573,21 +1573,21 @@ So that I can bill from the driveway without retyping anything.
 
 As a Provider,
 I want to invoice a regular customer directly,
-So that quick and repeat jobs don't need an estimate first.
+So that quick and repeat Jobs don't need an Estimate first.
 
 **Acceptance Criteria:**
 
 **Given** a Customer card, the Jobs home, or a Job with no Invoice
-**When** I tap **New invoice**
+**When** I tap **New Invoice**
 **Then** P-12 opens with the Customer filled in where known (FR38, FR14; T 50:02 `[ASSUMPTION — OQ-4]`)
 
 **Given** I start it outside a Job
 **When** the Customer has an open Job with no Invoice and whose Estimate isn't Sent
-**Then** the sheet "Add to the open job '{title}'?" is shown; otherwise a new Job in status Created is created silently (FR19 `[ASSUMPTION — OQ-4]`; UX-DR19)
+**Then** the sheet "Add to the open Job '{title}'?" is shown; otherwise a new Job in status Created is created silently (FR19 `[ASSUMPTION — OQ-4]`; UX-DR19)
 
 **Given** a Job whose Estimate is Sent
 **When** I look at P-07
-**Then** "New invoice" isn't offered and the Estimate section says "To invoice now, withdraw or cancel the estimate first." (FR38; UX-DR40)
+**Then** "New Invoice" isn't offered and the Estimate section says "To invoice now, withdraw or cancel the Estimate first." (FR38; UX-DR40)
 
 **Given** a Job
 **When** I try to add an Invoice while it has one that isn't Void
@@ -1595,12 +1595,12 @@ So that quick and repeat jobs don't need an estimate first.
 
 **Given** P-07
 **When** the Job has an Invoice
-**Then** the Invoice section shows number, total and status chip, the sticky bar follows the EXPERIENCE.md table (Invoice Draft → Open invoice / Record payment; Sent → Record payment / Open invoice; Paid → Open invoice), and the Job row amount is the Invoice total (FR23, FR24 `[ASSUMPTION]`; UX-DR40)
+**Then** the Invoice section shows number, total and status chip, the sticky bar follows the EXPERIENCE.md table (Invoice Draft → Open Invoice / Record payment; Sent → Record payment / Open Invoice; Paid → Open Invoice), and the Job row amount is the Invoice total (FR23, FR24 `[ASSUMPTION]`; UX-DR40)
 
 ### Story 5.3: Before and After Photos on an Invoice
 
 As a Provider,
-I want to add before and after photos from my phone to the invoice,
+I want to add before and after photos from my phone to the Invoice,
 So that the customer sees the work I did.
 
 **Acceptance Criteria:**
@@ -1629,15 +1629,15 @@ So that the customer sees the work I did.
 ### Story 5.4: Send an Invoice with "Pay directly"
 
 As a Provider,
-I want to email the invoice and show the customer how to pay me,
+I want to email the Invoice and show the customer how to pay me,
 So that I get paid even without card payments set up.
 
 **Acceptance Criteria:**
 
 **Given** a Draft Invoice whose Customer has an email
-**When** I tap **Send invoice to {Customer}** and then **Send** on the sheet
+**When** I tap **Send Invoice to {Customer}** and then **Send** on the sheet
 **Then** a Version is stored, the status becomes Sent, and the toast reads "Invoice I-0001 sent to linda@example.com, $150.00." (FR41; T 57:49, T 1:27:33; UX-DR16)
-**And** from an Approved Estimate, Create invoice → Send invoice → Send is exactly 3 taps, not counting Photos (NFR17 `[ASSUMPTION]`; EXPERIENCE.md Flow 4)
+**And** from an Approved Estimate, Create Invoice → Send Invoice → Send is exactly 3 taps, not counting Photos (NFR17 `[ASSUMPTION]`; EXPERIENCE.md Flow 4)
 
 **Given** no Payout account is connected (always true until Epic 8)
 **When** I send for the first time
@@ -1655,7 +1655,7 @@ So that I get paid even without card payments set up.
 ### Story 5.5: Record a cash or check payment
 
 As a Provider,
-I want to mark an invoice paid when the customer hands me cash or a check,
+I want to mark an Invoice paid when the customer hands me cash or a check,
 So that my records and profit are right for the way I'm actually paid.
 
 **Acceptance Criteria:**
@@ -1702,13 +1702,13 @@ So that a wrong tap doesn't spoil my records.
 ### Story 5.7: Correct or void a Sent Invoice
 
 As a Provider,
-I want to fix a sent invoice or cancel it,
+I want to fix a sent Invoice or cancel it,
 So that the customer always sees the right bill.
 
 **Acceptance Criteria:**
 
 **Given** a Sent Invoice
-**When** I tap More actions → Edit and confirm "Linda's link will say the invoice was updated."
+**When** I tap More actions → Edit and confirm "Linda's link will say the Invoice was updated."
 **Then** the Invoice returns to Draft, and the old link shows "This invoice was updated. Check your email for the latest version." (FR42 `[ASSUMPTION]`; UX-DR41, UX-DR43)
 **And** sending it again stores a new Version (FR29)
 
@@ -1741,7 +1741,7 @@ So that I can see who paid what and how.
 ### Story 5.9: Compare the Estimate and the Invoice on the Job
 
 As a Provider,
-I want to see what changed between my estimate and my invoice,
+I want to see what changed between my Estimate and my Invoice,
 So that I know exactly why the final bill differs.
 
 **Acceptance Criteria:**
@@ -1750,7 +1750,7 @@ So that I know exactly why the final bill differs.
 **When** P-07 renders
 **Then** a stacked list shows each Line item with "Estimate $90.00 → Invoice $120.00" (old value in ink-secondary) and a chip: **Added**, **Removed** (name struck through) or **Changed** (quantity or price) (FR23, T 1:57:01 `[ASSUMPTION — layout]`; UX-DR26)
 **And** unchanged lines collapse into "3 items unchanged", which expands on tap
-**And** the last row is the difference: "Invoice is $30.00 more than the estimate"
+**And** the last row is the difference: "Invoice is $30.00 more than the Estimate"
 
 **Given** the same Job on ≥ 1024 px
 **When** P-07 renders
@@ -1763,14 +1763,14 @@ So that I know exactly why the final bill differs.
 ### Story 5.10: Invoices list, copy and delete drafts
 
 As a Provider,
-I want to see all my invoices and copy an old one,
+I want to see all my Invoices and copy an old one,
 So that billing a repeat customer is quick.
 
 **Acceptance Criteria:**
 
 **Given** More → Invoices (P-19)
 **When** it loads
-**Then** rows show number, Customer, total, date and status chip, newest first, with **New invoice** in the sticky bar; with none: "No invoices yet." (FR45, T 44:08; UX-DR10)
+**Then** rows show number, Customer, total, date and status chip, newest first, with **New Invoice** in the sticky bar; with none: "No Invoices yet." (FR45, T 44:08; UX-DR10)
 **And** the More menu shows "Invoices" under Lists (UX-DR8)
 
 **Given** any Invoice
@@ -1789,8 +1789,8 @@ A Provider can log what a Job cost and see its Profit, plus a this-week and this
 ### Story 6.1: Log Expenses on a Job
 
 As a Provider,
-I want to note what I spent on a job, like a part or fuel,
-So that I know what the job really cost me.
+I want to note what I spent on a Job, like a part or fuel,
+So that I know what the Job really cost me.
 
 **Acceptance Criteria:**
 
@@ -1827,8 +1827,8 @@ So that I know what the job really cost me.
 ### Story 6.2: Job Profit
 
 As a Provider,
-I want each job to show what I invoiced, what I spent and what I made,
-So that I finally know whether a job made money.
+I want each Job to show what I invoiced, what I spent and what I made,
+So that I finally know whether a Job made money.
 
 **Acceptance Criteria:**
 
@@ -1863,7 +1863,7 @@ So that I finally know whether a job made money.
 
 As a Provider,
 I want to see on Friday evening what I made this week and this month,
-So that I can raise prices on jobs that don't pay.
+So that I can raise prices on Jobs that don't pay.
 
 **Acceptance Criteria:**
 
@@ -1873,13 +1873,13 @@ So that I can raise prices on jobs that don't pay.
 
 **Given** a period
 **When** the overview loads
-**Then** it shows the headline "This week you made $920.20", then "6 jobs completed · Invoiced $1,240.00 · Expenses $310.00 · Payment fees $9.80" (FR59 `[ASSUMPTION — OQ-5]`; EXPERIENCE.md Flow 6; UX-DR45)
+**Then** it shows the headline "This week you made $920.20", then "6 Jobs completed · Invoiced $1,240.00 · Expenses $310.00 · Payment fees $9.80" (FR59 `[ASSUMPTION — OQ-5]`; EXPERIENCE.md Flow 6; UX-DR45)
 **And** it counts Jobs **Completed** in the period by their completion date, each with all its Expenses whatever their date; a Completed Job with no Invoice counts $0 invoiced (FR59 `[ASSUMPTION — OQ-5]`)
 **And** a week runs Monday to Sunday and both periods use my time zone (FR59 `[ASSUMPTION]`; NFR6)
 
 **Given** Expenses dated in the period on Jobs not counted above that are Cancelled or have no Invoice
 **When** the overview renders
-**Then** they show as a separate line "Costs on unbilled jobs: $22.00 (not included above)" (FR59 `[ASSUMPTION — OQ-5]`)
+**Then** they show as a separate line "Costs on unbilled Jobs: $22.00 (not included above)" (FR59 `[ASSUMPTION — OQ-5]`)
 
 **Given** the list of counted Jobs
 **When** I scroll
@@ -1887,7 +1887,7 @@ So that I can raise prices on jobs that don't pay.
 
 **Given** no Job was completed in the period
 **When** the tab loads
-**Then** I see "No completed jobs this week yet. Completed jobs and their profit will show here." (EXPERIENCE.md P-20 empty)
+**Then** I see "No completed Jobs this week yet. Completed Jobs and their profit will show here." (EXPERIENCE.md P-20 empty)
 
 **Given** the Profit tab
 **When** it renders
@@ -1912,7 +1912,7 @@ A Provider can schedule Estimate and Work visits on a Job and see them on a simp
 ### Story 7.1: Add, edit and delete Visits on a Job
 
 As a Provider,
-I want to put a visit with a date and time window on a job,
+I want to put a visit with a date and time window on a Job,
 So that I stop forgetting appointments.
 
 **Acceptance Criteria:**
@@ -1984,7 +1984,7 @@ So that I can see my busy days at a glance.
 
 **Given** a month with no Visits
 **When** it loads
-**Then** I see "No visits this month. Add a visit from a job." (EXPERIENCE.md P-05 empty)
+**Then** I see "No visits this month. Add a visit from a Job." (EXPERIENCE.md P-05 empty)
 
 **Given** the Visits fail to load
 **When** the grid is shown
@@ -2002,7 +2002,7 @@ So that I can see my busy days at a glance.
 ### Story 7.3: Calendar day view and opening the Job
 
 As a Provider,
-I want to tap a day and see its visits in order, then jump to the job,
+I want to tap a day and see its visits in order, then jump to the Job,
 So that my day is planned without the notepad.
 
 **Acceptance Criteria:**
@@ -2068,7 +2068,7 @@ So that customers can pay me by card and the money goes straight to me.
 ### Story 8.2: Customer pays the Invoice online
 
 As a Customer,
-I want to pay the invoice by card from the link,
+I want to pay the Invoice by card from the link,
 So that I don't have to arrange another meeting to pay.
 
 **Acceptance Criteria:**
@@ -2102,7 +2102,7 @@ So that I don't have to arrange another meeting to pay.
 ### Story 8.3: Card payment confirmed: Invoice Paid, fees and notification
 
 As a Provider,
-I want a card payment to mark the invoice paid and complete the job by itself,
+I want a card payment to mark the Invoice paid and complete the Job by itself,
 So that my records update without me doing anything.
 
 **Acceptance Criteria:**
@@ -2129,12 +2129,12 @@ So that my records update without me doing anything.
 
 **Given** a Paid online Invoice on P-14
 **When** it renders
-**Then** it has no Undo payment; the line reads "Paid invoices are locked. Refunds are made in your payment account." and only Copy is in More actions (FR46 `[ASSUMPTION]`; UX-DR41)
+**Then** it has no Undo payment; the line reads "Paid Invoices are locked. Refunds are made in your payment account." and only Copy is in More actions (FR46 `[ASSUMPTION]`; UX-DR41)
 
 ### Story 8.4: Checkouts follow Invoice changes
 
 As a Customer,
-I want an old payment page to stop working when the invoice changes,
+I want an old payment page to stop working when the Invoice changes,
 So that I never pay the wrong amount.
 
 **Acceptance Criteria:**
@@ -2172,7 +2172,7 @@ So that I can fix it before customers can't pay.
 ### Story 8.6: Refunds and disputes
 
 As a Provider,
-I want refunds and disputes from the payment company to show on the invoice and in my numbers,
+I want refunds and disputes from the payment company to show on the Invoice and in my numbers,
 So that my profit is never overstated.
 
 **Acceptance Criteria:**
