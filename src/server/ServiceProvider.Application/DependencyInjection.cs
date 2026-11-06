@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using ServiceProvider.Application.Auth.Refresh;
 using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Auth.SignIn;
+using ServiceProvider.Application.Auth.SignOut;
 using ServiceProvider.Application.Auth.SignUp;
 using ServiceProvider.Application.Status;
 
@@ -22,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<SignUpCommandHandler>();
         services.AddScoped<SignInCommandHandler>();
         services.AddScoped<RefreshSessionCommandHandler>();
+        services.AddScoped<SignOutCommandHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
 

@@ -80,7 +80,7 @@ public sealed class RefreshSessionCommandHandlerTests
         var result = await HandleAsync(Token);
 
         Assert.Equal(AuthErrorCodes.RefreshTokenInvalid, result.ErrorCode);
-        await _store.Received(1).RevokeFamilyAsync(FamilyId, UtcNow, Arg.Any<CancellationToken>());
+        await _store.Received(1).RevokeFamilyAsync(FamilyId, UtcNow, RefreshTokenRevocationReason.ReuseDetected, Arg.Any<CancellationToken>());
         // The revoke happens inside the transaction, which is committed although the result is a failure.
         Assert.Equal(1, _unitOfWork.Transactions);
     }

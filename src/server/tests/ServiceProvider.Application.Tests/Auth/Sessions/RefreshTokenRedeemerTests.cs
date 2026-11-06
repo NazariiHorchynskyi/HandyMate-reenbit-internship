@@ -111,7 +111,7 @@ public sealed class RefreshTokenRedeemerTests
 
         Assert.Equal(RefreshTokenRedemptionOutcome.ReuseDetected, result.Outcome);
         Assert.False(result.Succeeded);
-        await _store.Received(1).RevokeFamilyAsync(FamilyId, UtcNow, Arg.Any<CancellationToken>());
+        await _store.Received(1).RevokeFamilyAsync(FamilyId, UtcNow, RefreshTokenRevocationReason.ReuseDetected, Arg.Any<CancellationToken>());
         await _store.DidNotReceiveWithAnyArgs().TryMarkUsedAsync(default, default, default);
     }
 
@@ -124,7 +124,7 @@ public sealed class RefreshTokenRedeemerTests
         var result = await RedeemAsync();
 
         Assert.Equal(RefreshTokenRedemptionOutcome.Invalid, result.Outcome);
-        await _store.DidNotReceiveWithAnyArgs().RevokeFamilyAsync(default, default, default);
+        await _store.DidNotReceiveWithAnyArgs().RevokeFamilyAsync(default, default, default, default);
     }
 
     private static StoredRefreshToken Valid() =>
@@ -138,6 +138,6 @@ public sealed class RefreshTokenRedeemerTests
     private async Task AssertNothingChangedAsync()
     {
         await _store.DidNotReceiveWithAnyArgs().TryMarkUsedAsync(default, default, default);
-        await _store.DidNotReceiveWithAnyArgs().RevokeFamilyAsync(default, default, default);
+        await _store.DidNotReceiveWithAnyArgs().RevokeFamilyAsync(default, default, default, default);
     }
 }
