@@ -3,7 +3,7 @@ name: Solo Service Provider App (working title)
 description: A sturdy, plain, high-contrast work tool for solo service providers, mostly used on a phone outdoors by people around 60. The Provider's own brand leads on everything a Customer sees.
 status: draft
 created: '2026-10-27'
-updated: '2026-10-28'
+updated: '2026-11-06'
 sources:
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 3, FR-1..FR-65, NFR-1..NFR-25; copy at docs/discovery/27-10-26/prd.md
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
@@ -384,6 +384,7 @@ The palette has one action colour, four status colours and neutrals. Every text 
 **Rules:**
 - **Nothing below 16 px.**
 - Sentence case everywhere; no all caps.
+- **Exception on the Provider's screens:** the words **Job**, **Estimate** and **Invoice** always start with a capital letter when they name the item, for example "New Estimate", "No open Jobs yet", "Send Invoice to Linda". Verbs stay lowercase ("To invoice now…"). Customer pages and emails keep sentence case ("Frank's Heating & Air sent you an estimate") (team decision, 6 Nov 2026).
 - **Amounts** always use tabular numerals and the US format **$1,234.56** (NFR-6). A negative amount has a real minus sign: **−$45.00**.
 - **Dates** are always **MM/DD/YYYY** and times are 12-hour, for example **11/06/2026, 8:00 AM–12:00 PM** (NFR-6). A weekday may go in front ("Thu, 11/06/2026") `[ASSUMPTION]`. Month headings on the Calendar use the month name ("November 2026").
 - Line length on Customer pages is at most about 70 characters, using `{spacing.content-max}`.
@@ -402,7 +403,7 @@ The palette has one action colour, four status colours and neutrals. Every text 
   - On desktop, these get two columns (see EXPERIENCE.md Responsive & Platform):
     - the Estimate editor and the Invoice editor: form plus live preview;
     - Job detail;
-    - the Estimate vs invoice comparison.
+    - the Estimate vs Invoice comparison.
 - **Thumb zone:** the main action always sits in the **sticky action bar** at the bottom, above the tab bar. Only Back (left) and the Notifications bell (right) sit in the top corners.
 - **Tap targets:** at least 48 × 48 px (`{spacing.tap-target}`), with at least 8 px between neighbours. That's above NFR-18's 44 px.
 - **Density:** list rows are at least 64 px tall (`{spacing.row-min-height}`), and the app shows **fewer things, larger**. If something doesn't fit, it moves to the next screen. Text never shrinks to fit.
@@ -504,7 +505,7 @@ The payment method isn't a chip. It's meta text after the Paid chip: "Paid · Ch
 - **Toast:** a dark ink block with white 18 px text, at the bottom above the sticky action bar, `{rounded.md}`. Text only, never a button.
 - **Confirm dialog:** a centred white panel on the scrim, `{rounded.lg}`. A title in `{typography.title}`, one sentence in body, then two full-width stacked buttons: the action (primary, or **danger** when destructive) on top, and "Keep it" or "Not yet" (secondary) under it.
 - **Send confirmation sheet:** a bottom sheet with:
-  - the title "Send estimate E-0001?" or "Send invoice I-0001?";
+  - the title "Send Estimate E-0001?" or "Send Invoice I-0001?";
   - the recipient's email in `{typography.body-strong}`;
   - the Total in `{typography.amount-large}`;
   - a primary **Send** and a secondary **Not yet**.
@@ -527,8 +528,8 @@ The payment method isn't a chip. It's meta text after the Paid chip: "Paid · Ch
 - **Message-only Customer page** (C-04): the Document header with business details only (no prices), then one sentence in `{typography.title}` and one in body. No buttons except a tappable phone number. The support footer still shows.
 - **Support footer** (every Customer page and Customer email, FR-65): one line in `{typography.meta}`, ink-secondary, above a top border: "Problem with this document? Contact support@{product domain}." It is the only place the product appears `[ASSUMPTION — UX-2]`.
 - **Quoted comment** (the Customer's rejection comment, pinned in the Estimate editor and Document view): an amber-tinted block with a 4 px amber left edge. "Linda asked:" in `{typography.label}`, then her words in body, shown as plain text.
-- **Estimate vs invoice comparison** (Job detail, FR-23):
-  - **Phone:** a stacked list. Each row shows the Line item name, then "Estimate $90.00 → Invoice $120.00", with the old value in ink-secondary. A chip names the change: **Added** (`chip-info`), **Removed** (`chip-neutral`, name struck through) or **Changed** (`chip-warning`). Unchanged lines collapse into one row, "3 items unchanged", which expands on tap. The last row is the difference in `{typography.amount}`: "Invoice is $30.00 more than the estimate".
+- **Estimate vs Invoice comparison** (Job detail, FR-23):
+  - **Phone:** a stacked list. Each row shows the Line item name, then "Estimate $90.00 → Invoice $120.00", with the old value in ink-secondary. A chip names the change: **Added** (`chip-info`), **Removed** (`chip-neutral`, name struck through) or **Changed** (`chip-warning`). Unchanged lines collapse into one row, "3 items unchanged", which expands on tap. The last row is the difference in `{typography.amount}`: "Invoice is $30.00 more than the Estimate".
   - **Desktop:** two columns, Estimate left and Invoice right, with the chips between them.
 - **Profit figure:** rows in `{typography.amount}`, then the result in `{typography.amount-large}`. The rows are "Invoiced" (or "Invoiced, after refunds"), "Expenses" and "Payment fees".
 
