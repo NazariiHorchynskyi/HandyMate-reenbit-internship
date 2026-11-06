@@ -169,7 +169,8 @@ jobs:
   publish-images:
     name: Publish images
     needs: [smoke, bicep]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # A push to main, or Run workflow on main (to publish and deploy without a new merge).
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -195,7 +196,7 @@ jobs:
   deploy:
     name: Deploy to staging
     needs: [publish-images]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # One deploy at a time.
