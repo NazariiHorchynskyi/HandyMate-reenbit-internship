@@ -1,0 +1,256 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main, 'feature/**']
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.workflow }}-${{ github.ref }}
+  # Only pull requests are cancelled by a newer push; a deploy that is running must finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  dotnet:
+    name: .NET
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: src/server/global.json
+          cache: true
+          cache-dependency-path: src/server/Directory.Packages.props
+
+      - name: Restore
+        run: dotnet restore ServiceProvider.slnx
+
+      - name: Check formatting
+        run: dotnet format ServiceProvider.slnx --verify-no-changes --no-restore
+
+      - name: Build
+        run: dotnet build ServiceProvider.slnx --configuration Release --no-restore
+
+      # The build rewrites ServiceProvider.Api/openapi.json; a diff means the committed file is out of date.
+      - name: Check openapi.json is up to date
+        run: git diff --exit-code -- ServiceProvider.Api/openapi.json
+
+      - name: Test
+        run: dotnet test ServiceProvider.slnx --configuration Release --no-build
+
+      - name: Check vulnerable packages
+        run: |
+          dotnet list ServiceProvider.slnx package --vulnerable --include-transitive | tee vulnerable.log
+          if grep -q "has the following vulnerable packages" vulnerable.log; then
+            echo "::error::Vulnerable NuGet packages found"
+            exit 1
+          fi
+
+  angular:
+    name: Angular
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: src/client/.nvmrc
+          cache: npm
+          cache-dependency-path: src/client/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # NSwag runs on .NET; the client is generated from the committed openapi.json.
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: src/server/global.json
+
+      - name: Check the generated API client is up to date
+        run: |
+          npm run api:generate
+          git diff --exit-code -- src/app/api/generated
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+  # Starts the same stack as local development (sqlserver -> migrator -> api) and calls the API.
+  # Building the images here also checks the server Dockerfile (api and migrator targets).
+  smoke:
+    name: Smoke test
+    needs: [dotnet, angular]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env for Compose
+        run: |
+          # Throwaway database on the runner; the password meets the SQL Server policy and is not logged.
+          password="Ci-$(openssl rand -hex 8)-Aa1"
+          echo "::add-mask::$password"
+          echo "MSSQL_SA_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "MSSQL_DB=serviceprovider" > .env
+          echo "MSSQL_SA_PASSWORD=$password" >> .env
+          # Read by the API from the feature branches with sign-in (Jwt__SigningKey, at least 32 bytes); unused until they are merged.
+          jwt_key="$(openssl rand -hex 32)"
+          echo "::add-mask::$jwt_key"
+          echo "JWT_SIGNING_KEY=$jwt_key" >> .env
+
+      # --wait returns when api is healthy, which means the migrator finished and /health/ready returned 200.
+      - name: Start sqlserver, migrator and api
+        run: docker compose up --build --detach --wait --wait-timeout 300 api
+
+      - name: Call /health/ready
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-connrefused http://localhost:5000/health/ready
+
+      - name: Call /api/status
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-connrefused http://localhost:5000/api/status
+
+      # Two tests need a migrated database and are skipped without TEST_CONNECTION_STRING (src/server/README.md).
+      # 127.0.0.1, not localhost: Docker publishes the port on IPv4 only.
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: src/server/global.json
+
+      - name: Run the tests that need the database
+        working-directory: src/server
+        env:
+          TEST_CONNECTION_STRING: Server=127.0.0.1,1433;Database=serviceprovider;User Id=sa;Password=${{ env.MSSQL_SA_PASSWORD }};Encrypt=True;TrustServerCertificate=True
+        run: dotnet test ServiceProvider.slnx --configuration Release
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes
+
+  # Lint rules are errors (infrastructure/bicepconfig.json). The Azure CLI is preinstalled on the runner.
+  bicep:
+    name: Bicep
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint
+        run: az bicep lint --file infrastructure/main.bicep
+
+      - name: Build
+        run: az bicep build --file infrastructure/main.bicep --stdout > /dev/null
+
+  # After a merge to main: push the api and migrator images to GitHub Container Registry.
+  # The web image is not built yet (the client Dockerfile has no production target).
+  publish-images:
+    name: Publish images
+    needs: [smoke, bicep]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push api and migrator
+        run: |
+          registry="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="sha-${GITHUB_SHA::7}"
+          for target in api migrator; do
+            docker build --target "$target" --tag "$registry/$target:$tag" --tag "$registry/$target:main" src/server
+            docker push --all-tags "$registry/$target"
+          done
+
+  # Deploys the images that publish-images pushed to Azure staging. Skipped until the repository variable
+  # AZURE_CLIENT_ID is set. GitHub signs in as the managed identity id-service-provider-github through OIDC
+  # (no stored secret); its credential trusts this repository on the main branch (infrastructure/README.md).
+  deploy:
+    name: Deploy to staging
+    needs: [publish-images]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One deploy at a time.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      RESOURCE_GROUP: ServiceProvider
+      API_APP: ca-service-provider-api
+      MIGRATOR_JOB: caj-service-provider-migrator
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Allow the Container Apps extension to install
+        run: az config set extension.use_dynamic_install=yes_without_prompt
+
+      - name: Set the image names
+        run: |
+          registry="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="sha-${GITHUB_SHA::7}"
+          echo "API_IMAGE=$registry/api:$tag" >> "$GITHUB_ENV"
+          echo "MIGRATOR_IMAGE=$registry/migrator:$tag" >> "$GITHUB_ENV"
+
+      # If the migrations fail, the apps are not updated.
+      - name: Run the migrations
+        run: |
+          az containerapp job update --resource-group "$RESOURCE_GROUP" --name "$MIGRATOR_JOB" --image "$MIGRATOR_IMAGE" --output none
+          execution=$(az containerapp job start --resource-group "$RESOURCE_GROUP" --name "$MIGRATOR_JOB" --query name --output tsv)
+          echo "Migrator execution: $execution"
+          # A paused database wakes on the first connection, so allow some time.
+          for attempt in $(seq 1 60); do
+            status=$(az containerapp job execution show --resource-group "$RESOURCE_GROUP" --name "$MIGRATOR_JOB" --job-execution-name "$execution" --query properties.status --output tsv)
+            echo "Status: $status"
+            case "$status" in
+              Succeeded) exit 0 ;;
+              Failed|Stopped|Degraded) echo "::error::The migrator job ended with status $status"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::The migrator job did not finish in 10 minutes"
+          exit 1
+
+      # The web app stays on its current image: no web image is built yet (the client Dockerfile has no production target).
+      - name: Update the API
+        run: az containerapp update --resource-group "$RESOURCE_GROUP" --name "$API_APP" --image "$API_IMAGE" --output none
+
+      # Scale to zero and a paused database make the first calls slow or fail, so retry for about two minutes.
+      - name: Call the staging API
+        run: |
+          fqdn=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$API_APP" --query properties.configuration.ingress.fqdn --output tsv)
+          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors --max-time 30 "https://$fqdn/api/status"
