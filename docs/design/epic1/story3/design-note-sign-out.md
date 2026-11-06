@@ -1,0 +1,170 @@
+# Design Note: sign out (1.3-T6)
+Story: [1.3-T6 sign out](https://github.com/Reenbit/camp-2026-mmartsinko/issues/21) (Story 1.3 "Sign in, sign out and session handling")
+Author: Roman Melnychuk   Date: 2026-11-06
+Status: approved by Roman on 2026-11-06 (all six decisions, including the guard change in risk 5). In progress on branch `task/sign-out-#21` from `feature/1.3-sign-in` (1.3-T2 merged there: PR #60 server, PR #61 client).
+Progress: step 1 (`SignOutCommandHandler`, the revocation reason on `RevokeFamilyAsync`, unit tests) done.
+
+Issue text: the issue has no description yet. Scope taken from Story 1.3 and from the task prompt (below).
+
+Sources:
+- Story 1.3 in `epics.md`: "**Given** I am signed in **When** I tap **Sign out** on P-26 Account **Then** my session ends and I see P-01 (FR1)".
+- P-26 Account in `EXPERIENCE.md`: "Password, sign out".
+- `qa-templates/test-plan-template.md`: row 1.3 ("Sign out → P-01"; "browser Back after sign out shows no data"), "Security basics" and risk R1 ("after sign out, Back shows no data").
+- `#2_Client meeting notes_2026.11.05.md` (Andriy Sova, 00:04:35–00:05:48): revoking refresh tokens is "a really crucial part"; a refresh token that is still valid must not keep working; keep track of all refresh tokens in a table.
+- The 1.3-T2 Design Note (`design-note-session-token.md`), which lists sign-out as a follow-up, and its code.
+
+## 1. What this touches
+Starting point (after 1.3-T2): the server stores refresh tokens (SHA-256 hash, `FamilyId` = one sign-in) and has `IRefreshTokenStore.RevokeFamilyAsync` (called only on reuse detection) and `RevokeAllAsync` (no caller). The client has `AuthService.clear()` (forgets both tokens in this tab) and `redirectToSignIn()`, but nothing calls the server, and other tabs keep their access token in memory.
+
+Server:
+- `ServiceProvider.Application`:
+  - `Auth/SignOut/SignOutCommand` (`RefreshToken`, `ToString` without the token) + `SignOutCommandHandler`: finds the token with `IRefreshTokenStore.FindAsync` and revokes its family. Returns nothing: every input ends the same way (decision 1). Registered in `DependencyInjection` like the other handlers (no MediatR).
+  - `IRefreshTokenStore.RevokeFamilyAsync` gets a reason (`RefreshTokenRevocationReason.ReuseDetected` / `SignOut`), because today it always logs the warning "A used refresh token was presented again", which would be wrong for a normal sign-out. The redeemer passes `ReuseDetected`; nothing else changes for it.
+- `ServiceProvider.Infrastructure`:
+  - `RefreshTokenStore.RevokeFamilyAsync`: logs the warning only for `ReuseDetected`; for `SignOut` an information message with the family id and the count (ids only, never a token).
+  - No new table or migration: `RevokedAt` already exists.
+- `ServiceProvider.Api`:
+  - `AuthController`: `POST /api/auth/sign-out`, `[AllowAnonymous]`, body `Dto/SignOutRequest` (`refreshToken`, `ToString` without the token, like `RefreshRequest`), always `204 No Content`.
+  - `AuthenticationTests`: `api/auth/sign-out` added to the anonymous endpoints list and to the "answers without a token" theory.
+  - No new error code. `openapi.json` and the NSwag client regenerated.
+
+Client (`src/client/src/app/`):
+- `auth/auth.service.ts`: `signOut()`: sends the stored refresh token to `/api/auth/sign-out` (through the `HttpBackend` client, like refresh, so the interceptor never tries to refresh it), with a 5-second timeout; then, whatever the answer, `clear()` and navigate to `/sign-in` with `replaceUrl: true`. Also listens to the `storage` event: when another tab removes the refresh token, this tab forgets its access token and opens `/sign-in` (decision 3).
+- `auth/auth.interceptor.ts`: `/api/auth/sign-out` added to `SESSION_PATHS` (it never carries an access token).
+- `auth/auth.guard.ts`: also requires a stored refresh token. Today a valid access token in memory is enough, so a tab that missed the `storage` event could still open pages for up to an hour after sign-out in another tab.
+- `home/home-page.ts`: a **Sign out** button on the placeholder home page (disabled while signing out). P-26 Account comes with Story 1.9 (next week); the button moves there then. Told to the team in the PR.
+- `api/generated/api-client.ts` regenerated.
+
+Not in scope:
+- Signing out other devices (`RevokeAllAsync`): after a password change (Story 1.9) and after a password reset (Story 1.4).
+- The P-26 Account screen (1.9) and the real P-01 sign-in screen (1.3-T3, #18).
+- Making the access token itself stop working before its 1 hour ends (section 5, risk 1).
+
+## 2. Data flow
+**Sign-out on the server** (`POST /api/auth/sign-out` `{ refreshToken }`, anonymous, not rate limited):
+1. `SignOutCommandHandler`: an empty or too long token (`RefreshTokenRedeemer.IsWellFormed`) → done, no database call.
+2. `IRefreshTokenStore.FindAsync(token)` (SHA-256, unique index). Not found → done.
+3. Found, **in any state** (valid, used, expired or already revoked) → `RevokeFamilyAsync(familyId, now, SignOut)`: one `UPDATE RefreshTokens SET RevokedAt = @now WHERE FamilyId = @f AND RevokedAt IS NULL`. Every token of that sign-in, including ones rotated from the sent token, stops working. Already revoked → 0 rows, nothing changes.
+4. Always `204 No Content`. No body, so there is nothing to compare between cases.
+
+Why "any state": if another tab refreshed a second ago, the token this tab sends is already used; revoking by family still kills the new one. And a used token can only come from this sign-in, so revoking its family never touches another device.
+
+**Sign-out on the client** (button on the home page):
+1. `AuthService.signOut()`; a second click while it runs reuses the same promise.
+2. Read the refresh token. If there is one, `POST /api/auth/sign-out` with it; wait at most 5 seconds. Any answer, error or timeout → go on (decision 4).
+3. `clear()`: access token out of memory, refresh token out of `localStorage`.
+4. `router.navigateByUrl('/sign-in', { replaceUrl: true })`.
+
+**Other tabs** (same browser, same origin):
+1. Step 3 removes `serviceProvider.refreshToken`; the browser fires a `storage` event in every other tab (`key` = that key, `newValue` = null).
+2. Each tab: forget the access token, navigate to `/sign-in` with `replaceUrl: true`. Events with a new value (a refresh in another tab) are ignored.
+3. A tab that was frozen or in the background and missed the event: its next navigation goes through the guard, which now finds no refresh token → `/sign-in`; its next API request gets `401` when the access token expires, the refresh finds no token → `/sign-in`.
+
+**Back after sign-out**: Back is a router navigation inside the app, so the guard runs again for `''`: no refresh token → `/sign-in`. The home component was destroyed, and the access token is gone from memory, so no data is left to show. `replaceUrl` keeps the history short (Back from P-01 does not land on the protected page first).
+
+| Case | Status | Body |
+|---|---|---|
+| Valid token | 204 | none |
+| Unknown, expired, used or revoked token | 204 | none |
+| Empty, missing or too long token | 204 | none |
+| Unreadable JSON | 400 | `validation.failed` (existing handler) |
+
+## 3. Alternatives
+### Decision 1: what the endpoint takes, and whether it needs a valid access token
+#### Option A: anonymous, refresh token in the body (like `/refresh`)
+- Pros: works when the access token has just expired (no refresh first, which would rotate and then revoke); the refresh token is exactly what must be revoked; it proves the caller had this session (256 bits, cannot be guessed); same shape as `/refresh`, so the client code is the same.
+- Cons: one more anonymous endpoint (added to the anonymous test on purpose).
+
+#### Option B: access token required, plus the refresh token in the body
+- Pros: also checks that the refresh token belongs to the user in the access token.
+- Cons: with an expired access token the client must refresh first and then sign out; a user offline for over an hour has a harder sign-out; adds nothing a 256-bit token does not already prove.
+
+#### Option C: access token only, server revokes every refresh token of the user
+- Pros: no token in the body.
+- Cons: signs out every device (decision 2); fails with an expired access token.
+
+Same answer for every input (`204`): it does not reveal whether a token exists or was valid, and signing out twice is fine. `404`/`401` for an unknown token would add nothing for the client, which signs out locally anyway.
+
+### Decision 2: revoke this device's family or every session of the user
+- **Family (this sign-in):** matches Tanya's slide ("ends the session on this device") and Story 1.3 ("my session ends"). One family = one browser, because all tabs share the refresh token in `localStorage`. The phone stays signed in when the Provider signs out on a shared office computer.
+- **All sessions (`RevokeAllAsync`):** safer after a password leak, but that is the password change (1.9) and reset (1.4) flow. On a normal sign-out it would sign the phone out too, which the user does not expect.
+
+### Decision 3: how other tabs learn about the sign-out
+- **`storage` event on the refresh token key:** the browser sends it already when `clear()` removes the key; no extra message to send; supported everywhere, including older Safari; it also fires when a tab's refresh is rejected and it clears the token, which is also "signed out". Cons: does not fire in the same tab (not needed) and only for `localStorage` (where the token is today).
+- **`BroadcastChannel('auth')`:** an explicit `signed-out` message. Pros: clearer intent; works if the token later moves to an HttpOnly cookie (decision 1 of 1.3-T2), where there is no storage event. Cons: one more thing to send and test now; Safari 15.4+.
+- **Polling storage:** simple, but wasteful and late.
+
+### Decision 4: the server cannot be reached
+- **Clear locally anyway, with a 5-second timeout:** the user is always signed out on this device at once; the button never hangs on a bad phone connection. Cost: the refresh token stays valid on the server until it expires (at most 7 days) or is reused (reuse detection revokes it). Nobody can use it without a copy: it is gone from this browser.
+- **Block sign-out until the server answers:** the token is surely revoked, but on a bad connection the user cannot sign out at all, which is worse on a shared device.
+- **Keep a "to revoke" token and retry on the next app start:** revokes later, but keeps the very token we want gone in storage, and adds a queue for a rare case. Possible follow-up if QA finds it matters.
+
+### Decision 5: rate limiting
+- **No limit, like `/refresh`:** the token cannot be guessed (256 bits); a call costs one indexed read and at most one `UPDATE`; it answers `204` either way, so there is nothing to learn by repeating it.
+- **The `sign-in` policy:** sign-out calls would use up the same counter, so signing out and in a few times on a shared office IP could block sign-in.
+- **Its own policy:** possible, but protects nothing specific. A general per-IP limit for all endpoints is a separate hosting topic (1.1-T7).
+
+### Decision 6: making sure Back shows no data
+- **Guard plus `replaceUrl`, no reload:** the guard already runs on Back; requiring a stored refresh token in the guard closes the gap where an access token was still in memory. No data endpoint exists yet; when Story 1.5+ adds them, their stores must be cleared in `signOut()` (noted in section 5).
+- **Full page reload to `/sign-in` (`location.assign`):** wipes every in-memory state for sure, including future data stores. Cons: slower, the whole app reloads, and the browser's back/forward cache could still show the old page on some browsers.
+- **`Cache-Control: no-store` on all API responses:** keeps API data out of the browser cache. Useful when data endpoints arrive; today only token responses exist and they already send it. Proposed as a follow-up for the first data endpoint, not here.
+
+## 4. Chosen approach and why
+- **Decision 1: Option A**, anonymous `POST /api/auth/sign-out` with the refresh token, always `204`.
+- **Decision 2: revoke the family** (this device); other devices stay signed in.
+- **Decision 3: the `storage` event**, because the key is already removed and it needs no new mechanism; if the token moves to a cookie, this changes to `BroadcastChannel` together with `TokenStorage`.
+- **Decision 4: clear locally anyway**, after at most 5 seconds of waiting.
+- **Decision 5: no rate limit**, same as `/refresh`.
+- **Decision 6: guard plus `replaceUrl`**; the guard also requires a stored refresh token.
+- **Button on the home placeholder page** until P-26 Account exists (Story 1.9).
+
+## 5. Risks and impact
+1. **The access token works up to 1 hour after sign-out.** JWTs are checked without a database call, so revoking the refresh token does not stop an access token that was copied before sign-out. The client forgets it at once. Making it stop earlier needs a deny list of `jti` values checked on every request; not in this task (D4 accepted 1 hour; the 1.3-T2 note already said so).
+2. **Server unreachable during sign-out:** the refresh token stays valid on the server up to 7 days (decision 4). Only a copy made earlier could use it, and reuse detection kills the family when both are used.
+3. **Someone with an old (used) token can sign the user out** by sending it to `/sign-out`. The same person can already do this through `/refresh` (reuse detection revokes the family), so nothing new is exposed.
+4. **Future data stores keep data in memory after sign-out** unless they are cleared. Today there are none. Note for Stories 1.5+: clear them in `AuthService.signOut()` (or listen to it).
+5. **The guard change** (refresh token required): if storage is blocked (private mode in some browsers), the tab worked until now with the access token in memory only; with this change it goes to `/sign-in` on the next navigation. `TokenStorage` already treats blocked storage as "no token", so the user signs in again after a reload anyway; the change makes it earlier. Accepted; tested.
+6. **Changing `RevokeFamilyAsync`** (new reason parameter): the redeemer and its tests change one line each.
+7. **Shared files:** `AuthController`, `DependencyInjection`, `auth.service.ts`, `api-client.ts`, `openapi.json` are also changed by 1.3-T3/T4. Small conflicts possible.
+
+Blast radius: one new anonymous endpoint, a log message change, the client's auth service and guard, the home placeholder page.
+
+How it will be verified:
+- Unit tests (xUnit, NSubstitute):
+  - `SignOutCommandHandler`: a found token (valid, used, expired, revoked) → `RevokeFamilyAsync(familyId, now, SignOut)`; unknown → no revoke; empty or too long → no store call; `ToString` hides the token.
+  - `RefreshTokenRedeemer`: reuse still revokes with `ReuseDetected`.
+- Integration tests (`ApiFactory`):
+  - No database: `/api/auth/sign-out` answers without a token (no challenge) and is in the anonymous list; empty body → `204`.
+  - `[RequiresDatabaseFact]`: sign in → sign out → refresh with that token → `401 auth.refresh_token_invalid`; sign in → refresh (rotate) → sign out with the **old** token → the new token also fails; signing out twice → `204` both times; an unknown token → `204`; another sign-in of the same user still refreshes (`200`); `RefreshTokenStore` logs the warning only for reuse.
+- Vitest (client):
+  - `signOut()`: sends the stored token; clears and navigates to `/sign-in` with `replaceUrl` on `204`, on a network error, on a `500` and after the 5-second timeout; without a stored token does not call the server; two clicks → one request.
+  - `storage` event: key removed → access token forgotten and `/sign-in`; a new value or another key → nothing.
+  - Guard: valid access token but no refresh token → `/sign-in`.
+  - Interceptor: `/api/auth/sign-out` passes without a token.
+  - Home page: the button calls `signOut()` and is disabled while it runs.
+- Before the PR: `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test` (with `TEST_CONNECTION_STRING`), `dotnet list package --vulnerable --include-transitive`; `npm run check`, `npm audit --omit=dev`.
+- Manual check in Docker Compose and the browser: sign in (from the console, until 1.3-T3), two tabs on "Jobs"; Sign out in tab 1 → P-01, tab 2 goes to P-01 by itself; Back in tab 1 → P-01, no "Jobs"; Local Storage empty; `sqlcmd`: every token of that family has `RevokedAt`, other families untouched; the old refresh token sent by `curl` to `/refresh` → `401`. With the API stopped: Sign out still leads to P-01 within 5 seconds.
+
+## 6. Technologies
+Nothing new. ASP.NET Core controllers, EF Core 10 `ExecuteUpdateAsync`, `[LoggerMessage]`; Angular 22 signals, router, `HttpBackend`, RxJS `timeout`; the browser `storage` event. Tests: xUnit, NSubstitute, `Microsoft.AspNetCore.Mvc.Testing`, Vitest.
+
+## 7. Questions for the BA/QA intern
+1. (Tanya, Marta) Sign-out ends the session **on this device only**; the phone stays signed in after signing out on a computer. OK? Signing out everywhere comes with password change (1.9) and reset (1.4).
+2. (Tanya) For one week the Sign out button is on the temporary home page, not on P-26 Account. OK for testing row 1.3 T6? The "Sign out from Account" check stays in row 1.9.
+3. (Marta) No confirmation dialog ("Are you sure?") and no message on P-01 after sign-out. EXPERIENCE.md does not mention either; proposal: none.
+4. (Marta) Without a connection, sign-out still happens on the device after at most 5 seconds. OK?
+
+## 8. Estimate
+Comparison with my finished tasks (actual times):
+
+| Task | Actual | Server | Client |
+|---|---|---|---|
+| 1.2-T1 sign-up endpoint | 4.5 h | Identity, entity, handler, endpoint, rate limiter, error codes, tests | none |
+| 1.3-T2 session token | about 2.5 h of implementation (+ Design Note) | 1 table + migration, store, redeemer, issuer, 2 handlers, 2 endpoints, JwtBearer, fallback policy, tests | storage, service, interceptor, guard, routes, 44 tests |
+| **1.3-T6 sign out** | ? | 1 handler, 1 endpoint, a parameter on one store method, tests; no table, no migration | 1 service method, a `storage` listener, a guard line, a button, tests |
+
+The server part is about the size of one of the two 1.3-T2 endpoints (refresh) and reuses its store; the client part is smaller than 1.3-T2's `AuthService` step. By size it is roughly a quarter to a third of 1.3-T2, plus the fixed parts that do not shrink: the Design Note, the checks before the PR and the browser check with two tabs. That puts it between about 1.5 h and 2.5 h.
+
+Estimated: **2 hours** (Roman, 2026-11-06, from the comparison above).
+
+Actual time: (filled in after the work).

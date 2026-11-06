@@ -33,7 +33,8 @@ public sealed class RefreshTokenRedeemer(IRefreshTokenStore store, TimeProvider 
 
             // Used again later: someone else has a copy. Revoke the whole family, so neither the attacker nor
             // the user can keep it; the user signs in again.
-            await store.RevokeFamilyAsync(stored.FamilyId, utcNow, cancellationToken);
+            await store.RevokeFamilyAsync(
+                stored.FamilyId, utcNow, RefreshTokenRevocationReason.ReuseDetected, cancellationToken);
             return RefreshTokenRedemption.ReuseDetected;
         }
 

@@ -58,14 +58,26 @@ public sealed partial class RefreshTokenStore(AppDbContext dbContext, ILogger<Re
         return updated == 1;
     }
 
-    public async Task RevokeFamilyAsync(Guid familyId, DateTimeOffset utcNow, CancellationToken cancellationToken)
+    public async Task RevokeFamilyAsync(
+        Guid familyId,
+        DateTimeOffset utcNow,
+        RefreshTokenRevocationReason reason,
+        CancellationToken cancellationToken)
     {
         var revoked = await dbContext.RefreshTokens
             .Where(t => t.FamilyId == familyId && t.RevokedAt == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.RevokedAt, utcNow), cancellationToken);
 
-        // Only ids, never a token: a warning so a pattern of possible theft can be noticed.
-        LogFamilyRevoked(logger, familyId, revoked);
+        // Only ids, never a token. Reuse is a warning, so a pattern of possible theft can be noticed;
+        // a sign-out is normal and must not look like one.
+        if (reason == RefreshTokenRevocationReason.ReuseDetected)
+        {
+            LogFamilyRevokedAfterReuse(logger, familyId, revoked);
+        }
+        else
+        {
+            LogFamilyRevokedOnSignOut(logger, familyId, revoked);
+        }
     }
 
     public Task RevokeAllAsync(Guid userId, DateTimeOffset utcNow, CancellationToken cancellationToken) =>
@@ -79,5 +91,10 @@ public sealed partial class RefreshTokenStore(AppDbContext dbContext, ILogger<Re
     [LoggerMessage(
         Level = LogLevel.Warning,
         Message = "A used refresh token was presented again; revoked {Count} tokens of family {FamilyId}.")]
-    private static partial void LogFamilyRevoked(ILogger logger, Guid familyId, int count);
+    private static partial void LogFamilyRevokedAfterReuse(ILogger logger, Guid familyId, int count);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Signed out; revoked {Count} tokens of family {FamilyId}.")]
+    private static partial void LogFamilyRevokedOnSignOut(ILogger logger, Guid familyId, int count);
 }
