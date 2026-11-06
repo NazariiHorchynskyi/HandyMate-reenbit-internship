@@ -50,10 +50,10 @@ Solo service providers (handymen, gardeners, cleaners, HVAC technicians, plumber
 
 This product gives them one simple, phone-first place for the paperwork the client listed (T 1:14:48, T 1:44:12):
 - customers and a price catalog;
-- estimates the customer approves from a link;
-- invoices with before-and-after photos;
+- Estimates the customer approves from a link;
+- Invoices with before-and-after photos;
 - payment, online by link or recorded as cash or check (T 57:49);
-- **the profit of every job after expenses.** The client calls this "revenue per job".
+- **the profit of every Job after expenses.** The client calls this "revenue per job".
 
 **The thesis.** Invoice Simple shows that fast, simple invoicing appeals to solo providers (T 0:04). It doesn't calculate profit, though (T 20:32), and doesn't follow how a service job actually runs: estimate, visit, invoice, expenses. Platforms like Housecall Pro do follow it, but they're too complex for one person (T 0:04) and too big for their business (T 1:19:13). We bet that **profit per job, combined with simplicity, at a low price** is worth paying for, for someone around 60 who isn't comfortable with technology (T 1:21:49). That they will pay is the bet itself, and it's unvalidated `[ASSUMPTION]` (risk 1).
 
@@ -132,7 +132,7 @@ Many providers are older and not comfortable with technology, so the design targ
 - **Entry state:** signed in, on Linda's Job, In progress.
 - **Path:**
   1. Takes a Before and an After photo with his phone.
-  2. On the Job, opens the Approved Estimate and taps **Create invoice**. Its Line items and tax are copied in (FR-37).
+  2. On the Job, opens the Approved Estimate and taps **Create Invoice**. Its Line items and tax are copied in (FR-37).
   3. Attaches both photos (FR-39) and taps Send (FR-41).
   4. Linda opens the link and pays $150.00 by card on the Payment gateway's page. The gateway emails her a receipt (FR-47, FR-49).
 - **Climax:** the Invoice turns **Paid** and the Job turns **Completed** (FR-48, FR-21). Frank gets "Linda paid Invoice #I-0001, $150.00" (FR-56), and the Payment appears in his Payments log (FR-55).
@@ -156,7 +156,7 @@ Many providers are older and not comfortable with technology, so the design targ
   1. During the week he logged Expenses on Linda's Job: the part ($38) and fuel ($12) (FR-57).
   2. He opens Linda's Job: invoiced $150.00, Expenses $50.00, payment fee $4.65, **Profit $95.35** (FR-58).
   3. He opens the Profit overview for this week (Mon–Sun): 6 Completed Jobs, $1,240.00 invoiced, $310.00 Expenses, $9.80 payment fees, $920.20 Profit. One line, "Costs on unbilled Jobs: $22.00", is fuel for an Estimate visit that was rejected (FR-59).
-- **Climax:** he sees his gutter-cleaning job made $8.
+- **Climax:** he sees his gutter-cleaning Job made $8.
 - **Resolution:** he raises the "Gutter cleaning" Catalog price (FR-16).
 
 **UJ-7. Frank's Trial ends, and later he cancels.**
@@ -227,7 +227,7 @@ A Provider can edit:
 - business or brand name, required: the company name or the Provider's own name, up to 30 characters: Latin letters (A–Z), digits, spaces between words and . , ' " & / ( ) ! - (M05 slides 7–8);
 - one or two phone numbers, at least one required: 10 digits, without the +1 country code (T 1:28:27; M05 slides 7–8);
 - address, optional: up to 100 characters, the same characters as the business name (T 1:44:12; M05 slide 7);
-- email, optional: pre-filled with the sign-up email; the Provider can change it, for example to a separate email for invoices (M05 D3);
+- email, optional: pre-filled with the sign-up email; the Provider can change it, for example to a separate email for Invoices (M05 D3);
 - logo, optional: JPG or PNG only. The size limit is below 5 MB; the value is open `[OQ-41]` (M05 D5, slide 7);
 - **Tax settings**, which pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name (for example "Sales tax") and rate in percent. The tax name is up to 30 characters: Latin letters (A–Z), spaces between words and - . , ' & / ( ), no digits. The rate is from 0% to 100%, with up to 3 decimal places, shown without extra zeros (8%, 8.5%, 8.875%). Both are required to save; 0% clears the tax name, and no tax line appears on new Documents (M05 slide 9). Tax is added on top of prices (TAX-1); which Line items are taxed is set on the Document (FR-27, TAX-2). There is no "deducted" option (team decision). The answer to OQ-39 may add a "new items are taxable by default" setting here;
 - **time zone**, detected once from the phone settings at the Provider's first sign-in, with no location access, and editable. It doesn't change when the Provider travels. Outside the U.S. Eastern Time is set by default, with the message "Eastern Time is set by default. Please select the correct Time zone in Settings." Daylight saving time switches automatically (M05 slide 10).
@@ -328,7 +328,7 @@ A Provider can set a Job's status by hand: Created, Scheduled, In progress, Comp
 
 #### FR-21: Job completes on payment
 When a Job's Invoice becomes Paid, the Job changes to Completed automatically (T 1:58:34). Realises UJ-4 and UJ-5.
-- **Open:** whether the app also asks the Provider "Is the job completed?", for example after a Work visit (OQ-33).
+- **Open:** whether the app also asks the Provider "Is the Job completed?", for example after a Work visit (OQ-33).
 
 #### FR-22: Visits
 A Provider can add, edit and delete Visits on a Job. Each Visit has:
@@ -717,7 +717,7 @@ The client ruled these out:
 - **Not a team or field-service platform.** No employees, dispatching or roles. Bigger businesses would get a separate product (T 36:35). No expansion to other user types until 1,500 paying users is reached (TN Q-84).
 - **Not a customer portal.** Customers get Customer links and nothing else: no accounts, history or calendar invites (T 1:05:43, T 1:17:54, T 1:43:24).
 - **Not accounting or tax software.** No tax or accounting reports, and no tax rules (T 29:34, T 43:17).
-- **Not a verification service.** No license or identity checks of Providers. Fake invoices aren't the product's responsibility (T 32:13, T 55:43).
+- **Not a verification service.** No license or identity checks of Providers. Fake Invoices aren't the product's responsibility (T 32:13, T 55:43).
 - **Not a payments business.** No transaction fee, no free tier, no plan tiers (T 1:07:40, T 1:36:34).
 - **Not offline, and not in other languages** (T 1:06:34, T 1:26:50).
 - **Not a data-export tool.** A Provider who leaves can't export their data (T 1:42:34).
@@ -845,7 +845,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | OQ-30 | Job statuses: keep Created, Scheduled, In progress, Completed, or use Joist-style Active / Complete instead? (TN OQ-08 point 6) | Data model | Client | FR-20, FR-21, FR-59, §6.2 | — |
 | OQ-31 | Can a Visit exist without a Job, for example a first Estimate visit? (TN OQ-08 point 5) | Data model | Client | FR-22, FR-60 to FR-62 | — |
 | OQ-32 | Are Expenses linked to the Invoice instead of the Job, as in Joist? (TN OQ-08 point 7) | Data model | Client | FR-57 to FR-59 | — |
-| OQ-33 | Should the app ask the Provider "Is the job completed?", for example after a Visit? (TN OQ-16) | Flow | Client | FR-20, FR-21 | — |
+| OQ-33 | Should the app ask the Provider "Is the Job completed?", for example after a Visit? (TN OQ-16) | Flow | Client | FR-20, FR-21 | — |
 | OQ-34 | Can the Provider add a Visit to their phone's calendar? (TN OQ-15) | Flow | Client | FR-22 | — |
 | OQ-35 | Does an Estimate have a validity period ("valid until") and a notes field? (TN OQ-13; expiry behaviour is in OQ-9) | Flow | Client | FR-26, FR-28, FR-30 | — |
 | OQ-36 | Does the Provider preview the Estimate "through the Customer's eyes" before sending? (TN OQ-14) | Flow | Client | FR-28 | — |
@@ -912,7 +912,7 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | NFR-19 | "At least" 2 years |
 | NFR-20 | Email timing and sender |
 | NFR-21 | Concurrency check |
-| FR-20, FR-24, FR-26, FR-37, FR-48, FR-61 | Completion date recorded and cleared; Completed and Cancelled Jobs hidden by default; where a copied Estimate goes; superseded-by-invoice message; "Paid on" link state; greyed-out Visits |
+| FR-20, FR-24, FR-26, FR-37, FR-48, FR-61 | Completion date recorded and cleared; Completed and Cancelled Jobs hidden by default; where a copied Estimate goes; superseded-by-Invoice message; "Paid on" link state; greyed-out Visits |
 | §8.1 | Delivery order |
 | §11 | Due before the UX spec is signed off |
 | UJ-2, §8.2 | No reminders for unanswered Estimates |
