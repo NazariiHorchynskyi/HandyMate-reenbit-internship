@@ -71,6 +71,12 @@ param gitHubRegistryUsername string = ''
 @description('Name of the Key Vault secret with the GitHub Container Registry pull token.')
 param registryPullTokenSecretName string = 'ghcr-pull-token'
 
+@description('GitHub repository (owner/name) whose deploy jobs may sign in to Azure through OIDC. Case-sensitive.')
+param gitHubRepository string = 'Reenbit/camp-2026-mmartsinko'
+
+@description('Branch whose workflow runs may sign in to Azure through OIDC; it becomes part of the federated credential subject.')
+param gitHubBranch string = 'main'
+
 // ---- Sizing ----
 
 @description('Log Analytics daily ingestion cap in GB (string: Bicep has no decimals). 0.15 GB x 31 days stays under the 5 GB free amount.')
@@ -90,6 +96,7 @@ var names = {
   apiIdentity: 'id-${projectName}-api'
   webIdentity: 'id-${projectName}-web'
   migratorIdentity: 'id-${projectName}-migrator'
+  deployIdentity: 'id-${projectName}-github'
   logAnalytics: 'log-${projectName}'
   containerAppsEnvironment: 'cae-${projectName}'
   apiApp: 'ca-${projectName}-api'
@@ -114,6 +121,9 @@ module identities 'modules/identities.bicep' = {
     apiIdentityName: names.apiIdentity
     webIdentityName: names.webIdentity
     migratorIdentityName: names.migratorIdentity
+    deployIdentityName: names.deployIdentity
+    gitHubRepository: gitHubRepository
+    gitHubBranch: gitHubBranch
     tags: tags
   }
 }
@@ -224,3 +234,5 @@ output sqlServerFqdn string = sql.outputs.sqlServerFqdn
 output databaseName string = sql.outputs.databaseName
 output apiIdentityName string = names.apiIdentity
 output migratorIdentityName string = names.migratorIdentity
+output deployIdentityName string = names.deployIdentity
+output deployClientId string = identities.outputs.deployClientId

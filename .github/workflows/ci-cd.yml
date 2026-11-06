@@ -12,7 +12,8 @@ permissions:
 
 concurrency:
   group: ci-cd-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only pull requests are cancelled by a newer push; a deploy that is running must finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   dotnet:
@@ -187,3 +188,69 @@ jobs:
             docker build --target "$target" --tag "$registry/$target:$tag" --tag "$registry/$target:main" src/server
             docker push --all-tags "$registry/$target"
           done
+
+  # Deploys the images that publish-images pushed to Azure staging. Skipped until the repository variable
+  # AZURE_CLIENT_ID is set. GitHub signs in as the managed identity id-service-provider-github through OIDC
+  # (no stored secret); its credential trusts this repository on the main branch (infrastructure/README.md).
+  deploy:
+    name: Deploy to staging
+    needs: [publish-images]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One deploy at a time.
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      RESOURCE_GROUP: ServiceProvider
+      API_APP: ca-service-provider-api
+      MIGRATOR_JOB: caj-service-provider-migrator
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Allow the Container Apps extension to install
+        run: az config set extension.use_dynamic_install=yes_without_prompt
+
+      - name: Set the image names
+        run: |
+          registry="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="sha-${GITHUB_SHA::7}"
+          echo "API_IMAGE=$registry/api:$tag" >> "$GITHUB_ENV"
+          echo "MIGRATOR_IMAGE=$registry/migrator:$tag" >> "$GITHUB_ENV"
+
+      # If the migrations fail, the apps are not updated.
+      - name: Run the migrations
+        run: |
+          az containerapp job update --resource-group "$RESOURCE_GROUP" --name "$MIGRATOR_JOB" --image "$MIGRATOR_IMAGE" --output none
+          execution=$(az containerapp job start --resource-group "$RESOURCE_GROUP" --name "$MIGRATOR_JOB" --query name --output tsv)
+          echo "Migrator execution: $execution"
+          # A paused database wakes on the first connection, so allow some time.
+          for attempt in $(seq 1 60); do
+            status=$(az containerapp job execution show --resource-group "$RESOURCE_GROUP" --name "$MIGRATOR_JOB" --job-execution-name "$execution" --query properties.status --output tsv)
+            echo "Status: $status"
+            case "$status" in
+              Succeeded) exit 0 ;;
+              Failed|Stopped|Degraded) echo "::error::The migrator job ended with status $status"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::The migrator job did not finish in 10 minutes"
+          exit 1
+
+      # The web app stays on its current image: no web image is built yet (the client Dockerfile has no production target).
+      - name: Update the API
+        run: az containerapp update --resource-group "$RESOURCE_GROUP" --name "$API_APP" --image "$API_IMAGE" --output none
+
+      # Scale to zero and a paused database make the first calls slow or fail, so retry for about two minutes.
+      - name: Call the staging API
+        run: |
+          fqdn=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$API_APP" --query properties.configuration.ingress.fqdn --output tsv)
+          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors --max-time 30 "https://$fqdn/api/status"

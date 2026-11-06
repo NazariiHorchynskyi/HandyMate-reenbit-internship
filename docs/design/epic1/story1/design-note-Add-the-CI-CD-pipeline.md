@@ -3,16 +3,21 @@ Story: [ci-cd](https://github.com/Reenbit/camp-2026-mmartsinko/issues/9)
 Author: Andriy Kravchenko  Date: 03/11/2026
 
 ## 1. What this touches
-- New: `.github/workflows/ci-cd.yml` and a "CI" section in the root `README.md` (what runs, how to repeat it locally).
-- Used as they are, not changed: `src/server/Directory.Build.props` (analyzers, warnings as errors), `src/server/.editorconfig` (format rules), `src/client/.prettierrc`, `src/client/eslint.config.js` and the `lint`, `format:check`, `test`, `build` scripts in `src/client/package.json`. They were added with the project skeleton, so the baseline already passes.
-- Trigger: pull requests into `main` or `feature/**`, and manual `workflow_dispatch`. Each stack is one job, and the two jobs run in parallel (no `needs`); `contents: read` is the only permission, and a new push to the same ref cancels the running one.
+- New: `.github/workflows/ci-cd.yml` and a "CI" section in the root `README.md`.
+- Used as they are: analyzers and format rules (`Directory.Build.props`, `.editorconfig`), the Angular `lint`, `format:check`, `test`, `build` and `api:generate` scripts, `docker-compose.yml`, the server `Dockerfile` and `infrastructure/bicepconfig.json`.
+- Trigger: pull requests into `main` or `feature/**`, pushes to `main`, and manual `workflow_dispatch`. A new push to a pull request cancels its running checks; a run on `main` is never cancelled, so a deploy can't be cut off.
 
 ## 2. Data flow
-1. Pull request, two parallel jobs:
-   - .NET job (`src/server`, SDK from `global.json`): restore - `dotnet format --verify-no-changes` - build with analyzers - tests - `dotnet list package --vulnerable --include-transitive`. That command exits 0 even when it finds something, so the step reads its output and fails on "has the following vulnerable packages".
-   - Angular job (`src/client`, Node from `.nvmrc`): `npm ci` - ESLint - Prettier check - tests (Vitest on jsdom, headless, no browser to install) - build - `npm audit --audit-level=high`. `npm run build` does not lint or check formatting, so those are separate steps.
-2. Merge to main: the same two jobs, then a `smoke` job. It starts SQL Server 2022 as a service container on the runner, applies the migrations with the migration bundle (the same one as the Compose `migrator`), starts the API and calls `/api/status`; the run fails if it does not return 200. `/api/status` and the health endpoints exist now. The workflow also needs a `push` trigger on `main`.
-3. A `deploy` job (Azure login via OIDC, push images to GitHub Container Registry, start the migrator job, update `api` and `web` in Container Apps, smoke test of the staging URL) follows the Azure note (1.1-T7/T8). It is in the workflow but skipped until the Azure services are set up, and is enabled by setting the repository variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. The staging database may be paused, so the smoke call to the staging URL retries.
+`dotnet`, `angular` and `bicep` run in parallel; `smoke` waits for the first two; `publish-images` and `deploy` run only after a push to `main`.
+
+1. **`dotnet`**: restore - `dotnet format --verify-no-changes` - build with analyzers - check that `openapi.json` is up to date - tests - `dotnet list package --vulnerable --include-transitive` (it exits 0 even with findings, so the step fails on its output).
+2. **`angular`**: `npm ci` - check that the NSwag-generated API client is up to date (needs the .NET SDK) - ESLint - Prettier check - tests (Vitest, headless) - build - `npm audit --audit-level=high`. `npm run build` does not lint, so these are separate steps.
+3. **`bicep`**: `az bicep lint` and `build` for `infrastructure/main.bicep`; lint rules are errors.
+4. **`smoke`**: starts `sqlserver`, `migrator` and `api` with Docker Compose (random database password and JWT key, masked), waits until `api` is healthy, calls `/health/ready` and `/api/status` (both must return 200) and runs `dotnet test` with `TEST_CONNECTION_STRING`, so the database tests run instead of being skipped. This also checks the `api` and `migrator` Docker targets.
+5. **`publish-images`** (`packages: write`): pushes the `api` and `migrator` images to `ghcr.io/reenbit/camp-2026-mmartsinko/<name>` as `sha-<7 characters>` and `main`. No `web` image yet: the client `Dockerfile` has no production target.
+6. **`deploy`** (push to `main`, after `publish-images`, `id-token: write`, one at a time): Azure login via OIDC, point the migrator job at the new image and start it (the job waits for it to finish; if it fails, the apps are not updated), update `api` to the new image, then call `/api/status` on the staging URL with retries (the apps scale to zero and the database may be paused). It is skipped until the repository variable `AZURE_CLIENT_ID` is set, together with `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID`. `web` is not updated: no web image is built yet, so it stays on its current image. Azure note 1.1-T7/T8.
+
+**Azure access for it:** the managed identity `id-service-provider-github` is declared in Bicep (`infrastructure/modules/identities.bicep`) with a federated credential `github-main` that trusts only workflow runs of this repository on the `main` branch (no stored secret). Trusting a GitHub environment instead would allow required reviewers, but needs a repository admin; it is left for later. The identity has Container Apps Contributor and Container Apps Jobs Contributor on the resource group; the developer group can't assign them (its role-assignment right covers four other roles), so an administrator did, and the template leaves them out. Steps are in `infrastructure/README.md`. Pushing to GitHub Container Registry needs no Azure role (`GITHUB_TOKEN` is enough; confirmed by a temporary test job).
 
 ## 3. Alternatives
 ### Option A: GitHub Actions
@@ -32,24 +37,22 @@ Author: Andriy Kravchenko  Date: 03/11/2026
   - Not in the approved list and needs the mentor's decision.
 
 ## 4. Chosen approach and why
-Option A. The repository, PRs and board are already in GitHub, and GitHub Actions is on the approved list. It runs the checks now without Azure; the Azure deploy is added behind a condition when services are configured, with OIDC and no stored secrets.
+Option A. The repository, PRs and board are already in GitHub, and GitHub Actions is on the approved list. The checks run now without Azure; the deploy is added behind a condition, with OIDC and no stored secrets. The smoke test uses Compose because it runs the same Dockerfiles, migration bundle and health check as local development and staging.
 
 ## 5. Risks and impact
-- Analyzers as errors may fail existing code. The baseline was checked: the Angular steps pass locally; the .NET steps could not be run locally (SDK 10.0.302 installed, 10.0.403 required), so the first run of the .NET job on the PR is the real check.
-- The `dotnet` and `angular` jobs have no dependencies between them, so a failure in one does not stop the other; both results show as separate checks on the PR.
-- `npm audit` currently reports a moderate `minimatch` issue through ESLint; it is below the `high` threshold, so it does not fail the job. A new high finding can fail an unrelated PR; then the dependency is updated or the finding is reviewed.
-- A green pipeline does not prove the staging deploy works.
-- A wrong federated-credential subject will fail the Azure login later; to be verified then.
-- Blast radius: every PR and every merge to main. The PR checks are verified with a draft PR; the smoke test with a merge to main.
+- The baseline passes locally (format, build with 0 warnings, tests, vulnerability check, all Angular steps, the smoke steps, and the Bicep lint, build and parameter build with the standalone Bicep CLI). `publish-images` and `deploy` have not run, so their first run on GitHub is the real check.
+- `npm audit` reports a moderate issue (`minimatch` through ESLint), below the `high` threshold. A new high finding can fail an unrelated PR.
+- `smoke` adds minutes to every PR. Branches that add services or settings must update it: the sign-in branches need `JWT_SIGNING_KEY` (already written), and the email branch adds `mailpit` and tests that need `TEST_MAILPIT_SMTP` and `TEST_MAILPIT_URL`, which the job doesn't set yet.
+- `publish-images` creates private packages on every merge to `main`; old tags pile up.
+- A green pipeline does not prove the staging deploy works: the deploy job has not run yet. The pull token is in Key Vault, but the apps are not yet set up to use GitHub Container Registry (the Bicep deployment with `useGitHubContainerRegistry=true` is pending, and it needs the first published images), and the database users for the managed identities are a one-time step in Azure. Until then the job must stay off (no `AZURE_CLIENT_ID`), or it would point the apps at an image they can't pull. A wrong federated-credential subject would fail the login.
+- Azure email (Communication Services) is not provisioned; it belongs to the deployment work.
+- Blast radius: every PR and every merge to `main`. Verified with a draft PR (checks) and a merge to `main` (smoke test, image push).
 
 ## 6. Technologies
-Approved technologies used: GitHub Actions; ESLint, Prettier, dotnet format and Roslyn analyzers for linting and formatting; `dotnet list package --vulnerable` and `npm audit` for dependency scanning; EF Core migration bundle and SQL Server 2022 (smoke job).
-
+GitHub Actions; Docker Compose; ESLint, Prettier, dotnet format and Roslyn analyzers; `dotnet list package --vulnerable` and `npm audit`; EF Core migration bundle and SQL Server 2022; NSwag; Bicep linter and Azure CLI; GitHub Container Registry; Azure managed identity with a federated credential (OIDC).
 
 ## 7. Questions for the BA/QA intern
 None
 
 ## 8. Estimate
-1 hour for the pull request checks: workflow with the two jobs, the vulnerable-packages check, the README section, and a verification run on a PR.
-
-2 hours for the rest: `smoke` job with SQL Server and the migration bundle, the `push` trigger on `main`, the gated Azure job, a README section on enabling it, and a verification run on main. The Azure setup and staging deploy themselves are not included.
+4 hours: the `dotnet` and `angular` jobs, `smoke`, `bicep`, the generated-file checks, `publish-images`, `deploy`, the README section, the Azure deploy identity in Bicep, and verification on a PR and on `main`. Not included: the role assignment (an administrator), the repository variables, the `web` image, and the Azure setup that the first deploy needs.

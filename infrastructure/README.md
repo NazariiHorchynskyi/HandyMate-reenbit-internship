@@ -4,7 +4,7 @@ Infrastructure as code for the ServiceProvider staging environment.
 
 | Resource | Name | Plan |
 | --- | --- | --- |
-| Managed identities | `id-service-provider-api`, `id-service-provider-web`, `id-service-provider-migrator` | free |
+| Managed identities | `id-service-provider-api`, `id-service-provider-web`, `id-service-provider-migrator`, `id-service-provider-github` (deployments from GitHub Actions) | free |
 | Container Apps environment + Log Analytics | `cae-service-provider`, `log-service-provider` | Consumption, scale to zero; 0.15 GB/day log cap |
 | API Container App | `ca-service-provider-api` | 0.25 vCPU / 0.5 GiB, 0–1 replicas, HTTPS only |
 | Web Container App (Angular on nginx) | `ca-service-provider-web` | 0.25 vCPU / 0.5 GiB, 0–1 replicas, HTTPS only |
@@ -115,6 +115,26 @@ az monitor metrics list-definitions --resource "$(az sql db show -g ServiceProvi
 
 In Git Bash, set `MSYS_NO_PATHCONV=1` first, or it rewrites the resource ID as a Windows path. Once the command prints `free_amount_remaining`, deploy again without `createFreeAmountAlert=false` (the default is `true`). Only the alert is added.
 
+### 3. Let GitHub Actions deploy
+
+`id-service-provider-github` is the identity the deploy job signs in as (OIDC, no stored secret). Its federated credential `github-main` trusts only workflow runs of `Reenbit/camp-2026-mmartsinko` on the branch `main`; the repository and branch are the parameters `gitHubRepository` and `gitHubBranch`, and the subject is case-sensitive. If the identity and the credential were created by hand earlier (same names), the deployment takes them over. Trusting a GitHub environment instead (for example `staging`, which allows required reviewers) needs a repository admin to create it and a change of the subject; it is not used yet.
+
+1. Add three repository variables (Settings → Secrets and variables → Actions → Variables). They are identifiers, not secrets:
+   - `AZURE_CLIENT_ID`: `az deployment group show --resource-group ServiceProvider --name service-provider-staging --query properties.outputs.deployClientId.value -o tsv`
+   - `AZURE_TENANT_ID`: `az account show --query tenantId -o tsv`
+   - `AZURE_SUBSCRIPTION_ID`: `az account show --query id -o tsv`
+2. An administrator assigns the identity two roles on the resource group `ServiceProvider`: **Container Apps Contributor** (update the apps) and **Container Apps Jobs Contributor** (start the migrator job). The developer group can't: its role-assignment right covers only four other roles, so the template does not assign these.
+
+   ```bash
+   principalId=$(az identity show -g ServiceProvider -n id-service-provider-github --query principalId -o tsv)
+   az role assignment create --assignee-object-id "$principalId" --assignee-principal-type ServicePrincipal --role "Container Apps Contributor" --scope "$(az group show -n ServiceProvider --query id -o tsv)"
+   az role assignment create --assignee-object-id "$principalId" --assignee-principal-type ServicePrincipal --role "Container Apps Jobs Contributor" --scope "$(az group show -n ServiceProvider --query id -o tsv)"
+   ```
+
+Pushing images to GitHub Container Registry needs no Azure role: the workflow uses `GITHUB_TOKEN` with `packages: write`.
+
+The deploy job also needs the apps set up for GitHub Container Registry (step 1 above) and the database users for the API and migrator identities (created once with SQL). Without them the apps can't pull the new image or connect to the database, so set `AZURE_CLIENT_ID` only after both are done.
+
 ## Run the migrations
 
 ```bash
@@ -138,7 +158,7 @@ The job connects with its managed identity and applies pending migrations; if th
 - With the real web image: a deep link such as `https://<web fqdn>/some/route` returns 200 with `index.html`, and `https://<web fqdn>/config.json` contains the API URL.
 - `az storage blob list --account-name <fileStorageAccountName> -c photos` (and `-c documents`) without `--auth-mode login` fails (no shared keys); anonymous access is off.
 - Signing in to SQL with a SQL login fails; a member of the developer group can sign in with Entra ID.
-- `az role assignment list --all --assignee <identity principal id> -o table` shows only: API: Key Vault Secrets User (vault), Storage Blob Data Contributor (file storage account); web and migrator: Key Vault Secrets User (the `ghcr-pull-token` secret, once the registry is on).
+- `az role assignment list --all --assignee <identity principal id> -o table` shows only: API: Key Vault Secrets User (vault), Storage Blob Data Contributor (file storage account); web and migrator: Key Vault Secrets User (the `ghcr-pull-token` secret, once the registry is on); the deploy identity: Container Apps Contributor and Container Apps Jobs Contributor on the resource group (assigned by an administrator).
 - After a few days, Cost Management shows only cents for the resource group.
 
 ## Tear down
