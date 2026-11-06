@@ -9,12 +9,13 @@ using ServiceProvider.Api.Tests.TestSupport;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
-/// <summary><c>POST /api/auth/sign-in</c> and <c>POST /api/auth/refresh</c> (1.3-T2).</summary>
+/// <summary><c>POST /api/auth/sign-in</c> and <c>POST /api/auth/refresh</c> (1.3-T2), <c>POST /api/auth/sign-out</c> (1.3-T6).</summary>
 public sealed class AuthControllerSessionTests
 {
     private const string SignUpUrl = "/api/auth/sign-up";
     private const string SignInUrl = "/api/auth/sign-in";
     private const string RefreshUrl = "/api/auth/refresh";
+    private const string SignOutUrl = "/api/auth/sign-out";
     private const string Password = "Password1";
 
     [Theory]
@@ -188,6 +189,82 @@ public sealed class AuthControllerSessionTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task Sign_out_with_missing_token_returns_204_without_a_database(string? refreshToken)
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync(SignOutUrl, new { refreshToken });
+
+        await AssertNoContentAsync(response);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task Sign_out_ends_the_session_and_its_refresh_token_stops_working()
+    {
+        using var factory = DatabaseFactory();
+        using var client = factory.CreateClient();
+        var session = await SignInAsync(client, await SignUpAsync(client));
+
+        using var signedOut = await client.PostAsJsonAsync(SignOutUrl, new { refreshToken = session.RefreshToken });
+        using var refreshed = await client.PostAsJsonAsync(RefreshUrl, new { refreshToken = session.RefreshToken });
+
+        await AssertNoContentAsync(signedOut);
+        await AssertProblemAsync(refreshed, ErrorCodes.RefreshTokenInvalid);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task Sign_out_with_an_already_rotated_token_also_ends_the_newer_one()
+    {
+        using var factory = DatabaseFactory();
+        using var client = factory.CreateClient();
+        var first = await SignInAsync(client, await SignUpAsync(client));
+        using var rotated = await client.PostAsJsonAsync(RefreshUrl, new { refreshToken = first.RefreshToken });
+        var second = await ReadSessionAsync(rotated);
+
+        // E.g. another tab refreshed a moment ago, and this tab still sends the old token.
+        using var signedOut = await client.PostAsJsonAsync(SignOutUrl, new { refreshToken = first.RefreshToken });
+        using var refreshed = await client.PostAsJsonAsync(RefreshUrl, new { refreshToken = second.RefreshToken });
+
+        await AssertNoContentAsync(signedOut);
+        await AssertProblemAsync(refreshed, ErrorCodes.RefreshTokenInvalid);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task Sign_out_keeps_the_other_sessions_of_the_user()
+    {
+        using var factory = DatabaseFactory();
+        using var client = factory.CreateClient();
+        var email = await SignUpAsync(client);
+        var thisDevice = await SignInAsync(client, email);
+        var otherDevice = await SignInAsync(client, email);
+
+        using var signedOut = await client.PostAsJsonAsync(SignOutUrl, new { refreshToken = thisDevice.RefreshToken });
+        using var refreshed = await client.PostAsJsonAsync(RefreshUrl, new { refreshToken = otherDevice.RefreshToken });
+
+        await AssertNoContentAsync(signedOut);
+        Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task Sign_out_twice_and_with_an_unknown_token_returns_the_same_204()
+    {
+        using var factory = DatabaseFactory();
+        using var client = factory.CreateClient();
+        var session = await SignInAsync(client, await SignUpAsync(client));
+
+        using var first = await client.PostAsJsonAsync(SignOutUrl, new { refreshToken = session.RefreshToken });
+        using var second = await client.PostAsJsonAsync(SignOutUrl, new { refreshToken = session.RefreshToken });
+        using var unknown = await client.PostAsJsonAsync(SignOutUrl, new { refreshToken = "unknown-refresh-token" });
+
+        await AssertNoContentAsync(first);
+        await AssertNoContentAsync(second);
+        await AssertNoContentAsync(unknown);
+    }
+
     /// <param name="clock">Replaces the API's clock, e.g. to pass the grace period; null keeps the real one.</param>
     private static ApiFactory DatabaseFactory(TimeProvider? clock = null) => new(
         connectionString: RequiresDatabaseFactAttribute.ConnectionString,
@@ -227,6 +304,13 @@ public sealed class AuthControllerSessionTests
         Assert.Equal(expectedCode, problem.RootElement.GetProperty("code").GetString());
         // One code and nothing else: no field list that could hint at what was wrong.
         Assert.False(problem.RootElement.TryGetProperty("errors", out _));
+    }
+
+    /// <summary>The same empty answer in every case, so it reveals nothing about the token.</summary>
+    private static async Task AssertNoContentAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsByteArrayAsync());
     }
 
     private sealed record Session(string AccessToken, string RefreshToken);

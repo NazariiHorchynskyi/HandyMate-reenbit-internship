@@ -10,6 +10,7 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Auth.Refresh;
 using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Auth.SignIn;
+using ServiceProvider.Application.Auth.SignOut;
 using ServiceProvider.Application.Auth.SignUp;
 
 namespace ServiceProvider.Api.Controllers;
@@ -19,7 +20,8 @@ namespace ServiceProvider.Api.Controllers;
 public sealed class AuthController(
     SignUpCommandHandler signUpHandler,
     SignInCommandHandler signInHandler,
-    RefreshSessionCommandHandler refreshHandler) : ControllerBase
+    RefreshSessionCommandHandler refreshHandler,
+    SignOutCommandHandler signOutHandler) : ControllerBase
 {
     /// <summary>Creates an account with its Provider and signs the new user in (Story 1.2).</summary>
     /// <remarks>
@@ -85,6 +87,25 @@ public sealed class AuthController(
         ArgumentNullException.ThrowIfNull(request);
 
         return ToActionResult(await refreshHandler.HandleAsync(new RefreshSessionCommand(request.RefreshToken), cancellationToken));
+    }
+
+    /// <summary>Ends the session on this device: the refresh token and every token rotated from it stop working (Story 1.3).</summary>
+    /// <remarks>
+    /// Needs no access token, so a user whose access token has just expired can still sign out. Always returns
+    /// <c>204</c>, for a valid, unknown, expired, used or revoked token alike: the answer reveals nothing, and signing
+    /// out twice is fine. Other devices stay signed in. Not rate limited: the token cannot be guessed.
+    /// </remarks>
+    [HttpPost("sign-out", Name = "SignOut")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<IActionResult> SignOutAsync(SignOutRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        await signOutHandler.HandleAsync(new SignOutCommand(request.RefreshToken), cancellationToken);
+        return NoContent();
     }
 
     private ActionResult<AuthSessionResponse> ToActionResult(AuthSessionResult result) =>

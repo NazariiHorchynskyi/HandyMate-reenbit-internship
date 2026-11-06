@@ -1,8 +1,21 @@
+---
+inputDocuments:
+  - '_bmad-output/planning-artifacts/epics.md' # Story 1.3, last criterion: Sign out on P-26 → session ends → P-01 (FR1); read from origin/main
+  - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/EXPERIENCE.md' # P-26 Account: "Password, sign out"
+  - '_bmad-output/planning-artifacts/qa-templates/test-plan-template.md' # rows 1.3 and 1.9, "Security basics", risk R1: after sign out, Back shows no data
+  - '_bmad-output/planning-artifacts/#2_Client meeting notes_2026.11.05.md' # 00:04:35–00:05:48 Andriy Sova: revoking refresh tokens is crucial; 00:24:47 Tetiana Novik: sign out leaves "the session on the device" (decision 2)
+  - '_bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md' # D4: access token 1–2 hours, refresh token one week at most (risk 1)
+  - 'docs/design/epic1/story3/design-note-session-token.md' # 1.3-T2: refresh token table, families, rotation; lists sign-out as a follow-up
+# Also used: the task prompt for 1.3-T6 (scope and the six decisions to call out) and
+# 'Epic 1 changes_2026.11.03.pdf' (Story 1.9: the Account screen keeps password change and sign out);
+# both are in the camp folder outside the repo, so the facts taken from them are quoted above and in this note.
+---
+
 # Design Note: sign out (1.3-T6)
 Story: [1.3-T6 sign out](https://github.com/Reenbit/camp-2026-mmartsinko/issues/21) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-06
 Status: approved by Roman on 2026-11-06 (all six decisions, including the guard change in risk 5). In progress on branch `task/sign-out-#21` from `feature/1.3-sign-in` (1.3-T2 merged there: PR #60 server, PR #61 client).
-Progress: step 1 (`SignOutCommandHandler`, the revocation reason on `RevokeFamilyAsync`, unit tests) done.
+Progress: step 1 (`SignOutCommandHandler`, the revocation reason on `RevokeFamilyAsync`, unit tests) and step 2 (`POST /api/auth/sign-out`, integration tests, regenerated `openapi.json` and client) done; both checked against the Compose database (`TEST_CONNECTION_STRING`), no test skipped.
 
 Issue text: the issue has no description yet. Scope taken from Story 1.3 and from the task prompt (below).
 
@@ -10,7 +23,7 @@ Sources:
 - Story 1.3 in `epics.md`: "**Given** I am signed in **When** I tap **Sign out** on P-26 Account **Then** my session ends and I see P-01 (FR1)".
 - P-26 Account in `EXPERIENCE.md`: "Password, sign out".
 - `qa-templates/test-plan-template.md`: row 1.3 ("Sign out → P-01"; "browser Back after sign out shows no data"), "Security basics" and risk R1 ("after sign out, Back shows no data").
-- `#2_Client meeting notes_2026.11.05.md` (Andriy Sova, 00:04:35–00:05:48): revoking refresh tokens is "a really crucial part"; a refresh token that is still valid must not keep working; keep track of all refresh tokens in a table.
+- `#2_Client meeting notes_2026.11.05.md` (Andriy Sova, 00:04:35–00:05:48): revoking refresh tokens is "a really crucial part"; a refresh token that is still valid must not keep working; keep track of all refresh tokens in a table. Tetiana Novik presenting the Account screen (00:24:47): "the button sign out, to leave the session on the device and to return to the sign-in screen".
 - The 1.3-T2 Design Note (`design-note-session-token.md`), which lists sign-out as a follow-up, and its code.
 
 ## 1. What this touches
@@ -86,7 +99,7 @@ Why "any state": if another tab refreshed a second ago, the token this tab sends
 Same answer for every input (`204`): it does not reveal whether a token exists or was valid, and signing out twice is fine. `404`/`401` for an unknown token would add nothing for the client, which signs out locally anyway.
 
 ### Decision 2: revoke this device's family or every session of the user
-- **Family (this sign-in):** matches Tanya's slide ("ends the session on this device") and Story 1.3 ("my session ends"). One family = one browser, because all tabs share the refresh token in `localStorage`. The phone stays signed in when the Provider signs out on a shared office computer.
+- **Family (this sign-in):** matches Tanya's presentation of the Account screen at the client meeting on 2026-11-05 (00:24:47: "to leave the session on the device") and Story 1.3 ("my session ends"). One family = one browser, because all tabs share the refresh token in `localStorage`. The phone stays signed in when the Provider signs out on a shared office computer.
 - **All sessions (`RevokeAllAsync`):** safer after a password leak, but that is the password change (1.9) and reset (1.4) flow. On a normal sign-out it would sign the phone out too, which the user does not expect.
 
 ### Decision 3: how other tabs learn about the sign-out
@@ -119,7 +132,7 @@ Same answer for every input (`204`): it does not reveal whether a token exists o
 - **Button on the home placeholder page** until P-26 Account exists (Story 1.9).
 
 ## 5. Risks and impact
-1. **The access token works up to 1 hour after sign-out.** JWTs are checked without a database call, so revoking the refresh token does not stop an access token that was copied before sign-out. The client forgets it at once. Making it stop earlier needs a deny list of `jti` values checked on every request; not in this task (D4 accepted 1 hour; the 1.3-T2 note already said so).
+1. **The access token works up to 1 hour after sign-out.** JWTs are checked without a database call, so revoking the refresh token does not stop an access token that was copied before sign-out. The client forgets it at once. Making it stop earlier needs a deny list of `jti` values checked on every request; not in this task (D4 allows 1–2 hours; 1.3-T2 chose 1 hour and already noted that sign-out cannot cancel it earlier).
 2. **Server unreachable during sign-out:** the refresh token stays valid on the server up to 7 days (decision 4). Only a copy made earlier could use it, and reuse detection kills the family when both are used.
 3. **Someone with an old (used) token can sign the user out** by sending it to `/sign-out`. The same person can already do this through `/refresh` (reuse detection revokes the family), so nothing new is exposed.
 4. **Future data stores keep data in memory after sign-out** unless they are cleared. Today there are none. Note for Stories 1.5+: clear them in `AuthService.signOut()` (or listen to it).

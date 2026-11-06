@@ -261,6 +261,61 @@
         }
       }
     },
+    "/api/auth/sign-out": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Ends the session on this device: the refresh token and every token rotated from it stop working (Story 1.3).",
+        "description": "Needs no access token, so a user whose access token has just expired can still sign out. Always returns\r\n`204`, for a valid, unknown, expired, used or revoked token alike: the answer reveals nothing, and signing\r\nout twice is fine. Other devices stay signed in. Not rate limited: the token cannot be guessed.",
+        "operationId": "SignOut",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOutRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOutRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "tags": [
@@ -445,6 +500,20 @@
           }
         },
         "description": "Body of `POST /api/auth/sign-in`."
+      },
+      "SignOutRequest": {
+        "required": [
+          "refreshToken"
+        ],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "The refresh token of this device. Its sign-in (family) is ended.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/sign-out`."
       },
       "SignUpRequest": {
         "required": [

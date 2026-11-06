@@ -54,7 +54,7 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
 | `GET /swagger` | Swagger UI over that document, to read and try the API in a browser (Development only) |
 
-Every endpoint needs a valid access token (`Authorization: Bearer <token>`) unless it is marked `[AllowAnonymous]` (or `.AllowAnonymous()` for mapped endpoints): sign-up, sign-in, refresh, status, the health checks and the Development OpenAPI document. Without a valid token the API returns `401 auth.unauthorized`, also for unknown URLs. A test lists the anonymous endpoints, so a new one has to be added there on purpose.
+Every endpoint needs a valid access token (`Authorization: Bearer <token>`) unless it is marked `[AllowAnonymous]` (or `.AllowAnonymous()` for mapped endpoints): sign-up, sign-in, refresh, sign-out, status, the health checks and the Development OpenAPI document. Without a valid token the API returns `401 auth.unauthorized`, also for unknown URLs. A test lists the anonymous endpoints, so a new one has to be added there on purpose.
 
 Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
 
