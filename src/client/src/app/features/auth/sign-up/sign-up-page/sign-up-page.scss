@@ -1,0 +1,116 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+:host {
+  display: block;
+}
+
+// Phone and tablet: a white page as tall as the screen; the action bar sits at its bottom.
+.page {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--color-surface-base);
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+}
+
+.content {
+  @include page-column;
+
+  flex: 1;
+  padding-block: var(--spacing-7) var(--spacing-5);
+
+  @include tablet-up {
+    padding-block-start: calc(var(--spacing-7) + var(--spacing-6));
+  }
+}
+
+.title {
+  @include typography('headline');
+
+  margin: 0;
+  color: var(--color-ink-primary);
+}
+
+.lead {
+  margin-block: var(--spacing-2) 0;
+  color: var(--color-ink-secondary);
+}
+
+.label {
+  @include field-label;
+
+  margin-block-start: var(--spacing-5);
+}
+
+.input {
+  @include field-input;
+}
+
+.link {
+  @include text-action;
+}
+
+.primary {
+  @include button-primary;
+}
+
+// The Show/Hide button sits inside the right end of the field.
+.password {
+  position: relative;
+
+  .input {
+    padding-inline-end: calc(var(--spacing-tap-target) + var(--spacing-icon) + var(--spacing-5));
+  }
+}
+
+.toggle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--spacing-1);
+  height: var(--spacing-tap-target);
+  margin-block: auto;
+  padding-inline: var(--spacing-2);
+}
+
+.hint {
+  @include field-hint;
+}
+
+.sign-in {
+  margin-block: var(--spacing-5) 0;
+  color: var(--color-ink-secondary);
+}
+
+// Desktop: a centred white card on the grey page, with the button inside it.
+@include desktop-up {
+  .page {
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-6) var(--spacing-margin-desktop);
+    background-color: transparent;
+  }
+
+  .card {
+    box-sizing: border-box;
+    flex: none;
+    width: 100%;
+    max-width: $auth-card-max-width;
+    padding: var(--spacing-5);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--rounded-lg);
+    background-color: var(--color-surface-base);
+  }
+
+  .content {
+    padding-block: var(--spacing-6);
+  }
+}

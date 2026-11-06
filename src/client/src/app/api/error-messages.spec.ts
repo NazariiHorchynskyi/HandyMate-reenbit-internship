@@ -20,7 +20,13 @@ describe('ERROR_MESSAGES', () => {
 describe('sign-up texts', () => {
   it('uses the agreed password rule text (D2)', () => {
     expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_password_too_weak]).toBe(
-      'At least 8 characters, with a capital letter and a digit',
+      'Use at least 8 characters, with a capital letter and a digit.',
+    );
+  });
+
+  it('uses the sign-up screen text for an invalid email', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_email_invalid]).toBe(
+      'Enter an email like name@example.com.',
     );
   });
 

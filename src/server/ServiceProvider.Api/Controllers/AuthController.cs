@@ -14,11 +14,10 @@ namespace ServiceProvider.Api.Controllers;
 [Route("api/auth")]
 public sealed class AuthController(SignUpCommandHandler signUpHandler) : ControllerBase
 {
+    // The remarks stay on one line on purpose: a line break in them reaches openapi.json as \r\n on Windows
+    // and \n on Linux, so the committed file would never match the CI build.
     /// <summary>Creates an account with its Provider and signs the new user in (Story 1.2).</summary>
-    /// <remarks>
-    /// Invalid fields return <c>validation.failed</c> with a code per field. An email that is already registered returns
-    /// the generic <c>auth.sign_up_failed</c> without a field or a token: the response never says that the email exists (D6).
-    /// </remarks>
+    /// <remarks>Invalid fields return <c>validation.failed</c> with a code per field. An email that is already registered returns the generic <c>auth.sign_up_failed</c> without a field or a token: the response never says that the email exists (D6).</remarks>
     [HttpPost("sign-up", Name = "SignUp")]
     [EnableRateLimiting(SignUpRateLimitSettings.PolicyName)]
     [ProducesResponseType<AccessTokenResponse>(StatusCodes.Status201Created)]
