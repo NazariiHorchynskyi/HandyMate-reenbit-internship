@@ -18,7 +18,7 @@ param migratorIdentityName string
 @description('Name of the deployment identity (GitHub Actions signs in as this identity).')
 param deployIdentityName string
 
-@description('GitHub repository that may sign in as the deployment identity, as owner/name. The subject is case-sensitive.')
+@description('Repository part of the OIDC subject (owner/name, or owner@id/name@id when the organization uses immutable subject claims). Case-sensitive.')
 param gitHubRepository string
 
 @description('Branch whose workflow runs may sign in as the deployment identity. The subject is case-sensitive.')

@@ -71,8 +71,8 @@ param gitHubRegistryUsername string = ''
 @description('Name of the Key Vault secret with the GitHub Container Registry pull token.')
 param registryPullTokenSecretName string = 'ghcr-pull-token'
 
-@description('GitHub repository (owner/name) whose deploy jobs may sign in to Azure through OIDC. Case-sensitive.')
-param gitHubRepository string = 'Reenbit/camp-2026-mmartsinko'
+@description('Repository part of the OIDC subject for the repository whose workflow runs may sign in to Azure. The Reenbit organization uses immutable subject claims, so it is owner@ownerId/name@repositoryId, not owner/name (see the "Federated token details" in the azure/login log). Case-sensitive.')
+param gitHubRepository string = 'Reenbit@65241844/camp-2026-mmartsinko@1417170413'
 
 @description('Branch whose workflow runs may sign in to Azure through OIDC; it becomes part of the federated credential subject.')
 param gitHubBranch string = 'main'
