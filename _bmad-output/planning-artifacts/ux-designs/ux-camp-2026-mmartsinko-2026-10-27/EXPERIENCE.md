@@ -2,9 +2,12 @@
 name: Solo Service Provider App (working title)
 status: draft
 created: '2026-10-27'
-updated: '2026-10-28'
+updated: '2026-11-03'
 sources:
-  - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 3, FR-1..FR-65, NFR-1..NFR-25, UJ-1..UJ-7; copy at docs/discovery/27-10-26/prd.md
+  - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 4, FR-1..FR-65, NFR-1..NFR-26, UJ-1..UJ-7; the copy at docs/discovery/27-10-26/prd.md is version 3
+  - _bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md # 30 Oct 2026 client meeting
+  - _bmad-output/planning-artifacts/#1 Additional answers.md # follow-up answers and team decisions after 30 Oct
+  - _bmad-output/planning-artifacts/Tax settings_2026.11.02.md # client's written tax answers
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
   - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
   - docs/tnovik-module-4/EXPERIENCE.md # module-4 team spec; screens and flows kept are listed under Foundation
@@ -84,7 +87,7 @@ sources:
 | ID | Surface | Reached from | Purpose | PRD |
 |---|---|---|---|---|
 | P-01 | Sign up / Sign in / Reset password / Verify email | Landing page, email link | Get in | FR-1, FR-63 |
-| P-02 | Onboarding: one screen with two fields | After sign-up | Business name and phone, nothing else | FR-2 |
+| P-02 | Onboarding: one screen with two fields | After sign-up | Business name and phone, nothing else; can be skipped | FR-2 |
 | P-03 | **Jobs home** | App open; Jobs tab | "Needs you" cards; Job list with an Open / Completed / Cancelled filter; **New estimate** | FR-24, FR-56, FR-26 |
 | P-04 | Notifications | Bell in the header | Every Notification, newest first; tap to open the Document or Job | FR-56 |
 | P-05 | Calendar month | Calendar tab | Dots on days that have Visits | FR-60 |
@@ -92,7 +95,7 @@ sources:
 | P-07 | **Job detail** | A Job row, a Visit card, an attention card, a Notification | Customer, status, Visits, Estimate vs invoice, Expenses, Profit | FR-18–FR-23, FR-25, FR-58 |
 | P-08 | Visit sheet | Job detail → "Add visit"; a Visit row | Date, start and end time, type, Address, details | FR-22 |
 | P-09 | Customers list | Customers tab | Search by name or phone; **New customer** | FR-12 |
-| P-10 | Customer card | A Customer row; Customer picker → "New customer" | Details, Addresses, On-site contact, Private notes; start an Estimate, Invoice or Job | FR-11, FR-13–FR-15 |
+| P-10 | Customer card | A Customer row; Customer picker → "New customer" | Details, Addresses, Private notes; start an Estimate, Invoice or Job | FR-11, FR-13–FR-15 |
 | P-11 | **Estimate editor** | "New estimate" (Jobs home, Customer card, Estimates list, Job detail); Edit; Copy | Customer, items, tax, totals; **Send to {Customer}** | FR-26, FR-27, FR-34, FR-40 |
 | P-12 | **Invoice editor** | "Create invoice" (Job detail, Approved Estimate); "New invoice" (Customer card, Invoices list, Job detail); Edit; Copy | Customer, items, tax, totals, Photos; **Send invoice to {Customer}**; **Record payment** | FR-37–FR-40, FR-42, FR-44, FR-51 |
 | P-13 | Item picker sheet | Editor → "Add item" | Pick from My prices, or type a new item and save it | FR-17 |
@@ -108,7 +111,7 @@ sources:
 | P-23 | Tax and time zone | More | Tax settings and time zone | FR-3 |
 | P-24 | Get paid by card | More; the note before sending an Invoice | Connect the Payout account | FR-50 |
 | P-25 | Subscription | More; trial and Read-only banners; "Subscribe to continue" | Plan, subscribe, card, cancel | FR-5–FR-10 |
-| P-26 | Account | More | Email, password, sign out | FR-1 |
+| P-26 | Account | More | Password, sign out. Changing the sign-in email is out of the MVP | FR-1 |
 
 The surface IDs were renumbered in this update. The mapping is in the UX memlog.
 
@@ -173,7 +176,7 @@ The product's brand voice lives in DESIGN.md (Brand & Style). This section cover
 |---|---|
 | Line item | Item |
 | Catalog | My prices |
-| Customer link | link (for example, "Copy link") |
+| Customer link | link (for example, "Open the link") |
 | Version | "Version 2" in the timeline, and on the button "Send version 2" |
 | Payout account | "Get paid by card" in More; "payment account" in sentences |
 | Payment fee | Payment fee |
@@ -206,7 +209,7 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | **"Add to open job?" sheet** | After picking a Customer in a new Document outside a Job (FR-19) | Shown only when the Customer has an open Job with no Document of that type. "Add to the open job 'Lawn – October'?" with **Add to this job** (primary) and **Start a new job** (secondary). For an Invoice, a Job whose Estimate is Sent isn't offered. With no match, a new Job is created silently, titled "{Customer name} – {date}" and editable on P-07 `[ASSUMPTION]`. |
 | **Item row** | P-11, P-12 | Name, quantity with a −/+ stepper, unit price with a numeric keypad, and the amount. Tap the row to edit; a "Remove" text button is inside the row editor. **No swipe-to-delete.** Quantity must be more than 0, and the unit price $0 or more (BR-13). |
 | **Item picker** | P-13 | A search field on top, then My prices. If the search matches nothing, the first row offers "Add 'Gutter cleaning' as a new item" with a price field and a "Save to My prices" checkbox, ticked by default (FR-17). |
-| **Tax control** | P-11, P-12, above the totals | One line: "Sales tax 8.25%, added · Change". **Change** opens a sheet with the Tax settings fields for this Document only: name, rate (0–25%), on the total or per item, added or included. It's pre-filled from P-23 (FR-27). |
+| **Tax control** | P-11, P-12, above the totals | One line: "Sales tax 8.25% · Change". **Change** opens a sheet with the tax name and rate (0–25%) for this Document only. It's pre-filled from P-23 (FR-27). Each Line item row has a taxable / not taxable switch; tax is calculated on taxable items only and added on top. Which state a new Line item starts in is open (OQ-39). |
 | **Totals block** | P-11, P-12, P-14, C-01, C-02 | Subtotal, tax (with its name and %), and the **Total**. Recalculated live as the Provider types. |
 | **Photo slots** | P-12 | Two labelled slots, "Before" and "After", then "Add more", up to 10 in total (FR-39). Each slot offers **Take photo** (camera) and **Choose from phone**. An upload shows a progress ring and keeps going while the Provider edits. A failed upload shows "Didn't upload" and **Try again**. |
 | **Send confirmation sheet** | Every Send (P-11, P-12, P-14) | Before anything is emailed: "Send estimate E-0001?", the recipient's email, and the Total. Buttons: **Send** and **Not yet**. A Resend shows the same sheet with "Send again?" `[ASSUMPTION — module-4 UX-5]`. |
@@ -257,7 +260,7 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 
 | Surface | Empty | Loading | Error | Success |
 |---|---|---|---|---|
-| P-01 Sign in and sign up | — | Button spinner | Wrong password: "That email and password don't match." Reset request: always "If an account exists for that email, we've sent a link" (FR-1). Expired reset link: "This link has expired. Request a new one." Blocked account (FR-63): "This account is blocked. We've emailed you the reason and how to contact us." | Signed in, lands on P-03 |
+| P-01 Sign in and sign up | — | Button spinner | Wrong password: "That email and password don't match." Reset request: always "If an account exists for that email, we've sent a link" (FR-1). Expired reset link: "This link has expired. Request a new one." Expired email confirmation link (5 to 60 minutes, set by the developers): the email isn't confirmed, and **Resend confirmation** sends a new link. Password breaks the rule: "At least 8 characters, with a capital letter and a digit". Sign-up with an email that already has an account: the screen doesn't reveal it; the wording is chosen by the developers (NFR-26). Blocked account (FR-63): "This account is blocked. We've emailed you the reason and how to contact us." | Signed in, lands on P-03 |
 | P-03 Jobs home | First run: "Welcome, Frank. Start with your first estimate." with **New estimate** and the text button "Add a customer first". Later, with a filter that has no Jobs: "No open jobs. New estimate starts one." | Skeleton cards and rows | Couldn't load: Try again | "Needs you" cards, then Job rows. Default filter: **Open** (FR-24) |
 | P-04 Notifications | "No notifications yet. We'll tell you when a customer replies or pays." | Skeleton rows | Try again | List, unread rows in bold |
 | P-05 Calendar | Month with no dots: "No visits this month. Add a visit from a job." | Month grid shown, dots fading in | Grid shown with "Couldn't load visits" and Try again | Dots on busy days |
@@ -265,7 +268,7 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | P-07 Job detail | Sections with nothing yet show a one-line prompt: "No visits yet: Add visit", "No expenses yet: Add expense" | Skeleton | Try again | All sections filled in; actions by state (below) |
 | P-08 Visit sheet | New Visit: today's date, Address preset to the Customer's first Address | — | End before start: "End time must be after the start." (FR-22) | Saved, back on P-07. An overlap shows a warning that doesn't block saving |
 | P-09 Customers | "No customers yet. Add your first customer." Search with no match: "No one called 'Lin'. Add 'Lin' as a new customer?" | Skeleton rows | Try again | List |
-| P-10 Customer card | New card: only the Name field is required | Skeleton | Field errors in words | Saved. **Delete customer** (in the card's edit mode) is blocked when a Job has a sent Document or a Payment: "Linda has sent documents or payments, so she can't be deleted." Otherwise a confirm dialog lists what goes with her (FR-15) |
+| P-10 Customer card | New card: Name and email are required | Skeleton | Field errors in words | Saved. **Delete customer** (in the card's edit mode) is blocked when a Job has a sent Document or a Payment: "Linda has sent documents or payments, so she can't be deleted." Otherwise a confirm dialog lists what goes with her (FR-15) |
 | P-11 Estimate editor | Empty item list with a large **Add item** button | — | Field errors under each field, in words | "Saved" in the header |
 | P-12 Invoice editor | The same, plus empty Before and After slots | Photo progress rings | Field errors; a failed Photo shows Try again | "Saved" in the header |
 | P-14 Document view | — | Skeleton | Try again | Timeline and actions by status (below) |
@@ -275,7 +278,7 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | P-20 Profit & payments | Profit: "No completed jobs this week yet. Completed jobs and their profit will show here." Payments: "No payments yet." | Skeleton figures | Try again | Profit: the overview and Job list. Payments: the log, newest first |
 | P-24 Get paid by card | Not connected: an explanation and **Connect** | "Checking with the payment company…" | "The payment company needs more information." with **Continue** | "Connected. Customers can pay you by card." Restricted: `banner-warning` "Card payments are paused. The payment company needs something from you." with **Fix** |
 | P-25 Subscription | (see the table above) | — | Card declined at the gateway: "The payment didn't go through. Try another card." | "Subscribed. Thank you." |
-| P-26 Account | — | — | Wrong current password | Email change: "Check your new email to confirm it." The old email stays until confirmed (FR-1) |
+| P-26 Account | — | — | Wrong current password. New password breaks the rule: "At least 8 characters, with a capital letter and a digit" | Password changed: "Saved." (FR-1) |
 
 ### Job detail: actions by state (P-07)
 
@@ -303,7 +306,7 @@ While the Estimate is Sent, "New invoice" isn't offered. The Estimate section sa
 | Status | Primary | Secondary | More actions |
 |---|---|---|---|
 | Draft | Send to Linda (opens the send sheet) | Edit | Copy, Cancel estimate, Delete draft |
-| Sent | — (a line reads "Waiting for Linda's answer") | Withdraw to edit (FR-33) | Resend, Copy link `[UX-4]`, Copy, Cancel estimate |
+| Sent | — (a line reads "Waiting for Linda's answer") | Withdraw to edit (FR-33) | Resend, Copy, Cancel estimate |
 | Sent + Not delivered | Fix email (opens the Customer card) | Resend | Withdraw to edit, Copy, Cancel estimate |
 | Rejected | Revise (opens P-11 with the comment pinned) | — | Copy, Cancel estimate |
 | Approved, no Invoice | Create invoice | — | Copy, Cancel estimate |
@@ -317,8 +320,7 @@ An Approved Estimate can't be edited (§6.2). **Copy** goes to a new Job, unless
 | Status | Primary | Secondary | More actions |
 |---|---|---|---|
 | Draft, Customer has email | Send invoice to Linda | Record payment | Edit, Copy, Void, Delete draft |
-| Draft, no email | Send, disabled, with the reason "Add Mr. Doyle's email to send" | Record payment | Edit, Copy, Void, Delete draft |
-| Sent | Record payment | — | Edit (confirm: "Linda's link will say the invoice was updated." FR-42), Resend, Copy link `[UX-4]`, Copy, Void |
+| Sent | Record payment | — | Edit (confirm: "Linda's link will say the invoice was updated." FR-42), Resend, Copy, Void |
 | Sent + Not delivered | Fix email | Resend | Record payment, Edit, Void |
 | Paid, manual | — | — | Undo payment (asks for a reason, FR-52), Copy |
 | Paid, online | — | — | Copy. A line reads "Paid invoices are locked. Refunds are made in your payment account." (FR-46) |
@@ -332,7 +334,6 @@ Void is offered on Draft and Sent only (FR-43). **Delete draft** is offered on D
 
 | Situation | What the Provider sees |
 |---|---|
-| The Customer has no email | Send is disabled, with the line "Add Linda's email to send", which links to the Customer card. For an Invoice, **Record payment** stays available (Flow 5). |
 | Email not verified | Banner: "Confirm your email to send documents." with **Resend confirmation** (FR-1). |
 | Business name or phone missing | Send is disabled: "Add your phone number to send" links to P-21 (FR-2). |
 | Tap Send | The send confirmation sheet: number, email, Total. **Send** or **Not yet**. |
@@ -444,7 +445,7 @@ Protagonists and stories mirror the PRD's user journeys (PRD §2.4). Screen IDs 
 ### Flow 1: First estimate in the driveway (Frank, 58, HVAC, after inspecting Linda's AC; UJ-1)
 
 1. Frank opens the link from the ad on his phone and goes to **P-01**: email and password. "Check your email." He taps the link in his inbox and comes back, signed in. The Trial starts (FR-5).
-2. **P-02**: "Your business name" and "Your phone". **Continue**. His time zone is detected, and tax is left at 0% (FR-3).
+2. **P-02**: "Your business name" and "Your phone". **Continue** (or **Skip for now**, to fill them in later in the Company profile). His time zone is detected, and tax is left at 0% (FR-3).
 3. **P-03 Jobs home** (first run): "Welcome, Frank. Start with your first estimate." He taps **Customers**, then **New customer**.
 4. **P-10**: Linda's name, email and home address. In "Notes (only you see these)" he types "Dog in yard, side gate". **Save**, then **New estimate** in her card's sticky bar.
 5. **P-11**: Linda is already filled in, and a new Job is created for her (FR-19). **Add item** opens **P-13**. He types "Filter housing", $90, with "Save to My prices" ticked. He adds "Labor", $90. The Total reads **$180.00**.
@@ -486,10 +487,10 @@ Taps from the Approved Estimate to the sent Invoice: 3, not counting Photos. Tha
 
 **Failure:** Linda's card is declined on the gateway page. She's back on C-02 with "The payment didn't go through. You weren't charged. Try again or use another card." Nothing changes for Frank until she pays.
 
-### Flow 5: Paid by check at the door (Rosa, 61, lawn care; Mr. Doyle, 74, has no email; UJ-5)
+### Flow 5: Paid by check at the door (Rosa, 61, lawn care; Mr. Doyle, 74; UJ-5)
 
 1. On Mr. Doyle's Customer card (**P-10**), Rosa taps **New invoice**. The sheet asks "Add to the open job 'Lawn – October'?" She taps **Add to this job**.
-2. **P-12**: **Add item**, then "Mowing, $45" from My prices. The Send button is disabled with "Add Mr. Doyle's email to send", and she leaves it.
+2. **P-12**: **Add item**, then "Mowing, $45" from My prices. She doesn't send it: Mr. Doyle pays her on the spot.
 3. Mr. Doyle hands her a check. She taps **Record payment**, which opens **P-15**: **Check**, today. **Save**.
 4. **Climax:** the chip reads **Paid**, followed by "Check · 11/05/2026". The Job is **Completed**, and $45.00 shows in Payments and Profit.
 
@@ -530,7 +531,7 @@ Taps from the Approved Estimate to the sent Invoice: 3, not counting Photos. Tha
 | UX-1 | Does the client accept four tabs with Jobs as the home screen and "Needs you" cards on top (adopted from the module-4 spec)? | Navigation | — |
 | UX-2 | The support footer is required (FR-65). Should it name the product ("Sent with {product}"), or show the support email only? It's free marketing, but the Provider's brand should lead. Email only until decided. | C-01–C-04 | FR-65, OQ-23 |
 | UX-3 | Should Estimates allow photos of the problem? | P-11 | OQ-2 |
-| UX-4 | Customers without email: is a "Copy link" action for the Provider to share by text needed in v1? It's the cheapest step toward "as easy as texting". | P-14 | OQ-3 |
+| UX-4 | **Closed:** no "Copy link" action. Customer email is required, and Customers without email aren't added (team decision, OQ-3). | P-14 | OQ-3 |
 | UX-6 | Cancelling the Subscription takes one tap with an undo, instead of a confirm dialog, to meet FR-7's 3 taps. Does the client accept that? | P-25 | FR-7 |
 | UX-7 | The Customer card's history and call or message buttons wait for OQ-38. Until then, the card shows details only. | P-10 | OQ-38 |
 | UX-8 | Phone preview "through the Customer's eyes" before sending waits for OQ-36. Desktop already shows a live preview. | P-11, P-12 | OQ-36 |
