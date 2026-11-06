@@ -14,8 +14,8 @@ inputDocuments:
 # Design Note: sign out (1.3-T6)
 Story: [1.3-T6 sign out](https://github.com/Reenbit/camp-2026-mmartsinko/issues/21) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-06
-Status: approved by Roman on 2026-11-06 (all six decisions, including the guard change in risk 5). In progress on branch `task/sign-out-#21` from `feature/1.3-sign-in` (1.3-T2 merged there: PR #60 server, PR #61 client).
-Progress: step 1 (`SignOutCommandHandler`, the revocation reason on `RevokeFamilyAsync`, unit tests) and step 2 (`POST /api/auth/sign-out`, integration tests, regenerated `openapi.json` and client) done; both checked against the Compose database (`TEST_CONNECTION_STRING`), no test skipped. Step 3 (client: `AuthService.signOut()`, the `storage` listener, guard, interceptor, Vitest) done.
+Status: approved by Roman on 2026-11-06 (all six decisions, including the guard change in risk 5). Implemented on branch `task/sign-out-#21` from `feature/1.3-sign-in` (1.3-T2 merged there: PR #60 server, PR #61 client); in review.
+Progress: all four steps done: step 1 (`SignOutCommandHandler`, the revocation reason on `RevokeFamilyAsync`, unit tests), step 2 (`POST /api/auth/sign-out`, integration tests, regenerated `openapi.json` and client), step 3 (client: `AuthService.signOut()`, the `storage` listener, guard, interceptor, Vitest), step 4 (the Sign out button on the home placeholder page). Results of the checks are in section 5.
 
 Issue text: the issue has no description yet. Scope taken from Story 1.3 and from the task prompt (below).
 
@@ -159,6 +159,46 @@ How it will be verified:
 - Before the PR: `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test` (with `TEST_CONNECTION_STRING`), `dotnet list package --vulnerable --include-transitive`; `npm run check`, `npm audit --omit=dev`.
 - Manual check in Docker Compose and the browser: sign in (from the console, until 1.3-T3), two tabs on "Jobs"; Sign out in tab 1 → P-01, tab 2 goes to P-01 by itself; Back in tab 1 → P-01, no "Jobs"; Local Storage empty; `sqlcmd`: every token of that family has `RevokedAt`, other families untouched; the old refresh token sent by `curl` to `/refresh` → `401`. With the API stopped: Sign out still leads to P-01 within 5 seconds.
 
+Results (2026-11-06):
+- Checks before the PR:
+  - `dotnet format --verify-no-changes`: no changes;
+  - `dotnet build`: 0 warnings;
+  - `dotnet test` with the Compose database: all passed, none skipped (Domain 6, Application 79, Architecture 5, Infrastructure 58, Api 70; 18 new);
+  - `dotnet list package --vulnerable --include-transitive`: none;
+  - `npm run check` (Prettier, lint, 148 tests, build): passed (20 new tests);
+  - `npm audit --omit=dev`: 0 vulnerabilities.
+- Deliberate breaks: each of these made at least one test fail:
+  - not waiting for the refresh in progress;
+  - no lock;
+  - no timeout;
+  - no single flight;
+  - no `replaceUrl`;
+  - keeping the session after a server error;
+  - not removing the `storage` listener;
+  - navigating a tab that was not signed in;
+  - the old guard order;
+  - the button without `disabled`, without the click binding, or without `signingOut.set(true)`.
+
+  One condition (the `storage` event's key) was caught by no test because it was redundant, so it was removed: the listener checks storage only.
+- `curl` against the Compose API:
+  - sign-out with a valid token → `204` with an empty body; refresh with that token afterwards → `401 auth.refresh_token_invalid`;
+  - sign-out again, and with an unknown token → `204`;
+  - another sign-in of the same user still refreshes → `200`;
+  - CORS preflight from `http://localhost:4200` → `204`, origin allowed;
+  - API log: one information line per sign-out ("revoked 1", then "revoked 0"), no reuse warning.
+- Browser (private window, DevTools), done by Roman:
+  1. Sign-up from the console → `201`; the refresh token put in Local Storage.
+  2. Two tabs on `/`: both show "Jobs" and the Sign out button.
+  3. Sign out in tab 1: `POST /api/auth/sign-out` `204`, `/sign-in` opens, Local Storage empty.
+  4. Tab 2 switched to "Sign in" by itself, without any API call.
+  5. Back in tab 1: "Jobs" did not appear, no new refresh request.
+  6. API stopped (`docker compose stop api`), new sign-in, Sign out: "Sign in" appeared within 5 seconds, the sign-out request is red (network error), Local Storage empty.
+- `sqlcmd`:
+  - The account from step 1 has one family of 4 tokens. Tokens 1–3 were each used once (refreshes while opening the tabs); token 4, the one sent by Sign out, is unused. All 4 have the same `RevokedAt` (one `UPDATE`).
+  - No other family was revoked by it; the only other revoked family in that hour belongs to the `curl` account.
+  - The API log has "Signed out; revoked 4 tokens of family …" and no reuse warning.
+  - The account from step 6: its sign-in family (2 tokens, one used by the refresh) has no `RevokedAt`; the newest token stays valid until it expires on 2026-11-13, as decision 4 and risk 2 accept.
+
 ## 6. Technologies
 Nothing new. ASP.NET Core controllers, EF Core 10 `ExecuteUpdateAsync`, `[LoggerMessage]`; Angular 22 signals, router, `HttpBackend`, RxJS `timeout`; the browser `storage` event. Tests: xUnit, NSubstitute, `Microsoft.AspNetCore.Mvc.Testing`, Vitest.
 
@@ -175,10 +215,14 @@ Comparison with my finished tasks (actual times):
 |---|---|---|---|
 | 1.2-T1 sign-up endpoint | 4.5 h | Identity, entity, handler, endpoint, rate limiter, error codes, tests | none |
 | 1.3-T2 session token | about 2.5 h of implementation (+ Design Note) | 1 table + migration, store, redeemer, issuer, 2 handlers, 2 endpoints, JwtBearer, fallback policy, tests | storage, service, interceptor, guard, routes, 44 tests |
-| **1.3-T6 sign out** | ? | 1 handler, 1 endpoint, a parameter on one store method, tests; no table, no migration | 1 service method, a `storage` listener, a guard line, a button, tests |
+| **1.3-T6 sign out** | about 2.5 h | 1 handler, 1 endpoint, a parameter on one store method, tests; no table, no migration | 1 service method, a `storage` listener, a guard line, a button, tests |
 
 The server part is about the size of one of the two 1.3-T2 endpoints (refresh) and reuses its store; the client part is smaller than 1.3-T2's `AuthService` step. By size it is roughly a quarter to a third of 1.3-T2, plus the fixed parts that do not shrink: the Design Note, the checks before the PR and the browser check with two tabs. That puts it between about 1.5 h and 2.5 h.
 
 Estimated: **2 hours** (Roman, 2026-11-06, from the comparison above).
 
-Actual time: (filled in after the work).
+Actual time: **about 2.5 hours** (2026-11-06, 13:53–16:30 Kyiv time, Design Note to the last check, including the browser check). Half an hour over the estimate. Where it went:
+- the refresh/sign-out race found in step 3 (wait for the refresh, then the Web Lock, with its tests);
+- the second browser session with the API stopped.
+
+For the next similar task: a client change that touches the refresh flow needs extra time for races between tabs.
