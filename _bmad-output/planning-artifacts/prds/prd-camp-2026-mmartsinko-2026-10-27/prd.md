@@ -2,8 +2,8 @@
 title: 'PRD: Solo Service Provider App (working title)'
 status: draft
 created: '2026-10-27'
-updated: '2026-11-03'
-version: 4
+updated: '2026-11-06'
+version: 5
 inputDocuments:
   - 'docs/tnovik-module-4/PRD.md' # module-4 team PRD from the same 26 Oct 2026 workshop; cited as "TN Q-n"
   - '_bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md'
@@ -14,6 +14,9 @@ inputDocuments:
   - '_bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md' # 30 Oct 2026 client meeting; cited as "M30 D-n"
   - '_bmad-output/planning-artifacts/#1 Additional answers.md' # answers and team decisions after 30 Oct; cited by OQ number
   - '_bmad-output/planning-artifacts/Tax settings_2026.11.02.md' # client's written tax answers; cited as "TAX-n"
+  - '_bmad-output/planning-artifacts/#2_Decisions_meeting_2026.11.05.md' # 5 Nov 2026 client meeting; cited as "M05 D-n"
+  - '_bmad-output/planning-artifacts/#2_Client Meeting_2026.11.05.pdf' # slides shown on 5 Nov 2026; cited as "M05 slide n"
+  - '_bmad-output/planning-artifacts/#2_Client meeting notes_2026.11.05.md' # 5 Nov 2026 transcript; cited as "M05 hh:mm:ss"
 ---
 
 # PRD: Solo Service Provider App
@@ -36,6 +39,7 @@ This PRD is the main input for the UX specification, the architecture and the ba
 - Cross-cutting non-functional requirements are in §5. Business rules with the client's numbers, status tables and permissions are in §6.
 - **"T 13:20"** is a timestamp in the call transcript. It marks something the client said.
 - **"TN Q-27"** is a client answer as recorded by the module-4 team (question Q-27 in its Organized notes, cited in [its PRD](../../tnovik-module-4/PRD.md)). Version 3 added these.
+- **"M05 D3"**, **"M05 slide 7"** and **"M05 00:23:04"** come from the 5 Nov 2026 client meeting: a decision in `#2_Decisions_meeting_2026.11.05.md`, a slide in `#2_Client Meeting_2026.11.05.pdf` (the client accepted the field rules on slides 7–11, M05 D7), or a transcript timestamp in `#2_Client meeting notes_2026.11.05.md`. Version 5 added these.
 - **`[ASSUMPTION]`** marks a proposed default the client did **not** state. Design can proceed on it, but the client or the named owner must confirm it. Every tag is indexed in §12.
 - **`[OQ-n]`** links to an open question in §11. "List #n" is its number in the team's [open-questions.md](open-questions.md).
 - Technical and US-legal context that isn't a requirement lives in [addendum.md](addendum.md).
@@ -208,6 +212,8 @@ A Provider can create an account with an email address and password, verify the 
 - The email confirmation link expires within 5 to 60 minutes; the developers set the exact value (M30 D5).
 - A password reset link expires after 60 minutes. A reset request gets the same response whether or not the email exists `[ASSUMPTION]`. Password reset is in the guaranteed week 1 scope (M30 D3).
 - Error messages never reveal whether the email or the password was wrong, or whether an account exists (M30 D6; NFR-26).
+- Every password field has a show/hide toggle (M05 D6).
+- To change the password, the Provider enters the current password, the new password and the new password again. The new password must be different from the current one. After the change the Provider stays signed in (M05 slide 11).
 - A Document can't be sent until the account email is verified `[ASSUMPTION]`.
 - **Out of scope:** changing the account email (M30 D8).
 
@@ -218,19 +224,22 @@ After sign-up, the Provider is asked only for a **business or brand name** and *
 
 #### FR-3: Edit the Company profile and settings
 A Provider can edit:
-- business or brand name;
-- one or more phone numbers, at least one required (T 1:28:27);
-- address, optional (T 1:44:12);
-- logo, optional: JPG or PNG up to 5 MB `[ASSUMPTION]`;
-- **Tax settings**, which pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name (for example "Sales tax") and rate in percent. Tax is added on top of prices (TAX-1); which Line items are taxed is set on the Document (FR-27, TAX-2). There is no "deducted" option (team decision). The answer to OQ-39 may add a "new items are taxable by default" setting here;
-- **time zone**, detected from the browser at sign-up and editable `[ASSUMPTION]`.
+- business or brand name, required: the company name or the Provider's own name, up to 30 characters: Latin letters (A–Z), digits, spaces between words and . , ' " & / ( ) ! - (M05 slides 7–8);
+- one or two phone numbers, at least one required: 10 digits, without the +1 country code (T 1:28:27; M05 slides 7–8);
+- address, optional: up to 100 characters, the same characters as the business name (T 1:44:12; M05 slide 7);
+- email, optional: pre-filled with the sign-up email; the Provider can change it, for example to a separate email for invoices (M05 D3);
+- logo, optional: JPG or PNG only. The size limit is below 5 MB; the value is open `[OQ-41]` (M05 D5, slide 7);
+- **Tax settings**, which pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name (for example "Sales tax") and rate in percent. The tax name is up to 30 characters: Latin letters (A–Z), spaces between words and - . , ' & / ( ), no digits. The rate is from 0% to 100%, with up to 3 decimal places, shown without extra zeros (8%, 8.5%, 8.875%). Both are required to save; 0% clears the tax name, and no tax line appears on new Documents (M05 slide 9). Tax is added on top of prices (TAX-1); which Line items are taxed is set on the Document (FR-27, TAX-2). There is no "deducted" option (team decision). The answer to OQ-39 may add a "new items are taxable by default" setting here;
+- **time zone**, detected once from the phone settings at the Provider's first sign-in, with no location access, and editable. It doesn't change when the Provider travels. Outside the U.S. Eastern Time is set by default, with the message "Eastern Time is set by default. Please select the correct Time zone in Settings." Daylight saving time switches automatically (M05 slide 10).
 
 Rules:
-- A change applies to Documents sent afterwards. Sent Versions keep the details they were sent with (FR-29).
+- Company profile: details are taken when a Document is sent, so a change applies to unsent and new Documents. Sent Versions keep the details they were sent with (FR-29; M05 slide 8).
+- Tax settings: a change applies to new Documents. Documents already created or sent keep their tax (M05 slide 9).
+- Time zone: a change applies to future Visits and to unsent and new Documents. Existing Visits and the dates of sent Documents stay unchanged (M05 slide 10).
 - **Out of scope:** license number (T 1:28:27).
 
 #### FR-4: Company profile on Documents
-Every Document shows the business name, logo if set, phone numbers, and address if set.
+Every Document shows the business name, the logo if set (otherwise the business initials), phone numbers, the address if set and the email if set (M05 slide 7, D3). Until the Company profile is filled in, the Provider can still create Documents, but their header is empty (M05 slide 8).
 
 ### 4.2 Trial, Subscription and access
 
@@ -376,7 +385,7 @@ The Document shows subtotal, tax (with its name) and total in USD:
 - tax is calculated on the taxable Line items only and added on top of the subtotal (TAX-1);
 - **Open:** whether a new Line item is taxable or not taxable by default (OQ-39);
 - tax is rounded half-up to the cent;
-- quantity must be > 0, unit price ≥ $0, and tax between 0% and 25% `[ASSUMPTION]`.
+- quantity must be > 0 and unit price ≥ $0 `[ASSUMPTION]`; tax is between 0% and 100% (M05 slide 9).
 
 **Out of scope:** discounts (T 1:33:00), deposits (T 48:16), several price options (T 1:31:18), Photos.
 
@@ -594,7 +603,7 @@ Every Customer link and Customer email shows the product's support email, so a C
 | NFR-4 | Devices | Photos can be taken with the camera or picked from the gallery from within the web app. | T 1:39:53 |
 | NFR-5 | Language | English (US) only. | T 1:26:50 |
 | NFR-6 | Market, currency, formats | Nationwide US (T 13:20). USD only. Amounts shown as $1,234.56; dates as MM/DD/YYYY; times in 12-hour format. Each Provider has a time zone (FR-3). Event times are stored in UTC and shown in the Provider's time zone, on Customer links too. | USD derived from the client's answer: US market only, all amounts in dollars (T 13:20, T 28:52); formats a team decision (OQ-17) |
-| NFR-7 | Security: accounts | HTTPS only. Passwords stored as salted hashes. Access tokens live 1 hour and are refreshed without the Provider noticing; refresh tokens live 7 days, so after 7 days without activity the Provider signs in again. | HTTPS and hashes `[ASSUMPTION]`; session M30 D4 |
+| NFR-7 | Security: accounts | HTTPS only. Passwords stored as salted hashes. Access tokens live 1 hour and are refreshed without the Provider noticing; refresh tokens live 7 days, so after 7 days without activity the Provider signs in again. The refresh token is renewed together with the access token, and earlier refresh tokens are revoked, so a stolen older token can't get a new access token. | HTTPS and hashes `[ASSUMPTION]`; session M30 D4; renewal and revocation M05 00:04:28–00:05:00 |
 | NFR-8 | Security: isolation | Every request is checked against the signed-in Provider; a Provider can never read or change another Provider's data. | `[ASSUMPTION]` |
 | NFR-9 | Security: Customer links | Tokens are random, at least 128 bits. Each link opens one Version only. Approve, Reject and Pay need a form submission (POST) after an on-page confirmation, never just opening the link, because email scanners open links automatically. Link endpoints are rate-limited. Customer comments are stored and shown as escaped plain text. | `[ASSUMPTION — OQ-18 on expiry]` |
 | NFR-10 | Security: payments | Card data never touches our servers. Payment happens only on the Payment gateway's hosted page. Gateway events are verified with the gateway's signature and processed only once. | `[ASSUMPTION]`; addendum |
@@ -633,7 +642,7 @@ Every Customer link and Customer email shows the product's support email, so a C
 | BR-10 | Price options per Estimate | **1** | T 1:32:28 |
 | BR-11 | Discounts | **None.** The price changes only by editing Line items. | T 1:33:00 |
 | BR-12 | Tax | **Set by the Provider:** tax name and rate in settings pre-fill each Document and can be changed there (FR-3, TAX-4). Tax is added on top (TAX-1). Each Line item is taxable or not (TAX-2). Estimates and Invoices work the same (TAX-3). No "deducted" option. The Provider is responsible for tax; the product doesn't check the rate. | T 29:34, T 43:06, T 43:17; TN Q-27; TAX-1–TAX-4 |
-| BR-13 | Amount limits | Quantity > 0; unit price ≥ $0; tax 0–25%; tax rounded half-up to the cent; online payment only above the gateway's minimum. | `[ASSUMPTION]` |
+| BR-13 | Amount limits | Quantity > 0; unit price ≥ $0; tax 0–100% with up to 3 decimal places (M05 slide 9); tax rounded half-up to the cent; online payment only above the gateway's minimum. | Tax range M05 slide 9; the rest `[ASSUMPTION]` |
 | BR-14 | Data retention | **At least 2 years** accessible. The client prefers no deletion. | T 51:40; OQ-12 |
 | BR-15 | Success target | **1,500 paying users** within **12 months** of the production launch. Trial users don't count. | T 30:55, T 34:44, T 35:09, T 35:17 |
 | BR-16 | Budget | **Tens of thousands.** The client didn't state a currency; USD is assumed `[ASSUMPTION]`. | T 1:00:37 |
@@ -844,6 +853,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | OQ-38 | Does the Customer card show the history of Estimates, Invoices and Payments? Can the Provider call or message the Customer from the card? (TN OQ-17) | Flow | Client | FR-11 | — |
 | OQ-39 | When the Provider adds a new Line item to a Document, is it taxable or not taxable by default? | Flow | Client | FR-27 | — |
 | OQ-40 | Who owns the accounts for hosting, the domain and the email service: the client's company, or the team until launch? | Later | Client | NFR-23 | — |
+| OQ-41 | What is the logo size limit? The client said 5 MB is too large (M05 D5); no new value was recorded. | Data model | Client | FR-3 | — |
 
 ## 12. Assumptions index
 
@@ -854,7 +864,6 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | §1 thesis | Providers will pay for profit plus simplicity |
 | FR-1 | Email verification before the first send; reset link expires after 60 minutes; generic reset response |
 | FR-2 | Onboarding asks only for name and phone |
-| FR-3 | Logo JPG or PNG up to 5 MB; time zone auto-detected and editable |
 | FR-5, FR-6 | No card for the Trial; countdown from day 11; subscribing during the Trial doesn't shorten it |
 | FR-7, FR-8, BR-18, §6.2 Subscription | Cancel in 3 taps, effective at end of period; 7-day grace period; Subscription states |
 | FR-9 | Read-only Providers can subscribe and change password and billing; Customer links keep working |

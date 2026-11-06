@@ -2,12 +2,15 @@
 name: Solo Service Provider App (working title)
 status: draft
 created: '2026-10-27'
-updated: '2026-11-03'
+updated: '2026-11-06'
 sources:
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 4, FR-1..FR-65, NFR-1..NFR-26, UJ-1..UJ-7; the copy at docs/discovery/27-10-26/prd.md is version 3
   - _bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md # 30 Oct 2026 client meeting
   - _bmad-output/planning-artifacts/#1 Additional answers.md # follow-up answers and team decisions after 30 Oct
   - _bmad-output/planning-artifacts/Tax settings_2026.11.02.md # client's written tax answers
+  - _bmad-output/planning-artifacts/#2_Decisions_meeting_2026.11.05.md # 5 Nov 2026 client meeting; cited as "M05 D-n"
+  - _bmad-output/planning-artifacts/#2_Client Meeting_2026.11.05.pdf # slides shown on 5 Nov 2026; cited as "M05 slide n"
+  - _bmad-output/planning-artifacts/#2_Client meeting notes_2026.11.05.md # 5 Nov 2026 transcript; cited as "M05 hh:mm:ss"
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
   - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
   - docs/tnovik-module-4/EXPERIENCE.md # module-4 team spec; screens and flows kept are listed under Foundation
@@ -69,7 +72,8 @@ sources:
 **Navigation by screen size:**
 - **Phone and tablet (< 1024 px):** a bottom tab bar with **four labelled tabs**. Each has an icon **and** a word; icons are never shown alone.
 - **Desktop (≥ 1024 px):** the same four items in a left navigation rail.
-- No hamburger menu and no drawer `[ASSUMPTION]`.
+- No hamburger menu and no drawer. The client accepted this structure (M05 D1).
+- The active tab and the active sub-tab (for example the **Open** filter on Jobs) are highlighted, so the Provider always sees where they are (M05 00:19:04).
 
 | Tab | Purpose | Main FRs |
 |---|---|---|
@@ -78,7 +82,7 @@ sources:
 | **Customers** | Customer list and Customer cards; **New customer** | FR-11–FR-15 |
 | **More** | Estimates, Invoices, Profit & payments; then settings | FR-36, FR-45, FR-55, FR-59, FR-3–FR-10, FR-16, FR-50 |
 
-**Header (every Provider screen):** the screen title on the left (with ← Back on screens below a tab), and on the right the **Notifications** bell with an unread count (FR-56). Nothing else sits in the header.
+**Header (every Provider screen):** the screen title on the left (with ← Back on screens below a tab), and on the right the **Notifications** bell with an unread count (FR-56). Until notifications ship, tapping the bell shows "Coming soon" (M05 D2). Nothing else sits in the header.
 
 **Depth:** every surface is at most two taps from a tab, plus sheets `[ASSUMPTION]`.
 
@@ -106,12 +110,12 @@ sources:
 | P-18 | Estimates list | More → Estimates | Every Estimate: number, Customer, total, date, status; **New estimate** | FR-36 |
 | P-19 | Invoices list | More → Invoices | Every Invoice: number, Customer, total, date, status; **New invoice** | FR-45 |
 | P-20 | **Profit & payments** | More → Profit & payments | **Profit:** This week / This month overview. **Payments:** the Payments log | FR-55, FR-59 |
-| P-21 | Company profile | More | Business name, phones, address, logo | FR-3, FR-4 |
+| P-21 | Company profile | More | Business name, phones (one or two), address, email, logo (M05 slide 7, D3) | FR-3, FR-4 |
 | P-22 | My prices (Catalog) | More; Item picker → "Edit my prices" | Catalog items | FR-16 |
 | P-23 | Tax and time zone | More | Tax settings and time zone | FR-3 |
 | P-24 | Get paid by card | More; the note before sending an Invoice | Connect the Payout account | FR-50 |
 | P-25 | Subscription | More; trial and Read-only banners; "Subscribe to continue" | Plan, subscribe, card, cancel | FR-5–FR-10 |
-| P-26 | Account | More | Password, sign out. Changing the sign-in email is out of the MVP | FR-1 |
+| P-26 | Account | More | Change password (current, new, new again), sign out (M05 slide 11). Changing the sign-in email is out of the MVP | FR-1 |
 
 The surface IDs were renumbered in this update. The mapping is in the UX memlog.
 
@@ -209,7 +213,7 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | **"Add to open job?" sheet** | After picking a Customer in a new Document outside a Job (FR-19) | Shown only when the Customer has an open Job with no Document of that type. "Add to the open job 'Lawn – October'?" with **Add to this job** (primary) and **Start a new job** (secondary). For an Invoice, a Job whose Estimate is Sent isn't offered. With no match, a new Job is created silently, titled "{Customer name} – {date}" and editable on P-07 `[ASSUMPTION]`. |
 | **Item row** | P-11, P-12 | Name, quantity with a −/+ stepper, unit price with a numeric keypad, and the amount. Tap the row to edit; a "Remove" text button is inside the row editor. **No swipe-to-delete.** Quantity must be more than 0, and the unit price $0 or more (BR-13). |
 | **Item picker** | P-13 | A search field on top, then My prices. If the search matches nothing, the first row offers "Add 'Gutter cleaning' as a new item" with a price field and a "Save to My prices" checkbox, ticked by default (FR-17). |
-| **Tax control** | P-11, P-12, above the totals | One line: "Sales tax 8.25% · Change". **Change** opens a sheet with the tax name and rate (0–25%) for this Document only. It's pre-filled from P-23 (FR-27). Each Line item row has a taxable / not taxable switch; tax is calculated on taxable items only and added on top. Which state a new Line item starts in is open (OQ-39). |
+| **Tax control** | P-11, P-12, above the totals | One line: "Sales tax 8.25% · Change". **Change** opens a sheet with the tax name and rate (0–100%, up to 3 decimal places; M05 slide 9) for this Document only. It's pre-filled from P-23 (FR-27). Each Line item row has a taxable / not taxable switch; tax is calculated on taxable items only and added on top. Which state a new Line item starts in is open (OQ-39). |
 | **Totals block** | P-11, P-12, P-14, C-01, C-02 | Subtotal, tax (with its name and %), and the **Total**. Recalculated live as the Provider types. |
 | **Photo slots** | P-12 | Two labelled slots, "Before" and "After", then "Add more", up to 10 in total (FR-39). Each slot offers **Take photo** (camera) and **Choose from phone**. An upload shows a progress ring and keeps going while the Provider edits. A failed upload shows "Didn't upload" and **Try again**. |
 | **Send confirmation sheet** | Every Send (P-11, P-12, P-14) | Before anything is emailed: "Send estimate E-0001?", the recipient's email, and the Total. Buttons: **Send** and **Not yet**. A Resend shows the same sheet with "Send again?" `[ASSUMPTION — module-4 UX-5]`. |
@@ -261,7 +265,7 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | Surface | Empty | Loading | Error | Success |
 |---|---|---|---|---|
 | P-01 Sign in and sign up | — | Button spinner | Wrong password: "That email and password don't match." Reset request: always "If an account exists for that email, we've sent a link" (FR-1). Expired reset link: "This link has expired. Request a new one." Expired email confirmation link (5 to 60 minutes, set by the developers): the email isn't confirmed, and **Resend confirmation** sends a new link. Password breaks the rule: "At least 8 characters, with a capital letter and a digit". Sign-up with an email that already has an account: the screen doesn't reveal it; the wording is chosen by the developers (NFR-26). Blocked account (FR-63): "This account is blocked. We've emailed you the reason and how to contact us." | Signed in, lands on P-03 |
-| P-03 Jobs home | First run: "Welcome, Frank. Start with your first estimate." with **New estimate** and the text button "Add a customer first". Later, with a filter that has no Jobs: "No open jobs. New estimate starts one." | Skeleton cards and rows | Couldn't load: Try again | "Needs you" cards, then Job rows. Default filter: **Open** (FR-24) |
+| P-03 Jobs home | First run: "Welcome, Frank. Start with your first estimate." with **New estimate** and the text button "Add a customer first". Later, each filter has its own empty state: Open "No open jobs. New estimate starts one.", Completed "No completed jobs yet.", Cancelled "No cancelled jobs." (M05 00:15:36; Completed and Cancelled texts `[ASSUMPTION]`) | Skeleton cards and rows | Couldn't load: Try again | "Needs you" cards, then Job rows. Default filter: **Open** (FR-24) |
 | P-04 Notifications | "No notifications yet. We'll tell you when a customer replies or pays." | Skeleton rows | Try again | List, unread rows in bold |
 | P-05 Calendar | Month with no dots: "No visits this month. Add a visit from a job." | Month grid shown, dots fading in | Grid shown with "Couldn't load visits" and Try again | Dots on busy days |
 | P-06 Day sheet | "No visits on Thu, 11/06/2026." | Skeleton cards | Try again | Visit cards; past Jobs greyed out |
@@ -276,9 +280,11 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | P-16 Expense sheet | Date: today | — | Amount must be more than $0 (FR-57) | Saved; Profit recalculated |
 | P-18 Estimates, P-19 Invoices | "No estimates yet." with **New estimate** (or "No invoices yet." with **New invoice**) | Skeleton rows | Try again | Rows: number, Customer, total, date, status chip. Newest first |
 | P-20 Profit & payments | Profit: "No completed jobs this week yet. Completed jobs and their profit will show here." Payments: "No payments yet." | Skeleton figures | Try again | Profit: the overview and Job list. Payments: the log, newest first |
+| P-21 Company profile | New account: the email is pre-filled with the sign-up email (M05 D3); without a logo, the business initials are shown (M05 slide 7) | Skeleton | "Add a business name." / "Add at least one phone number." (M05 slide 8) | "Saved." and a preview of the Document header (FR-4; M05 slide 8) |
+| P-23 Tax and time zone | No tax saved: no tax is applied to new Documents. Time zone detected from the phone settings; outside the U.S.: "Eastern Time is set by default. Please select the correct Time zone in Settings." (M05 slides 9–10) | Skeleton | None for the rate: the field doesn't accept letters, a value above 100% or a fourth decimal place (M05 slide 9) | "Saved." Choosing 0% clears the tax name (M05 slide 9) |
 | P-24 Get paid by card | Not connected: an explanation and **Connect** | "Checking with the payment company…" | "The payment company needs more information." with **Continue** | "Connected. Customers can pay you by card." Restricted: `banner-warning` "Card payments are paused. The payment company needs something from you." with **Fix** |
 | P-25 Subscription | (see the table above) | — | Card declined at the gateway: "The payment didn't go through. Try another card." | "Subscribed. Thank you." |
-| P-26 Account | — | — | Wrong current password. New password breaks the rule: "At least 8 characters, with a capital letter and a digit" | Password changed: "Saved." (FR-1) |
+| P-26 Account | — | — | "Wrong current password." / "At least 8 characters, with a capital letter and a digit." / "Passwords don't match." / "The new password must be different from the current one." (M05 slide 11) | Password changed: "Saved."; the Provider stays signed in (FR-1; M05 slide 11) |
 
 ### Job detail: actions by state (P-07)
 
@@ -397,7 +403,9 @@ The client asked for **no special accessibility features** (T 1:21:49). This flo
 
 - **Text size:** body text is 18 px (`{typography.body}`), and nothing is smaller than 16 px. The layout must still work at 200% browser zoom and with the phone's large-text setting, with no truncated buttons and no horizontal scrolling.
 - **Tap targets:** at least 48 × 48 px (`{spacing.tap-target}`), with 8 px between adjacent targets. That's above the PRD's 44 px minimum `[ASSUMPTION]`.
-- **Labels:** every field has a visible label above it; placeholder text is never the only label. Every icon has a text label beside it, or an accessible name if it stands alone in the header (Bell: "Notifications, 2 unread").
+- **Labels:** every field has a visible label above it; placeholder text is never the only label. Required fields are marked with an asterisk (*), and optional fields carry no "(optional)" label (M05 D4). Every icon has a text label beside it, or an accessible name if it stands alone in the header (Bell: "Notifications, 2 unread").
+- **Passwords:** every password field has a show/hide toggle, an eye icon on the right, with the accessible name "Show password" or "Hide password" (M05 D6).
+- **Pressed state:** every button visibly changes colour while tapped (`{colors.primary-pressed}` for primary buttons), so the Provider sees the tap registered (M05 00:18:44).
 - **Errors:** shown in words under the field, plus an icon and colour, never colour alone. The first error gets focus.
 - **Status:** chips always contain the word. Profit uses a minus sign and the word "Loss", not only red. Blocked buttons in Read-only mode say why when tapped and announce "blocked, subscribe to continue" to screen readers.
 - **Keyboard and screen readers:** basic support follows from semantic HTML: buttons are `<button>`, links are `<a>`, and every form field has a `<label>`. Focus is visible (`{components.focus-indicator}`), the order follows reading order, and sheets and dialogs trap focus and return it when closed. Toasts are announced politely.
@@ -445,7 +453,7 @@ Protagonists and stories mirror the PRD's user journeys (PRD §2.4). Screen IDs 
 ### Flow 1: First estimate in the driveway (Frank, 58, HVAC, after inspecting Linda's AC; UJ-1)
 
 1. Frank opens the link from the ad on his phone and goes to **P-01**: email and password. "Check your email." He taps the link in his inbox and comes back, signed in. The Trial starts (FR-5).
-2. **P-02**: "Your business name" and "Your phone". **Continue** (or **Skip for now**, to fill them in later in the Company profile). His time zone is detected, and tax is left at 0% (FR-3).
+2. **P-02**: "Your business name" and "Your phone". **Continue** (or **Skip for now**, to fill them in later in the Company profile). His time zone is detected from his phone settings, and tax is left at 0% (FR-3; M05 slide 10).
 3. **P-03 Jobs home** (first run): "Welcome, Frank. Start with your first estimate." He taps **Customers**, then **New customer**.
 4. **P-10**: Linda's name, email and home address. In "Notes (only you see these)" he types "Dog in yard, side gate". **Save**, then **New estimate** in her card's sticky bar.
 5. **P-11**: Linda is already filled in, and a new Job is created for her (FR-19). **Add item** opens **P-13**. He types "Filter housing", $90, with "Save to My prices" ticked. He adds "Labor", $90. The Total reads **$180.00**.
@@ -528,13 +536,14 @@ Taps from the Approved Estimate to the sent Invoice: 3, not counting Photos. Tha
 
 | # | Question | Blocks | PRD link |
 |---|---|---|---|
-| UX-1 | Does the client accept four tabs with Jobs as the home screen and "Needs you" cards on top (adopted from the module-4 spec)? | Navigation | — |
+| UX-1 | **Closed:** the client accepted the four tabs, the header and no hamburger menu (M05 D1). The Jobs tab content, including the "Needs you" cards, will be presented at a later meeting. | Navigation | — |
 | UX-2 | The support footer is required (FR-65). Should it name the product ("Sent with {product}"), or show the support email only? It's free marketing, but the Provider's brand should lead. Email only until decided. | C-01–C-04 | FR-65, OQ-23 |
 | UX-3 | Should Estimates allow photos of the problem? | P-11 | OQ-2 |
 | UX-4 | **Closed:** no "Copy link" action. Customer email is required, and Customers without email aren't added (team decision, OQ-3). | P-14 | OQ-3 |
 | UX-6 | Cancelling the Subscription takes one tap with an undo, instead of a confirm dialog, to meet FR-7's 3 taps. Does the client accept that? | P-25 | FR-7 |
 | UX-7 | The Customer card's history and call or message buttons wait for OQ-38. Until then, the card shows details only. | P-10 | OQ-38 |
 | UX-8 | Phone preview "through the Customer's eyes" before sending waits for OQ-36. Desktop already shows a live preview. | P-11, P-12 | OQ-36 |
+| UX-9 | Screen style: Option A (Flat, rows divided by lines) or Option B (Cards, each item in its own box)? Diana Lukashchuk sends written comments on the layouts first; once chosen, the same style is used on every screen (M05 open items, 00:15:36). | All screens | — |
 
 UX-5 (a Home card for Invoices unpaid for more than 7 days) was dropped: FR-56 doesn't list that trigger, and OQ-26 rules out reminders in v1.
 
@@ -543,7 +552,7 @@ UX-5 (a Home card for Invoices unpaid for more than 7 days) was dropped: FR-56 d
 | Where | Assumption |
 |---|---|
 | Foundation | Any component library is restyled to DESIGN.md tokens |
-| Information Architecture | No hamburger or drawer; every surface at most two taps from a tab |
+| Information Architecture | Every surface at most two taps from a tab |
 | Voice and Tone | Plain on-screen words instead of some Glossary terms; a weekday may go before a date |
 | Component Patterns | Attention cards and when they disappear; send confirmation on every Send and Resend; default Job title "{Customer} – {date}"; a toast never carries a required action |
 | State Patterns | Draft autosave; blocked buttons in Read-only mode; "Send anyway" note for Invoices without a Payout account |

@@ -2,18 +2,22 @@
 status: final
 stepsCompleted: [1, 2, 3, 4]
 inputDocuments:
-  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md' # version 4, 2026-11-03
+  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md' # version 5, 2026-11-06
   - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md'
   - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/DESIGN.md' # from commit 18bf9d6 "merge"
   - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/EXPERIENCE.md' # updated 2026-11-03
   - '_bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md' # cited as "M30 D-n"
   - '_bmad-output/planning-artifacts/#1 Additional answers.md' # cited by OQ number
   - '_bmad-output/planning-artifacts/Tax settings_2026.11.02.md' # cited as "TAX-n"
+  - '_bmad-output/planning-artifacts/#2_Decisions_meeting_2026.11.05.md' # cited as "M05 D-n"
+  - '_bmad-output/planning-artifacts/#2_Client Meeting_2026.11.05.pdf' # slides; cited as "M05 slide n"
+  - '_bmad-output/planning-artifacts/#2_Client meeting notes_2026.11.05.md' # transcript; cited as "M05 hh:mm:ss"
 notes:
   - 'No architecture document exists. Agreed with the user on 10/28/2026 to proceed without it; stories that need a technical decision are tagged [NEEDS-ARCH].'
   - 'Inline [OQ-n] tags come from PRD §11 and mark requirements built on unconfirmed client answers.'
   - 'Updated 2026-11-03 per the client meeting of 30 Oct 2026 (Decisions_meeting_2026.10.30.md) and follow-up answers (#1 Additional answers.md, Tax settings_2026.11.02.md). [DEV DECISION] marks a choice left to the developers.'
   - 'Updated 2026-11-03 per #1 Additional answers.md: OQ-3 closed, OQ-24 withdrawn, OQ-39 notes.'
+  - 'Updated 2026-11-06 per the client meeting of 5 Nov 2026 (#2_Decisions_meeting_2026.11.05.md, slides #2_Client Meeting_2026.11.05.pdf, transcript #2_Client meeting notes_2026.11.05.md): Epic 1 field rules, Company profile email, required-field asterisks, password show/hide, bell placeholder, tax 0–100%, time zone detection, refresh token revocation.'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -26,7 +30,7 @@ This document provides the complete epic and story breakdown for camp-2026-mmart
 
 ### Functional Requirements
 
-*Trace notation (BL-1): `T m:ss` = 26 Oct 2026 call timestamp; `TN Q-n` / `TN A-n` = module-4 team record of a client answer; `[ASSUMPTION]` = team default not stated by the client; `[ASSUMPTION — OQ-n]` = assumption covered by open question OQ-n (PRD §11); "Open: OQ-n" = undecided, not built in v1. Rules are carried verbatim from PRD v3 §4.*
+*Trace notation (BL-1): `T m:ss` = 26 Oct 2026 call timestamp; `TN Q-n` / `TN A-n` = module-4 team record of a client answer; `[ASSUMPTION]` = team default not stated by the client; `M05 D-n` / `M05 slide n` / `M05 hh:mm:ss` = 5 Nov 2026 client meeting: decision, slide or transcript timestamp; `[ASSUMPTION — OQ-n]` = assumption covered by open question OQ-n (PRD §11); "Open: OQ-n" = undecided, not built in v1. Rules are carried verbatim from PRD v3 §4.*
 
 **4.1 Account, onboarding and Company profile** (T 1:28:27, T 1:44:12; UJ-1)
 
@@ -34,6 +38,8 @@ FR1: A Provider can sign up with email and password, verify the email, sign in, 
 - Password at least 8 characters, with at least one capital letter and one digit; special characters allowed, not required (M30 D2).
 - Email confirmation link expires within 5 to 60 minutes; the developers set the value (M30 D5).
 - Error messages never reveal whether the email or the password was wrong, or whether an account exists (M30 D6; NFR26).
+- Every password field has a show/hide toggle (M05 D6).
+- Change password: current password, new password and the new password again; the new one must differ from the current one; the Provider stays signed in (M05 slide 11).
 - Out of scope: changing the account email (M30 D8).
 - Reset link expires after 60 minutes; a reset request gets the same response whether or not the email exists `[ASSUMPTION]`.
 - No Document can be sent until the account email is verified `[ASSUMPTION]`.
@@ -43,16 +49,17 @@ FR2: After sign-up, onboarding asks only for a business or brand name and at lea
 - Onboarding can be skipped; the details can be filled in later in the Company profile (M30 D7).
 
 FR3: A Provider can edit the Company profile and settings:
-- business or brand name;
-- one or more phone numbers, at least one required (T 1:28:27);
-- address, optional (T 1:44:12);
-- logo, optional: JPG or PNG up to 5 MB `[ASSUMPTION]`;
-- Tax settings that pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name and rate; tax is added on top (TAX-1); which Line items are taxed is set on the Document (FR27, TAX-2); no "deducted" option (team decision). OQ-39 may add a "new items taxable by default" setting;
-- time zone, detected from the browser at sign-up and editable `[ASSUMPTION]`.
-- A change applies to Documents sent afterwards; sent Versions keep their details (FR29).
+- business or brand name, required: up to 30 characters; Latin letters (A–Z), digits, spaces between words and . , ' " & / ( ) ! - (M05 slides 7–8);
+- one or two phone numbers, at least one required: 10 digits, without the +1 country code (T 1:28:27; M05 slides 7–8);
+- address, optional: up to 100 characters, the same characters as the business name (T 1:44:12; M05 slide 7);
+- email, optional: pre-filled with the sign-up email, editable (M05 D3);
+- logo, optional: JPG or PNG; size limit below 5 MB, value open `[OQ-41]` (M05 D5, slide 7);
+- Tax settings that pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name (up to 30 characters; Latin letters, spaces and - . , ' & / ( ); no digits) and rate (0–100%, up to 3 decimal places, no extra zeros); both required; 0% clears the name (M05 slide 9); tax is added on top (TAX-1); which Line items are taxed is set on the Document (FR27, TAX-2); no "deducted" option (team decision). OQ-39 may add a "new items taxable by default" setting;
+- time zone, detected once from the phone settings at the first sign-in and editable; Eastern Time by default outside the U.S., with a message (M05 slide 10).
+- Company profile changes apply to unsent and new Documents; sent Versions keep their details (FR29; M05 slide 8). Tax changes apply to new Documents (M05 slide 9). A time zone change leaves existing Visits and dates of sent Documents unchanged (M05 slide 10).
 - Out of scope: license number (T 1:28:27).
 
-FR4: Every Document shows the business name, logo if set, phone numbers and address if set (T 1:28:27, T 1:44:12).
+FR4: Every Document shows the business name, logo if set (otherwise the business initials), phone numbers, address if set and email if set (T 1:28:27, T 1:44:12; M05 slide 7, D3).
 
 **4.2 Trial, Subscription and access** (T 35:17, T 1:36:34; UJ-7)
 
@@ -150,7 +157,7 @@ FR27: Each Line item is picked from the Catalog or typed in, with quantity and u
 - tax is calculated on the taxable Line items only and added on top (TAX-1);
 - Open: whether a new Line item is taxable by default (OQ-39);
 - tax rounded half-up to the cent `[ASSUMPTION]` (BR-13);
-- quantity > 0, unit price ≥ $0, tax 0–25% `[ASSUMPTION]` (BR-13).
+- quantity > 0, unit price ≥ $0 `[ASSUMPTION]`; tax 0–100% (BR-13; M05 slide 9).
 - Out of scope: discounts (T 1:33:00), deposits (T 48:16), several price options (T 1:31:18), Photos on Estimates (T 44:08).
 
 FR28: A Provider can send an Estimate to the Customer's email in one tap. This creates a Version, and the email carries a Customer link to it (T 1:27:33, T 1:32:28, M30 00:03:33).
@@ -297,7 +304,7 @@ NFR3: Browsers — the two latest major versions of Safari on iOS, Chrome on And
 NFR4: Devices — Photos can be taken with the camera or picked from the gallery from within the web app. (T 1:39:53)
 NFR5: Language — English (US) only. (T 1:26:50)
 NFR6: Market, currency, formats — nationwide US (T 13:20). USD only; amounts $1,234.56; dates MM/DD/YYYY; 12-hour times. Each Provider has a time zone (FR3). Event times stored in UTC and shown in the Provider's time zone, on Customer links too. (USD derived from the client's answer, T 13:20, T 28:52; formats a team decision; OQ-17)
-NFR7: Security (accounts) — HTTPS only; passwords stored as salted hashes `[ASSUMPTION]`. Access token 1 hour, refreshed without the Provider noticing; refresh token 7 days, so after 7 days without activity the Provider signs in again (M30 D4).
+NFR7: Security (accounts) — HTTPS only; passwords stored as salted hashes `[ASSUMPTION]`. Access token 1 hour, refreshed without the Provider noticing; refresh token 7 days, so after 7 days without activity the Provider signs in again (M30 D4). The refresh token is renewed with the access token, and earlier refresh tokens are revoked (M05 00:04:28–00:05:00).
 NFR8: Security (isolation) — every request is checked against the signed-in Provider; a Provider can never read or change another Provider's data. `[ASSUMPTION]`
 NFR9: Security (Customer links) — tokens random, ≥ 128 bits; each link opens one Version only; Approve, Reject and Pay need a POST after an on-page confirmation, never just opening the link; link endpoints rate-limited; Customer comments stored and shown as escaped plain text. `[ASSUMPTION — OQ-18 on expiry]`
 NFR10: Security (payments) — card data never touches our servers; payment only on the gateway's hosted page; gateway events verified with the gateway's signature and processed only once. `[ASSUMPTION]`; addendum
@@ -341,7 +348,7 @@ NFR26: Error messages — no message reveals system details, for example whether
 - **Private file storage** for logos and Photos with signed URLs and server-side EXIF stripping (NFR12). [NEEDS-ARCH]
 - **Admin tool** is a separate internal desktop surface with its own sign-in and 2FA, plus an audit log. [NEEDS-ARCH]
 - **Legal deliverables owned by the client's legal department (NFR23):** privacy policy and terms; auto-renewal notices and easy online cancellation; electronic-acceptance evidence (FR29 response record); sales tax on the subscription. Product stories should leave placeholders/links for these.
-- **Business rules to encode:** BR-13 amount limits (quantity > 0, unit price ≥ $0, tax 0–25%, half-up rounding, online payment only above gateway minimum); BR-18 7-day grace period; BR-19 only the Provider changes prices and Visit dates; BR-9 no partial payments; BR-11 no discounts.
+- **Business rules to encode:** BR-13 amount limits (quantity > 0, unit price ≥ $0, tax 0–100%, half-up rounding, online payment only above gateway minimum); BR-18 7-day grace period; BR-19 only the Provider changes prices and Visit dates; BR-9 no partial payments; BR-11 no discounts.
 - **Metrics instrumentation (PRD §9):** SM-1 to SM-8 and SM-C1 to SM-C5 need events (sign-up, first Estimate sent, Estimate response, Invoice paid and method, Profit overview opened, Subscription charges, emails per Customer per Job). [NEEDS-ARCH for analytics tooling]
 
 ### UX Design Requirements
@@ -356,8 +363,8 @@ UX-DR5: Two-tone focus indicator on every focusable element (2 px white gap + 3 
 
 **Components (DESIGN.md › Components, EXPERIENCE.md › Component Patterns)**
 
-UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue").
-UX-DR7: Navigation — bottom tab bar (< 1024 px) and left nav rail (≥ 1024 px) with four labelled items: Jobs, Calendar, Customers, More. Header with title (+ Back below a tab) and Notifications bell with count badge ("9+" above nine). No hamburger or drawer. Every surface at most two taps from a tab.
+UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue"). Every button has a pressed state: it changes colour while tapped (M05 00:18:44).
+UX-DR7: Navigation — bottom tab bar (< 1024 px) and left nav rail (≥ 1024 px) with four labelled items: Jobs, Calendar, Customers, More. The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with title (+ Back below a tab) and Notifications bell with count badge ("9+" above nine); until notifications ship, tapping the bell shows "Coming soon" (M05 D2). No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
 UX-DR8: More menu (P-17) — list rows in two groups: Lists (Estimates, Invoices, Profit & payments) and Settings (Company profile, My prices, Tax and time zone, Get paid by card, Subscription, Account).
 UX-DR9: Sticky action bar — pinned bottom bar with at most one primary and one secondary; other actions behind a "More actions" bottom sheet whose items depend on status.
 UX-DR10: List row, Job row and Payments log row layouts (64 px min; name in body-strong, meta line, amount + chip + chevron on the right; refunds/reversals in ink with "−" and the word "Refund"/"Reversal", never red).
@@ -371,14 +378,14 @@ UX-DR17: Bottom sheet — for forms of ≤ 4 fields; never stacked; becomes a ce
 UX-DR18: Customer picker — search with list; first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
 UX-DR19: "Add to open job?" sheet (FR19) — Add to this job / Start a new job; silent new Job titled "{Customer name} – {date}" when no match.
 UX-DR20: Item row and item picker — row with name, −/+ quantity stepper, unit price with decimal keypad and "$" prefix, amount; tap to edit, Remove inside the row editor, no swipe-to-delete. Picker: search + My prices; no match offers "Add '{text}' as a new item" with price and "Save to My prices" ticked by default.
-UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4).
+UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate (0–100%, M05 slide 9) for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4).
 UX-DR22: Totals block — subtle panel with subtotal, tax (name and %), Total in amount-large, recalculated live.
 UX-DR23: Photo slots — Before and After 120 px dashed slots, "Add more" 3-column grid with "n of 10" counter, Take photo (camera capture) and Choose from phone; progress ring; "Didn't upload" + Try again; Replace/Remove when filled; uploads continue while editing; "Photo no longer available" placeholder.
 UX-DR24: Status timeline and Version view on P-14 — events with dates and rejection comments; each "Version n sent" opens that Version read-only with a neutral banner "Version 1 · sent … · read only" and no actions.
 UX-DR25: Quoted comment — amber block "Linda asked:" + plain-text comment, pinned in the Estimate editor when revising and on P-14.
 UX-DR26: Estimate vs invoice comparison (FR23) — phone: stacked rows "Estimate $90.00 → Invoice $120.00", chips Added/Removed (struck through)/Changed, unchanged lines collapsed into "n items unchanged", final difference row; desktop: two columns.
 UX-DR27: Profit figure — rows Invoiced (or "Invoiced, after refunds"), Expenses, Payment fees; result line per case: green "Profit", red "Loss −$x" with word and minus, ink "Expected profit" + Expected chip, "Costs so far" with no result line, Completed-with-no-Invoice as Loss.
-UX-DR28: Document header for Customer pages and Provider preview — logo (≤ 56 px) or 48 px initials monogram, business name, all phones as tap-to-call links, address, divider, Document title and number, "Issued …" (+ "Due on receipt" on Invoices), Customer block.
+UX-DR28: Document header for Customer pages and Provider preview — logo (≤ 56 px) or 48 px initials monogram, business name, all phones as tap-to-call links, address, email if set (M05 D3), divider, Document title and number, "Issued …" (+ "Due on receipt" on Invoices), Customer block.
 UX-DR29: Customer action buttons — Approve and "Pay $150.00" as primary with amount; Reject as secondary; the confirming button ("Yes, approve", "Yes, pay", "Send to Frank") replaces the first in place.
 UX-DR30: "Pay directly" box — subtle panel "Pay {business} directly", large tappable phone, Call secondary button.
 UX-DR31: Support footer — "Problem with this document? Contact support@{product domain}." on every Customer page and email; the only place the product appears.
@@ -392,7 +399,7 @@ UX-DR36: Overlap warning — inline warning banner under the Visit time fields; 
 
 UX-DR37: Loading — nothing for the first 300 ms, then a content-shaped skeleton (no shimmer with reduced motion); working buttons show a spinner and stay disabled (prevents double send or pay).
 UX-DR38: Save failure, autosave and concurrency — failed save keeps input with the danger banner and Try again; Document drafts autosave every few seconds and on leave with "Saved"/"Saving…" in the header; "changed on another device" banner with Reload; expired session returns to P-01 with "Please sign in again. Your drafts are saved." and back to the same screen.
-UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs home first run "Welcome, {name}. Start with your first estimate.").
+UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs home first run "Welcome, {name}. Start with your first estimate."). Every tab and sub-tab has its own empty state, e.g. Open, Completed and Canceled on Jobs (M05 00:15:36).
 UX-DR40: Job detail actions by state — sticky bar primary/secondary per the EXPERIENCE.md table (no documents, Estimate Draft/Sent/Rejected/Approved/Cancelled, Invoice Draft/Sent/Paid, Job Cancelled); More actions: Edit job title, Copy estimate, Delete job (only when allowed); "To invoice now, withdraw or cancel the estimate first." while Estimate is Sent.
 UX-DR41: Document view actions by status — Estimate and Invoice primary/secondary/More actions per the EXPERIENCE.md tables, including Not delivered, Paid manual vs online, refund/dispute/duplicate banners.
 UX-DR42: Sending states — email not verified banner, business name or phone missing (disabled + link to P-21), Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card; once-per-Provider "Send anyway / Set up card payments" note for Invoices without a Payout account; below-gateway-minimum line.
@@ -403,7 +410,7 @@ UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary �
 **Interaction, accessibility and responsive**
 
 UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers; Visit time quick picks (Morning 8–12, Afternoon 12–4, All day 8–5, Custom); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back and bell with accessible names), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
-UX-DR47: Accessibility floor — 18 px body, works at 200% zoom and large text without truncation or horizontal scroll; 48 × 48 px targets with 8 px gaps; visible labels above every field; errors in words + icon + colour with focus on the first error; semantic HTML; logical focus order; motion ≤ 200 ms and none with reduced motion; no time limits.
+UX-DR47: Accessibility floor — 18 px body, works at 200% zoom and large text without truncation or horizontal scroll; 48 × 48 px targets with 8 px gaps; visible labels above every field; required fields marked with an asterisk (*), no "(optional)" labels (M05 D4); every password field has a show/hide toggle (M05 D6); errors in words + icon + colour with focus on the first error; semantic HTML; logical focus order; motion ≤ 200 ms and none with reduced motion; no time limits.
 UX-DR48: Responsive layouts — phone 360–599 single column; tablet 600–1023 same, centred max 640; desktop ≥ 1024 nav rail, P-11/P-12 form + live Customer preview, P-07 two columns, comparison side by side, sheets as centred dialogs; Customer pages single column max 640 at any width and working in Gmail/Outlook in-app browsers.
 UX-DR49: Customer page above-the-fold rule — on a 360 px phone, Document header, Total and the main button are visible together without scrolling for up to 3 Line items; longer Documents keep the main button in the sticky bar.
 UX-DR50: PWA hint (only if a PWA ships) — "Add to Home Screen" shown once after the first sent Estimate; push offered only after install.
@@ -596,7 +603,7 @@ So that I can start using the app right away.
 **Then** my account is created, a verification email is sent, and I am signed in (FR1; M30 D2, D12)
 **And** the account stores exactly one Provider (Glossary "Provider", T 36:35)
 **And** my sign-up time is stored as the Trial start; the Trial is treated as always on until Epic 9 (FR5, PRD §8.1 `[ASSUMPTION]`)
-**And** my time zone is detected from the browser and stored (FR3 `[ASSUMPTION]`)
+**And** my time zone is detected from the phone settings and stored, as in Story 1.8 (FR3; M05 slide 10)
 
 **Given** I enter a password shorter than 8 characters, or without a capital letter or a digit
 **When** I tap **Create account**
@@ -621,7 +628,7 @@ So that I can start using the app right away.
 
 **Given** the form
 **When** it is rendered
-**Then** every field has a visible label above it, controls are 56 px tall, tap targets are at least 48 × 48 px, and the primary button is full-width in the sticky action bar (UX-DR6, UX-DR9, UX-DR47; 48 px `[ASSUMPTION]`)
+**Then** every field has a visible label above it, the password field has a show/hide toggle (an eye icon on the right) (M05 D6), controls are 56 px tall, tap targets are at least 48 × 48 px, and the primary button is full-width in the sticky action bar (UX-DR6, UX-DR9, UX-DR47; 48 px `[ASSUMPTION]`)
 
 ### Story 1.3: Sign in, sign out and session handling
 
@@ -634,6 +641,7 @@ So that I don't have to log in every time I open the app.
 **Given** I have an account
 **When** I enter my email and password on P-01 and tap **Sign in**
 **Then** I am signed in and land on the app home (EXPERIENCE.md P-01 success)
+**And** the password field has a show/hide toggle (an eye icon on the right) (M05 D6)
 
 **Given** I enter a wrong email or password
 **When** I tap **Sign in**
@@ -642,6 +650,7 @@ So that I don't have to log in every time I open the app.
 **Given** I am signed in
 **When** my access token (1 hour) expires while I'm active
 **Then** it is refreshed without me noticing (NFR7, M30 D4)
+**And** the refresh token is renewed together with it, and earlier refresh tokens are revoked, so a stolen older token can't get a new access token (NFR7; M05 00:04:28–00:05:00); how issued tokens are tracked `[DEV DECISION]`
 
 **Given** I have been inactive for 7 days
 **When** I take my next action
@@ -654,7 +663,7 @@ So that I don't have to log in every time I open the app.
 
 **Given** I am signed in
 **When** I tap **Sign out** on P-26 Account
-**Then** my session ends and I see P-01 (FR1)
+**Then** my session on this device ends and I see P-01 (FR1; M05 slide 11)
 
 ### Story 1.4: Reset a forgotten password
 
@@ -673,6 +682,7 @@ So that I can get back into my account if I forget it.
 **Given** I received a reset link
 **When** I open it within 60 minutes and set a new password of at least 8 characters, with at least one capital letter and one digit (M30 D2)
 **Then** my password is changed and I am signed in (FR1 `[ASSUMPTION]`)
+**And** the new password field has a show/hide toggle (an eye icon on the right) (M05 D6)
 
 **Given** a reset link older than 60 minutes, or already used
 **When** I open it
@@ -689,7 +699,7 @@ So that I can get to my first estimate in minutes.
 **Given** I have just signed up
 **When** I land on P-02 Onboarding
 **Then** it is one screen with two fields only: "Your business name" and "Your phone", **Continue** and **Skip for now** (FR2; T 1:28:27, T 1:44:12; skip M30 D7)
-**And** tax is left at 0% and the time zone is pre-set from the browser (FR3 `[ASSUMPTION]`; EXPERIENCE.md Flow 1)
+**And** tax is left at 0% and the time zone is pre-set from the phone settings (FR3; M05 slides 9–10; EXPERIENCE.md Flow 1)
 
 **Given** I leave the phone empty
 **When** I tap **Continue**
@@ -718,7 +728,7 @@ So that I can always find my way without hidden menus.
 
 **Given** I am signed in on a screen narrower than 1024 px
 **When** any Provider screen is shown
-**Then** a 64 px bottom tab bar shows labelled items, each an icon plus a word; the active one is blue (UX-DR7; EXPERIENCE.md Information Architecture, from module-4 UX-1, open as UX-1)
+**Then** a 64 px bottom tab bar shows labelled items, each an icon plus a word: Jobs, Calendar, Customers, More; the active one is blue (UX-DR7; EXPERIENCE.md Information Architecture; structure accepted by the client, M05 D1)
 **And** a tab appears only once its surface exists: Jobs and More now; Customers with Epic 2; Calendar with Epic 7 `[ASSUMPTION — keeps each epic standalone]`
 
 **Given** a screen 1024 px or wider
@@ -727,8 +737,9 @@ So that I can always find my way without hidden menus.
 
 **Given** any Provider screen
 **When** the header renders
-**Then** it shows the screen title on the left (with ← Back below a tab level) and nothing else except the Notifications bell placeholder slot on the right (UX-DR7; the bell becomes live in Epic 4)
-**And** there is no hamburger menu or drawer (EXPERIENCE.md IA `[ASSUMPTION]`)
+**Then** it shows the screen title on the left (with ← Back below a tab level) and nothing else except the Notifications bell on the right (UX-DR7; M05 D1)
+**And** until notifications ship, tapping the bell shows "Coming soon"; the bell becomes live in Epic 4 (M05 D2)
+**And** there is no hamburger menu or drawer (EXPERIENCE.md IA; M05 D1)
 
 **Given** I tap **More**
 **When** P-17 opens
@@ -745,6 +756,8 @@ So that I can always find my way without hidden menus.
 **Given** every Provider surface built in this and later epics
 **When** it is implemented
 **Then** its empty, loading, error and success states match the EXPERIENCE.md Provider surfaces table (UX-DR39)
+**And** every tab and sub-tab has its own empty state, e.g. Open, Completed and Canceled on Jobs (UX-DR39; M05 00:15:36)
+**And** the active tab and the active sub-tab are highlighted, and every button changes colour while tapped (UX-DR6, UX-DR7; M05 00:18:44, 00:19:04)
 
 ### Story 1.7: Edit the Company profile
 
@@ -756,21 +769,43 @@ So that my documents look professional and customers can reach me.
 
 **Given** I open More → Company profile (P-21)
 **When** the screen loads
-**Then** I can edit the business or brand name, one or more phone numbers, an optional address and an optional logo (FR3; T 1:28:27, T 1:44:12)
+**Then** I can edit the business or brand name, one or two phone numbers, an optional address, an optional email and an optional logo (FR3; T 1:28:27, T 1:44:12; M05 slide 7, D3)
+**And** the required fields, Business name and Phone number, are marked with an asterisk (*); optional fields have no "(optional)" label (UX-DR47; M05 D4)
 **And** there is no license number field (FR3, T 1:28:27)
 
-**Given** I remove my last phone number
-**When** I save
-**Then** saving is refused with "Add at least one phone number" (FR3, T 1:28:27)
+**Given** the business name
+**When** I type it
+**Then** it accepts up to 30 characters: Latin letters (A–Z), digits, spaces between words and . , ' " & / ( ) ! - ; it can be my company name or my own name (FR3; M05 slides 7–8)
+**And** if it is empty, saving is refused with "Add a business name." (M05 slide 8)
+
+**Given** a phone number
+**When** I type it
+**Then** it accepts 10 digits only, without the +1 country code, and I can add a second number, but no more than two (FR3; M05 slides 7–8)
+**And** if no phone number is left, saving is refused with "Add at least one phone number." (FR3, T 1:28:27; M05 slide 8)
+
+**Given** the address
+**When** I type it
+**Then** it accepts up to 100 characters: Latin letters (A–Z), digits, spaces between words and . , ' " & / ( ) ! - (FR3; M05 slide 7)
+
+**Given** the email field
+**When** I open the Company profile for the first time
+**Then** it is pre-filled with the email I signed up with; I can change it to another address, for example a separate email for invoices, or clear it (FR3; M05 D3)
 
 **Given** I upload a logo
-**When** it is a JPG or PNG up to 5 MB
-**Then** it is stored and shown; any other type or size is refused with the reason in words (FR3 `[ASSUMPTION]`)
+**When** it is a JPG or PNG within the size limit
+**Then** it is stored and shown; any other type or size is refused with the reason in words (FR3; M05 slide 7)
+**And** Open: the size limit is below 5 MB; the value isn't agreed yet (M05 D5; OQ-41)
+**And** without a logo, the business initials are shown instead (FR4; M05 slide 7; UX-DR28)
 
 **Given** I save successfully
 **When** the save completes
-**Then** a toast "Saved." shows for 6 seconds, carries no action, and is announced politely (UX-DR14 `[ASSUMPTION]`)
-**And** a preview block shows the Company profile as it will appear on Documents: logo or initials monogram, business name, all phones, address if set (FR4; UX-DR28 partial)
+**Then** a toast "Saved." shows for 6 seconds, carries no action, and is announced politely (UX-DR14 `[ASSUMPTION]`; M05 slide 8)
+**And** a preview block shows the Company profile as it will appear on Documents: logo or initials monogram, business name, all phones, address and email if set (FR4; UX-DR28 partial; M05 slide 8)
+
+**Given** I change the profile after sending Documents
+**When** I look at those sent Documents later
+**Then** they keep the details they were sent with; the changes apply to unsent and new Documents, because the details are taken when a Document is sent (FR3, FR29; M05 slide 8)
+**And** until the profile is filled in, I can still create Documents, but their header is empty (FR4; M05 slide 8)
 
 **Given** the network fails while saving
 **When** the save is attempted
@@ -798,17 +833,38 @@ So that every new document is pre-filled correctly and times show in my local ti
 **And** there is nothing else to set: tax is added on top (TAX-1), which items are taxed is chosen on each Document (TAX-2, Story 4.3), and there is no "deducted" option
 **And** Open: the answer to OQ-39 may add one setting here, "New items are taxable by default". Note for the developers: plan the Tax settings data so this value can be added later without a rewrite (M30 00:07:51); the client's answer is needed before Story 4.3 starts
 
-**Given** I enter a rate below 0% or above 25%
+**Given** the tax name
+**When** I type it
+**Then** it accepts up to 30 characters: Latin letters (A–Z), spaces between words and - . , ' & / ( ); digits are not allowed (FR3; M05 slide 9)
+
+**Given** the tax rate
+**When** I type it
+**Then** it accepts digits and one decimal point only, from 0% to 100%, with up to 3 decimal places, and it is shown without extra zeros: 8%, 8.5%, 8.875% (FR3, BR-13; M05 slide 9)
+**And** the field doesn't accept a value above 100% or a fourth decimal place: a keystroke that would cause either is ignored, so no error message is needed (BR-13; M05 slide 9)
+
+**Given** I fill in both the tax name and the rate
 **When** I save
-**Then** saving is refused with "Tax must be between 0% and 25%" (BR-13 `[ASSUMPTION]`)
+**Then** the tax is applied automatically to all new Estimates and Invoices (FR3; M05 slide 9)
+**And** both fields are required to save; until the tax is saved, I can still create Estimates and Invoices, but no tax is applied or shown on them (M05 slide 9)
+
+**Given** I used a tax and become tax-exempt
+**When** I select 0%
+**Then** the tax name is cleared and can't be filled in, and the tax line no longer appears on new Documents (M05 slide 9)
+
+**Given** I change tax settings
+**When** I look at Documents created or sent before the change
+**Then** they keep their original tax; only new Documents use the new settings (FR3, FR29; M05 slide 9)
+
+**Given** I sign in to the app for the first time
+**When** my time zone is set
+**Then** it is detected once from my phone settings (usually my business location), without asking for location access, and it doesn't change when I travel (FR3; M05 slide 10)
+**And** if I sign in for the first time outside the U.S., Eastern Time is set and I see "Eastern Time is set by default. Please select the correct Time zone in Settings." (FR3; M05 slide 10)
 
 **Given** I change the time zone
 **When** I save
-**Then** it is stored, and every event time is stored in UTC and shown in this time zone (NFR6; FR3 `[ASSUMPTION]`)
-
-**Given** I change tax settings after sending Documents
-**When** I look at those sent Documents later
-**Then** they keep the tax they were sent with; only Documents sent afterwards use the new settings (FR3, FR29)
+**Then** it is stored; every event time is stored in UTC and shown in this time zone, and daylight saving time switches automatically (NFR6; FR3; M05 slide 10)
+**And** existing calendar Visits and the dates of sent Documents stay unchanged; the new time zone applies to future Visits and to unsent and new Documents (FR3; M05 slide 10)
+**And** the time zone name is shown only on this screen; Visit times elsewhere have no time zone label (M05 slide 10)
 
 ### Story 1.9: Account: change password
 
@@ -820,7 +876,17 @@ So that I keep control of my account.
 
 **Given** I open More → Account (P-26)
 **When** I change my password
-**Then** I must enter the current password; a wrong one shows "Wrong current password"; a new one must be at least 8 characters, with at least one capital letter and one digit (EXPERIENCE.md P-26; FR1; M30 D2)
+**Then** I enter the current password, the new password and the new password again, and tap **Change password** (FR1; M05 slide 11)
+**And** the new password must be at least 8 characters, with at least one capital Latin letter (A–Z) and one digit, and different from the current one (FR1; M30 D2; M05 slide 11)
+**And** every password field has a show/hide toggle (an eye icon on the right) (M05 D6)
+
+**Given** an entry is wrong
+**When** I tap **Change password**
+**Then** I see the error under the field: "Wrong current password." if the current password is wrong; "At least 8 characters, with a capital letter and a digit." if the new one breaks the rules; "Passwords don't match." if the two new entries differ; "The new password must be different from the current one." if it matches the current one (EXPERIENCE.md P-26; M05 slide 11)
+
+**Given** the change succeeds
+**When** it is saved
+**Then** "Saved." appears and I stay signed in (FR1; M05 slide 11)
 
 **Given** P-26 Account
 **When** it is shown
@@ -1211,7 +1277,7 @@ So that my numbers are right without doing maths on site.
 
 **Given** I tap **Change**
 **When** the sheet opens
-**Then** I can change the tax name and rate (0–25%) for this Document only (FR27; TAX-4; BR-13 `[ASSUMPTION]`)
+**Then** I can change the tax name and rate (0–100%, up to 3 decimal places) for this Document only (FR27; TAX-4; BR-13; M05 slide 9)
 
 **Given** a Line item
 **When** I add or edit it
