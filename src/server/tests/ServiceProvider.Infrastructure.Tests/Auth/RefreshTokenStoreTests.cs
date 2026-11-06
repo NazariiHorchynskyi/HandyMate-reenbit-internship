@@ -3,6 +3,7 @@ using System.Text;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Infrastructure.Auth;
@@ -111,7 +112,7 @@ public sealed class RefreshTokenStoreTests
         await using var fixture = await DatabaseFixture.CreateAsync();
         var familyId = Guid.NewGuid();
         var token = await fixture.CreateStoredAsync(familyId);
-        await fixture.Store.RevokeFamilyAsync(familyId, UtcNow, CancellationToken.None);
+        await fixture.Store.RevokeFamilyAsync(familyId, UtcNow, RefreshTokenRevocationReason.SignOut, CancellationToken.None);
 
         Assert.False(await fixture.Store.TryMarkUsedAsync(token.Id, UtcNow, CancellationToken.None));
     }
@@ -125,11 +126,39 @@ public sealed class RefreshTokenStoreTests
         var second = await fixture.CreateStoredAsync(familyId);
         var otherFamily = await fixture.CreateStoredAsync(Guid.NewGuid());
 
-        await fixture.Store.RevokeFamilyAsync(familyId, UtcNow, CancellationToken.None);
+        await fixture.Store.RevokeFamilyAsync(familyId, UtcNow, RefreshTokenRevocationReason.SignOut, CancellationToken.None);
 
         Assert.Equal(UtcNow, (await fixture.FindAsync(first.Id)).RevokedAt);
         Assert.Equal(UtcNow, (await fixture.FindAsync(second.Id)).RevokedAt);
         Assert.Null((await fixture.FindAsync(otherFamily.Id)).RevokedAt);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task RevokeFamily_warns_only_for_reuse()
+    {
+        await using var fixture = await DatabaseFixture.CreateAsync();
+        var logger = new ListLogger<RefreshTokenStore>();
+        var store = new RefreshTokenStore(fixture.Db, logger);
+        var signedOut = Guid.NewGuid();
+        var reused = Guid.NewGuid();
+        await fixture.CreateStoredAsync(signedOut);
+        await fixture.CreateStoredAsync(reused);
+
+        await store.RevokeFamilyAsync(signedOut, UtcNow, RefreshTokenRevocationReason.SignOut, CancellationToken.None);
+        await store.RevokeFamilyAsync(reused, UtcNow, RefreshTokenRevocationReason.ReuseDetected, CancellationToken.None);
+
+        Assert.Collection(
+            logger.Entries,
+            entry =>
+            {
+                Assert.Equal(LogLevel.Information, entry.Level);
+                Assert.Contains(signedOut.ToString(), entry.Message, StringComparison.Ordinal);
+            },
+            entry =>
+            {
+                Assert.Equal(LogLevel.Warning, entry.Level);
+                Assert.Contains(reused.ToString(), entry.Message, StringComparison.Ordinal);
+            });
     }
 
     [RequiresDatabaseFact]
