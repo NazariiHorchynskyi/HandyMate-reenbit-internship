@@ -73,4 +73,32 @@ npm start
 
 In Development the API allows browser requests from `http://localhost:4200`. The API's OpenAPI document is at http://localhost:5000/openapi/v1.json, and Swagger UI at http://localhost:5000/swagger.
 
+## CI
+
+[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs on pull requests into `main` or `feature/**`, on pushes to `main` and manually via *Run workflow*:
+
+| Job | Steps |
+| --- | --- |
+| .NET | restore, `dotnet format --verify-no-changes`, build (analyzers, warnings as errors), `openapi.json` up to date, tests, `dotnet list package --vulnerable --include-transitive` |
+| Angular | `npm ci`, generated API client up to date, ESLint, Prettier check, tests (headless), build, `npm audit --audit-level=high` |
+| Bicep | `az bicep lint` and `build` for `infrastructure/main.bicep` |
+| Smoke test | Docker Compose (`sqlserver`, `migrator`, `api`), `/health/ready`, `/api/status`, the tests that need the database |
+| Publish images | After a push to `main` (or *Run workflow* on `main`): pushes the `api` and `migrator` images to GitHub Container Registry |
+| Deploy to staging | After `Publish images`, only once the variable `AZURE_CLIENT_ID` is set (see `infrastructure/README.md`): migrations, then the API |
+
+The first three jobs run in parallel; the smoke test waits for .NET and Angular.
+
+Run the same checks locally before opening a PR:
+
+```sh
+cd src/server
+dotnet format ServiceProvider.slnx --verify-no-changes
+dotnet build ServiceProvider.slnx -c Release
+dotnet test ServiceProvider.slnx -c Release
+
+cd ../client
+npm run check
+npm audit --audit-level=high
+```
+
 For tests, linting and configuration, see [`src/server/README.md`](src/server/README.md) and [`src/client/README.md`](src/client/README.md).
