@@ -12,8 +12,8 @@ inputDocuments:
 notes:
   - 'No architecture document exists. Agreed with the user on 10/28/2026 to proceed without it; stories that need a technical decision are tagged [NEEDS-ARCH].'
   - 'Inline [OQ-n] tags come from PRD §11 and mark requirements built on unconfirmed client answers.'
-  - 'Updated 2026-11-03 per sprint-change-proposal-2026-11-03.md: client meeting of 30 Oct 2026 and follow-up answers. [DEV DECISION] marks a choice left to the developers.'
-  - 'Updated 2026-11-03 per sprint-change-proposal-2026-11-03-2.md: OQ-3 closed, OQ-24 withdrawn, OQ-39 notes.'
+  - 'Updated 2026-11-03 per the client meeting of 30 Oct 2026 (Decisions_meeting_2026.10.30.md) and follow-up answers (#1 Additional answers.md, Tax settings_2026.11.02.md). [DEV DECISION] marks a choice left to the developers.'
+  - 'Updated 2026-11-03 per #1 Additional answers.md: OQ-3 closed, OQ-24 withdrawn, OQ-39 notes.'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown

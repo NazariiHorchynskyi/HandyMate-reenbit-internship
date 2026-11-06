@@ -5,7 +5,9 @@ created: '2026-10-27'
 updated: '2026-11-03'
 sources:
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 4, FR-1..FR-65, NFR-1..NFR-26, UJ-1..UJ-7; the copy at docs/discovery/27-10-26/prd.md is version 3
-  - _bmad-output/planning-artifacts/sprint-change-proposal-2026-11-03.md # changes from the 30 Oct 2026 client meeting and follow-up answers
+  - _bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md # 30 Oct 2026 client meeting
+  - _bmad-output/planning-artifacts/#1 Additional answers.md # follow-up answers and team decisions after 30 Oct
+  - _bmad-output/planning-artifacts/Tax settings_2026.11.02.md # client's written tax answers
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
   - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
   - docs/tnovik-module-4/EXPERIENCE.md # module-4 team spec; screens and flows kept are listed under Foundation

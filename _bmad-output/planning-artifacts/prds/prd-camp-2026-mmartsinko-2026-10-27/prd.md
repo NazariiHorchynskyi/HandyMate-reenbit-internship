@@ -14,7 +14,6 @@ inputDocuments:
   - '_bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md' # 30 Oct 2026 client meeting; cited as "M30 D-n"
   - '_bmad-output/planning-artifacts/#1 Additional answers.md' # answers and team decisions after 30 Oct; cited by OQ number
   - '_bmad-output/planning-artifacts/Tax settings_2026.11.02.md' # client's written tax answers; cited as "TAX-n"
-  - '_bmad-output/planning-artifacts/sprint-change-proposal-2026-11-03.md' # changes in version 4
 ---
 
 # PRD: Solo Service Provider App

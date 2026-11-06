@@ -148,7 +148,7 @@
 - FR-28, Story 4.4: replace "`[ASSUMPTION — OQ-3: the client confirmed email for Invoices only]`" with the trace above.
 - The Send button no longer needs a "no email" state ("Add Mr. Doyle's email to send"), and the "Copy link" idea (EXPERIENCE.md UX-4) is dropped.
 - The UJ-5 / Flow 5 persona "Mr. Doyle, no email" needs reworking: he pays by check at the door, but has an email.
-- FR-11, Glossary, Story 2.1, P-10: remove the On-site contact field (see `sprint-change-proposal-2026-11-03-2.md`).
+- FR-11, Glossary, Story 2.1, P-10: remove the On-site contact field.
 
 ---
 
@@ -166,7 +166,7 @@
 **Status:** Withdrawn.
 
 **Impact:**
-- FR-16, Story 2.4: no cost-price field; remove the `[OQ-24]` tag (see `sprint-change-proposal-2026-11-03-2.md`).
+- FR-16, Story 2.4: no cost-price field; remove the `[OQ-24]` tag.
 
 ---
 
