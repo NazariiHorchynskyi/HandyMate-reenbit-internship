@@ -90,6 +90,7 @@ public sealed class AuthenticationTests
     [InlineData("POST", "/api/auth/sign-up")]
     [InlineData("POST", "/api/auth/sign-in")]
     [InlineData("POST", "/api/auth/refresh")]
+    [InlineData("POST", "/api/auth/sign-out")]
     public async Task Anonymous_endpoints_answer_without_a_token(string method, string url)
     {
         using var factory = new ApiFactory();
@@ -126,7 +127,15 @@ public sealed class AuthenticationTests
 
         // A new anonymous endpoint must be added here on purpose; everything else needs a token.
         Assert.Equal(
-            ["api/auth/refresh", "api/auth/sign-in", "api/auth/sign-up", "api/status", "health/live", "health/ready"],
+            [
+                "api/auth/refresh",
+                "api/auth/sign-in",
+                "api/auth/sign-out",
+                "api/auth/sign-up",
+                "api/status",
+                "health/live",
+                "health/ready",
+            ],
             anonymous);
     }
 
