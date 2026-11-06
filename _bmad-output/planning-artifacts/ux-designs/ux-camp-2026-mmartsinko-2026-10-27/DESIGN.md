@@ -363,7 +363,7 @@ The palette has one action colour, four status colours and neutrals. Every text 
 - colour as the only signal (every status also has a word, and Loss also has a minus sign);
 - gradients;
 - more than one accent on a screen;
-- red for anything that isn't a problem (refunds and reversals are shown in ink with a minus sign, not in red).
+- red for anything that isn't a problem (refunds are shown in ink with a minus sign, not in red).
 
 ## Typography
 
@@ -384,7 +384,7 @@ The palette has one action colour, four status colours and neutrals. Every text 
 **Rules:**
 - **Nothing below 16 px.**
 - Sentence case everywhere; no all caps.
-- **Exception on the Provider's screens:** the words **Job**, **Estimate** and **Invoice** always start with a capital letter when they name the item, for example "New Estimate", "No open Jobs yet", "Send Invoice to Linda". Verbs stay lowercase ("To invoice now…"). Customer pages and emails keep sentence case ("Frank's Heating & Air sent you an estimate") (team decision, 6 Nov 2026).
+- **Exception on the Provider's screens:** the words **Job**, **Estimate** and **Invoice** always start with a capital letter when they name the item, for example "New Estimate", "No open Jobs yet", "Send Invoice to Linda". Verbs stay lowercase ("To invoice now…"). Customer pages and emails keep sentence case ("Frank's Heating & Air sent you an estimate") (BA decision, 6 Nov 2026).
 - **Amounts** always use tabular numerals and the US format **$1,234.56** (NFR-6). A negative amount has a real minus sign: **−$45.00**.
 - **Dates** are always **MM/DD/YYYY** and times are 12-hour, for example **11/06/2026, 8:00 AM–12:00 PM** (NFR-6). A weekday may go in front ("Thu, 11/06/2026") `[ASSUMPTION]`. Month headings on the Calendar use the month name ("November 2026").
 - Line length on Customer pages is at most about 70 characters, using `{spacing.content-max}`.
@@ -464,7 +464,7 @@ Visual specs only. Behaviour, including where each component appears and when, i
 
 - **Visit card:** a `card` showing the time window in `{typography.body-strong}`, then Customer, Address, Visit type and Job title in `{typography.meta}`, and the Job status chip on the right. Visits of Completed and Cancelled Jobs use `{components.visit-card-past}`: a subtle fill and ink-secondary text, with the chip still showing its word (FR-61).
 - **Overlap warning** (Visit sheet): an inline `banner-warning` under the time fields, one line: "You have another visit 9:00 AM–10:00 AM that day."
-- **Payments log row:** line 1 is the Customer and Invoice number; line 2 is the date, the method (Card, Cash or Check) and "Fee $4.65" when there is one. The amount sits on the right in `{typography.amount}`. Refunds and reversals show **−$45.00** in ink, with the word "Refund" or "Reversal" in line 2. They are never red.
+- **Payments log row:** line 1 is the Customer and Invoice number; line 2 is the date, the method (Card) and "Fee $4.65" when there is one. The amount sits on the right in `{typography.amount}`. Refunds show **−$45.00** in ink, with the word "Refund" in line 2. They are never red.
 
 ### Status chip
 
@@ -493,7 +493,7 @@ A pill with a word, 16/600, in one of five families. It always shows the word; a
 | | Possible duplicate payment | `{components.chip-warning}` |
 | Profit label (FR-58) | Expected | `{components.chip-neutral}` |
 
-The payment method isn't a chip. It's meta text after the Paid chip: "Paid · Check · 11/05/2026". The family mapping is `[ASSUMPTION]`.
+The payment method isn't a chip. It's meta text after the Paid chip: "Paid · Card · 11/05/2026". The family mapping is `[ASSUMPTION]`.
 
 ### Feedback
 
