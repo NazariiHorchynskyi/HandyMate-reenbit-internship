@@ -19,6 +19,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // D6: never says that the email is already registered.
   [ApiProblemDetailsCode.Auth_sign_up_failed]:
     "We couldn't create an account. If this is your email, sign in or reset your password.",
+  // The code covers a wrong, changed or expired link and an unknown account, so the text names no single reason.
+  [ApiProblemDetailsCode.Auth_confirmation_link_invalid]:
+    'This link is invalid or has expired. Continue to the app and use Resend confirmation to get a new one.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

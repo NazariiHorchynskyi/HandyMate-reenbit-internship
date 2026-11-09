@@ -7,6 +7,12 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/auth/sign-up/sign-up.routes').then((m) => m.SIGN_UP_ROUTES),
   },
+  // Public, no guard: the link in the confirmation email can be opened without a session (1.2-T3).
+  {
+    path: 'verify-email',
+    loadChildren: () =>
+      import('./features/auth/verify-email/verify-email.routes').then((m) => m.VERIFY_EMAIL_ROUTES),
+  },
   // Signed-in screens. The `authGuard` of 1.3-T2 goes on this route.
   {
     path: '',

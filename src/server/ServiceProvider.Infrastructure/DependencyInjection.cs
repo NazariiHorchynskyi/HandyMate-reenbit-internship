@@ -13,6 +13,7 @@ using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Status;
 using ServiceProvider.Infrastructure.Auth;
+using ServiceProvider.Infrastructure.Client;
 using ServiceProvider.Infrastructure.Email;
 using ServiceProvider.Infrastructure.Health;
 using ServiceProvider.Infrastructure.Identity;
@@ -48,8 +49,13 @@ public static class DependencyInjection
         // Users only (UserManager, password hashing and validation); no cookies or roles: the API issues JWTs.
         services
             .AddIdentityCore<ApplicationUser>(IdentityOptionsSetup.Configure)
-            .AddEntityFrameworkStores<AppDbContext>();
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenProvider.ProviderName);
+        // The key ring that signs email confirmation tokens. Where the keys are stored (the container's disk for now)
+        // is a deployment decision (1.1-T7).
+        services.AddDataProtection();
         services.AddScoped<IAccountService, AccountService>();
+        services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
 
         // Validated when the host starts: a missing or short signing key stops the API instead of failing later.
         // Not during build-time openapi.json generation: it starts the host without secrets and issues no tokens
@@ -68,8 +74,32 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
 
         AddEmail(services, configuration);
+        AddClient(services, configuration);
 
         return services;
+    }
+
+    private static void AddClient(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IValidateOptions<ClientOptions>, ClientOptionsValidator>();
+        var clientOptions = services.AddOptions<ClientOptions>()
+            .Bind(configuration.GetSection(ClientOptions.SectionName));
+
+        // Not during build-time openapi.json generation (no appsettings there, see AddEmail); validated on first use.
+        if (!IsBuildTimeDocumentGeneration)
+        {
+            clientOptions.ValidateOnStart();
+        }
+
+        services.AddSingleton<IClientLinkBuilder, ClientLinkBuilder>();
+
+        // One email per address per interval. A singleton: the slots are kept in memory, shared by all requests.
+        services.AddOptions<ResendThrottleOptions>()
+            .Bind(configuration.GetSection(ResendThrottleOptions.SectionName))
+            .Validate(options => options.ResendInterval > TimeSpan.Zero,
+                $"{ResendThrottleOptions.SectionName}__{nameof(ResendThrottleOptions.ResendInterval)} must be greater than zero.")
+            .ValidateOnStart();
+        services.AddSingleton<IResendThrottle, InMemoryResendThrottle>();
     }
 
     // Connection string locally; in Azure the endpoint and the managed identity (AZURE_CLIENT_ID). The validator checked the endpoint.

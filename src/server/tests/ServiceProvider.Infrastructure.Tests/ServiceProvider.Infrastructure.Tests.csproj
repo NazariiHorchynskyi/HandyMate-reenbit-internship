@@ -9,6 +9,8 @@
   <ItemGroup>
     <!-- In-memory configuration, to call AddInfrastructure the same way the API does. -->
     <PackageReference Include="Microsoft.Extensions.Configuration" />
+    <!-- Fakes for UserManager in EmailConfirmationService tests. -->
+    <PackageReference Include="NSubstitute" />
   </ItemGroup>
 
 </Project>
