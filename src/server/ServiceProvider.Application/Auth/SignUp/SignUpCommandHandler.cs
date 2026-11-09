@@ -1,14 +1,16 @@
-﻿using System.Net.Mail;
-
-using ServiceProvider.Domain.Providers;
+﻿using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Application.Auth.SignUp;
 
-/// <summary>Creates an account with its Provider and signs the new user in (Story 1.2).</summary>
-public sealed class SignUpCommandHandler(IAccountService accountService, ITokenService tokenService, TimeProvider timeProvider)
+/// <summary>Creates an account with its Provider, sends the email confirmation link and signs the new user in (Story 1.2).</summary>
+public sealed class SignUpCommandHandler(
+    IAccountService accountService,
+    ITokenService tokenService,
+    IConfirmationEmailDispatcher confirmationEmails,
+    TimeProvider timeProvider)
 {
     /// <summary>The Identity column length for emails.</summary>
-    public const int EmailMaxLength = 256;
+    public const int EmailMaxLength = EmailAddressRules.MaxLength;
 
     /// <summary>
     /// Eastern, stored when the browser sends no time zone or an unknown one (agreed at the 2026-11-04 sync).
@@ -27,7 +29,7 @@ public sealed class SignUpCommandHandler(IAccountService accountService, ITokenS
         var email = command.Email?.Trim() ?? string.Empty;
 
         var errors = new List<SignUpError>();
-        if (!IsValidEmail(email))
+        if (!EmailAddressRules.IsValid(email))
         {
             errors.Add(new SignUpError(AuthErrorCodes.EmailInvalid, nameof(SignUpCommand.Email)));
         }
@@ -47,9 +49,17 @@ public sealed class SignUpCommandHandler(IAccountService accountService, ITokenS
 
         var result = await accountService.CreateAsync(email, command.Password, provider, cancellationToken);
 
+        if (result == CreateAccountResult.Created)
+        {
+            // The account is saved, so a failed send must not fail sign-up: the dispatcher logs it and the user can resend.
+            // Not sent for a taken email (below): that would reveal it to anyone who types it (D6).
+            await confirmationEmails.SendAsync(email, cancellationToken);
+
+            return SignUpResult.Success(IssueToken(provider));
+        }
+
         return result switch
         {
-            CreateAccountResult.Created => SignUpResult.Success(IssueToken(provider)),
             // D6: the same generic code whatever the reason; never "this email is already registered".
             CreateAccountResult.EmailTaken => SignUpResult.Failure(new SignUpError(AuthErrorCodes.SignUpFailed)),
             CreateAccountResult.PasswordRejected => SignUpResult.Failure(
@@ -64,13 +74,6 @@ public sealed class SignUpCommandHandler(IAccountService accountService, ITokenS
 
         return new SignUpResponse(accessToken.Token, accessToken.ExpiresAt);
     }
-
-    private static bool IsValidEmail(string email) =>
-        email.Length is > 0 and <= EmailMaxLength
-        // MailAddress also accepts "Name <a@b.com>"; the parsed address must be the whole input.
-        && MailAddress.TryCreate(email, out var address)
-        && address.Address == email
-        && !email.Any(char.IsWhiteSpace);
 
     /// <summary>Keeps a valid IANA id; anything else (missing, unknown, a Windows id) becomes the default.</summary>
     private static string ResolveTimeZone(string? timeZoneId)

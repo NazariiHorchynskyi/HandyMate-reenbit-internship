@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.HttpsPolicy;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
@@ -23,7 +24,7 @@ internal static class DependencyInjection
     // A wrong HSTS value is cached by browsers, so outside production it expires quickly.
     private static readonly TimeSpan NonProductionHstsMaxAge = TimeSpan.FromMinutes(5);
 
-    public static IServiceCollection AddPresentation(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    public static IServiceCollection AddPresentation(this IServiceCollection services, IConfiguration configuration)
     {
         // OpenAPI 3.0: NSwag does not fully support the 3.1 default (type arrays such as ["null","string"]).
         services.AddOpenApi(options =>
@@ -41,9 +42,7 @@ internal static class DependencyInjection
                 // Return our format with a code instead of the default ValidationProblemDetails: its messages
                 // come from the JSON parser and are not stable codes the client could map to text.
                 options.InvalidModelStateResponseFactory = _ => ApiProblems.ToResult(ApiProblems.ValidationFailed());
-            })
-            .ConfigureApplicationPartManager(manager => manager.FeatureProviders.Add(
-                new DevEmailControllerFeatureProvider(environment, configuration)));
+            });
         services.AddProblemDetails();
         services.AddExceptionHandler<ApiExceptionHandler>();
 
@@ -116,28 +115,17 @@ internal static class DependencyInjection
 
     private static void AddRateLimiting(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<SignUpRateLimitSettings>()
-            .Bind(configuration.GetSection(SignUpRateLimitSettings.SectionName))
-            .Validate(settings => settings.PermitLimit > 0 && settings.Window > TimeSpan.Zero,
-                $"{SignUpRateLimitSettings.SectionName}: PermitLimit and Window must be greater than zero.")
-            .ValidateOnStart();
+        AddIpLimitOptions<SignUpRateLimitSettings>(services, configuration, SignUpRateLimitSettings.SectionName);
+        AddIpLimitOptions<ResendConfirmationRateLimitSettings>(services, configuration, ResendConfirmationRateLimitSettings.SectionName);
+        AddIpLimitOptions<ConfirmEmailRateLimitSettings>(services, configuration, ConfirmEmailRateLimitSettings.SectionName);
 
         // In memory, per API instance: enough for one App Service instance. Behind a proxy the client IP needs
         // forwarded headers from the known ingress network (ForwardedHeadersSettings, UseForwardedHeaders), or all clients share one partition.
         services.AddRateLimiter(options =>
         {
-            options.AddPolicy(SignUpRateLimitSettings.PolicyName, httpContext =>
-            {
-                var settings = httpContext.RequestServices.GetRequiredService<IOptions<SignUpRateLimitSettings>>().Value;
-                var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-
-                return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = settings.PermitLimit,
-                    Window = settings.Window,
-                    QueueLimit = 0,
-                });
-            });
+            AddIpPolicy<SignUpRateLimitSettings>(options, SignUpRateLimitSettings.PolicyName);
+            AddIpPolicy<ResendConfirmationRateLimitSettings>(options, ResendConfirmationRateLimitSettings.PolicyName);
+            AddIpPolicy<ConfirmEmailRateLimitSettings>(options, ConfirmEmailRateLimitSettings.PolicyName);
 
             options.OnRejected = async (context, cancellationToken) =>
             {
@@ -151,6 +139,34 @@ internal static class DependencyInjection
                 response.StatusCode = problem.Status;
                 await response.WriteAsJsonAsync(problem, options: null, ApiProblems.ContentType, cancellationToken);
             };
+        });
+    }
+
+    private static void AddIpLimitOptions<TSettings>(IServiceCollection services, IConfiguration configuration, string sectionName)
+        where TSettings : class, IIpRateLimitSettings
+    {
+        services.AddOptions<TSettings>()
+            .Bind(configuration.GetSection(sectionName))
+            .Validate(settings => settings.PermitLimit > 0 && settings.Window > TimeSpan.Zero,
+                $"{sectionName}: PermitLimit and Window must be greater than zero.")
+            .ValidateOnStart();
+    }
+
+    // Each policy keeps its own counters, so a client that used up one limit can still call the other endpoints.
+    private static void AddIpPolicy<TSettings>(RateLimiterOptions options, string policyName)
+        where TSettings : class, IIpRateLimitSettings
+    {
+        options.AddPolicy(policyName, httpContext =>
+        {
+            var settings = httpContext.RequestServices.GetRequiredService<IOptions<TSettings>>().Value;
+            var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+            return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = settings.PermitLimit,
+                Window = settings.Window,
+                QueueLimit = 0,
+            });
         });
     }
 
