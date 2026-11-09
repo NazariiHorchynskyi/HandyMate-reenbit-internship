@@ -8,7 +8,12 @@ describe('SIGN_UP_SESSION', () => {
   });
 
   it('keeps the response in memory by default', () => {
-    const response = { accessToken: 'token', accessTokenExpiresAt: '2026-11-05T13:00:00Z' };
+    const response = {
+      accessToken: 'token',
+      accessTokenExpiresAt: '2026-11-05T13:00:00Z',
+      refreshToken: 'refresh-token',
+      refreshTokenExpiresAt: '2026-11-12T12:00:00Z',
+    };
 
     TestBed.inject(SIGN_UP_SESSION).setSession(response);
 
@@ -19,6 +24,8 @@ describe('SIGN_UP_SESSION', () => {
     TestBed.inject(SIGN_UP_SESSION).setSession({
       accessToken: 'token',
       accessTokenExpiresAt: '2026-11-05T13:00:00Z',
+      refreshToken: 'refresh-token',
+      refreshTokenExpiresAt: '2026-11-12T12:00:00Z',
     });
 
     expect(localStorage.length).toBe(0);

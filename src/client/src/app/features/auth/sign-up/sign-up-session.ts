@@ -1,9 +1,9 @@
 import { Injectable, InjectionToken, inject, signal } from '@angular/core';
-import { AccessTokenResponse } from '../../../api/generated/api-client';
+import { AuthSessionResponse } from '../../../api/generated/api-client';
 
 /** Where sign-up puts the answer of a successful `POST /api/auth/sign-up`. */
 export interface SignUpSession {
-  setSession(response: AccessTokenResponse): void;
+  setSession(response: AuthSessionResponse): void;
 }
 
 /**
@@ -11,11 +11,11 @@ export interface SignUpSession {
  */
 @Injectable({ providedIn: 'root' })
 export class InMemorySignUpSession implements SignUpSession {
-  private readonly current = signal<AccessTokenResponse | null>(null);
+  private readonly current = signal<AuthSessionResponse | null>(null);
 
   readonly session = this.current.asReadonly();
 
-  setSession(response: AccessTokenResponse): void {
+  setSession(response: AuthSessionResponse): void {
     this.current.set(response);
   }
 }

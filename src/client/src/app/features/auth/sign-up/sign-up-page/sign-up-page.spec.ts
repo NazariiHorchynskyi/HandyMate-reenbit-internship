@@ -6,18 +6,20 @@ import { Observable, Subject } from 'rxjs';
 import type { Mock } from 'vitest';
 import { ERROR_MESSAGES, NETWORK_ERROR_MESSAGE } from '../../../../api/error-messages';
 import {
-  AccessTokenResponse,
   ApiProblemDetailsCode,
   AuthClient,
+  AuthSessionResponse,
   SignUpRequest,
   SwaggerException,
 } from '../../../../api/generated/api-client';
 import { routes } from '../../../../app.routes';
 import { InMemorySignUpSession } from '../sign-up-session';
 
-const RESPONSE: AccessTokenResponse = {
+const RESPONSE: AuthSessionResponse = {
   accessToken: 'token',
   accessTokenExpiresAt: '2026-11-05T13:00:00Z',
+  refreshToken: 'refresh-token',
+  refreshTokenExpiresAt: '2026-11-12T12:00:00Z',
 };
 
 function problem(status: number, code: string, errors?: { field: string; code: string }[]) {
@@ -26,12 +28,12 @@ function problem(status: number, code: string, errors?: { field: string; code: s
 
 describe('SignUpPage', () => {
   let harness: RouterTestingHarness;
-  let signUp: Mock<(request: SignUpRequest) => Observable<AccessTokenResponse>>;
-  let response: Subject<AccessTokenResponse>;
+  let signUp: Mock<(request: SignUpRequest) => Observable<AuthSessionResponse>>;
+  let response: Subject<AuthSessionResponse>;
 
   beforeEach(async () => {
-    signUp = vi.fn<(request: SignUpRequest) => Observable<AccessTokenResponse>>(() => {
-      response = new Subject<AccessTokenResponse>();
+    signUp = vi.fn<(request: SignUpRequest) => Observable<AuthSessionResponse>>(() => {
+      response = new Subject<AuthSessionResponse>();
       return response;
     });
     TestBed.configureTestingModule({
