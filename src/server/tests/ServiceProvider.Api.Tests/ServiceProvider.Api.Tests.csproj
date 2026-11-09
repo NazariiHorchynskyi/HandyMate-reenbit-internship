@@ -8,6 +8,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <!-- A SQL Server container for the new database tests (see ..\Shared\SqlServerTestDatabase.cs). -->
+    <PackageReference Include="Testcontainers.MsSql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\SqlServerTestDatabase.cs" Link="Shared\SqlServerTestDatabase.cs" />
   </ItemGroup>
 
 </Project>

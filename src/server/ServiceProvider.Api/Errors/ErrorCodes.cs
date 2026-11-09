@@ -22,6 +22,12 @@ internal static class ErrorCodes
     /// <summary>Too many requests from this client; try again later.</summary>
     public const string RateLimitExceeded = "rate_limit.exceeded";
 
+    /// <summary>
+    /// The record does not exist or belongs to another Provider; the two cases are never told apart
+    /// (Design Note 1.3-T5, decision 5).
+    /// </summary>
+    public const string NotFound = "resource.not_found";
+
     // Auth codes are produced by Application handlers; the strings are defined once, in AuthErrorCodes.
 
     /// <summary>The email is empty, too long or not a valid address (field error).</summary>

@@ -13,6 +13,8 @@ using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Persistence;
+using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Application.Status;
 using ServiceProvider.Infrastructure.Auth;
 using ServiceProvider.Infrastructure.Client;
@@ -45,6 +47,11 @@ public static class DependencyInjection
             ?? throw new InvalidOperationException(
                 $"Connection string '{ConnectionStringName}' is not configured. Set ConnectionStrings__{ConnectionStringName}.")));
         services.AddScoped<IDatabaseStatus, DatabaseStatus>();
+
+        // Fails closed: outside a request nobody is signed in, so Provider-scoped reads find nothing.
+        // The Api replaces it with the Provider from the access token.
+        services.TryAddSingleton<ICurrentProvider>(NoCurrentProvider.Instance);
+        services.AddScoped<IProviderReader, ProviderReader>();
         services.AddHealthChecks()
             .AddCheck<DatabaseReadyHealthCheck>(DatabaseReadyHealthCheck.Name, tags: [HealthCheckTags.Ready]);
 
