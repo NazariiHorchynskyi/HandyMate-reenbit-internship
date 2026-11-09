@@ -11,7 +11,7 @@ inputDocuments:
 Story: [1.3-T7 bring 1.2 into 1.3 and connect sign-up to the session](https://github.com/Reenbit/camp-2026-mmartsinko/issues/70) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-09
 Status: approved by Roman on 2026-11-09 (approach, estimate and the answers in section 7). Branch `task/sign-up-session-#70` from `feature/1.3-sign-in` (86954b6, after part 1: the rebase onto `feature/1.2-sign-up`).
-Progress: step 0 (one-line `<remarks>`, `openapi.json` without `\r\n`) and step 1 (`SignUpService` uses `AuthService`, stub deleted, tests) done. `npm run check`: 306 tests passed, none skipped. Deliberate breaks: without the `setSession` call, and with `setSession` after the navigation, both new tests fail (without the call the build also fails: `auth` is unused). Checks before the PR and the browser happy path done; results in section 5. In review.
+Progress: step 0 (one-line `<remarks>`, `openapi.json` without `\r\n`) and step 1 (`SignUpService` uses `AuthService`, stub deleted, tests) done. `npm run check`: 306 tests passed, none skipped. Deliberate breaks: without the `setSession` call, and with `setSession` after the navigation, both new tests fail (without the call the build also fails: `auth` is unused). Checks before the PR and the browser happy path done; results in section 5, actual time in section 8. In review.
 
 Sources:
 - Issue #70: "The sign-up screen still keeps the session in the in-memory `SIGN_UP_SESSION` stub, so after sign-up the session is lost on page reload and is never refreshed." Acceptance: "Given I sign up with a new email, when the account is created, then I land in the app signed in, and the session survives a page reload and is refreshed the same way as after sign-in." and "CI passes, including the `openapi.json` check."
@@ -121,5 +121,7 @@ Comparison with my finished tasks (actual times):
 The code is much smaller than 1.3-T6: no new logic, one call moves from a stub to the real service. What does not shrink: the Design Note, regenerating and checking `openapi.json`, the checks before the PR (with the Compose database), and the browser happy path, which in 1.3-T6 took a good part of the 2.5 h. That puts it at roughly 1 to 1.5 h.
 
 Estimated: **1.5 hours** (Roman, 2026-11-09, from the comparison above).
+
+Actual time: **about 1 hour** (2026-11-09, 21:05–21:50 Kyiv time, Design Note to the last check, including the browser check). Half an hour under the estimate: the code change was as small as expected, and the checks before the PR reused the throwaway Compose setup from part 1.
 
 Part 1 of the task (rebasing `feature/1.3-sign-in` onto `feature/1.2-sign-up`, 8 conflict stops, regenerating the API files, the fixes after the rebase and the test run with the Compose database) took **about 2 hours**; it is not part of this estimate.
