@@ -31,10 +31,13 @@ Services start in this order (see the design notes in `docs/design/epic1/story1/
 | --- | --- | --- |
 | `sqlserver` | `localhost:1433` | SQL Server 2022 Developer edition, data kept in the `sqlserver-data` volume. Staging uses Azure SQL Database |
 | `migrator` | — | Applies pending EF Core migrations, then exits with code 0 |
-| `api` | http://localhost:5000 | Starts only after `migrator` succeeded |
+| `mailpit` | http://localhost:8025 (SMTP `localhost:1025`) | Local mail catcher: the API sends email to it and every message appears in its web inbox; nothing is delivered. Development only |
+| `api` | http://localhost:5000 | Starts only after `migrator` succeeded and `mailpit` is healthy |
 | `web` | http://localhost:4200 | Angular dev server; edits in `src/client` reload the page |
 
-Host ports can be changed in `.env` (`MSSQL_PORT`, `API_PORT`, `WEB_PORT`), for example when a locally installed SQL Server already uses 1433. Without `.env`, Compose stops with "... is not set. Copy .env.example to .env".
+Host ports can be changed in `.env` (`MSSQL_PORT`, `API_PORT`, `WEB_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_UI_PORT`), for example when a locally installed SQL Server already uses 1433. Without `.env`, Compose stops with "... is not set. Copy .env.example to .env".
+
+> **Existing `.env` files:** sign-up (1.2-T1) added the required `JWT_SIGNING_KEY`. If your `.env` was created earlier, copy the `JWT_SIGNING_KEY` line from `.env.example` into it; otherwise Compose stops with "JWT_SIGNING_KEY is not set". The value in `.env.example` is a public, dev-only key. The real key for Azure comes from Key Vault and is never stored in the repository.
 
 Useful commands:
 
@@ -51,7 +54,7 @@ The `sqlserver` image is about 1.5 GB, needs at least 2 GB of memory for Docker,
 
 ## Run without Docker
 
-Start each project in its own terminal. The API needs a database for any endpoint that uses it; see [`src/server/README.md`](src/server/README.md#run-the-api-outside-docker).
+Start each project in its own terminal. The API needs a database for any endpoint that uses it; see [`src/server/README.md`](src/server/README.md#run-the-api-outside-docker). To see the emails it sends, also start the mail catcher: `docker compose up -d mailpit` (inbox at http://localhost:8025; the Development settings already point the API at it).
 
 **API:** http://localhost:5000
 
@@ -80,10 +83,18 @@ In Development the API allows browser requests from `http://localhost:4200`. The
 | Angular | `npm ci`, generated API client up to date, ESLint, Prettier check, tests (headless), build, `npm audit --audit-level=high` |
 | Bicep | `az bicep lint` and `build` for `infrastructure/main.bicep` |
 | Smoke test | Docker Compose (`sqlserver`, `migrator`, `api`), `/health/ready`, `/api/status`, the tests that need the database |
-| Publish images | After a push to `main` (or *Run workflow* on `main`): pushes the `api` and `migrator` images to GitHub Container Registry |
-| Deploy to staging | After `Publish images`, only once the variable `AZURE_CLIENT_ID` is set (see `infrastructure/README.md`): migrations, then the API |
+| Web image | Builds the client Dockerfile (`dev` and `web` stages), runs the `web` image with an `API_URL` and checks a deep link, `/config.json`, the security headers, that `/api/*` is 404, and that the container refuses a missing or bad `API_URL` |
+| Publish images | After a push to `main` (or *Run workflow* on `main`): pushes the `api`, `migrator` and `web` images to GitHub Container Registry. They are the images the smoke test and the web image check tested (handed over as workflow artifacts), not new builds |
+| Deploy to staging | After `Publish images`, only once the variable `AZURE_CLIENT_ID` is set (see `infrastructure/README.md`): migrations, then the API, then the web app, each followed by a call. Images are deployed by digest |
 
-The first three jobs run in parallel; the smoke test waits for .NET and Angular.
+The first three jobs run in parallel; the smoke test and the web image check wait for .NET and Angular.
+
+The production client image (`web` target, nginx) needs `API_URL`, the address the browser should call. Locally it can be tried like this:
+
+```sh
+docker build --target web --tag web-local src/client
+docker run --rm -p 8081:8080 -e API_URL=https://api.example.com web-local   # http://localhost:8081, /config.json shows the API URL
+```
 
 Run the same checks locally before opening a PR:
 

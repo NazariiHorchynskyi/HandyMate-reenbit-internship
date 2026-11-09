@@ -48,10 +48,11 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 | `GET /api/status` | `{ version, environment, lastMigration }`; `lastMigration` is the creation time of the newest applied migration (`null` for an empty database). On in every environment |
 | `GET /health/live` | `200` while the process runs; no database check, empty body |
 | `GET /health/ready` | `200` when the database is reachable and all migrations are applied, otherwise `503`; empty body. Used by the Docker Compose healthcheck |
+| `POST /dev/test-email` | Sends a test email through `IEmailSender`; `202` means accepted, not delivered. No body; the recipient is fixed (`developer@example.com`), Mailpit keeps any address. Development with `Email:Provider` = `Smtp` only (otherwise `404`); not in the OpenAPI document. The message appears in Mailpit at http://localhost:8025 |
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
 | `GET /swagger` | Swagger UI over that document, to read and try the API in a browser (Development only) |
 
-Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
+Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. `DevEmailController` is the one development-only controller: `DevEmailControllerFeatureProvider` removes it unless the environment is Development and the email provider is `Smtp`, and `[ApiExplorerSettings(IgnoreApi = true)]` keeps it out of `openapi.json`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
 
 Unhandled errors return `application/problem+json` (RFC 9457) with only `type`, `title`, `status` and a stable `code` from `Errors/ErrorCodes.cs`; the exception is logged, never returned. The codes are listed in the OpenAPI document as an enum, so the generated client has them as a type (`ApiProblemDetailsCode`) and `src/client/src/app/api/error-messages.ts` does not compile until a new code has a text.
 
@@ -61,7 +62,7 @@ Every build writes `ServiceProvider.Api/openapi.json` (OpenAPI 3.0, through `Mic
 
 ### HTTPS and HSTS
 
-HTTP is redirected to HTTPS when an HTTPS port is configured (the `https` launch profile, or `HTTPS_PORT`). Outside Development the API sends `Strict-Transport-Security`: `max-age` of 365 days in Production and 5 minutes in any other environment, so a wrong value does not stay cached in browsers. Both need the app to see the original scheme: behind a proxy that terminates TLS they need forwarded headers (`UseForwardedHeaders`, or `ASPNETCORE_FORWARDEDHEADERS_ENABLED` where the host sets it), which is not configured yet. In Docker Compose the API serves HTTP only, so neither is active there.
+HTTP is redirected to HTTPS when an HTTPS port is configured (the `https` launch profile, or `HTTPS_PORT`). Outside Development the API sends `Strict-Transport-Security`: `max-age` of 365 days in Production and 5 minutes in any other environment, so a wrong value does not stay cached in browsers. Both need the app to see the original scheme: behind a proxy that terminates TLS they need forwarded headers: `UseForwardedHeaders` is the first middleware and trusts `X-Forwarded-For` and `X-Forwarded-Proto` only from the networks in `ForwardedHeaders:KnownNetworks` (CIDR, for example `ForwardedHeaders__KnownNetworks__0=100.100.0.0/16`; Bicep sets it in Azure). Without a network the headers are ignored, so a client cannot fake its address; only the address the trusted network added last is used. In Docker Compose the API serves HTTP only, so neither is active there.
 
 ### Run the API outside Docker
 
@@ -74,6 +75,14 @@ dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Datab
 ```
 
 Use the `MSSQL_PORT` and `MSSQL_DB` from `.env` instead of 1433 and `serviceprovider` if you changed them. `TrustServerCertificate=True` is only for the container's self-signed certificate; never use it for Azure SQL Database.
+
+The API also needs a JWT signing key of at least 32 characters, or it does not start ("Jwt:SigningKey is not configured"). Locally use the dev-only key from `.env.example`:
+
+```sh
+dotnet user-secrets set "Jwt:SigningKey" "<JWT_SIGNING_KEY from .env>" --project ServiceProvider.Api
+```
+
+The key is never put in `appsettings*.json` or code. In Azure it comes from Key Vault (1.1-T7).
 
 Stop the `api` container first (`docker compose stop api`) if it is running: both use port 5000.
 
@@ -134,7 +143,34 @@ export TEST_CONNECTION_STRING="Server=127.0.0.1,${MSSQL_PORT:-1433};Database=$MS
 dotnet test
 ```
 
+One Infrastructure test sends a real message to Mailpit and reads it back through Mailpit's API. It is skipped unless `TEST_MAILPIT_SMTP` (host and port) and `TEST_MAILPIT_URL` (web address) are set. Start Mailpit (`docker compose up -d mailpit`) and use `127.0.0.1`, not `localhost`, for the same reason as above:
+
+```sh
+export TEST_MAILPIT_SMTP="127.0.0.1:1025"
+export TEST_MAILPIT_URL="http://127.0.0.1:8025"
+dotnet test
+```
+
 The build treats analyzer and code-style warnings as errors.
+
+## Email
+
+Application code sends mail through `IEmailSender` (`ServiceProvider.Application/Email`) and never touches a provider SDK. `Email:Provider` picks the implementation in `ServiceProvider.Infrastructure/Email`:
+
+- `AzureCommunicationServices` (Staging, Production): `AcsEmailSender`. A successful call means ACS accepted the message (`WaitUntil.Started`), not that it was delivered. The sender name shown to the recipient is the sender username of the verified domain in Azure.
+- `Smtp` (local): `SmtpEmailSender` to Mailpit, without authentication or TLS. The API refuses to start with this provider outside Development.
+
+The settings are validated when the API starts, so a missing or wrong value stops it with a message naming the key. Logs hold only the provider, the operation id and the recipient's domain; on a failure also the provider's status or code (HTTP status and ACS error code, SMTP code), never its message, because providers often repeat the address in it. If the provider refuses the message or cannot be reached, `IEmailSender` throws `EmailSendException` with the same status or code and without the provider's exception inside, so a caller or the global exception handler cannot log the address by accident; the caller decides what the user sees.
+
+Locally, every message the API sends is kept in Mailpit; open its web inbox at http://localhost:8025 (`docker compose up -d mailpit`) to read it, with the HTML and plain-text parts and the headers. `POST /dev/test-email` sends one.
+
+Sending through a real ACS resource is not covered here: `AcsEmailSender` is tested only with a fake client. Checking the deployed setup (a real send, SPF, DKIM, DMARC, the secret in the pipeline) belongs to the deployment and CI/CD tasks.
+
+Give the ACS connection string through user secrets or an environment variable, never a file in git:
+
+```sh
+dotnet user-secrets set "Email:AcsConnectionString" "<connection string from the Communication Services resource>" --project ServiceProvider.Api
+```
 
 ## Configuration
 
@@ -147,4 +183,10 @@ The build treats analyzer and code-style warnings as errors.
 | --- | --- | --- |
 | `Cors:AllowedOrigins` | `http://localhost:4200` | Browser origins allowed to call the API (the Angular dev server) |
 | `ConnectionStrings:Default` | — (user secrets or environment) | SQL Server connection string; set by Docker Compose from `.env` |
+| `Email:Provider` | `Smtp` | `AzureCommunicationServices` or `Smtp`. `Smtp` is accepted only in Development |
+| `Email:FromAddress` | `noreply@serviceprovider.local` | Sender address. With ACS it must belong to a verified sending domain |
+| `Email:SenderName` | `Service Provider` | Sender name (the product name, placeholder until OQ-23 is decided) |
+| `Email:SmtpHost`, `Email:SmtpPort` | `127.0.0.1`, `1025` | Mailpit. Docker Compose sets `mailpit` and `1025` for the `api` container |
+| `Email:AcsEndpoint` | — (set by Bicep in Azure) | ACS endpoint, `https://<name>.<region>.communication.azure.com`. The API signs in with its managed identity (`AZURE_CLIENT_ID`), no secret. Used when no connection string is set |
+| `Email:AcsConnectionString` | — (user secrets or environment) | ACS connection string, for local use with a real ACS resource. With `AzureCommunicationServices` one of the two is required. A secret |
 

@@ -1,21 +1,73 @@
 ﻿using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+using ServiceProvider.Application.Email;
 
 namespace ServiceProvider.Api.Tests.TestSupport;
 
-/// <summary>Hosts the API in memory. Without a real database the connection string points at a closed port, so every database call fails fast.</summary>
-internal sealed class ApiFactory(string environment = "Production", string? connectionString = null)
+/// <summary>
+/// Hosts the API in memory. The database connection string points at a closed port, so database calls fail fast.
+/// Email settings are valid (they are checked on start): SMTP in Development, ACS with a made-up connection string elsewhere.
+/// </summary>
+/// <param name="settings">Extra configuration values for one test, e.g. a lower rate limit or another email provider.</param>
+/// <param name="emailSender">Replaces the real email sender, to record or fail sends.</param>
+internal sealed class ApiFactory(
+    string environment = "Production",
+    string? connectionString = null,
+    IReadOnlyDictionary<string, string?>? settings = null,
+    IEmailSender? emailSender = null)
     : WebApplicationFactory<Program>
 {
+    public const string TestSigningKey = "test-only-jwt-signing-key-at-least-32-bytes";
+
     public const string UnreachableConnectionString = "Server=127.0.0.1,1;Database=none;User Id=none;Password=none;Encrypt=False;Connect Timeout=1";
+
+    public const string FakeAcsConnectionString = "endpoint=https://test.communication.azure.com/;accesskey=dGVzdA==";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
-        builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        builder.ConfigureAppConfiguration((_, configuration) =>
         {
-            ["ConnectionStrings:Default"] = connectionString ?? UnreachableConnectionString,
-        }));
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:Default"] = connectionString ?? UnreachableConnectionString,
+                // Test-only key (at least 32 bytes); the API does not start without one.
+                ["Jwt:SigningKey"] = TestSigningKey,
+            });
+            configuration.AddInMemoryCollection(DefaultEmailSettings(environment));
+            configuration.AddInMemoryCollection(settings ?? new Dictionary<string, string?>());
+        });
+
+        if (emailSender is not null)
+        {
+            builder.ConfigureTestServices(services => services.AddSingleton(emailSender));
+        }
+    }
+
+    private static Dictionary<string, string?> DefaultEmailSettings(string environment)
+    {
+        var settings = new Dictionary<string, string?>
+        {
+            ["Email:FromAddress"] = "noreply@example.com",
+            ["Email:SenderName"] = "Service Provider",
+        };
+
+        if (string.Equals(environment, "Development", StringComparison.Ordinal))
+        {
+            settings["Email:Provider"] = "Smtp";
+            settings["Email:SmtpHost"] = "127.0.0.1";
+            settings["Email:SmtpPort"] = "1";
+        }
+        else
+        {
+            settings["Email:Provider"] = "AzureCommunicationServices";
+            settings["Email:AcsConnectionString"] = FakeAcsConnectionString;
+        }
+
+        return settings;
     }
 }

@@ -12,6 +12,7 @@ Infrastructure as code for the ServiceProvider staging environment.
 | Azure SQL server + database | `sql-service-provider-<suffix>` / `serviceprovider` | free tier, General Purpose serverless, pauses at the monthly limit |
 | Key Vault | `kv-svcprov-<suffix>` | Standard, RBAC |
 | File storage (Photos and documents) | `stsvcprov<suffix>` | StorageV2 LRS, private `photos` and `documents` containers, no shared keys |
+| Email (Azure Communication Services) | `acs-service-provider`, `ecs-service-provider`, domain `AzureManagedDomain` | Pay per email (cents on staging); Azure-managed sending domain `<id>.azurecomm.net`, sender `DoNotReply`; the API signs in with its identity, no key |
 | Alerts | `ag-service-provider`, `alert-service-provider-free-amount-low`, `budget-service-provider` | free |
 
 `<suffix>` is a stable 6-character hash of the resource group, because those names must be globally unique.
@@ -37,21 +38,23 @@ infrastructure/
 - Azure CLI 2.60+ with Bicep (`az bicep install`), signed in to the company subscription: `az login`, then `az account set --subscription sub-intern-team3`.
 - The resource group **`ServiceProvider`**.
 - Membership in the developer group **`sg-intern-team3-dev`**.
-- Resource providers registered on the subscription (once): `Microsoft.App`, `Microsoft.OperationalInsights`, `Microsoft.Sql`, `Microsoft.KeyVault`, `Microsoft.Storage`, `Microsoft.ManagedIdentity`, `Microsoft.Insights`, `Microsoft.Consumption`.
+- Resource providers registered on the subscription (once): `Microsoft.App`, `Microsoft.OperationalInsights`, `Microsoft.Sql`, `Microsoft.KeyVault`, `Microsoft.Storage`, `Microsoft.ManagedIdentity`, `Microsoft.Insights`, `Microsoft.Consumption`, `Microsoft.Communication`.
 
   ```bash
-  for p in Microsoft.App Microsoft.OperationalInsights Microsoft.Sql Microsoft.KeyVault Microsoft.Storage Microsoft.ManagedIdentity Microsoft.Insights Microsoft.Consumption; do az provider register --namespace $p; done
+  for p in Microsoft.App Microsoft.OperationalInsights Microsoft.Sql Microsoft.KeyVault Microsoft.Storage Microsoft.ManagedIdentity Microsoft.Insights Microsoft.Consumption Microsoft.Communication; do az provider register --namespace $p; done
   ```
 
 ## Parameters
 
-`staging.bicepparam` holds the staging values. Three of them come from environment variables, so no company-specific IDs or addresses are committed:
+`staging.bicepparam` holds the staging values. Some come from environment variables, so no company-specific IDs or addresses are committed, and the images are always the ones running now:
 
 | Variable | Value |
 | --- | --- |
 | `SP_ADMIN_GROUP_NAME` | Display name of the developer group: `sg-intern-team3-dev` |
 | `SP_ADMIN_GROUP_OBJECT_ID` | Its object ID (`az ad group show --group sg-intern-team3-dev --query id -o tsv`) |
 | `SP_ALERT_EMAILS` | Comma-separated emails for the budget and database alerts, for example `a@reenbit.com,b@reenbit.com` (1–50 addresses) |
+| `SP_GHCR_USERNAME` | GitHub account that owns the read-only pull token (step 1), the same as `properties.configuration.registries[0].username` of the running apps. Required; set it locally only |
+| `SP_API_IMAGE`, `SP_WEB_IMAGE`, `SP_MIGRATOR_IMAGE` | The images that run now (commands below). Required: a deployment sets the apps to these values, so without them it would stop with an error instead of putting the apps back on old images |
 
 ## Check and deploy
 
@@ -61,6 +64,12 @@ From the repository root (bash):
 export SP_ADMIN_GROUP_NAME="sg-intern-team3-dev"
 export SP_ADMIN_GROUP_OBJECT_ID="$(az ad group show --group "$SP_ADMIN_GROUP_NAME" --query id -o tsv)"
 export SP_ALERT_EMAILS="<email 1>,<email 2>"
+export SP_GHCR_USERNAME="<owner of the pull token>"
+
+# Keep what CI deployed last (by digest), so Bicep changes settings, not images.
+export SP_API_IMAGE="$(az containerapp show -g ServiceProvider -n ca-service-provider-api --query "properties.template.containers[0].image" -o tsv)"
+export SP_WEB_IMAGE="$(az containerapp show -g ServiceProvider -n ca-service-provider-web --query "properties.template.containers[0].image" -o tsv)"
+export SP_MIGRATOR_IMAGE="$(az containerapp job show -g ServiceProvider -n caj-service-provider-migrator --query "properties.template.containers[0].image" -o tsv)"
 
 az bicep lint --file infrastructure/main.bicep
 az deployment group what-if --resource-group ServiceProvider --template-file infrastructure/main.bicep --parameters infrastructure/staging.bicepparam
@@ -72,7 +81,7 @@ az deployment group create  --resource-group ServiceProvider --template-file inf
 
 `what-if` must show only the resources above, all in `swedencentral`, and no Azure Policy violations. The outputs (`az deployment group show --resource-group ServiceProvider --name service-provider-staging --query properties.outputs`) list the API and web URLs, the SQL server and the names used below.
 
-The first deployment runs public placeholder images (`mcr.microsoft.com/dotnet/samples:aspnetapp` on port 8080 for the API and the web app, `...:dotnetapp` for the migrator), so no registry credentials are needed yet.
+A brand-new environment has no apps to read the images from and no pull token yet. Its first deployment uses public placeholder images and no registry: set `SP_API_IMAGE` and `SP_WEB_IMAGE` to `mcr.microsoft.com/dotnet/samples:aspnetapp` (port 8080), `SP_MIGRATOR_IMAGE` to `mcr.microsoft.com/dotnet/samples:dotnetapp`, and add `--parameters useGitHubContainerRegistry=false`.
 
 If a deployment fails with an authorization error right after the role assignments are created, wait a minute and run it again: new role assignments take a short time to apply.
 
@@ -89,20 +98,11 @@ This needs the role assignments: deploy with `createRoleAssignments=true` (the d
    az keyvault secret set --vault-name <keyVaultName> --name ghcr-pull-token --file ghcr-token.txt --expires <yyyy-mm-ddT00:00:00Z>
    ```
 
-3. Deploy again with the registry turned on and the real images:
+3. Deploy again as in "Check and deploy" (`staging.bicepparam` has the registry on), with the images set to GitHub Container Registry images, for example `export SP_API_IMAGE=ghcr.io/reenbit/camp-2026-mmartsinko/api:<tag>`.
 
-   ```bash
-   az deployment group create --resource-group ServiceProvider --template-file infrastructure/main.bicep --name service-provider-staging \
-     --parameters infrastructure/staging.bicepparam \
-     --parameters useGitHubContainerRegistry=true gitHubRegistryUsername=<service account> \
-                  apiImage=ghcr.io/reenbit/camp-2026-mmartsinko/api:<tag> \
-                  webImage=ghcr.io/reenbit/camp-2026-mmartsinko/web:<tag> \
-                  migratorImage=ghcr.io/reenbit/camp-2026-mmartsinko/migrator:<tag>
-   ```
+   The `web` image (Angular on nginx) is built from the client Dockerfile's `web` target and pushed by CI next to `api` and `migrator`. The web app reads `API_URL` (set by Bicep to the API address) and `HSTS_MAX_AGE` (`webHstsMaxAge`, 300 seconds on staging) when it starts.
 
-   The `web` image (Angular on nginx) comes from the client Dockerfile's production target, which is a separate task; until it exists, keep `webImage` on the placeholder.
-
-   Every later deployment sets the images to the parameter values again, so always pass the current tags (CI does this in 1.1-T8).
+   Every deployment sets the images to the parameter values again. CI changes only the images (`az containerapp update`), not the rest, so read the current images from Azure before each Bicep deployment ("Check and deploy").
 
 ### 2. Turn on the free amount alert
 
@@ -135,6 +135,30 @@ Pushing images to GitHub Container Registry needs no Azure role: the workflow us
 
 The deploy job also needs the apps set up for GitHub Container Registry (step 1 above) and the database users for the API and migrator identities (created once with SQL). Without them the apps can't pull the new image or connect to the database, so set `AZURE_CLIENT_ID` only after both are done.
 
+### 4. Sign-up settings: JWT key, email, client IP
+
+The API validates its settings when it starts: without `Jwt__SigningKey` and the `Email__*` settings the new revision never becomes healthy. Bicep sets the `Email__*` values itself (`Email__AcsEndpoint` and `Email__FromAddress` come from the Communication Services resources). Three things need a person:
+
+1. **JWT signing key.** Create the Key Vault secret `jwt-signing-key` (at least 32 bytes). A member of the developer group can (Key Vault Secrets Officer). The value never goes into Bicep, git or the shell history:
+
+   ```bash
+   openssl rand -base64 48 | tr -d '\n' > jwt-key.txt
+   az keyvault secret set --vault-name <keyVaultName> --name jwt-signing-key --file jwt-key.txt
+   rm jwt-key.txt
+   ```
+
+   Then set `param jwtSigningKeySecretExists = true` in `staging.bicepparam` and deploy again as in "Check and deploy" (it keeps the running images). Until it is `true`, the API gets no reference to the secret, so deploying before the secret exists does not fail. Keep it `true` afterwards: a deployment with `false` removes the setting and the API stops starting. Replacing the key (a new secret version, then a new API revision) signs every user out.
+2. **Email role.** The API identity gets `Communication and Email Service Owner` on the Communication Services resource `acs-service-provider` (the template does it when `createRoleAssignments=true` and the deployer may assign it). The developer group probably may not, then an administrator runs it once; until then sending email fails with 401 or 403 and everything else works:
+
+   ```bash
+   principalId=$(az identity show -g ServiceProvider -n id-service-provider-api --query principalId -o tsv)
+   acsId=$(az resource show -g ServiceProvider -n acs-service-provider --resource-type Microsoft.Communication/communicationServices --query id -o tsv)
+   az role assignment create --assignee-object-id "$principalId" --assignee-principal-type ServicePrincipal --role "Communication and Email Service Owner" --scope "$acsId"
+   ```
+
+   The sender is `DoNotReply@<id>.azurecomm.net` (`az deployment group show ... --query properties.outputs.emailFromAddress.value -o tsv`) on the Azure-managed domain: limits are low and mail often lands in spam, so use a test mailbox. A custom domain later changes the domain resource and `Email__FromAddress`, not the code.
+3. **Client IP behind the ingress.** The ingress ends TLS and forwards plain HTTP, so the API sees the ingress address unless it reads `X-Forwarded-For` from the ingress only. The parameter `ingressNetwork` (CIDR, for example `100.100.0.0/16`; empty by default) becomes the API setting `ForwardedHeaders__KnownNetworks__0`. The API reads it (`UseForwardedHeaders`, first middleware); headers from any other sender are ignored, and only the address the ingress added last counts. Staging uses `100.100.0.0/16`: right after a request to the API, `az containerapp exec -g ServiceProvider -n ca-service-provider-api --command "cat /proc/net/tcp6"` lists the open connections to port 8080 (`1F90`), and their remote addresses (`::ffff:6464xxxx`, bytes in reverse order) were `100.100.0.42` and `100.100.0.191`; the container itself is in the same `100.100.x.x` network. Check it again if forwarded addresses stop working, for example after a change of the environment.
+
 ## Run the migrations
 
 ```bash
@@ -155,10 +179,12 @@ The job connects with its managed identity and applies pending migrations; if th
 
 - `az sql db show -g ServiceProvider -s <sqlServerName> -n serviceprovider --query "{free:useFreeLimit, atLimit:freeLimitExhaustionBehavior, status:status}"` shows `true`, `AutoPause`, and `Paused` 15 minutes after the last connection.
 - `curl -I http://<api fqdn>` and `curl -I http://<web fqdn>` redirect to HTTPS.
-- With the real web image: a deep link such as `https://<web fqdn>/some/route` returns 200 with `index.html`, and `https://<web fqdn>/config.json` contains the API URL.
+- With the real web image: a deep link such as `https://<web fqdn>/sign-up` returns 200 with `index.html`, `https://<web fqdn>/config.json` contains the API URL, `https://<web fqdn>/api/status` returns 404, and the response carries `Strict-Transport-Security` (`max-age=300` on staging) and a `Content-Security-Policy` whose `connect-src` names the API.
+- `curl -I https://<api fqdn>/api/status` shows no `Strict-Transport-Security` until the API reads `X-Forwarded-Proto` from the ingress (staging then uses 5 minutes, Production a year).
+- A real email: after the role is assigned, send one to a test mailbox and check `spf=pass` and `dkim=pass` in its headers (`az communication` has no send command; use the sign-up verification email once it exists).
 - `az storage blob list --account-name <fileStorageAccountName> -c photos` (and `-c documents`) without `--auth-mode login` fails (no shared keys); anonymous access is off.
 - Signing in to SQL with a SQL login fails; a member of the developer group can sign in with Entra ID.
-- `az role assignment list --all --assignee <identity principal id> -o table` shows only: API: Key Vault Secrets User (vault), Storage Blob Data Contributor (file storage account); web and migrator: Key Vault Secrets User (the `ghcr-pull-token` secret, once the registry is on); the deploy identity: Container Apps Contributor and Container Apps Jobs Contributor on the resource group (assigned by an administrator).
+- `az role assignment list --all --assignee <identity principal id> -o table` shows only: API: Key Vault Secrets User (vault), Storage Blob Data Contributor (file storage account), Communication and Email Service Owner (the Communication Services resource); web and migrator: Key Vault Secrets User (the `ghcr-pull-token` secret, once the registry is on); the deploy identity: Container Apps Contributor and Container Apps Jobs Contributor on the resource group (assigned by an administrator).
 - After a few days, Cost Management shows only cents for the resource group.
 
 ## Tear down

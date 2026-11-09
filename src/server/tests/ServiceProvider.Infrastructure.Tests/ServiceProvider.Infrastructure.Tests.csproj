@@ -6,4 +6,9 @@
     <ProjectReference Include="..\..\ServiceProvider.Infrastructure\ServiceProvider.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- In-memory configuration, to call AddInfrastructure the same way the API does. -->
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+  </ItemGroup>
+
 </Project>
