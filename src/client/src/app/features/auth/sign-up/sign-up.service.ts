@@ -2,8 +2,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthClient, AuthSessionResponse } from '../../../api/generated/api-client';
+import { AuthService } from '../../../auth/auth.service';
 import { SignUpError, toSignUpError } from './sign-up-errors';
-import { SIGN_UP_SESSION } from './sign-up-session';
 
 export const SIGN_IN_PATH = '/sign-in';
 export const AFTER_SIGN_UP_PATH = '/';
@@ -23,7 +23,7 @@ export function browserTimeZone(): string | undefined {
 @Injectable({ providedIn: 'root' })
 export class SignUpService {
   private readonly authClient = inject(AuthClient);
-  private readonly session = inject(SIGN_UP_SESSION);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   private readonly sending = signal(false);
@@ -33,7 +33,8 @@ export class SignUpService {
 
   /**
    * Sends `POST /api/auth/sign-up` with the browser's time zone. Only one request is sent at a time.
-   * On success the response goes to `SIGN_UP_SESSION` and the app goes to `/`, replacing sign-up in the history.
+   * On success the session is stored through `AuthService` (as after sign-in) and the app goes to `/`, replacing
+   * sign-up in the history.
    * A failure is returned as field or form errors.
    */
   async signUp(email: string, password: string): Promise<SignUpResult> {
@@ -52,7 +53,7 @@ export class SignUpService {
       return toSignUpError(error);
     }
 
-    this.session.setSession(response);
+    this.auth.setSession(response);
     try {
       // The button stays busy until the new page is shown.
       await this.router.navigateByUrl(AFTER_SIGN_UP_PATH, { replaceUrl: true });

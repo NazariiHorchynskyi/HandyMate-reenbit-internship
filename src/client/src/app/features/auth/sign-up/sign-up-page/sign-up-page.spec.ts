@@ -13,13 +13,15 @@ import {
   SwaggerException,
 } from '../../../../api/generated/api-client';
 import { routes } from '../../../../app.routes';
-import { InMemorySignUpSession } from '../sign-up-session';
+import { AuthService } from '../../../../auth/auth.service';
+import { REFRESH_TOKEN_KEY } from '../../../../auth/token-storage';
 
+// Valid from now on: an expired access token would make the guard on / try a real refresh.
 const RESPONSE: AuthSessionResponse = {
   accessToken: 'token',
-  accessTokenExpiresAt: '2026-11-05T13:00:00Z',
+  accessTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
   refreshToken: 'refresh-token',
-  refreshTokenExpiresAt: '2026-11-12T12:00:00Z',
+  refreshTokenExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
 };
 
 function problem(status: number, code: string, errors?: { field: string; code: string }[]) {
@@ -42,6 +44,9 @@ describe('SignUpPage', () => {
     });
     harness = await RouterTestingHarness.create('/sign-up');
   });
+
+  // Sign-up stores the refresh token through the real AuthService and TokenStorage.
+  afterEach(() => localStorage.clear());
 
   function root(): HTMLElement {
     return harness.routeNativeElement as HTMLElement;
@@ -273,9 +278,7 @@ describe('SignUpPage', () => {
     expect(password().getAttribute('aria-invalid')).toBeNull();
   });
 
-  // TODO(#70): the auth guard on / checks AuthService, but sign-up still stores the session in
-  // SIGN_UP_SESSION, so the new user lands on /sign-in. Enable again once sign-up uses AuthService.
-  it.skip('sends one request with the trimmed email, signs the user in', async () => {
+  it('sends one request with the trimmed email, signs the user in', async () => {
     await fill(' frank@x.com ', 'Abcdefg1');
     await submit();
 
@@ -289,7 +292,11 @@ describe('SignUpPage', () => {
       password: 'Abcdefg1',
       timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
-    expect(TestBed.inject(InMemorySignUpSession).session()).toEqual(RESPONSE);
+    // The same session as after sign-in: the access token in memory, the refresh token in storage.
+    expect(TestBed.inject(AuthService).getValidAccessToken()).toBe(RESPONSE.accessToken);
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe(RESPONSE.refreshToken);
+    // The guard on / let the new user in: / opens the first tab of the signed-in shell.
+    expect(url()).toBe('/more');
   });
 
   it('disables the button, shows a spinner and says it is working while sending', async () => {

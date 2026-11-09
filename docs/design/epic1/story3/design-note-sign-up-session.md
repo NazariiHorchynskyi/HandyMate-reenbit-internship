@@ -11,6 +11,7 @@ inputDocuments:
 Story: [1.3-T7 bring 1.2 into 1.3 and connect sign-up to the session](https://github.com/Reenbit/camp-2026-mmartsinko/issues/70) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-09
 Status: approved by Roman on 2026-11-09 (approach, estimate and the answers in section 7). Branch `task/sign-up-session-#70` from `feature/1.3-sign-in` (86954b6, after part 1: the rebase onto `feature/1.2-sign-up`).
+Progress: step 0 (one-line `<remarks>`, `openapi.json` without `\r\n`) and step 1 (`SignUpService` uses `AuthService`, stub deleted, tests) done. `npm run check`: 306 tests passed, none skipped. Deliberate breaks: without the `setSession` call, and with `setSession` after the navigation, both new tests fail (without the call the build also fails: `auth` is unused). Next: checks before the PR and the browser happy path.
 
 Sources:
 - Issue #70: "The sign-up screen still keeps the session in the in-memory `SIGN_UP_SESSION` stub, so after sign-up the session is lost on page reload and is never refreshed." Acceptance: "Given I sign up with a new email, when the account is created, then I land in the app signed in, and the session survives a page reload and is refreshed the same way as after sign-in." and "CI passes, including the `openapi.json` check."
@@ -23,7 +24,7 @@ Starting point (after part 1): `POST /api/auth/sign-up` already returns `AuthSes
 Client (`src/client/src/app/`):
 - `features/auth/sign-up/sign-up.service.ts`: injects `AuthService` instead of `SIGN_UP_SESSION` and calls `auth.setSession(response)` before navigating to `/`. Nothing else in the flow changes (single request, busy state until the next page is shown, errors).
 - Deleted: `features/auth/sign-up/sign-up-session.ts` (`SignUpSession`, `InMemorySignUpSession`, `SIGN_UP_SESSION`) and `sign-up-session.spec.ts`.
-- `features/auth/sign-up/sign-up.service.spec.ts`: a stub `AuthService` (`setSession: vi.fn()`) instead of the `SIGN_UP_SESSION` stub; the success test checks `setSession(RESPONSE)` before the navigation to `/`; error tests check it is not called.
+- `features/auth/sign-up/sign-up.service.spec.ts`: a stub `AuthService` (`setSession: vi.fn()`) instead of the `SIGN_UP_SESSION` stub; the success test checks `setSession(RESPONSE)` before the navigation to `/`; the field and form error tests check it is not called.
 - `features/auth/sign-up/sign-up-page/sign-up-page.spec.ts`: the redirect test is enabled again and runs with the real `AuthService` and `TokenStorage`: after sign-up the guard lets the user into `/` (the home page), the refresh token is in `localStorage` and the access token is in memory. The response's expiry times are computed from `Date.now()` (today the fixed `2026-11-05` would make the guard try a real refresh). `localStorage` is cleared after each test.
 
 Server (`src/server/ServiceProvider.Api/`):
@@ -72,7 +73,7 @@ Blast radius: the sign-up service and its tests, two deleted files, three XML co
 
 How it will be verified:
 - Vitest:
-  - `SignUpService`: success → `setSession(RESPONSE)` and then `navigateByUrl('/', { replaceUrl: true })`; field, form and network errors → `setSession` not called.
+  - `SignUpService`: success → `setSession(RESPONSE)` and then `navigateByUrl('/', { replaceUrl: true })`, in this order; field errors and form errors (`429`, `500`) → `setSession` not called.
   - `SignUpPage`: the redirect test enabled: after sign-up the URL is `/`, the home page is shown, `localStorage` holds the refresh token, `getValidAccessToken()` returns the access token.
   - No test imports the removed stub (`grep`).
 - Server: `openapi.json` after the build has no `\r\n` in any string (checked by parsing the JSON); `git diff` of the generated files shows only those three descriptions.

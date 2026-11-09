@@ -9,7 +9,7 @@ import {
   AuthSessionResponse,
   SignUpRequest,
 } from '../../../api/generated/api-client';
-import { SIGN_UP_SESSION, SignUpSession } from './sign-up-session';
+import { AuthService } from '../../../auth/auth.service';
 import { AFTER_SIGN_UP_PATH, SignUpService, browserTimeZone } from './sign-up.service';
 
 const RESPONSE: AuthSessionResponse = {
@@ -26,19 +26,20 @@ function problem(status: number, code: string, errors?: { field: string; code: s
 describe('SignUpService', () => {
   let signUp: Mock<(request: SignUpRequest) => Observable<AuthSessionResponse>>;
   let response: Subject<AuthSessionResponse>;
-  let session: SignUpSession;
+  let setSession: Mock<AuthService['setSession']>;
   let navigateByUrl: MockInstance<Router['navigateByUrl']>;
   let service: SignUpService;
 
   beforeEach(() => {
     response = new Subject<AuthSessionResponse>();
     signUp = vi.fn<(request: SignUpRequest) => Observable<AuthSessionResponse>>(() => response);
-    session = { setSession: vi.fn() };
+    setSession = vi.fn<AuthService['setSession']>();
 
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthClient, useValue: { signUp } },
-        { provide: SIGN_UP_SESSION, useValue: session },
+        // A stub: these tests check what sign-up hands over; AuthService has its own tests.
+        { provide: AuthService, useValue: { setSession } },
       ],
     });
     navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
@@ -63,13 +64,17 @@ describe('SignUpService', () => {
     });
   });
 
-  it('passes the response to the session and goes to / in place of sign-up', async () => {
+  it('stores the session through AuthService, then goes to / in place of sign-up', async () => {
     const result = service.signUp('frank@x.com', 'Abcdefg1');
     respond();
 
     await expect(result).resolves.toEqual({ kind: 'success' });
-    expect(session.setSession).toHaveBeenCalledWith(RESPONSE);
+    expect(setSession).toHaveBeenCalledExactlyOnceWith(RESPONSE);
     expect(navigateByUrl).toHaveBeenCalledWith(AFTER_SIGN_UP_PATH, { replaceUrl: true });
+    // The guard on / reads the session, so it must be stored before the navigation starts.
+    expect(setSession.mock.invocationCallOrder[0]).toBeLessThan(
+      navigateByUrl.mock.invocationCallOrder[0],
+    );
   });
 
   it('is busy while the request is on its way and sends only one at a time', async () => {
@@ -113,7 +118,7 @@ describe('SignUpService', () => {
       email: ERROR_MESSAGES[ApiProblemDetailsCode.Auth_sign_up_failed],
     });
     expect(navigateByUrl).not.toHaveBeenCalled();
-    expect(session.setSession).not.toHaveBeenCalled();
+    expect(setSession).not.toHaveBeenCalled();
     expect(service.submitting()).toBe(false);
   });
 
@@ -128,6 +133,7 @@ describe('SignUpService', () => {
       kind: 'fields',
       password: ERROR_MESSAGES[ApiProblemDetailsCode.Auth_password_too_weak],
     });
+    expect(setSession).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -140,6 +146,7 @@ describe('SignUpService', () => {
       kind: 'form',
       message: ERROR_MESSAGES[code as ApiProblemDetailsCode],
     });
+    expect(setSession).not.toHaveBeenCalled();
     expect(service.submitting()).toBe(false);
   });
 });
