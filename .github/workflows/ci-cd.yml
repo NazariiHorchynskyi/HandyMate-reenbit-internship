@@ -198,7 +198,8 @@ jobs:
         run: |
           base=http://localhost:8081
           code() { curl --silent --output /dev/null --write-out '%{http_code}' "$1"; }
-          curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-connrefused --output /dev/null "$base/"
+          # Right after start Docker may accept and reset the connection before nginx listens, so retry on any error.
+          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors --output /dev/null "$base/"
 
           test "$(code "$base/sign-up")" = 200
           curl --silent "$base/sign-up" | grep -q '<app-root'
