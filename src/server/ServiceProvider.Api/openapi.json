@@ -11,7 +11,7 @@
           "Auth"
         ],
         "summary": "Creates an account with its Provider and signs the new user in (Story 1.2).",
-        "description": "Invalid fields return `validation.failed` with a code per field. An email that is already registered returns\r\nthe generic `auth.sign_up_failed` without a field or a token: the response never says that the email exists (D6).",
+        "description": "Invalid fields return `validation.failed` with a code per field. An email that is already registered returns the generic `auth.sign_up_failed` without a field or a token: the response never says that the email exists (D6).",
         "operationId": "SignUp",
         "requestBody": {
           "content": {

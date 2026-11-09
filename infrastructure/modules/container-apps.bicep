@@ -70,6 +70,27 @@ param databaseName string
 @description('Blob endpoint of the file storage account (https://<account>.blob.core.windows.net/).')
 param fileStorageBlobEndpoint string
 
+@description('Endpoint of the Azure Communication Services resource (https://<name>.<region>.communication.azure.com). The API signs in with its identity.')
+param emailEndpoint string
+
+@description('Sender address (DoNotReply@<managed domain>).')
+param emailFromAddress string
+
+@description('Sender name shown to the recipient.')
+param emailSenderName string
+
+@description('True when the Key Vault secret with the JWT signing key exists. The API gets Jwt__SigningKey only then.')
+param jwtSigningKeySecretExists bool
+
+@description('Name of the Key Vault secret with the JWT signing key.')
+param jwtSigningKeySecretName string
+
+@description('Network of the ingress (CIDR) that the API trusts for X-Forwarded-For. Empty: the setting is not added.')
+param ingressNetwork string
+
+@description('Seconds for the Strict-Transport-Security header of the web app.')
+param webHstsMaxAge int
+
 @description('Tags for every resource.')
 param tags object
 
@@ -77,6 +98,91 @@ var registrySecretName = 'ghcr-pull-token'
 
 // Versionless Key Vault secret URL: Container Apps picks up a rotated token without a redeployment.
 var registryPullTokenUrl = '${keyVaultUri}secrets/${registryPullTokenSecretName}'
+
+// Versionless Key Vault secret URL: a new version of the signing key is used after the next revision starts.
+var jwtSigningKeySecretUrl = '${keyVaultUri}secrets/${jwtSigningKeySecretName}'
+var jwtSecretRefName = 'jwt-signing-key'
+
+// Read from Key Vault with the API identity. A person creates the signing key; Bicep never sees its value.
+var apiSecrets = concat(
+  useGitHubContainerRegistry
+    ? [
+        {
+          name: registrySecretName
+          keyVaultUrl: registryPullTokenUrl
+          identity: apiIdentityId
+        }
+      ]
+    : [],
+  jwtSigningKeySecretExists
+    ? [
+        {
+          name: jwtSecretRefName
+          keyVaultUrl: jwtSigningKeySecretUrl
+          identity: apiIdentityId
+        }
+      ]
+    : []
+)
+
+var apiEnv = concat(
+  [
+    {
+      name: 'ASPNETCORE_ENVIRONMENT'
+      value: aspNetCoreEnvironment
+    }
+    {
+      name: 'Cors__AllowedOrigins__0'
+      value: webUrl
+    }
+    {
+      name: 'ConnectionStrings__Default'
+      value: '${sqlConnectionPrefix};User Id=${apiClientId}'
+    }
+    {
+      name: 'AZURE_CLIENT_ID'
+      value: apiClientId
+    }
+    {
+      // The API signs in with its identity (AZURE_CLIENT_ID); no account key or connection string.
+      name: 'Storage__BlobEndpoint'
+      value: fileStorageBlobEndpoint
+    }
+    {
+      name: 'Email__Provider'
+      value: 'AzureCommunicationServices'
+    }
+    {
+      name: 'Email__AcsEndpoint'
+      value: emailEndpoint
+    }
+    {
+      name: 'Email__FromAddress'
+      value: emailFromAddress
+    }
+    {
+      name: 'Email__SenderName'
+      value: emailSenderName
+    }
+  ],
+  jwtSigningKeySecretExists
+    ? [
+        {
+          name: 'Jwt__SigningKey'
+          secretRef: jwtSecretRefName
+        }
+      ]
+    : [],
+  empty(ingressNetwork)
+    ? []
+    : [
+        {
+          // The only sender whose X-Forwarded-For the API trusts.
+          name: 'ForwardedHeaders__KnownNetworks__0'
+          value: ingressNetwork
+        }
+      ]
+)
 
 var registries = [
   {
@@ -146,16 +252,8 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
         // HTTP is redirected to HTTPS; TLS uses the managed certificate of the default domain.
         allowInsecure: false
       }
-      // Container Apps secret that points to Key Vault, read with the app's own identity.
-      secrets: useGitHubContainerRegistry
-        ? [
-            {
-              name: registrySecretName
-              keyVaultUrl: registryPullTokenUrl
-              identity: apiIdentityId
-            }
-          ]
-        : []
+      // Container Apps secrets that point to Key Vault, read with the app's own identity (see apiSecrets).
+      secrets: apiSecrets
       registries: useGitHubContainerRegistry ? registries : []
     }
     template: {
@@ -167,29 +265,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             cpu: json('0.25')
             memory: '0.5Gi'
           }
-          env: [
-            {
-              name: 'ASPNETCORE_ENVIRONMENT'
-              value: aspNetCoreEnvironment
-            }
-            {
-              name: 'Cors__AllowedOrigins__0'
-              value: webUrl
-            }
-            {
-              name: 'ConnectionStrings__Default'
-              value: '${sqlConnectionPrefix};User Id=${apiClientId}'
-            }
-            {
-              name: 'AZURE_CLIENT_ID'
-              value: apiClientId
-            }
-            {
-              // The API signs in with its identity (AZURE_CLIENT_ID); no account key or connection string.
-              name: 'Storage__BlobEndpoint'
-              value: fileStorageBlobEndpoint
-            }
-          ]
+          env: apiEnv
         }
       ]
       // Scale to zero: one always-on replica would use far more than the monthly free grant.
@@ -247,6 +323,10 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = {
               // Served to the Angular app as runtime configuration, so one image works in every environment.
               name: 'API_URL'
               value: apiUrl
+            }
+            {
+              name: 'HSTS_MAX_AGE'
+              value: string(webHstsMaxAge)
             }
           ]
         }

@@ -1,0 +1,34 @@
+@use 'breakpoints' as *;
+@use 'functions' as *;
+
+// DESIGN.md components.sticky-action-bar.
+:host {
+  display: block;
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+  padding-block: var(--spacing-3);
+  padding-inline: var(--spacing-margin-mobile);
+  border-block-start: 1px solid var(--color-border-default);
+  background-color: var(--color-surface-base);
+  box-shadow: 0 rem(-2px) rem(8px) color-mix(in srgb, var(--color-scrim) 8%, transparent);
+}
+
+.content {
+  max-width: var(--spacing-content-max);
+  margin-inline: auto;
+}
+
+@include desktop-up {
+  :host {
+    position: static;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .content {
+    max-width: none;
+  }
+}

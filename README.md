@@ -73,4 +73,40 @@ npm start
 
 In Development the API allows browser requests from `http://localhost:4200`. The API's OpenAPI document is at http://localhost:5000/openapi/v1.json, and Swagger UI at http://localhost:5000/swagger.
 
+## CI
+
+[`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) runs on pull requests into `main` or `feature/**`, on pushes to `main` and manually via *Run workflow*:
+
+| Job | Steps |
+| --- | --- |
+| .NET | restore, `dotnet format --verify-no-changes`, build (analyzers, warnings as errors), `openapi.json` up to date, tests, `dotnet list package --vulnerable --include-transitive` |
+| Angular | `npm ci`, generated API client up to date, ESLint, Prettier check, tests (headless), build, `npm audit --audit-level=high` |
+| Bicep | `az bicep lint` and `build` for `infrastructure/main.bicep` |
+| Smoke test | Docker Compose (`sqlserver`, `migrator`, `api`), `/health/ready`, `/api/status`, the tests that need the database |
+| Web image | Builds the client Dockerfile (`dev` and `web` stages), runs the `web` image with an `API_URL` and checks a deep link, `/config.json`, the security headers, that `/api/*` is 404, and that the container refuses a missing or bad `API_URL` |
+| Publish images | After a push to `main` (or *Run workflow* on `main`): pushes the `api`, `migrator` and `web` images to GitHub Container Registry. They are the images the smoke test and the web image check tested (handed over as workflow artifacts), not new builds |
+| Deploy to staging | After `Publish images`, only once the variable `AZURE_CLIENT_ID` is set (see `infrastructure/README.md`): migrations, then the API, then the web app, each followed by a call. Images are deployed by digest |
+
+The first three jobs run in parallel; the smoke test and the web image check wait for .NET and Angular.
+
+The production client image (`web` target, nginx) needs `API_URL`, the address the browser should call. Locally it can be tried like this:
+
+```sh
+docker build --target web --tag web-local src/client
+docker run --rm -p 8081:8080 -e API_URL=https://api.example.com web-local   # http://localhost:8081, /config.json shows the API URL
+```
+
+Run the same checks locally before opening a PR:
+
+```sh
+cd src/server
+dotnet format ServiceProvider.slnx --verify-no-changes
+dotnet build ServiceProvider.slnx -c Release
+dotnet test ServiceProvider.slnx -c Release
+
+cd ../client
+npm run check
+npm audit --audit-level=high
+```
+
 For tests, linting and configuration, see [`src/server/README.md`](src/server/README.md) and [`src/client/README.md`](src/client/README.md).

@@ -2,8 +2,8 @@
 title: 'PRD: Solo Service Provider App (working title)'
 status: draft
 created: '2026-10-27'
-updated: '2026-10-28'
-version: 3
+updated: '2026-11-03'
+version: 4
 inputDocuments:
   - 'docs/tnovik-module-4/PRD.md' # module-4 team PRD from the same 26 Oct 2026 workshop; cited as "TN Q-n"
   - '_bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md'
@@ -11,6 +11,9 @@ inputDocuments:
   - 'docs/discovery/27-10-26/app-requirements-summary.md'
   - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/open-questions.md'
   - 'docs/discovery/27-10-26/raw notes.docx' # 26 Oct 2026 discovery call transcript; primary source
+  - '_bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md' # 30 Oct 2026 client meeting; cited as "M30 D-n"
+  - '_bmad-output/planning-artifacts/#1 Additional answers.md' # answers and team decisions after 30 Oct; cited by OQ number
+  - '_bmad-output/planning-artifacts/Tax settings_2026.11.02.md' # client's written tax answers; cited as "TAX-n"
 ---
 
 # PRD: Solo Service Provider App
@@ -132,12 +135,12 @@ Many providers are older and not comfortable with technology, so the design targ
 - **Resolution:** Linda's link now shows "Paid on 11/05/2026" with no pay button (FR-48).
 - **Edge case:** during the repair Frank finds a corroded pipe. He calls Linda, texts her photos from his phone, and doesn't continue without her approval (T 24:37; TN Q-12, Q-50). Until OQ-2 is answered, he copies the Approved Estimate, adds the extra work and sends the copy for approval (§4.6 Notes). How the extra work then shows on the Invoice is OQ-2.
 
-**UJ-5. Rosa records a check from a customer who doesn't use email.**
-- **Persona and context:** Rosa, 61, a solo lawn-care operator. Mr. Doyle, 74, has his lawn mowed every two weeks, has no email, and pays by check at the door (T 48:16). Rosa never connected a Payout account.
+**UJ-5. Rosa records a check paid at the door.**
+- **Persona and context:** Rosa, 61, a solo lawn-care operator. Mr. Doyle, 74, has his lawn mowed every two weeks and pays by check at the door (T 48:16). Rosa never connected a Payout account.
 - **Entry state:** signed in, on Mr. Doyle's Customer card.
 - **Path:**
   1. Starts an Invoice from the card (FR-14, FR-38). The app asks "Add to the open Job 'Lawn – October'?" and she taps Yes (FR-19).
-  2. Picks "Mowing, $45" from the Catalog. She can't send it, because Mr. Doyle has no email, so she doesn't.
+  2. Picks "Mowing, $45" from the Catalog. She doesn't send it: Mr. Doyle pays her on the spot.
   3. Takes the check and taps **Record payment** → Check, today (FR-51).
 - **Climax:** the Invoice is Paid, the Job is Completed, and the $45 shows in her Payments log and Profit (FR-21, FR-55, FR-58).
 - **Edge case:** she tapped Record payment on the wrong Invoice. She opens it, taps **Undo payment**, enters a reason, and the Invoice returns to Draft (FR-52).
@@ -165,15 +168,14 @@ Many providers are older and not comfortable with technology, so the design targ
 
 - **Provider** — The registered user: a solo service provider. Exactly one Provider per account (T 36:35). The client says "user" or "worker".
 - **Customer** — A person or business the Provider works for. Has no account. Belongs to one Provider.
-- **Customer card** — The Provider's record of one Customer: name, phone numbers, optional email, Addresses, an optional On-site contact, and Private notes.
-- **On-site contact** — An optional second person on a Customer card who receives the work but doesn't pay, for example a spouse or property manager (T 1:10:10) `[ASSUMPTION — OQ-3]`.
+- **Customer card** — The Provider's record of one Customer: name, email (required), phone numbers, Addresses, and Private notes.
 - **Address** — A place linked to a Customer card. A Customer can have several (T 1:10:10).
 - **Private note** — Free text on a Customer card, visible only to the Provider.
 - **Company profile** — The Provider's business details printed on Documents, plus account settings: tax settings and time zone.
 - **Catalog** — The Provider's single list of Catalog items (T 41:04).
 - **Catalog item** — A reusable service, material or part with a default unit price.
-- **Line item** — One row on a Document: description, quantity, unit price, amount and, when tax is applied per Line item, that line's tax. It may come from a Catalog item.
-- **Tax settings** — The Provider's tax name, rate, where tax applies (on the total or per Line item) and how it applies (added on top or included in prices), set "as in Invoice Simple" (TN Q-27).
+- **Line item** — One row on a Document: description, quantity, unit price, amount, and a taxable / not taxable mark (TAX-2). It may come from a Catalog item.
+- **Tax settings** — The Provider's tax name and rate, which pre-fill every new Document (TN Q-27). Tax is added on top of prices (TAX-1).
 - **Document** — An Estimate or an Invoice.
 - **Version** — An unchanged snapshot of a Document taken each time it's sent. It includes the Line items, tax, totals, Company profile, and the Customer's name, email and Address.
 - **Estimate** — A priced proposal sent before the work. One price option (T 1:32:28). Belongs to exactly one Job.
@@ -201,14 +203,18 @@ Many providers are older and not comfortable with technology, so the design targ
 **Description:** a Provider signs up on their phone, enters the minimum Company profile, and can send a first Estimate in the same session. The Company profile is printed on every Document (T 1:28:27, T 1:44:12). Realises UJ-1.
 
 #### FR-1: Sign up and sign in
-A Provider can create an account with an email address and password, verify the email, sign in, sign out, reset a forgotten password, and change their account email `[ASSUMPTION — OQ-14]`. Realises UJ-1.
-- The password must be at least 8 characters `[ASSUMPTION]`.
-- A password reset link expires after 60 minutes. A reset request gets the same response whether or not the email exists `[ASSUMPTION]`.
+A Provider can create an account with an email address and password, verify the email, sign in, sign out, reset a forgotten password and change their password. Sign-in is by email and password only, with no Google, Apple or phone code (M30 D12). Realises UJ-1.
+- The password must be at least 8 characters, with at least one capital letter and one digit. Special characters are allowed but not required (M30 D2).
+- The email confirmation link expires within 5 to 60 minutes; the developers set the exact value (M30 D5).
+- A password reset link expires after 60 minutes. A reset request gets the same response whether or not the email exists `[ASSUMPTION]`. Password reset is in the guaranteed week 1 scope (M30 D3).
+- Error messages never reveal whether the email or the password was wrong, or whether an account exists (M30 D6; NFR-26).
 - A Document can't be sent until the account email is verified `[ASSUMPTION]`.
+- **Out of scope:** changing the account email (M30 D8).
 
 #### FR-2: Minimal onboarding
 After sign-up, the Provider is asked only for a **business or brand name** and **at least one current phone number**. Everything else can be added later `[ASSUMPTION about the onboarding order]`. The phone is required (T 1:28:27, T 1:44:12). Realises UJ-1.
 - No Document can be sent until both are filled in.
+- Onboarding can be skipped; the business name and phone can be filled in later in the Company profile (M30 D7).
 
 #### FR-3: Edit the Company profile and settings
 A Provider can edit:
@@ -216,11 +222,7 @@ A Provider can edit:
 - one or more phone numbers, at least one required (T 1:28:27);
 - address, optional (T 1:44:12);
 - logo, optional: JPG or PNG up to 5 MB `[ASSUMPTION]`;
-- **Tax settings**, which pre-fill every new Document (T 29:34, T 43:06; TN Q-27):
-  - tax name (for example "Sales tax") and rate in percent;
-  - where tax applies: on the total or per Line item;
-  - how it applies: added on top of prices or included in them;
-  - a "deducted" option, as Invoice Simple offers `[ASSUMPTION — OQ-21: Invoice Simple doesn't document how it's calculated, and it wasn't checked]`;
+- **Tax settings**, which pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name (for example "Sales tax") and rate in percent. Tax is added on top of prices (TAX-1); which Line items are taxed is set on the Document (FR-27, TAX-2). There is no "deducted" option (team decision). The answer to OQ-39 may add a "new items are taxable by default" setting here;
 - **time zone**, detected from the browser at sign-up and editable `[ASSUMPTION]`.
 
 Rules:
@@ -266,13 +268,12 @@ When a Provider in Read-only mode subscribes, full access returns at once with a
 A Provider can create and edit a Customer card with:
 - name (required);
 - one or more phone numbers;
-- email (optional; needed only to email Documents) `[ASSUMPTION — OQ-3]`;
+- email (required): Documents are sent only by email, and a Provider doesn't add Customers without email (team decision, OQ-3);
 - one or more Addresses, each with an optional label such as "Home" or "Rental";
-- an optional On-site contact (name and phone) `[ASSUMPTION — OQ-3]`;
 - Private notes.
 
 Realises UJ-1.
-- Documents are emailed to the Customer's email, not to the On-site contact's `[ASSUMPTION — OQ-3]`.
+- Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33). There is no separate On-site contact: when someone else receives the work, for example a spouse or a company's manager, the Provider writes it in the Private notes and adds the work address as another Address (T 1:10:10; OQ-3).
 - **Open:** whether the card shows the Customer's history of Estimates, Invoices and Payments, and offers call and message actions (OQ-38).
 - **Out of scope:** importing phone contacts (T 49:25).
 
@@ -295,7 +296,7 @@ A Provider can delete a Customer card only if none of its Jobs has a sent Docume
 #### FR-16: Manage Catalog items
 A Provider can create, edit and delete Catalog items, each with a name and a default unit price.
 - Editing or deleting a Catalog item doesn't change existing Line items `[ASSUMPTION]`.
-- **Out of scope:** preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21), a separate cost price for parts `[OQ-24]`.
+- **Out of scope:** preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21). The Provider sets each item's price (T 41:04, T 42:33); what they spend on parts is logged as Expenses (FR-57). OQ-24 withdrawn: not applicable.
 
 #### FR-17: Save a new item while writing a Document
 While adding a Line item, a Provider can type a new name and price and save it to the Catalog in the same step (T 41:04). Realises UJ-1.
@@ -368,19 +369,19 @@ A Provider can create an Estimate (T 44:08, T 47:21, T 50:29):
 A copy brings the Line items and tax, but not the status, comments or Customer links. It goes onto a new Job, unless it was started inside a Job that has no Estimate or whose Estimate is Cancelled `[ASSUMPTION]`. Realises UJ-1.
 
 #### FR-27: Line items, tax and totals
-Each Line item is picked from the Catalog or typed in, with quantity and unit price editable on the Document. Tax works "as in Invoice Simple": the Document's tax is pre-filled from the Tax settings (FR-3), and the Provider can change it on the Document (T 43:06, T 43:17; TN Q-27) `[ASSUMPTION — OQ-21: tax on Estimates too]`. Realises UJ-1.
+Each Line item is picked from the Catalog or typed in, with quantity and unit price editable on the Document. The Document's tax name and rate are pre-filled from the Tax settings (FR-3), and the Provider can change them on this Document only (T 43:06, T 43:17; TAX-4). Tax works the same on Estimates and Invoices (TAX-3). Realises UJ-1.
 
 The Document shows subtotal, tax (with its name) and total in USD:
-- tax is calculated on the total or per Line item, and added on top or included in prices, as set;
-- when tax is included, the total equals the sum of Line items, and the tax shown is the part of it that is tax;
+- each Line item is marked **taxable** or **not taxable**, for example labor not taxable and parts taxable (TAX-2);
+- tax is calculated on the taxable Line items only and added on top of the subtotal (TAX-1);
+- **Open:** whether a new Line item is taxable or not taxable by default (OQ-39);
 - tax is rounded half-up to the cent;
 - quantity must be > 0, unit price ≥ $0, and tax between 0% and 25% `[ASSUMPTION]`.
 
 **Out of scope:** discounts (T 1:33:00), deposits (T 48:16), several price options (T 1:31:18), Photos.
 
 #### FR-28: Send and resend an Estimate
-A Provider can send an Estimate to the Customer's email in one tap. This creates a Version, and the email carries a Customer link to it `[ASSUMPTION — OQ-3: the client confirmed email for Invoices only, T 1:27:33]`. Realises UJ-1.
-- Send is offered only when the Customer has an email.
+A Provider can send an Estimate to the Customer's email in one tap. This creates a Version, and the email carries a Customer link to it (T 1:27:33, T 1:32:28, M30 00:03:33). Realises UJ-1.
 - When the email service accepts the message, the status becomes Sent. If it refuses, the status stays Draft and the reason is shown.
 - A later bounce marks the Version **Not delivered** and sends a Notification (FR-56).
 - **Resend** emails the same Customer link again, to the Customer's current email, without creating a new Version.
@@ -592,8 +593,8 @@ Every Customer link and Customer email shows the product's support email, so a C
 | NFR-3 | Browsers | The two latest major versions of Safari on iOS, Chrome on Android, and Chrome, Edge and Safari on desktop. Customer links must also work in the Gmail and Outlook mobile in-app browsers. | `[ASSUMPTION — OQ-16]` |
 | NFR-4 | Devices | Photos can be taken with the camera or picked from the gallery from within the web app. | T 1:39:53 |
 | NFR-5 | Language | English (US) only. | T 1:26:50 |
-| NFR-6 | Market, currency, formats | Nationwide US (T 13:20). USD only. Amounts shown as $1,234.56; dates as MM/DD/YYYY; times in 12-hour format. Each Provider has a time zone (FR-3). Event times are stored in UTC and shown in the Provider's time zone, on Customer links too. | `[ASSUMPTION — OQ-17]` except the market |
-| NFR-7 | Security: accounts | HTTPS only. Passwords stored as salted hashes. Sessions expire after 30 days of inactivity. | `[ASSUMPTION]` |
+| NFR-6 | Market, currency, formats | Nationwide US (T 13:20). USD only. Amounts shown as $1,234.56; dates as MM/DD/YYYY; times in 12-hour format. Each Provider has a time zone (FR-3). Event times are stored in UTC and shown in the Provider's time zone, on Customer links too. | USD derived from the client's answer: US market only, all amounts in dollars (T 13:20, T 28:52); formats a team decision (OQ-17) |
+| NFR-7 | Security: accounts | HTTPS only. Passwords stored as salted hashes. Access tokens live 1 hour and are refreshed without the Provider noticing; refresh tokens live 7 days, so after 7 days without activity the Provider signs in again. | HTTPS and hashes `[ASSUMPTION]`; session M30 D4 |
 | NFR-8 | Security: isolation | Every request is checked against the signed-in Provider; a Provider can never read or change another Provider's data. | `[ASSUMPTION]` |
 | NFR-9 | Security: Customer links | Tokens are random, at least 128 bits. Each link opens one Version only. Approve, Reject and Pay need a form submission (POST) after an on-page confirmation, never just opening the link, because email scanners open links automatically. Link endpoints are rate-limited. Customer comments are stored and shown as escaped plain text. | `[ASSUMPTION — OQ-18 on expiry]` |
 | NFR-10 | Security: payments | Card data never touches our servers. Payment happens only on the Payment gateway's hosted page. Gateway events are verified with the gateway's signature and processed only once. | `[ASSUMPTION]`; addendum |
@@ -601,10 +602,10 @@ Every Customer link and Customer email shows the product's support email, so a C
 | NFR-12 | Privacy: Photos | Photos are stored privately and served only through short-lived signed URLs, issued after the Customer link or session is checked. Location and other metadata (EXIF) is stripped on the server. A Photo stops loading when its Version is superseded, voided or blocked. | `[ASSUMPTION]` |
 | NFR-13 | Performance | On 4G, Provider screens are usable within **3 s** and Customer links within **2 s**, at the 75th percentile. | `[ASSUMPTION]` |
 | NFR-14 | Performance: Photos | Photos are compressed in the browser to at most 2 MB before upload. One Photo uploads within 10 s on 4G. | `[ASSUMPTION]` |
-| NFR-15 | Availability | **99.5%** monthly uptime for Provider screens and Customer links. Maintenance happens 1–5 AM US Eastern. | `[ASSUMPTION — OQ-19]` |
+| NFR-15 | Availability | **99.5%** monthly uptime for Provider screens and Customer links. Maintenance happens 1–5 AM US Eastern. | Team decision (OQ-19) |
 | NFR-16 | Connectivity | No offline mode (T 1:06:34). If saving fails, what the Provider typed stays on screen with "Couldn't save, try again". | message `[ASSUMPTION]` |
 | NFR-17 | Usability | Customer actions feel "as easy as texting": one link, one tap, no login (client brief). The Provider is someone around 60 who isn't comfortable with technology, so steps are kept to a minimum (T 1:21:49). Approved Estimate → sent Invoice takes **at most 3 taps**, not counting Photos. | 3 taps `[ASSUMPTION]` |
-| NFR-18 | Accessibility | No special accessibility features and no voice features such as reading aloud: the Provider drives a car (T 1:21:49; TN Q-89). Layouts stay usable at 200% browser zoom and with the phone's large-text setting. Tap targets are at least 44 × 44 px. | Our team's suggestion (T 1:23:00) `[ASSUMPTION]`; OQ-20 |
+| NFR-18 | Accessibility | No special accessibility features and no voice features such as reading aloud: the Provider drives a car (T 1:21:49; TN Q-89). Layouts stay usable at 200% browser zoom and with the phone's large-text setting. Tap targets are at least 44 × 44 px. Full WCAG compliance is not required; only an enlarged text size. | Our team's suggestion (T 1:23:00) `[ASSUMPTION]`; WCAG and text size M30 D9 (OQ-20) |
 | NFR-19 | Data retention | Documents, Payments and Customers stay accessible for **at least 2 years**, including in Read-only mode. Nothing is deleted automatically in v1. | T 51:40 `[ASSUMPTION about "at least"]`; OQ-12, OQ-28 |
 | NFR-20 | Email | Emails with a Customer link are handed to the email service within **1 minute** of the tap. They're sent from a verified domain with the Provider's business name as the sender name. Bounces are tracked (FR-28). | `[ASSUMPTION]` |
 | NFR-21 | Concurrency | If a record changed on another device since it was opened, saving is refused with "This was changed elsewhere, reload". | `[ASSUMPTION]` |
@@ -612,6 +613,7 @@ Every Customer link and Customer email shows the product's support email, so a C
 | NFR-23 | Legal | Legal and regulatory compliance is owned by the client's legal department. The topics for its review are in the addendum. | T 57:09 |
 | NFR-24 | Scalability | Plan the load for at least **1,500 paying Providers** in the first year after launch. The client's figure is a business goal, used here as the load target. | TN Q-84; load target `[ASSUMPTION]` (TN A-33) |
 | NFR-25 | Abuse limits | Only the FR-1 rule applies: no Document is sent before the email is verified. Whether new or Trial accounts also get sending limits, for example Invoices per day, is open. | `[OQ-37]` |
+| NFR-26 | Error messages | No error message reveals system details, for example whether an email or an account exists; each one still tells the user what to do next. The back end returns business error codes, and the front end maps them to message texts. | M30 D6 |
 
 ## 6. Business rules
 
@@ -630,7 +632,7 @@ Every Customer link and Customer email shows the product's support email, so a C
 | BR-9 | Partial payments | **None in v1** | `[ASSUMPTION — OQ-27]` |
 | BR-10 | Price options per Estimate | **1** | T 1:32:28 |
 | BR-11 | Discounts | **None.** The price changes only by editing Line items. | T 1:33:00 |
-| BR-12 | Tax | **As in Invoice Simple:** tax name and rate; on the total or per Line item; added on top or included in prices (FR-3). The settings pre-fill each Document and can be changed there. The Provider sets tax up and is responsible for it; the product doesn't check the rate. A "deducted" option `[ASSUMPTION — OQ-21]`. | T 29:34, T 43:06, T 43:17; TN Q-27 |
+| BR-12 | Tax | **Set by the Provider:** tax name and rate in settings pre-fill each Document and can be changed there (FR-3, TAX-4). Tax is added on top (TAX-1). Each Line item is taxable or not (TAX-2). Estimates and Invoices work the same (TAX-3). No "deducted" option. The Provider is responsible for tax; the product doesn't check the rate. | T 29:34, T 43:06, T 43:17; TN Q-27; TAX-1–TAX-4 |
 | BR-13 | Amount limits | Quantity > 0; unit price ≥ $0; tax 0–25%; tax rounded half-up to the cent; online payment only above the gateway's minimum. | `[ASSUMPTION]` |
 | BR-14 | Data retention | **At least 2 years** accessible. The client prefers no deletion. | T 51:40; OQ-12 |
 | BR-15 | Success target | **1,500 paying users** within **12 months** of the production launch. Trial users don't count. | T 30:55, T 34:44, T 35:09, T 35:17 |
@@ -744,12 +746,13 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | Review requests | Deferred | Needs a third-party integration (T 1:14:12) |
 | Filling in Estimates by voice | Deferred | A "future feature" (T 1:24:30) |
 | Installable app (PWA) | Deferred; developers' option | T 1:41:20 |
-| Sending by text message | Not chosen for v1 | The client chose email (T 1:27:33). Revisit with OQ-3. |
+| Sending by text message | Not needed | The client chose email (T 1:27:33); Customers without email aren't added (OQ-3). |
+| Changing the account email | Out of MVP | Rarely used (M30 D8) |
 | Reminders for unanswered Estimates and unpaid Invoices | Not in v1 | `[ASSUMPTION — OQ-26]` |
 | Partial payments, bank transfers | Not in v1 | `[ASSUMPTION — OQ-27]` |
 | Deposits, discounts | Rejected | Small jobs paid on completion (T 48:16, T 1:33:00) |
 | Importing phone contacts | Rejected | Not possible from a web app (T 49:25) |
-| License number on Documents | Rejected | Can't be verified (T 1:28:27). Legal check: OQ-29. |
+| License number on Documents | Rejected | Can't be verified (T 1:28:27); legal questions are owned by the client (T 57:09). OQ-29 closed. |
 | Accounting or tax reports, data export | Rejected | T 29:34, T 1:42:34 |
 | Offline mode, localisation, teams | Rejected | T 1:06:34, T 1:26:50, T 36:35 |
 | Voice features such as reading aloud; a version for visually impaired users | Rejected | The Provider drives a car (TN Q-89) |
@@ -782,7 +785,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 
 1. **Demand isn't validated.** No real Provider has been interviewed (T 1:10:10). Free invoicing apps exist (T 1:19:13).
 2. **Cash and checks.** FR-51 handles them, but if Providers don't bother recording cash, Profit is wrong for 99.9% of jobs (BR-7). Watch SM-C2.
-3. **Email only vs "as easy as texting".** The client's original bar was texting-level ease. Customers who don't use email, like Mr. Doyle in UJ-5, can't approve or pay online (OQ-3).
+3. **Email only vs "as easy as texting".** The client's original bar was texting-level ease, but Documents are sent by email only (T 1:27:33). A Customer the Provider can't email isn't added to the app, so that work and its Profit aren't tracked (OQ-3).
 4. **The differentiator is narrow.** Competitors already offer jobs and calendars, at higher prices. Our edge is profit per job, simplicity and a low price (OQ-6), and a competitor could add profit per job.
 5. **Price unclear.** At $3 a month, 1,500 users bring in about $4,500 a month, against a build budget in the tens of thousands (OQ-6).
 6. **US legal exposure.** License-number rules, accessibility claims, card-surcharge bans, privacy and deletion requests, and auto-renewal rules. All are owned by the client's legal department and not yet checked (NFR-23, addendum).
@@ -803,7 +806,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 |---|---|---|---|---|---|
 | OQ-1 | Confirm cash and check recording, including straight from Draft without sending. Does it count in Profit and complete the Job? | Data model | Client | FR-51, FR-52, FR-21 | 1 |
 | OQ-2 | When extra work is found after approval: edit and re-approve, a new Estimate, or add it to the Invoice? Should Estimates allow photos of the problem? | Flow | Client | FR-34 to FR-37 | 4 |
-| OQ-3 | Are Estimates emailed too? What about Customers with no email: SMS, or a link the Provider shares? When the payer and the On-site contact differ, who gets the links? | Flow | Client | FR-11, FR-28, FR-41 | 7 |
+| OQ-3 | **Closed:** Estimates and Invoices are emailed (T 1:27:33, T 1:32:28, M30 00:03:33); Customer email is required and Customers without email aren't added (team decision); no separate On-site contact, someone else receiving the work goes into the Private notes (T 1:10:10). | Flow | Client | FR-11, FR-28, FR-41 | 7 |
 | OQ-4 | Is a Job created first, or with the Document? Can an Invoice exist without an Estimate? At most one Estimate and one Invoice per Job? | Data model | Client | FR-19, FR-38, Glossary | 3 |
 | OQ-5 | Profit: invoiced or paid amount? Before or after tax? Are Payment fees included? Track Expenses not tied to a Job? Which periods? | Data model | Client | FR-57 to FR-59 | 5 |
 | OQ-6 | What is the final price and billing period? | Config | Client | BR-3, FR-6 | 6 |
@@ -814,22 +817,22 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | OQ-11 | Who handles complaints? Is an Admin screen needed in the MVP, or will a script with an audit log do? | Flow | Client | FR-63, FR-64 | 11 |
 | OQ-12 | Is "2 years" a minimum retention or a visible window in lists? How long is data kept after Read-only mode starts? Do links keep working in Read-only mode? May a Read-only Provider record a cash payment, which conflicts with "no edits" (T 52:45)? | Later | Client | FR-9, NFR-19 | 12 |
 | OQ-13 | Notification channel: team decision, in-app plus email (T 1:01:54). Confirm at the developer kickoff. | Config | Team | FR-56 | 7 |
-| OQ-14 | Sign-in method: email and password, Google or Apple, or a phone code? | Flow | Client + Team | FR-1 | — |
+| OQ-14 | **Closed:** email and password only (M30 D12). | Flow | Client + Team | FR-1 | — |
 | OQ-15 | Should Expenses have receipt photos or categories? The client mentioned receipts (T 16:35) but didn't decide. | Later | Client | FR-57 | — |
 | OQ-16 | Which browsers and phones must be supported? | Config | Team | NFR-3 | — |
-| OQ-17 | Confirm USD only and US formats. | Config | Client | NFR-6 | — |
+| OQ-17 | **Closed:** USD only, derived from the client's answer (T 13:20, T 28:52); US formats a team decision. | Config | Client | NFR-6 | — |
 | OQ-18 | Should Customer links expire, for example becoming read-only 90 days after Paid? | Later | Team + Legal | NFR-9 | — |
-| OQ-19 | What uptime is expected, and what is the support channel for Providers? | Later | Client | NFR-15, FR-63 | — |
-| OQ-20 | Is WCAG 2.1 AA required? | Later | Legal | NFR-18 | — |
-| OQ-21 | Tax works "as in Invoice Simple" (TN Q-27): confirm the "deducted" option and how it's calculated. With tax per Line item, does each line get its own rate, or only a taxable yes/no? Is tax shown on Estimates too? | Data model | Client | FR-3, FR-27, BR-12 | 8 |
+| OQ-19 | What is the support channel for Providers? *Closed part:* 99.5% uptime is a team decision. | Later | Client | NFR-15, FR-63 | — |
+| OQ-20 | **Closed:** full WCAG compliance is not required; only an enlarged text size (M30 D9). | Later | Legal | NFR-18 | — |
+| OQ-21 | **Closed:** tax added on top; each Line item taxable or not, one rate; same on Estimates; rate changeable per Document (TAX-1–TAX-4). No "deducted" option (team decision). | Data model | Client | FR-3, FR-27, BR-12 | 8 |
 | OQ-22 | What must an Invoice show: number format, due date or payment terms, notes? | Config | Client | FR-40 | 10 |
-| OQ-23 | Product name, and any hosting or back-end stack preferences. | Later | Client + Team | — | — |
-| OQ-24 | Do Providers add a markup on parts? Should a Catalog item store a cost price as well as a selling price, so Profit counts parts? | Data model | Client | FR-16, FR-58 | — |
+| OQ-23 | Product name. Needed before the pilot launch. *Closed part:* stack and hosting are chosen by the developers. | Later | Client + Team | — | — |
+| OQ-24 | **Withdrawn: not applicable.** The Provider sets each Catalog item's price (T 41:04, T 42:33); parts costs are Expenses (FR-57). | Data model | Client | FR-16, FR-58 | — |
 | OQ-25 | May Providers pass Payment fees to the Customer? Some states ban surcharges. | Later | Client + Legal | BR-5 | — |
 | OQ-26 | Should there be reminders for unanswered Estimates and unpaid Invoices? | Later | Client | FR-28, FR-41 | — |
 | OQ-27 | Partial payments, and bank transfers (which can fail days later)? | Later | Client | FR-47, BR-9 | — |
 | OQ-28 | How do we handle account deletion and Customer privacy requests, given "no deletion" (BR-14)? | Later | Legal | NFR-19 | — |
-| OQ-29 | License numbers on Documents in states that require them. | Later | Legal | FR-3 | — |
+| OQ-29 | **Closed:** no license number on Documents, licenses aren't verified; legal questions are owned by the client (T 1:28:27, T 55:43, T 57:09). | Later | Legal | FR-3 | — |
 | OQ-30 | Job statuses: keep Created, Scheduled, In progress, Completed, or use Joist-style Active / Complete instead? (TN OQ-08 point 6) | Data model | Client | FR-20, FR-21, FR-59, §6.2 | — |
 | OQ-31 | Can a Visit exist without a Job, for example a first Estimate visit? (TN OQ-08 point 5) | Data model | Client | FR-22, FR-60 to FR-62 | — |
 | OQ-32 | Are Expenses linked to the Invoice instead of the Job, as in Joist? (TN OQ-08 point 7) | Data model | Client | FR-57 to FR-59 | — |
@@ -839,6 +842,8 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | OQ-36 | Does the Provider preview the Estimate "through the Customer's eyes" before sending? (TN OQ-14) | Flow | Client | FR-28 | — |
 | OQ-37 | Should new or Trial accounts have limits against abuse beyond a verified email, for example a daily limit on sent Invoices, or do we rely only on blocking after a complaint? (TN OQ-37) | Flow | Client | FR-1, FR-63, NFR-25 | — |
 | OQ-38 | Does the Customer card show the history of Estimates, Invoices and Payments? Can the Provider call or message the Customer from the card? (TN OQ-17) | Flow | Client | FR-11 | — |
+| OQ-39 | When the Provider adds a new Line item to a Document, is it taxable or not taxable by default? | Flow | Client | FR-27 | — |
+| OQ-40 | Who owns the accounts for hosting, the domain and the email service: the client's company, or the team until launch? | Later | Client | NFR-23 | — |
 
 ## 12. Assumptions index
 
@@ -847,13 +852,12 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | Where | Assumption |
 |---|---|
 | §1 thesis | Providers will pay for profit plus simplicity |
-| FR-1 | Email and password sign-in; email verification before the first send; password at least 8 characters; reset link expires after 60 minutes; generic reset response |
+| FR-1 | Email verification before the first send; reset link expires after 60 minutes; generic reset response |
 | FR-2 | Onboarding asks only for name and phone |
 | FR-3 | Logo JPG or PNG up to 5 MB; time zone auto-detected and editable |
 | FR-5, FR-6 | No card for the Trial; countdown from day 11; subscribing during the Trial doesn't shorten it |
 | FR-7, FR-8, BR-18, §6.2 Subscription | Cancel in 3 taps, effective at end of period; 7-day grace period; Subscription states |
 | FR-9 | Read-only Providers can subscribe and change password and billing; Customer links keep working |
-| FR-11, Glossary "On-site contact" | Email optional; On-site contact field; Documents go to the Customer's email |
 | FR-12 | Search by name or phone |
 | FR-13, NFR-11 | Private notes never appear on Customer-facing output |
 | FR-15, FR-25 | Delete rules for Customers and Jobs |
@@ -862,7 +866,6 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | FR-20, §6.2 Job | Cancelled Job status |
 | FR-22 | Overlapping Visits allowed with a warning |
 | FR-23 | Side-by-side comparison with Added, Removed and Changed |
-| FR-3, FR-27, BR-12 | The "deducted" tax option; tax on Estimates too |
 | FR-27, BR-13 | Amount limits and rounding |
 | FR-24 | Job list rows show the amount (Invoice total, else Estimate total) |
 | FR-56 | Push notifications when the app is on the home screen |
@@ -870,7 +873,6 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | NFR-24 | 1,500 paying Providers used as the load target |
 | SM-7, SM-8 | Online-payment share and time-to-payment metrics; baseline before targets |
 | SM-C5 | Features per screen should not grow |
-| FR-28 | Estimates are emailed |
 | FR-29 | Version snapshot; superseded-link message; Provider can view old Versions |
 | FR-31 | Rejection comment required, up to 1,000 characters |
 | FR-33, FR-35, §6.2 Estimate | Withdraw and Cancel; Draft, Sent and Cancelled statuses |
@@ -890,12 +892,11 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | BR-16 | Budget currency is USD |
 | NFR-1 | 360 px minimum width |
 | NFR-3 | Browser list |
-| NFR-6 | USD, US formats, UTC storage |
+| NFR-6 | UTC storage |
 | NFR-7, NFR-8 | Account security and data isolation baseline |
 | NFR-9, NFR-10 | Customer-link and payment security |
 | NFR-12 | Private Photo storage and metadata stripping |
 | NFR-13, NFR-14 | Performance targets; 2 MB Photo compression |
-| NFR-15 | 99.5% uptime |
 | NFR-16 | "Couldn't save" message |
 | NFR-17 | 3-tap target |
 | NFR-18 | Zoom, large-text and tap-target rules |

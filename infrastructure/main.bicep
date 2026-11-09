@@ -71,6 +71,33 @@ param gitHubRegistryUsername string = ''
 @description('Name of the Key Vault secret with the GitHub Container Registry pull token.')
 param registryPullTokenSecretName string = 'ghcr-pull-token'
 
+@description('Repository part of the OIDC subject for the repository whose workflow runs may sign in to Azure. The Reenbit organization uses immutable subject claims, so it is owner@ownerId/name@repositoryId, not owner/name (see the "Federated token details" in the azure/login log). Case-sensitive.')
+param gitHubRepository string = 'Reenbit@65241844/camp-2026-mmartsinko@1417170413'
+
+@description('Branch whose workflow runs may sign in to Azure through OIDC; it becomes part of the federated credential subject.')
+param gitHubBranch string = 'main'
+
+// ---- Email and sign-up settings ----
+
+@description('Where Azure Communication Services keeps its data. Europe is the closest to Sweden Central.')
+param emailDataLocation string = 'Europe'
+
+@description('Sender name shown to the recipient of an email (the product name; a placeholder until OQ-23 is decided).')
+param emailSenderName string = 'Service Provider'
+
+@description('True once the Key Vault secret jwt-signing-key exists. The API needs it to start, so the reference is added to the API only then (infrastructure/README.md).')
+param jwtSigningKeySecretExists bool = false
+
+@description('Name of the Key Vault secret with the JWT signing key (at least 32 bytes).')
+param jwtSigningKeySecretName string = 'jwt-signing-key'
+
+@description('Network of the Container Apps ingress in CIDR form (for example 100.100.0.0/16), the only sender whose X-Forwarded-For the API trusts. Empty: the API setting is not added. Find it at the first deployment (infrastructure/README.md).')
+param ingressNetwork string = ''
+
+@description('Seconds for the Strict-Transport-Security header of the web app. Short on staging: browsers cache a wrong value for that long.')
+@minValue(0)
+param webHstsMaxAge int = 300
+
 // ---- Sizing ----
 
 @description('Log Analytics daily ingestion cap in GB (string: Bicep has no decimals). 0.15 GB x 31 days stays under the 5 GB free amount.')
@@ -90,6 +117,7 @@ var names = {
   apiIdentity: 'id-${projectName}-api'
   webIdentity: 'id-${projectName}-web'
   migratorIdentity: 'id-${projectName}-migrator'
+  deployIdentity: 'id-${projectName}-github'
   logAnalytics: 'log-${projectName}'
   containerAppsEnvironment: 'cae-${projectName}'
   apiApp: 'ca-${projectName}-api'
@@ -101,6 +129,8 @@ var names = {
   database: 'serviceprovider'
   freeAmountAlert: 'alert-${projectName}-free-amount-low'
   fileStorage: 'st${projectShortName}${suffix}'
+  communicationService: 'acs-${projectName}'
+  emailService: 'ecs-${projectName}'
   actionGroup: 'ag-${projectName}'
   budget: 'budget-${projectName}'
 }
@@ -114,6 +144,9 @@ module identities 'modules/identities.bicep' = {
     apiIdentityName: names.apiIdentity
     webIdentityName: names.webIdentity
     migratorIdentityName: names.migratorIdentity
+    deployIdentityName: names.deployIdentity
+    gitHubRepository: gitHubRepository
+    gitHubBranch: gitHubBranch
     tags: tags
   }
 }
@@ -148,6 +181,22 @@ module storage 'modules/storage.bicep' = {
     location: location
     storageAccountName: names.fileStorage
     apiIdentityName: names.apiIdentity
+    createRoleAssignments: createRoleAssignments
+    tags: tags
+  }
+}
+
+module communication 'modules/communication.bicep' = {
+  name: 'communication'
+  dependsOn: [
+    identities
+  ]
+  params: {
+    communicationServiceName: names.communicationService
+    emailServiceName: names.emailService
+    dataLocation: emailDataLocation
+    apiIdentityName: names.apiIdentity
+    senderDisplayName: emailSenderName
     createRoleAssignments: createRoleAssignments
     tags: tags
   }
@@ -196,6 +245,13 @@ module containerApps 'modules/container-apps.bicep' = {
     sqlServerFqdn: sql.outputs.sqlServerFqdn
     databaseName: sql.outputs.databaseName
     fileStorageBlobEndpoint: storage.outputs.blobEndpoint
+    emailEndpoint: communication.outputs.endpoint
+    emailFromAddress: communication.outputs.fromAddress
+    emailSenderName: emailSenderName
+    jwtSigningKeySecretExists: jwtSigningKeySecretExists
+    jwtSigningKeySecretName: jwtSigningKeySecretName
+    ingressNetwork: ingressNetwork
+    webHstsMaxAge: webHstsMaxAge
     tags: tags
   }
 }
@@ -219,8 +275,13 @@ output webUrl string = containerApps.outputs.webUrl
 output webAppName string = containerApps.outputs.webAppName
 output migratorJobName string = containerApps.outputs.migratorJobName
 output fileStorageAccountName string = storage.outputs.storageAccountName
+output communicationServiceName string = communication.outputs.communicationServiceName
+output emailEndpoint string = communication.outputs.endpoint
+output emailFromAddress string = communication.outputs.fromAddress
 output keyVaultName string = keyVault.outputs.keyVaultName
 output sqlServerFqdn string = sql.outputs.sqlServerFqdn
 output databaseName string = sql.outputs.databaseName
 output apiIdentityName string = names.apiIdentity
 output migratorIdentityName string = names.migratorIdentity
+output deployIdentityName string = names.deployIdentity
+output deployClientId string = identities.outputs.deployClientId
