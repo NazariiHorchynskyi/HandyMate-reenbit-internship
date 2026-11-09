@@ -90,6 +90,23 @@ public sealed class EmailConfirmationTokenTests
     }
 
     [Fact]
+    public async Task Token_CreatedWithAnotherKeyRing_IsInvalidAndDoesNotThrow()
+    {
+        // What a restart does: the new process has a different key ring (keys are on the container's disk), so a link
+        // emailed before cannot be read. Identity must answer "invalid", not fail with a cryptographic error.
+        using var firstProcess = InfrastructureServices.Build();
+        using var secondProcess = InfrastructureServices.Build();
+        var (firstManager, user) = Resolve(firstProcess);
+        var (secondManager, _) = Resolve(secondProcess);
+        var token = await firstManager.GenerateEmailConfirmationTokenAsync(user);
+        Assert.True(await VerifyAsync(firstManager, user, token));
+
+        var valid = await VerifyAsync(secondManager, user, token);
+
+        Assert.False(valid);
+    }
+
+    [Fact]
     public void Lifespan_IsSixtyMinutes()
     {
         using var services = InfrastructureServices.Build();

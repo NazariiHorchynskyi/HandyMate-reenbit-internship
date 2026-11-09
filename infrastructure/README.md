@@ -137,7 +137,7 @@ The deploy job also needs the apps set up for GitHub Container Registry (step 1 
 
 ### 4. Sign-up settings: JWT key, email, client IP
 
-The API validates its settings when it starts: without `Jwt__SigningKey` and the `Email__*` settings the new revision never becomes healthy. Bicep sets the `Email__*` values itself (`Email__AcsEndpoint` and `Email__FromAddress` come from the Communication Services resources). Three things need a person:
+The API validates its settings when it starts: without `Jwt__SigningKey` and the `Email__*` settings the new revision never becomes healthy. Bicep sets the `Email__*` values itself (`Email__AcsEndpoint` and `Email__FromAddress` come from the Communication Services resources). It also sets `Client__BaseUrl` (the web app URL, the address that links in emails start with). Three things need a person:
 
 1. **JWT signing key.** Create the Key Vault secret `jwt-signing-key` (at least 32 bytes). A member of the developer group can (Key Vault Secrets Officer). The value never goes into Bicep, git or the shell history:
 

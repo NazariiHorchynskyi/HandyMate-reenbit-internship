@@ -24,7 +24,6 @@ public static class ConfirmationEmail
         var encodedLink = WebUtility.HtmlEncode(link);
         var html = "<p>Confirm your email address by opening this link:</p>"
             + $"<p><a href=\"{encodedLink}\">Confirm email</a></p>"
-            + $"<p>If the button does not work, copy this address into your browser:<br>{encodedLink}</p>"
             + "<p>The link works for 60 minutes. If you did not create an account, you can ignore this email.</p>";
 
         return new EmailMessage(to, Subject, html, plainText);

@@ -136,6 +136,11 @@ var apiEnv = concat(
       value: webUrl
     }
     {
+      // Where the links in emails point to (the web app). The API validates it on start.
+      name: 'Client__BaseUrl'
+      value: webUrl
+    }
+    {
       name: 'ConnectionStrings__Default'
       value: '${sqlConnectionPrefix};User Id=${apiClientId}'
     }

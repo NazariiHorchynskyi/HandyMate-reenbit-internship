@@ -93,7 +93,7 @@
           "EmailConfirmation"
         ],
         "summary": "Confirms the email of the user from the link sent by email (Story 1.2).",
-        "description": "`204` when the email is confirmed, also when it already was. Anything else (wrong, changed or expired link,\r\nunknown user) returns `auth.confirmation_link_invalid`; the client then offers to send a new link.\r\nCalled by the client page the link opens, never by a link in the email itself, so mail scanners that open links cannot confirm it.",
+        "description": "`204` when the email is confirmed, also when it already was. Anything else (wrong, changed or expired link, unknown user) returns `auth.confirmation_link_invalid`; the client then offers to send a new link. Called by the client page the link opens, never by a link in the email itself, so mail scanners that open links cannot confirm it.",
         "operationId": "ConfirmEmail",
         "requestBody": {
           "content": {
@@ -158,7 +158,7 @@
           "EmailConfirmation"
         ],
         "summary": "Sends a new confirmation link if the account exists and is not confirmed yet (Story 1.2).",
-        "description": "Always `202`, whether or not the email is registered or an email was sent, so the response never says that an email\r\nexists (D6). At most one email per address per minute is sent; a request inside that minute also returns `202`,\r\nso the client must not promise that an email was sent.",
+        "description": "Always `202`, whether or not the email is registered or an email was sent, so the response never says that an email exists (D6). At most one email per address per minute is sent; a request inside that minute also returns `202`, so the client must not promise that an email was sent.",
         "operationId": "ResendConfirmation",
         "requestBody": {
           "content": {

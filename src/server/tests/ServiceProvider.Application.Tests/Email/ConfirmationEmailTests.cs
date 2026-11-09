@@ -18,6 +18,16 @@ public sealed class ConfirmationEmailTests
     }
 
     [Fact]
+    public void Create_HtmlHasTheLinkOnlyInTheButton()
+    {
+        var message = ConfirmationEmail.Create("provider@example.com", Link);
+
+        // No second copy of the address as text (it was removed on purpose); the plain-text part still has it.
+        Assert.DoesNotContain("copy this address", message.HtmlBody, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(1, message.HtmlBody.Split("verify-email?", StringSplitOptions.None).Length - 1);
+    }
+
+    [Fact]
     public void Create_HasASingleLineSubject()
     {
         var message = ConfirmationEmail.Create("provider@example.com", Link);

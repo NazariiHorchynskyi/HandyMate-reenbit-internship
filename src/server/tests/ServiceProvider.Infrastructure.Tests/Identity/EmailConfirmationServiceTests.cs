@@ -15,11 +15,12 @@ public sealed class EmailConfirmationServiceTests
     private readonly UserManager<ApplicationUser> _userManager = Substitute.For<UserManager<ApplicationUser>>(
         Substitute.For<IUserStore<ApplicationUser>>(), null, null, null, null, null, null, null, null);
 
+    private readonly ListLogger<EmailConfirmationService> _logger = new();
     private readonly EmailConfirmationService _service;
 
     public EmailConfirmationServiceTests()
     {
-        _service = new EmailConfirmationService(_userManager);
+        _service = new EmailConfirmationService(_userManager, _logger);
     }
 
     [Fact]
@@ -27,11 +28,46 @@ public sealed class EmailConfirmationServiceTests
     {
         var user = new ApplicationUser { Email = Email, EmailConfirmed = false };
         _userManager.FindByEmailAsync(Email).Returns(user);
+        _userManager.UpdateSecurityStampAsync(user).Returns(IdentityResult.Success);
         _userManager.GenerateEmailConfirmationTokenAsync(user).Returns(Token);
 
         var result = await _service.CreateTokenAsync(Email, CancellationToken.None);
 
         Assert.Equal(new ConfirmationTokenValues(user.Id, Token), Values(result));
+    }
+
+    [Fact]
+    public async Task CreateToken_UnconfirmedUser_UpdatesTheStampBeforeCreatingTheToken()
+    {
+        // A new link cancels the older ones: the token must carry the new stamp.
+        var user = new ApplicationUser { Email = Email, EmailConfirmed = false };
+        _userManager.FindByEmailAsync(Email).Returns(user);
+        _userManager.UpdateSecurityStampAsync(user).Returns(IdentityResult.Success);
+        _userManager.GenerateEmailConfirmationTokenAsync(user).Returns(Token);
+
+        await _service.CreateTokenAsync(Email, CancellationToken.None);
+
+        Received.InOrder(() =>
+        {
+            _userManager.UpdateSecurityStampAsync(user);
+            _userManager.GenerateEmailConfirmationTokenAsync(user);
+        });
+    }
+
+    [Fact]
+    public async Task CreateToken_StampUpdateFails_ReturnsNullCreatesNoTokenAndLogsOnlyTheUserId()
+    {
+        var user = new ApplicationUser { Email = Email, EmailConfirmed = false };
+        _userManager.FindByEmailAsync(Email).Returns(user);
+        _userManager.UpdateSecurityStampAsync(user)
+            .Returns(IdentityResult.Failed(new IdentityError { Code = "ConcurrencyFailure" }));
+
+        Assert.Null(await _service.CreateTokenAsync(Email, CancellationToken.None));
+
+        await _userManager.DidNotReceiveWithAnyArgs().GenerateEmailConfirmationTokenAsync(default!);
+        Assert.Contains(user.Id.ToString(), _logger.Text, StringComparison.Ordinal);
+        Assert.Contains("ConcurrencyFailure", _logger.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Email, _logger.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -49,6 +85,17 @@ public sealed class EmailConfirmationServiceTests
 
         Assert.Null(await _service.CreateTokenAsync(Email, CancellationToken.None));
         await _userManager.DidNotReceiveWithAnyArgs().GenerateEmailConfirmationTokenAsync(default!);
+        await _userManager.DidNotReceiveWithAnyArgs().UpdateSecurityStampAsync(default!);
+    }
+
+    [Fact]
+    public async Task CreateToken_UnknownEmail_DoesNotTouchAnyStamp()
+    {
+        _userManager.FindByEmailAsync(Email).Returns((ApplicationUser?)null);
+
+        await _service.CreateTokenAsync(Email, CancellationToken.None);
+
+        await _userManager.DidNotReceiveWithAnyArgs().UpdateSecurityStampAsync(default!);
     }
 
     [Fact]
@@ -68,6 +115,7 @@ public sealed class EmailConfirmationServiceTests
         _userManager.ConfirmEmailAsync(user, Token).Returns(IdentityResult.Success);
 
         Assert.True(await _service.ConfirmAsync(user.Id, Token, CancellationToken.None));
+        Assert.Empty(_logger.Messages);
     }
 
     [Fact]
@@ -78,6 +126,24 @@ public sealed class EmailConfirmationServiceTests
         _userManager.ConfirmEmailAsync(user, Token).Returns(IdentityResult.Failed(new IdentityError { Code = "InvalidToken" }));
 
         Assert.False(await _service.ConfirmAsync(user.Id, Token, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Confirm_RejectedLink_LogsTheUserIdAndTheErrorCodeButNeverTheToken()
+    {
+        // The same answer is given for a wrong link, an expired one, a replaced one and one signed with lost keys:
+        // the log (event ConfirmationLinkRejected) is the only trace of them.
+        const string secret = "secret-link-value-123";
+        var user = new ApplicationUser { Email = Email };
+        _userManager.FindByIdAsync(user.Id.ToString()).Returns(user);
+        _userManager.ConfirmEmailAsync(user, secret).Returns(IdentityResult.Failed(new IdentityError { Code = "InvalidToken" }));
+
+        Assert.False(await _service.ConfirmAsync(user.Id, secret, CancellationToken.None));
+
+        Assert.Contains(user.Id.ToString(), _logger.Text, StringComparison.Ordinal);
+        Assert.Contains("InvalidToken", _logger.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(secret, _logger.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Email, _logger.Text, StringComparison.Ordinal);
     }
 
     [Fact]

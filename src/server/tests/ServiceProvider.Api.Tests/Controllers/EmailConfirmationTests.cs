@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -251,6 +252,56 @@ public sealed partial class EmailConfirmationTests
         using var confirm = await client.PostAsJsonAsync(ConfirmUrl, new { userId, token });
         Assert.Equal(HttpStatusCode.NoContent, confirm.StatusCode);
         Assert.True(await IsConfirmedAsync(factory, email));
+    }
+
+    [RequiresDatabaseFact]
+    public async Task Resend_cancels_the_older_link()
+    {
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
+        using var client = factory.CreateClient();
+        var email = await SignUpAsync(client);
+        var (userId, firstToken) = ReadLink(Assert.Single(sender.Sent));
+        await Task.Delay(ShortResendDelay);
+        using var resend = await client.PostAsJsonAsync(ResendUrl, new { email });
+        Assert.Equal(HttpStatusCode.Accepted, resend.StatusCode);
+        var (_, secondToken) = ReadLink(sender.Sent[1]);
+
+        using var older = await client.PostAsJsonAsync(ConfirmUrl, new { userId, token = firstToken });
+        var problem = await ReadProblemAsync(older, HttpStatusCode.BadRequest);
+        Assert.Equal(ErrorCodes.ConfirmationLinkInvalid, problem.GetProperty("code").GetString());
+        Assert.False(await IsConfirmedAsync(factory, email));
+
+        using var newer = await client.PostAsJsonAsync(ConfirmUrl, new { userId, token = secondToken });
+        Assert.Equal(HttpStatusCode.NoContent, newer.StatusCode);
+        Assert.True(await IsConfirmedAsync(factory, email));
+
+        // Once confirmed, opening any link again does nothing and shows no error (a page refresh is fine).
+        using var olderAgain = await client.PostAsJsonAsync(ConfirmUrl, new { userId, token = firstToken });
+        Assert.Equal(HttpStatusCode.NoContent, olderAgain.StatusCode);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task A_token_that_cannot_be_read_returns_the_same_generic_400_and_nothing_about_keys()
+    {
+        // Stands for a link signed with a lost key ring: the token cannot be decrypted at all.
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
+        using var client = factory.CreateClient();
+        var email = await SignUpAsync(client);
+        var (userId, _) = ReadLink(Assert.Single(sender.Sent));
+        var unreadable = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+
+        using var response = await client.PostAsJsonAsync(ConfirmUrl, new { userId, token = unreadable });
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var json = JsonDocument.Parse(body);
+        Assert.Equal(["code", "status", "title", "type"], PropertyNames(json.RootElement));
+        Assert.Equal(ErrorCodes.ConfirmationLinkInvalid, json.RootElement.GetProperty("code").GetString());
+        Assert.DoesNotContain("protect", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("crypto", body, StringComparison.OrdinalIgnoreCase);
+        Assert.False(await IsConfirmedAsync(factory, email));
     }
 
     [RequiresDatabaseFact]

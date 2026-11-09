@@ -1,0 +1,54 @@
+<main class="page">
+  <div class="card">
+    @switch (phase()) {
+      @case ('confirming') {
+        <div class="phase">
+          <div class="content">
+            <h1 class="title">Confirming your email…</h1>
+            <p class="status" role="status">
+              <app-spinner />
+              One moment, we are checking your link.
+            </p>
+          </div>
+        </div>
+      }
+      @case ('confirmed') {
+        <div class="phase">
+          <div class="content">
+            <h1 class="title">Your email is confirmed</h1>
+            <p class="lead" role="status">
+              You can now send estimates and invoices to your customers.
+            </p>
+          </div>
+          <app-sticky-action-bar>
+            <a class="primary" [routerLink]="homePath">Continue</a>
+          </app-sticky-action-bar>
+        </div>
+      }
+      @case ('invalid') {
+        <div class="phase">
+          <div class="content">
+            <h1 class="title">This link doesn't work</h1>
+            <app-banner class="banner" variant="danger">{{ invalidMessage }}</app-banner>
+          </div>
+          <app-sticky-action-bar>
+            <a class="primary" [routerLink]="homePath">Continue</a>
+          </app-sticky-action-bar>
+        </div>
+      }
+      @case ('failed') {
+        <div class="phase">
+          <div class="content">
+            <h1 class="title">We couldn't check your link</h1>
+            <app-banner class="banner" variant="danger" announce="alert">{{
+              failureMessage()
+            }}</app-banner>
+          </div>
+          <app-sticky-action-bar>
+            <button class="primary" type="button" (click)="retry()">Try again</button>
+          </app-sticky-action-bar>
+        </div>
+      }
+    }
+  </div>
+</main>
