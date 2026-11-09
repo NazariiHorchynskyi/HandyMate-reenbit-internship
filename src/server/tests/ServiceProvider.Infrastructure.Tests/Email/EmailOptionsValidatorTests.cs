@@ -56,7 +56,7 @@ public sealed class EmailOptionsValidatorTests
     }
 
     [Fact]
-    public void Acs_without_a_connection_string_is_rejected_and_names_the_key()
+    public void Acs_without_an_endpoint_or_a_connection_string_is_rejected_and_names_the_keys()
     {
         var options = Acs();
         options.AcsConnectionString = " ";
@@ -64,7 +64,33 @@ public sealed class EmailOptionsValidatorTests
         var result = Validate(options, "Production");
 
         Assert.False(result.Succeeded);
-        Assert.Contains(result.Failures, failure => failure.Contains("Email__AcsConnectionString", StringComparison.Ordinal));
+        Assert.Contains(result.Failures, failure => failure.Contains("Email__AcsEndpoint", StringComparison.Ordinal)
+            && failure.Contains("Email__AcsConnectionString", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Acs_endpoint_alone_is_valid_because_the_managed_identity_signs_in()
+    {
+        var options = Acs();
+        options.AcsConnectionString = null;
+        options.AcsEndpoint = "https://acs-service-provider.europe.communication.azure.com";
+
+        Assert.True(Validate(options, "Staging").Succeeded);
+    }
+
+    [Theory]
+    [InlineData("acs-service-provider.europe.communication.azure.com")]
+    [InlineData("http://acs-service-provider.europe.communication.azure.com")]
+    public void Acs_endpoint_must_be_an_https_address(string endpoint)
+    {
+        var options = Acs();
+        options.AcsConnectionString = null;
+        options.AcsEndpoint = endpoint;
+
+        var result = Validate(options, "Staging");
+
+        Assert.False(result.Succeeded);
+        Assert.Contains(result.Failures, failure => failure.Contains("Email__AcsEndpoint must be an https", StringComparison.Ordinal));
     }
 
     [Theory]

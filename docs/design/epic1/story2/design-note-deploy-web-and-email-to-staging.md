@@ -16,7 +16,7 @@ Author: Andriy Kravchenko Date: 06/11/2026
 
 **HTTPS and HSTS.** The ingress redirects HTTP to HTTPS and ends TLS, so containers get plain HTTP. The API's `UseHsts` and `UseHttpsRedirection` (1.1-T3) need the forwarded headers to see HTTPS; `max-age` is 5 minutes outside Production. nginx sends `Strict-Transport-Security` with `HSTS_MAX_AGE` (300 s on staging) and `absolute_redirect off`, so it never redirects to `http://host:8080`.
 
-**Client IP behind the ingress.** The sign-up rate limit (20 per 15 minutes per IP, 1.2-T1) sees only the ingress IP, so all users would share it. Fix: `UseForwardedHeaders` first in the pipeline, reading `X-Forwarded-For` and `X-Forwarded-Proto`, trusting only the ingress network (`ForwardedHeaders__KnownNetworks__0`, set by Bicep); `ForwardLimit` stays 1, so a fake leading address is ignored. Not added yet: the sign-up developer writes the middleware, this task supplies the network (found at the first deployment from one logged `RemoteIpAddress`) and the setting.
+**Client IP behind the ingress.** The sign-up rate limit (20 per 15 minutes per IP, 1.2-T1) sees only the ingress IP, so all users would share it. Fix: `UseForwardedHeaders` first in the pipeline, reading `X-Forwarded-For` and `X-Forwarded-Proto`, trusting only the ingress network (`ForwardedHeaders__KnownNetworks__0`, set by Bicep); `ForwardLimit` stays 1, so a fake leading address is ignored. The middleware is part of this task; the network is found at the first deployment from one logged `RemoteIpAddress` and set as a Bicep parameter.
 
 ## 2. Data flow
 

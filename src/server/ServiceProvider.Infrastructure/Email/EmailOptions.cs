@@ -23,7 +23,13 @@ public sealed class EmailOptions
     /// <summary>The sender name shown next to the address (the product name). Used by the SMTP sender; ACS takes it from the sender username of the domain.</summary>
     public string SenderName { get; set; } = string.Empty;
 
-    /// <summary>ACS connection string. A secret: set it through environment variables or user secrets, never in git.</summary>
+    /// <summary>
+    /// ACS endpoint (<c>https://name.region.communication.azure.com</c>). In Azure the API signs in with its managed identity
+    /// (<c>AZURE_CLIENT_ID</c>), so there is no secret. Used when <see cref="AcsConnectionString"/> is empty.
+    /// </summary>
+    public string? AcsEndpoint { get; set; }
+
+    /// <summary>ACS connection string, for local use. A secret: set it through environment variables or user secrets, never in git.</summary>
     public string? AcsConnectionString { get; set; }
 
     public string? SmtpHost { get; set; }

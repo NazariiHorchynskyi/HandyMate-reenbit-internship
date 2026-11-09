@@ -143,6 +143,18 @@ jobs:
           TEST_CONNECTION_STRING: Server=127.0.0.1,1433;Database=serviceprovider;User Id=sa;Password=${{ env.MSSQL_SA_PASSWORD }};Encrypt=True;TrustServerCertificate=True
         run: dotnet test ServiceProvider.slnx --configuration Release
 
+      # publish-images pushes these exact images instead of building them again.
+      - name: Save the tested api and migrator images
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        run: docker save --output server-images.tar serviceprovider-api serviceprovider-migrator
+
+      - uses: actions/upload-artifact@v4
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        with:
+          name: server-images
+          path: server-images.tar
+          retention-days: 1
+
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --no-color --tail 200
@@ -164,31 +176,119 @@ jobs:
       - name: Build
         run: az bicep build --file infrastructure/main.bicep --stdout > /dev/null
 
-  # After a merge to main: push the api and migrator images to GitHub Container Registry.
-  # The web image is not built yet (the client Dockerfile has no production target).
+  # Builds both stages of the client Dockerfile and runs the production one the way Azure does: nginx with API_URL.
+  web-image:
+    name: Web image
+    needs: [angular]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the dev stage
+        run: docker build --target dev --tag web-dev-test src/client
+
+      - name: Build the web image
+        run: docker build --target web --tag web-test src/client
+
+      - name: Start the web image
+        run: docker run --detach --name web-test --publish 8081:8080 --env API_URL=https://api.example.com web-test
+
+      - name: Check pages, config and headers
+        run: |
+          base=http://localhost:8081
+          code() { curl --silent --output /dev/null --write-out '%{http_code}' "$1"; }
+          curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-connrefused --output /dev/null "$base/"
+
+          test "$(code "$base/sign-up")" = 200
+          curl --silent "$base/sign-up" | grep -q '<app-root'
+
+          test "$(curl --silent "$base/config.json")" = '{"apiUrl":"https://api.example.com"}'
+
+          headers=$(curl --silent --head "$base/")
+          echo "$headers"
+          echo "$headers" | grep -qi '^strict-transport-security: max-age=300'
+          echo "$headers" | grep -qi '^x-content-type-options: nosniff'
+          echo "$headers" | grep -qi "^content-security-policy:.*connect-src 'self' https://api.example.com"
+
+          test "$(code "$base/api/status")" = 404
+          test "$(code "$base/missing.js")" = 404
+
+      - name: Check the container refuses a missing or bad API_URL
+        run: |
+          if docker run --rm web-test; then echo "::error::Started without API_URL"; exit 1; fi
+          if docker run --rm --env 'API_URL=http://api.example.com' web-test; then echo "::error::Started with an http API_URL"; exit 1; fi
+          if docker run --rm --env 'API_URL=https://api.example.com/"; evil' web-test; then echo "::error::Started with a bad API_URL"; exit 1; fi
+
+      - name: Save the tested web image
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        run: docker save --output web-image.tar web-test
+
+      - uses: actions/upload-artifact@v4
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+        with:
+          name: web-image
+          path: web-image.tar
+          retention-days: 1
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs web-test
+
+      - name: Stop the container
+        if: always()
+        run: docker rm --force web-test
+
+  # After a merge to main: push the images that smoke and web-image tested (from their artifacts) to GitHub Container Registry.
   publish-images:
     name: Publish images
-    needs: [smoke, bicep]
+    needs: [smoke, bicep, web-image]
     # A push to main, or Run workflow on main (to publish and deploy without a new merge).
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    outputs:
+      api: ${{ steps.push.outputs.api }}
+      migrator: ${{ steps.push.outputs.migrator }}
+      web: ${{ steps.push.outputs.web }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: server-images
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-image
+
+      - name: Load the tested images
+        run: |
+          docker load --input server-images.tar
+          docker load --input web-image.tar
 
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Build and push api and migrator
+      # Pushes the commit tag first and reads the digest of what the registry stored, then moves the "main" tag to the same image.
+      - name: Push the tested images
+        id: push
         run: |
           registry="ghcr.io/${GITHUB_REPOSITORY,,}"
           tag="sha-${GITHUB_SHA::7}"
-          for target in api migrator; do
-            docker build --target "$target" --tag "$registry/$target:$tag" --tag "$registry/$target:main" src/server
-            docker push --all-tags "$registry/$target"
-          done
+          push() {
+            local source="$1" name="$2" log digest
+            docker tag "$source" "$registry/$name:$tag"
+            docker tag "$source" "$registry/$name:main"
+            log=$(docker push "$registry/$name:$tag" | tee /dev/stderr)
+            digest=$(echo "$log" | grep -o 'sha256:[a-f0-9]\{64\}' | tail -n 1)
+            test -n "$digest" || { echo "::error::No digest for $name"; exit 1; }
+            docker push "$registry/$name:main"
+            echo "$name=$registry/$name@$digest" >> "$GITHUB_OUTPUT"
+          }
+          push serviceprovider-api api
+          push serviceprovider-migrator migrator
+          push web-test web
 
   # Deploys the images that publish-images pushed to Azure staging. Skipped until the repository variable
   # AZURE_CLIENT_ID is set. GitHub signs in as the managed identity id-service-provider-github through OIDC
@@ -209,7 +309,12 @@ jobs:
     env:
       RESOURCE_GROUP: ServiceProvider
       API_APP: ca-service-provider-api
+      WEB_APP: ca-service-provider-web
       MIGRATOR_JOB: caj-service-provider-migrator
+      # By digest: exactly the images that were tested and pushed.
+      API_IMAGE: ${{ needs.publish-images.outputs.api }}
+      MIGRATOR_IMAGE: ${{ needs.publish-images.outputs.migrator }}
+      WEB_IMAGE: ${{ needs.publish-images.outputs.web }}
     steps:
       - uses: azure/login@v2
         with:
@@ -219,13 +324,6 @@ jobs:
 
       - name: Allow the Container Apps extension to install
         run: az config set extension.use_dynamic_install=yes_without_prompt
-
-      - name: Set the image names
-        run: |
-          registry="ghcr.io/${GITHUB_REPOSITORY,,}"
-          tag="sha-${GITHUB_SHA::7}"
-          echo "API_IMAGE=$registry/api:$tag" >> "$GITHUB_ENV"
-          echo "MIGRATOR_IMAGE=$registry/migrator:$tag" >> "$GITHUB_ENV"
 
       # If the migrations fail, the apps are not updated.
       - name: Run the migrations
@@ -246,7 +344,6 @@ jobs:
           echo "::error::The migrator job did not finish in 10 minutes"
           exit 1
 
-      # The web app stays on its current image: no web image is built yet (the client Dockerfile has no production target).
       - name: Update the API
         run: az containerapp update --resource-group "$RESOURCE_GROUP" --name "$API_APP" --image "$API_IMAGE" --output none
 
@@ -255,3 +352,12 @@ jobs:
         run: |
           fqdn=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$API_APP" --query properties.configuration.ingress.fqdn --output tsv)
           curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors --max-time 30 "https://$fqdn/api/status"
+
+      - name: Update the web app
+        run: az containerapp update --resource-group "$RESOURCE_GROUP" --name "$WEB_APP" --image "$WEB_IMAGE" --output none
+
+      - name: Call the staging web app
+        run: |
+          fqdn=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$WEB_APP" --query properties.configuration.ingress.fqdn --output tsv)
+          curl --fail --silent --show-error --retry 12 --retry-delay 10 --retry-all-errors --max-time 30 "https://$fqdn/sign-up" | grep -q '<app-root'
+          curl --fail --silent --show-error --max-time 30 "https://$fqdn/config.json" | grep -q '"apiUrl":"https://'

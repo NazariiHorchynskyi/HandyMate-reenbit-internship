@@ -2,6 +2,7 @@
 using System.Threading.RateLimiting;
 
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
@@ -10,6 +11,8 @@ using ServiceProvider.Api.Configuration;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Status;
 using ServiceProvider.Infrastructure.Health;
+
+using IPNetwork = System.Net.IPNetwork;
 
 namespace ServiceProvider.Api;
 
@@ -55,12 +58,41 @@ internal static class DependencyInjection
             .AllowAnyHeader()
             .AllowAnyMethod()));
 
+        AddForwardedHeaders(services, configuration);
         AddRateLimiting(services, configuration);
         return services;
     }
 
+    private static void AddForwardedHeaders(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<ForwardedHeadersSettings>()
+            .Bind(configuration.GetSection(ForwardedHeadersSettings.SectionName))
+            .Validate(
+                // An empty entry (a variable set to nothing) means "no network", not an error.
+                settings => settings.KnownNetworks.All(network => string.IsNullOrWhiteSpace(network) || IPNetwork.TryParse(network, out _)),
+                $"{ForwardedHeadersSettings.SectionName}:KnownNetworks must hold networks in CIDR form, for example 100.100.0.0/16.")
+            .ValidateOnStart();
+
+        services.AddOptions<ForwardedHeadersOptions>().Configure<IOptions<ForwardedHeadersSettings>>((options, settings) =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+            // Only the address the trusted network added last is used: a client cannot put a fake one first.
+            options.ForwardLimit = 1;
+
+            // Without a configured network only loopback is trusted (the default), so the headers are ignored from anywhere else.
+            foreach (var network in settings.Value.KnownNetworks.Where(network => !string.IsNullOrWhiteSpace(network)))
+            {
+                options.KnownIPNetworks.Add(IPNetwork.Parse(network));
+            }
+        });
+    }
+
     public static WebApplication UsePresentation(this WebApplication app)
     {
+        // First, so HSTS, HTTPS redirection and the rate limiter see the client, not the ingress.
+        app.UseForwardedHeaders();
+
         app.UseExceptionHandler();
 
         if (app.Environment.IsDevelopment())
@@ -91,8 +123,7 @@ internal static class DependencyInjection
             .ValidateOnStart();
 
         // In memory, per API instance: enough for one App Service instance. Behind a proxy the client IP needs
-        // forwarded headers with known proxies
-        // (1.1-T7), or all clients share one partition.
+        // forwarded headers from the known ingress network (ForwardedHeadersSettings, UseForwardedHeaders), or all clients share one partition.
         services.AddRateLimiter(options =>
         {
             options.AddPolicy(SignUpRateLimitSettings.PolicyName, httpContext =>
