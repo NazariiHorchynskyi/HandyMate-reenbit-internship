@@ -50,10 +50,7 @@ public sealed class AuthController(
     }
 
     /// <summary>Signs a Provider in with email and password (Story 1.3).</summary>
-    /// <remarks>
-    /// Wrong email, wrong password, and empty or too long input all return the same <c>auth.invalid_credentials</c>:
-    /// the response never says which one was wrong (D6).
-    /// </remarks>
+    /// <remarks>Wrong email, wrong password, and empty or too long input all return the same <c>auth.invalid_credentials</c>: the response never says which one was wrong (D6).</remarks>
     [HttpPost("sign-in", Name = "SignIn")]
     [AllowAnonymous]
     [EnableRateLimiting(SignInRateLimitSettings.PolicyName)]
@@ -71,10 +68,7 @@ public sealed class AuthController(
     }
 
     /// <summary>Exchanges a refresh token for a new access token and refresh token (Story 1.3).</summary>
-    /// <remarks>
-    /// The refresh token works once. An unknown, expired, revoked or already used token returns
-    /// <c>auth.refresh_token_invalid</c>, and the client opens P-01. Not rate limited: the token cannot be guessed.
-    /// </remarks>
+    /// <remarks>The refresh token works once. An unknown, expired, revoked or already used token returns <c>auth.refresh_token_invalid</c>, and the client opens P-01. Not rate limited: the token cannot be guessed.</remarks>
     [HttpPost("refresh", Name = "RefreshSession")]
     [AllowAnonymous]
     [ProducesResponseType<AuthSessionResponse>(StatusCodes.Status200OK)]
@@ -89,11 +83,7 @@ public sealed class AuthController(
     }
 
     /// <summary>Ends the session on this device: the refresh token and every token rotated from it stop working (Story 1.3).</summary>
-    /// <remarks>
-    /// Needs no access token, so a user whose access token has just expired can still sign out. Always returns
-    /// <c>204</c>, for a valid, unknown, expired, used or revoked token alike: the answer reveals nothing, and signing
-    /// out twice is fine. Other devices stay signed in. Not rate limited: the token cannot be guessed.
-    /// </remarks>
+    /// <remarks>Needs no access token, so a user whose access token has just expired can still sign out. Always returns <c>204</c>, for a valid, unknown, expired, used or revoked token alike: the answer reveals nothing, and signing out twice is fine. Other devices stay signed in. Not rate limited: the token cannot be guessed.</remarks>
     [HttpPost("sign-out", Name = "SignOut")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
