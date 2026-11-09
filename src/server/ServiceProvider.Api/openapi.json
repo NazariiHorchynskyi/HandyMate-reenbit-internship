@@ -93,7 +93,7 @@
           "Auth"
         ],
         "summary": "Signs a Provider in with email and password (Story 1.3).",
-        "description": "Wrong email, wrong password, and empty or too long input all return the same `auth.invalid_credentials`:\r\nthe response never says which one was wrong (D6).",
+        "description": "Wrong email, wrong password, and empty or too long input all return the same `auth.invalid_credentials`: the response never says which one was wrong (D6).",
         "operationId": "SignIn",
         "requestBody": {
           "content": {
@@ -185,7 +185,7 @@
           "Auth"
         ],
         "summary": "Exchanges a refresh token for a new access token and refresh token (Story 1.3).",
-        "description": "The refresh token works once. An unknown, expired, revoked or already used token returns\r\n`auth.refresh_token_invalid`, and the client opens P-01. Not rate limited: the token cannot be guessed.",
+        "description": "The refresh token works once. An unknown, expired, revoked or already used token returns `auth.refresh_token_invalid`, and the client opens P-01. Not rate limited: the token cannot be guessed.",
         "operationId": "RefreshSession",
         "requestBody": {
           "content": {
@@ -267,7 +267,7 @@
           "Auth"
         ],
         "summary": "Ends the session on this device: the refresh token and every token rotated from it stop working (Story 1.3).",
-        "description": "Needs no access token, so a user whose access token has just expired can still sign out. Always returns\r\n`204`, for a valid, unknown, expired, used or revoked token alike: the answer reveals nothing, and signing\r\nout twice is fine. Other devices stay signed in. Not rate limited: the token cannot be guessed.",
+        "description": "Needs no access token, so a user whose access token has just expired can still sign out. Always returns `204`, for a valid, unknown, expired, used or revoked token alike: the answer reveals nothing, and signing out twice is fine. Other devices stay signed in. Not rate limited: the token cannot be guessed.",
         "operationId": "SignOut",
         "requestBody": {
           "content": {
