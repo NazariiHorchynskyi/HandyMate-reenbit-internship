@@ -128,7 +128,9 @@ public sealed class AuthenticationTests
         // A new anonymous endpoint must be added here on purpose; everything else needs a token.
         Assert.Equal(
             [
+                "api/auth/confirm-email",
                 "api/auth/refresh",
+                "api/auth/resend-confirmation",
                 "api/auth/sign-in",
                 "api/auth/sign-out",
                 "api/auth/sign-up",
