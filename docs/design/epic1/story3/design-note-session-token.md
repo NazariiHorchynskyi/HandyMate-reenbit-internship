@@ -36,7 +36,7 @@ Server:
   - `401` from JwtBearer is written as `ApiProblemDetails` with code `auth.unauthorized` (`OnChallenge`), so every error body has a code; `WWW-Authenticate: Bearer` stays.
   - `AuthController`: `POST /api/auth/sign-in` (`Dto/SignInRequest`: `email`, `password`) and `POST /api/auth/refresh` (`Dto/RefreshRequest`: `refreshToken`); both `200` with `Cache-Control: no-store`. Sign-up keeps `201`.
   - `Dto/AccessTokenResponse` → renamed `AuthSessionResponse` with `accessToken`, `accessTokenExpiresAt`, `refreshToken`, `refreshTokenExpiresAt` (additive for sign-up; no client code uses the old name yet, so renaming now is free).
-  - Rate limiter policy `sign-in` (`RateLimiting:SignIn`, decision 5), with its own counters; the settings share a base class `FixedWindowRateLimitSettings` with sign-up; `ErrorCodes`: `Unauthorized`, `RefreshTokenInvalid`; `InvalidCredentials` now references `AuthErrorCodes`.
+  - Rate limiter policy `sign-in` (`RateLimiting:SignIn`, decision 5), with its own counters; the settings implement `IIpRateLimitSettings` from 1.2, like sign-up (changed from a shared base class `FixedWindowRateLimitSettings` during the rebase in 1.3-T7); `ErrorCodes`: `Unauthorized`, `RefreshTokenInvalid`; `InvalidCredentials` now references `AuthErrorCodes`.
   - `openapi.json` regenerated.
 
 Client (`src/client/src/app/`):
