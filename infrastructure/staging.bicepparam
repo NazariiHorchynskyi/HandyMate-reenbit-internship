@@ -13,12 +13,18 @@ param alertEmails = filter(map(split(readEnvironmentVariable('SP_ALERT_EMAILS', 
 param budgetAmount = 5
 param budgetStartDate = '2026-11-01'
 
-// Public placeholders until CI pushes the first images (1.1-T8). The ASP.NET sample listens on 8080,
-// like the API and the nginx web image, so the ingress probes pass.
-param apiImage = 'mcr.microsoft.com/dotnet/samples:aspnetapp'
-param webImage = 'mcr.microsoft.com/dotnet/samples:aspnetapp'
-param migratorImage = 'mcr.microsoft.com/dotnet/samples:dotnetapp'
-param useGitHubContainerRegistry = false
-param gitHubRegistryUsername = ''
+// The images that run now (infrastructure/README.md). No default: a deployment without them would reset the apps to placeholders.
+param apiImage = readEnvironmentVariable('SP_API_IMAGE')
+param webImage = readEnvironmentVariable('SP_WEB_IMAGE')
+param migratorImage = readEnvironmentVariable('SP_MIGRATOR_IMAGE')
+// Owner of the pull token (Key Vault secret ghcr-pull-token), set locally so no account name is in git.
+param useGitHubContainerRegistry = true
+param gitHubRegistryUsername = readEnvironmentVariable('SP_GHCR_USERNAME')
 
 param logDailyQuotaGb = '0.15'
+
+// Sign-up (1.2): flip to true after the Key Vault secret jwt-signing-key exists and keep it true (infrastructure/README.md, step 4).
+param jwtSigningKeySecretExists = true
+// Container Apps platform network: the ingress reaches the API from 100.100.0.x (measured 2026-11-09, infrastructure/README.md, step 4).
+param ingressNetwork = '100.100.0.0/16'
+param emailSenderName = 'Service Provider'

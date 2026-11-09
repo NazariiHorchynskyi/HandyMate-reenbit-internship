@@ -62,7 +62,7 @@ Every build writes `ServiceProvider.Api/openapi.json` (OpenAPI 3.0, through `Mic
 
 ### HTTPS and HSTS
 
-HTTP is redirected to HTTPS when an HTTPS port is configured (the `https` launch profile, or `HTTPS_PORT`). Outside Development the API sends `Strict-Transport-Security`: `max-age` of 365 days in Production and 5 minutes in any other environment, so a wrong value does not stay cached in browsers. Both need the app to see the original scheme: behind a proxy that terminates TLS they need forwarded headers (`UseForwardedHeaders`, or `ASPNETCORE_FORWARDEDHEADERS_ENABLED` where the host sets it), which is not configured yet. In Docker Compose the API serves HTTP only, so neither is active there.
+HTTP is redirected to HTTPS when an HTTPS port is configured (the `https` launch profile, or `HTTPS_PORT`). Outside Development the API sends `Strict-Transport-Security`: `max-age` of 365 days in Production and 5 minutes in any other environment, so a wrong value does not stay cached in browsers. Both need the app to see the original scheme: behind a proxy that terminates TLS they need forwarded headers: `UseForwardedHeaders` is the first middleware and trusts `X-Forwarded-For` and `X-Forwarded-Proto` only from the networks in `ForwardedHeaders:KnownNetworks` (CIDR, for example `ForwardedHeaders__KnownNetworks__0=100.100.0.0/16`; Bicep sets it in Azure). Without a network the headers are ignored, so a client cannot fake its address; only the address the trusted network added last is used. In Docker Compose the API serves HTTP only, so neither is active there.
 
 ### Run the API outside Docker
 
@@ -187,5 +187,6 @@ dotnet user-secrets set "Email:AcsConnectionString" "<connection string from the
 | `Email:FromAddress` | `noreply@serviceprovider.local` | Sender address. With ACS it must belong to a verified sending domain |
 | `Email:SenderName` | `Service Provider` | Sender name (the product name, placeholder until OQ-23 is decided) |
 | `Email:SmtpHost`, `Email:SmtpPort` | `127.0.0.1`, `1025` | Mailpit. Docker Compose sets `mailpit` and `1025` for the `api` container |
-| `Email:AcsConnectionString` | — (user secrets or environment) | ACS connection string; required with `AzureCommunicationServices`. A secret |
+| `Email:AcsEndpoint` | — (set by Bicep in Azure) | ACS endpoint, `https://<name>.<region>.communication.azure.com`. The API signs in with its managed identity (`AZURE_CLIENT_ID`), no secret. Used when no connection string is set |
+| `Email:AcsConnectionString` | — (user secrets or environment) | ACS connection string, for local use with a real ACS resource. With `AzureCommunicationServices` one of the two is required. A secret |
 
