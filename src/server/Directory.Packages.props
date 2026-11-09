@@ -39,6 +39,8 @@
 
   <ItemGroup Label="Email">
     <PackageVersion Include="Azure.Communication.Email" Version="1.1.0" />
+    <!-- Signs the ACS client in with the managed identity. Same version Microsoft.Data.SqlClient already brings in. -->
+    <PackageVersion Include="Azure.Identity" Version="1.17.1" />
     <!-- Only for the local SMTP sender (Mailpit), see ServiceProvider.Infrastructure/Email/SmtpEmailSender.cs. -->
     <PackageVersion Include="MailKit" Version="4.18.2" />
   </ItemGroup>

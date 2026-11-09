@@ -83,10 +83,18 @@ In Development the API allows browser requests from `http://localhost:4200`. The
 | Angular | `npm ci`, generated API client up to date, ESLint, Prettier check, tests (headless), build, `npm audit --audit-level=high` |
 | Bicep | `az bicep lint` and `build` for `infrastructure/main.bicep` |
 | Smoke test | Docker Compose (`sqlserver`, `migrator`, `api`), `/health/ready`, `/api/status`, the tests that need the database |
-| Publish images | After a push to `main` (or *Run workflow* on `main`): pushes the `api` and `migrator` images to GitHub Container Registry |
-| Deploy to staging | After `Publish images`, only once the variable `AZURE_CLIENT_ID` is set (see `infrastructure/README.md`): migrations, then the API |
+| Web image | Builds the client Dockerfile (`dev` and `web` stages), runs the `web` image with an `API_URL` and checks a deep link, `/config.json`, the security headers, that `/api/*` is 404, and that the container refuses a missing or bad `API_URL` |
+| Publish images | After a push to `main` (or *Run workflow* on `main`): pushes the `api`, `migrator` and `web` images to GitHub Container Registry. They are the images the smoke test and the web image check tested (handed over as workflow artifacts), not new builds |
+| Deploy to staging | After `Publish images`, only once the variable `AZURE_CLIENT_ID` is set (see `infrastructure/README.md`): migrations, then the API, then the web app, each followed by a call. Images are deployed by digest |
 
-The first three jobs run in parallel; the smoke test waits for .NET and Angular.
+The first three jobs run in parallel; the smoke test and the web image check wait for .NET and Angular.
+
+The production client image (`web` target, nginx) needs `API_URL`, the address the browser should call. Locally it can be tried like this:
+
+```sh
+docker build --target web --tag web-local src/client
+docker run --rm -p 8081:8080 -e API_URL=https://api.example.com web-local   # http://localhost:8081, /config.json shows the API URL
+```
 
 Run the same checks locally before opening a PR:
 

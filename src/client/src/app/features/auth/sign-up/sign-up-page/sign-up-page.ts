@@ -19,11 +19,11 @@ import {
   readonly,
 } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
+import { Banner } from '../../../../shared/ui/banner/banner';
 import { FieldError } from '../../../../shared/ui/field-error/field-error';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../../shared/ui/sticky-action-bar/sticky-action-bar';
-import { SignUpFormMessage } from '../form-message/form-message';
 import { SIGN_IN_PATH, SignUpService } from '../sign-up.service';
 import {
   PASSWORD_HINT,
@@ -37,16 +37,7 @@ import {
 /** P-01 sign-up: "Create your account" with email and password, sent as one request. */
 @Component({
   selector: 'app-sign-up-page',
-  imports: [
-    FieldError,
-    FormField,
-    FormRoot,
-    Icon,
-    RouterLink,
-    SignUpFormMessage,
-    Spinner,
-    StickyActionBar,
-  ],
+  imports: [Banner, FieldError, FormField, FormRoot, Icon, RouterLink, Spinner, StickyActionBar],
   templateUrl: './sign-up-page.html',
   styleUrl: './sign-up-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,7 +46,7 @@ export class SignUpPage {
   private readonly signUpService = inject(SignUpService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly formMessage = viewChild(SignUpFormMessage);
+  private readonly formMessage = viewChild<Banner>('formMessage');
 
   protected readonly signInPath = SIGN_IN_PATH;
   protected readonly passwordHint = PASSWORD_HINT;
@@ -110,7 +101,7 @@ export class SignUpPage {
 
   /**
    * Create account with a valid form: sends the request. Server errors for a field are returned to Signal Forms,
-   * which shows them under the field until its value changes; a server error for the whole form is a form message.
+   * which shows them under the field until its value changes; a server error for the whole form is a danger banner that takes focus.
    */
   private async send(): Promise<TreeValidationResult> {
     this.prepare();

@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 
 using Azure.Communication.Email;
+using Azure.Identity;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -101,6 +102,12 @@ public static class DependencyInjection
         services.AddSingleton<IResendThrottle, InMemoryResendThrottle>();
     }
 
+    // Connection string locally; in Azure the endpoint and the managed identity (AZURE_CLIENT_ID). The validator checked the endpoint.
+    private static EmailClient CreateAcsClient(EmailOptions options) =>
+        string.IsNullOrWhiteSpace(options.AcsConnectionString)
+            ? new EmailClient(new Uri(options.AcsEndpoint!), new DefaultAzureCredential())
+            : new EmailClient(options.AcsConnectionString);
+
     private static void AddEmail(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
@@ -121,7 +128,7 @@ public static class DependencyInjection
             {
                 EmailProvider.Smtp => ActivatorUtilities.CreateInstance<SmtpEmailSender>(provider),
                 EmailProvider.AzureCommunicationServices => ActivatorUtilities.CreateInstance<AcsEmailSender>(
-                    provider, new EmailClient(options.Value.AcsConnectionString)),
+                    provider, CreateAcsClient(options.Value)),
                 _ => throw new InvalidOperationException($"Unknown email provider '{options.Value.Provider}'."),
             };
         });

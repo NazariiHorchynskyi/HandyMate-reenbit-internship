@@ -33,8 +33,15 @@ internal sealed class EmailOptionsValidator(IHostEnvironment environment) : IVal
 
         switch (options.Provider)
         {
-            case EmailProvider.AzureCommunicationServices when string.IsNullOrWhiteSpace(options.AcsConnectionString):
-                errors.Add($"{Prefix}__AcsConnectionString is not set. Provide it through environment variables or user secrets.");
+            case EmailProvider.AzureCommunicationServices when string.IsNullOrWhiteSpace(options.AcsConnectionString)
+                && string.IsNullOrWhiteSpace(options.AcsEndpoint):
+                errors.Add($"{Prefix}__AcsEndpoint is not set (in Azure the API signs in with its managed identity). "
+                    + $"For local use set {Prefix}__AcsConnectionString through environment variables or user secrets instead.");
+                break;
+
+            case EmailProvider.AzureCommunicationServices when string.IsNullOrWhiteSpace(options.AcsConnectionString)
+                && !IsHttpsUri(options.AcsEndpoint):
+                errors.Add($"{Prefix}__AcsEndpoint must be an https address such as https://name.region.communication.azure.com.");
                 break;
 
             case EmailProvider.Smtp when !environment.IsDevelopment():
@@ -61,4 +68,7 @@ internal sealed class EmailOptionsValidator(IHostEnvironment environment) : IVal
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }
+
+    private static bool IsHttpsUri(string? value) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps;
 }

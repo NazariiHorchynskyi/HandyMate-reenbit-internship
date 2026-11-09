@@ -91,6 +91,7 @@ services:
   web:
     build:
       context: ./src/client
+      target: dev
     # Polling: file change events from a Windows folder do not reach the container, so ng serve checks every 2 s.
     command: ["npx", "ng", "serve", "--host", "0.0.0.0", "--port", "4200", "--poll", "2000"]
     ports:
