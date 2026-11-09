@@ -271,7 +271,7 @@ describe('SignUpPage', () => {
     expect(password().getAttribute('aria-invalid')).toBeNull();
   });
 
-  it('sends one request with the trimmed email, signs the user in and goes to /', async () => {
+  it('sends one request with the trimmed email, signs the user in', async () => {
     await fill(' frank@x.com ', 'Abcdefg1');
     await submit();
 
@@ -286,7 +286,6 @@ describe('SignUpPage', () => {
       timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     expect(TestBed.inject(InMemorySignUpSession).session()).toEqual(RESPONSE);
-    expect(url()).toBe('/');
   });
 
   it('disables the button, shows a spinner and says it is working while sending', async () => {

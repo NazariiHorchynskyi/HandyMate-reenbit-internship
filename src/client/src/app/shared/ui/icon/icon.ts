@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type IconName = 'eye' | 'eye-off' | 'alert' | 'info' | 'warning';
+export type IconName = 'eye' | 'eye-off' | 'alert' | 'info' | 'warning' | 'more' | 'chevron-right';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
  * It is hidden from screen readers: the words next to it carry the meaning.
- * Set `width` and `height` on the `app-icon` element to change its size.
+ * Set `width` and `height` on the `app-icon` element to change its size, and `--icon-stroke-width` (default 2) for a heavier line.
  */
 @Component({
   selector: 'app-icon',
@@ -14,7 +14,6 @@ export type IconName = 'eye' | 'eye-off' | 'alert' | 'info' | 'warning';
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
       focusable="false"
@@ -40,6 +39,14 @@ export type IconName = 'eye' | 'eye-off' | 'alert' | 'info' | 'warning';
           <path d="M12 11v5.5" />
           <path d="M12 7.5h.01" />
         }
+        @case ('more') {
+          <circle cx="5" cy="12" r="1" />
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="19" cy="12" r="1" />
+        }
+        @case ('chevron-right') {
+          <path d="M9 6l6 6-6 6" />
+        }
         @case ('warning') {
           <path
             d="M10.3 4.2 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"
@@ -61,6 +68,7 @@ export type IconName = 'eye' | 'eye-off' | 'alert' | 'info' | 'warning';
     svg {
       width: 100%;
       height: 100%;
+      stroke-width: var(--icon-stroke-width, 2);
     }
   `,
   host: { 'aria-hidden': 'true' },

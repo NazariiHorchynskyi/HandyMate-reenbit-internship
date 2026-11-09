@@ -9,7 +9,7 @@ describe('Icon', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it.each<IconName>(['eye', 'eye-off', 'alert', 'info', 'warning'])(
+  it.each<IconName>(['eye', 'eye-off', 'alert', 'info', 'warning', 'more', 'chevron-right'])(
     'draws the %s icon as SVG',
     (name) => {
       const host = render(name);
