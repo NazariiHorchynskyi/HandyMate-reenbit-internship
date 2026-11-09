@@ -51,7 +51,9 @@
       }
 
       @if (formError(); as message) {
-        <app-sign-up-form-message [message]="message" />
+        <app-banner #formMessage class="form-message" variant="danger" announce="alert">{{
+          message
+        }}</app-banner>
       }
 
       <p class="visually-hidden" role="status">

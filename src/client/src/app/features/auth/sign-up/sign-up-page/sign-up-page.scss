@@ -85,6 +85,11 @@
   @include field-hint;
 }
 
+// A server answer for the whole form (a danger banner).
+.form-message {
+  margin-block-start: var(--spacing-5);
+}
+
 .sign-in {
   margin-block: var(--spacing-5) 0;
   color: var(--color-ink-secondary);
