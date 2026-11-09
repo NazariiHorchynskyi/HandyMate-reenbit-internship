@@ -11,7 +11,7 @@ inputDocuments:
 Story: [1.3-T7 bring 1.2 into 1.3 and connect sign-up to the session](https://github.com/Reenbit/camp-2026-mmartsinko/issues/70) (Story 1.3 "Sign in, sign out and session handling")
 Author: Roman Melnychuk   Date: 2026-11-09
 Status: approved by Roman on 2026-11-09 (approach, estimate and the answers in section 7). Branch `task/sign-up-session-#70` from `feature/1.3-sign-in` (86954b6, after part 1: the rebase onto `feature/1.2-sign-up`).
-Progress: step 0 (one-line `<remarks>`, `openapi.json` without `\r\n`) and step 1 (`SignUpService` uses `AuthService`, stub deleted, tests) done. `npm run check`: 306 tests passed, none skipped. Deliberate breaks: without the `setSession` call, and with `setSession` after the navigation, both new tests fail (without the call the build also fails: `auth` is unused). Next: checks before the PR and the browser happy path.
+Progress: step 0 (one-line `<remarks>`, `openapi.json` without `\r\n`) and step 1 (`SignUpService` uses `AuthService`, stub deleted, tests) done. `npm run check`: 306 tests passed, none skipped. Deliberate breaks: without the `setSession` call, and with `setSession` after the navigation, both new tests fail (without the call the build also fails: `auth` is unused). Checks before the PR and the browser happy path done; results in section 5. In review.
 
 Sources:
 - Issue #70: "The sign-up screen still keeps the session in the in-memory `SIGN_UP_SESSION` stub, so after sign-up the session is lost on page reload and is never refreshed." Acceptance: "Given I sign up with a new email, when the account is created, then I land in the app signed in, and the session survives a page reload and is refreshed the same way as after sign-in." and "CI passes, including the `openapi.json` check."
@@ -79,6 +79,24 @@ How it will be verified:
 - Server: `openapi.json` after the build has no `\r\n` in any string (checked by parsing the JSON); `git diff` of the generated files shows only those three descriptions.
 - Before the PR: `dotnet format --verify-no-changes`, `dotnet build`, `dotnet test` (with the Compose database), `dotnet list package --vulnerable --include-transitive`; `npm run check`, `npm audit --omit=dev`.
 - Manual happy path in Docker Compose and the browser (Roman): sign up with a new email → the home page ("Jobs") → reload → still signed in (one `POST /api/auth/refresh` in DevTools) → Sign out → P-01 → sign in again (from the console, until 1.3-T3) → home page.
+
+Results (2026-11-09):
+- Checks before the PR:
+  - `dotnet format --verify-no-changes`: no changes;
+  - `dotnet build`: 0 warnings;
+  - `dotnet test` (Release) with SQL Server and Mailpit from Compose (a throwaway Compose project, removed afterwards): all passed, none skipped (Domain 6, Application 121, Architecture 8, Infrastructure 135, Api 107);
+  - `dotnet list package --vulnerable --include-transitive`: none;
+  - `npm run check` (Prettier, lint, 306 tests, build): passed, none skipped; the two tests of the removed stub are gone, the `SignUpPage` redirect test runs again;
+  - `npm audit --omit=dev`: 0 vulnerabilities.
+- `openapi.json`: no string contains `\r` or `\n` (checked by parsing the JSON); only the three descriptions changed; `api-client.ts` did not change.
+- Deliberate breaks: without the `setSession` call, and with `setSession` after the navigation, both new tests fail.
+- Browser (private window, DevTools, `docker compose up --build`), done by Roman:
+  1. Sign-up with a new email → `POST /api/auth/sign-up` `201` → "Jobs" opened at once; the refresh token is in Local Storage.
+  2. Back → an empty tab: sign-up was the first page of the tab and `replaceUrl` replaced it, so the form did not come back.
+  3. Reload (F5) → `POST /api/auth/refresh` `200` → "Jobs" again.
+  4. Sign out → `POST /api/auth/sign-out` `204` → `/sign-in`; Local Storage empty.
+  5. Sign-in from the console → `200` → refresh token stored → `/` → `POST /api/auth/refresh` `200` → "Jobs".
+  6. The confirmation email arrived in Mailpit; its link opened "Your email is confirmed" (1.2 email confirmation still works on 1.3).
 
 ## 6. Technologies
 Nothing new. Angular 22 (`inject()`, signals, router), Vitest, `RouterTestingHarness`. Server: XML doc comments only.
