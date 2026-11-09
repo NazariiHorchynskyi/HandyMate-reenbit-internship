@@ -1,7 +1,7 @@
 ---
 title: 'Addendum to PRD: Solo Service Provider App'
 created: '2026-10-27'
-updated: '2026-10-27'
+updated: '2026-11-03'
 ---
 
 # Addendum: technical and legal context
@@ -34,7 +34,7 @@ This is context for architecture and the client's legal department. **None of it
 |---|---|
 | Contractor license numbers | Some states (for example California) require the license number on home-improvement contracts and estimates. The client ruled out license numbers (T 1:28:27). |
 | Electronic acceptance | The federal ESIGN Act and state UETA laws recognise a recorded "Approve" tap if intent, timestamp and document version are kept. FR-29 keeps exactly that: an unchanged Version per send and a response record (Version, time, IP address, browser). Legal should confirm it's enough. |
-| Accessibility | ADA claims against websites and payment pages are common in the US. The client ruled out special features (T 1:21:49). OQ-20 asks whether WCAG 2.1 AA is needed. |
+| Accessibility | ADA claims against websites and payment pages are common in the US. The client ruled out special features (T 1:21:49). The client decided that full WCAG compliance isn't required, only an enlarged text size (M30 D9). The ADA risk stays a topic for the legal department. |
 | Privacy | Several states have privacy laws, and all states have breach-notification laws. We're a service provider for the Customer data that Providers store. We need a privacy policy and terms. |
 | Auto-renewing subscriptions | California and other states require easy online cancellation and renewal notices. |
 | Sales tax on our subscription | Many states tax SaaS once sales cross their thresholds. |

@@ -1,0 +1,326 @@
+// Log Analytics, the Container Apps environment (Consumption), the API and web Container Apps and the migrator job.
+// They run the images built from the server Dockerfile (targets api and migrator) and the client Dockerfile (target web).
+
+@description('Region of every resource in this module.')
+param location string
+
+@description('Log Analytics workspace name.')
+param logAnalyticsName string
+
+@description('Daily ingestion cap in GB, as a string because Bicep has no decimal type (for example "0.15").')
+param logDailyQuotaGb string
+
+@description('Container Apps environment name.')
+param environmentName string
+
+@description('API Container App name.')
+param apiAppName string
+
+@description('Web (Angular) Container App name.')
+param webAppName string
+
+@description('Migrator Container Apps Job name.')
+param migratorJobName string
+
+@description('Resource ID of the API identity.')
+param apiIdentityId string
+
+@description('Client ID of the API identity.')
+param apiClientId string
+
+@description('Resource ID of the web identity (used only to pull the image).')
+param webIdentityId string
+
+@description('Resource ID of the migrator identity.')
+param migratorIdentityId string
+
+@description('Client ID of the migrator identity.')
+param migratorClientId string
+
+@description('API image, for example ghcr.io/reenbit/camp-2026-mmartsinko/api:<tag>.')
+param apiImage string
+
+@description('Web image, for example ghcr.io/reenbit/camp-2026-mmartsinko/web:<tag>.')
+param webImage string
+
+@description('Migrator image, for example ghcr.io/reenbit/camp-2026-mmartsinko/migrator:<tag>.')
+param migratorImage string
+
+@description('True when the images come from the private GitHub Container Registry and need the pull token.')
+param useGitHubContainerRegistry bool
+
+@description('GitHub user that owns the read-only pull token (a service account).')
+param gitHubRegistryUsername string
+
+@description('Key Vault URI (https://<vault>.vault.azure.net/).')
+param keyVaultUri string
+
+@description('Name of the Key Vault secret with the pull token.')
+param registryPullTokenSecretName string
+
+@description('ASP.NET Core environment name.')
+param aspNetCoreEnvironment string
+
+@description('Fully qualified domain name of the Azure SQL server.')
+param sqlServerFqdn string
+
+@description('Database name.')
+param databaseName string
+
+@description('Blob endpoint of the file storage account (https://<account>.blob.core.windows.net/).')
+param fileStorageBlobEndpoint string
+
+@description('Tags for every resource.')
+param tags object
+
+var registrySecretName = 'ghcr-pull-token'
+
+// Versionless Key Vault secret URL: Container Apps picks up a rotated token without a redeployment.
+var registryPullTokenUrl = '${keyVaultUri}secrets/${registryPullTokenSecretName}'
+
+var registries = [
+  {
+    server: 'ghcr.io'
+    username: gitHubRegistryUsername
+    passwordSecretRef: registrySecretName
+  }
+]
+
+// Passwordless: Microsoft.Data.SqlClient signs in with the user-assigned identity named by User Id.
+var sqlConnectionPrefix = 'Server=tcp:${sqlServerFqdn},1433;Database=${databaseName};Encrypt=True;Authentication=Active Directory Managed Identity'
+
+// Both URLs are known before the apps exist (<app name>.<environment default domain>), so the web app can get
+// the API URL and the API can allow the web origin without a dependency cycle.
+var apiUrl = 'https://${apiAppName}.${environment.properties.defaultDomain}'
+var webUrl = 'https://${webAppName}.${environment.properties.defaultDomain}'
+
+resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: logAnalyticsName
+  location: location
+  tags: tags
+  properties: {
+    sku: {
+      name: 'PerGB2018'
+    }
+    retentionInDays: 30
+    workspaceCapping: {
+      dailyQuotaGb: json(logDailyQuotaGb)
+    }
+  }
+}
+
+resource environment 'Microsoft.App/managedEnvironments@2024-03-01' = {
+  name: environmentName
+  location: location
+  tags: tags
+  properties: {
+    appLogsConfiguration: {
+      destination: 'log-analytics'
+      logAnalyticsConfiguration: {
+        customerId: logAnalytics.properties.customerId
+        sharedKey: logAnalytics.listKeys().primarySharedKey
+      }
+    }
+    zoneRedundant: false
+  }
+}
+
+resource api 'Microsoft.App/containerApps@2024-03-01' = {
+  name: apiAppName
+  location: location
+  tags: tags
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${apiIdentityId}': {}
+    }
+  }
+  properties: {
+    managedEnvironmentId: environment.id
+    configuration: {
+      activeRevisionsMode: 'Single'
+      ingress: {
+        external: true
+        targetPort: 8080
+        transport: 'auto'
+        // HTTP is redirected to HTTPS; TLS uses the managed certificate of the default domain.
+        allowInsecure: false
+      }
+      // Container Apps secret that points to Key Vault, read with the app's own identity.
+      secrets: useGitHubContainerRegistry
+        ? [
+            {
+              name: registrySecretName
+              keyVaultUrl: registryPullTokenUrl
+              identity: apiIdentityId
+            }
+          ]
+        : []
+      registries: useGitHubContainerRegistry ? registries : []
+    }
+    template: {
+      containers: [
+        {
+          name: 'api'
+          image: apiImage
+          resources: {
+            cpu: json('0.25')
+            memory: '0.5Gi'
+          }
+          env: [
+            {
+              name: 'ASPNETCORE_ENVIRONMENT'
+              value: aspNetCoreEnvironment
+            }
+            {
+              name: 'Cors__AllowedOrigins__0'
+              value: webUrl
+            }
+            {
+              name: 'ConnectionStrings__Default'
+              value: '${sqlConnectionPrefix};User Id=${apiClientId}'
+            }
+            {
+              name: 'AZURE_CLIENT_ID'
+              value: apiClientId
+            }
+            {
+              // The API signs in with its identity (AZURE_CLIENT_ID); no account key or connection string.
+              name: 'Storage__BlobEndpoint'
+              value: fileStorageBlobEndpoint
+            }
+          ]
+        }
+      ]
+      // Scale to zero: one always-on replica would use far more than the monthly free grant.
+      scale: {
+        minReplicas: 0
+        maxReplicas: 1
+      }
+    }
+  }
+}
+
+resource web 'Microsoft.App/containerApps@2024-03-01' = {
+  name: webAppName
+  location: location
+  tags: tags
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${webIdentityId}': {}
+    }
+  }
+  properties: {
+    managedEnvironmentId: environment.id
+    configuration: {
+      activeRevisionsMode: 'Single'
+      ingress: {
+        external: true
+        // nginx-unprivileged listens on 8080.
+        targetPort: 8080
+        transport: 'auto'
+        allowInsecure: false
+      }
+      secrets: useGitHubContainerRegistry
+        ? [
+            {
+              name: registrySecretName
+              keyVaultUrl: registryPullTokenUrl
+              identity: webIdentityId
+            }
+          ]
+        : []
+      registries: useGitHubContainerRegistry ? registries : []
+    }
+    template: {
+      containers: [
+        {
+          name: 'web'
+          image: webImage
+          resources: {
+            cpu: json('0.25')
+            memory: '0.5Gi'
+          }
+          env: [
+            {
+              // Served to the Angular app as runtime configuration, so one image works in every environment.
+              name: 'API_URL'
+              value: apiUrl
+            }
+          ]
+        }
+      ]
+      scale: {
+        minReplicas: 0
+        maxReplicas: 1
+      }
+    }
+  }
+}
+
+resource migrator 'Microsoft.App/jobs@2024-03-01' = {
+  name: migratorJobName
+  location: location
+  tags: tags
+  identity: {
+    type: 'UserAssigned'
+    userAssignedIdentities: {
+      '${migratorIdentityId}': {}
+    }
+  }
+  properties: {
+    environmentId: environment.id
+    configuration: {
+      // Started by CI (1.1-T8) or by hand: az containerapp job start.
+      triggerType: 'Manual'
+      manualTriggerConfig: {
+        parallelism: 1
+        replicaCompletionCount: 1
+      }
+      replicaTimeout: 600
+      // A failed migration is not retried automatically; CI stops and the API isn't updated.
+      replicaRetryLimit: 0
+      // Container Apps secret that points to Key Vault, read with the app's own identity.
+      secrets: useGitHubContainerRegistry
+        ? [
+            {
+              name: registrySecretName
+              keyVaultUrl: registryPullTokenUrl
+              identity: migratorIdentityId
+            }
+          ]
+        : []
+      registries: useGitHubContainerRegistry ? registries : []
+    }
+    template: {
+      containers: [
+        {
+          name: 'migrator'
+          image: migratorImage
+          resources: {
+            cpu: json('0.25')
+            memory: '0.5Gi'
+          }
+          env: [
+            {
+              name: 'ConnectionStrings__Default'
+              value: '${sqlConnectionPrefix};User Id=${migratorClientId}'
+            }
+            {
+              name: 'AZURE_CLIENT_ID'
+              value: migratorClientId
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+
+output apiAppName string = api.name
+output apiUrl string = 'https://${api.properties.configuration.ingress.fqdn}'
+output webAppName string = web.name
+output webUrl string = 'https://${web.properties.configuration.ingress.fqdn}'
+output migratorJobName string = migrator.name
+output environmentName string = environment.name
