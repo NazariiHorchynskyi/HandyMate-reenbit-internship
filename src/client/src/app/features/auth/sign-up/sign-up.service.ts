@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { AccessTokenResponse, AuthClient } from '../../../api/generated/api-client';
+import { AuthClient, AuthSessionResponse } from '../../../api/generated/api-client';
 import { SignUpError, toSignUpError } from './sign-up-errors';
 import { SIGN_UP_SESSION } from './sign-up-session';
 
@@ -42,7 +42,7 @@ export class SignUpService {
     }
 
     this.sending.set(true);
-    let response: AccessTokenResponse;
+    let response: AuthSessionResponse;
     try {
       response = await firstValueFrom(
         this.authClient.signUp({ email, password, timeZoneId: browserTimeZone() }),

@@ -4,17 +4,19 @@ import { Observable, Subject, throwError } from 'rxjs';
 import type { Mock, MockInstance } from 'vitest';
 import { ERROR_MESSAGES } from '../../../api/error-messages';
 import {
-  AccessTokenResponse,
   ApiProblemDetailsCode,
   AuthClient,
+  AuthSessionResponse,
   SignUpRequest,
 } from '../../../api/generated/api-client';
 import { SIGN_UP_SESSION, SignUpSession } from './sign-up-session';
 import { AFTER_SIGN_UP_PATH, SignUpService, browserTimeZone } from './sign-up.service';
 
-const RESPONSE: AccessTokenResponse = {
+const RESPONSE: AuthSessionResponse = {
   accessToken: 'token',
   accessTokenExpiresAt: '2026-11-05T13:00:00Z',
+  refreshToken: 'refresh-token',
+  refreshTokenExpiresAt: '2026-11-12T12:00:00Z',
 };
 
 function problem(status: number, code: string, errors?: { field: string; code: string }[]) {
@@ -22,15 +24,15 @@ function problem(status: number, code: string, errors?: { field: string; code: s
 }
 
 describe('SignUpService', () => {
-  let signUp: Mock<(request: SignUpRequest) => Observable<AccessTokenResponse>>;
-  let response: Subject<AccessTokenResponse>;
+  let signUp: Mock<(request: SignUpRequest) => Observable<AuthSessionResponse>>;
+  let response: Subject<AuthSessionResponse>;
   let session: SignUpSession;
   let navigateByUrl: MockInstance<Router['navigateByUrl']>;
   let service: SignUpService;
 
   beforeEach(() => {
-    response = new Subject<AccessTokenResponse>();
-    signUp = vi.fn<(request: SignUpRequest) => Observable<AccessTokenResponse>>(() => response);
+    response = new Subject<AuthSessionResponse>();
+    signUp = vi.fn<(request: SignUpRequest) => Observable<AuthSessionResponse>>(() => response);
     session = { setSession: vi.fn() };
 
     TestBed.configureTestingModule({
@@ -43,7 +45,7 @@ describe('SignUpService', () => {
     service = TestBed.inject(SignUpService);
   });
 
-  function respond(value: AccessTokenResponse = RESPONSE) {
+  function respond(value: AuthSessionResponse = RESPONSE) {
     response.next(value);
     response.complete();
   }
