@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-export type IconName = 'eye' | 'eye-off' | 'alert';
+export type IconName = 'eye' | 'eye-off' | 'alert' | 'info' | 'warning';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -34,6 +34,18 @@ export type IconName = 'eye' | 'eye-off' | 'alert';
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7.5v5.5" />
           <path d="M12 16.5h.01" />
+        }
+        @case ('info') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5.5" />
+          <path d="M12 7.5h.01" />
+        }
+        @case ('warning') {
+          <path
+            d="M10.3 4.2 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"
+          />
+          <path d="M12 9.5v4" />
+          <path d="M12 17h.01" />
         }
       }
     </svg>

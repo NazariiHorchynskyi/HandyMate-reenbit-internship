@@ -81,7 +81,7 @@ describe('SignUpPage', () => {
   }
 
   function formMessage(): HTMLElement | null {
-    return query<HTMLElement>('app-sign-up-form-message');
+    return query<HTMLElement>('app-banner.form-message');
   }
 
   /** Lets the awaited sign-up call finish, then renders. */
@@ -374,6 +374,7 @@ describe('SignUpPage', () => {
     await fail(error);
 
     expect(formMessage()?.textContent?.trim()).toBe(message);
+    expect(formMessage()?.classList).toContain('banner-danger');
     expect(formMessage()?.getAttribute('role')).toBe('alert');
     expect(document.activeElement).toBe(formMessage());
     expect(email().value).toBe('frank@x.com');
