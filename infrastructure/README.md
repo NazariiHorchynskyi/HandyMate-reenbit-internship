@@ -10,7 +10,7 @@ Infrastructure as code for the ServiceProvider staging environment.
 | Web Container App (Angular on nginx) | `ca-service-provider-web` | 0.25 vCPU / 0.5 GiB, 0–1 replicas, HTTPS only |
 | Migrator job | `caj-service-provider-migrator` | manual trigger |
 | Azure SQL server + database | `sql-service-provider-<suffix>` / `serviceprovider` | free tier, General Purpose serverless, pauses at the monthly limit |
-| Key Vault | `kv-svcprov-<suffix>` | Standard, RBAC |
+| Key Vault | `kv-svcprov-<suffix>`; RSA key `data-protection` (wrap and unwrap only) | Standard, RBAC |
 | File storage (Photos and documents) | `stsvcprov<suffix>` | StorageV2 LRS, private `photos` and `documents` containers, no shared keys |
 | Email (Azure Communication Services) | `acs-service-provider`, `ecs-service-provider`, domain `AzureManagedDomain` | Pay per email (cents on staging); Azure-managed sending domain `<id>.azurecomm.net`, sender `DoNotReply`; the API signs in with its identity, no key |
 | Alerts | `ag-service-provider`, `alert-service-provider-free-amount-low`, `budget-service-provider` | free |
@@ -159,6 +159,34 @@ The API validates its settings when it starts: without `Jwt__SigningKey` and the
    The sender is `DoNotReply@<id>.azurecomm.net` (`az deployment group show ... --query properties.outputs.emailFromAddress.value -o tsv`) on the Azure-managed domain: limits are low and mail often lands in spam, so use a test mailbox. A custom domain later changes the domain resource and `Email__FromAddress`, not the code.
 3. **Client IP behind the ingress.** The ingress ends TLS and forwards plain HTTP, so the API sees the ingress address unless it reads `X-Forwarded-For` from the ingress only. The parameter `ingressNetwork` (CIDR, for example `100.100.0.0/16`; empty by default) becomes the API setting `ForwardedHeaders__KnownNetworks__0`. The API reads it (`UseForwardedHeaders`, first middleware); headers from any other sender are ignored, and only the address the ingress added last counts. Staging uses `100.100.0.0/16`: right after a request to the API, `az containerapp exec -g ServiceProvider -n ca-service-provider-api --command "cat /proc/net/tcp6"` lists the open connections to port 8080 (`1F90`), and their remote addresses (`::ffff:6464xxxx`, bytes in reverse order) were `100.100.0.42` and `100.100.0.191`; the container itself is in the same `100.100.x.x` network. Check it again if forwarded addresses stop working, for example after a change of the environment.
 
+### 5. Data Protection key: the role and the setting
+
+The API keeps the keys that sign email confirmation links in its database. On staging each of them is wrapped with the Key Vault key `data-protection` before it is stored, so a copy of the database cannot forge links, and a link made before the API restarted or scaled to zero still works. Bicep creates the key (`Microsoft.KeyVault/vaults/keys`: RSA 2048, `wrapKey` and `unwrapKey` only, not exportable; no secret material, so Bicep never sees a secret) and, when `wrapDataProtectionKeys` is `true`, sets the API setting `DataProtection__KeyVaultKeyUri` to its versionless URI (`az deployment group show ... --query properties.outputs.dataProtectionKeyUri.value -o tsv`), so a new key version is used without a deployment.
+
+1. **Check the key with `what-if` before the first deployment.** The key was first created by hand with `az rest` (as the developer account, `exportable: false`). Creating a key that already exists returns it unchanged, but make sure `what-if` shows no second version or changed attributes for `data-protection` (the command in "Check and deploy"). If it differs, change the resource in `modules/key-vault.bicep` to match the existing key instead of deploying over it.
+2. **Role.** The API identity needs `Key Vault Crypto User` on that key. It is not one of the roles the developer group may assign, and putting it in Bicep would fail the deployment of anyone without that right, so an administrator assigns it once (the same as the email role above):
+
+   ```bash
+   principalId=$(az identity show -g ServiceProvider -n id-service-provider-api --query principalId -o tsv)
+   # The role is assigned on the key (without its version): scope = vault resource id + /keys/data-protection
+   scope="$(az keyvault show --name <keyVaultName> --query id -o tsv)/keys/data-protection"
+   az role assignment create --assignee-object-id "$principalId" --assignee-principal-type ServicePrincipal --role "Key Vault Crypto User" --scope "$scope"
+   ```
+3. **Setting.** Only after the role exists, set `param wrapDataProtectionKeys = true` in `staging.bicepparam` and deploy again as in "Check and deploy". Data Protection keeps using its active key for its whole lifetime (90 days) and wraps only keys it creates after the setting is on. So right after the deployment the active key stays unwrapped (a database reader can still forge links with it), and a missing role stays hidden until the next key is created, weeks later, when sending and confirming links then fail with `500` (logged); sign-in is unaffected. Step 4 forces a wrapped key now.
+4. **Create a wrapped key now.** After the deployment, delete all rows of the table `DataProtectionKeys` (links sent before stop working; they expire after 60 minutes anyway), restart the API revision (`az containerapp revision restart -g ServiceProvider -n ca-service-provider-api --revision <active revision>`), then trigger one link (sign up a test user, or Resend confirmation). The API creates a new key and wraps it with Key Vault. A missing role now fails right away with `500` instead of weeks later. Check the stored key:
+
+   ```sql
+   SELECT FriendlyName, CASE WHEN Xml LIKE '%encryptedSecret%' THEN 'wrapped' ELSE 'unwrapped' END AS State FROM DataProtectionKeys
+   ```
+
+   A wrapped key has an `encryptedSecret` element naming `AzureKeyVaultXmlDecryptor`; an unwrapped one says `the key below is in an unencrypted form`. Expect one row, `wrapped`.
+
+Links sent before the first deployment of this change stop working once (the old keys were on the containers' disks); they expire after 60 minutes anyway.
+
+**Fallback:** if the role cannot be assigned in time, keep `wrapDataProtectionKeys = false`: the keys are then stored unwrapped in the database (links survive restarts, but a database reader could forge links). Only if even that is not acceptable, the keys can go to Blob Storage (the API identity already has `Storage Blob Data Contributor`), see the design note `docs/design/epic1/story3/design-note-post-merge-leftovers.md`, section 3.
+
+Do not undo the wrapping by accident. Switching `wrapDataProtectionKeys` from `true` back to `false`, or disabling, deleting or rotating the Key Vault key `data-protection` (and purging it, only on purpose), makes every wrapped key unreadable: links made with them stop working, and the API creates a new unwrapped key. Do it only deliberately, and delete the unreadable rows of `DataProtectionKeys` afterwards.
+
 ## Run the migrations
 
 ```bash
@@ -184,7 +212,8 @@ The job connects with its managed identity and applies pending migrations; if th
 - A real email: after the role is assigned, send one to a test mailbox and check `spf=pass` and `dkim=pass` in its headers (`az communication` has no send command; use the sign-up verification email once it exists).
 - `az storage blob list --account-name <fileStorageAccountName> -c photos` (and `-c documents`) without `--auth-mode login` fails (no shared keys); anonymous access is off.
 - Signing in to SQL with a SQL login fails; a member of the developer group can sign in with Entra ID.
-- `az role assignment list --all --assignee <identity principal id> -o table` shows only: API: Key Vault Secrets User (vault), Storage Blob Data Contributor (file storage account), Communication and Email Service Owner (the Communication Services resource); web and migrator: Key Vault Secrets User (the `ghcr-pull-token` secret, once the registry is on); the deploy identity: Container Apps Contributor and Container Apps Jobs Contributor on the resource group (assigned by an administrator).
+- `az role assignment list --all --assignee <identity principal id> -o table` shows only: API: Key Vault Secrets User (vault), Storage Blob Data Contributor (file storage account), Communication and Email Service Owner (the Communication Services resource), Key Vault Crypto User (the key `data-protection`, assigned by an administrator); web and migrator: Key Vault Secrets User (the `ghcr-pull-token` secret, once the registry is on); the deploy identity: Container Apps Contributor and Container Apps Jobs Contributor on the resource group (assigned by an administrator).
+- A confirmation link made before the API scaled to zero (or before `az containerapp revision restart`) still confirms; `az keyvault key show --vault-name <keyVaultName> --name data-protection --query "{ops:key.keyOps, enabled:attributes.enabled}"` shows only `wrapKey` and `unwrapKey`.
 - After a few days, Cost Management shows only cents for the resource group.
 
 ## Tear down

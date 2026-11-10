@@ -3,6 +3,7 @@
 using Azure.Communication.Email;
 using Azure.Identity;
 
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,7 @@ using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Application.Status;
 using ServiceProvider.Infrastructure.Auth;
 using ServiceProvider.Infrastructure.Client;
+using ServiceProvider.Infrastructure.DataProtection;
 using ServiceProvider.Infrastructure.Email;
 using ServiceProvider.Infrastructure.Health;
 using ServiceProvider.Infrastructure.Identity;
@@ -60,9 +62,7 @@ public static class DependencyInjection
             .AddIdentityCore<ApplicationUser>(IdentityOptionsSetup.Configure)
             .AddEntityFrameworkStores<AppDbContext>()
             .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenProvider.ProviderName);
-        // The key ring that signs email confirmation tokens. Where the keys are stored (the container's disk for now)
-        // is a deployment decision (1.1-T7).
-        services.AddDataProtection();
+        AddDataProtectionKeys(services, configuration);
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
         services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
@@ -88,6 +88,40 @@ public static class DependencyInjection
         AddClient(services, configuration);
 
         return services;
+    }
+
+    // The key ring that signs email confirmation tokens. It lives in the database, not on the container's disk, so a link
+    // made before a restart, a scale to zero or by another instance still works. Where a Key Vault key is configured
+    // (staging), every key is wrapped with it before it is stored, so a copy of the database cannot be used to forge links.
+    private static void AddDataProtectionKeys(IServiceCollection services, IConfiguration configuration)
+    {
+        var dataProtection = services.AddDataProtection()
+            .SetApplicationName(DataProtectionSettings.ApplicationName);
+
+        // The build-time openapi.json generation starts the host without a database and protects nothing; reading the
+        // key ring there would only fail and log an error.
+        if (IsBuildTimeDocumentGeneration)
+        {
+            dataProtection.UseEphemeralDataProtectionProvider();
+            return;
+        }
+
+        dataProtection.PersistKeysToDbContext<AppDbContext>();
+
+        var keyUri = configuration[$"{DataProtectionSettings.SectionName}:{nameof(DataProtectionSettings.KeyVaultKeyUri)}"];
+        if (string.IsNullOrWhiteSpace(keyUri))
+        {
+            return;
+        }
+
+        if (!Uri.TryCreate(keyUri, UriKind.Absolute, out var keyVaultKeyUri) || keyVaultKeyUri.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new InvalidOperationException(
+                $"{DataProtectionSettings.SectionName}__{nameof(DataProtectionSettings.KeyVaultKeyUri)} must be an https URI of a Key Vault key, for example https://kv-name.vault.azure.net/keys/data-protection.");
+        }
+
+        // The managed identity of the API (AZURE_CLIENT_ID) needs the role Key Vault Crypto User on the key.
+        dataProtection.ProtectKeysWithAzureKeyVault(keyVaultKeyUri, new DefaultAzureCredential());
     }
 
     private static void AddClient(IServiceCollection services, IConfiguration configuration)

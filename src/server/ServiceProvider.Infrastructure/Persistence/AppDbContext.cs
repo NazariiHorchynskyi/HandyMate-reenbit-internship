@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Providers;
@@ -30,7 +31,7 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// </para>
 /// </remarks>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentProvider currentProvider)
-    : IdentityUserContext<ApplicationUser, Guid>(options), IProviderIsolatedContext
+    : IdentityUserContext<ApplicationUser, Guid>(options), IProviderIsolatedContext, IDataProtectionKeyContext
 {
     /// <summary>The name of the query filter that limits reads to the current Provider.</summary>
     public const string ProviderIsolationFilter = "ProviderIsolation";
@@ -51,6 +52,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         // Here, not in AddDbContext: every context, from DI or made by hand, gets the save guard.
         optionsBuilder.AddInterceptors(ProviderIsolationSaveChangesInterceptor.Instance);
     }
+
+    /// <summary>
+    /// The Data Protection key ring, shared by every API instance, so a link made by one container is valid in another
+    /// and after a restart. On staging each key is wrapped with a Key Vault key before it is stored.
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

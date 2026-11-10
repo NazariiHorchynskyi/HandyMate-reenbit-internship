@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Options;
+﻿using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Options;
 
 using ServiceProvider.Application.Auth;
 
@@ -18,7 +19,13 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
 
         var baseUrl = options.Value.BaseUrl.TrimEnd('/');
 
-        // Identity tokens are Base64 and contain '+', '/' and '='; they must be escaped to survive the query string.
-        return new Uri($"{baseUrl}{VerifyEmailPath}?userId={Uri.EscapeDataString(userId.ToString())}&token={Uri.EscapeDataString(token)}");
+        // Identity tokens are Base64 and contain '+', '/' and '='; AddQueryString escapes them so they survive the query string.
+        var query = new Dictionary<string, string?>
+        {
+            ["userId"] = userId.ToString(),
+            ["token"] = token,
+        };
+
+        return new Uri(QueryHelpers.AddQueryString($"{baseUrl}{VerifyEmailPath}", query));
     }
 }

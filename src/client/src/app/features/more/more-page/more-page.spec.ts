@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
@@ -19,7 +21,10 @@ function signIn(): void {
 
 describe('MorePage', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+    // The shell around /more reads GET /api/me; these tests leave that request unanswered (no banner).
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
+    });
   });
 
   describe('on /more', () => {
@@ -50,6 +55,63 @@ describe('MorePage', () => {
       expect(host.querySelector('app-more-page ul')).toBeNull();
       expect(host.querySelector('app-more-page a')).toBeNull();
       expect(host.querySelector('app-more-page .empty')?.textContent).toBe('Nothing here yet.');
+    });
+  });
+
+  describe('Sign out', () => {
+    let signOut: ReturnType<typeof vi.fn>;
+    let finishSignOut: () => void;
+
+    beforeEach(() => {
+      signOut = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            finishSignOut = resolve;
+          }),
+      );
+      TestBed.overrideProvider(AuthService, { useValue: { signOut } });
+    });
+
+    function render() {
+      const fixture = TestBed.createComponent(MorePage);
+      fixture.detectChanges();
+      const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        'button.sign-out',
+      )!;
+      return { fixture, button };
+    }
+
+    it('has a Sign out button', () => {
+      const { button } = render();
+
+      expect(button.textContent?.trim()).toBe('Sign out');
+      expect(button.type).toBe('button');
+      expect(button.disabled).toBe(false);
+    });
+
+    it('signs out when the button is clicked', () => {
+      const { button } = render();
+
+      button.click();
+
+      expect(signOut).toHaveBeenCalledOnce();
+    });
+
+    it('disables the button while signing out, and enables it again if the page is still open', async () => {
+      const { fixture, button } = render();
+
+      button.click();
+      await fixture.whenStable();
+      expect(button.disabled).toBe(true);
+      expect(button.getAttribute('aria-busy')).toBe('true');
+      button.click();
+      expect(signOut).toHaveBeenCalledOnce();
+
+      finishSignOut();
+      // Let the component's `await` continue, then render.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await fixture.whenStable();
+      expect(button.disabled).toBe(false);
     });
   });
 

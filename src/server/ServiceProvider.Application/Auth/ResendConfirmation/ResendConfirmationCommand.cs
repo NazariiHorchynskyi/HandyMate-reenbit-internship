@@ -1,8 +1,4 @@
 ﻿namespace ServiceProvider.Application.Auth.ResendConfirmation;
 
-/// <param name="Email">The email the user signed up with.</param>
-public sealed record ResendConfirmationCommand(string Email)
-{
-    // The email is personal data and must not end up in logs through the record's generated ToString.
-    public override string ToString() => nameof(ResendConfirmationCommand);
-}
+/// <param name="UserId">The signed-in user (the <c>sub</c> claim of the access token).</param>
+public sealed record ResendConfirmationCommand(Guid UserId);

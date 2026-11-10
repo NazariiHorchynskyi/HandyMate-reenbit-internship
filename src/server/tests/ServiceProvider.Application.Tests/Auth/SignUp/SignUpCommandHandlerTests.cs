@@ -19,6 +19,7 @@ public sealed class SignUpCommandHandlerTests
     private readonly IAccountService _accountService = Substitute.For<IAccountService>();
     private readonly ISessionIssuer _sessionIssuer = Substitute.For<ISessionIssuer>();
     private readonly IConfirmationEmailDispatcher _confirmationEmails = Substitute.For<IConfirmationEmailDispatcher>();
+    private readonly ListLogger<SignUpCommandHandler> _logger = new();
     private readonly SignUpCommandHandler _handler;
 
     public SignUpCommandHandlerTests()
@@ -30,7 +31,7 @@ public sealed class SignUpCommandHandlerTests
             .IssueAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(Session);
 
-        _handler = new SignUpCommandHandler(_accountService, _sessionIssuer, _confirmationEmails, new FixedTimeProvider(UtcNow));
+        _handler = new SignUpCommandHandler(_accountService, _sessionIssuer, _confirmationEmails, new FixedTimeProvider(UtcNow), _logger);
     }
 
     [Fact]
@@ -44,6 +45,33 @@ public sealed class SignUpCommandHandlerTests
         Assert.Equal(TimeZoneId, provider.TimeZoneId);
         Assert.NotEqual(Guid.Empty, provider.UserId);
         await _accountService.Received(1).CreateAsync(Email, Password, provider, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenPreparingTheEmailFailsUnexpectedly_StillSignsInAndLogsWithoutPersonalData()
+    {
+        _confirmationEmails
+            .SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new InvalidOperationException($"key vault refused {Email} token=secret-token"));
+
+        var result = await HandleAsync(new SignUpCommand(Email, Password, TimeZoneId));
+
+        Assert.True(result.Succeeded);
+        Assert.Same(Session, result.Response);
+        Assert.Contains("could not be prepared", _logger.Text, StringComparison.Ordinal);
+        Assert.Contains(CreatedProvider().UserId.ToString(), _logger.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Email, _logger.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret-token", _logger.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenTheRequestIsCancelledWhileSending_DoesNotSwallowIt()
+    {
+        _confirmationEmails
+            .SendAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(_ => throw new OperationCanceledException());
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => HandleAsync(new SignUpCommand(Email, Password, TimeZoneId)));
     }
 
     [Fact]

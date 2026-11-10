@@ -1,40 +1,66 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { API_BASE_URL } from '../../api/generated/api-client';
 import { routes } from '../../app.routes';
-import { AuthService } from '../../auth/auth.service';
-import { APP_BANNER_SOURCES, AppBanner } from '../../shared/ui/banner/app-banner';
-import { signal } from '@angular/core';
+import { authInterceptor } from '../../auth/auth.interceptor';
+import { AuthService, WEB_LOCKS } from '../../auth/auth.service';
+
+const API = 'http://api.test';
+const ME_URL = `${API}/api/me`;
+const RESEND_URL = `${API}/api/auth/resend-confirmation`;
+const SIGN_OUT_URL = `${API}/api/auth/sign-out`;
+
+type Me = { email: string; emailVerified: boolean } | 'error';
 
 /** A signed-in user: the screens of the shell are behind the auth guard (1.3-T2). */
-function signIn(): void {
+function signIn(name = 'a'): void {
   const hour = 60 * 60 * 1000;
   TestBed.inject(AuthService).setSession({
-    accessToken: 'access',
+    accessToken: `access-${name}`,
     accessTokenExpiresAt: new Date(Date.now() + hour).toISOString(),
-    refreshToken: 'refresh',
+    refreshToken: `refresh-${name}`,
     refreshTokenExpiresAt: new Date(Date.now() + 7 * 24 * hour).toISOString(),
   });
 }
 
+function asBlob(body: unknown): Blob {
+  return new Blob([JSON.stringify(body)], { type: 'application/json' });
+}
+
+/** Lets promises and the generated client's blob reading run. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+}
+
 describe('ProviderShell', () => {
   let harness: RouterTestingHarness;
-
-  const banner = signal<AppBanner | null>(null);
+  let backend: HttpTestingController;
 
   beforeEach(async () => {
-    banner.set(null);
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
-        { provide: APP_BANNER_SOURCES, multi: true, useValue: banner.asReadonly() },
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: API },
+        { provide: WEB_LOCKS, useValue: null },
       ],
     });
+    backend = TestBed.inject(HttpTestingController);
     signIn();
     harness = await RouterTestingHarness.create();
   });
 
-  afterEach(() => localStorage.clear());
+  afterEach(() => {
+    backend.verify();
+    localStorage.clear();
+  });
 
   function query(selector: string): Element | null {
     return harness.routeNativeElement?.querySelector(selector) ?? null;
@@ -44,15 +70,38 @@ describe('ProviderShell', () => {
     return TestBed.inject(Router).url;
   }
 
+  /** Answers the GET /api/me that the shell sends when it starts. */
+  async function answerMe(me: Me): Promise<void> {
+    await settle();
+    const request = backend.expectOne(ME_URL);
+    if (me === 'error') {
+      request.flush(asBlob({ code: 'internal.error' }), {
+        status: 500,
+        statusText: 'Server Error',
+      });
+    } else {
+      request.flush(asBlob(me));
+    }
+    await settle();
+    harness.detectChanges();
+  }
+
+  /** Opens the shell on /more and answers its GET /api/me. */
+  async function openMore(me: Me = { email: 'a@example.com', emailVerified: true }): Promise<void> {
+    await harness.navigateByUrl('/more');
+    await answerMe(me);
+  }
+
   it('sends / to the first existing tab, which is More for now', async () => {
     await harness.navigateByUrl('/');
+    await answerMe({ email: 'a@example.com', emailVerified: true });
 
     expect(url()).toBe('/more');
     expect(harness.routeNativeElement?.localName).toBe('app-provider-shell');
   });
 
   it('shows the navigation with only the More tab, active, on /more', async () => {
-    await harness.navigateByUrl('/more');
+    await openMore();
 
     const links = [...(harness.routeNativeElement?.querySelectorAll('app-main-nav a') ?? [])];
     expect(links.map((link) => link.textContent?.trim())).toEqual(['More']);
@@ -69,30 +118,98 @@ describe('ProviderShell', () => {
   });
 
   it('puts the navigation first in the DOM, so the focus order follows desktop reading order', async () => {
-    await harness.navigateByUrl('/more');
+    await openMore();
 
     const children = [...(harness.routeNativeElement?.children ?? [])].map((c) => c.localName);
     expect(children).toEqual(['app-main-nav', 'main']);
   });
 
-  it('shows the app-wide banners above the screen, inside the shell', async () => {
-    banner.set({ id: 'x', variant: 'info', message: 'Confirm your email.', priority: 1 });
-    await harness.navigateByUrl('/more');
-    harness.detectChanges();
+  describe('the signed-in user and the email banner', () => {
+    it('reads GET /api/me with the access token when the shell starts, and shows no banner while it loads', async () => {
+      await harness.navigateByUrl('/more');
+      await settle();
 
-    const content = query('main')?.children;
-    expect([...(content ?? [])].map((c) => c.localName).slice(0, 2)).toEqual([
-      'app-banner-outlet',
-      'router-outlet',
-    ]);
-    expect(query('app-banner-outlet')?.textContent).toContain('Confirm your email.');
-  });
+      const request = backend.expectOne(ME_URL);
+      expect(request.request.headers.get('Authorization')).toBe('Bearer access-a');
+      expect(query('app-banner')).toBeNull();
 
-  it('does not show the app-wide banners on the sign-up page', async () => {
-    banner.set({ id: 'x', variant: 'info', message: 'Confirm your email.', priority: 1 });
-    TestBed.inject(AuthService).clear();
-    await harness.navigateByUrl('/sign-up');
+      request.flush(asBlob({ email: 'a@example.com', emailVerified: true }));
+      await settle();
+    });
 
-    expect(query('app-banner-outlet')).toBeNull();
+    it('shows no banner when the email is verified', async () => {
+      await openMore({ email: 'a@example.com', emailVerified: true });
+
+      expect(query('app-banner')).toBeNull();
+    });
+
+    it('shows no banner when GET /api/me fails', async () => {
+      await openMore('error');
+
+      expect(query('app-banner')).toBeNull();
+    });
+
+    it('shows "Confirm your email" with Resend confirmation above the screen, inside the shell', async () => {
+      await openMore({ email: 'a@example.com', emailVerified: false });
+
+      const content = query('main')?.children;
+      expect([...(content ?? [])].map((c) => c.localName).slice(0, 2)).toEqual([
+        'app-banner-outlet',
+        'router-outlet',
+      ]);
+      expect(query('app-banner-outlet')?.textContent).toContain('Confirm your email');
+      expect(query('app-banner-outlet button.action')?.textContent?.trim()).toBe(
+        'Resend confirmation',
+      );
+    });
+
+    it('resends with the token and no body, then reads GET /api/me again; the banner goes once the email is verified', async () => {
+      await openMore({ email: 'a@example.com', emailVerified: false });
+
+      query('app-banner-outlet button.action')!.dispatchEvent(new MouseEvent('click'));
+      await settle();
+      const resend = backend.expectOne(RESEND_URL);
+      expect(resend.request.method).toBe('POST');
+      expect(resend.request.body).toBeNull();
+      expect(resend.request.headers.get('Authorization')).toBe('Bearer access-a');
+      resend.flush(null, { status: 202, statusText: 'Accepted' });
+      await answerMe({ email: 'a@example.com', emailVerified: true });
+
+      expect(query('app-banner')).toBeNull();
+    });
+
+    it('does not read GET /api/me on the sign-up page, and shows no banners there', async () => {
+      TestBed.inject(AuthService).clear();
+      await harness.navigateByUrl('/sign-up');
+
+      expect(query('app-banner-outlet')).toBeNull();
+      backend.expectNone(ME_URL);
+    });
+
+    it('leaves nothing of the old user behind after Sign out: the next shell reads its own user', async () => {
+      await openMore({ email: 'old@example.com', emailVerified: false });
+      expect(query('app-banner')).not.toBeNull();
+
+      const signOut = TestBed.inject(AuthService).signOut();
+      await settle();
+      backend.expectOne(SIGN_OUT_URL).flush(null, { status: 204, statusText: 'No Content' });
+      await signOut;
+      await settle();
+      expect(url()).toBe('/sign-in');
+      expect(query('app-banner-outlet')).toBeNull();
+
+      signIn('b');
+      await harness.navigateByUrl('/more');
+      await settle();
+      const request = backend.expectOne(ME_URL);
+      expect(request.request.headers.get('Authorization')).toBe('Bearer access-b');
+      // Not the old banner, not even for a moment, while the new user loads.
+      expect(query('app-banner')).toBeNull();
+      request.flush(asBlob({ email: 'new@example.com', emailVerified: true }));
+      await settle();
+      harness.detectChanges();
+
+      expect(query('app-banner')).toBeNull();
+    });
   });
 });

@@ -101,6 +101,17 @@ public sealed partial class AccountService(
             .Select(p => (Guid?)p.Id)
             .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<AccountEmail?> FindEmailAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var user = await dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new { u.Email, u.EmailConfirmed })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return user?.Email is { } email ? new AccountEmail(email, user.EmailConfirmed) : null;
+    }
+
     private CreateAccountResult ToFailure(IdentityResult identityResult)
     {
         if (identityResult.Errors.Any(e => DuplicateErrorCodes.Contains(e.Code)))

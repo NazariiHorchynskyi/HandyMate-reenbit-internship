@@ -386,35 +386,15 @@
         "tags": [
           "EmailConfirmation"
         ],
-        "summary": "Sends a new confirmation link if the account exists and is not confirmed yet (Story 1.2).",
-        "description": "Always `202`, whether or not the email is registered or an email was sent, so the response never says that an email exists (D6). At most one email per address per minute is sent; a request inside that minute also returns `202`, so the client must not promise that an email was sent.",
+        "summary": "Sends a new confirmation link to the signed-in user if the email is not confirmed yet (Story 1.2).",
+        "description": "Needs an access token and no body: the email is the one of the user in the token. Always `202`, whether or not an email was sent (a confirmed or deleted user, or a request inside the one-email-per-minute limit, sends nothing), so the client must not promise that an email was sent.",
         "operationId": "ResendConfirmation",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResendConfirmationRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResendConfirmationRequest"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResendConfirmationRequest"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "202": {
             "description": "Accepted"
           },
-          "400": {
-            "description": "Bad Request",
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -425,6 +405,58 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Returns the signed-in user: the email and whether it is verified (Story 1.2).",
+        "description": "The user comes from the access token. Never cached (`Cache-Control: no-store`): the client reads it when the app shell starts and decides from `emailVerified` whether to show the confirm-your-email banner. A missing or invalid token, or a user that no longer exists, returns `auth.unauthorized`.",
+        "operationId": "GetMe",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -694,6 +726,24 @@
         },
         "description": "Body of `POST /api/auth/confirm-email`: the two values from the confirmation link."
       },
+      "MeResponse": {
+        "required": [
+          "email",
+          "emailVerified"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The address the user signed up with."
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "description": "`false` until the user follows the confirmation link; the client shows the \"Confirm your email\" banner while it is `false`."
+          }
+        },
+        "description": "The signed-in user, as returned by `GET /api/me`."
+      },
       "ProviderProfileResponse": {
         "required": [
           "id",
@@ -732,20 +782,6 @@
           }
         },
         "description": "Body of `POST /api/auth/refresh`."
-      },
-      "ResendConfirmationRequest": {
-        "required": [
-          "email"
-        ],
-        "type": "object",
-        "properties": {
-          "email": {
-            "type": "string",
-            "description": "The email the user signed up with.",
-            "nullable": true
-          }
-        },
-        "description": "Body of `POST /api/auth/resend-confirmation`."
       },
       "SignInRequest": {
         "required": [
@@ -840,6 +876,9 @@
     },
     {
       "name": "EmailConfirmation"
+    },
+    {
+      "name": "Me"
     },
     {
       "name": "Providers"

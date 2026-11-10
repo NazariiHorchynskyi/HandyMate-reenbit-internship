@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Auth.ConfirmEmail;
+using ServiceProvider.Application.Auth.GetMe;
 using ServiceProvider.Application.Auth.Refresh;
 using ServiceProvider.Application.Auth.ResendConfirmation;
 using ServiceProvider.Application.Auth.Sessions;
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<ConfirmEmailCommandHandler>();
         services.AddScoped<ResendConfirmationCommandHandler>();
         services.AddScoped<IConfirmationEmailDispatcher, ConfirmationEmailDispatcher>();
+        services.AddScoped<GetMeQueryHandler>();
         services.AddScoped<SignInCommandHandler>();
         services.AddScoped<RefreshSessionCommandHandler>();
         services.AddScoped<SignOutCommandHandler>();

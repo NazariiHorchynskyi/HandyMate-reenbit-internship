@@ -61,6 +61,20 @@ public sealed class AccountServiceTests
         Assert.Null(await account.Service.FindProviderIdAsync(Guid.NewGuid(), CancellationToken.None));
     }
 
+    [RequiresDatabaseFact]
+    public async Task FindEmail_returns_the_email_and_the_confirmed_flag_or_null()
+    {
+        await using var account = await TestAccount.CreateAsync();
+
+        var before = await account.Service.FindEmailAsync(account.Provider.UserId, CancellationToken.None);
+        await account.ConfirmEmailAsync();
+        var after = await account.Service.FindEmailAsync(account.Provider.UserId, CancellationToken.None);
+
+        Assert.Equal(new AccountEmail(account.Email, EmailConfirmed: false), before);
+        Assert.Equal(new AccountEmail(account.Email, EmailConfirmed: true), after);
+        Assert.Null(await account.Service.FindEmailAsync(Guid.NewGuid(), CancellationToken.None));
+    }
+
     /// <summary>An account created through sign-up's own code path; deleted afterwards (cascade deletes the Provider).</summary>
     private sealed class TestAccount : IAsyncDisposable
     {
@@ -98,6 +112,12 @@ public sealed class AccountServiceTests
             }
 
             return new TestAccount(services, email, provider);
+        }
+
+        public async Task ConfirmEmailAsync()
+        {
+            var db = _scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Users.Where(u => u.Id == Provider.UserId).ExecuteUpdateAsync(setters => setters.SetProperty(u => u.EmailConfirmed, true));
         }
 
         public async ValueTask DisposeAsync()

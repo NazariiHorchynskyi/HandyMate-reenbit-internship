@@ -1,15 +1,21 @@
-﻿using ServiceProvider.Application.Auth.Sessions;
+﻿using Microsoft.Extensions.Logging;
+
+using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Application.Auth.SignUp;
 
 /// <summary>Creates an account with its Provider, sends the email confirmation link and signs the new user in (Story 1.2).</summary>
-public sealed class SignUpCommandHandler(
+public sealed partial class SignUpCommandHandler(
     IAccountService accountService,
     ISessionIssuer sessionIssuer,
     IConfirmationEmailDispatcher confirmationEmails,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILogger<SignUpCommandHandler> logger)
 {
+    /// <summary>The event name is the key for alerts and metrics; do not rename it.</summary>
+    public const string ConfirmationEmailFailedEventName = "SignUpConfirmationEmailFailed";
+
     /// <summary>The Identity column length for emails.</summary>
     public const int EmailMaxLength = EmailAddressRules.MaxLength;
 
@@ -54,7 +60,18 @@ public sealed class SignUpCommandHandler(
         {
             // The account is saved, so a failed send must not fail sign-up: the dispatcher logs it and the user can resend.
             // Not sent for a taken email (below): that would reveal it to anyone who types it (D6).
-            await confirmationEmails.SendAsync(email, cancellationToken);
+            try
+            {
+                await confirmationEmails.SendAsync(email, cancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // The dispatcher swallows only a failed send. Creating the token can fail for other reasons (Key Vault
+                // unreachable, the role missing, an unreadable wrapped key); the account is saved either way, and a retry
+                // would only answer "sign-up failed". Logged without the email, token or link: the user id and the
+                // exception type only (the message may repeat values).
+                LogConfirmationEmailFailed(logger, provider.UserId, exception.GetType().Name);
+            }
 
             // Auto sign-in after sign-up, confirmed by the mentor on 2026-11-04: the same session as sign-in.
             var session = await sessionIssuer.IssueAsync(provider.UserId, provider.Id, familyId: null, cancellationToken);
@@ -70,6 +87,13 @@ public sealed class SignUpCommandHandler(
             _ => throw new InvalidOperationException($"Unknown {nameof(CreateAccountResult)}: {result}."),
         };
     }
+
+    [LoggerMessage(
+        EventId = 2004,
+        EventName = ConfirmationEmailFailedEventName,
+        Level = LogLevel.Error,
+        Message = "The confirmation email after sign-up could not be prepared for user {UserId} ({ExceptionType}); sign-up continues.")]
+    private static partial void LogConfirmationEmailFailed(ILogger logger, Guid userId, string exceptionType);
 
     /// <summary>Keeps a valid IANA id; anything else (missing, unknown, a Windows id) becomes the default.</summary>
     private static string ResolveTimeZone(string? timeZoneId)

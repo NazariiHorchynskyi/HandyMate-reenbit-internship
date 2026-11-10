@@ -175,7 +175,6 @@ public sealed class AuthenticationTests
             [
                 "api/auth/confirm-email",
                 "api/auth/refresh",
-                "api/auth/resend-confirmation",
                 "api/auth/sign-in",
                 "api/auth/sign-out",
                 "api/auth/sign-up",
