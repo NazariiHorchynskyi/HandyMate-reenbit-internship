@@ -4,6 +4,12 @@
       <h1 class="title">Sign in</h1>
       <p class="lead">Welcome back. Sign in to see your jobs, estimates and invoices.</p>
 
+      @if (expired()) {
+        <app-banner class="form-message" variant="info"
+          >Please sign in again. Your drafts are saved.</app-banner
+        >
+      }
+
       <label class="label" for="sign-in-email">Email</label>
       <input
         id="sign-in-email"

@@ -15,7 +15,7 @@ import {
   SIGN_OUT_TIMEOUT_MS,
   WEB_LOCKS,
 } from './auth.service';
-import { REFRESH_TOKEN_KEY } from './token-storage';
+import { REFRESH_TOKEN_KEY, SESSION_ENDED_KEY } from './token-storage';
 
 const NOW = Date.parse('2026-11-04T12:00:00Z');
 const REFRESH_URL = '/api/auth/refresh';
@@ -74,8 +74,25 @@ describe('AuthService', () => {
 
   afterEach(() => {
     TestBed.inject(HttpTestingController).verify();
+    vi.restoreAllMocks();
     vi.useRealTimers();
   });
+
+  /** Records what the "session ended" marker was at the moment the refresh token was removed. */
+  function watchMarkerWhenTokenRemoved(): { marker: string | null } {
+    const seen: { marker: string | null } = { marker: 'token not removed' };
+    const removeItem = Storage.prototype.removeItem;
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+    ) {
+      if (key === REFRESH_TOKEN_KEY) {
+        seen.marker = localStorage.getItem(SESSION_ENDED_KEY);
+      }
+      removeItem.call(this, key);
+    });
+    return seen;
+  }
 
   describe('setSession', () => {
     it('keeps the access token in memory and only the refresh token in storage', () => {
@@ -86,6 +103,15 @@ describe('AuthService', () => {
       expect(auth.getValidAccessToken()).toBe('access-a');
       expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-a');
       expect(JSON.stringify(localStorage)).not.toContain('access-a');
+    });
+
+    it('removes the "session ended" marker', () => {
+      const { auth } = setUp();
+      localStorage.setItem(SESSION_ENDED_KEY, '1');
+
+      auth.setSession(session('a'));
+
+      expect(localStorage.getItem(SESSION_ENDED_KEY)).toBeNull();
     });
   });
 
@@ -183,6 +209,71 @@ describe('AuthService', () => {
       await expect(result).resolves.toBe(false);
       expect(auth.getValidAccessToken()).toBeNull();
       expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+    });
+
+    it('marks the session as ended, before the tokens are cleared, when the server rejects the refresh token', async () => {
+      const { auth, http } = setUp();
+      auth.setSession(session('a'));
+      const seen = watchMarkerWhenTokenRemoved();
+
+      const result = auth.refresh();
+      http.expectOne(REFRESH_URL).flush(asBlob({ status: 401 }), {
+        status: 401,
+        statusText: 'Unauthorized',
+      });
+
+      await expect(result).resolves.toBe(false);
+      // Another tab reads the marker when the token disappears, so it must already be there.
+      expect(seen.marker).not.toBeNull();
+      expect(localStorage.getItem(SESSION_ENDED_KEY)).not.toBeNull();
+    });
+
+    it('writes no marker when there is no refresh token at all', async () => {
+      const { auth } = setUp();
+
+      await expect(auth.refresh()).resolves.toBe(false);
+
+      expect(localStorage.getItem(SESSION_ENDED_KEY)).toBeNull();
+    });
+
+    it.each([
+      ['a network error', 0],
+      ['a malformed request', 400],
+      ['a refusal from a proxy', 403],
+      ['a timeout', 408],
+      ['throttling', 429],
+      ['a server error', 500],
+    ])(
+      'writes no marker and keeps the tokens on %s: only a 401 ends the session',
+      async (_, status) => {
+        const { auth, http } = setUp();
+        auth.setSession(session('a'));
+
+        const result = auth.refresh();
+        http.expectOne(REFRESH_URL).flush(asBlob({ status }), { status, statusText: 'Error' });
+
+        await expect(result).rejects.toBeDefined();
+        expect(localStorage.getItem(SESSION_ENDED_KEY)).toBeNull();
+        expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-a');
+        expect(auth.getValidAccessToken()).not.toBeNull();
+      },
+    );
+
+    it('reports the session as ended only after a rejection, and not after a new sign-in', async () => {
+      const { auth, http } = setUp();
+      auth.setSession(session('a'));
+      expect(auth.hasSessionEnded()).toBe(false);
+
+      const result = auth.refresh();
+      http.expectOne(REFRESH_URL).flush(asBlob({ status: 401 }), {
+        status: 401,
+        statusText: 'Unauthorized',
+      });
+      await result;
+      expect(auth.hasSessionEnded()).toBe(true);
+
+      auth.setSession(session('b'));
+      expect(auth.hasSessionEnded()).toBe(false);
     });
 
     it('rejects and keeps the tokens on a network error', async () => {
@@ -288,6 +379,22 @@ describe('AuthService', () => {
       request.flush(null, { status: 204, statusText: 'No Content' });
 
       await result;
+      expectSignedOut(auth);
+    });
+
+    it('removes the "session ended" marker, before the tokens are cleared, and opens plain P-01', async () => {
+      const { auth, http } = setUpSignedIn();
+      localStorage.setItem(SESSION_ENDED_KEY, '1');
+      const seen = watchMarkerWhenTokenRemoved();
+
+      const result = auth.signOut();
+      await settle();
+      http.expectOne(SIGN_OUT_URL).flush(null, { status: 204, statusText: 'No Content' });
+      await result;
+
+      expect(seen.marker).toBeNull();
+      expect(localStorage.getItem(SESSION_ENDED_KEY)).toBeNull();
+      // Sign-out opens plain P-01: no message.
       expectSignedOut(auth);
     });
 
@@ -442,6 +549,32 @@ describe('AuthService', () => {
       expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith(SIGN_IN_PATH, { replaceUrl: true });
     });
 
+    it("opens P-01 with the reason and this tab's own screen when the other tab left the marker", () => {
+      const auth = setUpTab();
+      vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/more/company?tab=a');
+      auth.setSession(session('a'));
+      localStorage.setItem(SESSION_ENDED_KEY, '1');
+
+      otherTabChanges(REFRESH_TOKEN_KEY, null);
+
+      expect(auth.getValidAccessToken()).toBeNull();
+      expect(navigateByUrl).toHaveBeenCalledOnce();
+      expect(navigateByUrl.mock.calls[0][0].toString()).toBe(
+        '/sign-in?reason=expired&returnUrl=%2Fmore%2Fcompany%3Ftab%3Da',
+      );
+      expect(navigateByUrl.mock.calls[0][1]).toEqual({ replaceUrl: true });
+    });
+
+    it('opens plain P-01 when the token is removed without the marker (sign-out)', () => {
+      const auth = setUpTab();
+      vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/more');
+      auth.setSession(session('a'));
+
+      otherTabChanges(REFRESH_TOKEN_KEY, null);
+
+      expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith(SIGN_IN_PATH, { replaceUrl: true });
+    });
+
     it('also signs out when another tab clears all of storage', () => {
       const auth = setUpTab();
       auth.setSession(session('a'));
@@ -494,10 +627,77 @@ describe('AuthService', () => {
   });
 
   describe('sign-in redirect', () => {
-    it('points to P-01', () => {
+    it('points to plain P-01 without a reason and a screen', () => {
       const { auth } = setUp();
 
       expect(auth.signInUrlTree().toString()).toBe(SIGN_IN_PATH);
+    });
+
+    it('carries the reason and the screen as query parameters', () => {
+      const { auth } = setUp();
+
+      expect(auth.signInUrlTree('/more?x=1', 'expired').toString()).toBe(
+        '/sign-in?reason=expired&returnUrl=%2Fmore%3Fx%3D1',
+      );
+    });
+
+    it('carries the screen alone, with no message, when there is no reason', () => {
+      const { auth } = setUp();
+
+      expect(auth.signInUrlTree('/more?x=1').toString()).toBe('/sign-in?returnUrl=%2Fmore%3Fx%3D1');
+    });
+
+    it('does not remember the home page, with or without a reason', () => {
+      const { auth } = setUp();
+
+      expect(auth.signInUrlTree('/').toString()).toBe(SIGN_IN_PATH);
+      expect(auth.signInUrlTree('/', 'expired').toString()).toBe('/sign-in?reason=expired');
+    });
+
+    it('carries the reason alone when there is no screen', () => {
+      const { auth } = setUp();
+
+      expect(auth.signInUrlTree(null, 'expired').toString()).toBe('/sign-in?reason=expired');
+    });
+
+    it.each(['//evil.com', 'https://evil.com', '/\\evil.com', '/sign-in', '/sign-up', ''])(
+      'leaves out an unsafe screen (%s)',
+      (screen) => {
+        const { auth } = setUp();
+
+        expect(auth.signInUrlTree(screen, 'expired').toString()).toBe('/sign-in?reason=expired');
+      },
+    );
+
+    describe('redirectToSignIn', () => {
+      let navigateByUrl: ReturnType<typeof vi.spyOn>;
+
+      function setUpOn(url: string): AuthService {
+        const { auth } = setUp();
+        navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+        vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue(url);
+        return auth;
+      }
+
+      it('opens P-01 with the reason and the current screen when the session expired', async () => {
+        const auth = setUpOn('/more/company?tab=a');
+        localStorage.setItem(SESSION_ENDED_KEY, '1');
+
+        await auth.redirectToSignIn();
+
+        expect(navigateByUrl).toHaveBeenCalledOnce();
+        expect(navigateByUrl.mock.calls[0][0].toString()).toBe(
+          '/sign-in?reason=expired&returnUrl=%2Fmore%2Fcompany%3Ftab%3Da',
+        );
+      });
+
+      it('opens plain P-01 without the marker', async () => {
+        const auth = setUpOn('/more');
+
+        await auth.redirectToSignIn();
+
+        expect(navigateByUrl.mock.calls[0][0].toString()).toBe(SIGN_IN_PATH);
+      });
     });
   });
 });
