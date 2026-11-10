@@ -24,15 +24,10 @@ import { FieldError } from '../../../../shared/ui/field-error/field-error';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../../shared/ui/sticky-action-bar/sticky-action-bar';
-import { SIGN_IN_PATH, SignUpService } from '../sign-up.service';
-import {
-  PASSWORD_HINT,
-  SIGN_UP_ERROR,
-  SignUpModel,
-  errorMessages,
-  normalizeEmail,
-  signUpSchema,
-} from '../sign-up-validators';
+import { SIGN_IN_PATH } from '../../../../auth/auth.service';
+import { errorMessages, normalizeEmail } from '../../shared/auth-validators';
+import { SignUpService } from '../sign-up.service';
+import { PASSWORD_HINT, SIGN_UP_ERROR, SignUpModel, signUpSchema } from '../sign-up-validators';
 
 /** P-01 sign-up: "Create your account" with email and password, sent as one request. */
 @Component({
