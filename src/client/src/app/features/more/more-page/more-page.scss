@@ -63,3 +63,14 @@
   margin-block: var(--spacing-3) 0;
   color: var(--color-ink-secondary);
 }
+
+.sign-out {
+  @include text-action;
+
+  margin-block-start: var(--spacing-5);
+
+  // A working button keeps its colour: it is busy, not unavailable.
+  &:disabled {
+    cursor: progress;
+  }
+}

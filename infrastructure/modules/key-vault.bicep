@@ -24,6 +24,9 @@ param registryPullTokenSecretExists bool
 @description('False skips the role assignments (deployer without permission to create them).')
 param createRoleAssignments bool
 
+@description('Name of the RSA key that wraps the Data Protection keys of the API (email confirmation links).')
+param dataProtectionKeyName string
+
 @description('Tags for every resource.')
 param tags object
 
@@ -63,6 +66,30 @@ resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
   }
 }
 
+// The key that wraps the API's Data Protection keys before they are stored in the database (design note 1.3-T8). Only
+// wrapKey and unwrapKey, and not exportable: nothing can read it out, the API sends keys to Key Vault to be wrapped.
+// Creating a key is a management-plane action that the developer group may do. An existing key with this name is
+// returned as it is (no new version) only if every parameter below matches it exactly, tags included; otherwise the
+// deployment fails with KeyCreationParametersDidNotMatchExistingKey (infrastructure/README.md). The API identity needs the role Key Vault Crypto User on it: an administrator assigns it once.
+resource dataProtectionKey 'Microsoft.KeyVault/vaults/keys@2023-07-01' = {
+  parent: keyVault
+  name: dataProtectionKeyName
+  // No tags: the key was first created by hand without any, and Key Vault refuses to "create" an existing key with
+  // different parameters (KeyCreationParametersDidNotMatchExistingKey), tags included.
+  properties: {
+    kty: 'RSA'
+    keySize: 2048
+    keyOps: [
+      'wrapKey'
+      'unwrapKey'
+    ]
+    attributes: {
+      enabled: true
+      exportable: false
+    }
+  }
+}
+
 resource registryPullTokenSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' existing = if (registryPullTokenSecretExists) {
   parent: keyVault
   name: registryPullTokenSecretName
@@ -92,3 +119,6 @@ resource pullTokenSecretsUsers 'Microsoft.Authorization/roleAssignments@2022-04-
 
 output keyVaultName string = keyVault.name
 output keyVaultUri string = keyVault.properties.vaultUri
+
+@description('Versionless URI of the Data Protection key: a new version is used without a deployment.')
+output dataProtectionKeyUri string = dataProtectionKey.properties.keyUri

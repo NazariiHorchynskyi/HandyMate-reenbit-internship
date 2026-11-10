@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -12,13 +13,16 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
+using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Infrastructure.Persistence;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
-/// <summary><c>POST /api/auth/confirm-email</c> and <c>POST /api/auth/resend-confirmation</c> (Story 1.2).</summary>
+/// <summary>
+/// <c>POST /api/auth/confirm-email</c> (anonymous) and <c>POST /api/auth/resend-confirmation</c> (signed in, no body) (Story 1.2, 1.3-T8).
+/// </summary>
 public sealed partial class EmailConfirmationTests
 {
     private const string SignUpUrl = "/api/auth/sign-up";
@@ -34,16 +38,14 @@ public sealed partial class EmailConfirmationTests
 
     private static readonly TimeSpan ShortResendDelay = TimeSpan.FromMilliseconds(300);
 
-    [Theory]
-    [InlineData(ConfirmUrl)]
-    [InlineData(ResendUrl)]
-    public async Task Unreadable_body_returns_validation_failed_without_parser_details(string url)
+    [Fact]
+    public async Task Confirm_with_an_unreadable_body_returns_validation_failed_without_parser_details()
     {
         using var factory = new ApiFactory();
         using var client = factory.CreateClient();
         using var content = new StringContent("{\"email\":", Encoding.UTF8, "application/json");
 
-        using var response = await client.PostAsync(url, content);
+        using var response = await client.PostAsync(ConfirmUrl, content);
 
         var problem = await ReadProblemAsync(response, HttpStatusCode.BadRequest);
         Assert.Equal(["code", "status", "title", "type"], PropertyNames(problem));
@@ -78,50 +80,67 @@ public sealed partial class EmailConfirmationTests
         Assert.Equal(ErrorCodes.ConfirmationLinkInvalid, problem.GetProperty("code").GetString());
     }
 
-    [Theory]
-    [InlineData("not-an-email")]
-    [InlineData("")]
-    public async Task Resend_with_an_invalid_email_returns_202_and_sends_nothing(string email)
+    [Fact]
+    public async Task Resend_without_a_token_returns_401_unauthorized_and_sends_nothing()
     {
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(emailSender: sender);
         using var client = factory.CreateClient();
 
-        using var response = await client.PostAsJsonAsync(ResendUrl, new { email });
+        using var response = await client.PostAsync(ResendUrl, content: null);
 
-        // The same answer as for a registered email (D6), so the response cannot be used to check addresses.
+        var problem = await ReadProblemAsync(response, HttpStatusCode.Unauthorized);
+        Assert.Equal(ErrorCodes.Unauthorized, problem.GetProperty("code").GetString());
+        Assert.Empty(sender.Sent);
+    }
+
+    [Fact]
+    public async Task Resend_with_an_invalid_token_returns_401_unauthorized()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "not-a-jwt");
+
+        using var response = await client.PostAsync(ResendUrl, content: null);
+
+        var problem = await ReadProblemAsync(response, HttpStatusCode.Unauthorized);
+        Assert.Equal(ErrorCodes.Unauthorized, problem.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Resend_for_a_user_with_a_confirmed_email_returns_202_and_sends_nothing_without_a_database()
+    {
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(
+            emailSender: sender,
+            configureServices: services => services.AddScoped<IAccountService>(_ => new StubAccountService(new AccountEmail("stub@example.com", EmailConfirmed: true))));
+        using var client = SignedInClient(factory);
+
+        using var response = await client.PostAsync(ResendUrl, content: null);
+
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         Assert.Empty(sender.Sent);
     }
 
     [Fact]
-    public async Task Resend_without_a_body_value_returns_202()
-    {
-        using var factory = new ApiFactory();
-        using var client = factory.CreateClient();
-
-        using var response = await client.PostAsJsonAsync(ResendUrl, new { });
-
-        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
-    }
-
-    [Fact]
     public async Task Resend_over_the_limit_returns_429_rate_limit_exceeded()
     {
-        using var factory = new ApiFactory(settings: new Dictionary<string, string?>
-        {
-            ["RateLimiting:ResendConfirmation:PermitLimit"] = "2",
-            ["RateLimiting:ResendConfirmation:Window"] = "00:15:00",
-        });
-        using var client = factory.CreateClient();
+        using var factory = new ApiFactory(
+            settings: new Dictionary<string, string?>
+            {
+                ["RateLimiting:ResendConfirmation:PermitLimit"] = "2",
+                ["RateLimiting:ResendConfirmation:Window"] = "00:15:00",
+            },
+            configureServices: services => services.AddScoped<IAccountService>(_ => new StubAccountService(new AccountEmail("stub@example.com", EmailConfirmed: true))));
+        using var client = SignedInClient(factory);
 
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            using var allowed = await client.PostAsJsonAsync(ResendUrl, new { email = "not-an-email" });
+            using var allowed = await client.PostAsync(ResendUrl, content: null);
             Assert.Equal(HttpStatusCode.Accepted, allowed.StatusCode);
         }
 
-        using var response = await client.PostAsJsonAsync(ResendUrl, new { email = "not-an-email" });
+        using var response = await client.PostAsync(ResendUrl, content: null);
 
         var problem = await ReadProblemAsync(response, HttpStatusCode.TooManyRequests);
         Assert.Equal(ErrorCodes.RateLimitExceeded, problem.GetProperty("code").GetString());
@@ -153,15 +172,17 @@ public sealed partial class EmailConfirmationTests
     [Fact]
     public async Task The_two_limits_are_separate_from_each_other_and_from_sign_up()
     {
-        using var factory = new ApiFactory(settings: new Dictionary<string, string?>
-        {
-            ["RateLimiting:ResendConfirmation:PermitLimit"] = "1",
-            ["RateLimiting:ConfirmEmail:PermitLimit"] = "1",
-            ["RateLimiting:SignUp:PermitLimit"] = "1",
-        });
-        using var client = factory.CreateClient();
+        using var factory = new ApiFactory(
+            settings: new Dictionary<string, string?>
+            {
+                ["RateLimiting:ResendConfirmation:PermitLimit"] = "1",
+                ["RateLimiting:ConfirmEmail:PermitLimit"] = "1",
+                ["RateLimiting:SignUp:PermitLimit"] = "1",
+            },
+            configureServices: services => services.AddScoped<IAccountService>(_ => new StubAccountService(new AccountEmail("stub@example.com", EmailConfirmed: true))));
+        using var client = SignedInClient(factory);
 
-        using var resend = await client.PostAsJsonAsync(ResendUrl, new { email = "not-an-email" });
+        using var resend = await client.PostAsync(ResendUrl, content: null);
         using var confirm = await client.PostAsJsonAsync(ConfirmUrl, new { userId = "x", token = "y" });
         using var signUp = await client.PostAsJsonAsync(SignUpUrl, new { email = "not-an-email", password = "weak" });
 
@@ -190,7 +211,7 @@ public sealed partial class EmailConfirmationTests
         using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
         using var client = factory.CreateClient();
 
-        var email = await SignUpAsync(client);
+        var (email, _) = await SignUpAsync(client);
 
         var message = Assert.Single(sender.Sent);
         Assert.Equal(email, message.To);
@@ -204,13 +225,54 @@ public sealed partial class EmailConfirmationTests
     }
 
     [RequiresDatabaseFact]
+    public async Task Confirm_needs_no_token()
+    {
+        // The page an email link opens is often used by someone who is not signed in (or is signed in as another user).
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
+        using var signUpClient = factory.CreateClient();
+        var (email, _) = await SignUpAsync(signUpClient);
+        var (userId, token) = ReadLink(Assert.Single(sender.Sent));
+        using var anonymous = factory.CreateClient();
+
+        using var confirm = await anonymous.PostAsJsonAsync(ConfirmUrl, new { userId, token });
+
+        Assert.Equal(HttpStatusCode.NoContent, confirm.StatusCode);
+        Assert.True(await IsConfirmedAsync(factory, email));
+    }
+
+    [RequiresDatabaseFact]
+    public async Task A_link_made_by_one_instance_confirms_in_a_second_instance_on_the_same_database()
+    {
+        // Stands for a restart, a new container or a second API: the key ring is in the database, not in the process.
+        var sender = new RecordingEmailSender();
+        string email;
+        string userId;
+        string token;
+        using (var first = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender))
+        using (var firstClient = first.CreateClient())
+        {
+            (email, _) = await SignUpAsync(firstClient);
+            (userId, token) = ReadLink(Assert.Single(sender.Sent));
+        }
+
+        using var second = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var secondClient = second.CreateClient();
+
+        using var confirm = await secondClient.PostAsJsonAsync(ConfirmUrl, new { userId, token });
+
+        Assert.Equal(HttpStatusCode.NoContent, confirm.StatusCode);
+        Assert.True(await IsConfirmedAsync(second, email));
+    }
+
+    [RequiresDatabaseFact]
     public async Task Sign_up_with_a_taken_email_sends_no_second_link()
     {
         // D6: mailing the owner of a taken address would show that it is registered.
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
         using var client = factory.CreateClient();
-        var email = await SignUpAsync(client);
+        var (email, _) = await SignUpAsync(client);
 
         using var again = await client.PostAsJsonAsync(SignUpUrl, new { email, password = StrongPassword });
 
@@ -241,17 +303,35 @@ public sealed partial class EmailConfirmationTests
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
         using var client = factory.CreateClient();
-        var email = await SignUpAsync(client);
+        var (email, accessToken) = await SignUpAsync(client);
         await Task.Delay(ShortResendDelay);
 
-        using var resend = await client.PostAsJsonAsync(ResendUrl, new { email });
+        using var resend = await ResendAsync(client, accessToken);
 
         Assert.Equal(HttpStatusCode.Accepted, resend.StatusCode);
         Assert.Equal(2, sender.Sent.Count);
+        Assert.Equal(email, sender.Sent[1].To);
         var (userId, token) = ReadLink(sender.Sent[1]);
         using var confirm = await client.PostAsJsonAsync(ConfirmUrl, new { userId, token });
         Assert.Equal(HttpStatusCode.NoContent, confirm.StatusCode);
         Assert.True(await IsConfirmedAsync(factory, email));
+    }
+
+    [RequiresDatabaseFact]
+    public async Task Resend_sends_only_to_the_user_in_the_token()
+    {
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
+        using var client = factory.CreateClient();
+        var (first, _) = await SignUpAsync(client);
+        var (second, secondToken) = await SignUpAsync(client);
+        await Task.Delay(ShortResendDelay);
+
+        using var resend = await ResendAsync(client, secondToken);
+
+        Assert.Equal(HttpStatusCode.Accepted, resend.StatusCode);
+        // Both sign-ups sent one email each; the resend added one more, to the second user only.
+        Assert.Equal([first, second, second], sender.Sent.Select(message => message.To));
     }
 
     [RequiresDatabaseFact]
@@ -260,10 +340,10 @@ public sealed partial class EmailConfirmationTests
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
         using var client = factory.CreateClient();
-        var email = await SignUpAsync(client);
+        var (email, accessToken) = await SignUpAsync(client);
         var (userId, firstToken) = ReadLink(Assert.Single(sender.Sent));
         await Task.Delay(ShortResendDelay);
-        using var resend = await client.PostAsJsonAsync(ResendUrl, new { email });
+        using var resend = await ResendAsync(client, accessToken);
         Assert.Equal(HttpStatusCode.Accepted, resend.StatusCode);
         var (_, secondToken) = ReadLink(sender.Sent[1]);
 
@@ -288,7 +368,7 @@ public sealed partial class EmailConfirmationTests
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
         using var client = factory.CreateClient();
-        var email = await SignUpAsync(client);
+        var (email, _) = await SignUpAsync(client);
         var (userId, _) = ReadLink(Assert.Single(sender.Sent));
         var unreadable = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
 
@@ -326,7 +406,7 @@ public sealed partial class EmailConfirmationTests
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
         using var client = factory.CreateClient();
-        var email = await SignUpAsync(client);
+        var (email, _) = await SignUpAsync(client);
         var (userId, token) = ReadLink(Assert.Single(sender.Sent));
         var changed = token[..20] + (token[20] == 'A' ? 'B' : 'A') + token[21..];
 
@@ -348,34 +428,15 @@ public sealed partial class EmailConfirmationTests
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
         using var client = factory.CreateClient();
-        var email = await SignUpAsync(client);
+        var (_, accessToken) = await SignUpAsync(client);
 
-        using var first = await client.PostAsJsonAsync(ResendUrl, new { email });
-        using var second = await client.PostAsJsonAsync(ResendUrl, new { email = email.ToUpperInvariant() });
+        using var first = await ResendAsync(client, accessToken);
+        using var second = await ResendAsync(client, accessToken);
 
         Assert.Equal(HttpStatusCode.Accepted, first.StatusCode);
         Assert.Equal(HttpStatusCode.Accepted, second.StatusCode);
-        // Only the email sent by sign-up: the minute after it counts for resend too, whatever the letter case.
+        // Only the email sent by sign-up: the minute after it counts for resend too.
         Assert.Single(sender.Sent);
-    }
-
-    [RequiresDatabaseFact]
-    public async Task Resend_looks_the_same_for_a_registered_and_an_unknown_email()
-    {
-        var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
-        using var client = factory.CreateClient();
-        var registered = await SignUpAsync(client);
-        await Task.Delay(ShortResendDelay);
-
-        using var forRegistered = await client.PostAsJsonAsync(ResendUrl, new { email = registered });
-        using var forUnknown = await client.PostAsJsonAsync(ResendUrl, new { email = UniqueEmail("unknown") });
-
-        Assert.Equal(forRegistered.StatusCode, forUnknown.StatusCode);
-        Assert.Equal(await forRegistered.Content.ReadAsStringAsync(), await forUnknown.Content.ReadAsStringAsync());
-        Assert.Equal(forRegistered.Headers.Select(h => h.Key).Order(), forUnknown.Headers.Select(h => h.Key).Order());
-        // Sign-up's email and the resent one, both to the registered address; nothing to the unknown one.
-        Assert.Equal([registered, registered], sender.Sent.Select(message => message.To));
     }
 
     [RequiresDatabaseFact]
@@ -384,11 +445,28 @@ public sealed partial class EmailConfirmationTests
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
         using var client = factory.CreateClient();
-        var email = await SignUpAsync(client);
+        var (email, accessToken) = await SignUpAsync(client);
         await ConfirmDirectlyAsync(factory, email);
         await Task.Delay(ShortResendDelay);
 
-        using var response = await client.PostAsJsonAsync(ResendUrl, new { email });
+        using var response = await ResendAsync(client, accessToken);
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        // Only the email sent by sign-up.
+        Assert.Single(sender.Sent);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task Resend_for_a_deleted_user_returns_202_and_sends_nothing()
+    {
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
+        using var client = factory.CreateClient();
+        var (email, accessToken) = await SignUpAsync(client);
+        await DeleteUserAsync(factory, email);
+        await Task.Delay(ShortResendDelay);
+
+        using var response = await ResendAsync(client, accessToken);
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         // Only the email sent by sign-up.
@@ -398,25 +476,42 @@ public sealed partial class EmailConfirmationTests
     [RequiresDatabaseFact]
     public async Task Resend_when_the_provider_fails_still_returns_202()
     {
-        // A 500 only for registered emails would show which emails are registered.
+        // A 500 only for some users would show that sending failed; the failure is logged instead.
         var sender = new RecordingEmailSender { Failure = new EmailSendException(EmailSendFailure.Unavailable, "smtp down at 10.0.0.5") };
         using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
         using var client = factory.CreateClient();
-        var email = await SignUpAsync(client);
+        var (_, accessToken) = await SignUpAsync(client);
         await Task.Delay(ShortResendDelay);
 
-        using var response = await client.PostAsJsonAsync(ResendUrl, new { email });
+        using var response = await ResendAsync(client, accessToken);
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         Assert.DoesNotContain("10.0.0.5", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
-    private static async Task<string> SignUpAsync(HttpClient client)
+    private static HttpClient SignedInClient(ApiFactory factory)
+    {
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid()).Token;
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
+    private static async Task<HttpResponseMessage> ResendAsync(HttpClient client, string accessToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, ResendUrl);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await client.SendAsync(request);
+    }
+
+    private static async Task<(string Email, string AccessToken)> SignUpAsync(HttpClient client)
     {
         var email = UniqueEmail("provider");
         using var response = await client.PostAsJsonAsync(SignUpUrl, new { email, password = StrongPassword });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return email;
+
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return (email, json.RootElement.GetProperty("accessToken").GetString()!);
     }
 
     private static string UniqueEmail(string localPart) => $"{localPart}.{Guid.NewGuid():N}@example.com";
@@ -444,6 +539,14 @@ public sealed partial class EmailConfirmationTests
         var user = await userManager.FindByEmailAsync(email);
         var token = await userManager.GenerateEmailConfirmationTokenAsync(user!);
         Assert.True((await userManager.ConfirmEmailAsync(user!, token)).Succeeded);
+    }
+
+    private static async Task DeleteUserAsync(ApiFactory factory, string email)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await userManager.FindByEmailAsync(email);
+        Assert.True((await userManager.DeleteAsync(user!)).Succeeded);
     }
 
     private static async Task<JsonElement> ReadProblemAsync(HttpResponseMessage response, HttpStatusCode expectedStatus)

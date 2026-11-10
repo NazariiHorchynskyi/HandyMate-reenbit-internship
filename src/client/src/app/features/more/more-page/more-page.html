@@ -18,4 +18,17 @@
   } @empty {
     <p class="empty">Nothing here yet.</p>
   }
+
+  <button
+    class="sign-out"
+    type="button"
+    [disabled]="signingOut()"
+    [attr.aria-busy]="signingOut() ? 'true' : null"
+    (click)="signOut()"
+  >
+    @if (signingOut()) {
+      <app-spinner />
+    }
+    Sign out
+  </button>
 </div>

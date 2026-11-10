@@ -30,6 +30,11 @@ export interface AppBanner {
  * ```ts
  * { provide: APP_BANNER_SOURCES, multi: true, useFactory: () => computed(() => (unverified() ? banner : null)) }
  * ```
+ *
+ * Where to provide it: a banner that depends on the signed-in user goes into the `providers` of `ProviderShell`,
+ * next to the service it reads (see `EMAIL_UNVERIFIED_BANNER_SOURCE`), so its state is destroyed with the shell on Sign out.
+ * A multi provider in a component replaces the sources of the injectors above it instead of adding to them,
+ * so every source of that shell is listed in that one `providers` array.
  */
 export const APP_BANNER_SOURCES = new InjectionToken<readonly Signal<AppBanner | null>[]>(
   'APP_BANNER_SOURCES',

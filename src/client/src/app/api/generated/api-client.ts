@@ -401,21 +401,17 @@ export class EmailConfirmationClient {
     }
 
     /**
-     * Sends a new confirmation link if the account exists and is not confirmed yet (Story 1.2).
+     * Sends a new confirmation link to the signed-in user if the email is not confirmed yet (Story 1.2).
      * @return Accepted
      */
-    resendConfirmation(body: ResendConfirmationRequest): Observable<void> {
+    resendConfirmation(): Observable<void> {
         let url_ = this.baseUrl + "/api/auth/resend-confirmation";
         url_ = url_.replace(/[?&]$/, "");
 
-        const content_ = JSON.stringify(body);
-
         let options_ : any = {
-            body: content_,
             observe: "response",
             responseType: "blob",
             headers: new HttpHeaders({
-                "Content-Type": "application/json",
             })
         };
 
@@ -444,17 +440,94 @@ export class EmailConfirmationClient {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             return _observableOf(null as any);
             }));
-        } else if (status === 400) {
+        } else if (status === 401) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
-            let result400: any = null;
-            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
-            return throwException("Bad Request", status, _responseText, _headers, result400);
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
             }));
         } else if (status === 429) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result429: any = null;
             result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
             return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
+export class MeClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Returns the signed-in user: the email and whether it is verified (Story 1.2).
+     * @return OK
+     */
+    getMe(): Observable<MeResponse> {
+        let url_ = this.baseUrl + "/api/me";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetMe(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetMe(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<MeResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<MeResponse>;
+        }));
+    }
+
+    protected processGetMe(response: HttpResponseBase): Observable<MeResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as MeResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
             }));
         } else if (status === 500) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -678,6 +751,16 @@ export interface ConfirmEmailRequest {
     [key: string]: any;
 }
 
+/** The signed-in user, as returned by `GET /api/me`. */
+export interface MeResponse {
+    /** The address the user signed up with. */
+    email: string;
+    /** `false` until the user follows the confirmation link; the client shows the "Confirm your email" banner while it is `false`. */
+    emailVerified: boolean;
+
+    [key: string]: any;
+}
+
 /** A Provider's Company profile. Business name, phones, address and logo come with Stories 1.5 and 1.7. */
 export interface ProviderProfileResponse {
     /** The Provider id. */
@@ -694,14 +777,6 @@ export interface ProviderProfileResponse {
 export interface RefreshRequest {
     /** The refresh token from the last sign-in, sign-up or refresh. It works once. */
     refreshToken: string | undefined;
-
-    [key: string]: any;
-}
-
-/** Body of `POST /api/auth/resend-confirmation`. */
-export interface ResendConfirmationRequest {
-    /** The email the user signed up with. */
-    email: string | undefined;
 
     [key: string]: any;
 }

@@ -11,12 +11,17 @@ import { Observable, catchError, from, of, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL } from '../api/generated/api-client';
 import { AuthService } from './auth.service';
 
-/** API calls that never carry an access token: they are how a session starts, continues or ends. */
+/**
+ * API calls that never carry an access token: they are how a session starts, continues or ends, and the call a
+ * confirmation link makes (it is opened without a session, often on another device). `resend-confirmation` is not
+ * listed: it is authorized and needs the token.
+ */
 const SESSION_PATHS = [
   '/api/auth/sign-up',
   '/api/auth/sign-in',
   '/api/auth/refresh',
   '/api/auth/sign-out',
+  '/api/auth/confirm-email',
 ];
 
 /**
@@ -24,7 +29,7 @@ const SESSION_PATHS = [
  * - refreshes first when the token is known to be expired;
  * - on `401` refreshes once and repeats the request once; parallel requests share one refresh (`AuthService`);
  * - when the refresh token is rejected, clears the session and opens P-01.
- * Requests to other sites, and sign-up, sign-in, refresh and sign-out themselves, pass through untouched.
+ * Requests to other sites, and sign-up, sign-in, refresh, sign-out and confirm-email themselves, pass through untouched.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);

@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -27,6 +28,7 @@ public sealed class AppDbContextModelTests
         typeof(IdentityUserLogin<Guid>),
         typeof(IdentityUserToken<Guid>),
         typeof(RefreshToken),
+        typeof(DataProtectionKey), // The key ring of the API itself (1.3-T8): no Provider data, only keys (wrapped with Key Vault on staging).
     ];
 
     [Fact]

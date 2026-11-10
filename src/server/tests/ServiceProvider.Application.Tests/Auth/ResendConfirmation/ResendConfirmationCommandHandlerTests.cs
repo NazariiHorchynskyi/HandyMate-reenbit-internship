@@ -9,56 +9,51 @@ public sealed class ResendConfirmationCommandHandlerTests
 {
     private const string Email = "provider@example.com";
 
+    private static readonly Guid UserId = Guid.Parse("0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d");
+
+    private readonly IAccountService _accountService = Substitute.For<IAccountService>();
     private readonly IConfirmationEmailDispatcher _dispatcher = Substitute.For<IConfirmationEmailDispatcher>();
     private readonly ResendConfirmationCommandHandler _handler;
 
     public ResendConfirmationCommandHandlerTests()
     {
-        _handler = new ResendConfirmationCommandHandler(_dispatcher);
+        _handler = new ResendConfirmationCommandHandler(_accountService, _dispatcher);
     }
 
     [Fact]
-    public async Task HandleAsync_ValidEmail_AsksTheDispatcherToSend()
+    public async Task HandleAsync_UnconfirmedUser_SendsToTheEmailOfThatUser()
     {
-        await HandleAsync(Email);
+        GivenAccount(new AccountEmail(Email, EmailConfirmed: false));
 
+        await HandleAsync();
+
+        await _accountService.Received(1).FindEmailAsync(UserId, Arg.Any<CancellationToken>());
         await _dispatcher.Received(1).SendAsync(Email, Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task HandleAsync_EmailWithSpaces_IsTrimmed()
+    public async Task HandleAsync_ConfirmedUser_SendsNothing()
     {
-        await HandleAsync("  provider@example.com ");
+        GivenAccount(new AccountEmail(Email, EmailConfirmed: true));
 
-        await _dispatcher.Received(1).SendAsync(Email, Arg.Any<CancellationToken>());
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("   ")]
-    [InlineData("not-an-email")]
-    [InlineData("John <provider@example.com>")]
-    public async Task HandleAsync_InvalidEmail_DoesNothing(string email)
-    {
-        await HandleAsync(email);
+        await HandleAsync();
 
         await _dispatcher.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
     }
 
     [Fact]
-    public async Task HandleAsync_MissingEmail_DoesNothing()
+    public async Task HandleAsync_DeletedUser_SendsNothing()
     {
-        await _handler.HandleAsync(new ResendConfirmationCommand(null!), CancellationToken.None);
+        GivenAccount(null);
+
+        await HandleAsync();
 
         await _dispatcher.DidNotReceiveWithAnyArgs().SendAsync(default!, default);
     }
 
-    [Fact]
-    public void Command_ToString_DoesNotContainTheEmail()
-    {
-        Assert.DoesNotContain(Email, new ResendConfirmationCommand(Email).ToString(), StringComparison.Ordinal);
-    }
+    private void GivenAccount(AccountEmail? account) =>
+        _accountService.FindEmailAsync(UserId, Arg.Any<CancellationToken>()).Returns(account);
 
-    private Task HandleAsync(string email) =>
-        _handler.HandleAsync(new ResendConfirmationCommand(email), CancellationToken.None);
+    private Task HandleAsync() =>
+        _handler.HandleAsync(new ResendConfirmationCommand(UserId), CancellationToken.None);
 }

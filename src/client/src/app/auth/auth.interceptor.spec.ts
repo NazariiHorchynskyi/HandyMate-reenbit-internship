@@ -115,6 +115,8 @@ describe('authInterceptor', () => {
     `${API}/api/auth/sign-in`,
     `${API}/api/auth/sign-up`,
     `${API}/api/auth/sign-out`,
+    // The page a confirmation link opens, often without a session.
+    `${API}/api/auth/confirm-email`,
   ])('does not add the token to %s', async (url) => {
     auth.setSession(session('a'));
 
@@ -122,6 +124,23 @@ describe('authInterceptor', () => {
     await settle();
     const request = backend.expectOne(url);
     expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({});
+
+    await result;
+  });
+
+  it.each([
+    ['post', `${API}/api/auth/resend-confirmation`],
+    ['get', `${API}/api/me`],
+  ])('adds the token to the %s call to %s (authorized endpoints)', async (method, url) => {
+    auth.setSession(session('a'));
+
+    const result = firstValueFrom(
+      http.request(method, url, { body: method === 'post' ? {} : undefined }),
+    );
+    await settle();
+    const request = backend.expectOne(url);
+    expect(request.request.headers.get('Authorization')).toBe('Bearer access-a');
     request.flush({});
 
     await result;

@@ -1,0 +1,158 @@
+﻿using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+
+using ServiceProvider.Api.Errors;
+using ServiceProvider.Api.Tests.TestSupport;
+using ServiceProvider.Application.Auth;
+using ServiceProvider.Infrastructure.Identity;
+
+namespace ServiceProvider.Api.Tests.Controllers;
+
+/// <summary><c>GET /api/me</c> (1.3-T8).</summary>
+public sealed class MeControllerTests
+{
+    private const string MeUrl = "/api/me";
+    private const string SignUpUrl = "/api/auth/sign-up";
+    private const string Password = "Password1";
+
+    [Fact]
+    public async Task Without_a_token_returns_401_unauthorized()
+    {
+        using var factory = new ApiFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync(MeUrl);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.Unauthorized, problem.RootElement.GetProperty("code").GetString());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task With_a_token_returns_the_email_and_the_flag_and_is_not_cached(bool confirmed)
+    {
+        // No database: the account service is replaced.
+        using var factory = new ApiFactory(
+            configureServices: services => services.AddScoped<IAccountService>(_ => new StubAccountService(new AccountEmail("stub@example.com", confirmed))));
+        using var client = SignedInClient(factory);
+
+        using var response = await client.GetAsync(MeUrl);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(["email", "emailVerified"], body.RootElement.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        Assert.Equal("stub@example.com", body.RootElement.GetProperty("email").GetString());
+        Assert.Equal(confirmed, body.RootElement.GetProperty("emailVerified").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Is_in_the_openapi_document()
+    {
+        using var factory = new ApiFactory("Development");
+        using var client = factory.CreateClient();
+
+        var document = await client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), CancellationToken.None);
+
+        Assert.Contains("\"/api/me\"", document, StringComparison.Ordinal);
+        Assert.Contains("\"emailVerified\"", document, StringComparison.Ordinal);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task The_flag_is_false_after_sign_up_and_true_after_confirming()
+    {
+        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var client = factory.CreateClient();
+        var (email, accessToken) = await SignUpAsync(client);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        var before = await GetMeAsync(client);
+        await ConfirmDirectlyAsync(factory, email);
+        var after = await GetMeAsync(client);
+
+        Assert.Equal(new MeBody(email, EmailVerified: false), before);
+        Assert.Equal(new MeBody(email, EmailVerified: true), after);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task Returns_the_user_in_the_token_and_not_another_one()
+    {
+        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var client = factory.CreateClient();
+        var (first, _) = await SignUpAsync(client);
+        var (second, secondToken) = await SignUpAsync(client);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", secondToken);
+
+        var me = await GetMeAsync(client);
+
+        Assert.Equal(second, me.Email);
+        Assert.NotEqual(first, me.Email);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task A_token_of_a_deleted_user_returns_401_unauthorized()
+    {
+        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var client = factory.CreateClient();
+        var (email, accessToken) = await SignUpAsync(client);
+        await DeleteUserAsync(factory, email);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        using var response = await client.GetAsync(MeUrl);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.Unauthorized, problem.RootElement.GetProperty("code").GetString());
+    }
+
+    private sealed record MeBody(string Email, bool EmailVerified);
+
+    private static HttpClient SignedInClient(ApiFactory factory)
+    {
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid()).Token;
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+
+    private static async Task<MeBody> GetMeAsync(HttpClient client)
+    {
+        using var response = await client.GetAsync(MeUrl);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<MeBody>())!;
+    }
+
+    private static async Task<(string Email, string AccessToken)> SignUpAsync(HttpClient client)
+    {
+        var email = $"me.{Guid.NewGuid():N}@example.com";
+        using var response = await client.PostAsJsonAsync(SignUpUrl, new { email, password = Password });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return (email, json.RootElement.GetProperty("accessToken").GetString()!);
+    }
+
+    private static async Task ConfirmDirectlyAsync(ApiFactory factory, string email)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await userManager.FindByEmailAsync(email);
+        var token = await userManager.GenerateEmailConfirmationTokenAsync(user!);
+        Assert.True((await userManager.ConfirmEmailAsync(user!, token)).Succeeded);
+    }
+
+    private static async Task DeleteUserAsync(ApiFactory factory, string email)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await userManager.FindByEmailAsync(email);
+        Assert.True((await userManager.DeleteAsync(user!)).Succeeded);
+    }
+}

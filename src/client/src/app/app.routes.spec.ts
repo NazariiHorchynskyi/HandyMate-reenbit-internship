@@ -26,6 +26,19 @@ function session(name: string): AuthSessionResponse {
   };
 }
 
+/** Answers the GET /api/me that the signed-in shell sends when it starts (the banner has its own tests). */
+async function answerMe(backend: HttpTestingController): Promise<void> {
+  await settle();
+  for (const request of backend.match(`${API}/api/me`)) {
+    request.flush(
+      new Blob([JSON.stringify({ email: 'a@example.com', emailVerified: true })], {
+        type: 'application/json',
+      }),
+    );
+  }
+  await settle();
+}
+
 async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -89,6 +102,7 @@ describe('routes', () => {
     const harness = await RouterTestingHarness.create();
 
     await harness.navigateByUrl('/');
+    await answerMe(backend);
 
     expect(TestBed.inject(Router).url).toBe(FIRST_TAB);
     expect(inApp(harness)).toBe(true);
@@ -105,6 +119,7 @@ describe('routes', () => {
       .expectOne(`${API}/api/auth/refresh`)
       .flush(new Blob([JSON.stringify(session('new'))], { type: 'application/json' }));
     await navigation;
+    await answerMe(backend);
 
     expect(TestBed.inject(Router).url).toBe(FIRST_TAB);
     expect(inApp(harness)).toBe(true);
@@ -117,6 +132,7 @@ describe('routes', () => {
       const harness = await RouterTestingHarness.create();
 
       await harness.navigateByUrl(page);
+      await answerMe(backend);
 
       expect(TestBed.inject(Router).url).toBe(FIRST_TAB);
       expect(inApp(harness)).toBe(true);
@@ -163,6 +179,11 @@ describe('routes', () => {
     }
     await navigation;
     await settle();
+    // The shell's GET /api/me found no access token and tried a refresh too, with the same outcome.
+    for (const refresh of backend.match(`${API}/api/auth/refresh`)) {
+      refresh.error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown Error' });
+    }
+    await settle();
 
     expect(TestBed.inject(Router).url).toBe(FIRST_TAB);
     expect(inApp(harness)).toBe(true);
@@ -176,6 +197,7 @@ describe('routes', () => {
     TestBed.inject(AuthService).setSession(session('a'));
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/');
+    await answerMe(backend);
     expect(inApp(harness)).toBe(true);
 
     const signOut = TestBed.inject(AuthService).signOut();

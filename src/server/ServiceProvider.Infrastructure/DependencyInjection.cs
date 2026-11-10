@@ -18,6 +18,7 @@ using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Application.Status;
 using ServiceProvider.Infrastructure.Auth;
 using ServiceProvider.Infrastructure.Client;
+using ServiceProvider.Infrastructure.DataProtection;
 using ServiceProvider.Infrastructure.Email;
 using ServiceProvider.Infrastructure.Health;
 using ServiceProvider.Infrastructure.Identity;
@@ -60,9 +61,7 @@ public static class DependencyInjection
             .AddIdentityCore<ApplicationUser>(IdentityOptionsSetup.Configure)
             .AddEntityFrameworkStores<AppDbContext>()
             .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenProvider.ProviderName);
-        // The key ring that signs email confirmation tokens. Where the keys are stored (the container's disk for now)
-        // is a deployment decision (1.1-T7).
-        services.AddDataProtection();
+        services.AddDataProtectionKeys(configuration, IsBuildTimeDocumentGeneration);
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
         services.AddScoped<IRefreshTokenStore, RefreshTokenStore>();
