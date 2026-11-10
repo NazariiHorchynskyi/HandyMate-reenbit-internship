@@ -1,0 +1,21 @@
+<div class="page">
+  <h1 class="title">More</h1>
+
+  @for (section of sections(); track section.heading) {
+    <section class="section">
+      <h2 class="heading">{{ section.heading }}</h2>
+      <ul class="rows">
+        @for (row of section.rows; track row.path) {
+          <li>
+            <a class="row" [routerLink]="row.path">
+              <span>{{ row.label }}</span>
+              <app-icon name="chevron-right" />
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <p class="empty">Nothing here yet.</p>
+  }
+</div>

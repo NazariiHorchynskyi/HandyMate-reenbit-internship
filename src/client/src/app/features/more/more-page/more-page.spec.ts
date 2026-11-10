@@ -1,0 +1,72 @@
+import { TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { routes } from '../../../app.routes';
+import { MorePage, MoreSection } from './more-page';
+
+describe('MorePage', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+  });
+
+  describe('on /more', () => {
+    let harness: RouterTestingHarness;
+
+    beforeEach(async () => {
+      harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/more');
+    });
+
+    it('sets the page title to More', () => {
+      expect(TestBed.inject(Title).getTitle()).toBe('More');
+    });
+
+    it('shows one heading, More', () => {
+      const headings = harness.routeNativeElement?.querySelectorAll('h1');
+
+      expect(headings?.length).toBe(1);
+      expect(headings?.[0].textContent).toBe('More');
+    });
+
+    it('has an empty list: no rows and no list element, one sentence instead', () => {
+      const host = harness.routeNativeElement as HTMLElement;
+
+      expect(host.querySelector('app-more-page ul')).toBeNull();
+      expect(host.querySelector('app-more-page a')).toBeNull();
+      expect(host.querySelector('app-more-page .empty')?.textContent).toBe('Nothing here yet.');
+    });
+  });
+
+  describe('with rows', () => {
+    const SECTIONS: readonly MoreSection[] = [
+      {
+        heading: 'Settings',
+        rows: [
+          { label: 'Company profile', path: '/more/company-profile' },
+          { label: 'Account', path: '/more/account' },
+        ],
+      },
+    ];
+
+    function render() {
+      const fixture = TestBed.createComponent(MorePage);
+      fixture.componentRef.setInput('sections', SECTIONS);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    }
+
+    it('shows the group heading and one link row for each item, with no empty sentence', () => {
+      const host = render();
+
+      expect(host.querySelector('h2')?.textContent).toBe('Settings');
+      const rows = [...host.querySelectorAll('ul a')];
+      expect(rows.map((row) => row.textContent?.trim())).toEqual(['Company profile', 'Account']);
+      expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+        '/more/company-profile',
+        '/more/account',
+      ]);
+      expect(host.querySelector('.empty')).toBeNull();
+    });
+  });
+});
