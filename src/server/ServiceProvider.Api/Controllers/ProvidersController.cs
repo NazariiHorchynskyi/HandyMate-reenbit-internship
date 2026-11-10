@@ -10,11 +10,10 @@ namespace ServiceProvider.Api.Controllers;
 [Route("api/providers")]
 public sealed class ProvidersController(GetProviderQueryHandler getProviderHandler) : ControllerBase
 {
+    // The remarks stay on one line on purpose: a line break in them reaches openapi.json as \r\n on Windows
+    // and \n on Linux, so the committed file would never match the CI build.
     /// <summary>Returns a Provider's Company profile; only the signed-in Provider's own (Story 1.3, NFR8).</summary>
-    /// <remarks>
-    /// Another Provider's id returns the same <c>404 resource.not_found</c> as an id that does not exist: the response
-    /// never confirms that an id exists. An id that is not a GUID matches no route (empty <c>404</c>).
-    /// </remarks>
+    /// <remarks>Another Provider's id returns the same <c>404 resource.not_found</c> as an id that does not exist: the response never confirms that an id exists. An id that is not a GUID matches no route (empty <c>404</c>).</remarks>
     [HttpGet("{id:guid}", Name = "GetProvider")]
     [ProducesResponseType<ProviderProfileResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]

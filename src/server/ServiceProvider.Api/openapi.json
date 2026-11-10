@@ -452,7 +452,7 @@
           "Providers"
         ],
         "summary": "Returns a Provider's Company profile; only the signed-in Provider's own (Story 1.3, NFR8).",
-        "description": "Another Provider's id returns the same `404 resource.not_found` as an id that does not exist: the response\r\nnever confirms that an id exists. An id that is not a GUID matches no route (empty `404`).",
+        "description": "Another Provider's id returns the same `404 resource.not_found` as an id that does not exist: the response never confirms that an id exists. An id that is not a GUID matches no route (empty `404`).",
         "operationId": "GetProvider",
         "parameters": [
           {
