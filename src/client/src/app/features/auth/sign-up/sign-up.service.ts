@@ -5,7 +5,6 @@ import { AuthClient, AuthSessionResponse } from '../../../api/generated/api-clie
 import { AuthService } from '../../../auth/auth.service';
 import { SignUpError, toSignUpError } from './sign-up-errors';
 
-export const SIGN_IN_PATH = '/sign-in';
 export const AFTER_SIGN_UP_PATH = '/';
 
 export type SignUpResult = { readonly kind: 'success' } | { readonly kind: 'busy' } | SignUpError;

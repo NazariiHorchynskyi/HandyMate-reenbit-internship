@@ -1,16 +1,19 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
 import { SIGN_IN_ROUTE } from './auth/auth.service';
+import { guestGuard } from './auth/guest.guard';
 import { PROVIDER_ROUTES, firstTabUrl } from './layout/provider-shell/provider-routes';
 
 export const routes: Routes = [
-  // Without the guard: pages for signed-out users (P-01 sign-in, sign-up).
   {
     path: SIGN_IN_ROUTE,
-    loadComponent: () => import('./sign-in/sign-in-page').then((m) => m.SignInPage),
+    canMatch: [guestGuard],
+    loadChildren: () =>
+      import('./features/auth/sign-in/sign-in.routes').then((m) => m.SIGN_IN_ROUTES),
   },
   {
     path: 'sign-up',
+    canMatch: [guestGuard],
     loadChildren: () =>
       import('./features/auth/sign-up/sign-up.routes').then((m) => m.SIGN_UP_ROUTES),
   },

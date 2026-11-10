@@ -1,0 +1,88 @@
+<main class="page">
+  <form class="card" [formRoot]="form">
+    <div class="content">
+      <h1 class="title">Sign in</h1>
+      <p class="lead">Welcome back. Sign in to see your jobs, estimates and invoices.</p>
+
+      <label class="label" for="sign-in-email">Email</label>
+      <input
+        id="sign-in-email"
+        class="input"
+        type="email"
+        [formField]="form.email"
+        autocomplete="email"
+        autocapitalize="none"
+        spellcheck="false"
+        placeholder="name@example.com"
+        [attr.aria-invalid]="emailErrors().length > 0 ? 'true' : null"
+        [attr.aria-describedby]="emailErrors().length > 0 ? emailErrorId : null"
+      />
+      @if (emailErrors().length > 0) {
+        <app-field-error [errorId]="emailErrorId" [messages]="emailErrors()" />
+      }
+
+      <label class="label" for="sign-in-password">Password</label>
+      <div class="password">
+        <input
+          id="sign-in-password"
+          class="input"
+          [type]="visible() ? 'text' : 'password'"
+          [formField]="form.password"
+          autocomplete="current-password"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="************"
+          [attr.aria-invalid]="passwordErrors().length > 0 ? 'true' : null"
+          [attr.aria-describedby]="passwordErrors().length > 0 ? passwordErrorId : null"
+        />
+        <button
+          class="toggle link"
+          type="button"
+          aria-controls="sign-in-password"
+          (click)="toggleVisible()"
+        >
+          <app-icon [name]="visible() ? 'eye-off' : 'eye'" />
+          {{ visible() ? 'Hide' : 'Show' }}<span class="visually-hidden"> password</span>
+        </button>
+      </div>
+      @if (passwordErrors().length > 0) {
+        <app-field-error [errorId]="passwordErrorId" [messages]="passwordErrors()" />
+      }
+
+      <p class="hint forgot">
+        <a class="link" [routerLink]="resetPasswordPath">Forgot password?</a>
+      </p>
+
+      @if (formError(); as message) {
+        <app-banner #formMessage class="form-message" variant="danger" announce="alert">{{
+          message
+        }}</app-banner>
+      }
+
+      <p class="visually-hidden" role="status">
+        @if (submitting()) {
+          Signing you in…
+        }
+      </p>
+
+      <p class="switch">
+        New here?
+        <a class="link" [routerLink]="signUpPath">Create an account</a>
+      </p>
+    </div>
+
+    <app-sticky-action-bar>
+      <button
+        class="primary"
+        type="submit"
+        [disabled]="submitting()"
+        [attr.aria-busy]="submitting() ? 'true' : null"
+      >
+        @if (submitting()) {
+          <app-spinner />
+        }
+        Sign in
+      </button>
+    </app-sticky-action-bar>
+  </form>
+</main>

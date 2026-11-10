@@ -15,6 +15,7 @@ import {
 import { routes } from '../../../../app.routes';
 import { AuthService } from '../../../../auth/auth.service';
 import { REFRESH_TOKEN_KEY } from '../../../../auth/token-storage';
+import { PROVIDER_ROUTES, firstTabUrl } from '../../../../layout/provider-shell/provider-routes';
 
 // Valid from now on: an expired access token would make the guard on / try a real refresh.
 const RESPONSE: AuthSessionResponse = {
@@ -296,7 +297,7 @@ describe('SignUpPage', () => {
     expect(TestBed.inject(AuthService).getValidAccessToken()).toBe(RESPONSE.accessToken);
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe(RESPONSE.refreshToken);
     // The guard on / let the new user in: / opens the first tab of the signed-in shell.
-    expect(url()).toBe('/more');
+    expect(url()).toBe(firstTabUrl(PROVIDER_ROUTES));
   });
 
   it('disables the button, shows a spinner and says it is working while sending', async () => {

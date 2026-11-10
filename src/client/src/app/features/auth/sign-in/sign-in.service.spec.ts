@@ -1,0 +1,162 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { Observable, Subject, throwError } from 'rxjs';
+import type { Mock, MockInstance } from 'vitest';
+import {
+  ERROR_MESSAGES,
+  FALLBACK_ERROR_MESSAGE,
+  NETWORK_ERROR_MESSAGE,
+} from '../../../api/error-messages';
+import {
+  ApiProblemDetailsCode,
+  AuthClient,
+  AuthSessionResponse,
+  SignInRequest,
+  SwaggerException,
+} from '../../../api/generated/api-client';
+import { AuthService } from '../../../auth/auth.service';
+import { AFTER_SIGN_IN_PATH, SignInService } from './sign-in.service';
+
+const RESPONSE: AuthSessionResponse = {
+  accessToken: 'token',
+  accessTokenExpiresAt: '2026-11-10T13:00:00Z',
+  refreshToken: 'refresh-token',
+  refreshTokenExpiresAt: '2026-11-17T12:00:00Z',
+};
+
+function problem(status: number, code: string) {
+  return { type: 't', title: 'x', status, code };
+}
+
+describe('SignInService', () => {
+  let signIn: Mock<(request: SignInRequest) => Observable<AuthSessionResponse>>;
+  let response: Subject<AuthSessionResponse>;
+  let setSession: Mock<AuthService['setSession']>;
+  let navigateByUrl: MockInstance<Router['navigateByUrl']>;
+  let service: SignInService;
+
+  beforeEach(() => {
+    response = new Subject<AuthSessionResponse>();
+    signIn = vi.fn<(request: SignInRequest) => Observable<AuthSessionResponse>>(() => response);
+    setSession = vi.fn<AuthService['setSession']>();
+
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthClient, useValue: { signIn } },
+        // A stub: these tests check what sign-in hands over; AuthService has its own tests.
+        { provide: AuthService, useValue: { setSession } },
+      ],
+    });
+    navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    service = TestBed.inject(SignInService);
+  });
+
+  function respond(value: AuthSessionResponse = RESPONSE) {
+    response.next(value);
+    response.complete();
+  }
+
+  it('sends one request with the email and the password', async () => {
+    const result = service.signIn('frank@x.com', 'secret');
+    respond();
+    await result;
+
+    expect(signIn).toHaveBeenCalledExactlyOnceWith({ email: 'frank@x.com', password: 'secret' });
+  });
+
+  it('stores the session through AuthService, then goes to / in place of sign-in', async () => {
+    const result = service.signIn('frank@x.com', 'secret');
+    respond();
+
+    await expect(result).resolves.toEqual({ kind: 'success' });
+    expect(AFTER_SIGN_IN_PATH).toBe('/');
+    expect(setSession).toHaveBeenCalledExactlyOnceWith(RESPONSE);
+    expect(navigateByUrl).toHaveBeenCalledWith(AFTER_SIGN_IN_PATH, { replaceUrl: true });
+    // The guard on / reads the session, so it must be stored before the navigation starts.
+    expect(setSession.mock.invocationCallOrder[0]).toBeLessThan(
+      navigateByUrl.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('is busy while the request is on its way and sends only one at a time', async () => {
+    const first = service.signIn('frank@x.com', 'secret');
+
+    expect(service.submitting()).toBe(true);
+    await expect(service.signIn('frank@x.com', 'secret')).resolves.toEqual({ kind: 'busy' });
+    expect(signIn).toHaveBeenCalledTimes(1);
+
+    respond();
+    await first;
+    expect(service.submitting()).toBe(false);
+  });
+
+  it('stays busy until the page after sign-in is shown', async () => {
+    let finishNavigation!: (value: boolean) => void;
+    navigateByUrl.mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        finishNavigation = resolve;
+      }),
+    );
+
+    const first = service.signIn('frank@x.com', 'secret');
+    respond();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(navigateByUrl).toHaveBeenCalled();
+    expect(service.submitting()).toBe(true);
+    await expect(service.signIn('frank@x.com', 'secret')).resolves.toEqual({ kind: 'busy' });
+
+    finishNavigation(true);
+    await first;
+    expect(service.submitting()).toBe(false);
+  });
+
+  it.each([
+    [
+      '401 wrong email or password',
+      problem(401, 'auth.invalid_credentials'),
+      "That email and password don't match.",
+    ],
+    [
+      '400 malformed body',
+      problem(400, 'validation.failed'),
+      ERROR_MESSAGES[ApiProblemDetailsCode.Validation_failed],
+    ],
+    [
+      '429',
+      problem(429, 'rate_limit.exceeded'),
+      ERROR_MESSAGES[ApiProblemDetailsCode.Rate_limit_exceeded],
+    ],
+    [
+      '500',
+      problem(500, 'server.unexpected'),
+      ERROR_MESSAGES[ApiProblemDetailsCode.Server_unexpected],
+    ],
+    ['status 0', new SwaggerException('Unknown Error', 0, '', {}, null), NETWORK_ERROR_MESSAGE],
+    [
+      'an answer without a body',
+      new SwaggerException('Bad Gateway', 502, '', {}, null),
+      FALLBACK_ERROR_MESSAGE,
+    ],
+  ])('returns one form message for %s and stores no session', async (_, error, message) => {
+    signIn.mockReturnValue(throwError(() => error));
+
+    await expect(service.signIn('frank@x.com', 'secret')).resolves.toEqual({
+      kind: 'failed',
+      message,
+    });
+    expect(setSession).not.toHaveBeenCalled();
+    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(service.submitting()).toBe(false);
+  });
+
+  it('never says which of the two was wrong', async () => {
+    signIn.mockReturnValue(throwError(() => problem(401, 'auth.invalid_credentials')));
+
+    const result = await service.signIn('frank@x.com', 'secret');
+
+    expect(JSON.stringify(result)).not.toMatch(
+      /password is|email is|not found|no account|unknown/i,
+    );
+  });
+});

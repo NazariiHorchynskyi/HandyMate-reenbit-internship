@@ -60,6 +60,8 @@ describe('ProviderShell', () => {
   });
 
   it('does not show the navigation on the sign-up page', async () => {
+    // Sign-up is for signed-out users: with a session, guestGuard sends the user to the first tab (1.3-T3).
+    TestBed.inject(AuthService).clear();
     await harness.navigateByUrl('/sign-up');
 
     expect(query('app-main-nav')).toBeNull();
@@ -88,6 +90,7 @@ describe('ProviderShell', () => {
 
   it('does not show the app-wide banners on the sign-up page', async () => {
     banner.set({ id: 'x', variant: 'info', message: 'Confirm your email.', priority: 1 });
+    TestBed.inject(AuthService).clear();
     await harness.navigateByUrl('/sign-up');
 
     expect(query('app-banner-outlet')).toBeNull();
