@@ -1,13 +1,15 @@
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL, AuthSessionResponse } from './api/generated/api-client';
 import { routes } from './app.routes';
 import { authInterceptor } from './auth/auth.interceptor';
 import { AuthService, WEB_LOCKS } from './auth/auth.service';
-import { REFRESH_TOKEN_KEY } from './auth/token-storage';
+import { REFRESH_TOKEN_KEY, SESSION_ENDED_KEY } from './auth/token-storage';
+import { SignInService } from './features/auth/sign-in/sign-in.service';
 import { PROVIDER_ROUTES, firstTabUrl } from './layout/provider-shell/provider-routes';
 
 const API = 'http://api.test';
@@ -72,6 +74,20 @@ describe('routes', () => {
   /** True when the signed-in app (the provider shell) is shown, whichever tab is open. */
   function inApp(harness: RouterTestingHarness): boolean {
     return (harness.routeNativeElement as HTMLElement | null)?.localName === 'app-provider-shell';
+  }
+
+  /** The "Please sign in again" banner of P-01, or null. */
+  function expiredBanner(harness: RouterTestingHarness): HTMLElement | null {
+    return (
+      (harness.routeNativeElement as HTMLElement | null)?.querySelector<HTMLElement>(
+        'app-banner.banner-info',
+      ) ?? null
+    );
+  }
+
+  function rejectedRefresh(): Blob {
+    const rejected = { status: 401, code: 'auth.refresh_token_invalid', title: 'x', type: 't' };
+    return new Blob([JSON.stringify(rejected)], { type: 'application/problem+json' });
   }
 
   function heading(harness: RouterTestingHarness): string | undefined {
@@ -154,10 +170,126 @@ describe('routes', () => {
     await navigation;
     await settle();
 
-    expect(TestBed.inject(Router).url).toBe('/sign-in');
+    // The token is cleared before P-01 opens, so guestGuard does not send the user back: no loop.
+    expect(TestBed.inject(Router).url).toBe('/sign-in?reason=expired&returnUrl=%2F');
     expect(heading(harness)).toBe('Sign in');
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
     backend.expectNone(`${API}/api/auth/refresh`);
+  });
+
+  it('on a page open with a rejected refresh token, opens P-01 with the message and that page as the way back', async () => {
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'refresh-expired');
+    const harness = await RouterTestingHarness.create();
+
+    const navigation = harness.navigateByUrl('/more?x=1');
+    await settle();
+    backend
+      .expectOne(`${API}/api/auth/refresh`)
+      .flush(rejectedRefresh(), { status: 401, statusText: 'Unauthorized' });
+    await navigation;
+    await settle();
+
+    expect(TestBed.inject(Router).url).toBe('/sign-in?reason=expired&returnUrl=%2Fmore%3Fx%3D1');
+    expect(heading(harness)).toBe('Sign in');
+    expect(expiredBanner(harness)?.textContent?.trim()).toBe(
+      'Please sign in again. Your drafts are saved.',
+    );
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+    expect(localStorage.getItem(SESSION_ENDED_KEY)).not.toBeNull();
+    backend.expectNone(`${API}/api/auth/refresh`);
+  });
+
+  it('when an action finds the session expired, opens P-01 with the message and the current screen', async () => {
+    TestBed.inject(AuthService).setSession(session('a'));
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/more');
+    const action = firstValueFrom(TestBed.inject(HttpClient).get(`${API}/api/jobs`)).catch(
+      () => 'failed',
+    );
+    await settle();
+
+    backend.expectOne(`${API}/api/jobs`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+    backend
+      .expectOne(`${API}/api/auth/refresh`)
+      .flush(rejectedRefresh(), { status: 401, statusText: 'Unauthorized' });
+    await action;
+    await settle();
+
+    expect(TestBed.inject(Router).url).toBe('/sign-in?reason=expired&returnUrl=%2Fmore');
+    expect(expiredBanner(harness)).not.toBeNull();
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+  });
+
+  describe('other tab', () => {
+    /** What the browser does in this tab when another tab removes the refresh token. */
+    function otherTabRemovesToken(marker: boolean): void {
+      if (marker) {
+        localStorage.setItem(SESSION_ENDED_KEY, '1');
+      }
+      localStorage.removeItem(REFRESH_TOKEN_KEY);
+      window.dispatchEvent(new StorageEvent('storage', { key: REFRESH_TOKEN_KEY, newValue: null }));
+    }
+
+    it('opens P-01 with the message and its own screen when the other tab found the session expired', async () => {
+      TestBed.inject(AuthService).setSession(session('a'));
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/more');
+
+      otherTabRemovesToken(true);
+      await settle();
+
+      expect(TestBed.inject(Router).url).toBe('/sign-in?reason=expired&returnUrl=%2Fmore');
+      expect(expiredBanner(harness)).not.toBeNull();
+    });
+
+    it('opens plain P-01 without a message when the other tab signed out', async () => {
+      TestBed.inject(AuthService).setSession(session('a'));
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/more');
+
+      otherTabRemovesToken(false);
+      await settle();
+
+      expect(TestBed.inject(Router).url).toBe('/sign-in');
+      expect(expiredBanner(harness)).toBeNull();
+    });
+  });
+
+  describe('after sign-in', () => {
+    async function signInWith(returnUrl: string | null): Promise<void> {
+      const result = TestBed.inject(SignInService).signIn('frank@x.com', 'Abcdefg1', returnUrl);
+      await settle();
+      backend
+        .expectOne(`${API}/api/auth/sign-in`)
+        .flush(new Blob([JSON.stringify(session('new'))], { type: 'application/json' }));
+      await result;
+      await settle();
+    }
+
+    it('returns to the screen the session expired on', async () => {
+      await RouterTestingHarness.create('/sign-in?reason=expired&returnUrl=%2Fmore%3Fx%3D1');
+
+      await signInWith('/more?x=1');
+
+      expect(TestBed.inject(Router).url).toBe('/more?x=1');
+    });
+
+    it.each([
+      '//evil.com',
+      'https://evil.com',
+      '/\\evil.com',
+      '/sign-in',
+      '',
+      '/(popup:x)',
+      '/more/(x:sign-in)',
+    ])('lands on the first tab for the bad returnUrl %j', async (returnUrl) => {
+      await RouterTestingHarness.create('/sign-in');
+
+      await signInWith(returnUrl);
+
+      expect(TestBed.inject(Router).url).toBe(FIRST_TAB);
+    });
   });
 
   it('opens the first tab without a loop when the refresh fails on the network', async () => {
@@ -210,7 +342,28 @@ describe('routes', () => {
 
     expect(TestBed.inject(Router).url).toBe('/sign-in');
     expect(heading(harness)).toBe('Sign in');
+    expect(expiredBanner(harness)).toBeNull();
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+  });
+
+  it('after Sign out, shows no message even when a marker was left behind', async () => {
+    TestBed.inject(AuthService).setSession(session('a'));
+    // A marker that appears while signed in (e.g. written by another tab) must not turn the sign-out into expiry.
+    localStorage.setItem(SESSION_ENDED_KEY, '1');
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/');
+
+    const signOut = TestBed.inject(AuthService).signOut();
+    await settle();
+    backend
+      .expectOne(`${API}/api/auth/sign-out`)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await signOut;
+    await settle();
+
+    expect(TestBed.inject(Router).url).toBe('/sign-in');
+    expect(expiredBanner(harness)).toBeNull();
+    expect(localStorage.getItem(SESSION_ENDED_KEY)).toBeNull();
   });
 
   it('sends unknown URLs to the home page (and so to P-01 when signed out)', async () => {
@@ -219,5 +372,16 @@ describe('routes', () => {
     await harness.navigateByUrl('/no-such-page');
 
     expect(TestBed.inject(Router).url).toBe('/sign-in');
+  });
+
+  it('opens plain P-01 without a message for a user who never signed in', async () => {
+    // /reset-password has no route until 1.4: it falls through ** to /, and the guard finds no token.
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/reset-password');
+
+    expect(TestBed.inject(Router).url).toBe('/sign-in');
+    expect(expiredBanner(harness)).toBeNull();
+    backend.expectNone(`${API}/api/auth/refresh`);
   });
 });

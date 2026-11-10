@@ -9,8 +9,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormField, FormRoot, apply, form, readonly } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Banner } from '../../../../shared/ui/banner/banner';
 import { FieldError } from '../../../../shared/ui/field-error/field-error';
 import { Icon } from '../../../../shared/ui/icon/icon';
@@ -39,6 +40,7 @@ export const RESET_PASSWORD_PATH = '/reset-password';
 })
 export class SignInPage {
   private readonly signInService = inject(SignInService);
+  private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly formMessage = viewChild<Banner>('formMessage');
@@ -47,6 +49,13 @@ export class SignInPage {
   protected readonly resetPasswordPath = RESET_PASSWORD_PATH;
   protected readonly emailErrorId = 'sign-in-email-error';
   protected readonly passwordErrorId = 'sign-in-password-error';
+
+  private readonly queryParams = toSignal(this.route.queryParamMap, {
+    initialValue: this.route.snapshot.queryParamMap,
+  });
+
+  /** `?reason=expired`: the session ended, so say so (Design Note 1.3-T4). Any other value shows nothing. */
+  protected readonly expired = computed(() => this.queryParams().get('reason') === 'expired');
 
   protected readonly submitting = this.signInService.submitting;
   protected readonly visible = signal(false);
@@ -94,7 +103,11 @@ export class SignInPage {
   private async send(): Promise<undefined> {
     this.prepare();
     const { email, password } = this.model();
-    const result = await this.signInService.signIn(email, password);
+    const result = await this.signInService.signIn(
+      email,
+      password,
+      this.queryParams().get('returnUrl'),
+    );
     if (this.destroyRef.destroyed || result.kind !== 'failed') {
       return undefined;
     }

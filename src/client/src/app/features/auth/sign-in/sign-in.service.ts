@@ -4,8 +4,9 @@ import { firstValueFrom } from 'rxjs';
 import { errorToMessage } from '../../../api/error-messages';
 import { AuthClient, AuthSessionResponse } from '../../../api/generated/api-client';
 import { AuthService } from '../../../auth/auth.service';
+import { toSafeReturnUrl } from '../../../auth/return-url';
 
-/** Where a successful sign-in goes. 1.3-T4 replaces it with the screen the expired session was on. */
+/** Where a successful sign-in goes when there is no safe return address. `/` leads to the first tab. */
 export const AFTER_SIGN_IN_PATH = '/';
 
 /**
@@ -31,11 +32,13 @@ export class SignInService {
 
   /**
    * Sends `POST /api/auth/sign-in`. Only one request is sent at a time.
-   * On success the session is stored through `AuthService` and the app goes to `AFTER_SIGN_IN_PATH`, replacing
-   * sign-in in the history. A failure is returned as the text of its code (`auth.invalid_credentials`,
+   * On success the session is stored through `AuthService` and the app goes to `returnUrl` (the screen an expired
+   * session was on) or, when it is missing or not a safe in-app path, to `AFTER_SIGN_IN_PATH`, replacing sign-in
+   * in the history. The address is checked here again (`toSafeReturnUrl`): it comes from the URL, which anyone can
+   * edit, so this check is the one that protects. A failure is returned as the text of its code (`auth.invalid_credentials`,
    * `rate_limit.exceeded`, …), or the network or fallback text when there is no problem body.
    */
-  async signIn(email: string, password: string): Promise<SignInResult> {
+  async signIn(email: string, password: string, returnUrl?: string | null): Promise<SignInResult> {
     if (this.sending()) {
       return { kind: 'busy' };
     }
@@ -52,10 +55,29 @@ export class SignInService {
     this.auth.setSession(response);
     try {
       // The button stays busy until the new page is shown.
-      await this.router.navigateByUrl(AFTER_SIGN_IN_PATH, { replaceUrl: true });
+      await this.goToReturnUrlOrHome(returnUrl);
     } finally {
       this.sending.set(false);
     }
     return { kind: 'success' };
+  }
+
+  /**
+   * Goes to the safe return address. The user is signed in already, so if that navigation fails (the page is gone, a
+   * guard refuses it, the router throws), they go to `AFTER_SIGN_IN_PATH` instead of staying on sign-in.
+   */
+  private async goToReturnUrlOrHome(returnUrl: string | null | undefined): Promise<void> {
+    const target = toSafeReturnUrl(returnUrl);
+    if (target !== null) {
+      try {
+        if (await this.router.navigateByUrl(target, { replaceUrl: true })) {
+          return;
+        }
+      } catch {
+        // Fall through to the home page.
+      }
+    }
+
+    await this.router.navigateByUrl(AFTER_SIGN_IN_PATH, { replaceUrl: true });
   }
 }

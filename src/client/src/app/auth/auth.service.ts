@@ -1,12 +1,16 @@
-import { HttpBackend, HttpClient } from '@angular/common/http';
+import { HttpBackend, HttpClient, HttpStatusCode } from '@angular/common/http';
 import { DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { Router, UrlTree } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
 import { API_BASE_URL, AuthClient, AuthSessionResponse } from '../api/generated/api-client';
+import { toSafeReturnUrl } from './return-url';
 import { TokenStorage } from './token-storage';
 
 export const SIGN_IN_ROUTE = 'sign-in';
 export const SIGN_IN_PATH = `/${SIGN_IN_ROUTE}`;
+
+/** Why the user is sent to sign-in. `expired` shows "Please sign in again. Your drafts are saved." (1.3-T4). */
+export type SignInReason = 'expired';
 
 /** Web Locks lock that lets only one tab refresh at a time. */
 export const REFRESH_LOCK_NAME = 'serviceProvider.refresh';
@@ -74,6 +78,8 @@ export class AuthService {
       expiresAtMs: Date.parse(session.accessTokenExpiresAt),
     });
     this.storage.setRefreshToken(session.refreshToken);
+    // An old marker must not turn a later sign-out into "expired" (Design Note 1.3-T4, step 6).
+    this.storage.clearSessionEnded();
   }
 
   /** The access token if it is still valid (with a 30-second margin), otherwise null. */
@@ -98,10 +104,19 @@ export class AuthService {
   }
 
   /**
+   * True when the last session ended because the server rejected the refresh token (the "session ended" marker is
+   * set) and nothing has signed in or out since. After `refresh()` resolves `false` this tells expiry from a sign-out
+   * in another tab, which leaves no token and no marker (Design Note 1.3-T4).
+   */
+  hasSessionEnded(): boolean {
+    return this.storage.isSessionEnded();
+  }
+
+  /**
    * Gets a new token pair. All callers in this tab share one request, and other tabs wait for it (Web Locks).
-   * Resolves `true` with a new access token, or `false` when the server rejected the refresh token: the session
-   * has ended and the tokens are cleared. Rejects on a network or server error: the tokens are kept, so a later
-   * request can try again.
+   * Resolves `true` with a new access token, or `false` when the server rejected the refresh token (`401`) or there
+   * is no refresh token any more: the tokens are cleared. Rejects on any other error (no connection, a timeout,
+   * throttling, a server error): the tokens are kept, so a later request can try again.
    */
   refresh(): Promise<boolean> {
     this.refreshInProgress ??= this.refreshInOneTabAtATime().finally(() => {
@@ -129,16 +144,32 @@ export class AuthService {
   }
 
   /**
-   * Where to go when the session has ended. 1.3-T4 adds the "Please sign in again. Your drafts are saved."
-   * message and the return URL here.
+   * Where to go when the session has ended: P-01, with `reason` (the message) and `screen` (where to come back to)
+   * as query parameters (Design Note 1.3-T4). The screen goes through `toSafeReturnUrl` here and is omitted when
+   * it is not a safe in-app path; with no reason and no screen the result is plain `/sign-in`.
    */
-  signInUrlTree(): UrlTree {
-    return this.router.parseUrl(SIGN_IN_PATH);
+  signInUrlTree(screen: string | null = null, reason: SignInReason | null = null): UrlTree {
+    const returnUrl = toSafeReturnUrl(screen);
+    const queryParams: Record<string, string> = {};
+    if (reason !== null) {
+      queryParams['reason'] = reason;
+    }
+    if (returnUrl !== null) {
+      queryParams['returnUrl'] = returnUrl;
+    }
+
+    return this.router.createUrlTree([SIGN_IN_PATH], { queryParams });
   }
 
-  /** Opens P-01 after the session has ended. */
+  /**
+   * Opens P-01 after a request found the session ended. With the "session ended" marker (the server rejected the
+   * refresh token) it carries the reason and the current screen; without it, plain `/sign-in`.
+   */
   async redirectToSignIn(): Promise<void> {
-    await this.router.navigateByUrl(this.signInUrlTree());
+    const expired = this.storage.isSessionEnded();
+    await this.router.navigateByUrl(
+      expired ? this.signInUrlTree(this.router.url, 'expired') : this.signInUrlTree(),
+    );
   }
 
   private async signOutAfterRefresh(): Promise<void> {
@@ -166,6 +197,8 @@ export class AuthService {
       }
     }
 
+    // Before the tokens go: the marker is gone, so other tabs read this as a sign-out, not as expiry.
+    this.storage.clearSessionEnded();
     this.clear();
   }
 
@@ -177,8 +210,13 @@ export class AuthService {
       return;
     }
 
+    // The tab that found the session expired wrote the marker before it removed the token (1.3-T4).
+    const expired = this.storage.isSessionEnded();
     this.accessToken.set(null);
-    void this.router.navigateByUrl(SIGN_IN_PATH, { replaceUrl: true });
+    void this.router.navigateByUrl(
+      expired ? this.signInUrlTree(this.router.url, 'expired') : SIGN_IN_PATH,
+      { replaceUrl: true },
+    );
   }
 
   private refreshInOneTabAtATime(): Promise<boolean> {
@@ -210,6 +248,9 @@ export class AuthService {
         return this.refreshWithStoredToken(false);
       }
 
+      // The server rejected the token: the session expired. The marker goes first, so another tab that sees the
+      // token disappear knows why; the tokens are cleared before any redirect (no loop with `guestGuard`).
+      this.storage.markSessionEnded();
       this.clear();
       return false;
     }
@@ -217,14 +258,16 @@ export class AuthService {
 }
 
 /**
- * True for a 4xx answer (the token is unknown, expired, revoked or already used). The generated client throws
- * the problem body for responses that have one and a `SwaggerException` otherwise; both carry `status`.
- * Status 0 (no connection) and 5xx are not a rejection: the token may still be valid.
+ * True for `401`: the server answers an unknown, expired, revoked or already used refresh token with `401`
+ * (`auth.refresh_token_invalid`, see `AuthController.RefreshAsync`). The generated client throws the problem body for
+ * responses that have one and a `SwaggerException` otherwise; both carry `status`.
+ * Any other status is not a rejection of the token, which may still be valid: no connection (0), a timeout (`408`),
+ * throttling (`429`), a malformed request (`400`), a proxy's `403`, or a server error (5xx).
  */
 function isRejectedByServer(error: unknown): boolean {
   const status =
     typeof error === 'object' && error !== null && 'status' in error
       ? (error as { status: unknown }).status
       : undefined;
-  return typeof status === 'number' && status >= 400 && status < 500;
+  return status === HttpStatusCode.Unauthorized;
 }

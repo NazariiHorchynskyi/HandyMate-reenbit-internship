@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { CanMatchFn, Route, UrlSegment, UrlTree, provideRouter } from '@angular/router';
+import { CanMatchFn, Route, Router, UrlSegment, UrlTree, provideRouter } from '@angular/router';
 import { authGuard } from './auth.guard';
 import { AuthService, SIGN_IN_PATH } from './auth.service';
 
@@ -8,15 +8,19 @@ describe('authGuard', () => {
     getValidAccessToken: ReturnType<typeof vi.fn>;
     hasRefreshToken: ReturnType<typeof vi.fn>;
     refresh: ReturnType<typeof vi.fn>;
+    hasSessionEnded: ReturnType<typeof vi.fn>;
     signInUrlTree: ReturnType<typeof vi.fn>;
   };
   let signInTree: UrlTree;
+
+  afterEach(() => vi.restoreAllMocks());
 
   beforeEach(() => {
     auth = {
       getValidAccessToken: vi.fn().mockReturnValue(null),
       hasRefreshToken: vi.fn().mockReturnValue(false),
       refresh: vi.fn(),
+      hasSessionEnded: vi.fn().mockReturnValue(false),
       signInUrlTree: vi.fn(),
     };
     TestBed.configureTestingModule({
@@ -56,16 +60,51 @@ describe('authGuard', () => {
     expect(auth.refresh).toHaveBeenCalledOnce();
   });
 
-  it('sends the user to P-01 when the refresh token is rejected', async () => {
+  it('sends the user to P-01 with the reason and the URL being opened when the refresh token is rejected', async () => {
     auth.hasRefreshToken.mockReturnValue(true);
     auth.refresh.mockResolvedValue(false);
+    auth.hasSessionEnded.mockReturnValue(true);
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'getCurrentNavigation').mockReturnValue({
+      extractedUrl: router.parseUrl('/more/company?tab=a'),
+    } as ReturnType<Router['getCurrentNavigation']>);
 
     await expect(runGuard()).resolves.toBe(signInTree);
+    expect(auth.signInUrlTree).toHaveBeenCalledExactlyOnceWith('/more/company?tab=a', 'expired');
   });
 
-  it('sends the user to P-01 without a request when there are no tokens', async () => {
+  it('still gives the reason when the URL being opened is unknown', async () => {
+    auth.hasRefreshToken.mockReturnValue(true);
+    auth.refresh.mockResolvedValue(false);
+    auth.hasSessionEnded.mockReturnValue(true);
+
+    await expect(runGuard()).resolves.toBe(signInTree);
+    expect(auth.signInUrlTree).toHaveBeenCalledExactlyOnceWith(null, 'expired');
+  });
+
+  it('sends the user to plain P-01, with no message, when the refresh token vanished because another tab signed out', async () => {
+    // The refresh resolved false, but nobody wrote the "session ended" marker: not a rejection by the server.
+    auth.hasRefreshToken.mockReturnValue(true);
+    auth.refresh.mockResolvedValue(false);
+    auth.hasSessionEnded.mockReturnValue(false);
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'getCurrentNavigation').mockReturnValue({
+      extractedUrl: router.parseUrl('/more'),
+    } as ReturnType<Router['getCurrentNavigation']>);
+
+    await expect(runGuard()).resolves.toBe(signInTree);
+    expect(auth.signInUrlTree).toHaveBeenCalledExactlyOnceWith();
+  });
+
+  it('sends the user to plain P-01 without a request when there are no tokens', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'getCurrentNavigation').mockReturnValue({
+      extractedUrl: router.parseUrl('/more'),
+    } as ReturnType<Router['getCurrentNavigation']>);
+
     await expect(runGuard()).resolves.toBe(signInTree);
     expect(auth.refresh).not.toHaveBeenCalled();
+    expect(auth.signInUrlTree).toHaveBeenCalledExactlyOnceWith();
   });
 
   it('lets the user in when the refresh fails on the network, keeping the session', async () => {
@@ -73,6 +112,7 @@ describe('authGuard', () => {
     auth.refresh.mockRejectedValue(new Error('offline'));
 
     await expect(runGuard()).resolves.toBe(true);
+    expect(auth.signInUrlTree).not.toHaveBeenCalled();
   });
 
   it('uses the real P-01 URL', () => {

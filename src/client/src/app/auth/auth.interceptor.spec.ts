@@ -11,7 +11,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL, AuthSessionResponse } from '../api/generated/api-client';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService, SIGN_IN_PATH, WEB_LOCKS } from './auth.service';
-import { REFRESH_TOKEN_KEY } from './token-storage';
+import { REFRESH_TOKEN_KEY, SESSION_ENDED_KEY } from './token-storage';
 
 const API = 'http://api.test';
 const JOBS_URL = `${API}/api/jobs`;
@@ -33,6 +33,7 @@ function asBlob(body: unknown): Blob {
 }
 
 const UNAUTHORIZED = { status: 401, statusText: 'Unauthorized' };
+const EXPIRED_ON_COMPANY = `${SIGN_IN_PATH}?reason=expired&returnUrl=%2Fmore%2Fcompany%3Ftab%3Da`;
 
 /** Lets promises and the generated client's blob reading run. */
 async function settle(): Promise<void> {
@@ -66,6 +67,8 @@ describe('authInterceptor', () => {
     backend = TestBed.inject(HttpTestingController);
     auth = TestBed.inject(AuthService);
     navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    // Where the user is when a request finds the session ended.
+    vi.spyOn(TestBed.inject(Router), 'url', 'get').mockReturnValue('/more/company?tab=a');
   });
 
   afterEach(() => {
@@ -215,7 +218,8 @@ describe('authInterceptor', () => {
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
     expect(auth.getValidAccessToken()).toBeNull();
     expect(navigateByUrl).toHaveBeenCalledOnce();
-    expect(navigateByUrl.mock.calls[0][0].toString()).toBe(SIGN_IN_PATH);
+    expect(navigateByUrl.mock.calls[0][0].toString()).toBe(EXPIRED_ON_COMPANY);
+    expect(localStorage.getItem(SESSION_ENDED_KEY)).not.toBeNull();
   });
 
   it('opens P-01 when an expired token cannot be refreshed, and still sends the request without it', async () => {
@@ -227,6 +231,7 @@ describe('authInterceptor', () => {
 
     await expect(result).rejects.toMatchObject({ status: 401 });
     expect(navigateByUrl).toHaveBeenCalledOnce();
+    expect(navigateByUrl.mock.calls[0][0].toString()).toBe(EXPIRED_ON_COMPANY);
   });
 
   it('keeps the session and does not open P-01 when the refresh fails on the network', async () => {

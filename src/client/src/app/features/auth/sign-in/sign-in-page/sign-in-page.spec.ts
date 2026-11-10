@@ -337,6 +337,77 @@ describe('SignInPage', () => {
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
   });
 
+  describe('expired session (1.3-T4)', () => {
+    const EXPIRED_TEXT = 'Please sign in again. Your drafts are saved.';
+
+    function infoBanner(): HTMLElement | null {
+      return query<HTMLElement>('app-banner.banner-info');
+    }
+
+    it('shows no banner without a reason', () => {
+      expect(infoBanner()).toBeNull();
+      expect(root().textContent).not.toContain('Please sign in again');
+    });
+
+    it('shows the info banner for reason=expired', async () => {
+      await harness.navigateByUrl('/sign-in?reason=expired');
+
+      expect(infoBanner()?.textContent?.trim()).toBe(EXPIRED_TEXT);
+      expect(infoBanner()?.classList).toContain('form-message');
+      expect(infoBanner()?.getAttribute('role')).toBe('status');
+      expect(query('app-banner.banner-danger')).toBeNull();
+    });
+
+    it.each(['other', 'EXPIRED', 'expired ', ''])('shows nothing for reason=%j', async (reason) => {
+      await harness.navigateByUrl(`/sign-in?reason=${encodeURIComponent(reason)}`);
+
+      expect(infoBanner()).toBeNull();
+    });
+
+    it('shows nothing for a returnUrl without a reason', async () => {
+      await harness.navigateByUrl('/sign-in?returnUrl=%2Fmore');
+
+      expect(infoBanner()).toBeNull();
+    });
+
+    it('keeps the banner next to a failed sign-in message', async () => {
+      await harness.navigateByUrl('/sign-in?reason=expired');
+      await fill('frank@x.com', 'wrong-password');
+      await submit();
+      await fail(problem(401, 'auth.invalid_credentials'));
+
+      expect(infoBanner()?.textContent?.trim()).toBe(EXPIRED_TEXT);
+      expect(query('app-banner.banner-danger')?.textContent?.trim()).toBe(WRONG_CREDENTIALS);
+    });
+
+    it('returns to the returnUrl after sign-in', async () => {
+      await harness.navigateByUrl('/sign-in?reason=expired&returnUrl=%2Fmore%3Fx%3D1');
+      await fill('frank@x.com', 'Abcdefg1');
+      await submit();
+
+      response.next(RESPONSE);
+      response.complete();
+      await stable();
+
+      expect(url()).toBe('/more?x=1');
+    });
+
+    it.each(['//evil.com', 'https://evil.com', '/\\evil.com', '/sign-in', '/sign-up', ''])(
+      'lands on the first tab for the bad returnUrl %j',
+      async (returnUrl) => {
+        await harness.navigateByUrl(`/sign-in?returnUrl=${encodeURIComponent(returnUrl)}`);
+        await fill('frank@x.com', 'Abcdefg1');
+        await submit();
+
+        response.next(RESPONSE);
+        response.complete();
+        await stable();
+
+        expect(url()).toBe(firstTabUrl(PROVIDER_ROUTES));
+      },
+    );
+  });
+
   it('removes the form message on the next Sign in and sends again', async () => {
     await fill('frank@x.com', 'wrong-password');
     await submit();

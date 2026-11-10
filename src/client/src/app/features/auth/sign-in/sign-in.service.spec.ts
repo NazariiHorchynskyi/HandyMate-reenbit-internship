@@ -78,6 +78,74 @@ describe('SignInService', () => {
     );
   });
 
+  it('returns to the safe address the expired session was on, in place of sign-in', async () => {
+    const result = service.signIn('frank@x.com', 'secret', '/more?x=1');
+    respond();
+
+    await expect(result).resolves.toEqual({ kind: 'success' });
+    expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith('/more?x=1', { replaceUrl: true });
+    expect(setSession.mock.invocationCallOrder[0]).toBeLessThan(
+      navigateByUrl.mock.invocationCallOrder[0],
+    );
+  });
+
+  it.each([
+    ['//evil.com'],
+    ['https://evil.com'],
+    ['/\\evil.com'],
+    ['javascript:alert(1)'],
+    ['/sign-in'],
+    ['/sign-up'],
+    [''],
+    [null],
+    [undefined],
+    [`/${'a'.repeat(2000)}`],
+    ['/(popup:x)'],
+    ['/more/(x:sign-in)'],
+    ['/more\u007f'],
+    ['/\u0085/evil.com'],
+    ['/more\u009f'],
+  ])('falls back to / for the unsafe return address %j', async (returnUrl) => {
+    const result = service.signIn('frank@x.com', 'secret', returnUrl);
+    respond();
+
+    await expect(result).resolves.toEqual({ kind: 'success' });
+    expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith(AFTER_SIGN_IN_PATH, {
+      replaceUrl: true,
+    });
+  });
+
+  it('goes to / when the navigation to the safe return address does not happen', async () => {
+    navigateByUrl.mockResolvedValueOnce(false);
+
+    const result = service.signIn('frank@x.com', 'secret', '/more?x=1');
+    respond();
+
+    await expect(result).resolves.toEqual({ kind: 'success' });
+    expect(navigateByUrl).toHaveBeenCalledTimes(2);
+    expect(navigateByUrl).toHaveBeenNthCalledWith(1, '/more?x=1', { replaceUrl: true });
+    expect(navigateByUrl).toHaveBeenNthCalledWith(2, AFTER_SIGN_IN_PATH, { replaceUrl: true });
+    expect(service.submitting()).toBe(false);
+  });
+
+  it('goes to / when the navigation to the safe return address throws', async () => {
+    navigateByUrl.mockRejectedValueOnce(new Error('Cannot match any routes'));
+
+    const result = service.signIn('frank@x.com', 'secret', '/more?x=1');
+    respond();
+
+    await expect(result).resolves.toEqual({ kind: 'success' });
+    expect(navigateByUrl).toHaveBeenNthCalledWith(2, AFTER_SIGN_IN_PATH, { replaceUrl: true });
+  });
+
+  it('does not use the return address when the sign-in fails', async () => {
+    signIn.mockReturnValue(throwError(() => problem(401, 'auth.invalid_credentials')));
+
+    await service.signIn('frank@x.com', 'secret', '/more');
+
+    expect(navigateByUrl).not.toHaveBeenCalled();
+  });
+
   it('is busy while the request is on its way and sends only one at a time', async () => {
     const first = service.signIn('frank@x.com', 'secret');
 
