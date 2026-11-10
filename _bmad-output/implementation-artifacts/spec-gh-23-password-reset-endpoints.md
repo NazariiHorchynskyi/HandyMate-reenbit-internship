@@ -51,8 +51,11 @@ context:
 - `src/server/ServiceProvider.Application/Auth/IAccountService.cs`, `Infrastructure/Identity/AccountService.cs` -- add reset methods
 - `src/server/ServiceProvider.Infrastructure/Identity/IdentityOptionsSetup.cs` -- set `Tokens.PasswordResetTokenProvider`
 - `src/server/ServiceProvider.Api/Controllers/AuthController.cs` -- `SessionResult` pattern (`no-store`)
-- `src/server/ServiceProvider.Api/Configuration/FixedWindowRateLimitSettings.cs`, `Api/DependencyInjection.cs` -- add two policies
-- 1.2-T3 (Andriy): `EmailConfirmationTokenProvider`, `EmailConfirmationController`, `IClientLinkBuilder` -- patterns to mirror
+- `src/server/ServiceProvider.Infrastructure/Identity/AccountService.cs` -- `FindProviderIdAsync` is the only allowed way to read the Provider id (Provider isolation, #77)
+- `src/server/ServiceProvider.Api/Configuration/IIpRateLimitSettings.cs`, `ResendConfirmationRateLimitSettings.cs`, `ConfirmEmailRateLimitSettings.cs` -- pattern for two new settings classes
+- `src/server/ServiceProvider.Api/Extensions/RateLimitingExtensions.cs` -- register the two policies
+- `src/server/ServiceProvider.Application/Auth/IResendThrottle.cs`, `Infrastructure/Email/InMemoryResendThrottle.cs` -- pattern for the per-address limit
+- `EmailConfirmationTokenProvider`, `EmailConfirmationController`, `ConfirmationEmailDispatcher`, `IClientLinkBuilder` -- patterns to mirror
 
 ## Tasks & Acceptance
 
@@ -61,6 +64,8 @@ Filled in after the Design Note decisions are approved.
 ## Implementation Notes
 
 ## Spec Change Log
+
+- 2026-11-10: the dependency condition in Decisions is met (1.2-T3, #68 and the 1.3 leftovers are in the base). Code Map updated for the new base: `FixedWindowRateLimitSettings` is gone (use `IIpRateLimitSettings`), policies live in `Api/Extensions/RateLimitingExtensions.cs`, the Provider id comes from `FindProviderIdAsync` (Provider isolation).
 
 ## Review Triage Log
 
