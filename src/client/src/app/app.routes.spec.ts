@@ -203,6 +203,7 @@ describe('routes', () => {
     TestBed.inject(AuthService).setSession(session('a'));
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/more');
+    await answerMe(backend);
     const action = firstValueFrom(TestBed.inject(HttpClient).get(`${API}/api/jobs`)).catch(
       () => 'failed',
     );
@@ -235,6 +236,7 @@ describe('routes', () => {
       TestBed.inject(AuthService).setSession(session('a'));
       const harness = await RouterTestingHarness.create();
       await harness.navigateByUrl('/more');
+      await answerMe(backend);
 
       otherTabRemovesToken(true);
       await settle();
@@ -247,6 +249,7 @@ describe('routes', () => {
       TestBed.inject(AuthService).setSession(session('a'));
       const harness = await RouterTestingHarness.create();
       await harness.navigateByUrl('/more');
+      await answerMe(backend);
 
       otherTabRemovesToken(false);
       await settle();
@@ -265,6 +268,8 @@ describe('routes', () => {
         .flush(new Blob([JSON.stringify(session('new'))], { type: 'application/json' }));
       await result;
       await settle();
+      // Signing in opens the shell (a page of the app), which asks for GET /api/me.
+      await answerMe(backend);
     }
 
     it('returns to the screen the session expired on', async () => {
@@ -352,6 +357,7 @@ describe('routes', () => {
     localStorage.setItem(SESSION_ENDED_KEY, '1');
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/');
+    await answerMe(backend);
 
     const signOut = TestBed.inject(AuthService).signOut();
     await settle();
