@@ -94,6 +94,7 @@ describe('the email-unverified banner source', () => {
 
     expect(banner()).toMatchObject({
       id: EMAIL_UNVERIFIED_BANNER_ID,
+      variant: 'info',
       message: 'Confirm your email to send documents.',
       action: { label: 'Resend confirmation' },
     });

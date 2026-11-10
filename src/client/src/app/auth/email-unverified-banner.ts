@@ -16,7 +16,7 @@ export const EMAIL_UNVERIFIED_BANNER_SOURCE: Provider = {
     const currentUser = inject(CurrentUserService);
     const banner: AppBanner = {
       id: EMAIL_UNVERIFIED_BANNER_ID,
-      variant: 'warning',
+      variant: 'info',
       message: 'Confirm your email to send documents.',
       priority: 10,
       action: { label: 'Resend confirmation', run: () => currentUser.resendConfirmation() },
