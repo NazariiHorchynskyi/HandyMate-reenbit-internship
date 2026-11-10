@@ -93,6 +93,10 @@ public sealed partial class AccountService(
 
     public async Task<Guid?> FindProviderIdAsync(Guid userId, CancellationToken cancellationToken) =>
         await dbContext.Providers
+            // Opt-out of Provider isolation (Design Note 1.3-T5, section 2): sign-in and refresh have no access token
+            // yet, so there is no current Provider; the Provider is found by the user who has just proved who they are.
+            // Returns only the id, never another Provider's data.
+            .IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
             .Where(p => p.UserId == userId)
             .Select(p => (Guid?)p.Id)
             .SingleOrDefaultAsync(cancellationToken);

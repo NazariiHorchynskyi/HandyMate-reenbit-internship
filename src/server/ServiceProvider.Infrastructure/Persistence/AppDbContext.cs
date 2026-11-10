@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
+using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
 
@@ -10,16 +11,46 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// EF Core session for the application's SQL Server database, including the Identity user tables.
 /// </summary>
 /// <remarks>
+/// <para>
 /// <see cref="IdentityUserContext{TUser, TKey}"/> maps users, claims, logins and tokens, without role tables:
 /// no story needs roles yet. Switch to IdentityDbContext when one does (e.g. Epic 10 Admin).
+/// </para>
+/// <para>
+/// <b>Queries on <see cref="Providers"/> and on every Provider-owned entity are filtered by Provider, invisibly.</b>
+/// The named query filter <see cref="ProviderIsolationFilter"/> limits <see cref="Providers"/> and every
+/// <see cref="IProviderOwned"/> entity to the current Provider (<see cref="ICurrentProvider"/>, from the access token),
+/// so another Provider's id finds nothing, exactly like a missing id.
+/// <c>Users</c>, <see cref="RefreshTokens"/> and the other Identity tables are not filtered; a new entity type must
+/// be <see cref="IProviderOwned"/> or be added to the allowlist in <c>AppDbContextModelTests</c>. With no current
+/// Provider (<see cref="NoCurrentProvider"/>) the filter fails closed: nothing is found.
+/// </para>
+/// <para>
+/// <b>Saves are guarded too.</b> <see cref="ProviderIsolationSaveChangesInterceptor"/>, added in
+/// <see cref="OnConfiguring"/>
+/// </para>
 /// </remarks>
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityUserContext<ApplicationUser, Guid>(options)
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentProvider currentProvider)
+    : IdentityUserContext<ApplicationUser, Guid>(options), IProviderIsolatedContext
 {
+    /// <summary>The name of the query filter that limits reads to the current Provider.</summary>
+    public const string ProviderIsolationFilter = "ProviderIsolation";
+
     public DbSet<Provider> Providers => Set<Provider>();
 
     /// <summary>Refresh tokens as SHA-256 hashes (Story 1.3).</summary>
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    // A member of the context, not the captured ICurrentProvider: the model (and its filters) is built once and
+    // shared by every context, and EF Core turns a context member into a query parameter read per query.
+    private Guid? CurrentProviderId => currentProvider.ProviderId;
+
+    Guid? IProviderIsolatedContext.CurrentProviderId => CurrentProviderId;
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        // Here, not in AddDbContext: every context, from DI or made by hand, gets the save guard.
+        optionsBuilder.AddInterceptors(ProviderIsolationSaveChangesInterceptor.Instance);
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -28,5 +59,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
         // Picks up every IEntityTypeConfiguration<T> in this assembly.
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+        // Here, not in ProviderConfiguration: the filter has to read this context's current Provider.
+        builder.Entity<Provider>().HasQueryFilter(
+            ProviderIsolationFilter,
+            p => CurrentProviderId != null && p.Id == CurrentProviderId);
+
+        // The same filter on every Provider-owned entity.
+        ProviderIsolation.ApplyOwnedFilters(builder, this);
     }
 }

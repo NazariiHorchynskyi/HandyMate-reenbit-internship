@@ -474,6 +474,92 @@ export class EmailConfirmationClient {
 @Injectable({
     providedIn: 'root'
 })
+export class ProvidersClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Returns a Provider's Company profile; only the signed-in Provider's own (Story 1.3, NFR8).
+     * @return OK
+     */
+    getProvider(id: string): Observable<ProviderProfileResponse> {
+        let url_ = this.baseUrl + "/api/providers/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetProvider(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetProvider(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ProviderProfileResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ProviderProfileResponse>;
+        }));
+    }
+
+    protected processGetProvider(response: HttpResponseBase): Observable<ProviderProfileResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProviderProfileResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class StatusClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -592,6 +678,18 @@ export interface ConfirmEmailRequest {
     [key: string]: any;
 }
 
+/** A Provider's Company profile. Business name, phones, address and logo come with Stories 1.5 and 1.7. */
+export interface ProviderProfileResponse {
+    /** The Provider id. */
+    id: string;
+    /** IANA time zone, e.g. "America/Chicago", detected by the browser at sign-up. */
+    timeZoneId: string;
+    /** When the Trial started (UTC). */
+    trialStartedAt: string;
+
+    [key: string]: any;
+}
+
 /** Body of `POST /api/auth/refresh`. */
 export interface RefreshRequest {
     /** The refresh token from the last sign-in, sign-up or refresh. It works once. */
@@ -655,6 +753,7 @@ export enum ApiFieldErrorCode {
     Auth_unauthorized = "auth.unauthorized",
     Validation_failed = "validation.failed",
     Rate_limit_exceeded = "rate_limit.exceeded",
+    Resource_not_found = "resource.not_found",
     Auth_email_invalid = "auth.email_invalid",
     Auth_password_too_weak = "auth.password_too_weak",
     Auth_sign_up_failed = "auth.sign_up_failed",
@@ -668,6 +767,7 @@ export enum ApiProblemDetailsCode {
     Auth_unauthorized = "auth.unauthorized",
     Validation_failed = "validation.failed",
     Rate_limit_exceeded = "rate_limit.exceeded",
+    Resource_not_found = "resource.not_found",
     Auth_email_invalid = "auth.email_invalid",
     Auth_password_too_weak = "auth.password_too_weak",
     Auth_sign_up_failed = "auth.sign_up_failed",

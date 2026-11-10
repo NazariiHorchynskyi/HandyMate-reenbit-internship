@@ -9,6 +9,7 @@ using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Auth.SignIn;
 using ServiceProvider.Application.Auth.SignOut;
 using ServiceProvider.Application.Auth.SignUp;
+using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Application.Status;
 
 namespace ServiceProvider.Application;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<SignInCommandHandler>();
         services.AddScoped<RefreshSessionCommandHandler>();
         services.AddScoped<SignOutCommandHandler>();
+        services.AddScoped<GetProviderQueryHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
 

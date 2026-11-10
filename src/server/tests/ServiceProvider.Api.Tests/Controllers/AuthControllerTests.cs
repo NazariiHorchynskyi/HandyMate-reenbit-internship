@@ -132,7 +132,10 @@ public sealed class AuthControllerTests
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var user = await dbContext.Users.SingleAsync(u => u.Email == email);
-        var provider = await dbContext.Providers.SingleAsync(p => p.UserId == user.Id);
+        // Opt-out of Provider isolation: this scope has no signed-in Provider.
+        var provider = await dbContext.Providers
+            .IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
+            .SingleAsync(p => p.UserId == user.Id);
         Assert.Equal(user.Id.ToString(), token.Subject);
         Assert.NotEqual(StrongPassword, user.PasswordHash);
         Assert.Equal(

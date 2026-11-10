@@ -23,7 +23,8 @@ src/server
     ├── ServiceProvider.Application.Tests   mirrors ServiceProvider.Application
     ├── ServiceProvider.Infrastructure.Tests mirrors ServiceProvider.Infrastructure
     ├── ServiceProvider.Api.Tests           mirrors ServiceProvider.Api
-    └── ServiceProvider.ArchitectureTests   cross-layer rules (dependency direction)
+    ├── ServiceProvider.ArchitectureTests   cross-layer rules (dependency direction)
+    └── Shared                              SqlServerTestDatabase.cs, linked into Api.Tests and Infrastructure.Tests
 ```
 
 Dependencies only point inwards: **Api → Infrastructure → Application → Domain**. `ServiceProvider.ArchitectureTests` is the place for tests that enforce this rule.
@@ -31,6 +32,7 @@ Dependencies only point inwards: **Api → Infrastructure → Application → Do
 ## Prerequisites
 
 - .NET SDK **10.0.403** or a later 10.0 feature band (see `global.json`). Check with `dotnet --version`.
+- Docker (Docker Desktop on Windows and macOS), running, for the tests that start a SQL Server container (see [Test and lint](#test-and-lint)).
 
 ## Run
 
@@ -48,6 +50,7 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 | `POST /api/auth/sign-up` | Creates an account and signs the user in: `201` with an access token (1 hour) and a refresh token (7 days). Rate limited per IP |
 | `POST /api/auth/sign-in` | Email and password: `200` with a new token pair, or `401 auth.invalid_credentials` (never says which one is wrong). Rate limited per IP |
 | `POST /api/auth/refresh` | Exchanges a refresh token for a new pair; each refresh token works once. `401 auth.refresh_token_invalid` when it is unknown, expired, revoked or already used |
+| `GET /api/providers/{id}` | The signed-in Provider's Company profile `{ id, timeZoneId, trialStartedAt }` (`Cache-Control: no-store`). Another Provider's id and an id that does not exist return the same `404 resource.not_found`; an id that is not a GUID matches no route (empty `404`) |
 | `GET /api/status` | `{ version, environment, lastMigration }`; `lastMigration` is the creation time of the newest applied migration (`null` for an empty database). On in every environment |
 | `GET /health/live` | `200` while the process runs; no database check, empty body |
 | `GET /health/ready` | `200` when the database is reachable and all migrations are applied, otherwise `503`; empty body. Used by the Docker Compose healthcheck |
@@ -56,7 +59,7 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
 | `GET /swagger` | Swagger UI over that document, to read and try the API in a browser (Development only) |
 
-Every endpoint needs a valid access token (`Authorization: Bearer <token>`) unless it is marked `[AllowAnonymous]` (or `.AllowAnonymous()` for mapped endpoints): sign-up, sign-in, refresh, sign-out, status, the health checks and the Development OpenAPI document. Without a valid token the API returns `401 auth.unauthorized`, also for unknown URLs. A test lists the anonymous endpoints, so a new one has to be added there on purpose.
+Every endpoint needs a valid access token (`Authorization: Bearer <token>`) unless it is marked `[AllowAnonymous]` (or `.AllowAnonymous()` for mapped endpoints): sign-up, sign-in, refresh, sign-out, status, the health checks and the Development OpenAPI document. Without a valid token the API returns `401 auth.unauthorized`, also for unknown URLs. A correctly signed token without a valid `provider_id` claim (missing, not a GUID or empty) is an invalid token too. Queries on `Providers` and on every Provider-owned entity (one that implements `IProviderOwned`; none yet, Customers come in Epic 2) are limited to the token's Provider by the `ProviderIsolation` query filter (see the comment on `AppDbContext`); with no signed-in Provider they find nothing. Saves are guarded by `ProviderIsolationSaveChangesInterceptor`, which every `AppDbContext` adds itself (also one made by hand): a write to another Provider's row, a Provider-owned write with no signed-in Provider, or a row moved to another Provider throws `InvalidOperationException` (`500`); a new Provider-owned row with an empty `ProviderId` gets the signed-in Provider. Adding a `Provider` (sign-up) stays allowed. `ProviderId` is also a concurrency token, so an update or delete of a detached stub with another Provider's id changes no row and throws `DbUpdateConcurrencyException`. `ExecuteUpdate`/`ExecuteDelete` skip the guard; the filter limits which rows they touch, not the values they write, so `ExecuteUpdate` must never set `ProviderId` (the guard does not see it, and the rows would move to another Provider). `Users`, `RefreshTokens` and the other Identity tables are not filtered; a test (`AppDbContextModelTests`) fails for a new entity type that neither implements `IProviderOwned` nor is on its allowlist. A test lists the anonymous endpoints, so a new one has to be added there on purpose.
 
 Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
 
@@ -148,6 +151,8 @@ set -a && . ../../.env && set +a
 export TEST_CONNECTION_STRING="Server=127.0.0.1,${MSSQL_PORT:-1433};Database=$MSSQL_DB;User Id=sa;Password=$MSSQL_SA_PASSWORD;Encrypt=True;TrustServerCertificate=True"
 dotnet test
 ```
+
+New database tests use a SQL Server container instead, started by the tests with Testcontainers (`tests/Shared/SqlServerTestDatabase.cs`): Api.Tests and Infrastructure.Tests each start one container (`mcr.microsoft.com/mssql/server:2022-latest`, the Compose image) on their first such test and apply the real migrations once. These tests need Docker running; without it they fail with "Database tests need Docker: start Docker Desktop.". The first run pulls the image (about 1.5 GB); the two containers start at the same time, so give Docker about 4 GB, or run `dotnet test -m:1`. The Testcontainers resource reaper (Ryuk) removes the containers after the run. Moving the existing database tests to the container is a separate, later task.
 
 One Infrastructure test sends a real message to Mailpit and reads it back through Mailpit's API. It is skipped unless `TEST_MAILPIT_SMTP` (host and port) and `TEST_MAILPIT_URL` (web address) are set. Start Mailpit (`docker compose up -d mailpit`) and use `127.0.0.1`, not `localhost`, for the same reason as above:
 

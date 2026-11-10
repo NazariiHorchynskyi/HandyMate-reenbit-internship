@@ -7,12 +7,14 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
 using ServiceProvider.Api.Auth;
 using ServiceProvider.Api.Configuration;
 using ServiceProvider.Api.Errors;
+using ServiceProvider.Application.Providers;
 using ServiceProvider.Application.Status;
 using ServiceProvider.Infrastructure.Health;
 
@@ -125,6 +127,11 @@ internal static class DependencyInjection
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.ConfigureOptions<JwtBearerOptionsSetup>();
 
+        // The current Provider comes from the access token. Replaces Infrastructure's fail-closed NoCurrentProvider,
+        // whatever order the layers are registered in.
+        services.AddHttpContextAccessor();
+        services.Replace(ServiceDescriptor.Scoped<ICurrentProvider, HttpCurrentProvider>());
+
         // Protected by default: an endpoint without [AllowAnonymous] (or .AllowAnonymous()) needs a valid access token,
         // so a new endpoint cannot be left open by mistake.
         services.AddAuthorizationBuilder()
@@ -136,6 +143,19 @@ internal static class DependencyInjection
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme).Configure(options =>
             options.Events = new JwtBearerEvents
             {
+                // A correctly signed token without a valid provider_id is an invalid
+                // token. Fails before any controller runs, so ICurrentProvider can trust the claim; the client
+                // recovers like from an expired token (refresh issues a correct one).
+                OnTokenValidated = context =>
+                {
+                    if (HttpCurrentProvider.ReadProviderId(context.Principal) is null)
+                    {
+                        // The challenge below then answers 401 auth.unauthorized with error="invalid_token".
+                        context.Fail("The access token has no valid provider_id claim.");
+                    }
+
+                    return Task.CompletedTask;
+                },
                 OnChallenge = async context =>
                 {
                     // Replaces the default challenge, which writes only the header.

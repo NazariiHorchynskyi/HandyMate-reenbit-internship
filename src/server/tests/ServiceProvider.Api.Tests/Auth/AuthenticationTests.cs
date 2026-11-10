@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
@@ -84,6 +86,49 @@ public sealed class AuthenticationTests
     }
 
     [Theory]
+    [InlineData(null)]
+    [InlineData("not-a-guid")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public async Task Correctly_signed_token_without_a_valid_provider_id_returns_401(string? providerId)
+    {
+        // Design Note 1.3-T5, decision C: rejected in OnTokenValidated, before any controller runs.
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        var token = SignWithTestKey(providerId);
+
+        using var response = await SendProbeAsync(client, token);
+
+        await AssertUnauthorizedAsync(response);
+        Assert.Equal("Bearer error=\"invalid_token\"", response.Headers.WwwAuthenticate.ToString());
+    }
+
+    [Fact]
+    public async Task Correctly_signed_token_with_two_provider_id_claims_returns_401()
+    {
+        // A JSON array becomes two provider_id claims; even two valid GUIDs are not one Provider.
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+        var token = SignWithTestKey(new[] { Guid.NewGuid().ToString(), Guid.NewGuid().ToString() });
+
+        using var response = await SendProbeAsync(client, token);
+
+        await AssertUnauthorizedAsync(response);
+        Assert.Equal("Bearer error=\"invalid_token\"", response.Headers.WwwAuthenticate.ToString());
+    }
+
+    [Fact]
+    public async Task Hand_signed_token_with_a_valid_provider_id_is_accepted()
+    {
+        // The control for the test above: the same hand-made token passes when only the claim is right.
+        using var factory = CreateFactory();
+        using var client = factory.CreateClient();
+
+        using var response = await SendProbeAsync(client, SignWithTestKey(ProviderId.ToString()));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
     [InlineData("GET", "/api/status")]
     [InlineData("GET", "/health/live")]
     [InlineData("GET", "/health/ready")]
@@ -158,6 +203,36 @@ public sealed class AuthenticationTests
         new JwtTokenService(Options.Create(new JwtSettings { SigningKey = signingKey }), new FixedTimeProvider(now))
             .IssueAccessToken(UserId, ProviderId)
             .Token;
+
+    /// <summary>
+    /// A token signed with the API's test key, like a real one but with any (or no) provider_id value;
+    /// an array value becomes several provider_id claims.
+    /// </summary>
+    private static string SignWithTestKey(object? providerId)
+    {
+        var settings = new JwtSettings { SigningKey = ApiFactory.TestSigningKey };
+        var now = DateTime.UtcNow;
+        var claims = new Dictionary<string, object>
+        {
+            [JwtRegisteredClaimNames.Sub] = UserId.ToString(),
+            [JwtRegisteredClaimNames.Jti] = Guid.NewGuid().ToString(),
+        };
+        if (providerId is not null)
+        {
+            claims[JwtTokenService.ProviderIdClaim] = providerId;
+        }
+
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = settings.Issuer,
+            Audience = settings.Audience,
+            IssuedAt = now,
+            NotBefore = now,
+            Expires = now.AddMinutes(5),
+            Claims = claims,
+            SigningCredentials = new SigningCredentials(JwtTokenService.CreateSigningKey(settings), SecurityAlgorithms.HmacSha256),
+        });
+    }
 
     private static async Task AssertUnauthorizedAsync(HttpResponseMessage response)
     {

@@ -16,6 +16,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Auth_refresh_token_invalid]: 'Please sign in again.',
   [ApiProblemDetailsCode.Validation_failed]:
     'Some fields are not filled in correctly. Check them and try again.',
+  // The same text for a missing record and another Provider's record: the API never tells them apart.
+  [ApiProblemDetailsCode.Resource_not_found]: "We can't find that. It may have been deleted.",
   [ApiProblemDetailsCode.Rate_limit_exceeded]:
     'Too many attempts. Please wait a few minutes and try again.',
   [ApiProblemDetailsCode.Auth_email_invalid]: 'Enter an email like name@example.com.',
