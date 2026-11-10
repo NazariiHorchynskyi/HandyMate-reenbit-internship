@@ -5,7 +5,7 @@ export const MAX_RETURN_URL_LENGTH = 2000;
 const BASE_ORIGIN = 'http://return-url.invalid';
 
 /** Pages that work without a session: returning to them after sign-in makes no sense (or loops). */
-const SESSIONLESS_PAGES = ['sign-in', 'sign-up'];
+const SESSIONLESS_PAGES = ['sign-in', 'sign-up', 'reset-password'];
 
 /** True when the text has a control character (U+0000 to U+001F, U+007F to U+009F): tab, newline, null, ... */
 function hasControlCharacter(text: string): boolean {
@@ -21,7 +21,7 @@ function hasControlCharacter(text: string): boolean {
  *
  * Returns the address unchanged when it is an in-app path (one leading `/`, not `//`, no `\`, no control
  * characters, same origin when parsed, no outlet syntax `(` `)` in the path, at most 2000 characters, not the sign-in
- * or sign-up page), otherwise null.
+ * or sign-up page, nor the reset password page of Story 1.4), otherwise null.
  */
 export function toSafeReturnUrl(value: unknown): string | null {
   if (typeof value !== 'string' || value.length === 0 || value.length > MAX_RETURN_URL_LENGTH) {

@@ -32,6 +32,8 @@ describe('toSafeReturnUrl', () => {
     ['the sign-in page with matrix parameters', '/sign-in;a=b'],
     ['the sign-in page, percent-encoded', '/%73ign-in'],
     ['the sign-up page', '/sign-up'],
+    ['the reset password page', '/reset-password'],
+    ['the reset password page with a query', '/reset-password?token=x'],
     ['the sign-up page with a query', '/sign-up?x=1'],
     ['a dot segment leading to sign-in', '/more/../sign-in'],
     ['a tab character', '/\tmore'],

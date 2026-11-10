@@ -9,6 +9,9 @@ import { TokenStorage } from './token-storage';
 export const SIGN_IN_ROUTE = 'sign-in';
 export const SIGN_IN_PATH = `/${SIGN_IN_ROUTE}`;
 
+/** The home page. Sign-in goes there when there is no other screen to return to, so `/` is not remembered. */
+const HOME_PATH = '/';
+
 /** Why the user is sent to sign-in. `expired` shows "Please sign in again. Your drafts are saved." (1.3-T4). */
 export type SignInReason = 'expired';
 
@@ -144,12 +147,14 @@ export class AuthService {
   }
 
   /**
-   * Where to go when the session has ended: P-01, with `reason` (the message) and `screen` (where to come back to)
-   * as query parameters (Design Note 1.3-T4). The screen goes through `toSafeReturnUrl` here and is omitted when
-   * it is not a safe in-app path; with no reason and no screen the result is plain `/sign-in`.
+   * Where to go to sign in: P-01, with `screen` (where to come back to) and, when the session expired, `reason` (the
+   * message) as query parameters (Design Note 1.3-T4). A signed-out user who opens a page also gets the screen, with
+   * no reason, so no message is shown. The screen goes through `toSafeReturnUrl` here and is omitted when it is not
+   * a safe in-app path, or when it is the home page (`/`: where sign-in goes anyway). With neither the result is
+   * plain `/sign-in`.
    */
   signInUrlTree(screen: string | null = null, reason: SignInReason | null = null): UrlTree {
-    const returnUrl = toSafeReturnUrl(screen);
+    const returnUrl = screen === HOME_PATH ? null : toSafeReturnUrl(screen);
     const queryParams: Record<string, string> = {};
     if (reason !== null) {
       queryParams['reason'] = reason;

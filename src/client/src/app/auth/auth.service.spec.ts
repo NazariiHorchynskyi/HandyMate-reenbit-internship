@@ -641,6 +641,19 @@ describe('AuthService', () => {
       );
     });
 
+    it('carries the screen alone, with no message, when there is no reason', () => {
+      const { auth } = setUp();
+
+      expect(auth.signInUrlTree('/more?x=1').toString()).toBe('/sign-in?returnUrl=%2Fmore%3Fx%3D1');
+    });
+
+    it('does not remember the home page, with or without a reason', () => {
+      const { auth } = setUp();
+
+      expect(auth.signInUrlTree('/').toString()).toBe(SIGN_IN_PATH);
+      expect(auth.signInUrlTree('/', 'expired').toString()).toBe('/sign-in?reason=expired');
+    });
+
     it('carries the reason alone when there is no screen', () => {
       const { auth } = setUp();
 

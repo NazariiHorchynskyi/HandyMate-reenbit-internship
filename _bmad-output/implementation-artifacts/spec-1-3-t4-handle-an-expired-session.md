@@ -21,7 +21,7 @@ context:
 
 ## Boundaries & Constraints
 
-**Decisions (2026-11-10):** query parameters carry the screen; a `localStorage` marker tells other tabs "expired" from "signed out"; the screen is remembered only after the server rejects the refresh (no token at all stays plain `/sign-in`). The approved banner text stays (BA question on "drafts" is open, not blocking).
+**Decisions (2026-11-10):** query parameters carry the screen; a `localStorage` marker tells other tabs "expired" from "signed out"; the message shows only after the server rejects the refresh with `401`; the screen is remembered then and also for a signed-out user who opens a page (a saved link, Back after sign-out), with no message (changed 2026-11-10, see the Spec Change Log; `/` and `/reset-password` are not remembered). The approved banner text stays (BA question on "drafts" is open, not blocking).
 
 **Always:** `toSafeReturnUrl` (new `auth/return-url.ts`) is the only validator: in-app path with one leading `/` (not `//`, no `\`, no control characters), same origin when parsed, ≤ 2000 characters, not `/sign-in` or `/sign-up`; checked when the link is built and again in `SignInService`. Write the marker before the tokens are cleared; tokens are cleared before the redirect (no `guestGuard` loop). `setSession` and `signOut` remove the marker. Existing banner component (info variant), design tokens only, English (US).
 
@@ -31,11 +31,11 @@ context:
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
-| Action expires | API call, `401`, refresh rejected (4xx) | marker set, tokens cleared, `/sign-in?reason=expired&returnUrl=<current URL>` | refresh network/5xx error: no redirect, as today |
+| Action expires | API call, `401`, refresh rejected (`401` only) | marker set, tokens cleared, `/sign-in?reason=expired&returnUrl=<current URL>` | refresh network/5xx error: no redirect, as today |
 | Page open or reload | refresh token stored, access token gone, refresh rejected | same, `returnUrl` = URL being opened | refresh network error: page opens, as today |
 | Other tab | token removed, marker present | same redirect with the tab's own URL | marker absent (sign-out): plain `/sign-in` |
 | Sign-out | user signs out | plain `/sign-in`, no banner, marker removed | N/A |
-| No refresh token | never signed in, `/reset-password` via `**` | plain `/sign-in` | N/A |
+| No refresh token | never signed in or signed out, a saved link `/more?x=1` opened | `/sign-in?returnUrl=%2Fmore%3Fx%3D1`, no banner; after sign-in back on `/more?x=1` | `/`, `/reset-password` and unsafe addresses: plain `/sign-in` |
 | Sign-in page | `reason=expired` / other value / none | info banner / nothing / nothing | N/A |
 | Return | sign-in OK, `returnUrl=/more?x=1` | `navigateByUrl('/more?x=1', { replaceUrl: true })` | N/A |
 | Bad return | `//evil.com`, `https://evil.com`, `/\evil.com`, `javascript:`, `/sign-in`, empty, > 2000 chars | land on `/`; link builder omits it | never navigates off-site |
@@ -47,7 +47,7 @@ context:
 - `src/client/src/app/auth/return-url.ts` (+ spec) -- new `toSafeReturnUrl(value: unknown): string | null`.
 - `src/client/src/app/auth/token-storage.ts` (+ spec) -- add the marker next to `REFRESH_TOKEN_KEY` (`markSessionEnded`, `isSessionEnded`, `clearSessionEnded`; try/catch like the token); `clear()` stays token-only.
 - `src/client/src/app/auth/auth.service.ts` (+ spec) -- `signInUrlTree(screen, reason)` (the 1.3-T4 note there), `redirectToSignIn()` (screen = `router.url`; reason from the marker), `refreshWithStoredToken` rejection branch (marker, then `clear()`), `setSession`/`revokeAndClear` remove the marker, `onStorageChanged` uses marker + `router.url`. The `refreshToken === null` branch writes no marker.
-- `src/client/src/app/auth/auth.guard.ts` (+ spec) -- rejected refresh → `signInUrlTree` with the URL being opened (`router.getCurrentNavigation()?.extractedUrl`, serialized); no token → plain.
+- `src/client/src/app/auth/auth.guard.ts` (+ spec) -- the URL being opened (`router.getCurrentNavigation()?.extractedUrl`, serialized) is read first; rejected refresh → `signInUrlTree` with it and `expired`; no token, or a refresh that found no token (sign-out race) → with it and no reason.
 - `src/client/src/app/auth/auth.interceptor.ts` (+ spec) -- already calls `redirectToSignIn()` before the request and after a `401`; only tests change unless the signature needs it.
 - `src/client/src/app/features/auth/sign-in/sign-in.service.ts` (+ spec) -- optional `returnUrl` argument, re-checked with `toSafeReturnUrl`; `AFTER_SIGN_IN_PATH` stays the fallback.
 - `src/client/src/app/features/auth/sign-in/sign-in-page/sign-in-page.{ts,html}` (+ spec) -- read `reason`/`returnUrl` from `ActivatedRoute.queryParamMap`; info `app-banner` (reuse `.form-message`; no new CSS, the stylesheet is at the 4 kB budget); pass `returnUrl` to the service.
@@ -82,8 +82,11 @@ context:
   - `SignInService` goes to `/` when the navigation to the return address returns `false` or throws, so a stale or odd address never leaves a signed-in user on sign-in.
   - `authGuard` asks the new `AuthService.hasSessionEnded()` after `refresh()` resolves `false`: another tab's sign-out while this tab waits for the refresh lock gives `false` with no marker, and must not show the message.
   - Tests added for each, plus the missing U+007F to U+009F cases. Deliberate breaks (any 4xx again, guard ignoring the marker, no outlet check, control characters narrowed to U+001F, no navigation fallback) each fail 1 to 4 tests. 503 tests pass.
+- **A signed-out user's page is remembered too (same day, at the author's request).** `authGuard` reads the URL being opened first and, with no refresh token, opens `/sign-in?returnUrl=<page>` without `reason`, so no message shows; the same when `refresh()` finds no token (sign-out in another tab). `signInUrlTree` leaves out `/` (sign-in goes there anyway), and `toSafeReturnUrl` also refuses `/reset-password` (a page of Story 1.4 that works without a session). Sign-out itself (the Sign out button, the `storage` listener without the marker, `redirectToSignIn()` without the marker) still gives plain `/sign-in`. A signed-out user opening an unknown URL now gets `/sign-in?returnUrl=%2Fno-such-page`; after sign-in `**` sends them home. Deliberate breaks (guard forgets the page, drops it after a sign-out race, shows the message, remembers `/`, accepts `/reset-password`) fail 2 to 4 tests each. 531 tests pass.
 
 ## Spec Change Log
+
+- **2026-11-10, after review, at the author's request (human renegotiation of the frozen block).** Trigger: the QA plan for Story 1.3 expects "a page opened from a saved link while signed out → sign in → that page", and the first version gave such a user plain `/sign-in` and then `/`. Amended: Decisions line, the I/O row "No refresh token", and "refresh rejected (4xx)" → "`401` only" (the narrowing made earlier the same day). Known-bad state avoided: a saved link lost after sign-in; a "session expired" message for someone who never had a session. KEEP: the message only for `reason=expired`; sign-out stays plain with no `returnUrl`; the marker logic and the two checks of `returnUrl`.
 
 ## Review Triage Log
 

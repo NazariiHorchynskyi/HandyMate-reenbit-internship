@@ -82,7 +82,7 @@ describe('authGuard', () => {
     expect(auth.signInUrlTree).toHaveBeenCalledExactlyOnceWith(null, 'expired');
   });
 
-  it('sends the user to plain P-01, with no message, when the refresh token vanished because another tab signed out', async () => {
+  it('sends the user to P-01 with the page but no message when the refresh token vanished because another tab signed out', async () => {
     // The refresh resolved false, but nobody wrote the "session ended" marker: not a rejection by the server.
     auth.hasRefreshToken.mockReturnValue(true);
     auth.refresh.mockResolvedValue(false);
@@ -93,18 +93,24 @@ describe('authGuard', () => {
     } as ReturnType<Router['getCurrentNavigation']>);
 
     await expect(runGuard()).resolves.toBe(signInTree);
-    expect(auth.signInUrlTree).toHaveBeenCalledExactlyOnceWith();
+    expect(auth.signInUrlTree).toHaveBeenCalledExactlyOnceWith('/more', null);
   });
 
-  it('sends the user to plain P-01 without a request when there are no tokens', async () => {
+  it('sends the user to P-01 with the page being opened, no message and no request, when there are no tokens', async () => {
+    // A saved link, or a page opened after signing out: nothing expired, but the page is remembered.
     const router = TestBed.inject(Router);
     vi.spyOn(router, 'getCurrentNavigation').mockReturnValue({
-      extractedUrl: router.parseUrl('/more'),
+      extractedUrl: router.parseUrl('/more?x=1'),
     } as ReturnType<Router['getCurrentNavigation']>);
 
     await expect(runGuard()).resolves.toBe(signInTree);
     expect(auth.refresh).not.toHaveBeenCalled();
-    expect(auth.signInUrlTree).toHaveBeenCalledExactlyOnceWith();
+    expect(auth.signInUrlTree).toHaveBeenCalledExactlyOnceWith('/more?x=1');
+  });
+
+  it('sends the user to plain P-01 when there are no tokens and the page being opened is unknown', async () => {
+    await expect(runGuard()).resolves.toBe(signInTree);
+    expect(auth.signInUrlTree).toHaveBeenCalledExactlyOnceWith(null);
   });
 
   it('lets the user in when the refresh fails on the network, keeping the session', async () => {

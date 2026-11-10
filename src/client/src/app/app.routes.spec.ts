@@ -171,7 +171,8 @@ describe('routes', () => {
     await settle();
 
     // The token is cleared before P-01 opens, so guestGuard does not send the user back: no loop.
-    expect(TestBed.inject(Router).url).toBe('/sign-in?reason=expired&returnUrl=%2F');
+    // The home page is not remembered: sign-in goes there anyway.
+    expect(TestBed.inject(Router).url).toBe('/sign-in?reason=expired');
     expect(heading(harness)).toBe('Sign in');
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
     backend.expectNone(`${API}/api/auth/refresh`);
@@ -280,6 +281,26 @@ describe('routes', () => {
       expect(TestBed.inject(Router).url).toBe('/more?x=1');
     });
 
+    it('returns a signed-out user to the page they opened, with no message', async () => {
+      // A saved link opened without a session: nothing expired, so there is no message, but the page is remembered.
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/more?x=1');
+      const router = TestBed.inject(Router);
+
+      expect(router.url).toBe('/sign-in?returnUrl=%2Fmore%3Fx%3D1');
+      expect(expiredBanner(harness)).toBeNull();
+
+      await signInWith(router.parseUrl(router.url).queryParams['returnUrl']);
+
+      expect(router.url).toBe('/more?x=1');
+    });
+
+    it('does not remember the home page for a signed-out user', async () => {
+      await RouterTestingHarness.create('/');
+
+      expect(TestBed.inject(Router).url).toBe('/sign-in');
+    });
+
     it.each([
       '//evil.com',
       'https://evil.com',
@@ -372,12 +393,13 @@ describe('routes', () => {
     expect(localStorage.getItem(SESSION_ENDED_KEY)).toBeNull();
   });
 
-  it('sends unknown URLs to the home page (and so to P-01 when signed out)', async () => {
+  it('sends unknown URLs to the home page (and so to P-01 when signed out, remembering the URL)', async () => {
     const harness = await RouterTestingHarness.create();
 
     await harness.navigateByUrl('/no-such-page');
 
-    expect(TestBed.inject(Router).url).toBe('/sign-in');
+    expect(TestBed.inject(Router).url).toBe('/sign-in?returnUrl=%2Fno-such-page');
+    expect(expiredBanner(harness)).toBeNull();
   });
 
   it('opens plain P-01 without a message for a user who never signed in', async () => {
