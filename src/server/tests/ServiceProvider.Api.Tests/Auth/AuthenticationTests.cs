@@ -136,6 +136,9 @@ public sealed class AuthenticationTests
     [InlineData("POST", "/api/auth/sign-in")]
     [InlineData("POST", "/api/auth/refresh")]
     [InlineData("POST", "/api/auth/sign-out")]
+    [InlineData("POST", "/api/auth/forgot-password")]
+    [InlineData("POST", "/api/auth/reset-password/check")]
+    [InlineData("POST", "/api/auth/reset-password")]
     public async Task Anonymous_endpoints_answer_without_a_token(string method, string url)
     {
         using var factory = new ApiFactory();
@@ -174,7 +177,10 @@ public sealed class AuthenticationTests
         Assert.Equal(
             [
                 "api/auth/confirm-email",
+                "api/auth/forgot-password",
                 "api/auth/refresh",
+                "api/auth/reset-password",
+                "api/auth/reset-password/check",
                 "api/auth/sign-in",
                 "api/auth/sign-out",
                 "api/auth/sign-up",

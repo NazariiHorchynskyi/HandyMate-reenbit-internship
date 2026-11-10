@@ -17,6 +17,8 @@ internal static class RateLimitingExtensions
         AddIpLimitOptions<SignInRateLimitSettings>(services, configuration, SignInRateLimitSettings.SectionName);
         AddIpLimitOptions<ResendConfirmationRateLimitSettings>(services, configuration, ResendConfirmationRateLimitSettings.SectionName);
         AddIpLimitOptions<ConfirmEmailRateLimitSettings>(services, configuration, ConfirmEmailRateLimitSettings.SectionName);
+        AddIpLimitOptions<ForgotPasswordRateLimitSettings>(services, configuration, ForgotPasswordRateLimitSettings.SectionName);
+        AddIpLimitOptions<ResetPasswordRateLimitSettings>(services, configuration, ResetPasswordRateLimitSettings.SectionName);
 
         // In memory, per API instance: enough for one App Service instance. Behind a proxy the client IP needs
         // forwarded headers from the known ingress network (ForwardedHeadersSettings, UseForwardedHeaders), or all clients share one partition.
@@ -27,6 +29,9 @@ internal static class RateLimitingExtensions
             AddIpPolicy<SignInRateLimitSettings>(options, SignInRateLimitSettings.PolicyName);
             AddIpPolicy<ResendConfirmationRateLimitSettings>(options, ResendConfirmationRateLimitSettings.PolicyName);
             AddIpPolicy<ConfirmEmailRateLimitSettings>(options, ConfirmEmailRateLimitSettings.PolicyName);
+            AddIpPolicy<ForgotPasswordRateLimitSettings>(options, ForgotPasswordRateLimitSettings.PolicyName);
+            // One policy for both reset-password endpoints (check and reset): one counter per IP for the two.
+            AddIpPolicy<ResetPasswordRateLimitSettings>(options, ResetPasswordRateLimitSettings.PolicyName);
 
             options.OnRejected = async (context, cancellationToken) =>
             {

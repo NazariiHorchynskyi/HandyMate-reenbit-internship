@@ -7,7 +7,7 @@ namespace ServiceProvider.Infrastructure.Identity;
 
 /// <summary>
 /// The token provider used only for email confirmation links. It has its own lifespan, so the 60 minutes of these links
-/// are not applied to other tokens (for example password reset, Story 1.4), which keep Identity's default provider and options.
+/// are not applied to other tokens through Identity's default options (password reset, Story 1.4, has its own <see cref="PasswordResetTokenProvider"/>).
 /// </summary>
 /// <remarks>
 /// The provider name is part of the data-protection purpose of the token, so a token from this provider is

@@ -24,4 +24,10 @@ public static class AuthErrorCodes
 
     /// <summary>The refresh token is unknown, expired, revoked or already used; the user signs in again.</summary>
     public const string RefreshTokenInvalid = "auth.refresh_token_invalid";
+
+    /// <summary>
+    /// The password reset link is wrong, changed, expired, already used, or for an unknown user (one code for all).
+    /// The client offers to request a new link.
+    /// </summary>
+    public const string ResetLinkInvalid = "auth.reset_link_invalid";
 }

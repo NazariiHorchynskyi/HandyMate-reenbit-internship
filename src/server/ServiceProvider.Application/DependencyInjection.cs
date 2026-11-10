@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Auth.ConfirmEmail;
 using ServiceProvider.Application.Auth.GetMe;
+using ServiceProvider.Application.Auth.PasswordReset;
 using ServiceProvider.Application.Auth.Refresh;
 using ServiceProvider.Application.Auth.ResendConfirmation;
 using ServiceProvider.Application.Auth.Sessions;
@@ -33,6 +34,9 @@ public static class DependencyInjection
         services.AddScoped<SignInCommandHandler>();
         services.AddScoped<RefreshSessionCommandHandler>();
         services.AddScoped<SignOutCommandHandler>();
+        services.AddScoped<RequestPasswordResetCommandHandler>();
+        services.AddScoped<CheckResetLinkCommandHandler>();
+        services.AddScoped<ResetPasswordCommandHandler>();
         services.AddScoped<GetProviderQueryHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();

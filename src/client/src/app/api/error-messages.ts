@@ -29,6 +29,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // The code covers a wrong, changed or expired link and an unknown account, so the text names no single reason.
   [ApiProblemDetailsCode.Auth_confirmation_link_invalid]:
     'This link is invalid or has expired. Continue to the app and use Resend confirmation to get a new one.',
+  // Story 1.4: one code for a wrong, changed, expired or already used reset link.
+  [ApiProblemDetailsCode.Auth_reset_link_invalid]: 'This link has expired. Request a new one.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

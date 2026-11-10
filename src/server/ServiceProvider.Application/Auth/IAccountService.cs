@@ -26,6 +26,51 @@ public interface IAccountService
 
     /// <summary>The email of the user and whether it is confirmed, or null if the user no longer exists.</summary>
     Task<AccountEmail?> FindEmailAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Creates a password reset token for the account with this email, or returns null when there is no such account.
+    /// Does not change the security stamp, so earlier unused links keep working until one link is used (Design Note 1.4-T1, decision 2).
+    /// </summary>
+    Task<PasswordResetToken?> CreatePasswordResetTokenAsync(string email, CancellationToken cancellationToken);
+
+    /// <summary>True when the reset token is valid for the user now: not changed, not expired, not used. False for an unknown user.</summary>
+    Task<bool> IsPasswordResetTokenValidAsync(Guid userId, string token, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Sets the new password and a new security stamp (which cancels this and every other open reset link) and marks
+    /// the email confirmed, in one save. Run it inside the caller's transaction.
+    /// </summary>
+    /// <param name="userId">The user from the link.</param>
+    /// <param name="token">The token from the link. A secret: never logged.</param>
+    /// <param name="newPassword">Already checked against <see cref="PasswordPolicy"/>. Never logged.</param>
+    /// <param name="cancellationToken">Checked once before the work starts; the lookup and the save do not observe it.</param>
+    Task<ResetPasswordResult> ResetPasswordAsync(Guid userId, string token, string newPassword, CancellationToken cancellationToken);
+}
+
+/// <param name="UserId">The user the token belongs to; it goes into the link next to the token.</param>
+/// <param name="Email">
+/// The address stored on the account: the only address the link may be sent to. Never the one typed in the request,
+/// which can be a look-alike that Identity's normalizer matches to this account. Personal data: never logged.
+/// </param>
+/// <param name="Token">The opaque token. A secret: never logged.</param>
+public sealed record PasswordResetToken(Guid UserId, string Email, string Token)
+{
+    // Neither the token nor the email may end up in logs through the record's generated ToString.
+    public override string ToString() => $"{nameof(PasswordResetToken)} {{ UserId = {UserId} }}";
+}
+
+public enum ResetPasswordResult
+{
+    Reset,
+
+    /// <summary>
+    /// The user does not exist, or the token is wrong, changed, expired or already used; also when a parallel reset
+    /// with the same link saved first.
+    /// </summary>
+    LinkInvalid,
+
+    /// <summary>Identity rejected the password. Not expected after <see cref="PasswordPolicy"/> passed.</summary>
+    PasswordRejected,
 }
 
 /// <param name="Email">The address the user signed up with. Personal data: never logged.</param>
