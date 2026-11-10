@@ -5,10 +5,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { API_BASE_URL, AuthClient, AuthSessionResponse } from '../api/generated/api-client';
 import { TokenStorage } from './token-storage';
 
-/** The P-01 route. A placeholder page until 1.3-T3 builds the sign-in screen. */
 export const SIGN_IN_ROUTE = 'sign-in';
-
-/** The P-01 URL. */
 export const SIGN_IN_PATH = `/${SIGN_IN_ROUTE}`;
 
 /** Web Locks lock that lets only one tab refresh at a time. */

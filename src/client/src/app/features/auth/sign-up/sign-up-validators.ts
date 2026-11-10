@@ -1,9 +1,5 @@
 import { ValidationError, schema, validate } from '@angular/forms/signals';
-import { errorMessageFor } from '../../../api/error-messages';
-import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
-
-/** Mirrors `SignUpCommandHandler.EmailMaxLength` on the server. */
-export const EMAIL_MAX_LENGTH = 256;
+import { EMAIL_INVALID_ERROR, emailErrors } from '../shared/auth-validators';
 
 /** Mirror `PasswordPolicy` (D2) on the server. */
 export const PASSWORD_MIN_LENGTH = 8;
@@ -33,26 +29,13 @@ export interface SignUpModel {
  * Signal Forms drops it on the next change of the field's value, so it disappears as soon as the user edits the field.
  */
 export const SIGN_UP_ERROR = {
-  emailInvalid: 'emailInvalid',
+  emailInvalid: EMAIL_INVALID_ERROR,
   passwordTooLong: 'passwordTooLong',
   passwordTooShort: 'passwordTooShort',
   passwordNoCapital: 'passwordNoCapital',
   passwordNoDigit: 'passwordNoDigit',
   server: 'server',
 } as const;
-
-// Looser than the server's MailAddress check on purpose: it catches typos, and the server has the last word.
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** The email without the spaces around it, as it is checked and sent. */
-export function normalizeEmail(value: string): string {
-  return value.trim();
-}
-
-export function isValidEmail(value: string): boolean {
-  const email = normalizeEmail(value);
-  return email.length > 0 && email.length <= EMAIL_MAX_LENGTH && EMAIL_PATTERN.test(email);
-}
 
 /** Which D2 rules the password meets, each on its own. The ASCII ranges are as on the server. */
 export function checkPasswordRules(value: string): Record<PasswordRule, boolean> {
@@ -67,18 +50,6 @@ export function checkPasswordRules(value: string): Record<PasswordRule, boolean>
 export function isStrongPassword(value: string): boolean {
   const rules = checkPasswordRules(value);
   return value.length <= PASSWORD_MAX_LENGTH && rules.length && rules.capital && rules.digit;
-}
-
-/** The email's error, or an empty list when it is valid. */
-export function emailErrors(value: string): ValidationError.WithoutFieldTree[] {
-  return isValidEmail(value)
-    ? []
-    : [
-        {
-          kind: SIGN_UP_ERROR.emailInvalid,
-          message: errorMessageFor(ApiProblemDetailsCode.Auth_email_invalid),
-        },
-      ];
 }
 
 /** One error per unmet D2 rule, in the order they are listed, or an empty list when all are met. */
@@ -105,8 +76,3 @@ export const signUpSchema = schema<SignUpModel>((path) => {
   validate(path.email, ({ value }) => emailErrors(value()));
   validate(path.password, ({ value }) => passwordErrors(value()));
 });
-
-/** The words of each error, in order, as they are listed under the field. */
-export function errorMessages(errors: readonly ValidationError[]): string[] {
-  return errors.flatMap((error) => (error.message ? [error.message] : []));
-}

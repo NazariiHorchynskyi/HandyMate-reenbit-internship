@@ -21,3 +21,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-3-t5-providers-isolation.md`
   summary: Generic Provider-owned isolation (1.3-T5, part 2, design note decisions A and 6): the `IProviderOwned` marker, the `ProviderIsolation` filter on every `IProviderOwned` entity, `ProviderIsolationSaveChangesInterceptor` (the write table in design note §2, including `Provider` Modified/Deleted with another Id), and the model test (every entity has the filter or is on the allowlist), tested on a test-only context with `TestItem` in the test SQL Server container.
   evidence: Split at the spec size gate (about 2,200 tokens) on the user's request; part 1 keeps the `Providers` filter, the token check, `GET /api/providers/{id}` and the two-Provider test (the story's proof), which part 2 builds on.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-3-t3-sign-in-screen.md`
+  summary: Add an app-wide request timeout (e.g. an interceptor or a shared `timeout` on API calls) so a hung sign-in, sign-up or any other request ends in the network/fallback form message instead of a busy button until reload.
+  evidence: `SignInService` and `SignUpService` await `firstValueFrom(authClient.…)` with no timeout; only `AuthService.signOut` uses `timeout(SIGN_OUT_TIMEOUT_MS)`. Found by the 1.3-T3 review (both hunters); medium, because the user can still reload.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-3-t3-sign-in-screen.md`
+  summary: Move the shared signed-out page layout (`styles/_auth-page.scss`, copied into each page's component styles) into global styles, or set a deliberate component style budget, before reset password (1.4) adds the third copy; then restore `margin-inline-start` in `sign-in-page.scss`.
+  evidence: The `auth-page` mixin takes about 3.95 kB of the 4 kB `anyComponentStyle` warning budget per page; sign-in fits only by using `margin-left` (about 50 bytes of headroom). Design note 1.3-T3, risk 8.
