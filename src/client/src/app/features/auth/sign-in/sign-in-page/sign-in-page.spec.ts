@@ -15,7 +15,7 @@ import {
 import { routes } from '../../../../app.routes';
 import { AuthService } from '../../../../auth/auth.service';
 import { REFRESH_TOKEN_KEY } from '../../../../auth/token-storage';
-import { HomePage } from '../../../../home/home-page';
+import { PROVIDER_ROUTES, firstTabUrl } from '../../../../layout/provider-shell/provider-routes';
 
 // Valid from now on: an expired access token would make the guard on / try a real refresh.
 const RESPONSE: AuthSessionResponse = {
@@ -238,7 +238,7 @@ describe('SignInPage', () => {
     expect(password().getAttribute('aria-invalid')).toBeNull();
   });
 
-  it('sends one request with the trimmed email, signs the user in and goes to /', async () => {
+  it('sends one request with the trimmed email, signs the user in and opens the app', async () => {
     await fill(' frank@x.com ', 'Abcdefg1');
     await submit();
 
@@ -251,9 +251,8 @@ describe('SignInPage', () => {
     expect(signIn).toHaveBeenCalledExactlyOnceWith({ email: 'frank@x.com', password: 'Abcdefg1' });
     expect(TestBed.inject(AuthService).getValidAccessToken()).toBe(RESPONSE.accessToken);
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe(RESPONSE.refreshToken);
-    // The guard on / let the user in.
-    expect(url()).toBe('/');
-    expect(harness.routeDebugElement?.componentInstance).toBeInstanceOf(HomePage);
+    // The guard on / let the user in: / opens the first tab of the signed-in shell.
+    expect(url()).toBe(firstTabUrl(PROVIDER_ROUTES));
   });
 
   it('sends the form on Enter (the form is submitted without the button)', async () => {
