@@ -1,0 +1,287 @@
+{
+  "openapi": "3.0.4",
+  "info": {
+    "title": "ServiceProvider.Api | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/auth/sign-up": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Creates an account with its Provider and signs the new user in (Story 1.2).",
+        "description": "Invalid fields return `validation.failed` with a code per field. An email that is already registered returns the generic `auth.sign_up_failed` without a field or a token: the response never says that the email exists (D6).",
+        "operationId": "SignUp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessTokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/status": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Reports the application version, environment and last applied migration.",
+        "operationId": "GetStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccessTokenResponse": {
+        "required": [
+          "accessToken",
+          "accessTokenExpiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "The JWT access token."
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "description": "When the token expires (UTC), 1 hour after it was issued (D4).",
+            "format": "date-time"
+          }
+        },
+        "description": "The user is signed in: a JWT access token for the `Authorization: Bearer` header."
+      },
+      "ApiFieldError": {
+        "required": [
+          "field",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Request field name as sent by the client, e.g. `password`."
+          },
+          "code": {
+            "enum": [
+              "server.unexpected",
+              "auth.invalid_credentials",
+              "validation.failed",
+              "rate_limit.exceeded",
+              "auth.email_invalid",
+              "auth.password_too_weak",
+              "auth.sign_up_failed"
+            ],
+            "type": "string",
+            "description": "Stable machine-readable error code."
+          }
+        },
+        "description": "An error of one request field."
+      },
+      "ApiProblemDetails": {
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "URI identifying the problem type."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short, human-readable summary."
+          },
+          "status": {
+            "type": "integer",
+            "description": "HTTP status code.",
+            "format": "int32"
+          },
+          "code": {
+            "enum": [
+              "server.unexpected",
+              "auth.invalid_credentials",
+              "validation.failed",
+              "rate_limit.exceeded",
+              "auth.email_invalid",
+              "auth.password_too_weak",
+              "auth.sign_up_failed"
+            ],
+            "type": "string",
+            "description": "Stable machine-readable error code."
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiFieldError"
+            },
+            "description": "Errors of single request fields, so a form can show each one under its field. Omitted when there are none.",
+            "nullable": true
+          }
+        },
+        "description": "Error body (RFC 9457 problem details) with the stable ErrorCodes code. Nothing else is exposed."
+      },
+      "SignUpRequest": {
+        "required": [
+          "email",
+          "password",
+          "timeZoneId"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The sign-in email.",
+            "nullable": true
+          },
+          "password": {
+            "type": "string",
+            "description": "At least 8 characters, with a capital letter and a digit (D2).",
+            "nullable": true
+          },
+          "timeZoneId": {
+            "type": "string",
+            "description": "IANA time zone from the browser, e.g. `America/Chicago`; a default is stored when it is missing or unknown.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/sign-up`."
+      },
+      "StatusResponse": {
+        "required": [
+          "version",
+          "environment",
+          "lastMigration"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "Application version."
+          },
+          "environment": {
+            "type": "string",
+            "description": "Hosting environment name (Development, Production, ...)."
+          },
+          "lastMigration": {
+            "type": "string",
+            "description": "When the newest applied EF Core migration was created (UTC), or null for an empty database.",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "description": "Result of `GET /api/status`."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Status"
+    }
+  ]
+}

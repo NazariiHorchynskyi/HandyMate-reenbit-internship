@@ -1,0 +1,30 @@
+// Global styles. Design tokens come from DESIGN.md (see src/styles/_tokens.scss).
+@use 'tokens';
+@use 'focus';
+@use 'fields';
+
+:root {
+  color-scheme: light;
+
+  @include tokens.custom-properties;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-family-system);
+  font-size: var(--typography-body-font-size);
+  font-weight: var(--typography-body-font-weight);
+  line-height: var(--typography-body-line-height);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-subtle);
+}
+
+// Form controls take the page font instead of the browser's control font.
+button,
+input {
+  font: inherit;
+}
+
+.visually-hidden {
+  @include fields.visually-hidden;
+}

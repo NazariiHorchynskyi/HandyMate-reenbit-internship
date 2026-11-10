@@ -2,13 +2,23 @@
 status: final
 stepsCompleted: [1, 2, 3, 4]
 inputDocuments:
-  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md' # version 3, from commit 18bf9d6 "merge"
+  - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md' # version 6, 2026-11-06
   - '_bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md'
   - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/DESIGN.md' # from commit 18bf9d6 "merge"
-  - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/EXPERIENCE.md' # from commit 18bf9d6 "merge"
+  - '_bmad-output/planning-artifacts/ux-designs/ux-camp-2026-mmartsinko-2026-10-27/EXPERIENCE.md' # updated 2026-11-03
+  - '_bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md' # cited as "M30 D-n"
+  - '_bmad-output/planning-artifacts/#1 Additional answers.md' # cited by OQ number
+  - '_bmad-output/planning-artifacts/Tax settings_2026.11.02.md' # cited as "TAX-n"
+  - '_bmad-output/planning-artifacts/#2_Decisions_meeting_2026.11.05.md' # cited as "M05 D-n"
+  - '_bmad-output/planning-artifacts/#2_Client Meeting_2026.11.05.pdf' # slides; cited as "M05 slide n"
+  - '_bmad-output/planning-artifacts/#2_Client meeting notes_2026.11.05.md' # transcript; cited as "M05 hh:mm:ss"
 notes:
   - 'No architecture document exists. Agreed with the user on 10/28/2026 to proceed without it; stories that need a technical decision are tagged [NEEDS-ARCH].'
   - 'Inline [OQ-n] tags come from PRD §11 and mark requirements built on unconfirmed client answers.'
+  - 'Updated 2026-11-03 per the client meeting of 30 Oct 2026 (Decisions_meeting_2026.10.30.md) and follow-up answers (#1 Additional answers.md, Tax settings_2026.11.02.md). [DEV DECISION] marks a choice left to the developers.'
+  - 'Updated 2026-11-03 per #1 Additional answers.md: OQ-3 closed, OQ-24 withdrawn, OQ-39 notes.'
+  - 'Updated 2026-11-06 per the client meeting of 5 Nov 2026 (#2_Decisions_meeting_2026.11.05.md, slides #2_Client Meeting_2026.11.05.pdf, transcript #2_Client meeting notes_2026.11.05.md): Epic 1 field rules, Company profile email, required-field asterisks, password show/hide, bell placeholder, tax 0–100%, time zone detection, refresh token revocation.'
+  - 'Updated 2026-11-06 per the 26 Oct 2026 call (T 27:03, T 48:16, T 57:49, T 51:40): cash and check recording removed (FR51, FR52; Stories 5.5 and 5.6 removed, Payments log moved to Story 8.8, Epic 5 Stories renumbered), OQ-1 and OQ-28 withdrawn, OQ-42 added.'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -21,29 +31,36 @@ This document provides the complete epic and story breakdown for camp-2026-mmart
 
 ### Functional Requirements
 
-*Trace notation (BL-1): `T m:ss` = 26 Oct 2026 call timestamp; `TN Q-n` / `TN A-n` = module-4 team record of a client answer; `[ASSUMPTION]` = team default not stated by the client; `[ASSUMPTION — OQ-n]` = assumption covered by open question OQ-n (PRD §11); "Open: OQ-n" = undecided, not built in v1. Rules are carried verbatim from PRD v3 §4.*
+*Trace notation (BL-1): `T m:ss` = 26 Oct 2026 call timestamp; `TN Q-n` / `TN A-n` = module-4 team record of a client answer; `[ASSUMPTION]` = written by the AI agent while drafting the documents, not stated by the client; `M05 D-n` / `M05 slide n` / `M05 hh:mm:ss` = 5 Nov 2026 client meeting: decision, slide or transcript timestamp; `[ASSUMPTION — OQ-n]` = assumption covered by open question OQ-n (PRD §11); "Open: OQ-n" = undecided, not built in v1. Rules are carried verbatim from PRD v3 §4.*
 
 **4.1 Account, onboarding and Company profile** (T 1:28:27, T 1:44:12; UJ-1)
 
-FR1: A Provider can sign up with email and password, verify the email, sign in, sign out, reset a forgotten password and change their account email `[ASSUMPTION — OQ-14]`.
-- Password ≥ 8 characters `[ASSUMPTION]`.
+FR1: A Provider can sign up with email and password, verify the email, sign in, sign out, reset a forgotten password and change their password. Email and password only, no Google, Apple or phone code (M30 D12).
+- Password at least 8 characters, with at least one capital letter and one digit; special characters allowed, not required (M30 D2).
+- Email confirmation link expires within 5 to 60 minutes; the developers set the value (M30 D5).
+- Error messages never reveal whether the email or the password was wrong, or whether an account exists (M30 D6; NFR26).
+- Every password field has a show/hide toggle (M05 D6).
+- Change password: current password, new password and the new password again; the new one must differ from the current one; the Provider stays signed in (M05 slide 11).
+- Out of scope: changing the account email (M30 D8).
 - Reset link expires after 60 minutes; a reset request gets the same response whether or not the email exists `[ASSUMPTION]`.
 - No Document can be sent until the account email is verified `[ASSUMPTION]`.
 
 FR2: After sign-up, onboarding asks only for a business or brand name and at least one current phone number; everything else can be added later `[ASSUMPTION about the onboarding order]`. The phone is required (T 1:28:27, T 1:44:12).
 - No Document can be sent until both are filled in.
+- Onboarding can be skipped; the details can be filled in later in the Company profile (M30 D7).
 
 FR3: A Provider can edit the Company profile and settings:
-- business or brand name;
-- one or more phone numbers, at least one required (T 1:28:27);
-- address, optional (T 1:44:12);
-- logo, optional: JPG or PNG up to 5 MB `[ASSUMPTION]`;
-- Tax settings that pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name and rate; on the total or per Line item; added on top or included; a "deducted" option `[ASSUMPTION — OQ-21]`;
-- time zone, detected from the browser at sign-up and editable `[ASSUMPTION]`.
-- A change applies to Documents sent afterwards; sent Versions keep their details (FR29).
+- business or brand name, required: up to 30 characters; Latin letters (A–Z), digits, spaces between words and . , ' " & / ( ) ! - (M05 slides 7–8);
+- one or two phone numbers, at least one required: 10 digits, without the +1 country code (T 1:28:27; M05 slides 7–8);
+- address, optional: up to 100 characters, the same characters as the business name (T 1:44:12; M05 slide 7);
+- email, optional: pre-filled with the sign-up email, editable (M05 D3);
+- logo, optional: JPG or PNG; size limit below 5 MB, value open `[OQ-41]` (M05 D5, slide 7);
+- Tax settings that pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name (up to 30 characters; Latin letters, spaces and - . , ' & / ( ); no digits) and rate (0–100%, up to 3 decimal places, no extra zeros); both required; 0% clears the name (M05 slide 9); tax is added on top (TAX-1); which Line items are taxed is set on the Document (FR27, TAX-2); no "deducted" option (team decision). OQ-39 may add a "new items taxable by default" setting;
+- time zone, detected once from the phone settings at the first sign-in and editable; Eastern Time by default outside the U.S., with a message (M05 slide 10).
+- Company profile changes apply to unsent and new Documents; sent Versions keep their details (FR29; M05 slide 8). Tax changes apply to new Documents (M05 slide 9). A time zone change leaves existing Visits and dates of sent Documents unchanged (M05 slide 10).
 - Out of scope: license number (T 1:28:27).
 
-FR4: Every Document shows the business name, logo if set, phone numbers and address if set (T 1:28:27, T 1:44:12).
+FR4: Every Document shows the business name, logo if set (otherwise the business initials), phone numbers, address if set and email if set (T 1:28:27, T 1:44:12; M05 slide 7, D3).
 
 **4.2 Trial, Subscription and access** (T 35:17, T 1:36:34; UJ-7)
 
@@ -70,11 +87,11 @@ FR10: When a Read-only Provider subscribes, full access returns at once with all
 FR11: A Provider can create and edit a Customer card (T 1:10:10) with:
 - name (required);
 - one or more phone numbers;
-- email, optional, needed only to email Documents `[ASSUMPTION — OQ-3]`;
+- email, required: Documents are sent only by email, and Customers without email aren't added (team decision, OQ-3);
 - one or more Addresses, each with an optional label such as "Home" or "Rental" (T 1:10:10);
-- an optional On-site contact (name and phone) `[ASSUMPTION — OQ-3]`;
 - Private notes (T 1:10:10).
-- Documents are emailed to the Customer's email, not the On-site contact's `[ASSUMPTION — OQ-3]`.
+- Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33).
+- No separate On-site contact: someone else who receives the work goes into the Private notes, and the work address is added as another Address (T 1:10:10; OQ-3).
 - Open: Customer history and call or message actions on the card (OQ-38).
 - Out of scope: importing phone contacts (T 49:25).
 
@@ -84,13 +101,13 @@ FR13: Private notes never appear on a Document, Version, email or Customer link 
 
 FR14: From a Customer card, a Provider can start a new Job, Estimate or Invoice with the Customer's details filled in (T 50:02, T 50:29).
 
-FR15: A Provider can delete a Customer card only if none of its Jobs has a sent Document or a Payment. Deleting it also deletes its remaining Jobs, Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION]`.
+FR15: A Provider can delete a Customer card only if none of its Jobs has a sent Document or a Payment. Deleting it also deletes its remaining Jobs, Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION — OQ-42]`.
 
 **4.4 Catalog** (T 41:04, T 42:33)
 
 FR16: A Provider can create, edit and delete Catalog items, each with a name and a default unit price. The Catalog starts empty (T 42:33).
 - Editing or deleting a Catalog item doesn't change existing Line items `[ASSUMPTION]`.
-- Out of scope: preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21), a separate cost price for parts `[OQ-24]`.
+- Out of scope: preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21). The Provider sets each item's price; parts costs are logged as Expenses (FR57). OQ-24 withdrawn: not applicable (T 41:04, T 42:33).
 
 FR17: While adding a Line item, a Provider can type a new name and price and save it to the Catalog in the same step (T 41:04).
 
@@ -107,7 +124,7 @@ FR20: A Provider can set a Job's status by hand: Created, Scheduled, In progress
 - Open: Joist-style statuses Active / Complete instead (OQ-30).
 
 FR21: When a Job's Invoice becomes Paid, the Job changes to Completed automatically (T 1:58:34).
-- Open: whether the app also asks "Is the job completed?" (OQ-33).
+- Open: whether the app also asks "Is the Job completed?" (OQ-33).
 
 FR22: A Provider can add, edit and delete Visits on a Job. Each Visit has:
 - a date;
@@ -129,22 +146,22 @@ FR23: The Job screen shows the Customer, the Visits, the Estimate and the Invoic
 FR24: A Provider can list Jobs filtered by status; Completed and Cancelled Jobs are hidden by default `[ASSUMPTION]`.
 - Each row shows the Customer, Job title, status and amount: the Invoice total, or the Estimate total if there's no Invoice yet `[ASSUMPTION]` (TN A-15).
 
-FR25: A Provider can delete a Job only if it has no sent Document and no Payment. This deletes its Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION]`.
+FR25: A Provider can delete a Job only if it has no sent Document and no Payment. This deletes its Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION — OQ-42]`.
 
 **4.6 Estimates** (T 44:08, T 1:32:28, T 1:35:20; UJ-1, UJ-2)
 
 FR26: A Provider can create an Estimate (T 44:08, T 47:21, T 50:29): from scratch; from a Customer card; by copying any earlier Estimate.
 - A copy brings the Line items and tax, but not the status, comments or Customer links. It goes onto a new Job unless started inside a Job that has no Estimate or whose Estimate is Cancelled `[ASSUMPTION]`.
 
-FR27: Each Line item is picked from the Catalog or typed in, with quantity and unit price editable on the Document. Tax works "as in Invoice Simple": pre-filled from Tax settings (FR3) and changeable on the Document (T 43:06, T 43:17; TN Q-27) `[ASSUMPTION — OQ-21: tax on Estimates too]`. The Document shows subtotal, tax (with its name) and total in USD:
-- tax on the total or per Line item, added or included, as set;
-- when tax is included, the total equals the sum of Line items and the tax shown is the tax part;
+FR27: Each Line item is picked from the Catalog or typed in, with quantity and unit price editable on the Document. Tax name and rate are pre-filled from Tax settings (FR3) and changeable on this Document only (T 43:06, T 43:17; TAX-4); Estimates and Invoices work the same (TAX-3). The Document shows subtotal, tax (with its name) and total in USD:
+- each Line item is marked taxable or not taxable (TAX-2);
+- tax is calculated on the taxable Line items only and added on top (TAX-1);
+- Open: whether a new Line item is taxable by default (OQ-39);
 - tax rounded half-up to the cent `[ASSUMPTION]` (BR-13);
-- quantity > 0, unit price ≥ $0, tax 0–25% `[ASSUMPTION]` (BR-13).
+- quantity > 0, unit price ≥ $0 `[ASSUMPTION]`; tax 0–100% (BR-13; M05 slide 9).
 - Out of scope: discounts (T 1:33:00), deposits (T 48:16), several price options (T 1:31:18), Photos on Estimates (T 44:08).
 
-FR28: A Provider can send an Estimate to the Customer's email in one tap. This creates a Version, and the email carries a Customer link to it `[ASSUMPTION — OQ-3: the client confirmed email for Invoices only, T 1:27:33]`.
-- Send is offered only when the Customer has an email.
+FR28: A Provider can send an Estimate to the Customer's email in one tap. This creates a Version, and the email carries a Customer link to it (T 1:27:33, T 1:32:28, M30 00:03:33).
 - When the email service accepts the message, the status becomes Sent. If it refuses, the status stays Draft and the reason is shown.
 - A later bounce marks the Version Not delivered and sends a Notification (FR56).
 - Resend emails the same Customer link to the Customer's current email without creating a new Version.
@@ -188,7 +205,7 @@ FR39: A Provider can attach Photos to an Invoice from the camera or gallery, lab
 FR40: Every Document gets a sequential number per Provider, E-0001 for Estimates and I-0001 for Invoices, and an issue date. Invoices say "Due on receipt" `[ASSUMPTION — OQ-22]`.
 
 FR41: A Provider can email an Invoice in one tap. This creates a Version, and the email carries a Customer link (T 57:49, T 1:27:33).
-- If the Payout account is connected and active, the link offers Pay online. If not, the Invoice is still sent and the link says "Pay {business name} directly" with the Provider's phone `[ASSUMPTION — OQ-8]`.
+- If the Payout account is connected and active, the link offers Pay online. If not, the Invoice is still sent and the link says "Pay {business name} directly" with the Provider's phone `[ASSUMPTION — OQ-8]`. An Invoice paid directly isn't marked Paid in the app; the Provider can complete the Job by hand (FR20) `[ASSUMPTION — OQ-8]`.
 - No Payment gateway step for the Provider: tap Send and the app sets up the online payment (TN Q-54).
 - Resend and bounce handling as in FR28.
 - Online payment is offered only when the total is at least the gateway's minimum charge (BR-13).
@@ -201,7 +218,7 @@ FR44: Tax on Invoices works as on Estimates (FR27) (T 43:06, T 43:17; TN Q-27).
 
 FR45: A Provider can list Invoices with number, Customer, total, date and status; from the list they can copy any Invoice and delete Drafts (T 44:08).
 
-FR46: A Paid Invoice can't be edited, voided or deleted. A wrong manual Payment can be undone (FR52); refunds come from the Payment gateway (FR53) `[ASSUMPTION]`.
+FR46: A Paid Invoice can't be edited, voided or deleted. Refunds come from the Payment gateway (FR53) `[ASSUMPTION]`.
 
 **4.8 Payments** (T 58:21, T 1:38:39; TN Q-78; UJ-4, UJ-5)
 
@@ -215,22 +232,20 @@ FR49: After an online payment, the Customer gets a receipt from the Payment gate
 FR50: A Provider can connect their own Payout account at the Payment gateway from settings, at any time. The gateway runs its own identity checks `[ASSUMPTION — OQ-8]`.
 - If the gateway later restricts the account, links stop offering Pay online and the Provider gets a Notification.
 
-FR51: On a Draft or Sent Invoice, a Provider can tap Record payment and choose Cash or Check and a date. The Invoice becomes Paid. No email and no Payout account are needed (T 48:16) `[ASSUMPTION — OQ-1]`.
+FR51: Removed (6 Nov 2026). The client described cash and check as today's offline process; the app takes payment online by link (T 27:03, T 48:16, T 57:49).
 
-FR52: A Provider can undo a manual Payment, with a reason. The Invoice returns to its previous status and the Payments log shows the reversal `[ASSUMPTION]`.
-- If the Job was Completed by FR21, it returns to In progress and its completion date is cleared.
-- If the Invoice returns to Sent, its link offers Pay online again through a new checkout session.
+FR52: Removed (6 Nov 2026) together with FR51 (T 27:03, T 48:16, T 57:49).
 
 FR53: Refunds are issued from the Payment gateway's dashboard, not in the app. When the gateway reports a refund or dispute, the Invoice shows Refunded, Partially refunded or Disputed, and the Payments log adds a negative entry. Profit uses the net amount `[ASSUMPTION]`.
 
 FR54: An online payment arriving on an Invoice that's already Paid or Void is still logged and the status doesn't change. The Invoice is flagged Possible duplicate payment and the Provider gets a Notification with a link to refund it in the gateway `[ASSUMPTION]`.
 
-FR55: A Provider can see every Payment, refund and reversal in a list with date, Customer, Invoice number, amount, method (Card, Cash or Check) and Payment fee (T 1:38:39).
+FR55: A Provider can see every Payment and refund in a list with date, Customer, Invoice number, amount, method (card) and Payment fee (T 1:38:39).
 - Export of online Payments only through the gateway's own tools (T 1:38:39); the product builds no export (T 1:42:34).
 
 **4.9 Notifications** (T 1:01:54; UJ-1, UJ-2, UJ-4)
 
-FR56: The Provider gets a Notification in the app's notification list, with an unread badge, and by email `[team decision — OQ-13]`, when:
+FR56: The Provider gets a Notification in the app's notification list, with an unread badge, and by email `[ASSUMPTION — OQ-13]`, when:
 - an Estimate is approved or rejected;
 - an Invoice is paid online;
 - a refund, dispute or possible duplicate payment is reported;
@@ -287,8 +302,8 @@ NFR2: Platform — no native app in v1; installing as a PWA is optional and up t
 NFR3: Browsers — the two latest major versions of Safari on iOS, Chrome on Android, and Chrome, Edge and Safari on desktop. Customer links also work in the Gmail and Outlook mobile in-app browsers. `[ASSUMPTION — OQ-16]`
 NFR4: Devices — Photos can be taken with the camera or picked from the gallery from within the web app. (T 1:39:53)
 NFR5: Language — English (US) only. (T 1:26:50)
-NFR6: Market, currency, formats — nationwide US (T 13:20). USD only; amounts $1,234.56; dates MM/DD/YYYY; 12-hour times. Each Provider has a time zone (FR3). Event times stored in UTC and shown in the Provider's time zone, on Customer links too. `[ASSUMPTION — OQ-17]` except the market
-NFR7: Security (accounts) — HTTPS only; passwords stored as salted hashes; sessions expire after 30 days of inactivity. `[ASSUMPTION]`
+NFR6: Market, currency, formats — nationwide US (T 13:20). USD only; amounts $1,234.56; dates MM/DD/YYYY; 12-hour times. Each Provider has a time zone (FR3). Event times stored in UTC and shown in the Provider's time zone, on Customer links too. (USD derived from the client's answer, T 13:20, T 28:52; formats a team decision; OQ-17)
+NFR7: Security (accounts) — HTTPS only; passwords stored as salted hashes `[ASSUMPTION]`. Access token 1 hour, refreshed without the Provider noticing; refresh token 7 days, so after 7 days without activity the Provider signs in again (M30 D4). The refresh token is renewed with the access token, and earlier refresh tokens are revoked (M05 00:04:28–00:05:00).
 NFR8: Security (isolation) — every request is checked against the signed-in Provider; a Provider can never read or change another Provider's data. `[ASSUMPTION]`
 NFR9: Security (Customer links) — tokens random, ≥ 128 bits; each link opens one Version only; Approve, Reject and Pay need a POST after an on-page confirmation, never just opening the link; link endpoints rate-limited; Customer comments stored and shown as escaped plain text. `[ASSUMPTION — OQ-18 on expiry]`
 NFR10: Security (payments) — card data never touches our servers; payment only on the gateway's hosted page; gateway events verified with the gateway's signature and processed only once. `[ASSUMPTION]`; addendum
@@ -296,17 +311,18 @@ NFR11: Privacy — Private notes, Expenses and Profit never exposed through any 
 NFR12: Privacy (Photos) — stored privately, served only through short-lived signed URLs issued after the Customer link or session is checked; EXIF and location stripped on the server; a Photo stops loading when its Version is superseded, voided or blocked. `[ASSUMPTION]`
 NFR13: Performance — on 4G at the 75th percentile, Provider screens usable within 3 s and Customer links within 2 s. `[ASSUMPTION]`
 NFR14: Performance (Photos) — compressed in the browser to ≤ 2 MB before upload; one Photo uploads within 10 s on 4G. `[ASSUMPTION]`
-NFR15: Availability — 99.5% monthly uptime for Provider screens and Customer links; maintenance 1–5 AM US Eastern. `[ASSUMPTION — OQ-19]`
+NFR15: Availability — 99.5% monthly uptime for Provider screens and Customer links; maintenance 1–5 AM US Eastern. (team decision; OQ-19)
 NFR16: Connectivity — no offline mode (T 1:06:34). If saving fails, what the Provider typed stays on screen with "Couldn't save, try again". (message `[ASSUMPTION]`)
 NFR17: Usability — Customer actions feel "as easy as texting": one link, one tap, no login (client brief). Steps kept to a minimum for a Provider around 60 (T 1:21:49). Approved Estimate → sent Invoice takes at most 3 taps, not counting Photos. (3 taps `[ASSUMPTION]`)
-NFR18: Accessibility — no special accessibility features and no voice features (T 1:21:49; TN Q-89). Layouts usable at 200% browser zoom and with the phone's large-text setting; tap targets ≥ 44 × 44 px. (team suggestion, T 1:23:00 `[ASSUMPTION]`; OQ-20)
-NFR19: Data retention — Documents, Payments and Customers accessible for at least 2 years, including in Read-only mode; nothing deleted automatically in v1. (T 51:40; "at least" `[ASSUMPTION]`; OQ-12, OQ-28)
+NFR18: Accessibility — no special accessibility features and no voice features (T 1:21:49; TN Q-89). Layouts usable at 200% browser zoom and with the phone's large-text setting; tap targets ≥ 44 × 44 px. Full WCAG compliance not required; only an enlarged text size (M30 D9). (large text: Diana Lukashchuk, T 1:23:00; 200% zoom and 44 px `[ASSUMPTION]`)
+NFR19: Data retention — Documents, Payments and Customers accessible for at least 2 years, including in Read-only mode; nothing deleted automatically in v1. (T 51:40; "at least" `[ASSUMPTION]`; OQ-12)
 NFR20: Email — emails with a Customer link handed to the email service within 1 minute of the tap; sent from a verified domain with the Provider's business name as sender name; bounces tracked (FR28). `[ASSUMPTION]`
 NFR21: Concurrency — if a record changed on another device since it was opened, saving is refused with "This was changed elsewhere, reload". `[ASSUMPTION]`
 NFR22: Maintainability — architecture planned up front for the agreed scope so later features don't need a rewrite; v1 stays single-user; a product for bigger businesses would be separate and only after the 1,500-paying-user goal. (T 1:24:42, T 36:35; TN Q-84)
 NFR23: Legal — legal and regulatory compliance is owned by the client's legal department; review topics are in the addendum. (T 57:09)
 NFR24: Scalability — plan the load for at least 1,500 paying Providers in the first year after launch. (TN Q-84; load target `[ASSUMPTION]` (TN A-33))
 NFR25: Abuse limits — only the FR1 rule applies (no Document sent before the email is verified); further sending limits are open. `[OQ-37]`
+NFR26: Error messages — no message reveals system details, for example whether an email or an account exists; each one tells the user what to do next. The back end returns business error codes; the front end maps them to message texts. (M30 D6)
 
 ### Additional Requirements
 
@@ -320,8 +336,8 @@ NFR25: Abuse limits — only the FR1 rule applies (no Document sent before the e
 
 **No architecture document.** There is no architecture spine. The items below come from the PRD's business rules, status model and permissions, and from the addendum (which is explicitly *context, not requirements*). Stories needing a technical decision are tagged `[NEEDS-ARCH]`.
 
-- **Starter template: none specified.** Epic 1 Story 1 must set up the project skeleton (repo, front end, back end, database, hosting, CI) on a stack still to be chosen by the team [NEEDS-ARCH; OQ-23 for stack preferences].
-- **Delivery order (PRD §8.1, suggested):** (1) walking skeleton for UJ-1, UJ-2, UJ-5 with the Trial treated as always on; (2) the thesis: Visits, Calendar, Profit overview; (3) getting paid online; (4) running the business: Subscription, Read-only mode, Admin, support contact.
+- **Starter template: none specified.** Epic 1 Story 1 must set up the project skeleton (repo, front end, back end, database, hosting, CI) on a stack still to be chosen by the team [NEEDS-ARCH].
+- **Delivery order (PRD §8.1, suggested):** (1) walking skeleton for UJ-1, UJ-2 with the Trial treated as always on; (2) the thesis: Visits, Calendar, Profit overview; (3) getting paid online (UJ-4, UJ-5); (4) running the business: Subscription, Read-only mode, Admin, support contact.
 - **Status machines (PRD §6.2)** must be enforced server-side: Estimate (Draft, Sent, Approved, Rejected, Cancelled), Invoice (Draft, Sent, Paid, Void, with flags Refunded, Partially refunded, Disputed, Possible duplicate payment; no Overdue), Job (any → any by hand; → Completed by system on Paid), Subscription (Trialing, Active, Past due, Expired). An Approved Estimate can't be edited.
 - **Permissions (PRD §6.3):** Provider actions blocked in Read-only mode; Customer acts only via a link; system sets Paid and refund/dispute flags from gateway events; Admin can block, unblock and find but never see Profit, Expenses or Private notes.
 - **Data model constraints:** exactly one Provider per account; at most one non-Cancelled Estimate and one non-Void Invoice per Job; Invoice Line items keep a link to their source Estimate line (FR23); Versions are immutable snapshots; per-Provider sequential numbering E-0001 / I-0001; single-user model with no teams (NFR22, addendum). [OQ-4]
@@ -331,7 +347,7 @@ NFR25: Abuse limits — only the FR1 rule applies (no Document sent before the e
 - **Private file storage** for logos and Photos with signed URLs and server-side EXIF stripping (NFR12). [NEEDS-ARCH]
 - **Admin tool** is a separate internal desktop surface with its own sign-in and 2FA, plus an audit log. [NEEDS-ARCH]
 - **Legal deliverables owned by the client's legal department (NFR23):** privacy policy and terms; auto-renewal notices and easy online cancellation; electronic-acceptance evidence (FR29 response record); sales tax on the subscription. Product stories should leave placeholders/links for these.
-- **Business rules to encode:** BR-13 amount limits (quantity > 0, unit price ≥ $0, tax 0–25%, half-up rounding, online payment only above gateway minimum); BR-18 7-day grace period; BR-19 only the Provider changes prices and Visit dates; BR-9 no partial payments; BR-11 no discounts.
+- **Business rules to encode:** BR-13 amount limits (quantity > 0, unit price ≥ $0, tax 0–100%, half-up rounding, online payment only above gateway minimum); BR-18 7-day grace period; BR-19 only the Provider changes prices and Visit dates; BR-9 no partial payments; BR-11 no discounts.
 - **Metrics instrumentation (PRD §9):** SM-1 to SM-8 and SM-C1 to SM-C5 need events (sign-up, first Estimate sent, Estimate response, Invoice paid and method, Profit overview opened, Subscription charges, emails per Customer per Job). [NEEDS-ARCH for analytics tooling]
 
 ### UX Design Requirements
@@ -346,29 +362,29 @@ UX-DR5: Two-tone focus indicator on every focusable element (2 px white gap + 3 
 
 **Components (DESIGN.md › Components, EXPERIENCE.md › Component Patterns)**
 
-UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue").
-UX-DR7: Navigation — bottom tab bar (< 1024 px) and left nav rail (≥ 1024 px) with four labelled items: Jobs, Calendar, Customers, More. Header with title (+ Back below a tab) and Notifications bell with count badge ("9+" above nine). No hamburger or drawer. Every surface at most two taps from a tab.
+UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue"). Every button has a pressed state: it changes colour while tapped (M05 00:18:44).
+UX-DR7: Navigation — bottom tab bar (< 1024 px) and left nav rail (≥ 1024 px) with four labelled items: Jobs, Calendar, Customers, More. The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with title (+ Back below a tab) and Notifications bell with count badge ("9+" above nine); until notifications ship, tapping the bell shows "Coming soon" (M05 D2). No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
 UX-DR8: More menu (P-17) — list rows in two groups: Lists (Estimates, Invoices, Profit & payments) and Settings (Company profile, My prices, Tax and time zone, Get paid by card, Subscription, Account).
 UX-DR9: Sticky action bar — pinned bottom bar with at most one primary and one secondary; other actions behind a "More actions" bottom sheet whose items depend on status.
-UX-DR10: List row, Job row and Payments log row layouts (64 px min; name in body-strong, meta line, amount + chip + chevron on the right; refunds/reversals in ink with "−" and the word "Refund"/"Reversal", never red).
+UX-DR10: List row, Job row and Payments log row layouts (64 px min; name in body-strong, meta line, amount + chip + chevron on the right; refunds in ink with "−" and the word "Refund", never red).
 UX-DR11: Status chip — word + one of five colour families, per the mapping table for Estimate, Invoice, Job, Version marker, Paid-Invoice flags and the "Expected" label; marker/flag shown as a second chip after the status. Payment method shown as meta text, not a chip.
 UX-DR12: Attention card ("Needs you") on Jobs home — one per actionable FR56 event, newest first, 4 px left edge in the event's family colour, one sentence and one text button (Schedule the work / Revise / Fix email / Open / Fix). Disappears once acted on or opened; section hidden when empty.
 UX-DR13: Banners — info, warning, danger, neutral variants; one sentence + at most one button; not dismissible while the problem lasts (trial countdown, email not verified, payment failed, Payout restricted, couldn't save, Read-only, older Version, cancelled Job).
 UX-DR14: Toast — dark ink block, 18 px white text, above the action bar, 6 s, never carries an action, announced politely to screen readers.
 UX-DR15: Confirm dialog — title + one sentence + two stacked full-width verb buttons (action on top, "Keep it"/"Not yet" below); used only for irreversible or Customer-visible actions.
-UX-DR16: Send confirmation sheet — on every Send and Resend: "Send estimate E-0001?" / "Send again?", recipient email in body-strong, Total in amount-large, Send + Not yet.
+UX-DR16: Send confirmation sheet — on every Send and Resend: "Send Estimate E-0001?" / "Send again?", recipient email in body-strong, Total in amount-large, Send + Not yet.
 UX-DR17: Bottom sheet — for forms of ≤ 4 fields; never stacked; becomes a centred dialog on desktop; sheets and dialogs trap and return focus.
 UX-DR18: Customer picker — search with list; first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
-UX-DR19: "Add to open job?" sheet (FR19) — Add to this job / Start a new job; silent new Job titled "{Customer name} – {date}" when no match.
+UX-DR19: "Add to open Job?" sheet (FR19) — Add to this Job / Start a new Job; silent new Job titled "{Customer name} – {date}" when no match.
 UX-DR20: Item row and item picker — row with name, −/+ quantity stepper, unit price with decimal keypad and "$" prefix, amount; tap to edit, Remove inside the row editor, no swipe-to-delete. Picker: search + My prices; no match offers "Add '{text}' as a new item" with price and "Save to My prices" ticked by default.
-UX-DR21: Tax control — one line "Sales tax 8.25%, added · Change"; sheet with per-Document tax fields pre-filled from P-23.
+UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate (0–100%, M05 slide 9) for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4).
 UX-DR22: Totals block — subtle panel with subtotal, tax (name and %), Total in amount-large, recalculated live.
 UX-DR23: Photo slots — Before and After 120 px dashed slots, "Add more" 3-column grid with "n of 10" counter, Take photo (camera capture) and Choose from phone; progress ring; "Didn't upload" + Try again; Replace/Remove when filled; uploads continue while editing; "Photo no longer available" placeholder.
 UX-DR24: Status timeline and Version view on P-14 — events with dates and rejection comments; each "Version n sent" opens that Version read-only with a neutral banner "Version 1 · sent … · read only" and no actions.
 UX-DR25: Quoted comment — amber block "Linda asked:" + plain-text comment, pinned in the Estimate editor when revising and on P-14.
-UX-DR26: Estimate vs invoice comparison (FR23) — phone: stacked rows "Estimate $90.00 → Invoice $120.00", chips Added/Removed (struck through)/Changed, unchanged lines collapsed into "n items unchanged", final difference row; desktop: two columns.
+UX-DR26: Estimate vs Invoice comparison (FR23) — phone: stacked rows "Estimate $90.00 → Invoice $120.00", chips Added/Removed (struck through)/Changed, unchanged lines collapsed into "n items unchanged", final difference row; desktop: two columns.
 UX-DR27: Profit figure — rows Invoiced (or "Invoiced, after refunds"), Expenses, Payment fees; result line per case: green "Profit", red "Loss −$x" with word and minus, ink "Expected profit" + Expected chip, "Costs so far" with no result line, Completed-with-no-Invoice as Loss.
-UX-DR28: Document header for Customer pages and Provider preview — logo (≤ 56 px) or 48 px initials monogram, business name, all phones as tap-to-call links, address, divider, Document title and number, "Issued …" (+ "Due on receipt" on Invoices), Customer block.
+UX-DR28: Document header for Customer pages and Provider preview — logo (≤ 56 px) or 48 px initials monogram, business name, all phones as tap-to-call links, address, email if set (M05 D3), divider, Document title and number, "Issued …" (+ "Due on receipt" on Invoices), Customer block.
 UX-DR29: Customer action buttons — Approve and "Pay $150.00" as primary with amount; Reject as secondary; the confirming button ("Yes, approve", "Yes, pay", "Send to Frank") replaces the first in place.
 UX-DR30: "Pay directly" box — subtle panel "Pay {business} directly", large tappable phone, Call secondary button.
 UX-DR31: Support footer — "Problem with this document? Contact support@{product domain}." on every Customer page and email; the only place the product appears.
@@ -382,25 +398,25 @@ UX-DR36: Overlap warning — inline warning banner under the Visit time fields; 
 
 UX-DR37: Loading — nothing for the first 300 ms, then a content-shaped skeleton (no shimmer with reduced motion); working buttons show a spinner and stay disabled (prevents double send or pay).
 UX-DR38: Save failure, autosave and concurrency — failed save keeps input with the danger banner and Try again; Document drafts autosave every few seconds and on leave with "Saved"/"Saving…" in the header; "changed on another device" banner with Reload; expired session returns to P-01 with "Please sign in again. Your drafts are saved." and back to the same screen.
-UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs home first run "Welcome, {name}. Start with your first estimate.").
-UX-DR40: Job detail actions by state — sticky bar primary/secondary per the EXPERIENCE.md table (no documents, Estimate Draft/Sent/Rejected/Approved/Cancelled, Invoice Draft/Sent/Paid, Job Cancelled); More actions: Edit job title, Copy estimate, Delete job (only when allowed); "To invoice now, withdraw or cancel the estimate first." while Estimate is Sent.
-UX-DR41: Document view actions by status — Estimate and Invoice primary/secondary/More actions per the EXPERIENCE.md tables, including Not delivered, Paid manual vs online, refund/dispute/duplicate banners.
-UX-DR42: Sending states — no Customer email (disabled + reason linking to the card), email not verified banner, business name or phone missing (disabled + link to P-21), Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card; once-per-Provider "Send anyway / Set up card payments" note for Invoices without a Payout account; below-gateway-minimum line.
-UX-DR43: Customer page states for C-01/C-02/C-04 — normal, loading, reject comment box (counter from 900), after action, rejected, superseded, withdrawn, cancelled/void, invoice issued, Provider blocked, Payout restricted, payment failed, Photo unavailable, link not found; all keep the Provider header and support footer.
+UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs home first run "Welcome, {name}. Start with your first Estimate."). Every tab and sub-tab has its own empty state, e.g. Open, Completed and Canceled on Jobs (M05 00:15:36).
+UX-DR40: Job detail actions by state — sticky bar primary/secondary per the EXPERIENCE.md table (no documents, Estimate Draft/Sent/Rejected/Approved/Cancelled, Invoice Draft/Sent/Paid, Job Cancelled); More actions: Edit Job title, Copy Estimate, Delete Job (only when allowed); "To invoice now, withdraw or cancel the Estimate first." while Estimate is Sent.
+UX-DR41: Document view actions by status — Estimate and Invoice primary/secondary/More actions per the EXPERIENCE.md tables, including Not delivered, Paid online, refund/dispute/duplicate banners.
+UX-DR42: Sending states — email not verified banner, business name or phone missing (disabled + link to P-21), Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card; once-per-Provider "Send anyway / Set up card payments" note for Invoices without a Payout account; below-gateway-minimum line.
+UX-DR43: Customer page states for C-01/C-02/C-04 — normal, loading, reject comment box (counter from 900), after action, rejected, superseded, withdrawn, cancelled/void, Invoice issued, Provider blocked, Payout restricted, payment failed, Photo unavailable, link not found; all keep the Provider header and support footer.
 UX-DR44: Trial, Subscription and Read-only presentation — nothing on days 1–10; info banner from day 11; P-25 states for Active, Active-cancelled ("Keep my subscription"), Past due warning banner on every screen, Expired neutral banner with blocked buttons, "Welcome back" toast on return.
-UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary → on-screen word mapping (Item, My prices, link, Get paid by card, Record payment, "Notes (only you see these)", etc.); Customer pages speak in the Provider business's voice.
+UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary → on-screen word mapping (Item, My prices, link, Get paid by card, "Notes (only you see these)", etc.); Customer pages speak in the Provider business's voice.
 
 **Interaction, accessibility and responsive**
 
 UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers; Visit time quick picks (Morning 8–12, Afternoon 12–4, All day 8–5, Custom); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back and bell with accessible names), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
-UX-DR47: Accessibility floor — 18 px body, works at 200% zoom and large text without truncation or horizontal scroll; 48 × 48 px targets with 8 px gaps; visible labels above every field; errors in words + icon + colour with focus on the first error; semantic HTML; logical focus order; motion ≤ 200 ms and none with reduced motion; no time limits.
+UX-DR47: Accessibility floor — 18 px body, works at 200% zoom and large text without truncation or horizontal scroll; 48 × 48 px targets with 8 px gaps; visible labels above every field; required fields marked with an asterisk (*), no "(optional)" labels (M05 D4); every password field has a show/hide toggle (M05 D6); errors in words + icon + colour with focus on the first error; semantic HTML; logical focus order; motion ≤ 200 ms and none with reduced motion; no time limits.
 UX-DR48: Responsive layouts — phone 360–599 single column; tablet 600–1023 same, centred max 640; desktop ≥ 1024 nav rail, P-11/P-12 form + live Customer preview, P-07 two columns, comparison side by side, sheets as centred dialogs; Customer pages single column max 640 at any width and working in Gmail/Outlook in-app browsers.
 UX-DR49: Customer page above-the-fold rule — on a 360 px phone, Document header, Total and the main button are visible together without scrolling for up to 3 Line items; longer Documents keep the main button in the sticky bar.
 UX-DR50: PWA hint (only if a PWA ships) — "Add to Home Screen" shown once after the first sent Estimate; push offered only after install.
 
 ### FR Coverage Map
 
-FR1: Epic 1 - Sign up, verify email, sign in, reset password, change email
+FR1: Epic 1 - Sign up, verify email, sign in, reset password, change password
 FR2: Epic 1 - Minimal onboarding: business name and phone
 FR3: Epic 1 - Company profile, Tax settings, time zone
 FR4: Epic 1 - Company profile on Documents (rendered by Epics 4 and 5)
@@ -413,16 +429,16 @@ FR10: Epic 9 - Restore access on subscribing
 FR11: Epic 2 - Create and edit a Customer card
 FR12: Epic 2 - List and search Customers
 FR13: Epic 2 - Private notes never customer-facing (re-verified in Epics 4 and 5)
-FR14: Epic 3 - "New job" on the Customer card; Epic 4 - "New estimate"; Epic 5 - "New invoice" (Customer card itself in Epic 2)
+FR14: Epic 3 - "New Job" on the Customer card; Epic 4 - "New Estimate"; Epic 5 - "New Invoice" (Customer card itself in Epic 2)
 FR15: Epic 2 - Delete a Customer (guard rules completed as Documents and Payments arrive)
 FR16: Epic 2 - Manage My prices (Catalog items)
 FR17: Epic 2 - Save a new item while writing a Document (item picker used by Epics 4 and 5)
 FR18: Epic 3 - Create and edit a Job
-FR19: Epic 4 - Jobs created with Documents and "Add to open job?" (Invoice case in Epic 5)
+FR19: Epic 4 - Jobs created with Documents and "Add to open Job?" (Invoice case in Epic 5)
 FR20: Epic 3 - Change Job status by hand
-FR21: Epic 5 - Job completes when the Invoice is Paid
+FR21: Epic 8 - Job completes when the Invoice is paid online
 FR22: Epic 7 - Visits on a Job
-FR23: Epic 3 - Job overview skeleton; Epic 5 - Estimate vs invoice comparison
+FR23: Epic 3 - Job overview skeleton; Epic 5 - Estimate vs Invoice comparison
 FR24: Epic 3 - Job list on the Jobs home
 FR25: Epic 3 - Delete a Job
 FR26: Epic 4 - Create an Estimate (scratch, Customer card, copy)
@@ -450,11 +466,11 @@ FR47: Epic 8 - Customer pays online on the hosted page
 FR48: Epic 8 - Paid status from the gateway; no second payment
 FR49: Epic 8 - Gateway receipt
 FR50: Epic 8 - Connect a Payout account; restriction handling
-FR51: Epic 5 - Record a cash or check Payment
-FR52: Epic 5 - Undo a manual Payment
+FR51: Removed
+FR52: Removed
 FR53: Epic 8 - Refunds and disputes
 FR54: Epic 8 - Duplicate payment flag
-FR55: Epic 5 - Payments log (card entries and fees added in Epic 8)
+FR55: Epic 8 - Payments log
 FR56: Epic 4 - Notification list, badge, email, approve/reject/bounce triggers; Epic 8 - payment, refund, dispute, duplicate, restriction triggers; Epic 9 - renewal failure trigger
 FR57: Epic 6 - Log Expenses
 FR58: Epic 6 - Job Profit
@@ -483,7 +499,7 @@ FR65: Epic 4 - Support contact on Customer links and emails
 
 ## Epic List
 
-Delivery follows PRD §8.1: Epics 1–6 are the walking skeleton (UJ-1, UJ-2, UJ-5; the Trial is treated as always on), Epic 7 completes the thesis (UJ-3, UJ-6), Epic 8 is getting paid online (UJ-4), Epics 9–10 run the business (UJ-7). Each epic builds only on earlier epics.
+Delivery follows PRD §8.1: Epics 1–6 are the walking skeleton (UJ-1, UJ-2; the Trial is treated as always on), Epic 7 completes the thesis (UJ-3, UJ-6), Epic 8 is getting paid online (UJ-4, UJ-5), Epics 9–10 run the business (UJ-7). Each epic builds only on earlier epics.
 
 ```
 1 → 2 → 3 → 4 → 5 → 6
@@ -498,7 +514,7 @@ A Provider can sign up on their phone, verify their email, enter just a business
 **FRs covered:** FR1, FR2, FR3, FR4
 
 ### Epic 2: Customers and My prices
-A Provider can keep every Customer (phones, email, Addresses, On-site contact, private notes), find them quickly, and build their own price list while working.
+A Provider can keep every Customer (email, phones, Addresses, private notes), find them quickly, and build their own price list while working.
 **FRs covered:** FR11, FR12, FR13, FR14, FR15, FR16, FR17
 
 ### Epic 3: Jobs: one place for each piece of work
@@ -509,9 +525,9 @@ A Provider can open a Job for a Customer, move it through its statuses by hand, 
 A Provider can build a priced Estimate, send it by email in one tap, and get the Customer's approval or rejection with a comment from a no-login link; then revise, withdraw, cancel or copy it, with every sent Version kept and the Provider notified in the app and by email.
 **FRs covered:** FR19, FR26, FR27, FR28, FR29, FR30, FR31, FR32, FR33, FR34, FR35, FR36, FR40 (Estimate numbers), FR56 (notification list and approve/reject/bounce triggers), FR65
 
-### Epic 5: Invoices and getting paid in cash or check
-A Provider can turn an Approved Estimate into an Invoice in at most 3 taps, or invoice directly, add Before and After Photos, send it with "Pay directly", record or undo a cash or check payment, see the Job complete and compare Estimate and Invoice, and review every payment in the Payments log.
-**FRs covered:** FR21, FR23 (comparison), FR37, FR38, FR39, FR40 (Invoice numbers), FR41 (send without online payment), FR42, FR43, FR44, FR45, FR46, FR51, FR52, FR55
+### Epic 5: Invoices
+A Provider can turn an Approved Estimate into an Invoice in at most 3 taps, or invoice directly, add Before and After Photos, send it with "Pay directly", and compare Estimate and Invoice.
+**FRs covered:** FR23 (comparison), FR37, FR38, FR39, FR40 (Invoice numbers), FR41 (send without online payment), FR42, FR43, FR44, FR45, FR46
 
 ### Epic 6: Expenses and Profit
 A Provider can log what a Job cost and see its Profit, plus a this-week and this-month overview of what they actually made: the product's reason to exist.
@@ -523,7 +539,7 @@ A Provider can schedule Estimate and Work visits on a Job and see them on a simp
 
 ### Epic 8: Getting paid online
 A Provider can connect their own Payout account so Customers pay by card from the Invoice link; payments, refunds, disputes and duplicate payments flow back automatically and update the Invoice, Job, Payments log and Profit.
-**FRs covered:** FR41 (Pay online), FR47, FR48, FR49, FR50, FR53, FR54, FR56 (payment and restriction triggers)
+**FRs covered:** FR21, FR41 (Pay online), FR47, FR48, FR49, FR50, FR53, FR54, FR55, FR56 (payment and restriction triggers)
 
 ### Epic 9: Trial, Subscription and Read-only mode
 A Provider gets a 14-day Trial, can subscribe, cancel or fix a failed renewal, and in Read-only mode still sees everything while Customer links keep working.
@@ -545,7 +561,7 @@ So that every later screen is built on a working, deployed foundation with the a
 
 **Acceptance Criteria:**
 
-**Given** the team has chosen the stack and hosting `[NEEDS-ARCH; OQ-23]`
+**Given** the team has chosen the stack and hosting `[NEEDS-ARCH]` (the developers choose; OQ-23)
 **When** the skeleton is merged to main
 **Then** CI builds, runs tests and deploys it to a staging URL served over HTTPS only (NFR7 `[ASSUMPTION]`)
 **And** opening the staging URL on a 360 px wide phone shows a single placeholder screen with no horizontal scroll (NFR1, T 39:18, T 1:41:20; 360 px `[ASSUMPTION]`)
@@ -558,7 +574,7 @@ So that every later screen is built on a working, deployed foundation with the a
 
 **Given** shared formatting helpers
 **When** they format 1234.5, −45, 2026-11-06 and 08:00–12:00
-**Then** they return "$1,234.50", "−$45.00" (true minus sign), "11/06/2026" and "8:00 AM–12:00 PM" (UX-DR4, NFR6 `[ASSUMPTION — OQ-17]`)
+**Then** they return "$1,234.50", "−$45.00" (true minus sign), "11/06/2026" and "8:00 AM–12:00 PM" (UX-DR4, NFR6; OQ-17)
 **And** unit tests cover these helpers
 
 **Given** the UI copy
@@ -567,7 +583,8 @@ So that every later screen is built on a working, deployed foundation with the a
 
 **Given** production hosting
 **When** it is set up
-**Then** uptime monitoring targets 99.5% monthly for Provider screens and Customer links, with maintenance only 1–5 AM US Eastern (NFR15 `[ASSUMPTION — OQ-19]`)
+**Then** uptime monitoring targets 99.5% monthly for Provider screens and Customer links, with maintenance only 1–5 AM US Eastern (NFR15, team decision)
+**And** the back end returns business error codes and the front end maps them to message texts, so no message reveals system details (NFR26, M30 D6)
 **And** the hosting and data design are sized for at least 1,500 paying Providers in the first year (NFR24, TN Q-84; load target `[ASSUMPTION]` (TN A-33))
 **And** the data model is single-user (one Provider per account) and planned for the full agreed scope, so later epics extend it without a rewrite (NFR22; T 1:24:42, T 36:35; TN Q-84)
 **And** the sign-up and Customer pages have placeholder links for the privacy policy and terms supplied by the client's legal department (NFR23, T 57:09; addendum)
@@ -581,15 +598,19 @@ So that I can start using the app right away.
 **Acceptance Criteria:**
 
 **Given** I am on P-01 Sign up
-**When** I enter a valid email and a password of at least 8 characters and tap **Create account**
-**Then** my account is created, a verification email is sent, and I am signed in (FR1 `[ASSUMPTION — OQ-14]`; 8 characters `[ASSUMPTION]`)
+**When** I enter a valid email and a password of at least 8 characters, with at least one capital letter and one digit, and tap **Create account**
+**Then** my account is created, a verification email is sent, and I am signed in (FR1; M30 D2, D12)
 **And** the account stores exactly one Provider (Glossary "Provider", T 36:35)
 **And** my sign-up time is stored as the Trial start; the Trial is treated as always on until Epic 9 (FR5, PRD §8.1 `[ASSUMPTION]`)
-**And** my time zone is detected from the browser and stored (FR3 `[ASSUMPTION]`)
+**And** my time zone is detected from the phone settings and stored, as in Story 1.8 (FR3; M05 slide 10)
 
-**Given** I enter a password shorter than 8 characters, or an email already in use
+**Given** I enter a password shorter than 8 characters, or without a capital letter or a digit
 **When** I tap **Create account**
-**Then** the error is shown in words under the field, with an icon and colour, and focus moves to the first error (UX-DR47)
+**Then** the error "At least 8 characters, with a capital letter and a digit" is shown in words under the field, with an icon and colour, and focus moves to the first error (UX-DR47; M30 D2)
+
+**Given** I sign up with an email that already has an account
+**When** I tap **Create account**
+**Then** the response doesn't reveal that the account exists `[DEV DECISION — M30 D6]`: the developers choose what the screen shows and whether an email is sent
 
 **Given** the password is stored
 **When** the database is inspected
@@ -600,9 +621,13 @@ So that I can start using the app right away.
 **Then** an info banner reads "Confirm your email to send documents." with **Resend confirmation** (EXPERIENCE.md Sending a Document; FR1 `[ASSUMPTION]`)
 **And** tapping the link in the verification email marks the email verified and removes the banner
 
+**Given** a verification link older than its lifetime (5 to 60 minutes `[DEV DECISION — M30 D5]`)
+**When** I open it
+**Then** the email isn't verified and I can request a new link with **Resend confirmation**
+
 **Given** the form
 **When** it is rendered
-**Then** every field has a visible label above it, controls are 56 px tall, tap targets are at least 48 × 48 px, and the primary button is full-width in the sticky action bar (UX-DR6, UX-DR9, UX-DR47; 48 px `[ASSUMPTION]`)
+**Then** every field has a visible label above it, the password field has a show/hide toggle (an eye icon on the right) (M05 D6), controls are 56 px tall, tap targets are at least 48 × 48 px, and the primary button is full-width in the sticky action bar (UX-DR6, UX-DR9, UX-DR47; 48 px `[ASSUMPTION]`)
 
 ### Story 1.3: Sign in, sign out and session handling
 
@@ -615,14 +640,20 @@ So that I don't have to log in every time I open the app.
 **Given** I have an account
 **When** I enter my email and password on P-01 and tap **Sign in**
 **Then** I am signed in and land on the app home (EXPERIENCE.md P-01 success)
+**And** the password field has a show/hide toggle (an eye icon on the right) (M05 D6)
 
 **Given** I enter a wrong email or password
 **When** I tap **Sign in**
 **Then** I see "That email and password don't match." and nothing else about which one was wrong (EXPERIENCE.md P-01 error)
 
-**Given** I have been inactive for 30 days
+**Given** I am signed in
+**When** my access token (1 hour) expires while I'm active
+**Then** it is refreshed without me noticing (NFR7, M30 D4)
+**And** the refresh token is renewed together with it, and earlier refresh tokens are revoked, so a stolen older token can't get a new access token (NFR7; M05 00:04:28–00:05:00); how issued tokens are tracked `[DEV DECISION]`
+
+**Given** I have been inactive for 7 days
 **When** I take my next action
-**Then** P-01 opens with "Please sign in again. Your drafts are saved." and after signing in I return to the same screen (NFR7 `[ASSUMPTION]`; UX-DR38)
+**Then** P-01 opens with "Please sign in again. Your drafts are saved." and after signing in I return to the same screen (NFR7, M30 D4; UX-DR38)
 
 **Given** I am signed in
 **When** any request reads or changes data
@@ -631,13 +662,15 @@ So that I don't have to log in every time I open the app.
 
 **Given** I am signed in
 **When** I tap **Sign out** on P-26 Account
-**Then** my session ends and I see P-01 (FR1)
+**Then** my session on this device ends and I see P-01 (FR1; M05 slide 11)
 
 ### Story 1.4: Reset a forgotten password
 
 As a Provider,
 I want to reset my password from my email,
 So that I can get back into my account if I forget it.
+
+**Week 1:** guaranteed scope, built right after sign-up on the same email service (M30 D3).
 
 **Acceptance Criteria:**
 
@@ -646,8 +679,9 @@ So that I can get back into my account if I forget it.
 **Then** I always see "If an account exists for that email, we've sent a link", whether or not the email exists (FR1 `[ASSUMPTION]`)
 
 **Given** I received a reset link
-**When** I open it within 60 minutes and set a new password of at least 8 characters
+**When** I open it within 60 minutes and set a new password of at least 8 characters, with at least one capital letter and one digit (M30 D2)
 **Then** my password is changed and I am signed in (FR1 `[ASSUMPTION]`)
+**And** the new password field has a show/hide toggle (an eye icon on the right) (M05 D6)
 
 **Given** a reset link older than 60 minutes, or already used
 **When** I open it
@@ -657,14 +691,14 @@ So that I can get back into my account if I forget it.
 
 As a new Provider,
 I want to be asked only for my business name and phone,
-So that I can get to my first estimate in minutes.
+So that I can get to my first Estimate in minutes.
 
 **Acceptance Criteria:**
 
 **Given** I have just signed up
 **When** I land on P-02 Onboarding
-**Then** it is one screen with two fields only: "Your business name" and "Your phone", and **Continue** (FR2 `[ASSUMPTION about the onboarding order]`; T 1:28:27, T 1:44:12)
-**And** tax is left at 0% and the time zone is pre-set from the browser (FR3 `[ASSUMPTION]`; EXPERIENCE.md Flow 1)
+**Then** it is one screen with two fields only: "Your business name" and "Your phone", **Continue** and **Skip for now** (FR2; T 1:28:27, T 1:44:12; skip M30 D7)
+**And** tax is left at 0% and the time zone is pre-set from the phone settings (FR3; M05 slides 9–10; EXPERIENCE.md Flow 1)
 
 **Given** I leave the phone empty
 **When** I tap **Continue**
@@ -672,8 +706,12 @@ So that I can get to my first estimate in minutes.
 
 **Given** I enter both and tap **Continue**
 **When** the save succeeds
-**Then** I land on the Jobs tab, which shows "Welcome, {first name or business name}." (EXPERIENCE.md P-03 first run; the "New estimate" button arrives with Epic 4)
+**Then** I land on the Jobs tab, which shows "Welcome, {first name or business name}." (EXPERIENCE.md P-03 first run; the "New Estimate" button arrives with Epic 4)
 **And** no tour or pop-up is shown (UX-DR46, EXPERIENCE.md Inspiration & Anti-patterns)
+
+**Given** I tap **Skip for now**
+**When** the screen closes
+**Then** I land on the Jobs tab, and I can add the business name and phone later in More → Company profile (FR2, M30 D7)
 
 **Given** the Provider has no business name or phone
 **When** the account is checked for "ready to send"
@@ -689,7 +727,7 @@ So that I can always find my way without hidden menus.
 
 **Given** I am signed in on a screen narrower than 1024 px
 **When** any Provider screen is shown
-**Then** a 64 px bottom tab bar shows labelled items, each an icon plus a word; the active one is blue (UX-DR7; EXPERIENCE.md Information Architecture, from module-4 UX-1, open as UX-1)
+**Then** a 64 px bottom tab bar shows labelled items, each an icon plus a word: Jobs, Calendar, Customers, More; the active one is blue (UX-DR7; EXPERIENCE.md Information Architecture; structure accepted by the client, M05 D1)
 **And** a tab appears only once its surface exists: Jobs and More now; Customers with Epic 2; Calendar with Epic 7 `[ASSUMPTION — keeps each epic standalone]`
 
 **Given** a screen 1024 px or wider
@@ -698,8 +736,9 @@ So that I can always find my way without hidden menus.
 
 **Given** any Provider screen
 **When** the header renders
-**Then** it shows the screen title on the left (with ← Back below a tab level) and nothing else except the Notifications bell placeholder slot on the right (UX-DR7; the bell becomes live in Epic 4)
-**And** there is no hamburger menu or drawer (EXPERIENCE.md IA `[ASSUMPTION]`)
+**Then** it shows the screen title on the left (with ← Back below a tab level) and nothing else except the Notifications bell on the right (UX-DR7; M05 D1)
+**And** until notifications ship, tapping the bell shows "Coming soon"; the bell becomes live in Epic 4 (M05 D2)
+**And** there is no hamburger menu or drawer (EXPERIENCE.md IA; M05 D1)
 
 **Given** I tap **More**
 **When** P-17 opens
@@ -716,6 +755,8 @@ So that I can always find my way without hidden menus.
 **Given** every Provider surface built in this and later epics
 **When** it is implemented
 **Then** its empty, loading, error and success states match the EXPERIENCE.md Provider surfaces table (UX-DR39)
+**And** every tab and sub-tab has its own empty state, e.g. Open, Completed and Canceled on Jobs (UX-DR39; M05 00:15:36)
+**And** the active tab and the active sub-tab are highlighted, and every button changes colour while tapped (UX-DR6, UX-DR7; M05 00:18:44, 00:19:04)
 
 ### Story 1.7: Edit the Company profile
 
@@ -727,21 +768,43 @@ So that my documents look professional and customers can reach me.
 
 **Given** I open More → Company profile (P-21)
 **When** the screen loads
-**Then** I can edit the business or brand name, one or more phone numbers, an optional address and an optional logo (FR3; T 1:28:27, T 1:44:12)
+**Then** I can edit the business or brand name, one or two phone numbers, an optional address, an optional email and an optional logo (FR3; T 1:28:27, T 1:44:12; M05 slide 7, D3)
+**And** the required fields, Business name and Phone number, are marked with an asterisk (*); optional fields have no "(optional)" label (UX-DR47; M05 D4)
 **And** there is no license number field (FR3, T 1:28:27)
 
-**Given** I remove my last phone number
-**When** I save
-**Then** saving is refused with "Add at least one phone number" (FR3, T 1:28:27)
+**Given** the business name
+**When** I type it
+**Then** it accepts up to 30 characters: Latin letters (A–Z), digits, spaces between words and . , ' " & / ( ) ! - ; it can be my company name or my own name (FR3; M05 slides 7–8)
+**And** if it is empty, saving is refused with "Add a business name." (M05 slide 8)
+
+**Given** a phone number
+**When** I type it
+**Then** it accepts 10 digits only, without the +1 country code, and I can add a second number, but no more than two (FR3; M05 slides 7–8)
+**And** if no phone number is left, saving is refused with "Add at least one phone number." (FR3, T 1:28:27; M05 slide 8)
+
+**Given** the address
+**When** I type it
+**Then** it accepts up to 100 characters: Latin letters (A–Z), digits, spaces between words and . , ' " & / ( ) ! - (FR3; M05 slide 7)
+
+**Given** the email field
+**When** I open the Company profile for the first time
+**Then** it is pre-filled with the email I signed up with; I can change it to another address, for example a separate email for Invoices, or clear it (FR3; M05 D3)
 
 **Given** I upload a logo
-**When** it is a JPG or PNG up to 5 MB
-**Then** it is stored and shown; any other type or size is refused with the reason in words (FR3 `[ASSUMPTION]`)
+**When** it is a JPG or PNG within the size limit
+**Then** it is stored and shown; any other type or size is refused with the reason in words (FR3; M05 slide 7)
+**And** Open: the size limit is below 5 MB; the value isn't agreed yet (M05 D5; OQ-41)
+**And** without a logo, the business initials are shown instead (FR4; M05 slide 7; UX-DR28)
 
 **Given** I save successfully
 **When** the save completes
-**Then** a toast "Saved." shows for 6 seconds, carries no action, and is announced politely (UX-DR14 `[ASSUMPTION]`)
-**And** a preview block shows the Company profile as it will appear on Documents: logo or initials monogram, business name, all phones, address if set (FR4; UX-DR28 partial)
+**Then** a toast "Saved." shows for 6 seconds, carries no action, and is announced politely (UX-DR14 `[ASSUMPTION]`; M05 slide 8)
+**And** a preview block shows the Company profile as it will appear on Documents: logo or initials monogram, business name, all phones, address and email if set (FR4; UX-DR28 partial; M05 slide 8)
+
+**Given** I change the profile after sending Documents
+**When** I look at those sent Documents later
+**Then** they keep the details they were sent with; the changes apply to unsent and new Documents, because the details are taken when a Document is sent (FR3, FR29; M05 slide 8)
+**And** until the profile is filled in, I can still create Documents, but their header is empty (FR4; M05 slide 8)
 
 **Given** the network fails while saving
 **When** the save is attempted
@@ -758,56 +821,84 @@ So that my documents look professional and customers can reach me.
 ### Story 1.8: Tax settings and time zone
 
 As a Provider,
-I want to set my tax name, rate and how tax applies, and my time zone,
+I want to set my tax name and rate, and my time zone,
 So that every new document is pre-filled correctly and times show in my local time.
 
 **Acceptance Criteria:**
 
 **Given** I open More → Tax and time zone (P-23)
 **When** the screen loads
-**Then** I can set the tax name (for example "Sales tax") and rate in percent; where tax applies (on the total or per item); how it applies (added on top or included in prices); and a "deducted" option (FR3, BR-12; T 29:34, T 43:06; TN Q-27; "deducted" `[ASSUMPTION — OQ-21]`)
-**And** "on the total / per item" and "added / included" are segmented controls (UX-DR6 family; DESIGN.md segmented-control)
+**Then** I can set the tax name (for example "Sales tax") and rate in percent (FR3, BR-12; T 29:34, T 43:06; TN Q-27)
+**And** there is nothing else to set: tax is added on top (TAX-1), which items are taxed is chosen on each Document (TAX-2, Story 4.3), and there is no "deducted" option
+**And** Open: the answer to OQ-39 may add one setting here, "New items are taxable by default". Note for the developers: plan the Tax settings data so this value can be added later without a rewrite (M30 00:07:51); the client's answer is needed before Story 4.3 starts
 
-**Given** I enter a rate below 0% or above 25%
+**Given** the tax name
+**When** I type it
+**Then** it accepts up to 30 characters: Latin letters (A–Z), spaces between words and - . , ' & / ( ); digits are not allowed (FR3; M05 slide 9)
+
+**Given** the tax rate
+**When** I type it
+**Then** it accepts digits and one decimal point only, from 0% to 100%, with up to 3 decimal places, and it is shown without extra zeros: 8%, 8.5%, 8.875% (FR3, BR-13; M05 slide 9)
+**And** the field doesn't accept a value above 100% or a fourth decimal place: a keystroke that would cause either is ignored, so no error message is needed (BR-13; M05 slide 9)
+
+**Given** I fill in both the tax name and the rate
 **When** I save
-**Then** saving is refused with "Tax must be between 0% and 25%" (BR-13 `[ASSUMPTION]`)
+**Then** the tax is applied automatically to all new Estimates and Invoices (FR3; M05 slide 9)
+**And** both fields are required to save; until the tax is saved, I can still create Estimates and Invoices, but no tax is applied or shown on them (M05 slide 9)
+
+**Given** I used a tax and become tax-exempt
+**When** I select 0%
+**Then** the tax name is cleared and can't be filled in, and the tax line no longer appears on new Documents (M05 slide 9)
+
+**Given** I change tax settings
+**When** I look at Documents created or sent before the change
+**Then** they keep their original tax; only new Documents use the new settings (FR3, FR29; M05 slide 9)
+
+**Given** I sign in to the app for the first time
+**When** my time zone is set
+**Then** it is detected once from my phone settings (usually my business location), without asking for location access, and it doesn't change when I travel (FR3; M05 slide 10)
+**And** if I sign in for the first time outside the U.S., Eastern Time is set and I see "Eastern Time is set by default. Please select the correct Time zone in Settings." (FR3; M05 slide 10)
 
 **Given** I change the time zone
 **When** I save
-**Then** it is stored, and every event time is stored in UTC and shown in this time zone (NFR6 `[ASSUMPTION — OQ-17]`; FR3 `[ASSUMPTION]`)
+**Then** it is stored; every event time is stored in UTC and shown in this time zone, and daylight saving time switches automatically (NFR6; FR3; M05 slide 10)
+**And** existing calendar Visits and the dates of sent Documents stay unchanged; the new time zone applies to future Visits and to unsent and new Documents (FR3; M05 slide 10)
+**And** the time zone name is shown only on this screen; Visit times elsewhere have no time zone label (M05 slide 10)
 
-**Given** I change tax settings after sending Documents
-**When** I look at those sent Documents later
-**Then** they keep the tax they were sent with; only Documents sent afterwards use the new settings (FR3, FR29)
-
-### Story 1.9: Account: change email and password
+### Story 1.9: Account: change password
 
 As a Provider,
-I want to change my sign-in email and password,
+I want to change my password,
 So that I keep control of my account.
 
 **Acceptance Criteria:**
 
 **Given** I open More → Account (P-26)
 **When** I change my password
-**Then** I must enter the current password; a wrong one shows "Wrong current password"; a new one must be at least 8 characters (EXPERIENCE.md P-26; FR1 `[ASSUMPTION]`)
+**Then** I enter the current password, the new password and the new password again, and tap **Change password** (FR1; M05 slide 11)
+**And** the new password must be at least 8 characters, with at least one capital Latin letter (A–Z) and one digit, and different from the current one (FR1; M30 D2; M05 slide 11)
+**And** every password field has a show/hide toggle (an eye icon on the right) (M05 D6)
 
-**Given** I enter a new email
-**When** I save
-**Then** I see "Check your new email to confirm it." and the old email stays active until I confirm the new one (FR1 `[ASSUMPTION — OQ-14]`; EXPERIENCE.md P-26)
+**Given** an entry is wrong
+**When** I tap **Change password**
+**Then** I see the error under the field: "Wrong current password." if the current password is wrong; "At least 8 characters, with a capital letter and a digit." if the new one breaks the rules; "Passwords don't match." if the two new entries differ; "The new password must be different from the current one." if it matches the current one (EXPERIENCE.md P-26; M05 slide 11)
 
-**Given** I confirm the new email from the link
-**When** the link is opened
-**Then** the new email becomes my sign-in email and is marked verified (FR1 `[ASSUMPTION — OQ-14]`; EXPERIENCE.md P-26)
+**Given** the change succeeds
+**When** it is saved
+**Then** "Saved." appears and I stay signed in (FR1; M05 slide 11)
+
+**Given** P-26 Account
+**When** it is shown
+**Then** there is no option to change the sign-in email: it is out of the MVP (FR1, M30 D8)
 
 ## Epic 2: Customers and My prices
 
-A Provider can keep every Customer (phones, email, Addresses, On-site contact, private notes), find them quickly, and build their own price list while working.
+A Provider can keep every Customer (email, phones, Addresses, private notes), find them quickly, and build their own price list while working.
 
 ### Story 2.1: Create and edit a Customer card
 
 As a Provider,
-I want to save a customer with their phones, email, addresses, on-site contact and my private notes,
+I want to save a customer with their email, phones, addresses and my private notes,
 So that I stop keeping customers in my phone book and memory.
 
 **Acceptance Criteria:**
@@ -818,11 +909,12 @@ So that I stop keeping customers in my phone book and memory.
 
 **Given** I tap **New customer**
 **When** P-10 opens
-**Then** only Name is required; I can also add one or more phone numbers, an optional email, one or more Addresses each with an optional label such as "Home" or "Rental", an optional On-site contact (name and phone), and notes (FR11; T 1:10:10; email optional and On-site contact `[ASSUMPTION — OQ-3]`)
+**Then** Name and email are required; I can also add one or more phone numbers, one or more Addresses each with an optional label such as "Home" or "Rental", and notes (FR11; T 1:10:10; email required: team decision, OQ-3)
+**And** there is no separate On-site contact field: someone else who receives the work is written in the notes, and the work address is added as another Address (FR11; T 1:10:10; OQ-3)
 **And** the notes field is labelled "Notes (only you see these)" (FR13; UX-DR45)
 **And** phone fields open the phone keypad (UX-DR46)
 
-**Given** I leave Name empty, or type an invalid email
+**Given** I leave Name or email empty, or type an invalid email
 **When** I tap **Save**
 **Then** the error shows in words under the field and focus moves to it (UX-DR47)
 
@@ -883,22 +975,23 @@ So that my list stays clean without losing anything I've already sent.
 
 **Given** a Customer card in edit mode
 **When** I tap **Delete customer**
-**Then** a confirm dialog lists what goes with them ("Delete Linda? Her draft documents, jobs, visits and expenses will be deleted too.") with **Delete customer** (danger) and **Keep it** (FR15 `[ASSUMPTION]`; UX-DR15)
+**Then** a confirm dialog lists what goes with them ("Delete Linda? Her draft documents, Jobs, visits and expenses will be deleted too.") with **Delete customer** (danger) and **Keep it** (FR15 `[ASSUMPTION — OQ-42]`; UX-DR15)
 
 **Given** I confirm
 **When** the Customer has no Job with a sent Document or a Payment
-**Then** the Customer and all their remaining Jobs, Visits, draft Documents and Expenses are deleted (FR15 `[ASSUMPTION]`)
+**Then** the Customer and all their remaining Jobs, Visits, draft Documents and Expenses are deleted (FR15 `[ASSUMPTION — OQ-42]`)
 
 **Given** a Customer has a Job with a sent Document or a Payment
 **When** I tap **Delete customer**
-**Then** the action is blocked with "Linda has sent documents or payments, so she can't be deleted." (FR15 `[ASSUMPTION]`; EXPERIENCE.md P-10)
+**Then** the action is blocked with "Linda has sent documents or payments, so she can't be deleted." (FR15 `[ASSUMPTION — OQ-42]`; EXPERIENCE.md P-10)
 **And** the guard is implemented as one check that later epics extend as Jobs, Documents and Payments are added; until then every Customer is deletable
+**And** Open: what the Provider may delete himself is a question for the client (OQ-42)
 
 ### Story 2.4: My prices: manage Catalog items
 
 As a Provider,
 I want a single list of my services, materials and parts with default prices,
-So that I don't retype prices on every estimate and invoice.
+So that I don't retype prices on every Estimate and Invoice.
 
 **Acceptance Criteria:**
 
@@ -919,7 +1012,7 @@ So that I don't retype prices on every estimate and invoice.
 
 **Given** the Catalog
 **When** it is built
-**Then** there is exactly one Catalog per Provider, with no templates, no multiple catalogs and no cost-price field (FR16 out of scope; T 41:04, T 47:21; cost price `[OQ-24]`)
+**Then** there is exactly one Catalog per Provider, with no templates and no multiple catalogs; each item has a name and the price the Provider sets, and parts costs are logged as Expenses (FR16 out of scope; T 41:04, T 42:33, T 47:21; FR57)
 
 **Given** saving fails or the record changed on another device since I opened it
 **When** I save
@@ -965,13 +1058,13 @@ A Provider can open a Job for a Customer, move it through its statuses by hand, 
 ### Story 3.1: Create a Job and see its detail screen
 
 As a Provider,
-I want to open a job for a customer and see it on one screen,
+I want to open a Job for a customer and see it on one screen,
 So that each piece of work has one place instead of a note in the van.
 
 **Acceptance Criteria:**
 
 **Given** I am on a Customer card (P-10)
-**When** I tap **New job**
+**When** I tap **New Job**
 **Then** a Job is created for that Customer in status Created, titled "{Customer name} – {date}", and P-07 Job detail opens (FR14, FR18; T 1:57:01, T 50:02; status Created T 1:58:34; default title `[ASSUMPTION]`)
 
 **Given** P-07 Job detail
@@ -980,7 +1073,7 @@ So that each piece of work has one place instead of a note in the van.
 **And** sections for Visits, Estimate and Invoice, Expenses and Profit are added to this screen by Epics 4–7; this story renders only what exists (FR23 `[ASSUMPTION — layout]`)
 **And** on ≥ 1024 px it uses the two-column layout from EXPERIENCE.md (UX-DR48)
 
-**Given** I open More actions → Edit job title
+**Given** I open More actions → Edit Job title
 **When** I change the title or details and save
 **Then** the change is saved, with the shared save-failure and concurrency behaviours (FR18; NFR16, NFR21 `[ASSUMPTION]`)
 
@@ -996,8 +1089,8 @@ So that each piece of work has one place instead of a note in the van.
 ### Story 3.2: Change a Job's status by hand
 
 As a Provider,
-I want to set a job to Scheduled, In progress, Completed or Cancelled myself,
-So that my list reflects where each job really is.
+I want to set a Job to Scheduled, In progress, Completed or Cancelled myself,
+So that my list reflects where each Job really is.
 
 **Acceptance Criteria:**
 
@@ -1015,8 +1108,8 @@ So that my list reflects where each job really is.
 **And** moving the Job away from Completed clears the completion date (FR20 `[ASSUMPTION]`)
 
 **Given** I pick Cancelled
-**When** I confirm "Cancel this job? Its visits stay on the calendar, greyed out."
-**Then** the Job is Cancelled and P-07 shows the neutral banner "This job is cancelled."; the status control can reopen it (EXPERIENCE.md Job status control and Job detail actions; UX-DR13, UX-DR40)
+**When** I confirm "Cancel this Job? Its visits stay on the calendar, greyed out."
+**Then** the Job is Cancelled and P-07 shows the neutral banner "This Job is cancelled."; the status control can reopen it (EXPERIENCE.md Job status control and Job detail actions; UX-DR13, UX-DR40)
 
 **Given** status chips
 **When** they render anywhere
@@ -1029,7 +1122,7 @@ So that my list reflects where each job really is.
 ### Story 3.3: Jobs home with the Job list
 
 As a Provider,
-I want the app to open on my list of open jobs,
+I want the app to open on my list of open Jobs,
 So that I see what's on my plate as soon as I open it.
 
 **Acceptance Criteria:**
@@ -1053,7 +1146,7 @@ So that I see what's on my plate as soon as I open it.
 
 **Given** a filter has no Jobs
 **When** it is selected
-**Then** I see "No open jobs." (or the matching group) (EXPERIENCE.md P-03 empty)
+**Then** I see "No open Jobs yet" (or the matching group) (EXPERIENCE.md P-03 empty)
 
 **Given** I tap a row
 **When** it opens
@@ -1070,23 +1163,24 @@ So that I see what's on my plate as soon as I open it.
 ### Story 3.4: Delete a Job
 
 As a Provider,
-I want to delete a job I created by mistake,
-So that my job list stays accurate.
+I want to delete a Job I created by mistake,
+So that my Job list stays accurate.
 
 **Acceptance Criteria:**
 
 **Given** P-07
 **When** I open **More actions**
-**Then** a bottom sheet lists Edit job title and Delete job in words (UX-DR9; EXPERIENCE.md Job detail actions)
+**Then** a bottom sheet lists Edit Job title and Delete Job in words (UX-DR9; EXPERIENCE.md Job detail actions)
 
 **Given** the Job has no sent Document and no Payment
-**When** I tap Delete job and confirm "Delete this job? Its visits, draft documents and expenses will be deleted too."
-**Then** the Job and its Visits, draft Documents and Expenses are deleted and I return to P-03 (FR25 `[ASSUMPTION]`; UX-DR15)
+**When** I tap Delete Job and confirm "Delete this Job? Its visits, draft documents and expenses will be deleted too."
+**Then** the Job and its Visits, draft Documents and Expenses are deleted and I return to P-03 (FR25 `[ASSUMPTION — OQ-42]`; UX-DR15)
 
 **Given** the Job has a sent Document or a Payment
 **When** I open More actions
-**Then** Delete job is not offered (FR25 `[ASSUMPTION]`; EXPERIENCE.md Job detail actions)
+**Then** Delete Job is not offered (FR25 `[ASSUMPTION — OQ-42]`; EXPERIENCE.md Job detail actions)
 **And** this guard is the same single check used by Story 2.3, extended per Job
+**And** Open: what the Provider may delete himself is a question for the client (OQ-42)
 
 ## Epic 4: Estimates the Customer approves from a link
 
@@ -1095,15 +1189,15 @@ A Provider can build a priced Estimate, send it by email in one tap, and get the
 ### Story 4.1: Estimate editor: Customer and items
 
 As a Provider,
-I want to start an estimate and add items from My prices or by typing,
-So that I can price a job on my phone in a couple of minutes.
+I want to start an Estimate and add items from My prices or by typing,
+So that I can price a Job on my phone in a couple of minutes.
 
 **Acceptance Criteria:**
 
 **Given** the Jobs home, a Customer card, or the Estimate section of a Job
-**When** I tap **New estimate**
+**When** I tap **New Estimate**
 **Then** P-11 Estimate editor opens; from a Customer card or Job the Customer is already filled in (FR26, FR14; T 44:08, T 50:29; EXPERIENCE.md P-11, from module-4 UX-2)
-**And** the Jobs home first-run screen now shows **New estimate** in the sticky action bar (EXPERIENCE.md P-03 empty)
+**And** the Jobs home first-run screen now shows **New Estimate** in the sticky action bar (EXPERIENCE.md P-03 empty)
 
 **Given** the editor starts without a Customer
 **When** it opens
@@ -1147,16 +1241,16 @@ So that I can price a job on my phone in a couple of minutes.
 ### Story 4.2: Estimates always belong to a Job
 
 As a Provider,
-I want each new estimate to land on the right job automatically,
-So that I never have to set up a job before quoting.
+I want each new Estimate to land on the right Job automatically,
+So that I never have to set up a Job before quoting.
 
 **Acceptance Criteria:**
 
 **Given** I start an Estimate outside a Job and pick a Customer
 **When** that Customer has an open Job (not Completed or Cancelled) with no Estimate
-**Then** the sheet "Add to the open job '{title}'?" offers **Add to this job** (primary) and **Start a new job** (secondary) (FR19 `[ASSUMPTION — OQ-4]`; UX-DR19)
+**Then** the sheet "Add to the open Job '{title}'?" offers **Add to this Job** (primary) and **Start a new Job** (secondary) (FR19 `[ASSUMPTION — OQ-4]`; UX-DR19)
 
-**Given** no such Job exists, or I tap Start a new job
+**Given** no such Job exists, or I tap Start a new Job
 **When** the Estimate is saved
 **Then** a new Job in status Created titled "{Customer name} – {date}" is created and the Estimate is put on it (FR19 `[ASSUMPTION — OQ-4]`; title `[ASSUMPTION]`)
 
@@ -1166,8 +1260,8 @@ So that I never have to set up a job before quoting.
 
 **Given** P-07 Job detail
 **When** the Job has an Estimate
-**Then** an Estimate section shows its number, total and status chip, and tapping the title opens P-14 (FR23; EXPERIENCE.md Estimate vs invoice, one Document)
-**And** the sticky bar follows the EXPERIENCE.md table: no Documents → **New estimate**; Estimate Draft → **Open estimate**; Estimate Cancelled → **New estimate** (UX-DR40)
+**Then** an Estimate section shows its number, total and status chip, and tapping the title opens P-14 (FR23; EXPERIENCE.md Estimate vs Invoice, one Document)
+**And** the sticky bar follows the EXPERIENCE.md table: no Documents → **New Estimate**; Estimate Draft → **Open Estimate**; Estimate Cancelled → **New Estimate** (UX-DR40)
 **And** the Job row on P-03 shows the Estimate total as its amount (FR24 `[ASSUMPTION]` (TN A-15))
 
 ### Story 4.3: Tax and totals on an Estimate
@@ -1180,39 +1274,40 @@ So that my numbers are right without doing maths on site.
 
 **Given** a new Estimate
 **When** it opens
-**Then** the tax control shows one line such as "Sales tax 8.25%, added · Change", pre-filled from P-23 (FR27, FR3; T 43:06, T 43:17; TN Q-27; tax on Estimates `[ASSUMPTION — OQ-21]`; UX-DR21)
+**Then** the tax control shows one line such as "Sales tax 8.25% · Change", pre-filled from P-23 (FR27, FR3; T 43:06, T 43:17; TN Q-27; tax on Estimates TAX-3; UX-DR21)
 
 **Given** I tap **Change**
 **When** the sheet opens
-**Then** I can change name, rate (0–25%), on the total or per item, and added or included for this Document only (FR27; BR-12, BR-13 `[ASSUMPTION]`)
+**Then** I can change the tax name and rate (0–100%, up to 3 decimal places) for this Document only (FR27; TAX-4; BR-13; M05 slide 9)
 
-**Given** tax added on the total at 8.25% and items $90.00 + $90.00
+**Given** a Line item
+**When** I add or edit it
+**Then** it has a taxable / not taxable mark I can switch (FR27, TAX-2)
+**And** Open: whether a new Line item starts as taxable or not taxable (OQ-39). The answer is needed before this story starts; if the Provider chooses the default, the setting goes into Story 1.8
+
+**Given** tax at 10%, "Labor, 2 hours" $80.00 not taxable and "Filter" $20.00 taxable
 **When** the totals block renders
-**Then** it shows Subtotal $180.00, Sales tax (8.25%) $14.85, Total $194.85, recalculated live as I type (FR27; UX-DR22)
+**Then** it shows Subtotal $100.00, Sales tax (10% on $20.00) $2.00, Total $102.00, recalculated live as I type (FR27; TAX-1, TAX-2; UX-DR22)
 
-**Given** tax included in prices
-**When** the totals render
-**Then** the Total equals the sum of Line items and the tax line shows the tax part of it (FR27)
+**Given** tax at 8.25% and two taxable items $90.00 + $90.00
+**When** the totals block renders
+**Then** it shows Subtotal $180.00, Sales tax (8.25%) $14.85, Total $194.85 (FR27; UX-DR22)
 
 **Given** any tax amount with a fraction of a cent
 **When** it is calculated
-**Then** it is rounded half-up to the cent, with unit tests for both "on total" and "per item" modes (FR27, BR-13 `[ASSUMPTION]`)
-
-**Given** the "deducted" option
-**When** it is selected
-**Then** it is calculated as specified once OQ-21 is answered; until then it is hidden behind a flag `[ASSUMPTION — OQ-21]`
+**Then** it is rounded half-up to the cent, with unit tests for documents with all, some and no taxable items (FR27, BR-13 `[ASSUMPTION]`)
 
 ### Story 4.4: Send an Estimate by email
 
 As a Provider,
-I want to send an estimate to my customer in one tap after checking who it goes to,
+I want to send an Estimate to my customer in one tap after checking who it goes to,
 So that it feels like sending a text, with no wrong address.
 
 **Acceptance Criteria:**
 
 **Given** a Draft Estimate whose Customer has an email, my email is verified, and my business name and phone are set
 **When** I tap **Send to {Customer}**
-**Then** the send confirmation sheet shows "Send estimate E-0001?", the recipient email in body-strong and the Total in amount-large, with **Send** and **Not yet** (FR28; UX-DR16, from module-4 UX-5)
+**Then** the send confirmation sheet shows "Send Estimate E-0001?", the recipient email in body-strong and the Total in amount-large, with **Send** and **Not yet** (FR28; UX-DR16, from module-4 UX-5)
 
 **Given** I tap **Send**
 **When** the email service accepts the message
@@ -1224,10 +1319,6 @@ So that it feels like sending a text, with no wrong address.
 **When** I tap Send
 **Then** I see "Couldn't send: {reason}." and the Estimate stays Draft (FR28; UX-DR42)
 
-**Given** the Customer has no email
-**When** I view the Draft
-**Then** Send is disabled with the reason "Add Linda's email to send", which links to the Customer card (FR28; UX-DR6, UX-DR42)
-
 **Given** my email isn't verified, or my business name or phone is missing
 **When** I view the Draft
 **Then** Send is disabled with "Confirm your email to send documents." or "Add your phone number to send" linking to the right screen (FR1, FR2 `[ASSUMPTION]`; UX-DR42)
@@ -1238,7 +1329,7 @@ So that it feels like sending a text, with no wrong address.
 
 **Given** P-14 Document view for an Estimate
 **When** it renders for Draft or Sent
-**Then** the actions follow the EXPERIENCE.md table: Draft → **Send to Linda** / Edit / More: Copy, Cancel estimate, Delete draft; Sent → "Waiting for Linda's answer" / Withdraw to edit / More: Resend, Copy, Cancel estimate (UX-DR41)
+**Then** the actions follow the EXPERIENCE.md table: Draft → **Send to Linda** / Edit / More: Copy, Cancel Estimate, Delete draft; Sent → "Waiting for Linda's answer" / Withdraw to edit / More: Resend, Copy, Cancel Estimate (UX-DR41)
 **And** no work date is asked for or shown on the Estimate (FR28; T 1:01:54; TN Q-44)
 **And** the delete guard from Stories 2.3 and 3.4 now counts this sent Estimate
 
@@ -1253,7 +1344,7 @@ So that it feels like sending a text, with no wrong address.
 ### Story 4.5: Customer opens the Estimate link
 
 As a Customer,
-I want to open the estimate from the email on any device without logging in,
+I want to open the Estimate from the email on any device without logging in,
 So that I can read it as easily as a text message.
 
 **Acceptance Criteria:**
@@ -1285,7 +1376,7 @@ So that I can read it as easily as a text message.
 ### Story 4.6: Customer approves or rejects the Estimate
 
 As a Customer,
-I want to approve the estimate, or reject it and say what I'd like changed,
+I want to approve the Estimate, or reject it and say what I'd like changed,
 So that I can reply in one tap without a phone call.
 
 **Acceptance Criteria:**
@@ -1315,7 +1406,7 @@ So that I can reply in one tap without a phone call.
 
 **Given** an Approved Estimate
 **When** I, the Provider, open it
-**Then** it can't be edited; P-14 shows "Approved" and the More actions Copy and Cancel estimate (§6.2 Estimate; UX-DR41)
+**Then** it can't be edited; P-14 shows "Approved" and the More actions Copy and Cancel Estimate (§6.2 Estimate; UX-DR41)
 
 ### Story 4.7: Notifications and "Needs you" cards
 
@@ -1327,7 +1418,7 @@ So that I can act right away, like scheduling the work.
 
 **Given** a Customer approves or rejects
 **When** the response is stored
-**Then** a Notification is created with the Customer, result, total and any comment, and an email is sent to me (FR32, FR56 `[team decision — OQ-13]`; T 1:01:54)
+**Then** a Notification is created with the Customer, result, total and any comment, and an email is sent to me (FR32, FR56 `[ASSUMPTION — OQ-13]`; T 1:01:54)
 
 **Given** the header
 **When** I have unread Notifications
@@ -1350,18 +1441,18 @@ So that I can act right away, like scheduling the work.
 ### Story 4.8: Bounced emails and Resend
 
 As a Provider,
-I want to know when an estimate email didn't arrive and fix it,
-So that a typo in an email address doesn't cost me the job.
+I want to know when an Estimate email didn't arrive and fix it,
+So that a typo in an email address doesn't cost me the Job.
 
 **Acceptance Criteria:**
 
 **Given** a sent Estimate email bounces
 **When** the email service reports it
-**Then** the Version is marked **Not delivered** (danger chip next to the status), a Notification and email go to me, and a red "Needs you" card reads "Your estimate to Linda wasn't delivered. Check her email address." with **Fix email** opening the Customer card (FR28, FR56; UX-DR11, UX-DR12, UX-DR42)
+**Then** the Version is marked **Not delivered** (danger chip next to the status), a Notification and email go to me, and a red "Needs you" card reads "Your Estimate to Linda wasn't delivered. Check her email address." with **Fix email** opening the Customer card (FR28, FR56; UX-DR11, UX-DR12, UX-DR42)
 
 **Given** a Sent + Not delivered Estimate on P-14
 **When** it renders
-**Then** the actions are **Fix email** / **Resend** / More: Withdraw to edit, Copy, Cancel estimate (UX-DR41)
+**Then** the actions are **Fix email** / **Resend** / More: Withdraw to edit, Copy, Cancel Estimate (UX-DR41)
 
 **Given** I tap **Resend**
 **When** the "Send again?" sheet shows the Customer's current email and I tap Send
@@ -1370,7 +1461,7 @@ So that a typo in an email address doesn't cost me the job.
 ### Story 4.9: Revise a Rejected Estimate and send a new Version
 
 As a Provider,
-I want to change a rejected estimate with the customer's comment in front of me and send version 2,
+I want to change a rejected Estimate with the customer's comment in front of me and send version 2,
 So that I can answer a price objection quickly.
 
 **Acceptance Criteria:**
@@ -1392,7 +1483,7 @@ So that I can answer a price objection quickly.
 ### Story 4.10: Withdraw or cancel an Estimate
 
 As a Provider,
-I want to take back an estimate before the customer answers, or cancel it when the job is off,
+I want to take back an Estimate before the customer answers, or cancel it when the Job is off,
 So that the customer never acts on something out of date.
 
 **Acceptance Criteria:**
@@ -1402,7 +1493,7 @@ So that the customer never acts on something out of date.
 **Then** it returns to Draft and its link shows "This estimate was withdrawn. Frank's Heating & Air may send a new one." (FR33 `[ASSUMPTION]`; UX-DR43)
 
 **Given** a Draft, Sent, Rejected or Approved Estimate
-**When** I tap Cancel estimate and confirm "Cancel this estimate? Linda's link will say it was cancelled."
+**When** I tap Cancel Estimate and confirm "Cancel this Estimate? Linda's link will say it was cancelled."
 **Then** it becomes Cancelled and its link shows "This estimate was cancelled. Questions? Call Frank's Heating & Air: (555) 010-2000." (FR35 `[ASSUMPTION — OQ-9]`; UX-DR15, UX-DR43)
 **And** the Job can now get a new Estimate (Glossary "Job" `[ASSUMPTION — OQ-4]`)
 
@@ -1417,39 +1508,39 @@ So that the customer never acts on something out of date.
 ### Story 4.11: Estimates list, copy and delete drafts
 
 As a Provider,
-I want to see all my estimates and copy an old one,
-So that repeat jobs take seconds.
+I want to see all my Estimates and copy an old one,
+So that repeat Jobs take seconds.
 
 **Acceptance Criteria:**
 
 **Given** More → Estimates (P-18)
 **When** it loads
-**Then** rows show number, Customer, total, date and status chip, newest first, with **New estimate** in the sticky bar; with none: "No estimates yet." (FR36, T 44:08; UX-DR10; EXPERIENCE.md P-18, from module-4 S-08)
+**Then** rows show number, Customer, total, date and status chip, newest first, with **New Estimate** in the sticky bar; with none: "No Estimates yet." (FR36, T 44:08; UX-DR10; EXPERIENCE.md P-18, from module-4 S-08)
 **And** the More menu shows "Estimates" under Lists (UX-DR8)
 
 **Given** any Estimate, including a Cancelled one
 **When** I tap **Copy**
 **Then** a new Draft is created with the Line items and tax but no status, comments or Customer links (FR26 `[ASSUMPTION]`)
-**And** it goes onto a new Job, unless I started it inside a Job that has no Estimate or a Cancelled one; the toast says where, for example "Copied to a new job for Linda." (FR26 `[ASSUMPTION]`; EXPERIENCE.md Document view)
+**And** it goes onto a new Job, unless I started it inside a Job that has no Estimate or a Cancelled one; the toast says where, for example "Copied to a new Job for Linda." (FR26 `[ASSUMPTION]`; EXPERIENCE.md Document view)
 
 **Given** a Draft Estimate
 **When** I tap **Delete draft** and confirm
 **Then** it is deleted; Sent, Approved, Rejected and Cancelled Estimates can't be deleted (FR36; UX-DR15)
 
-## Epic 5: Invoices and getting paid in cash or check
+## Epic 5: Invoices
 
-A Provider can turn an Approved Estimate into an Invoice in at most 3 taps, or invoice directly, add Before and After Photos, send it with "Pay directly", record or undo a cash or check payment, see the Job complete and compare Estimate and Invoice, and review every payment in the Payments log.
+A Provider can turn an Approved Estimate into an Invoice in at most 3 taps, or invoice directly, add Before and After Photos, send it with "Pay directly", and compare Estimate and Invoice.
 
 ### Story 5.1: Create an Invoice from an Approved Estimate
 
 As a Provider,
-I want to turn the approved estimate into an invoice in one tap,
+I want to turn the approved Estimate into an Invoice in one tap,
 So that I can bill from the driveway without retyping anything.
 
 **Acceptance Criteria:**
 
 **Given** a Job whose Estimate is Approved and has no Invoice
-**When** I tap **Create invoice** on P-07 or P-14
+**When** I tap **Create Invoice** on P-07 or P-14
 **Then** a Draft Invoice is created on the same Job with the Estimate's Line items and tax copied in, and P-12 Invoice editor opens with them editable (FR37; UX-DR40, UX-DR41)
 **And** each copied Line item keeps a link to its source Estimate line (FR23 `[ASSUMPTION — layout]`)
 
@@ -1461,7 +1552,7 @@ So that I can bill from the driveway without retyping anything.
 **Given** an Invoice now exists for the Estimate
 **When** the Customer opens the Estimate's link
 **Then** it shows "An invoice was issued for this estimate. Check your email." with no buttons (FR37 `[ASSUMPTION]`; UX-DR43)
-**And** P-14 for that Estimate shows **Open invoice** as primary and Copy in More actions (UX-DR41)
+**And** P-14 for that Estimate shows **Open Invoice** as primary and Copy in More actions (UX-DR41)
 
 **Given** P-12 on phone or desktop
 **When** it renders
@@ -1483,21 +1574,21 @@ So that I can bill from the driveway without retyping anything.
 
 As a Provider,
 I want to invoice a regular customer directly,
-So that quick and repeat jobs don't need an estimate first.
+So that quick and repeat Jobs don't need an Estimate first.
 
 **Acceptance Criteria:**
 
 **Given** a Customer card, the Jobs home, or a Job with no Invoice
-**When** I tap **New invoice**
+**When** I tap **New Invoice**
 **Then** P-12 opens with the Customer filled in where known (FR38, FR14; T 50:02 `[ASSUMPTION — OQ-4]`)
 
 **Given** I start it outside a Job
 **When** the Customer has an open Job with no Invoice and whose Estimate isn't Sent
-**Then** the sheet "Add to the open job '{title}'?" is shown; otherwise a new Job in status Created is created silently (FR19 `[ASSUMPTION — OQ-4]`; UX-DR19)
+**Then** the sheet "Add to the open Job '{title}'?" is shown; otherwise a new Job in status Created is created silently (FR19 `[ASSUMPTION — OQ-4]`; UX-DR19)
 
 **Given** a Job whose Estimate is Sent
 **When** I look at P-07
-**Then** "New invoice" isn't offered and the Estimate section says "To invoice now, withdraw or cancel the estimate first." (FR38; UX-DR40)
+**Then** "New Invoice" isn't offered and the Estimate section says "To invoice now, withdraw or cancel the Estimate first." (FR38; UX-DR40)
 
 **Given** a Job
 **When** I try to add an Invoice while it has one that isn't Void
@@ -1505,12 +1596,12 @@ So that quick and repeat jobs don't need an estimate first.
 
 **Given** P-07
 **When** the Job has an Invoice
-**Then** the Invoice section shows number, total and status chip, the sticky bar follows the EXPERIENCE.md table (Invoice Draft → Open invoice / Record payment; Sent → Record payment / Open invoice; Paid → Open invoice), and the Job row amount is the Invoice total (FR23, FR24 `[ASSUMPTION]`; UX-DR40)
+**Then** the Invoice section shows number, total and status chip, the sticky bar follows the EXPERIENCE.md table (Invoice Draft → Open Invoice; Sent → Open Invoice; Paid → Open Invoice), and the Job row amount is the Invoice total (FR23, FR24 `[ASSUMPTION]`; UX-DR40)
 
 ### Story 5.3: Before and After Photos on an Invoice
 
 As a Provider,
-I want to add before and after photos from my phone to the invoice,
+I want to add before and after photos from my phone to the Invoice,
 So that the customer sees the work I did.
 
 **Acceptance Criteria:**
@@ -1539,15 +1630,15 @@ So that the customer sees the work I did.
 ### Story 5.4: Send an Invoice with "Pay directly"
 
 As a Provider,
-I want to email the invoice and show the customer how to pay me,
+I want to email the Invoice and show the customer how to pay me,
 So that I get paid even without card payments set up.
 
 **Acceptance Criteria:**
 
 **Given** a Draft Invoice whose Customer has an email
-**When** I tap **Send invoice to {Customer}** and then **Send** on the sheet
+**When** I tap **Send Invoice to {Customer}** and then **Send** on the sheet
 **Then** a Version is stored, the status becomes Sent, and the toast reads "Invoice I-0001 sent to linda@example.com, $150.00." (FR41; T 57:49, T 1:27:33; UX-DR16)
-**And** from an Approved Estimate, Create invoice → Send invoice → Send is exactly 3 taps, not counting Photos (NFR17 `[ASSUMPTION]`; EXPERIENCE.md Flow 4)
+**And** from an Approved Estimate, Create Invoice → Send Invoice → Send is exactly 3 taps, not counting Photos (NFR17 `[ASSUMPTION]`; EXPERIENCE.md Flow 4)
 
 **Given** no Payout account is connected (always true until Epic 8)
 **When** I send for the first time
@@ -1558,71 +1649,20 @@ So that I get paid even without card payments set up.
 **Then** it shows the Document header with "Due on receipt", the Line items, totals, the Photos as a 2-column grid with their labels, and the box "Pay Frank's Heating & Air directly" with the phone as a large tap-to-call link and a **Call** button (FR41 `[ASSUMPTION — OQ-8]`, FR39; UX-DR28, UX-DR30)
 **And** the link rules from Story 4.5 apply: token, rate limit, no login, 2 s load, support footer, no Private notes, Expenses or Profit (NFR9, NFR13, FR65, NFR11)
 
-**Given** the Customer has no email
-**When** I view the Draft
-**Then** Send is disabled with "Add Mr. Doyle's email to send", and **Record payment** stays available (FR41; UX-DR42; EXPERIENCE.md Flow 5)
-
 **Given** a bounce or a Resend
 **When** it happens on an Invoice
 **Then** Not delivered, the Notification, the "Fix email" card and Resend work as in Story 4.8 (FR41, FR28, FR56)
 
-### Story 5.5: Record a cash or check payment
+### Story 5.5: Correct or void a Sent Invoice
 
 As a Provider,
-I want to mark an invoice paid when the customer hands me cash or a check,
-So that my records and profit are right for the way I'm actually paid.
-
-**Acceptance Criteria:**
-
-**Given** a Draft or Sent Invoice
-**When** I tap **Record payment**
-**Then** the P-15 sheet asks for Cash or Check (none picked) and a date (today by default) (FR51 `[ASSUMPTION — OQ-1]`; T 48:16; UX-DR17)
-**And** saving without a method shows "Pick Cash or Check"
-
-**Given** I save
-**When** the payment is recorded
-**Then** the Invoice becomes Paid, shown as the Paid chip followed by "Check · 11/05/2026"; no email and no Payout account are needed (FR51; §6.2 Invoice; UX-DR11)
-**And** the Job changes to Completed automatically with the completion date recorded (FR21, T 1:58:34; FR20 `[ASSUMPTION]`)
-**And** if the Invoice had been sent, its link shows "Paid on 11/05/2026" with no payment option (FR48 `[ASSUMPTION]`; UX-DR43)
-
-**Given** a Paid Invoice
-**When** I look for Edit, Void or Delete
-**Then** none is offered; P-14 shows the More action Undo payment for a manual Payment (FR46 `[ASSUMPTION]`; UX-DR41)
-
-**Given** I tap Save on Record payment
-**When** the request is in flight, or the Invoice was paid or changed on another device meanwhile
-**Then** the button shows a spinner and stays disabled so the payment can't be recorded twice, and a stale save is refused with "This was changed on another device. Reload to see the latest." (UX-DR37; NFR21 `[ASSUMPTION]`)
-
-### Story 5.6: Undo a manual payment
-
-As a Provider,
-I want to undo a cash or check payment I recorded by mistake,
-So that a wrong tap doesn't spoil my records.
-
-**Acceptance Criteria:**
-
-**Given** a Paid Invoice with a manual Payment
-**When** I tap More actions → **Undo payment** and enter a reason
-**Then** the Invoice returns to its previous status (Draft or Sent) and the Payments log shows a reversal of −$45.00 in ink with "Reversal" (FR52 `[ASSUMPTION]`; UX-DR10)
-
-**Given** the Job was Completed by the payment
-**When** the payment is undone
-**Then** the Job returns to In progress and its completion date is cleared (FR52 `[ASSUMPTION]`)
-
-**Given** the reason is empty
-**When** I confirm
-**Then** it is refused in words (FR52)
-
-### Story 5.7: Correct or void a Sent Invoice
-
-As a Provider,
-I want to fix a sent invoice or cancel it,
+I want to fix a sent Invoice or cancel it,
 So that the customer always sees the right bill.
 
 **Acceptance Criteria:**
 
 **Given** a Sent Invoice
-**When** I tap More actions → Edit and confirm "Linda's link will say the invoice was updated."
+**When** I tap More actions → Edit and confirm "Linda's link will say the Invoice was updated."
 **Then** the Invoice returns to Draft, and the old link shows "This invoice was updated. Check your email for the latest version." (FR42 `[ASSUMPTION]`; UX-DR41, UX-DR43)
 **And** sending it again stores a new Version (FR29)
 
@@ -1634,28 +1674,10 @@ So that the customer always sees the right bill.
 **When** I look at its actions
 **Then** Void isn't offered on Paid; a Void Invoice offers only Copy (FR43, FR46; UX-DR41)
 
-### Story 5.8: Payments log
+### Story 5.6: Compare the Estimate and the Invoice on the Job
 
 As a Provider,
-I want one list of every payment I've received,
-So that I can see who paid what and how.
-
-**Acceptance Criteria:**
-
-**Given** More → Profit & payments (P-20)
-**When** I select the **Payments** tab
-**Then** every Payment and reversal is listed newest first: line 1 Customer and Invoice number; line 2 date and method (Cash or Check); amount on the right; reversals as "−$45.00" in ink with "Reversal", never red (FR55, T 1:38:39; UX-DR10)
-**And** with none: "No payments yet." (EXPERIENCE.md P-20 empty)
-**And** the More menu shows "Profit & payments" under Lists; the Profit tab is added in Epic 6 (UX-DR8)
-
-**Given** the log
-**When** I look for an export
-**Then** there is none in the product (FR55; T 1:38:39, T 1:42:34)
-
-### Story 5.9: Compare the Estimate and the Invoice on the Job
-
-As a Provider,
-I want to see what changed between my estimate and my invoice,
+I want to see what changed between my Estimate and my Invoice,
 So that I know exactly why the final bill differs.
 
 **Acceptance Criteria:**
@@ -1664,7 +1686,7 @@ So that I know exactly why the final bill differs.
 **When** P-07 renders
 **Then** a stacked list shows each Line item with "Estimate $90.00 → Invoice $120.00" (old value in ink-secondary) and a chip: **Added**, **Removed** (name struck through) or **Changed** (quantity or price) (FR23, T 1:57:01 `[ASSUMPTION — layout]`; UX-DR26)
 **And** unchanged lines collapse into "3 items unchanged", which expands on tap
-**And** the last row is the difference: "Invoice is $30.00 more than the estimate"
+**And** the last row is the difference: "Invoice is $30.00 more than the Estimate"
 
 **Given** the same Job on ≥ 1024 px
 **When** P-07 renders
@@ -1674,17 +1696,17 @@ So that I know exactly why the final bill differs.
 **When** P-07 renders
 **Then** that Document's items and Total show alone (FR23)
 
-### Story 5.10: Invoices list, copy and delete drafts
+### Story 5.7: Invoices list, copy and delete drafts
 
 As a Provider,
-I want to see all my invoices and copy an old one,
+I want to see all my Invoices and copy an old one,
 So that billing a repeat customer is quick.
 
 **Acceptance Criteria:**
 
 **Given** More → Invoices (P-19)
 **When** it loads
-**Then** rows show number, Customer, total, date and status chip, newest first, with **New invoice** in the sticky bar; with none: "No invoices yet." (FR45, T 44:08; UX-DR10)
+**Then** rows show number, Customer, total, date and status chip, newest first, with **New Invoice** in the sticky bar; with none: "No Invoices yet." (FR45, T 44:08; UX-DR10)
 **And** the More menu shows "Invoices" under Lists (UX-DR8)
 
 **Given** any Invoice
@@ -1703,8 +1725,8 @@ A Provider can log what a Job cost and see its Profit, plus a this-week and this
 ### Story 6.1: Log Expenses on a Job
 
 As a Provider,
-I want to note what I spent on a job, like a part or fuel,
-So that I know what the job really cost me.
+I want to note what I spent on a Job, like a part or fuel,
+So that I know what the Job really cost me.
 
 **Acceptance Criteria:**
 
@@ -1741,8 +1763,8 @@ So that I know what the job really cost me.
 ### Story 6.2: Job Profit
 
 As a Provider,
-I want each job to show what I invoiced, what I spent and what I made,
-So that I finally know whether a job made money.
+I want each Job to show what I invoiced, what I spent and what I made,
+So that I finally know whether a Job made money.
 
 **Acceptance Criteria:**
 
@@ -1750,7 +1772,7 @@ So that I finally know whether a job made money.
 **When** P-07 renders
 **Then** the Profit figure shows "Invoiced $150.00 · Expenses $50.00 · Payment fees $0.00" and the result "Profit $100.00" in green, large (FR58 `[ASSUMPTION — OQ-5]`; Glossary "Profit"; UX-DR27)
 **And** "Invoiced" is the Invoice total **excluding tax** (FR58 `[ASSUMPTION — OQ-5]`)
-**And** Payment fees are $0.00 for manual payments; card fees are added in Epic 8 (FR58; BR-5)
+**And** Payment fees are $0.00 until card payments arrive in Epic 8 (FR58; BR-5)
 
 **Given** the result is negative
 **When** P-07 renders
@@ -1777,23 +1799,24 @@ So that I finally know whether a job made money.
 
 As a Provider,
 I want to see on Friday evening what I made this week and this month,
-So that I can raise prices on jobs that don't pay.
+So that I can raise prices on Jobs that don't pay.
 
 **Acceptance Criteria:**
 
 **Given** More → Profit & payments (P-20)
 **When** I open it
 **Then** the **Profit** tab and **This week** are selected; a segmented control switches This week / This month (FR59; UX-DR8; DESIGN.md segmented-control)
+**And** the More menu shows "Profit & payments" under Lists; the **Payments** tab is added in Epic 8 (UX-DR8)
 
 **Given** a period
 **When** the overview loads
-**Then** it shows the headline "This week you made $920.20", then "6 jobs completed · Invoiced $1,240.00 · Expenses $310.00 · Payment fees $9.80" (FR59 `[ASSUMPTION — OQ-5]`; EXPERIENCE.md Flow 6; UX-DR45)
+**Then** it shows the headline "This week you made $920.20", then "6 Jobs completed · Invoiced $1,240.00 · Expenses $310.00 · Payment fees $9.80" (FR59 `[ASSUMPTION — OQ-5]`; EXPERIENCE.md Flow 6; UX-DR45)
 **And** it counts Jobs **Completed** in the period by their completion date, each with all its Expenses whatever their date; a Completed Job with no Invoice counts $0 invoiced (FR59 `[ASSUMPTION — OQ-5]`)
 **And** a week runs Monday to Sunday and both periods use my time zone (FR59 `[ASSUMPTION]`; NFR6)
 
 **Given** Expenses dated in the period on Jobs not counted above that are Cancelled or have no Invoice
 **When** the overview renders
-**Then** they show as a separate line "Costs on unbilled jobs: $22.00 (not included above)" (FR59 `[ASSUMPTION — OQ-5]`)
+**Then** they show as a separate line "Costs on unbilled Jobs: $22.00 (not included above)" (FR59 `[ASSUMPTION — OQ-5]`)
 
 **Given** the list of counted Jobs
 **When** I scroll
@@ -1801,7 +1824,7 @@ So that I can raise prices on jobs that don't pay.
 
 **Given** no Job was completed in the period
 **When** the tab loads
-**Then** I see "No completed jobs this week yet. Completed jobs and their profit will show here." (EXPERIENCE.md P-20 empty)
+**Then** I see "No completed Jobs this week yet. Completed Jobs and their profit will show here." (EXPERIENCE.md P-20 empty)
 
 **Given** the Profit tab
 **When** it renders
@@ -1817,7 +1840,7 @@ So that I can raise prices on jobs that don't pay.
 
 **Given** a Provider in a time zone other than US Eastern
 **When** a Job is completed at 11:30 PM local time on Sunday
-**Then** it counts in that week, not the next one (FR59; NFR6 `[ASSUMPTION — OQ-17]`)
+**Then** it counts in that week, not the next one (FR59; NFR6)
 
 ## Epic 7: Visits and Calendar
 
@@ -1826,7 +1849,7 @@ A Provider can schedule Estimate and Work visits on a Job and see them on a simp
 ### Story 7.1: Add, edit and delete Visits on a Job
 
 As a Provider,
-I want to put a visit with a date and time window on a job,
+I want to put a visit with a date and time window on a Job,
 So that I stop forgetting appointments.
 
 **Acceptance Criteria:**
@@ -1898,7 +1921,7 @@ So that I can see my busy days at a glance.
 
 **Given** a month with no Visits
 **When** it loads
-**Then** I see "No visits this month. Add a visit from a job." (EXPERIENCE.md P-05 empty)
+**Then** I see "No visits this month. Add a visit from a Job." (EXPERIENCE.md P-05 empty)
 
 **Given** the Visits fail to load
 **When** the grid is shown
@@ -1916,7 +1939,7 @@ So that I can see my busy days at a glance.
 ### Story 7.3: Calendar day view and opening the Job
 
 As a Provider,
-I want to tap a day and see its visits in order, then jump to the job,
+I want to tap a day and see its visits in order, then jump to the Job,
 So that my day is planned without the notepad.
 
 **Acceptance Criteria:**
@@ -1982,7 +2005,7 @@ So that customers can pay me by card and the money goes straight to me.
 ### Story 8.2: Customer pays the Invoice online
 
 As a Customer,
-I want to pay the invoice by card from the link,
+I want to pay the Invoice by card from the link,
 So that I don't have to arrange another meeting to pay.
 
 **Acceptance Criteria:**
@@ -2016,7 +2039,7 @@ So that I don't have to arrange another meeting to pay.
 ### Story 8.3: Card payment confirmed: Invoice Paid, fees and notification
 
 As a Provider,
-I want a card payment to mark the invoice paid and complete the job by itself,
+I want a card payment to mark the Invoice paid and complete the Job by itself,
 So that my records update without me doing anything.
 
 **Acceptance Criteria:**
@@ -2039,16 +2062,16 @@ So that my records update without me doing anything.
 
 **Given** the Invoice is paid online
 **When** it is processed
-**Then** I get a Notification and email "Linda paid Invoice I-0001, $150.00." and a green "Needs you" card with **Open** (FR56 `[team decision — OQ-13]`; UX-DR12)
+**Then** I get a Notification and email "Linda paid Invoice I-0001, $150.00." and a green "Needs you" card with **Open** (FR56 `[ASSUMPTION — OQ-13]`; UX-DR12)
 
 **Given** a Paid online Invoice on P-14
 **When** it renders
-**Then** it has no Undo payment; the line reads "Paid invoices are locked. Refunds are made in your payment account." and only Copy is in More actions (FR46 `[ASSUMPTION]`; UX-DR41)
+**Then** the line reads "Paid Invoices are locked. Refunds are made in your payment account." and only Copy is in More actions (FR46 `[ASSUMPTION]`; UX-DR41)
 
 ### Story 8.4: Checkouts follow Invoice changes
 
 As a Customer,
-I want an old payment page to stop working when the invoice changes,
+I want an old payment page to stop working when the Invoice changes,
 So that I never pay the wrong amount.
 
 **Acceptance Criteria:**
@@ -2056,10 +2079,6 @@ So that I never pay the wrong amount.
 **Given** a Sent Invoice with an open checkout session
 **When** the Provider taps Edit (FR42) or Void (FR43)
 **Then** the open checkout session is cancelled at the gateway before the status changes (FR42, FR43 `[ASSUMPTION]`)
-
-**Given** a manual Payment is undone and the Invoice returns to Sent
-**When** the Customer opens the link
-**Then** Pay online is offered again through a new checkout session (FR52 `[ASSUMPTION]`)
 
 **Given** a cancelled checkout
 **When** the Customer tries to complete it
@@ -2086,7 +2105,7 @@ So that I can fix it before customers can't pay.
 ### Story 8.6: Refunds and disputes
 
 As a Provider,
-I want refunds and disputes from the payment company to show on the invoice and in my numbers,
+I want refunds and disputes from the payment company to show on the Invoice and in my numbers,
 So that my profit is never overstated.
 
 **Acceptance Criteria:**
@@ -2111,11 +2130,29 @@ So that I can refund them before they complain.
 
 **Acceptance Criteria:**
 
-**Given** an Invoice already Paid (for example cash was recorded) or Void
+**Given** an Invoice already Paid or Void
 **When** an online payment for it arrives
 **Then** the Payment is still logged, the Invoice status doesn't change, and it is flagged **Possible duplicate payment** (FR54 `[ASSUMPTION]`; UX-DR11)
 **And** I get a Notification and an amber "Needs you" card with **Open** (FR56; UX-DR12)
 **And** P-14 shows the warning banner "Linda may have paid twice: $150.00 by card on 11/06/2026. Refund it in your payment account." with a link (FR54; UX-DR41)
+
+### Story 8.8: Payments log
+
+As a Provider,
+I want one list of every payment I've received online,
+So that I can see who paid what and how.
+
+**Acceptance Criteria:**
+
+**Given** More → Profit & payments (P-20)
+**When** I select the **Payments** tab
+**Then** every Payment and refund is listed newest first: line 1 Customer and Invoice number; line 2 date, method "Card" and the Payment fee; amount on the right; refunds as "−$45.00" in ink with "Refund", never red (FR55, T 1:38:39; UX-DR10)
+**And** with none: "No payments yet." (EXPERIENCE.md P-20 empty)
+**And** the **Payments** tab is added next to the Profit tab from Story 6.3 (UX-DR8)
+
+**Given** the log
+**When** I look for an export
+**Then** there is none in the product (FR55; T 1:38:39, T 1:42:34)
 
 ## Epic 9: Trial, Subscription and Read-only mode
 
@@ -2160,7 +2197,7 @@ So that I'm never surprised and never lose anything.
 
 **Given** Read-only mode
 **When** I look at Documents, Payments and Customers
-**Then** all of them stay accessible; nothing is deleted automatically (NFR19, T 51:40 `[ASSUMPTION about "at least"]`; OQ-12, OQ-28)
+**Then** all of them stay accessible; nothing is deleted automatically (NFR19, T 51:40 `[ASSUMPTION about "at least"]`; OQ-12)
 
 ### Story 9.2: Subscribe and restore access
 

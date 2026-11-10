@@ -1,0 +1,108 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import {
+  ERROR_MESSAGES,
+  FALLBACK_ERROR_MESSAGE,
+  NETWORK_ERROR_MESSAGE,
+  errorMessageFor,
+  errorToMessage,
+} from './error-messages';
+import { ApiFieldErrorCode, ApiProblemDetailsCode, StatusClient } from './generated/api-client';
+
+describe('ERROR_MESSAGES', () => {
+  it.each(Object.values(ApiProblemDetailsCode))('has a text for the server code %s', (code) => {
+    expect(ERROR_MESSAGES[code].trim()).not.toBe('');
+  });
+});
+
+describe('sign-up texts', () => {
+  it('uses the agreed password rule text (D2)', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_password_too_weak]).toBe(
+      'Use at least 8 characters, with a capital letter and a digit.',
+    );
+  });
+
+  it('uses the sign-up screen text for an invalid email', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_email_invalid]).toBe(
+      'Enter an email like name@example.com.',
+    );
+  });
+
+  it('does not say that the email is registered (D6)', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_sign_up_failed]).toBe(
+      "We couldn't create an account. If this is your email, sign in or reset your password.",
+    );
+  });
+
+  it.each(Object.values(ApiFieldErrorCode))('has a text for the field code %s', (code) => {
+    expect(errorMessageFor(code)).not.toBe(FALLBACK_ERROR_MESSAGE);
+  });
+});
+
+describe('errorMessageFor', () => {
+  it.each(Object.entries(ERROR_MESSAGES))('returns the text for %s', (code, text) => {
+    expect(errorMessageFor(code)).toBe(text);
+  });
+
+  it.each([['unknown.code'], [undefined]])('falls back for %s', (code) => {
+    expect(errorMessageFor(code)).toBe(FALLBACK_ERROR_MESSAGE);
+  });
+});
+
+describe('errorToMessage with errors thrown by the generated client', () => {
+  let http: HttpTestingController;
+  let client: StatusClient;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    client = TestBed.inject(StatusClient);
+  });
+
+  afterEach(() => http.verify());
+
+  async function thrownBy(respond: (request: ReturnType<typeof http.expectOne>) => void) {
+    const result = firstValueFrom(client.getStatus()).then(
+      () => {
+        throw new Error('the call was expected to fail');
+      },
+      (error: unknown) => error,
+    );
+    respond(http.expectOne('/api/status'));
+    return result;
+  }
+
+  it('maps a problem body by its code', async () => {
+    const problem = { type: 't', title: 'x', status: 500, code: 'server.unexpected' };
+
+    const error = await thrownBy((request) =>
+      request.flush(new Blob([JSON.stringify(problem)]), { status: 500, statusText: 'Error' }),
+    );
+
+    expect(errorToMessage(error)).toBe(ERROR_MESSAGES[ApiProblemDetailsCode.Server_unexpected]);
+  });
+
+  it('reports an unreachable server', async () => {
+    const error = await thrownBy((request) => request.error(new ProgressEvent('error')));
+
+    expect(errorToMessage(error)).toBe(NETWORK_ERROR_MESSAGE);
+  });
+
+  it('falls back for a response without a problem body', async () => {
+    const error = await thrownBy((request) =>
+      request.flush(new Blob(['']), { status: 502, statusText: 'Bad Gateway' }),
+    );
+
+    expect(errorToMessage(error)).toBe(FALLBACK_ERROR_MESSAGE);
+  });
+});
+
+describe('errorToMessage with arbitrary values', () => {
+  it.each([[new Error('boom')], [null], ['text'], [{ code: 42 }]])('falls back for %j', (error) => {
+    expect(errorToMessage(error)).toBe(FALLBACK_ERROR_MESSAGE);
+  });
+});

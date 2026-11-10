@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Mirrors ServiceProvider.Infrastructure: a test class lives at the same relative path and namespace as the class it tests. -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ServiceProvider.Infrastructure\ServiceProvider.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- In-memory configuration, to call AddInfrastructure the same way the API does. -->
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+  </ItemGroup>
+
+</Project>

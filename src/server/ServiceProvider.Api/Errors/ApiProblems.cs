@@ -1,0 +1,43 @@
+﻿using Microsoft.AspNetCore.Mvc;
+
+using ServiceProvider.Api.Dto;
+
+namespace ServiceProvider.Api.Errors;
+
+/// <summary>Builds the expected (non-exception) error responses, so each status has one type, title and content type.</summary>
+internal static class ApiProblems
+{
+    public const string ContentType = "application/problem+json";
+
+    /// <summary>400 <see cref="ErrorCodes.ValidationFailed"/>, with the field errors if there are any.</summary>
+    public static ApiProblemDetails ValidationFailed(IReadOnlyList<ApiFieldError>? fieldErrors = null) => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.1",
+        Title: "The request is invalid.",
+        Status: StatusCodes.Status400BadRequest,
+        Code: ErrorCodes.ValidationFailed,
+        Errors: fieldErrors);
+
+    /// <summary>400 with a single code and no field errors, e.g. <see cref="ErrorCodes.SignUpFailed"/>.</summary>
+    public static ApiProblemDetails BadRequest(string code) => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.1",
+        Title: "The request could not be completed.",
+        Status: StatusCodes.Status400BadRequest,
+        Code: code);
+
+    /// <summary>429 <see cref="ErrorCodes.RateLimitExceeded"/>.</summary>
+    public static ApiProblemDetails TooManyRequests() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc6585#section-4",
+        Title: "Too many requests. Try again later.",
+        Status: StatusCodes.Status429TooManyRequests,
+        Code: ErrorCodes.RateLimitExceeded);
+
+    /// <summary>Wraps a problem in an MVC result with its status and the problem content type.</summary>
+    public static ObjectResult ToResult(ApiProblemDetails problem)
+    {
+        ArgumentNullException.ThrowIfNull(problem);
+
+        var result = new ObjectResult(problem) { StatusCode = problem.Status };
+        result.ContentTypes.Add(ContentType);
+        return result;
+    }
+}

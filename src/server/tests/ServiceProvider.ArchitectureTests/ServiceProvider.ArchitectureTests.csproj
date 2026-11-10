@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Cross-cutting rules that span layers (the Clean Architecture dependency rule). -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ServiceProvider.Domain\ServiceProvider.Domain.csproj" />
+    <ProjectReference Include="..\..\ServiceProvider.Application\ServiceProvider.Application.csproj" />
+    <ProjectReference Include="..\..\ServiceProvider.Infrastructure\ServiceProvider.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\ServiceProvider.Api\ServiceProvider.Api.csproj" />
+  </ItemGroup>
+
+</Project>
