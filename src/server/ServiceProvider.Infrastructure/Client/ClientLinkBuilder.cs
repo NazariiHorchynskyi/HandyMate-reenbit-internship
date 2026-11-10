@@ -13,7 +13,14 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
     /// </summary>
     public const string VerifyEmailPath = "/verify-email";
 
-    public Uri EmailConfirmationLink(Guid userId, string token)
+    /// <summary>The client page that sets a new password (Story 1.4). One constant, like <see cref="VerifyEmailPath"/>.</summary>
+    public const string ResetPasswordPath = "/reset-password";
+
+    public Uri EmailConfirmationLink(Guid userId, string token) => Build(VerifyEmailPath, userId, token);
+
+    public Uri PasswordResetLink(Guid userId, string token) => Build(ResetPasswordPath, userId, token);
+
+    private Uri Build(string path, Guid userId, string token)
     {
         ArgumentException.ThrowIfNullOrEmpty(token);
 
@@ -26,6 +33,6 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
             ["token"] = token,
         };
 
-        return new Uri(QueryHelpers.AddQueryString($"{baseUrl}{VerifyEmailPath}", query));
+        return new Uri(QueryHelpers.AddQueryString($"{baseUrl}{path}", query));
     }
 }

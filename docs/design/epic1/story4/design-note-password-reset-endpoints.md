@@ -49,7 +49,7 @@ Client (only what is needed to call it; screens are T2):
 
 ## 2. Data flow
 1. **Request.** P-01 "Forgot password" → `POST /api/auth/forgot-password { email }` → rate limit (policies in `Api/Extensions/RateLimitingExtensions.cs`) → handler. Known email: token created, email queued (one per address per 60 seconds). Unknown email: nothing. The answer is **always `202`** with no body; the screen shows "If an account exists for that email, we've sent a link" (D6). The email send does not happen inside the request, so the response time is the same for both (decision 6).
-2. **Email.** Link `{Client:BaseUrl}/reset-password?userId=…&token=…` (token Base64Url-encoded, same shape as `/verify-email`). Valid 60 minutes.
+2. **Email.** Link `{Client:BaseUrl}/reset-password?userId=…&token=…` (the Identity token is plain Base64 with `+`, `/` and `=`, so `ClientLinkBuilder` escapes it for the query string with `QueryHelpers.AddQueryString`, the same as `/verify-email`; it is not Base64Url-encoded). Valid 60 minutes.
 3. **Open the link.** The client page `/reset-password` (T2) calls `POST /api/auth/reset-password/check { userId, token }` → `204` or `400 auth.reset_link_invalid` → "This link has expired. Request a new one."
 4. **Set the password.** `POST /api/auth/reset-password { userId, token, newPassword }`:
    - `newPassword` breaks D2 → `400 validation.failed` with the same field codes as sign-up (field `newPassword`).
@@ -88,6 +88,7 @@ Client (only what is needed to call it; screens are T2):
 8. **Background sending can lose an email:** the queue is in memory, so an email still in it when the container restarts is not sent. Accepted: the user simply requests a new link.
 9. **Verified by:** unit tests for the three handlers (known and unknown email, invalid password, invalid link, revocation called before issuing); token tests (valid, other user, changed, expired with a short lifespan, used twice, older link after a reset); integration tests with a fake sender (same `202` for both emails, `429`, sign-in with the old password fails and with the new one works, an old refresh token is rejected); a manual check in Compose with Mailpit.
 10. **Provider isolation (1.3-T5, #77).** Every query on `Providers` is filtered by the current Provider from the access token. The reset flow is anonymous, so there is no current Provider: the Provider id for the new session must come from the existing opt-out `AccountService.FindProviderIdAsync`. No new code reads `Providers` without it.
+11. **Confirmation resend and reset links cancel each other (accepted 2026-11-10).** Both tokens contain the user's security stamp. A confirmation resend changes the stamp (it cancels older confirmation links), so it also cancels every open reset link; a successful reset changes the stamp, so it also cancels an open confirmation link. In both cases the user simply requests a new link. A reset also confirms the email (decision 7), so a cancelled confirmation link is no longer needed after it.
 
 ## 6. Technologies
 ASP.NET Core Identity (`DataProtectorTokenProvider`, security stamp), Data Protection, EF Core transaction (`IUnitOfWork`), the built-in rate limiter, `System.Threading.Channels` + `BackgroundService`, `IEmailSender`, NSwag, xUnit, Vitest.

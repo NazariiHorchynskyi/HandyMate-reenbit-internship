@@ -48,6 +48,9 @@ internal static class ErrorCodes
     /// <summary>The refresh token is unknown, expired, revoked or already used; sign in again.</summary>
     public const string RefreshTokenInvalid = AuthErrorCodes.RefreshTokenInvalid;
 
+    /// <summary>The password reset link is wrong, changed, expired or already used; the client offers to request a new one.</summary>
+    public const string ResetLinkInvalid = AuthErrorCodes.ResetLinkInvalid;
+
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

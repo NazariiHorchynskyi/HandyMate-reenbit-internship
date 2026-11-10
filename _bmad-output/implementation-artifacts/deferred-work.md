@@ -27,3 +27,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-3-t3-sign-in-screen.md`
   summary: Move the shared signed-out page layout (`styles/_auth-page.scss`, copied into each page's component styles) into global styles, or set a deliberate component style budget, before reset password (1.4) adds the third copy; then restore `margin-inline-start` in `sign-in-page.scss`.
   evidence: The `auth-page` mixin takes about 3.95 kB of the 4 kB `anyComponentStyle` warning budget per page; sign-in fits only by using `margin-left` (about 50 bytes of headroom). Design note 1.3-T3, risk 8.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-gh-23-password-reset-endpoints.md`
+  summary: Decide whether a successful password reset should also email the owner "your password was changed" (OWASP Forgot Password cheat sheet).
+  evidence: Review of 1.4-T1 found no notification after a reset; Story 1.4 and the Design Note do not mention it, so it needs a BA/client decision.

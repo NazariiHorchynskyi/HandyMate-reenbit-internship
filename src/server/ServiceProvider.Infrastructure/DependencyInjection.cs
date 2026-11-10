@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Auth.PasswordReset;
 using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Persistence;
@@ -29,6 +30,8 @@ namespace ServiceProvider.Infrastructure;
 public static class DependencyInjection
 {
     private const string ConnectionStringName = "Default";
+
+    private const string PasswordResetSectionName = "PasswordReset";
 
     // The entry assembly of dotnet-getdocument, which runs the app at build time to write openapi.json.
     private static bool IsBuildTimeDocumentGeneration =>
@@ -60,7 +63,8 @@ public static class DependencyInjection
         services
             .AddIdentityCore<ApplicationUser>(IdentityOptionsSetup.Configure)
             .AddEntityFrameworkStores<AppDbContext>()
-            .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenProvider.ProviderName);
+            .AddTokenProvider<EmailConfirmationTokenProvider>(EmailConfirmationTokenProvider.ProviderName)
+            .AddTokenProvider<PasswordResetTokenProvider>(PasswordResetTokenProvider.ProviderName);
         services.AddDataProtectionKeys(configuration, IsBuildTimeDocumentGeneration);
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IEmailConfirmationService, EmailConfirmationService>();
@@ -110,6 +114,18 @@ public static class DependencyInjection
                 $"{ResendThrottleOptions.SectionName}__{nameof(ResendThrottleOptions.ResendInterval)} must be greater than zero.")
             .ValidateOnStart();
         services.AddSingleton<IResendThrottle, InMemoryResendThrottle>();
+
+        // The same class for reset emails, with its own slots and interval (PasswordReset:ResendInterval, default 60 seconds).
+        // Keyed, so the confirmation email keeps the unkeyed one and neither kind of email holds back the other.
+        services.AddOptions<ResendThrottleOptions>(RequestPasswordResetCommandHandler.ThrottleKey)
+            .Bind(configuration.GetSection(PasswordResetSectionName))
+            .Validate(options => options.ResendInterval > TimeSpan.Zero,
+                $"{PasswordResetSectionName}__{nameof(ResendThrottleOptions.ResendInterval)} must be greater than zero.")
+            .ValidateOnStart();
+        services.AddKeyedSingleton<IResendThrottle>(RequestPasswordResetCommandHandler.ThrottleKey, (provider, key) =>
+            new InMemoryResendThrottle(
+                provider.GetRequiredService<TimeProvider>(),
+                Options.Create(provider.GetRequiredService<IOptionsMonitor<ResendThrottleOptions>>().Get((string)key!))));
     }
 
     // Connection string locally; in Azure the endpoint and the managed identity (AZURE_CLIENT_ID). The validator checked the endpoint.
@@ -129,6 +145,17 @@ public static class DependencyInjection
         if (!IsBuildTimeDocumentGeneration)
         {
             emailOptions.ValidateOnStart();
+        }
+
+        // Reset emails are sent off the request path (Design Note 1.4-T1, decision 6): the handler queues, the worker sends.
+        services.AddSingleton<PasswordResetEmailQueue>();
+        services.AddSingleton<IPasswordResetEmailQueue>(provider => provider.GetRequiredService<PasswordResetEmailQueue>());
+
+        // Not during build-time openapi.json generation: it starts the host without email settings (see above), and the
+        // worker needs the sender. Nothing is queued there.
+        if (!IsBuildTimeDocumentGeneration)
+        {
+            services.AddHostedService<PasswordResetEmailWorker>();
         }
 
         services.AddSingleton<IEmailSender>(provider =>

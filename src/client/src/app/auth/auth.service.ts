@@ -2,7 +2,13 @@ import { HttpBackend, HttpClient, HttpStatusCode } from '@angular/common/http';
 import { DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { Router, UrlTree } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
-import { API_BASE_URL, AuthClient, AuthSessionResponse } from '../api/generated/api-client';
+import {
+  API_BASE_URL,
+  ApiProblemDetailsCode,
+  AuthClient,
+  AuthSessionResponse,
+  PasswordResetClient,
+} from '../api/generated/api-client';
 import { toSafeReturnUrl } from './return-url';
 import { TokenStorage } from './token-storage';
 
@@ -54,6 +60,12 @@ export class AuthService {
   // Built on HttpBackend, not the app's HttpClient: the refresh call must not pass through the auth interceptor,
   // or a failed refresh would try to refresh itself.
   private readonly authClient = new AuthClient(
+    new HttpClient(inject(HttpBackend)),
+    inject(API_BASE_URL, { optional: true }) ?? undefined,
+  );
+
+  // The reset calls are anonymous and send no token, so they skip the interceptor too (Story 1.4).
+  private readonly passwordResetClient = new PasswordResetClient(
     new HttpClient(inject(HttpBackend)),
     inject(API_BASE_URL, { optional: true }) ?? undefined,
   );
@@ -138,6 +150,45 @@ export class AuthService {
       this.signOutInProgress = null;
     });
     return this.signOutInProgress;
+  }
+
+  /**
+   * Asks the server to email a password reset link (`POST /api/auth/forgot-password`, Story 1.4). For a well-formed
+   * request it resolves the same way for a registered and an unknown email, and when a link was already sent in the last minute (D6), so the
+   * screen must only say "If an account exists for that email, we've sent a link". Rejects with what the generated
+   * client throws (`rate_limit.exceeded`, no connection, a server error); `errorToMessage` turns it into text.
+   */
+  async requestPasswordReset(email: string): Promise<void> {
+    await firstValueFrom(this.passwordResetClient.forgotPassword({ email }));
+  }
+
+  /**
+   * Whether the reset link from the email still works (`POST /api/auth/reset-password/check`), so the page can show
+   * "This link has expired. Request a new one." as soon as it opens. Resolves `false` for `auth.reset_link_invalid`
+   * (a wrong, changed, expired or already used link); rejects on any other error, which says nothing about the link.
+   */
+  async checkResetLink(userId: string, token: string): Promise<boolean> {
+    try {
+      await firstValueFrom(this.passwordResetClient.checkResetLink({ userId, token }));
+      return true;
+    } catch (error) {
+      if (problemCode(error) === ApiProblemDetailsCode.Auth_reset_link_invalid) {
+        return false;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Sets a new password from the reset link (`POST /api/auth/reset-password`) and stores the returned session the
+   * same way as sign-in: the user is signed in. Every other session ends on the server. Rejects with the problem body
+   * on failure: `auth.reset_link_invalid`, or `validation.failed` with `auth.password_too_weak` on `newPassword`.
+   */
+  async resetPassword(userId: string, token: string, newPassword: string): Promise<void> {
+    const session = await firstValueFrom(
+      this.passwordResetClient.resetPassword({ userId, token, newPassword }),
+    );
+    this.setSession(session);
   }
 
   /** Forgets both tokens in this tab and in storage. Does not call the server: `signOut()` does. */
@@ -275,4 +326,11 @@ function isRejectedByServer(error: unknown): boolean {
       ? (error as { status: unknown }).status
       : undefined;
   return status === HttpStatusCode.Unauthorized;
+}
+
+/** The `code` of a problem body the generated client threw, or undefined for any other error. */
+function problemCode(error: unknown): unknown {
+  return typeof error === 'object' && error !== null && 'code' in error
+    ? (error as { code: unknown }).code
+    : undefined;
 }
