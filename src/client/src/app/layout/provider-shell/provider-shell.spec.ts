@@ -2,8 +2,20 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../app.routes';
+import { AuthService } from '../../auth/auth.service';
 import { APP_BANNER_SOURCES, AppBanner } from '../../shared/ui/banner/app-banner';
 import { signal } from '@angular/core';
+
+/** A signed-in user: the screens of the shell are behind the auth guard (1.3-T2). */
+function signIn(): void {
+  const hour = 60 * 60 * 1000;
+  TestBed.inject(AuthService).setSession({
+    accessToken: 'access',
+    accessTokenExpiresAt: new Date(Date.now() + hour).toISOString(),
+    refreshToken: 'refresh',
+    refreshTokenExpiresAt: new Date(Date.now() + 7 * 24 * hour).toISOString(),
+  });
+}
 
 describe('ProviderShell', () => {
   let harness: RouterTestingHarness;
@@ -18,8 +30,11 @@ describe('ProviderShell', () => {
         { provide: APP_BANNER_SOURCES, multi: true, useValue: banner.asReadonly() },
       ],
     });
+    signIn();
     harness = await RouterTestingHarness.create();
   });
+
+  afterEach(() => localStorage.clear());
 
   function query(selector: string): Element | null {
     return harness.routeNativeElement?.querySelector(selector) ?? null;

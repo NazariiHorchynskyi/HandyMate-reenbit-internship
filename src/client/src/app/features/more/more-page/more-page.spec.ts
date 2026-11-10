@@ -3,7 +3,19 @@ import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../../app.routes';
+import { AuthService } from '../../../auth/auth.service';
 import { MorePage, MoreSection } from './more-page';
+
+/** A signed-in user: the screens of the shell are behind the auth guard (1.3-T2). */
+function signIn(): void {
+  const hour = 60 * 60 * 1000;
+  TestBed.inject(AuthService).setSession({
+    accessToken: 'access',
+    accessTokenExpiresAt: new Date(Date.now() + hour).toISOString(),
+    refreshToken: 'refresh',
+    refreshTokenExpiresAt: new Date(Date.now() + 7 * 24 * hour).toISOString(),
+  });
+}
 
 describe('MorePage', () => {
   beforeEach(() => {
@@ -14,9 +26,12 @@ describe('MorePage', () => {
     let harness: RouterTestingHarness;
 
     beforeEach(async () => {
+      signIn();
       harness = await RouterTestingHarness.create();
       await harness.navigateByUrl('/more');
     });
+
+    afterEach(() => localStorage.clear());
 
     it('sets the page title to More', () => {
       expect(TestBed.inject(Title).getTitle()).toBe('More');
