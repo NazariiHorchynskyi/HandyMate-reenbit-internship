@@ -32,7 +32,7 @@ Dependencies only point inwards: **Api → Infrastructure → Application → Do
 ## Prerequisites
 
 - .NET SDK **10.0.403** or a later 10.0 feature band (see `global.json`). Check with `dotnet --version`.
-- Docker (Docker Desktop on Windows and macOS), running, for the tests that start a SQL Server container (see [Test and lint](#test-and-lint)).
+- Docker (Docker Desktop on Windows and macOS), running, for `dotnet test`: the database tests start a SQL Server container (see [Test and lint](#test-and-lint)).
 
 ## Run
 
@@ -143,20 +143,14 @@ docker compose run --build --rm migrator
 ## Test and lint
 
 ```sh
-dotnet test                          # unit and architecture tests
+dotnet test                          # all tests; needs Docker running (database tests)
 dotnet format --verify-no-changes    # code style check (CI)
 dotnet format                        # fix code style
 ```
 
-Tests that need a migrated database (in Api.Tests and Infrastructure.Tests) are skipped unless `TEST_CONNECTION_STRING` is set. Start the database and migrator (`docker compose up -d sqlserver migrator`), then set it to a connection string for the container. Use `127.0.0.1`, not `localhost`: Docker publishes the port on IPv4 only, and on some machines `localhost` tries IPv6 first and the connection hangs until the 15 second timeout.
+`dotnet test` needs Docker running. The database tests (in Api.Tests and Infrastructure.Tests) start a SQL Server container with Testcontainers (`tests/Shared/SqlServerTestDatabase.cs`): each test project starts one container (`mcr.microsoft.com/mssql/server:2022-latest`, the Compose image) on its first database test and applies the real migrations once. The tests share that database and run in parallel, so each test creates its own unique data (emails, ids) and never relies on what another test left. A test also applies all migrations to an empty database and checks that none is pending and no model change lacks a migration, so a missing or broken migration fails the tests. Without Docker the database tests fail with "Database tests need Docker: start Docker Desktop." (they are never skipped).
 
-```sh
-set -a && . ../../.env && set +a
-export TEST_CONNECTION_STRING="Server=127.0.0.1,${MSSQL_PORT:-1433};Database=$MSSQL_DB;User Id=sa;Password=$MSSQL_SA_PASSWORD;Encrypt=True;TrustServerCertificate=True"
-dotnet test
-```
-
-New database tests use a SQL Server container instead, started by the tests with Testcontainers (`tests/Shared/SqlServerTestDatabase.cs`): Api.Tests and Infrastructure.Tests each start one container (`mcr.microsoft.com/mssql/server:2022-latest`, the Compose image) on their first such test and apply the real migrations once. These tests need Docker running; without it they fail with "Database tests need Docker: start Docker Desktop.". The first run pulls the image (about 1.5 GB); the two containers start at the same time, so give Docker about 4 GB, or run `dotnet test -m:1`. The Testcontainers resource reaper (Ryuk) removes the containers after the run. Moving the existing database tests to the container is a separate, later task.
+The first run pulls the image (about 1.5 GB). The two containers start at the same time, so give Docker about 4 GB, or run `dotnet test -m:1` (one project at a time). The Testcontainers resource reaper (Ryuk) removes the containers after the run.
 
 One Infrastructure test sends a real message to Mailpit and reads it back through Mailpit's API. It is skipped unless `TEST_MAILPIT_SMTP` (host and port) and `TEST_MAILPIT_URL` (web address) are set. Start Mailpit (`docker compose up -d mailpit`) and use `127.0.0.1`, not `localhost`, for the same reason as above:
 

@@ -5,10 +5,11 @@ using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Persistence;
 using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
-/// <summary>Commit and rollback against a real database (opt-in with <c>TEST_CONNECTION_STRING</c>).</summary>
+/// <summary>Commit and rollback against a real database.</summary>
 public sealed class UnitOfWorkTests
 {
     private static readonly DateTimeOffset UtcNow = new(2026, 11, 4, 12, 0, 0, TimeSpan.Zero);
@@ -22,7 +23,7 @@ public sealed class UnitOfWorkTests
         Assert.IsType<UnitOfWork>(scope.ServiceProvider.GetRequiredService<IUnitOfWork>());
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Both_kinds_of_writes_are_committed_together()
     {
         await using var fixture = await Fixture.CreateAsync();
@@ -43,7 +44,7 @@ public sealed class UnitOfWorkTests
         Assert.NotNull((await fixture.ReadTokenAsync(existing)).UsedAt);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task An_exception_rolls_back_both_kinds_of_writes()
     {
         await using var fixture = await Fixture.CreateAsync();
@@ -91,7 +92,7 @@ public sealed class UnitOfWorkTests
         {
             var services = InfrastructureServices.Build(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Default"] = RequiresDatabaseFactAttribute.ConnectionString,
+                ["ConnectionStrings:Default"] = await SqlServerTestDatabase.GetConnectionStringAsync(),
             });
             var email = $"unit-of-work-{Guid.NewGuid():N}@example.com";
             var user = new ApplicationUser

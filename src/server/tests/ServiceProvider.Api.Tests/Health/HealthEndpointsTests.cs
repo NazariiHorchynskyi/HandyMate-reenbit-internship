@@ -1,6 +1,7 @@
 ﻿using System.Net;
 
 using ServiceProvider.Api.Tests.TestSupport;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Health;
 
@@ -30,10 +31,10 @@ public sealed class HealthEndpointsTests
         Assert.Equal(string.Empty, await response.Content.ReadAsStringAsync());
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Ready_with_migrated_database_returns_200()
     {
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/health/ready", CancellationToken.None);

@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
@@ -83,10 +84,10 @@ public sealed class AuthControllerSessionTests
         await AssertProblemAsync(response, ErrorCodes.RefreshTokenInvalid);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Sign_in_with_the_right_password_returns_a_session_that_is_not_cached()
     {
-        using var factory = DatabaseFactory();
+        using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var email = await SignUpAsync(client);
 
@@ -99,10 +100,10 @@ public sealed class AuthControllerSessionTests
         Assert.Equal(43, session.RefreshToken.Length);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Wrong_password_and_unknown_email_return_the_same_body()
     {
-        using var factory = DatabaseFactory();
+        using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var email = await SignUpAsync(client);
 
@@ -117,11 +118,11 @@ public sealed class AuthControllerSessionTests
         await AssertProblemAsync(wrongPassword, ErrorCodes.InvalidCredentials);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Refresh_returns_a_new_pair_and_the_old_token_stops_working()
     {
         var clock = new MutableTimeProvider(DateTimeOffset.UtcNow);
-        using var factory = DatabaseFactory(clock);
+        using var factory = await DatabaseFactoryAsync(clock);
         using var client = factory.CreateClient();
         var first = await SignInAsync(client, await SignUpAsync(client));
 
@@ -140,11 +141,11 @@ public sealed class AuthControllerSessionTests
         Assert.Equal(HttpStatusCode.OK, next.StatusCode);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Reuse_after_the_grace_period_revokes_the_newer_tokens_too()
     {
         var clock = new MutableTimeProvider(DateTimeOffset.UtcNow);
-        using var factory = DatabaseFactory(clock);
+        using var factory = await DatabaseFactoryAsync(clock);
         using var client = factory.CreateClient();
         var first = await SignInAsync(client, await SignUpAsync(client));
         using var refreshed = await client.PostAsJsonAsync(RefreshUrl, new { refreshToken = first.RefreshToken });
@@ -159,11 +160,11 @@ public sealed class AuthControllerSessionTests
         await AssertProblemAsync(afterTheft, ErrorCodes.RefreshTokenInvalid);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Expired_refresh_token_is_rejected()
     {
         var clock = new MutableTimeProvider(DateTimeOffset.UtcNow);
-        using var factory = DatabaseFactory(clock);
+        using var factory = await DatabaseFactoryAsync(clock);
         using var client = factory.CreateClient();
         var session = await SignInAsync(client, await SignUpAsync(client));
 
@@ -173,10 +174,10 @@ public sealed class AuthControllerSessionTests
         await AssertProblemAsync(response, ErrorCodes.RefreshTokenInvalid);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Refreshed_access_token_works_on_a_protected_endpoint()
     {
-        using var factory = DatabaseFactory();
+        using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var session = await SignInAsync(client, await SignUpAsync(client));
         using var refreshed = await client.PostAsJsonAsync(RefreshUrl, new { refreshToken = session.RefreshToken });
@@ -202,10 +203,10 @@ public sealed class AuthControllerSessionTests
         await AssertNoContentAsync(response);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Sign_out_ends_the_session_and_its_refresh_token_stops_working()
     {
-        using var factory = DatabaseFactory();
+        using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var session = await SignInAsync(client, await SignUpAsync(client));
 
@@ -216,10 +217,10 @@ public sealed class AuthControllerSessionTests
         await AssertProblemAsync(refreshed, ErrorCodes.RefreshTokenInvalid);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Sign_out_with_an_already_rotated_token_also_ends_the_newer_one()
     {
-        using var factory = DatabaseFactory();
+        using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var first = await SignInAsync(client, await SignUpAsync(client));
         using var rotated = await client.PostAsJsonAsync(RefreshUrl, new { refreshToken = first.RefreshToken });
@@ -233,10 +234,10 @@ public sealed class AuthControllerSessionTests
         await AssertProblemAsync(refreshed, ErrorCodes.RefreshTokenInvalid);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Sign_out_keeps_the_other_sessions_of_the_user()
     {
-        using var factory = DatabaseFactory();
+        using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var email = await SignUpAsync(client);
         var thisDevice = await SignInAsync(client, email);
@@ -249,10 +250,10 @@ public sealed class AuthControllerSessionTests
         Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Sign_out_twice_and_with_an_unknown_token_returns_the_same_204()
     {
-        using var factory = DatabaseFactory();
+        using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var session = await SignInAsync(client, await SignUpAsync(client));
 
@@ -266,8 +267,8 @@ public sealed class AuthControllerSessionTests
     }
 
     /// <param name="clock">Replaces the API's clock, e.g. to pass the grace period; null keeps the real one.</param>
-    private static ApiFactory DatabaseFactory(TimeProvider? clock = null) => new(
-        connectionString: RequiresDatabaseFactAttribute.ConnectionString,
+    private static async Task<ApiFactory> DatabaseFactoryAsync(TimeProvider? clock = null) => new(
+        connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
         configureServices: services =>
         {
             ProtectedProbeController.AddTo(services);
