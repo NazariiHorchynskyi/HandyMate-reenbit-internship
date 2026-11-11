@@ -65,6 +65,8 @@ None.
 
 This task reuses the queue, the worker and the link builder from 1.4-T1, so it is much smaller than 1.4-T1. It is more than 1.3-T7 part 2 because of the integration tests, the log text change and the manual check of both emails in Mailpit.
 
+**Actual:** about 1 h 10 min (2026-11-11 22:55 – 2026-11-12 00:05), including the task card, the Design Note, the manual check and QA.
+
 ## 9. Progress
 - **2026-11-11, implemented** (`255a69c`), as in sections 1–4. The worker's failed-send log is now `Email "{Subject}" could not be sent to user {UserId} ({Failure})`, so `PasswordResetTests.Failed_send_still_returns_202_and_is_logged_without_the_address` waits for the new text; `Look_alike_of_a_registered_email…` also checks that the notice goes to the stored address. No other existing test changed: the QA tests select emails by a link with `userId` and `token`, and the notice has none.
 - **Checks:** `dotnet format --verify-no-changes` passes; `dotnet build` with 0 warnings; `dotnet test` with Docker passes (Domain 6, Application 173, Architecture 8, Infrastructure 212 + 1 skipped, Api 182 + 3 skipped; the skipped tests are the same as on the base branch); `openapi.json` unchanged; no vulnerable packages.
