@@ -91,6 +91,12 @@ param jwtSigningKeySecretExists bool = false
 @description('Name of the Key Vault secret with the JWT signing key (at least 32 bytes).')
 param jwtSigningKeySecretName string = 'jwt-signing-key'
 
+@description('True once an administrator has assigned the role Key Vault Crypto User on the Key Vault key data-protection to the API identity (infrastructure/README.md, step 5). The API then wraps its Data Protection keys with that key. Deploying with true before the role exists makes sending and confirming email links fail with 500.')
+param wrapDataProtectionKeys bool = false
+
+@description('Name of the Key Vault key that wraps the Data Protection keys (RSA, wrap and unwrap only).')
+param dataProtectionKeyName string = 'data-protection'
+
 @description('Network of the Container Apps ingress in CIDR form (for example 100.100.0.0/16), the only sender whose X-Forwarded-For the API trusts. Empty: the API setting is not added. Find it at the first deployment (infrastructure/README.md).')
 param ingressNetwork string = ''
 
@@ -168,6 +174,7 @@ module keyVault 'modules/key-vault.bicep' = {
     registryPullTokenSecretName: registryPullTokenSecretName
     registryPullTokenSecretExists: useGitHubContainerRegistry
     createRoleAssignments: createRoleAssignments
+    dataProtectionKeyName: dataProtectionKeyName
     tags: tags
   }
 }
@@ -251,6 +258,7 @@ module containerApps 'modules/container-apps.bicep' = {
     jwtSigningKeySecretExists: jwtSigningKeySecretExists
     jwtSigningKeySecretName: jwtSigningKeySecretName
     ingressNetwork: ingressNetwork
+    dataProtectionKeyUri: wrapDataProtectionKeys ? keyVault.outputs.dataProtectionKeyUri : ''
     webHstsMaxAge: webHstsMaxAge
     tags: tags
   }
@@ -279,6 +287,7 @@ output communicationServiceName string = communication.outputs.communicationServ
 output emailEndpoint string = communication.outputs.endpoint
 output emailFromAddress string = communication.outputs.fromAddress
 output keyVaultName string = keyVault.outputs.keyVaultName
+output dataProtectionKeyUri string = keyVault.outputs.dataProtectionKeyUri
 output sqlServerFqdn string = sql.outputs.sqlServerFqdn
 output databaseName string = sql.outputs.databaseName
 output apiIdentityName string = names.apiIdentity

@@ -5,6 +5,14 @@ on:
     branches: [main, 'feature/**']
   push:
     branches: [main]
+    # A push that changes only documentation does not run the pipeline, so it does not deploy.
+    # If the push also changes any other file (code, infrastructure, workflow), the pipeline runs as usual.
+    # Pull requests are not filtered on purpose: a skipped required check would block merging a docs-only PR.
+    paths-ignore:
+      - '_bmad-output/**'
+      - 'docs/**'
+      - 'qa/**'
+      - '**/*.md'
   workflow_dispatch:
 
 permissions:

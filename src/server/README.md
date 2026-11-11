@@ -23,7 +23,8 @@ src/server
     ├── ServiceProvider.Application.Tests   mirrors ServiceProvider.Application
     ├── ServiceProvider.Infrastructure.Tests mirrors ServiceProvider.Infrastructure
     ├── ServiceProvider.Api.Tests           mirrors ServiceProvider.Api
-    └── ServiceProvider.ArchitectureTests   cross-layer rules (dependency direction)
+    ├── ServiceProvider.ArchitectureTests   cross-layer rules (dependency direction)
+    └── Shared                              SqlServerTestDatabase.cs, linked into Api.Tests and Infrastructure.Tests
 ```
 
 Dependencies only point inwards: **Api → Infrastructure → Application → Domain**. `ServiceProvider.ArchitectureTests` is the place for tests that enforce this rule.
@@ -31,6 +32,7 @@ Dependencies only point inwards: **Api → Infrastructure → Application → Do
 ## Prerequisites
 
 - .NET SDK **10.0.403** or a later 10.0 feature band (see `global.json`). Check with `dotnet --version`.
+- Docker (Docker Desktop on Windows and macOS), running, for the tests that start a SQL Server container (see [Test and lint](#test-and-lint)).
 
 ## Run
 
@@ -45,14 +47,22 @@ dotnet run --project ServiceProvider.Api --launch-profile http   # http://localh
 
 | Endpoint | Description |
 | --- | --- |
+| `POST /api/auth/sign-up` | Creates an account and signs the user in: `201` with an access token (1 hour) and a refresh token (7 days). Rate limited per IP |
+| `POST /api/auth/sign-in` | Email and password: `200` with a new token pair, or `401 auth.invalid_credentials` (never says which one is wrong). Rate limited per IP |
+| `POST /api/auth/refresh` | Exchanges a refresh token for a new pair; each refresh token works once. `401 auth.refresh_token_invalid` when it is unknown, expired, revoked or already used |
+| `GET /api/providers/{id}` | The signed-in Provider's Company profile `{ id, timeZoneId, trialStartedAt }` (`Cache-Control: no-store`). Another Provider's id and an id that does not exist return the same `404 resource.not_found`; an id that is not a GUID matches no route (empty `404`) |
 | `GET /api/status` | `{ version, environment, lastMigration }`; `lastMigration` is the creation time of the newest applied migration (`null` for an empty database). On in every environment |
 | `GET /health/live` | `200` while the process runs; no database check, empty body |
 | `GET /health/ready` | `200` when the database is reachable and all migrations are applied, otherwise `503`; empty body. Used by the Docker Compose healthcheck |
-| `POST /dev/test-email` | Sends a test email through `IEmailSender`; `202` means accepted, not delivered. No body; the recipient is fixed (`developer@example.com`), Mailpit keeps any address. Development with `Email:Provider` = `Smtp` only (otherwise `404`); not in the OpenAPI document. The message appears in Mailpit at http://localhost:8025 |
+| `POST /api/auth/confirm-email` | Body `{ userId, token }` from the confirmation link. `204` when the email is confirmed (also when it already was); anything else is `400` `auth.confirmation_link_invalid`. Called by the client page `/verify-email` that the link opens (public, no sign-in needed). Limit: `RateLimiting:ConfirmEmail` |
+| `POST /api/auth/resend-confirmation` | Needs an access token, no body: the user is the `sub` claim. Always `202`, whether or not a mail was sent; the link goes to that user's email only if the user exists and the email is not confirmed, and at most once per address per minute. Without a token `401 auth.unauthorized`. Limit: `RateLimiting:ResendConfirmation` |
+| `GET /api/me` | Needs an access token. `200 { email, emailVerified }` for the user in the token (`Cache-Control: no-store`); the client shows the "Confirm your email" banner while `emailVerified` is `false`. `401 auth.unauthorized` without a token or for a user that no longer exists |
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
 | `GET /swagger` | Swagger UI over that document, to read and try the API in a browser (Development only) |
 
-Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. `DevEmailController` is the one development-only controller: `DevEmailControllerFeatureProvider` removes it unless the environment is Development and the email provider is `Smtp`, and `[ApiExplorerSettings(IgnoreApi = true)]` keeps it out of `openapi.json`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
+Every endpoint needs a valid access token (`Authorization: Bearer <token>`) unless it is marked `[AllowAnonymous]` (or `.AllowAnonymous()` for mapped endpoints): sign-up, sign-in, refresh, sign-out, confirm-email, status, the health checks and the Development OpenAPI document. Without a valid token the API returns `401 auth.unauthorized`, also for unknown URLs. A correctly signed token without a valid `provider_id` claim (missing, not a GUID or empty) is an invalid token too. Queries on `Providers` and on every Provider-owned entity (one that implements `IProviderOwned`; none yet, Customers come in Epic 2) are limited to the token's Provider by the `ProviderIsolation` query filter (see the comment on `AppDbContext`); with no signed-in Provider they find nothing. Saves are guarded by `ProviderIsolationSaveChangesInterceptor`, which every `AppDbContext` adds itself (also one made by hand): a write to another Provider's row, a Provider-owned write with no signed-in Provider, or a row moved to another Provider throws `InvalidOperationException` (`500`); a new Provider-owned row with an empty `ProviderId` gets the signed-in Provider. Adding a `Provider` (sign-up) stays allowed. `ProviderId` is also a concurrency token, so an update or delete of a detached stub with another Provider's id changes no row and throws `DbUpdateConcurrencyException`. `ExecuteUpdate`/`ExecuteDelete` skip the guard; the filter limits which rows they touch, not the values they write, so `ExecuteUpdate` must never set `ProviderId` (the guard does not see it, and the rows would move to another Provider). `Users`, `RefreshTokens` and the other Identity tables are not filtered; a test (`AppDbContextModelTests`) fails for a new entity type that neither implements `IProviderOwned` nor is on its allowlist. A test lists the anonymous endpoints, so a new one has to be added there on purpose.
+
+Endpoints are controllers in `ServiceProvider.Api/Controllers/` (one per area, tagged by controller name, which becomes the client class name); request and response types are in `Dto/`. The health checks are mapped directly (`MapHealthChecks`); the ready check itself is `ServiceProvider.Infrastructure/Health/DatabaseReadyHealthCheck.cs`, and the Api only maps `/health/ready` to its `ready` tag.
 
 Unhandled errors return `application/problem+json` (RFC 9457) with only `type`, `title`, `status` and a stable `code` from `Errors/ErrorCodes.cs`; the exception is logged, never returned. The codes are listed in the OpenAPI document as an enum, so the generated client has them as a type (`ApiProblemDetailsCode`) and `src/client/src/app/api/error-messages.ts` does not compile until a new code has a text.
 
@@ -135,13 +145,15 @@ dotnet format --verify-no-changes    # code style check (CI)
 dotnet format                        # fix code style
 ```
 
-Two API tests need a migrated database and are skipped unless `TEST_CONNECTION_STRING` is set. Start the database and migrator (`docker compose up -d sqlserver migrator`), then set it to a connection string for the container. Use `127.0.0.1`, not `localhost`: Docker publishes the port on IPv4 only, and on some machines `localhost` tries IPv6 first and the connection hangs until the 15 second timeout.
+Tests that need a migrated database (in Api.Tests and Infrastructure.Tests) are skipped unless `TEST_CONNECTION_STRING` is set. Start the database and migrator (`docker compose up -d sqlserver migrator`), then set it to a connection string for the container. Use `127.0.0.1`, not `localhost`: Docker publishes the port on IPv4 only, and on some machines `localhost` tries IPv6 first and the connection hangs until the 15 second timeout.
 
 ```sh
 set -a && . ../../.env && set +a
 export TEST_CONNECTION_STRING="Server=127.0.0.1,${MSSQL_PORT:-1433};Database=$MSSQL_DB;User Id=sa;Password=$MSSQL_SA_PASSWORD;Encrypt=True;TrustServerCertificate=True"
 dotnet test
 ```
+
+New database tests use a SQL Server container instead, started by the tests with Testcontainers (`tests/Shared/SqlServerTestDatabase.cs`): Api.Tests and Infrastructure.Tests each start one container (`mcr.microsoft.com/mssql/server:2022-latest`, the Compose image) on their first such test and apply the real migrations once. These tests need Docker running; without it they fail with "Database tests need Docker: start Docker Desktop.". The first run pulls the image (about 1.5 GB); the two containers start at the same time, so give Docker about 4 GB, or run `dotnet test -m:1`. The Testcontainers resource reaper (Ryuk) removes the containers after the run. Moving the existing database tests to the container is a separate, later task.
 
 One Infrastructure test sends a real message to Mailpit and reads it back through Mailpit's API. It is skipped unless `TEST_MAILPIT_SMTP` (host and port) and `TEST_MAILPIT_URL` (web address) are set. Start Mailpit (`docker compose up -d mailpit`) and use `127.0.0.1`, not `localhost`, for the same reason as above:
 
@@ -162,7 +174,7 @@ Application code sends mail through `IEmailSender` (`ServiceProvider.Application
 
 The settings are validated when the API starts, so a missing or wrong value stops it with a message naming the key. Logs hold only the provider, the operation id and the recipient's domain; on a failure also the provider's status or code (HTTP status and ACS error code, SMTP code), never its message, because providers often repeat the address in it. If the provider refuses the message or cannot be reached, `IEmailSender` throws `EmailSendException` with the same status or code and without the provider's exception inside, so a caller or the global exception handler cannot log the address by accident; the caller decides what the user sees.
 
-Locally, every message the API sends is kept in Mailpit; open its web inbox at http://localhost:8025 (`docker compose up -d mailpit`) to read it, with the HTML and plain-text parts and the headers. `POST /dev/test-email` sends one.
+Locally, every message the API sends is kept in Mailpit; open its web inbox at http://localhost:8025 (`docker compose up -d mailpit`) to read it, with the HTML and plain-text parts and the headers. To see one, sign up: the confirmation email appears in Mailpit with a link `{Client:BaseUrl}/verify-email?userId=…&token=…` (`POST /api/auth/resend-confirmation`, signed in, sends another one after a minute). Until the client page exists, copy `userId` and `token` from the link into `POST /api/auth/confirm-email` (`204`).
 
 Sending through a real ACS resource is not covered here: `AcsEmailSender` is tested only with a fake client. Checking the deployed setup (a real send, SPF, DKIM, DMARC, the secret in the pipeline) belongs to the deployment and CI/CD tasks.
 
@@ -171,6 +183,16 @@ Give the ACS connection string through user secrets or an environment variable, 
 ```sh
 dotnet user-secrets set "Email:AcsConnectionString" "<connection string from the Communication Services resource>" --project ServiceProvider.Api
 ```
+
+### Email confirmation
+
+Sign-up sends the link right after the account is saved, and `resend-confirmation` sends a new one (`ConfirmationEmail`, placeholder text until OQ-23); both go through `IConfirmationEmailDispatcher`, so the same limit applies: one email per address per minute (`EmailConfirmation:ResendInterval`). A failed send does not fail sign-up. Nothing is sent for an email that is already registered. The token comes from Identity through its own provider (`EmailConfirmationTokenProvider`): it works for 60 minutes, a constant in code, not a setting, and it does not change the lifespan of any other token. A resend cancels the older links (the security stamp changes), so only the last link works; opening a link again for a confirmed email does nothing and answers `204`. Tokens are signed with ASP.NET Core Data Protection keys. The key ring is in the database (table `DataProtectionKeys`, `PersistKeysToDbContext`) under the one application name `ServiceProvider` in every environment, so a link made before a restart, a scale to zero, a deploy or by another instance still works. In Docker Compose and in tests the keys are stored as they are. On Staging each key is wrapped with an RSA key in Key Vault (`data-protection`, set by `DataProtection__KeyVaultKeyUri`, the versionless key URI) before it is stored, so a copy of the database cannot be used to forge links; the API identity needs the role `Key Vault Crypto User` on that key (a manual administrator step, `infrastructure/README.md`, step 5). Without the key or the role, sending and confirming links fails with `500` (logged); sign-in is unaffected. Links sent before this change stop working once. A link that does not work is answered like any wrong one (`400 auth.confirmation_link_invalid`, nothing about keys), and the log has a `ConfirmationLinkRejected` entry (information, event id 2002, with the `UserId` and the error code, never the token): a burst of them means lost or unreadable keys.
+
+A failed send does not reach the user (`resend-confirmation` still answers `202`), so it is only visible in the log: an `Error` entry with the event name `ConfirmationEmailSendFailed` (event id 2001), the `UserId` and the failure kind (`Rejected` or `Unavailable`), never the address, link or token. Alert on that event name (for example an Application Insights query on `customDimensions.EventName`, or a log-based metric); the user id finds the account. There is no alert rule yet: it belongs to the deployment and monitoring tasks.
+
+The link base is `Client:BaseUrl`, never the request's host. The path `/verify-email` is one constant, `ClientLinkBuilder.VerifyEmailPath`.
+
+**Deployment: Staging and Production may not start after this is merged.** Without `Client:BaseUrl` in the Azure settings the API fails on start (the setting is validated on start). The Bicep sets `Client__BaseUrl` for Staging (the web app URL); set it for Production too when it exists.
 
 ## Configuration
 
@@ -183,10 +205,15 @@ dotnet user-secrets set "Email:AcsConnectionString" "<connection string from the
 | --- | --- | --- |
 | `Cors:AllowedOrigins` | `http://localhost:4200` | Browser origins allowed to call the API (the Angular dev server) |
 | `ConnectionStrings:Default` | — (user secrets or environment) | SQL Server connection string; set by Docker Compose from `.env` |
+| `Jwt:SigningKey` | — (user secrets or environment) | Signs and validates access tokens; at least 32 bytes. Set by Docker Compose from `JWT_SIGNING_KEY` in `.env` |
 | `Email:Provider` | `Smtp` | `AzureCommunicationServices` or `Smtp`. `Smtp` is accepted only in Development |
 | `Email:FromAddress` | `noreply@serviceprovider.local` | Sender address. With ACS it must belong to a verified sending domain |
 | `Email:SenderName` | `Service Provider` | Sender name (the product name, placeholder until OQ-23 is decided) |
 | `Email:SmtpHost`, `Email:SmtpPort` | `127.0.0.1`, `1025` | Mailpit. Docker Compose sets `mailpit` and `1025` for the `api` container |
 | `Email:AcsEndpoint` | — (set by Bicep in Azure) | ACS endpoint, `https://<name>.<region>.communication.azure.com`. The API signs in with its managed identity (`AZURE_CLIENT_ID`), no secret. Used when no connection string is set |
 | `Email:AcsConnectionString` | — (user secrets or environment) | ACS connection string, for local use with a real ACS resource. With `AzureCommunicationServices` one of the two is required. A secret |
+| `Client:BaseUrl` | `http://localhost:4200` | Public address of the client; links in emails start with it. Required: the API does not start without it. `https` unless the host is localhost. Docker Compose sets it from `WEB_PORT`. **Add it to the Staging and Production settings in Azure** |
+| `DataProtection:KeyVaultKeyUri` | — (empty; set by Bicep on Staging) | Versionless URI of the Key Vault key that wraps the Data Protection keys, `https://<vault>.vault.azure.net/keys/data-protection`. Empty: keys are stored unwrapped (Docker Compose, tests). The API signs in with its managed identity (`AZURE_CLIENT_ID`) |
+| `EmailConfirmation:ResendInterval` | `00:01:00` | Time between two confirmation emails to the same address (in memory, per API instance) |
+| `RateLimiting:SignUp`, `RateLimiting:SignIn`, `RateLimiting:ResendConfirmation`, `RateLimiting:ConfirmEmail` (`PermitLimit`, `Window`) | 20, 20, 10 and 20 requests per client IP per `00:15:00` | Fixed-window limits, each counted separately; a rejected request is `429` `rate_limit.exceeded` |
 

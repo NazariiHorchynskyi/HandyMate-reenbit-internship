@@ -24,11 +24,11 @@ src/app/
       sign-up/
         sign-up.routes.ts    /sign-up
         sign-up-page/        "Create your account": the form, its states and the layout per width
+                             (form message: <app-banner variant="danger" announce="alert"> from 1.2-T4)
         sign-up.service.ts   the sign-up request: time zone, one at a time, session, navigation
         sign-up-session.ts   SIGN_UP_SESSION token, in-memory stub session
         sign-up-errors.ts    maps ApiProblemDetails to field and form errors
         sign-up-validators.ts email and password rules (mirror of the server rules) as a Signal Forms schema
-        form-message/        feature-local danger message for server answers (until the 1.2-T4 banner)
 src/styles/
   _breakpoints.scss          600 px and 1024 px mixins (custom properties cannot be used in media queries)
   _fields.scss               label, input, hint, button and link styles from DESIGN.md components
@@ -54,7 +54,7 @@ Other changes: `app.routes.ts` lazy-loads `features/auth/sign-up/sign-up.routes.
 | `500` | form message: the text of its code (`server.unexpected`) |
 | network error (status 0) | form message from `errorToMessage` |
 
-A server error under a field stays until the field is edited, so tapping **Create account** again without a change does not resend the same request. A form message is a danger block (icon + words + colour, `role="alert"`) and gets focus, so screen readers read it; it disappears on the next **Create account**. It is a small block inside the sign-up feature, not the shared banner component: the banner component (UX-DR13) is owned by another task (1.2-T4, with the unverified-email banner). Once that task is merged, the form message can switch to it.
+A server error under a field stays until the field is edited, so tapping **Create account** again without a change does not resend the same request. A form message is a danger block (icon + words + colour, `role="alert"`) and gets focus, so screen readers read it; it disappears on the next **Create account**. Since 1.2-T4 it is the shared banner component (UX-DR13): `<app-banner variant="danger" announce="alert">` in the sign-up page template; the feature-local `form-message/` block was removed.
 
 ## 3. Alternatives
 

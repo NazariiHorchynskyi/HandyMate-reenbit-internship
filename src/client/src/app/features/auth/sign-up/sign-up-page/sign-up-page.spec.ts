@@ -6,18 +6,23 @@ import { Observable, Subject } from 'rxjs';
 import type { Mock } from 'vitest';
 import { ERROR_MESSAGES, NETWORK_ERROR_MESSAGE } from '../../../../api/error-messages';
 import {
-  AccessTokenResponse,
   ApiProblemDetailsCode,
   AuthClient,
+  AuthSessionResponse,
   SignUpRequest,
   SwaggerException,
 } from '../../../../api/generated/api-client';
 import { routes } from '../../../../app.routes';
-import { InMemorySignUpSession } from '../sign-up-session';
+import { AuthService } from '../../../../auth/auth.service';
+import { REFRESH_TOKEN_KEY } from '../../../../auth/token-storage';
+import { PROVIDER_ROUTES, firstTabUrl } from '../../../../layout/provider-shell/provider-routes';
 
-const RESPONSE: AccessTokenResponse = {
+// Valid from now on: an expired access token would make the guard on / try a real refresh.
+const RESPONSE: AuthSessionResponse = {
   accessToken: 'token',
-  accessTokenExpiresAt: '2026-11-05T13:00:00Z',
+  accessTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+  refreshToken: 'refresh-token',
+  refreshTokenExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
 };
 
 function problem(status: number, code: string, errors?: { field: string; code: string }[]) {
@@ -26,12 +31,12 @@ function problem(status: number, code: string, errors?: { field: string; code: s
 
 describe('SignUpPage', () => {
   let harness: RouterTestingHarness;
-  let signUp: Mock<(request: SignUpRequest) => Observable<AccessTokenResponse>>;
-  let response: Subject<AccessTokenResponse>;
+  let signUp: Mock<(request: SignUpRequest) => Observable<AuthSessionResponse>>;
+  let response: Subject<AuthSessionResponse>;
 
   beforeEach(async () => {
-    signUp = vi.fn<(request: SignUpRequest) => Observable<AccessTokenResponse>>(() => {
-      response = new Subject<AccessTokenResponse>();
+    signUp = vi.fn<(request: SignUpRequest) => Observable<AuthSessionResponse>>(() => {
+      response = new Subject<AuthSessionResponse>();
       return response;
     });
     TestBed.configureTestingModule({
@@ -40,6 +45,9 @@ describe('SignUpPage', () => {
     });
     harness = await RouterTestingHarness.create('/sign-up');
   });
+
+  // Sign-up stores the refresh token through the real AuthService and TokenStorage.
+  afterEach(() => localStorage.clear());
 
   function root(): HTMLElement {
     return harness.routeNativeElement as HTMLElement;
@@ -81,7 +89,7 @@ describe('SignUpPage', () => {
   }
 
   function formMessage(): HTMLElement | null {
-    return query<HTMLElement>('app-sign-up-form-message');
+    return query<HTMLElement>('app-banner.form-message');
   }
 
   /** Lets the awaited sign-up call finish, then renders. */
@@ -271,7 +279,7 @@ describe('SignUpPage', () => {
     expect(password().getAttribute('aria-invalid')).toBeNull();
   });
 
-  it('sends one request with the trimmed email, signs the user in and goes to /', async () => {
+  it('sends one request with the trimmed email, signs the user in', async () => {
     await fill(' frank@x.com ', 'Abcdefg1');
     await submit();
 
@@ -285,8 +293,11 @@ describe('SignUpPage', () => {
       password: 'Abcdefg1',
       timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
-    expect(TestBed.inject(InMemorySignUpSession).session()).toEqual(RESPONSE);
-    expect(url()).toBe('/');
+    // The same session as after sign-in: the access token in memory, the refresh token in storage.
+    expect(TestBed.inject(AuthService).getValidAccessToken()).toBe(RESPONSE.accessToken);
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe(RESPONSE.refreshToken);
+    // The guard on / let the new user in: / opens the first tab of the signed-in shell.
+    expect(url()).toBe(firstTabUrl(PROVIDER_ROUTES));
   });
 
   it('disables the button, shows a spinner and says it is working while sending', async () => {
@@ -374,6 +385,7 @@ describe('SignUpPage', () => {
     await fail(error);
 
     expect(formMessage()?.textContent?.trim()).toBe(message);
+    expect(formMessage()?.classList).toContain('banner-danger');
     expect(formMessage()?.getAttribute('role')).toBe('alert');
     expect(document.activeElement).toBe(formMessage());
     expect(email().value).toBe('frank@x.com');

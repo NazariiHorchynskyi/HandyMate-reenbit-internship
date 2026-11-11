@@ -1,8 +1,11 @@
 ﻿using System.Net;
+using System.Net.Http.Headers;
 
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 
 using ServiceProvider.Api.Tests.TestSupport;
+using ServiceProvider.Application.Auth;
 
 namespace ServiceProvider.Api.Tests;
 
@@ -36,12 +39,28 @@ public sealed class DependencyInjectionTests
     {
         using var factory = new ApiFactory(environment);
         using var client = factory.CreateClient();
+        // Signed in: without a token an unknown path returns 401 (fallback policy), which would hide the 404.
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid()).Token;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var ui = await client.GetAsync("/swagger/index.html", CancellationToken.None);
         using var document = await client.GetAsync("/openapi/v1.json", CancellationToken.None);
 
         Assert.Equal(expected, ui.StatusCode);
         Assert.Equal(expected, document.StatusCode);
+    }
+
+    [Fact]
+    public async Task Swagger_ui_and_openapi_document_need_no_token_in_development()
+    {
+        using var factory = new ApiFactory("Development");
+        using var client = factory.CreateClient();
+
+        using var ui = await client.GetAsync("/swagger/index.html", CancellationToken.None);
+        using var document = await client.GetAsync("/openapi/v1.json", CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.OK, ui.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, document.StatusCode);
     }
 
     [Fact]

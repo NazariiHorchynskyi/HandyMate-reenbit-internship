@@ -88,6 +88,9 @@ param jwtSigningKeySecretName string
 @description('Network of the ingress (CIDR) that the API trusts for X-Forwarded-For. Empty: the setting is not added.')
 param ingressNetwork string
 
+@description('Versionless URI of the Key Vault key that wraps the API Data Protection keys. Empty: the API setting is not added and the keys are stored unwrapped.')
+param dataProtectionKeyUri string
+
 @description('Seconds for the Strict-Transport-Security header of the web app.')
 param webHstsMaxAge int
 
@@ -136,6 +139,11 @@ var apiEnv = concat(
       value: webUrl
     }
     {
+      // Where the links in emails point to (the web app). The API validates it on start.
+      name: 'Client__BaseUrl'
+      value: webUrl
+    }
+    {
       name: 'ConnectionStrings__Default'
       value: '${sqlConnectionPrefix};User Id=${apiClientId}'
     }
@@ -180,6 +188,17 @@ var apiEnv = concat(
           // The only sender whose X-Forwarded-For the API trusts.
           name: 'ForwardedHeaders__KnownNetworks__0'
           value: ingressNetwork
+        }
+      ],
+  empty(dataProtectionKeyUri)
+    ? []
+    : [
+        {
+          // Wraps every key of the Data Protection key ring (email confirmation links) before it is stored in the database.
+          // Needs the role Key Vault Crypto User for the API identity on the key; without it sending and confirming links
+          // fails with 500 (sign-in is unaffected).
+          name: 'DataProtection__KeyVaultKeyUri'
+          value: dataProtectionKeyUri
         }
       ]
 )

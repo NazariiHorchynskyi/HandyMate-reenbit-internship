@@ -1,0 +1,12 @@
+// The page, card, fields and Show/Hide styles are shared with the sign-up page.
+@use 'auth-page' as *;
+
+@include auth-page;
+
+// "Forgot password?" is in a `.hint` line (8 px under the field); the link's 48 px tap target sets its height.
+// Pulled left by the link's own inline padding, so its text lines up with the labels as in the layouts.
+// `margin-left`, not `margin-inline-start`: the app is English (US) only, and the shorter name keeps this
+// stylesheet under the 4 kB component budget (the shared `auth-page` styles take almost all of it).
+.forgot {
+  margin-left: calc(var(--spacing-1) * -1);
+}

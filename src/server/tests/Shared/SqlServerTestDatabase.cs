@@ -1,0 +1,67 @@
+﻿using DotNet.Testcontainers.Builders;
+
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+using ServiceProvider.Infrastructure.Persistence;
+
+using Testcontainers.MsSql;
+
+namespace ServiceProvider.Tests.Shared;
+
+/// <summary>
+/// The SQL Server database for the database tests that use a container (the older ones still use
+/// TEST_CONNECTION_STRING until they are moved): one container per test project (assembly), started by the
+/// first test that asks for it and migrated once with the real migrations. Linked into Api.Tests and
+/// Infrastructure.Tests from src/server/tests/Shared.
+/// </summary>
+/// <remarks>
+/// Tests share the database and run in parallel, so each test creates its own unique data. xUnit 2 has no
+/// assembly fixture, hence the static lazy start. The container is removed after the run by the Testcontainers
+/// resource reaper (Ryuk). Without Docker each of these tests fails with <see cref="DockerRequiredMessage"/>.
+/// </remarks>
+internal static class SqlServerTestDatabase
+{
+    /// <summary>The same image as the sqlserver service in docker-compose.yml.</summary>
+    public const string Image = "mcr.microsoft.com/mssql/server:2022-latest";
+
+    public const string DockerRequiredMessage = "Database tests need Docker: start Docker Desktop.";
+
+    private const string DatabaseName = "serviceprovider_tests";
+
+    // ExecutionAndPublication (the default): tests asking at the same moment share one start.
+    private static readonly Lazy<Task<string>> ConnectionString = new(StartAsync);
+
+    /// <summary>Connection string to the migrated test database; starts the container on the first call.</summary>
+    public static Task<string> GetConnectionStringAsync() => ConnectionString.Value;
+
+    private static async Task<string> StartAsync()
+    {
+        MsSqlContainer container;
+        try
+        {
+            container = new MsSqlBuilder(Image).Build();
+            await container.StartAsync();
+        }
+        catch (DockerUnavailableException exception)
+        {
+            throw new InvalidOperationException(DockerRequiredMessage, exception);
+        }
+
+        // A database of its own, not master; MigrateAsync creates it.
+        var connectionString = new SqlConnectionStringBuilder(container.GetConnectionString())
+        {
+            InitialCatalog = DatabaseName,
+        }.ConnectionString;
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(connectionString)
+            .Options;
+        await using (var dbContext = new AppDbContext(options, NoCurrentProvider.Instance))
+        {
+            await dbContext.Database.MigrateAsync();
+        }
+
+        return connectionString;
+    }
+}

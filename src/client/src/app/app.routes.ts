@@ -1,9 +1,38 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './auth/auth.guard';
+import { SIGN_IN_ROUTE } from './auth/auth.service';
+import { guestGuard } from './auth/guest.guard';
+import { PROVIDER_ROUTES, firstTabUrl } from './layout/provider-shell/provider-routes';
 
 export const routes: Routes = [
   {
+    path: SIGN_IN_ROUTE,
+    canMatch: [guestGuard],
+    loadChildren: () =>
+      import('./features/auth/sign-in/sign-in.routes').then((m) => m.SIGN_IN_ROUTES),
+  },
+  {
     path: 'sign-up',
+    canMatch: [guestGuard],
     loadChildren: () =>
       import('./features/auth/sign-up/sign-up.routes').then((m) => m.SIGN_UP_ROUTES),
   },
+  // Public, no guard: the link in the confirmation email can be opened without a session (1.2-T3).
+  {
+    path: 'verify-email',
+    loadChildren: () =>
+      import('./features/auth/verify-email/verify-email.routes').then((m) => m.VERIFY_EMAIL_ROUTES),
+  },
+  // Behind the guard: every page that needs a signed-in Provider.
+  {
+    path: '',
+    canMatch: [authGuard],
+    loadComponent: () =>
+      import('./layout/provider-shell/provider-shell').then((m) => m.ProviderShell),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: () => firstTabUrl(PROVIDER_ROUTES) },
+      ...PROVIDER_ROUTES,
+    ],
+  },
+  { path: '**', redirectTo: '' },
 ];
