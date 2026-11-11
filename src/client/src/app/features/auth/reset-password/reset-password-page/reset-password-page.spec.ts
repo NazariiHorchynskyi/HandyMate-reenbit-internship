@@ -367,6 +367,46 @@ describe('ResetPasswordPage', () => {
       expect(root().innerHTML).not.toContain(encodeURIComponent(TOKEN));
     });
 
+    it('cleans the address with router.navigate([], { replaceUrl: true }), so the token is not left in the history', async () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+
+      await open(LINK);
+
+      expect(navigate).toHaveBeenCalledExactlyOnceWith([], { replaceUrl: true });
+    });
+
+    it.each([
+      ['the link works', () => linkChecked(true), 'Set a new password'],
+      ['the link is dead', () => linkChecked(false), 'This link has expired'],
+      [
+        'the check could not be made',
+        () => checkFails(problem(500, 'server.unexpected')),
+        "We couldn't check your link",
+      ],
+    ])('moves focus to the new heading when %s', async (_, answer, heading) => {
+      await open(LINK);
+
+      await answer();
+
+      expect(text('h1')).toBe(heading);
+      expect(document.activeElement).toBe(query('h1'));
+    });
+
+    it('ignores the answer of the check when the page has been left meanwhile', async () => {
+      await open(LINK);
+      const page = root();
+
+      await harness.navigateByUrl('/');
+      await linkChecked(true);
+
+      expect(text('p')).toBe('Home');
+      expect(page.isConnected).toBe(false);
+      expect(page.textContent).not.toContain('Set a new password');
+      for (const log of consoleLogs) {
+        expect(log).not.toHaveBeenCalled();
+      }
+    });
+
     it('opens a link with the query in any order', async () => {
       await open(`?token=${encodeURIComponent(TOKEN)}&userId=${USER_ID}`);
 
@@ -547,6 +587,41 @@ describe('ResetPasswordPage', () => {
       expect(url()).toBe('/');
       expect(text('p')).toBe('Home');
       expect(JSON.stringify(TestBed.inject(Location).getState() ?? null)).not.toContain('SECRET');
+    });
+
+    it('ignores the answer of the save when the page has been left meanwhile', async () => {
+      await type(password(), 'NewPassword1');
+      await submit();
+      const page = root();
+
+      await harness.navigateByUrl('/');
+      await answered();
+
+      expect(text('p')).toBe('Home');
+      expect(page.isConnected).toBe(false);
+      expect(page.textContent).not.toContain('This link has expired');
+      for (const log of consoleLogs) {
+        expect(log).not.toHaveBeenCalled();
+      }
+    });
+
+    it('forgets the used link and the password when the page stays after a successful save', async () => {
+      // The router refuses to leave: the page stays although the password is changed.
+      vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(false);
+      await type(password(), 'NewPassword1');
+      await submit();
+
+      await answered();
+
+      expect(text('h1')).toBe('Set a new password');
+      expect(password().value).toBe('');
+      expect(password().readOnly).toBe(false);
+
+      // A second "Save password" asks for a password first: it neither sends the used token again nor shows "expired".
+      await submit();
+      expect(resetPassword).toHaveBeenCalledTimes(1);
+      expect(text('h1')).toBe('Set a new password');
+      expect(passwordErrors().length).toBeGreaterThan(0);
     });
 
     it('sends only one request on a double tap', async () => {

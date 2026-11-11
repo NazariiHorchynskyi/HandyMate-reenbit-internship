@@ -179,6 +179,32 @@ describe('ResetPasswordService', () => {
       expect(service.submitting()).toBe(false);
     });
 
+    it.each([
+      ['refuses the navigation', () => navigateByUrl.mockResolvedValueOnce(false)],
+      ['throws in the navigation', () => navigateByUrl.mockRejectedValueOnce(new Error('boom'))],
+    ])('goes to / once more when the router %s the first time', async (_, arrange) => {
+      arrange();
+
+      await expect(service.reset('user-1', 'tok', 'NewPassword1')).resolves.toEqual({
+        kind: 'success',
+      });
+
+      expect(navigateByUrl).toHaveBeenCalledTimes(2);
+      expect(navigateByUrl).toHaveBeenLastCalledWith(AFTER_RESET_PASSWORD_PATH, {
+        replaceUrl: true,
+      });
+    });
+
+    it('tries to go to / only twice, and then ends quietly', async () => {
+      navigateByUrl.mockResolvedValue(false);
+
+      await expect(service.reset('user-1', 'tok', 'NewPassword1')).resolves.toEqual({
+        kind: 'success',
+      });
+
+      expect(navigateByUrl).toHaveBeenCalledTimes(2);
+    });
+
     it('returns the weak-password text for the field and does not navigate', async () => {
       resetPassword.mockRejectedValue(
         problem(400, 'validation.failed', [

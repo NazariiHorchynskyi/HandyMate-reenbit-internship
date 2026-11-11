@@ -268,6 +268,13 @@ export class ResetPasswordPage {
         this.showFormError(result.message);
         return undefined;
       case 'success':
+        // The password is changed and the user signed in: the page leaves now. If the navigation was refused it is
+        // still here, and the used link and the typed password must not stay for a second "Save password", which
+        // would show "link expired" although the password is already changed.
+        this.link = null;
+        this.passwordModel.set({ newPassword: '' });
+        this.passwordSubmitted.set(false);
+        return undefined;
       case 'busy':
         return undefined;
     }

@@ -81,8 +81,8 @@ export class ResetPasswordService {
 
   /**
    * Sets the new password. On success `AuthService` stores the session (the user is signed in) and the app goes to `/`,
-   * replacing the reset page in the history; the service stays busy until that page is shown, and also when the
-   * navigation is refused, since the user is signed in either way. A failure is returned as a field text, the
+   * replacing the reset page in the history; the service stays busy until that page is shown. A refused or failed
+   * navigation is tried once more and then ignored, since the user is signed in either way. A failure is returned as a field text, the
    * "link expired" screen or a form message (`toResetPasswordError`); nothing navigates then.
    */
   async reset(userId: string, token: string, newPassword: string): Promise<ResetPasswordResult> {
@@ -98,14 +98,27 @@ export class ResetPasswordService {
         return toResetPasswordError(error);
       }
 
-      try {
-        await this.router.navigateByUrl(AFTER_RESET_PASSWORD_PATH, { replaceUrl: true });
-      } catch {
-        // The password is changed and the session stored: a failed navigation must not show an error.
-      }
+      await this.goHome();
       return { kind: 'success' };
     } finally {
       this.sending.set(false);
+    }
+  }
+
+  /**
+   * Goes to `AFTER_RESET_PASSWORD_PATH`. The password is changed and the session stored, so a navigation that is
+   * refused or throws is tried once more (as `SignInService` falls back to `/`), and a second failure shows no error:
+   * the page then has nothing left to save.
+   */
+  private async goHome(): Promise<void> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        if (await this.router.navigateByUrl(AFTER_RESET_PASSWORD_PATH, { replaceUrl: true })) {
+          return;
+        }
+      } catch {
+        // Try once more, then give up quietly.
+      }
     }
   }
 }
