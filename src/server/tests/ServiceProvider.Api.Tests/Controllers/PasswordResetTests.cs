@@ -189,6 +189,14 @@ public sealed partial class PasswordResetTests
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var message = await WaitForResetEmailAsync(sender, 1);
         Assert.Equal(email, message.To);
+
+        var query = HttpUtility.ParseQueryString(new Uri(LinkPattern().Match(message.PlainTextBody).Value).Query);
+        using var reset = await client.PostAsJsonAsync(
+            ResetUrl, new { userId = query["userId"], token = query["token"], newPassword = NewPassword });
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+
+        var notice = await WaitForChangedEmailAsync(sender, 1);
+        Assert.Equal(email, notice.To);
         Assert.DoesNotContain(sender.Sent, sent => sent.To == lookAlike);
     }
 
@@ -326,13 +334,74 @@ public sealed partial class PasswordResetTests
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         var deadline = DateTime.UtcNow + EmailTimeout;
-        while (!logs.Text.Contains("Password reset email could not be sent", StringComparison.Ordinal))
+        while (!logs.Text.Contains($"Email \"{PasswordResetEmail.Subject}\" could not be sent", StringComparison.Ordinal))
         {
             Assert.True(DateTime.UtcNow < deadline, "Expected the failed send to be logged.");
             await Task.Delay(20);
         }
 
         Assert.DoesNotContain(email, logs.Text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Reset_sends_the_reset_link_and_then_the_changed_email_to_the_stored_address()
+    {
+        var sender = new RecordingEmailSender();
+        using var factory = await DatabaseFactoryAsync(sender);
+        using var client = factory.CreateClient();
+        var (email, _) = await SignUpAsync(client);
+        var (userId, token) = await RequestLinkAsync(client, sender, email, 1);
+
+        using var reset = await client.PostAsJsonAsync(ResetUrl, new { userId, token, newPassword = NewPassword });
+
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        var notice = await WaitForChangedEmailAsync(sender, 1);
+        Assert.Equal(email, notice.To);
+        Assert.Equal(
+            [PasswordResetEmail.Subject, PasswordChangedEmail.Subject],
+            sender.Sent.Where(message => message.To == email && message.Subject != ConfirmationEmail.Subject).Select(message => message.Subject));
+
+        // The Forgot password page, with no token.
+        var link = new Uri(LinkPattern().Match(notice.PlainTextBody).Value);
+        Assert.Equal("https://app.example.com/reset-password", link.AbsoluteUri);
+        Assert.DoesNotContain(token, notice.PlainTextBody, StringComparison.Ordinal);
+        Assert.DoesNotContain(HttpUtility.UrlEncode(token), notice.HtmlBody, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Failed_resets_send_no_changed_email()
+    {
+        var sender = new RecordingEmailSender();
+        using var factory = await DatabaseFactoryAsync(sender, ShortResendInterval);
+        using var client = factory.CreateClient();
+        var (email, _) = await SignUpAsync(client);
+        var (userId, token) = await RequestLinkAsync(client, sender, email, 1);
+
+        using (var weak = await client.PostAsJsonAsync(ResetUrl, new { userId, token, newPassword = "weakpassword" }))
+        {
+            await AssertProblemAsync(weak, ErrorCodes.ValidationFailed);
+        }
+
+        using (var wrongToken = await client.PostAsJsonAsync(ResetUrl, new { userId, token = token + "x", newPassword = NewPassword }))
+        {
+            await AssertProblemAsync(wrongToken, ErrorCodes.ResetLinkInvalid);
+        }
+
+        using (var reset = await client.PostAsJsonAsync(ResetUrl, new { userId, token, newPassword = NewPassword }))
+        {
+            Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
+        }
+
+        using (var used = await client.PostAsJsonAsync(ResetUrl, new { userId, token, newPassword = "Another3Password" }))
+        {
+            await AssertProblemAsync(used, ErrorCodes.ResetLinkInvalid);
+        }
+
+        // The queue is sent in order: a notice queued by any failed reset would be sent before this second reset
+        // email, so once it arrives, every notice has arrived. The delay is past the 100 ms interval between emails.
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+        await RequestLinkAsync(client, sender, email, 2);
+        Assert.Single(sender.Sent, message => message.Subject == PasswordChangedEmail.Subject);
     }
 
     [Fact]
@@ -411,6 +480,22 @@ public sealed partial class PasswordResetTests
         var query = HttpUtility.ParseQueryString(link.Query);
         return (query["userId"]!, query["token"]!);
     }
+
+    /// <summary>The notice is sent in the background: waits until the <paramref name="count"/>-th one was sent.</summary>
+    private static async Task<EmailMessage> WaitForChangedEmailAsync(RecordingEmailSender sender, int count)
+    {
+        var deadline = DateTime.UtcNow + EmailTimeout;
+        while (ChangedEmails(sender).Length < count)
+        {
+            Assert.True(DateTime.UtcNow < deadline, $"Expected {count} password changed emails.");
+            await Task.Delay(20);
+        }
+
+        return ChangedEmails(sender)[count - 1];
+    }
+
+    private static EmailMessage[] ChangedEmails(RecordingEmailSender sender) =>
+        sender.Sent.Where(message => message.Subject == PasswordChangedEmail.Subject).ToArray();
 
     private static EmailMessage[] ResetEmails(RecordingEmailSender sender) =>
         sender.Sent.Where(message => message.Subject == PasswordResetEmail.Subject).ToArray();

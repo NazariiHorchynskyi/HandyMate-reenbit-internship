@@ -6,7 +6,7 @@ using ServiceProvider.Application.Email;
 namespace ServiceProvider.Infrastructure.Email;
 
 /// <summary>
-/// Sends the queued reset emails one by one through <see cref="IEmailSender"/> (a singleton, so it is used here
+/// Sends the queued emails of the password reset flow one by one through <see cref="IEmailSender"/> (a singleton, so it is used here
 /// directly). A failed send is logged and the next email is sent; it never stops the worker or the API.
 /// </summary>
 public sealed partial class PasswordResetEmailWorker(
@@ -41,20 +41,20 @@ public sealed partial class PasswordResetEmailWorker(
         catch (EmailSendException exception)
         {
             // The user gets no sign of the failure (the answer was 202 long ago), so it must be visible in the log.
-            // Only the user id and the failure kind: never the address, the link or the token.
-            LogSendFailed(logger, email.UserId, exception.Failure.ToString());
+            // Only the subject (constant text), the user id and the failure kind: never the address, the link or the token.
+            LogSendFailed(logger, email.Message.Subject, email.UserId, exception.Failure.ToString());
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // An unexpected error must not stop the worker: the next emails would never be sent, and an exception
             // leaving a BackgroundService stops the host and is logged with its message, which may repeat the address.
             // Also during shutdown. Only the exception type is logged here.
-            LogSendFailed(logger, email.UserId, exception.GetType().Name);
+            LogSendFailed(logger, email.Message.Subject, email.UserId, exception.GetType().Name);
         }
         catch (OperationCanceledException exception) when (!stoppingToken.IsCancellationRequested)
         {
             // A timeout inside the sender, not the app stopping: the same as any other failed send.
-            LogSendFailed(logger, email.UserId, exception.GetType().Name);
+            LogSendFailed(logger, email.Message.Subject, email.UserId, exception.GetType().Name);
         }
     }
 
@@ -62,6 +62,6 @@ public sealed partial class PasswordResetEmailWorker(
         EventId = 2007,
         EventName = SendFailedEventName,
         Level = LogLevel.Error,
-        Message = "Password reset email could not be sent to user {UserId} ({Failure}).")]
-    private static partial void LogSendFailed(ILogger logger, Guid userId, string failure);
+        Message = "Email \"{Subject}\" could not be sent to user {UserId} ({Failure}).")]
+    private static partial void LogSendFailed(ILogger logger, string subject, Guid userId, string failure);
 }

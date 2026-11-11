@@ -20,11 +20,14 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
 
     public Uri PasswordResetLink(Guid userId, string token) => Build(ResetPasswordPath, userId, token);
 
+    // The same page: without userId and token it shows the "Forgot your password?" form.
+    public Uri ForgotPasswordLink() => new($"{BaseUrl}{ResetPasswordPath}");
+
+    private string BaseUrl => options.Value.BaseUrl.TrimEnd('/');
+
     private Uri Build(string path, Guid userId, string token)
     {
         ArgumentException.ThrowIfNullOrEmpty(token);
-
-        var baseUrl = options.Value.BaseUrl.TrimEnd('/');
 
         // Identity tokens are Base64 and contain '+', '/' and '='; AddQueryString escapes them so they survive the query string.
         var query = new Dictionary<string, string?>
@@ -33,6 +36,6 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
             ["token"] = token,
         };
 
-        return new Uri(QueryHelpers.AddQueryString($"{baseUrl}{path}", query));
+        return new Uri(QueryHelpers.AddQueryString($"{BaseUrl}{path}", query));
     }
 }
