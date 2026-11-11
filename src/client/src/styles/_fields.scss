@@ -76,6 +76,14 @@
   background-color: var(--color-primary);
   cursor: pointer;
 
+  // The mouse gets the pressed colour too; touch screens only on tap (a :hover would stick after the tap).
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-primary-pressed);
+    }
+  }
+
+  // Every button shows that the tap registered (EXPERIENCE.md Accessibility Floor, mentors 2026-11-05).
   &:active {
     background-color: var(--color-primary-pressed);
   }
@@ -106,8 +114,17 @@
   text-decoration: none;
   cursor: pointer;
 
-  &:hover {
-    text-decoration: underline;
+  // Only with a mouse: on touch screens a :hover sticks after the tap.
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  // Every button shows that the tap registered (EXPERIENCE.md Accessibility Floor, mentors 2026-11-05).
+  &:active {
+    color: var(--color-primary-pressed);
+    background-color: var(--color-primary-tint);
   }
 }
 
