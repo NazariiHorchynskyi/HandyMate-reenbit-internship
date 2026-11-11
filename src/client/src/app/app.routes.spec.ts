@@ -403,13 +403,48 @@ describe('routes', () => {
   });
 
   it('opens plain P-01 without a message for a user who never signed in', async () => {
-    // /reset-password has no route until 1.4: it falls through ** to /, and the guard finds no token.
+    // `/` is the home page: the guard finds no token and sends the user to P-01 (the home page is not remembered).
     const harness = await RouterTestingHarness.create();
 
-    await harness.navigateByUrl('/reset-password');
+    await harness.navigateByUrl('/');
 
     expect(TestBed.inject(Router).url).toBe('/sign-in');
     expect(expiredBanner(harness)).toBeNull();
     backend.expectNone(`${API}/api/auth/refresh`);
+  });
+
+  describe('/reset-password (1.4-T2)', () => {
+    it('opens the reset page for a user who never signed in, without a redirect', async () => {
+      const harness = await RouterTestingHarness.create();
+
+      await harness.navigateByUrl('/reset-password');
+
+      expect(TestBed.inject(Router).url).toBe('/reset-password');
+      expect(heading(harness)).toBe('Forgot your password?');
+      backend.expectNone(`${API}/api/auth/refresh`);
+    });
+
+    it('opens it with a stale refresh token in storage: no guard, no refresh', async () => {
+      localStorage.setItem(REFRESH_TOKEN_KEY, 'refresh-stale');
+      const harness = await RouterTestingHarness.create();
+
+      await harness.navigateByUrl('/reset-password');
+      await settle();
+
+      expect(TestBed.inject(Router).url).toBe('/reset-password');
+      expect(heading(harness)).toBe('Forgot your password?');
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-stale');
+      backend.expectNone(`${API}/api/auth/refresh`);
+    });
+
+    it('opens it for a signed-in user too', async () => {
+      TestBed.inject(AuthService).setSession(session('a'));
+      const harness = await RouterTestingHarness.create();
+
+      await harness.navigateByUrl('/reset-password');
+
+      expect(TestBed.inject(Router).url).toBe('/reset-password');
+      expect(heading(harness)).toBe('Forgot your password?');
+    });
   });
 });

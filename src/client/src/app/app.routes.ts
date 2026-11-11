@@ -23,6 +23,14 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/auth/verify-email/verify-email.routes').then((m) => m.VERIFY_EMAIL_ROUTES),
   },
+  // Public, no guard: the link in the reset email must work with a stale refresh token in storage (1.4-T2).
+  {
+    path: 'reset-password',
+    loadChildren: () =>
+      import('./features/auth/reset-password/reset-password.routes').then(
+        (m) => m.RESET_PASSWORD_ROUTES,
+      ),
+  },
   // Behind the guard: every page that needs a signed-in Provider.
   {
     path: '',
