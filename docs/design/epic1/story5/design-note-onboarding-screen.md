@@ -112,7 +112,7 @@ Comparison with my finished tasks (actual times):
 |---|---|---|---|
 | 1.3-T7 part 2 | about 1 h incl. Design Note and browser check | 3 XML comments, regenerate | 1 injection + 1 call, ~4 changed tests |
 | 1.3-T6 sign out | about 2.5 h incl. Design Note and browser check | 1 handler, 1 endpoint, tests | 1 service method, listener, guard line, button, ~20 tests |
-| **1.5-T2** | — | 1 field through handler, DTO, tests, `openapi.json` | a new form page with service, validators, errors, route, ~30 tests; 2 shared style changes |
+| **1.5-T2** | about 3 h incl. Design Note, browser checks, the Jobs tab and QA (team discussions about Home/Jobs and the slide not counted) | 1 field through handler, DTO, tests, `openapi.json` | a new form page with service, validators, errors, route, ~30 tests; 2 shared style changes |
 
 The server part is about the size of 1.3-T7 part 2 (about 1 h with its checks). The client part is bigger than 1.3-T6: a whole form page, though it copies the sign-up page's structure. Draft from this comparison: about 4 h (server 1 h, client page and tests 2.5 h, checks and browser run 0.5 h).
 
