@@ -4,7 +4,7 @@
 public interface IProviderReader
 {
     /// <summary>
-    /// The Provider's profile, or null when it does not exist or is not the current Provider
+    /// The Provider's profile with its phones in their saved order, or null when it does not exist or is not the current Provider
     /// (<see cref="ICurrentProvider"/>): the two cases cannot be told apart.
     /// </summary>
     Task<ProviderProfile?> FindAsync(Guid providerId, CancellationToken cancellationToken);

@@ -1,0 +1,240 @@
+﻿using ServiceProvider.Application.Providers;
+
+namespace ServiceProvider.Application.Tests.Providers;
+
+public sealed class CompanyProfileValidatorTests
+{
+    private const string ValidPhone = "(555) 234-5678";
+
+    [Theory]
+    [InlineData("Ace", ValidPhone)]
+    [InlineData("  Ace  ", " +1 555 234 5678 ")]
+    public void Onboarding_with_a_name_and_a_valid_phone_has_no_errors(string businessName, string phone)
+    {
+        Assert.Empty(CompanyProfileValidator.ValidateOnboarding(businessName, phone));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Onboarding_without_a_name_is_business_name_required(string? businessName)
+    {
+        var error = Assert.Single(CompanyProfileValidator.ValidateOnboarding(businessName, ValidPhone));
+
+        Assert.Equal(new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName"), error);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Onboarding_without_a_phone_is_phone_required(string? phone)
+    {
+        var error = Assert.Single(CompanyProfileValidator.ValidateOnboarding("Ace", phone));
+
+        Assert.Equal(new ProfileError(ProfileErrorCodes.PhoneRequired, "phone"), error);
+    }
+
+    [Theory]
+    [InlineData("123")]
+    [InlineData("0552345678")]
+    [InlineData("555-234-5678 ext 1")]
+    public void Onboarding_with_an_invalid_phone_is_phone_invalid(string phone)
+    {
+        var error = Assert.Single(CompanyProfileValidator.ValidateOnboarding("Ace", phone));
+
+        Assert.Equal(new ProfileError(ProfileErrorCodes.PhoneInvalid, "phone"), error);
+    }
+
+    [Fact]
+    public void Onboarding_with_nothing_returns_both_required_errors()
+    {
+        var errors = CompanyProfileValidator.ValidateOnboarding(null, "");
+
+        Assert.Equal(
+            [
+                new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName"),
+                new ProfileError(ProfileErrorCodes.PhoneRequired, "phone"),
+            ],
+            errors);
+    }
+
+    [Fact]
+    public void Onboarding_returns_every_error_at_once()
+    {
+        var errors = CompanyProfileValidator.ValidateOnboarding(new string('a', 31), null);
+
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.TooLong, "businessName"), new ProfileError(ProfileErrorCodes.PhoneRequired, "phone")],
+            errors);
+    }
+
+    [Fact]
+    public void Business_name_is_measured_after_trimming()
+    {
+        Assert.Empty(CompanyProfileValidator.ValidateOnboarding($"  {new string('a', 30)}  ", ValidPhone));
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.TooLong, "businessName")],
+            CompanyProfileValidator.ValidateOnboarding(new string('a', 31), ValidPhone));
+    }
+
+    [Theory]
+    [InlineData("Pe\u00F1a & S\u00F8n #1")]
+    [InlineData("Ace @ Home")]
+    public void Business_name_has_no_character_rule(string businessName)
+    {
+        Assert.Empty(CompanyProfileValidator.ValidateOnboarding(businessName, ValidPhone));
+        Assert.Empty(CompanyProfileValidator.ValidateUpdate(businessName, [ValidPhone], null));
+    }
+
+    [Fact]
+    public void Update_with_a_full_valid_profile_has_no_errors()
+    {
+        var errors = CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone, "555.345.6789"], "  12  Main St, Apt 4 ");
+
+        Assert.Empty(errors);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\t\r\n")]
+    public void Update_without_an_address_has_no_errors(string? address)
+    {
+        Assert.Empty(CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], address));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Update_without_a_name_is_business_name_required(string? businessName)
+    {
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName")],
+            CompanyProfileValidator.ValidateUpdate(businessName, [ValidPhone], null));
+    }
+
+    [Fact]
+    public void Update_with_a_name_over_the_limit_is_too_long()
+    {
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.TooLong, "businessName")],
+            CompanyProfileValidator.ValidateUpdate(new string('a', 31), [ValidPhone], null));
+    }
+
+    [Fact]
+    public void Update_without_phones_is_phones_required()
+    {
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.PhonesRequired, "phones")],
+            CompanyProfileValidator.ValidateUpdate("Ace", [], null));
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.PhonesRequired, "phones")],
+            CompanyProfileValidator.ValidateUpdate("Ace", null, null));
+    }
+
+    [Fact]
+    public void Update_with_more_than_2_phones_is_too_many_phones()
+    {
+        string[] phones = [ValidPhone, "5553456789", "5554567890"];
+
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.TooManyPhones, "phones")],
+            CompanyProfileValidator.ValidateUpdate("Ace", phones, null));
+        Assert.Empty(CompanyProfileValidator.ValidateUpdate("Ace", phones[..2], null));
+    }
+
+    [Fact]
+    public void Too_many_phones_does_not_check_each_entry()
+    {
+        var phones = Enumerable.Repeat("123", 3).ToArray();
+
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.TooManyPhones, "phones")],
+            CompanyProfileValidator.ValidateUpdate("Ace", phones, null));
+    }
+
+    [Theory]
+    [InlineData("123", "")]
+    [InlineData("", null)]
+    public void Update_names_each_invalid_phone_by_its_index(string? first, string? second)
+    {
+        var errors = CompanyProfileValidator.ValidateUpdate("Ace", [first, second], null);
+
+        Assert.Equal(
+            [
+                new ProfileError(ProfileErrorCodes.PhoneInvalid, "phones[0]"),
+                new ProfileError(ProfileErrorCodes.PhoneInvalid, "phones[1]"),
+            ],
+            errors);
+    }
+
+    [Fact]
+    public void Update_measures_the_address_after_cleanup()
+    {
+        // 100 characters once the ends are trimmed and the runs of spaces collapsed.
+        var atLimit = $"  {new string('a', 49)}    {new string('b', 50)}  ";
+        var overLimit = new string('a', 101);
+
+        Assert.Empty(CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], atLimit));
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.TooLong, "address")],
+            CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], overLimit));
+    }
+
+    [Theory]
+    [InlineData("12-B O'Brien St. (rear), Apt 4/5 & \"The Barn\"!")]
+    [InlineData("12 O\u2019Brien St")] // curly quotes are cleaned up first
+    [InlineData("\u201CThe Barn\u201D, 5 Elm Rd")]
+    public void Update_accepts_an_address_of_allowed_characters(string address)
+    {
+        Assert.Empty(CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], address));
+    }
+
+    [Theory]
+    [InlineData("5 Calle Pe\u00F1a")]
+    [InlineData("12 Caf\u00E9 St")]
+    [InlineData("Apt #4")]
+    [InlineData("a@b")]
+    [InlineData("50% off")]
+    public void Update_with_a_character_that_is_not_allowed_is_address_invalid(string address)
+    {
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.AddressInvalid, "address")],
+            CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], address));
+    }
+
+    [Fact]
+    public void Update_with_an_address_that_is_too_long_and_has_a_wrong_character_gets_both_errors()
+    {
+        var address = new string('a', 100) + "#";
+
+        Assert.Equal(
+            [
+                new ProfileError(ProfileErrorCodes.TooLong, "address"),
+                new ProfileError(ProfileErrorCodes.AddressInvalid, "address"),
+            ],
+            CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], address));
+    }
+
+    [Fact]
+    public void Update_returns_every_error_at_once()
+    {
+        // The matrix row "Edit, field errors": name empty, phones[1] "123", address 101 characters containing #.
+        var address = "#" + new string('a', 100);
+
+        var errors = CompanyProfileValidator.ValidateUpdate("", [ValidPhone, "123"], address);
+
+        Assert.Equal(
+            [
+                new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName"),
+                new ProfileError(ProfileErrorCodes.PhoneInvalid, "phones[1]"),
+                new ProfileError(ProfileErrorCodes.TooLong, "address"),
+                new ProfileError(ProfileErrorCodes.AddressInvalid, "address"),
+            ],
+            errors);
+    }
+}

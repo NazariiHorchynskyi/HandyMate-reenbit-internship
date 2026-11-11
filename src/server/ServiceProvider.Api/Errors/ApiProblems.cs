@@ -44,6 +44,15 @@ internal static class ApiProblems
         Status: StatusCodes.Status404NotFound,
         Code: ErrorCodes.NotFound);
 
+    /// <summary>
+    /// 409 <see cref="ErrorCodes.ChangedElsewhere"/>: the record was changed by another save after the client read it.
+    /// </summary>
+    public static ApiProblemDetails Conflict() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
+        Title: "The resource was changed elsewhere.",
+        Status: StatusCodes.Status409Conflict,
+        Code: ErrorCodes.ChangedElsewhere);
+
     /// <summary>429 <see cref="ErrorCodes.RateLimitExceeded"/>.</summary>
     public static ApiProblemDetails TooManyRequests() => new(
         Type: "https://datatracker.ietf.org/doc/html/rfc6585#section-4",

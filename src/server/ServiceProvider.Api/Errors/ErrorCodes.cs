@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Providers;
 
 namespace ServiceProvider.Api.Errors;
 
@@ -28,6 +29,12 @@ internal static class ErrorCodes
     /// </summary>
     public const string NotFound = "resource.not_found";
 
+    /// <summary>
+    /// The record was changed by another save after the client read it (an edit sent an old version); the client
+    /// reloads it (Design Note 1.5-T1, decision B).
+    /// </summary>
+    public const string ChangedElsewhere = "resource.changed_elsewhere";
+
     // Auth codes are produced by Application handlers; the strings are defined once, in AuthErrorCodes.
 
     /// <summary>The email is empty, too long or not a valid address (field error).</summary>
@@ -47,6 +54,29 @@ internal static class ErrorCodes
 
     /// <summary>The refresh token is unknown, expired, revoked or already used; sign in again.</summary>
     public const string RefreshTokenInvalid = AuthErrorCodes.RefreshTokenInvalid;
+
+    // Company profile codes are produced by Application handlers; the strings are defined once, in ProfileErrorCodes.
+
+    /// <summary>Onboarding or a profile edit without a business name (field error).</summary>
+    public const string BusinessNameRequired = ProfileErrorCodes.BusinessNameRequired;
+
+    /// <summary>Onboarding without a phone number (field error).</summary>
+    public const string PhoneRequired = ProfileErrorCodes.PhoneRequired;
+
+    /// <summary>A profile edit without any phone number (field error).</summary>
+    public const string PhonesRequired = ProfileErrorCodes.PhonesRequired;
+
+    /// <summary>A phone number that is not a 10-digit US number (field error).</summary>
+    public const string PhoneInvalid = ProfileErrorCodes.PhoneInvalid;
+
+    /// <summary>More phone numbers than allowed (field error).</summary>
+    public const string TooManyPhones = ProfileErrorCodes.TooManyPhones;
+
+    /// <summary>The business name or the cleaned-up address is too long (field error).</summary>
+    public const string ProfileTooLong = ProfileErrorCodes.TooLong;
+
+    /// <summary>The address has a character that is not allowed (field error).</summary>
+    public const string AddressInvalid = ProfileErrorCodes.AddressInvalid;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)

@@ -3,9 +3,13 @@
 /// <summary>
 /// The business account of one service provider. Each sign-in user owns exactly one Provider;
 /// all business data (customers, jobs, documents) will belong to a Provider.
+/// It also holds the Company profile (Story 1.5): business name, phones, address and the edit-conflict version.
 /// </summary>
 public sealed class Provider
 {
+    // Kept in Position order by the methods below; rows read from the database may come in any order.
+    private readonly List<ProviderPhone> _phones = [];
+
     // Used by EF Core to materialize rows; application code uses Create.
     private Provider()
     {
@@ -24,6 +28,30 @@ public sealed class Provider
     public string TimeZoneId { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>The business or brand name shown on Documents; null until the Provider sets one.</summary>
+    public string? BusinessName { get; private set; }
+
+    /// <summary>The phone numbers in their saved order (<see cref="ProviderPhone.Position"/>); the first is the main one.</summary>
+    public IReadOnlyList<ProviderPhone> Phones => [.. _phones.OrderBy(phone => phone.Position)];
+
+    /// <summary>
+    /// The business address as one line of text, saved in its cleaned-up form (<see cref="CompanyProfileRules.CleanAddress"/>);
+    /// null until the Provider sets one.
+    /// </summary>
+    public string? Address { get; private set; }
+
+    /// <summary>
+    /// The edit-conflict version: 0 for a new Provider, raised by 1 on every profile change. An edit made from an older
+    /// version is refused, so a save on one device never silently overwrites a save on another.
+    /// </summary>
+    public int Version { get; private set; }
+
+    /// <summary>
+    /// Whether Documents can be sent: the profile has a business name and at least one phone (FR2). It checks both
+    /// parts of the rule itself rather than relying on the profile methods having required the name.
+    /// </summary>
+    public bool IsReadyToSend => !string.IsNullOrWhiteSpace(BusinessName) && _phones.Count > 0;
 
     /// <summary>Creates the Provider for a new account. <paramref name="utcNow"/> becomes the Trial start.</summary>
     public static Provider Create(Guid userId, DateTimeOffset utcNow, string timeZoneId)
@@ -52,4 +80,122 @@ public sealed class Provider
             CreatedAt = utcNow,
         };
     }
+
+    /// <summary>
+    /// The onboarding step after sign-up (P-02): sets the business name and makes <paramref name="phone"/> the first
+    /// phone, replacing the first one if there is one; any further phones stay. No version check, so a retry is
+    /// accepted and saves the same name and phone; each call raises the version.
+    /// </summary>
+    /// <param name="businessName">Required; trimmed.</param>
+    /// <param name="phone">A US phone number, normalized to its 10 digits (<see cref="CompanyProfileRules.TryNormalizePhone"/>).</param>
+    /// <exception cref="ArgumentException">The name is missing or too long, or the phone is missing or not valid.</exception>
+    public void CompleteOnboarding(string businessName, string phone)
+    {
+        var name = GuardBusinessName(businessName);
+        var number = GuardPhone(phone, nameof(phone));
+
+        BusinessName = name;
+        if (_phones.Find(existing => existing.Position == 0) is { } first)
+        {
+            first.Number = number;
+        }
+        else
+        {
+            _phones.Insert(0, new ProviderPhone(0, number));
+        }
+
+        Version++;
+    }
+
+    /// <summary>
+    /// Replaces the whole profile (P-21): the name, the phone list (its order becomes the saved order) and the address.
+    /// </summary>
+    /// <param name="businessName">Required; trimmed.</param>
+    /// <param name="phones">1 to <see cref="CompanyProfileRules.MaxPhones"/> US phone numbers, each normalized to its 10 digits.</param>
+    /// <param name="address">
+    /// The address as typed, saved cleaned up (<see cref="CompanyProfileRules.CleanAddress"/>); null or empty means no
+    /// address.
+    /// </param>
+    /// <exception cref="ArgumentException">
+    /// The name is missing or too long; there is no phone, too many or one that is not valid; or the address is too long
+    /// or has a character that is not allowed.
+    /// </exception>
+    public void UpdateProfile(string businessName, IReadOnlyList<string> phones, string? address)
+    {
+        ArgumentNullException.ThrowIfNull(phones);
+
+        var name = GuardBusinessName(businessName);
+        if (phones.Count == 0)
+        {
+            throw new ArgumentException("At least one phone number is required.", nameof(phones));
+        }
+
+        if (phones.Count > CompanyProfileRules.MaxPhones)
+        {
+            throw new ArgumentException($"At most {CompanyProfileRules.MaxPhones} phone numbers are allowed.", nameof(phones));
+        }
+
+        var numbers = phones.Select(phone => GuardPhone(phone, nameof(phones))).ToList();
+        var cleanAddress = GuardAddress(address);
+
+        BusinessName = name;
+        Address = cleanAddress;
+
+        // The rows are changed in place by Position, so a phone row is never deleted and added again with the same key.
+        _phones.RemoveAll(phone => phone.Position >= numbers.Count);
+        for (var position = 0; position < numbers.Count; position++)
+        {
+            if (_phones.Find(phone => phone.Position == position) is { } existing)
+            {
+                existing.Number = numbers[position];
+            }
+            else
+            {
+                _phones.Add(new ProviderPhone(position, numbers[position]));
+            }
+        }
+
+        _phones.Sort((left, right) => left.Position.CompareTo(right.Position));
+        Version++;
+    }
+
+    private static string GuardBusinessName(string? businessName)
+    {
+        var name = CompanyProfileRules.Clean(businessName)
+            ?? throw new ArgumentException("Business name is required.", nameof(businessName));
+        if (name.Length > CompanyProfileRules.BusinessNameMaxLength)
+        {
+            throw new ArgumentException(
+                $"Business name must be at most {CompanyProfileRules.BusinessNameMaxLength} characters.", nameof(businessName));
+        }
+
+        return name;
+    }
+
+    private static string? GuardAddress(string? address)
+    {
+        var cleaned = CompanyProfileRules.CleanAddress(address);
+        if (cleaned is null)
+        {
+            return null;
+        }
+
+        if (cleaned.Length > CompanyProfileRules.AddressMaxLength)
+        {
+            throw new ArgumentException(
+                $"Address must be at most {CompanyProfileRules.AddressMaxLength} characters.", nameof(address));
+        }
+
+        if (!CompanyProfileRules.IsValidAddressText(cleaned))
+        {
+            throw new ArgumentException("Address has a character that is not allowed.", nameof(address));
+        }
+
+        return cleaned;
+    }
+
+    private static string GuardPhone(string? phone, string parameterName) =>
+        CompanyProfileRules.TryNormalizePhone(CompanyProfileRules.Clean(phone), out var number)
+            ? number!
+            : throw new ArgumentException("A phone number must be a 10-digit US number.", parameterName);
 }

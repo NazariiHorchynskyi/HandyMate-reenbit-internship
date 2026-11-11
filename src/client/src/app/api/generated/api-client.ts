@@ -628,6 +628,182 @@ export class ProvidersClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Replaces the whole Company profile: name, phones and address (Story 1.5, P-21).
+     * @return OK
+     */
+    updateProvider(id: string, body: UpdateProfileRequest): Observable<ProviderProfileResponse> {
+        let url_ = this.baseUrl + "/api/providers/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateProvider(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateProvider(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ProviderProfileResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ProviderProfileResponse>;
+        }));
+    }
+
+    protected processUpdateProvider(response: HttpResponseBase): Observable<ProviderProfileResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProviderProfileResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Saves the onboarding step after sign-up: the business name and the main phone (Story 1.5, P-02).
+     * @return OK
+     */
+    completeOnboarding(id: string, body: OnboardingRequest): Observable<ProviderProfileResponse> {
+        let url_ = this.baseUrl + "/api/providers/{id}/onboarding";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCompleteOnboarding(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCompleteOnboarding(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ProviderProfileResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ProviderProfileResponse>;
+        }));
+    }
+
+    protected processCompleteOnboarding(response: HttpResponseBase): Observable<ProviderProfileResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProviderProfileResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable({
@@ -761,7 +937,17 @@ export interface MeResponse {
     [key: string]: any;
 }
 
-/** A Provider's Company profile. Business name, phones, address and logo come with Stories 1.5 and 1.7. */
+/** Body of `POST /api/providers/{id}/onboarding`. */
+export interface OnboardingRequest {
+    /** The business or brand name, up to 30 characters; required. */
+    businessName: string | undefined;
+    /** The main phone number, a 10-digit US number in any common format, e.g. `(555) 234-5678`; required. */
+    phone: string | undefined;
+
+    [key: string]: any;
+}
+
+/** A Provider's Company profile. The logo and the profile email come with Story 1.7. */
 export interface ProviderProfileResponse {
     /** The Provider id. */
     id: string;
@@ -769,6 +955,16 @@ export interface ProviderProfileResponse {
     timeZoneId: string;
     /** When the Trial started (UTC). */
     trialStartedAt: string;
+    /** The business or brand name; null when not set (a Provider who skipped onboarding). */
+    businessName: string | undefined;
+    /** The phone numbers as 10 digits, e.g. `5552345678`, in their saved order; empty when none. The client formats them. */
+    phones: string[];
+    /** The address as one line of text, in its cleaned-up form, e.g. `12 Main St, Apt 4`; null when there is none. */
+    address: string | undefined;
+    /** The edit-conflict version; send it back with `PUT`. */
+    version: number;
+    /** Whether Documents can be sent: a business name and at least one phone. */
+    readyToSend: boolean;
 
     [key: string]: any;
 }
@@ -823,18 +1019,40 @@ export interface StatusResponse {
     [key: string]: any;
 }
 
+/** Body of `PUT /api/providers/{id}`: the whole Company profile; an address that is left out is cleared. */
+export interface UpdateProfileRequest {
+    /** The business or brand name, up to 30 characters; required. */
+    businessName: string | undefined;
+    /** 1 to 2 phone numbers, 10-digit US numbers in any common format, in the order to save. */
+    phones: string[] | undefined;
+    /** The address as one line of text; optional. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space; empty then means no address. Up to 100 characters after cleanup, made of Latin letters (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! -`. Saved and returned in its cleaned-up form. */
+    address: string | undefined;
+    /** The `version` of the profile as last read; an older one returns `409 resource.changed_elsewhere`. */
+    version: number;
+
+    [key: string]: any;
+}
+
 export enum ApiFieldErrorCode {
     Server_unexpected = "server.unexpected",
     Auth_unauthorized = "auth.unauthorized",
     Validation_failed = "validation.failed",
     Rate_limit_exceeded = "rate_limit.exceeded",
     Resource_not_found = "resource.not_found",
+    Resource_changed_elsewhere = "resource.changed_elsewhere",
     Auth_email_invalid = "auth.email_invalid",
     Auth_password_too_weak = "auth.password_too_weak",
     Auth_sign_up_failed = "auth.sign_up_failed",
     Auth_confirmation_link_invalid = "auth.confirmation_link_invalid",
     Auth_invalid_credentials = "auth.invalid_credentials",
     Auth_refresh_token_invalid = "auth.refresh_token_invalid",
+    Profile_business_name_required = "profile.business_name_required",
+    Profile_phone_required = "profile.phone_required",
+    Profile_phones_required = "profile.phones_required",
+    Profile_phone_invalid = "profile.phone_invalid",
+    Profile_too_many_phones = "profile.too_many_phones",
+    Profile_too_long = "profile.too_long",
+    Profile_address_invalid = "profile.address_invalid",
 }
 
 export enum ApiProblemDetailsCode {
@@ -843,12 +1061,20 @@ export enum ApiProblemDetailsCode {
     Validation_failed = "validation.failed",
     Rate_limit_exceeded = "rate_limit.exceeded",
     Resource_not_found = "resource.not_found",
+    Resource_changed_elsewhere = "resource.changed_elsewhere",
     Auth_email_invalid = "auth.email_invalid",
     Auth_password_too_weak = "auth.password_too_weak",
     Auth_sign_up_failed = "auth.sign_up_failed",
     Auth_confirmation_link_invalid = "auth.confirmation_link_invalid",
     Auth_invalid_credentials = "auth.invalid_credentials",
     Auth_refresh_token_invalid = "auth.refresh_token_invalid",
+    Profile_business_name_required = "profile.business_name_required",
+    Profile_phone_required = "profile.phone_required",
+    Profile_phones_required = "profile.phones_required",
+    Profile_phone_invalid = "profile.phone_invalid",
+    Profile_too_many_phones = "profile.too_many_phones",
+    Profile_too_long = "profile.too_long",
+    Profile_address_invalid = "profile.address_invalid",
 }
 
 export class SwaggerException extends Error {

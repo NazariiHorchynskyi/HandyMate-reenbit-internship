@@ -41,6 +41,34 @@ describe('sign-up texts', () => {
   });
 });
 
+describe('Company profile texts', () => {
+  it.each([
+    [ApiProblemDetailsCode.Profile_business_name_required, 'Add your business name'],
+    [ApiProblemDetailsCode.Profile_phone_required, 'Add your phone number'],
+    [ApiProblemDetailsCode.Profile_phones_required, 'Add at least one phone number'],
+    [ApiProblemDetailsCode.Profile_too_many_phones, 'You can add up to 2 phone numbers.'],
+    [
+      ApiProblemDetailsCode.Resource_changed_elsewhere,
+      'This was changed on another device. Reload to see the latest.',
+    ],
+  ])('uses the agreed text for %s', (code, text) => {
+    expect(ERROR_MESSAGES[code]).toBe(text);
+  });
+
+  it('lists every character the address may have', () => {
+    const text = ERROR_MESSAGES[ApiProblemDetailsCode.Profile_address_invalid];
+
+    for (const sign of ['.', ',', "'", '"', '&', '/', '(', ')', '!', '-']) {
+      expect(text).toContain(sign);
+    }
+  });
+
+  it('has no texts for the removed state and ZIP codes', () => {
+    expect(Object.keys(ERROR_MESSAGES)).not.toContain('profile.state_invalid');
+    expect(Object.keys(ERROR_MESSAGES)).not.toContain('profile.zip_invalid');
+  });
+});
+
 describe('errorMessageFor', () => {
   it.each(Object.entries(ERROR_MESSAGES))('returns the text for %s', (code, text) => {
     expect(errorMessageFor(code)).toBe(text);

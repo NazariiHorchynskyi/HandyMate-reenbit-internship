@@ -29,6 +29,21 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // The code covers a wrong, changed or expired link and an unknown account, so the text names no single reason.
   [ApiProblemDetailsCode.Auth_confirmation_link_invalid]:
     'This link is invalid or has expired. Continue to the app and use Resend confirmation to get a new one.',
+  // An edit sent an old version: the profile was saved on another device in the meantime.
+  [ApiProblemDetailsCode.Resource_changed_elsewhere]:
+    'This was changed on another device. Reload to see the latest.',
+  // Company profile (Story 1.5). One code per kind of rule; the field says where it belongs.
+  [ApiProblemDetailsCode.Profile_business_name_required]: 'Add your business name',
+  [ApiProblemDetailsCode.Profile_phone_required]: 'Add your phone number',
+  [ApiProblemDetailsCode.Profile_phones_required]: 'Add at least one phone number',
+  [ApiProblemDetailsCode.Profile_phone_invalid]:
+    'Enter a 10-digit US phone number, like (555) 234-5678.',
+  [ApiProblemDetailsCode.Profile_too_many_phones]: 'You can add up to 2 phone numbers.',
+  // The same code for the business name and the address; the form also limits the length.
+  [ApiProblemDetailsCode.Profile_too_long]: 'This is too long. Please shorten it.',
+  // Written for 1.5-T1 without a UX text yet: to be checked by UX. Lists every allowed character.
+  [ApiProblemDetailsCode.Profile_address_invalid]:
+    'Use only English letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

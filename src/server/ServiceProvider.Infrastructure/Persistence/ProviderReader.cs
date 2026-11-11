@@ -10,10 +10,14 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// </summary>
 internal sealed class ProviderReader(AppDbContext dbContext) : IProviderReader
 {
-    public Task<ProviderProfile?> FindAsync(Guid providerId, CancellationToken cancellationToken) =>
-        dbContext.Providers
+    public async Task<ProviderProfile?> FindAsync(Guid providerId, CancellationToken cancellationToken)
+    {
+        // The whole Provider (its owned phones come with it), so the profile is built by the same mapping as the
+        // onboarding and edit answers, readyToSend included, and the phones come in Position order.
+        var provider = await dbContext.Providers
             .AsNoTracking()
-            .Where(p => p.Id == providerId)
-            .Select(p => new ProviderProfile(p.Id, p.TimeZoneId, p.TrialStartedAt))
-            .SingleOrDefaultAsync(cancellationToken);
+            .SingleOrDefaultAsync(p => p.Id == providerId, cancellationToken);
+
+        return provider is null ? null : ProviderProfile.From(provider);
+    }
 }
