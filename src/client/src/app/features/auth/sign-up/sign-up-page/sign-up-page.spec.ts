@@ -15,9 +15,8 @@ import {
 import { routes } from '../../../../app.routes';
 import { AuthService } from '../../../../auth/auth.service';
 import { REFRESH_TOKEN_KEY } from '../../../../auth/token-storage';
-import { PROVIDER_ROUTES, firstTabUrl } from '../../../../layout/provider-shell/provider-routes';
 
-// Valid from now on: an expired access token would make the guard on / try a real refresh.
+// Valid from now on: an expired access token would make the guard on /onboarding try a real refresh.
 const RESPONSE: AuthSessionResponse = {
   accessToken: 'token',
   accessTokenExpiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
@@ -296,8 +295,8 @@ describe('SignUpPage', () => {
     // The same session as after sign-in: the access token in memory, the refresh token in storage.
     expect(TestBed.inject(AuthService).getValidAccessToken()).toBe(RESPONSE.accessToken);
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe(RESPONSE.refreshToken);
-    // The guard on / let the new user in: / opens the first tab of the signed-in shell.
-    expect(url()).toBe(firstTabUrl(PROVIDER_ROUTES));
+    // The guard on /onboarding let the new user in: P-02 opens right after sign-up (Design Note 1.5-T2).
+    expect(url()).toBe('/onboarding');
   });
 
   it('disables the button, shows a spinner and says it is working while sending', async () => {

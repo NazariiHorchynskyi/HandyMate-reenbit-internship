@@ -5,7 +5,8 @@ import { AuthClient, AuthSessionResponse } from '../../../api/generated/api-clie
 import { AuthService } from '../../../auth/auth.service';
 import { SignUpError, toSignUpError } from './sign-up-errors';
 
-export const AFTER_SIGN_UP_PATH = '/';
+/** P-02 onboarding, right after sign-up only (Design Note 1.5-T2); sign-in goes to `/`. */
+export const AFTER_SIGN_UP_PATH = '/onboarding';
 
 export type SignUpResult = { readonly kind: 'success' } | { readonly kind: 'busy' } | SignUpError;
 
@@ -32,7 +33,7 @@ export class SignUpService {
 
   /**
    * Sends `POST /api/auth/sign-up` with the browser's time zone. Only one request is sent at a time.
-   * On success the session is stored through `AuthService` (as after sign-in) and the app goes to `/`, replacing
+   * On success the session is stored through `AuthService` (as after sign-in) and the app goes to P-02 onboarding, replacing
    * sign-up in the history.
    * A failure is returned as field or form errors.
    */

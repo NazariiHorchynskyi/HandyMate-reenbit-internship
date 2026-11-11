@@ -64,14 +64,15 @@ describe('SignUpService', () => {
     });
   });
 
-  it('stores the session through AuthService, then goes to / in place of sign-up', async () => {
+  it('stores the session through AuthService, then goes to P-02 onboarding in place of sign-up', async () => {
     const result = service.signUp('frank@x.com', 'Abcdefg1');
     respond();
 
     await expect(result).resolves.toEqual({ kind: 'success' });
     expect(setSession).toHaveBeenCalledExactlyOnceWith(RESPONSE);
     expect(navigateByUrl).toHaveBeenCalledWith(AFTER_SIGN_UP_PATH, { replaceUrl: true });
-    // The guard on / reads the session, so it must be stored before the navigation starts.
+    expect(AFTER_SIGN_UP_PATH).toBe('/onboarding');
+    // The guard on /onboarding reads the session, so it must be stored before the navigation starts.
     expect(setSession.mock.invocationCallOrder[0]).toBeLessThan(
       navigateByUrl.mock.invocationCallOrder[0],
     );

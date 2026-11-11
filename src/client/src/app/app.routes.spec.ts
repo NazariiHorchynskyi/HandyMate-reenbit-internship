@@ -33,9 +33,12 @@ async function answerMe(backend: HttpTestingController): Promise<void> {
   await settle();
   for (const request of backend.match(`${API}/api/me`)) {
     request.flush(
-      new Blob([JSON.stringify({ email: 'a@example.com', emailVerified: true })], {
-        type: 'application/json',
-      }),
+      new Blob(
+        [JSON.stringify({ email: 'a@example.com', emailVerified: true, providerId: 'p-1' })],
+        {
+          type: 'application/json',
+        },
+      ),
     );
   }
   await settle();
@@ -122,6 +125,27 @@ describe('routes', () => {
 
     expect(TestBed.inject(Router).url).toBe(FIRST_TAB);
     expect(inApp(harness)).toBe(true);
+  });
+
+  it('sends a signed-out user from P-02 onboarding to P-01, remembering it', async () => {
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/onboarding');
+
+    expect(TestBed.inject(Router).url).toBe('/sign-in?returnUrl=%2Fonboarding');
+    expect(heading(harness)).toBe('Sign in');
+  });
+
+  it('opens P-02 onboarding for a signed-in user outside the shell, reading the Provider id', async () => {
+    TestBed.inject(AuthService).setSession(session('a'));
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/onboarding');
+    await answerMe(backend);
+
+    expect(TestBed.inject(Router).url).toBe('/onboarding');
+    expect(heading(harness)).toBe('Set up your business');
+    expect(inApp(harness)).toBe(false);
   });
 
   it('after a page reload, refreshes with the stored token and opens the first tab', async () => {
