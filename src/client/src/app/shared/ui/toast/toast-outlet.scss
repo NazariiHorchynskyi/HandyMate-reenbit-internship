@@ -1,0 +1,42 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+// Out of the flow and untouchable: taps and clicks go through to the page below.
+// Below 1024 px it is the page column, 16 px above the action bar (which publishes its height), which is above
+// the bottom navigation. It is above both (their z-index is 1).
+:host {
+  @include page-column;
+
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: calc(
+    var(--spacing-tab-bar-height) + var(--action-bar-height, 0px) + var(--spacing-4)
+  );
+  z-index: 2;
+  pointer-events: none;
+}
+
+// DESIGN.md components.toast: a dark block, no shadow, no animation.
+.toast {
+  @include typography('body');
+
+  box-sizing: border-box;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-on-primary);
+  background-color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+// From 1024 px the left edge is the banners' (beside the rail), up to the content width. The navigation is the
+// rail and the action bar is not sticky, so there is nothing to clear.
+@include desktop-up {
+  :host {
+    inset-inline: calc(var(--spacing-rail-width) + var(--spacing-margin-desktop))
+      var(--spacing-margin-desktop);
+    inset-block-end: var(--spacing-5);
+    width: auto;
+    max-width: var(--spacing-content-max);
+    margin-inline: 0;
+  }
+}
