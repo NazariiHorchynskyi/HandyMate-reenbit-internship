@@ -1,0 +1,47 @@
+@use 'breakpoints' as *;
+
+:host {
+  display: flex;
+  flex-direction: column-reverse;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+app-main-nav {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 1;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  background-color: var(--color-surface-base);
+}
+
+app-banner-outlet {
+  @include page-column;
+
+  padding-block-start: var(--spacing-4);
+
+  @include desktop-up {
+    padding-inline: var(--spacing-margin-desktop);
+  }
+
+  &:empty {
+    display: none;
+  }
+}
+
+@include desktop-up {
+  :host {
+    flex-direction: row;
+  }
+
+  app-main-nav {
+    align-self: flex-start;
+    inset-block: 0 auto;
+    height: 100vh;
+    height: 100dvh;
+  }
+}

@@ -1,18 +1,10 @@
-﻿using System.Globalization;
-using System.Threading.RateLimiting;
-
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.HttpOverrides;
-using Microsoft.AspNetCore.HttpsPolicy;
-using Microsoft.Extensions.Options;
+﻿using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.OpenApi;
 
 using ServiceProvider.Api.Configuration;
 using ServiceProvider.Api.Errors;
+using ServiceProvider.Api.Extensions;
 using ServiceProvider.Application.Status;
-using ServiceProvider.Infrastructure.Health;
-
-using IPNetwork = System.Net.IPNetwork;
 
 namespace ServiceProvider.Api;
 
@@ -23,7 +15,7 @@ internal static class DependencyInjection
     // A wrong HSTS value is cached by browsers, so outside production it expires quickly.
     private static readonly TimeSpan NonProductionHstsMaxAge = TimeSpan.FromMinutes(5);
 
-    public static IServiceCollection AddPresentation(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
+    public static IServiceCollection AddPresentation(this IServiceCollection services, IConfiguration configuration)
     {
         // OpenAPI 3.0: NSwag does not fully support the 3.1 default (type arrays such as ["null","string"]).
         services.AddOpenApi(options =>
@@ -41,9 +33,7 @@ internal static class DependencyInjection
                 // Return our format with a code instead of the default ValidationProblemDetails: its messages
                 // come from the JSON parser and are not stable codes the client could map to text.
                 options.InvalidModelStateResponseFactory = _ => ApiProblems.ToResult(ApiProblems.ValidationFailed());
-            })
-            .ConfigureApplicationPartManager(manager => manager.FeatureProviders.Add(
-                new DevEmailControllerFeatureProvider(environment, configuration)));
+            });
         services.AddProblemDetails();
         services.AddExceptionHandler<ApiExceptionHandler>();
 
@@ -58,34 +48,10 @@ internal static class DependencyInjection
             .AllowAnyHeader()
             .AllowAnyMethod()));
 
-        AddForwardedHeaders(services, configuration);
-        AddRateLimiting(services, configuration);
+        services.AddForwardedHeaders(configuration);
+        services.AddJwtAuthentication();
+        services.AddRateLimiting(configuration);
         return services;
-    }
-
-    private static void AddForwardedHeaders(IServiceCollection services, IConfiguration configuration)
-    {
-        services.AddOptions<ForwardedHeadersSettings>()
-            .Bind(configuration.GetSection(ForwardedHeadersSettings.SectionName))
-            .Validate(
-                // An empty entry (a variable set to nothing) means "no network", not an error.
-                settings => settings.KnownNetworks.All(network => string.IsNullOrWhiteSpace(network) || IPNetwork.TryParse(network, out _)),
-                $"{ForwardedHeadersSettings.SectionName}:KnownNetworks must hold networks in CIDR form, for example 100.100.0.0/16.")
-            .ValidateOnStart();
-
-        services.AddOptions<ForwardedHeadersOptions>().Configure<IOptions<ForwardedHeadersSettings>>((options, settings) =>
-        {
-            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-
-            // Only the address the trusted network added last is used: a client cannot put a fake one first.
-            options.ForwardLimit = 1;
-
-            // Without a configured network only loopback is trusted (the default), so the headers are ignored from anywhere else.
-            foreach (var network in settings.Value.KnownNetworks.Where(network => !string.IsNullOrWhiteSpace(network)))
-            {
-                options.KnownIPNetworks.Add(IPNetwork.Parse(network));
-            }
-        });
     }
 
     public static WebApplication UsePresentation(this WebApplication app)
@@ -97,7 +63,7 @@ internal static class DependencyInjection
 
         if (app.Environment.IsDevelopment())
         {
-            app.MapOpenApi();
+            app.MapOpenApi().AllowAnonymous();
             app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "ServiceProvider API v1"));
         }
         else
@@ -107,66 +73,12 @@ internal static class DependencyInjection
 
         app.UseHttpsRedirection();
         app.UseCors(CorsSettings.ClientPolicyName);
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseRateLimiter();
 
         app.MapControllers();
-        MapHealthEndpoints(app);
+        app.MapHealthEndpoints();
         return app;
-    }
-
-    private static void AddRateLimiting(IServiceCollection services, IConfiguration configuration)
-    {
-        services.AddOptions<SignUpRateLimitSettings>()
-            .Bind(configuration.GetSection(SignUpRateLimitSettings.SectionName))
-            .Validate(settings => settings.PermitLimit > 0 && settings.Window > TimeSpan.Zero,
-                $"{SignUpRateLimitSettings.SectionName}: PermitLimit and Window must be greater than zero.")
-            .ValidateOnStart();
-
-        // In memory, per API instance: enough for one App Service instance. Behind a proxy the client IP needs
-        // forwarded headers from the known ingress network (ForwardedHeadersSettings, UseForwardedHeaders), or all clients share one partition.
-        services.AddRateLimiter(options =>
-        {
-            options.AddPolicy(SignUpRateLimitSettings.PolicyName, httpContext =>
-            {
-                var settings = httpContext.RequestServices.GetRequiredService<IOptions<SignUpRateLimitSettings>>().Value;
-                var clientIp = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-
-                return RateLimitPartition.GetFixedWindowLimiter(clientIp, _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = settings.PermitLimit,
-                    Window = settings.Window,
-                    QueueLimit = 0,
-                });
-            });
-
-            options.OnRejected = async (context, cancellationToken) =>
-            {
-                var response = context.HttpContext.Response;
-                if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-                {
-                    response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-                }
-
-                var problem = ApiProblems.TooManyRequests();
-                response.StatusCode = problem.Status;
-                await response.WriteAsJsonAsync(problem, options: null, ApiProblems.ContentType, cancellationToken);
-            };
-        });
-    }
-
-    private static void MapHealthEndpoints(WebApplication app)
-    {
-        // Status code only (200 or 503): the body stays empty so nothing about the database leaks.
-        app.MapHealthChecks("/health/live", new HealthCheckOptions
-        {
-            Predicate = _ => false,
-            ResponseWriter = static (_, _) => Task.CompletedTask,
-        });
-        app.MapHealthChecks("/health/ready", new HealthCheckOptions
-        {
-            // The checks themselves are registered by Infrastructure (AddInfrastructure); the endpoint only picks them by tag.
-            Predicate = static check => check.Tags.Contains(HealthCheckTags.Ready),
-            ResponseWriter = static (_, _) => Task.CompletedTask,
-        });
     }
 }

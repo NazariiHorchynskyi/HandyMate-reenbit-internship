@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -104,7 +105,7 @@ public sealed class AuthControllerTests
     }
 
     [RequiresDatabaseFact]
-    public async Task New_email_returns_201_with_a_one_hour_token_and_saves_user_and_provider()
+    public async Task New_email_returns_201_with_a_one_hour_token_and_a_7_day_refresh_token_and_saves_user_and_provider()
     {
         using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
         using var client = factory.CreateClient();
@@ -122,10 +123,19 @@ public sealed class AuthControllerTests
         // exp in the token has whole seconds; the response has the exact time.
         Assert.True((expiresAt.UtcDateTime - token.ValidTo).Duration() < TimeSpan.FromSeconds(1));
 
+        // Signed in like sign-in: a refresh token valid 7 days, stored only as its hash.
+        var refreshToken = json.RootElement.GetProperty("refreshToken").GetString()!;
+        var refreshExpiresAt = json.RootElement.GetProperty("refreshTokenExpiresAt").GetDateTimeOffset();
+        Assert.Equal(43, refreshToken.Length);
+        Assert.True((refreshExpiresAt - token.IssuedAt - TimeSpan.FromDays(7)).Duration() < TimeSpan.FromSeconds(5));
+
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var user = await dbContext.Users.SingleAsync(u => u.Email == email);
-        var provider = await dbContext.Providers.SingleAsync(p => p.UserId == user.Id);
+        // Opt-out of Provider isolation: this scope has no signed-in Provider.
+        var provider = await dbContext.Providers
+            .IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
+            .SingleAsync(p => p.UserId == user.Id);
         Assert.Equal(user.Id.ToString(), token.Subject);
         Assert.NotEqual(StrongPassword, user.PasswordHash);
         Assert.Equal(
@@ -133,6 +143,9 @@ public sealed class AuthControllerTests
             new PasswordHasher<ApplicationUser>().VerifyHashedPassword(user, user.PasswordHash!, StrongPassword));
         Assert.Equal("America/Chicago", provider.TimeZoneId);
         Assert.Equal(TimeSpan.Zero, provider.TrialStartedAt.Offset);
+        var storedRefreshToken = await dbContext.RefreshTokens.SingleAsync(t => t.UserId == user.Id);
+        Assert.Equal(SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)), storedRefreshToken.TokenHash);
+        Assert.Null(storedRefreshToken.UsedAt);
     }
 
     [RequiresDatabaseFact]

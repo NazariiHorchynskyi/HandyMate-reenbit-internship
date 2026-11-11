@@ -1,6 +1,6 @@
 # Server images. Build context: src/server.
 #   --target api       ASP.NET Core API on the aspnet runtime image
-#   --target migrator  EF Core migration bundle on the .NET runtime image
+#   --target migrator  EF Core migration bundle on the aspnet runtime image
 
 ARG DOTNET_VERSION=10.0
 
@@ -28,7 +28,9 @@ RUN dotnet tool run dotnet-ef migrations bundle \
         --output /out/efbundle
 
 # ---- migrator: applies pending migrations and exits ----
-FROM mcr.microsoft.com/dotnet/runtime:${DOTNET_VERSION} AS migrator
+# The aspnet image, not dotnet/runtime: the bundle contains Infrastructure, which references the ASP.NET Core
+# shared framework (Identity token providers), and it does not start without that framework.
+FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION} AS migrator
 WORKDIR /app
 COPY --from=bundle /out/efbundle .
 USER $APP_UID

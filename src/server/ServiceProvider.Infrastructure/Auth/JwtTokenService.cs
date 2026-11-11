@@ -45,7 +45,7 @@ public sealed class JwtTokenService(IOptions<JwtSettings> options, TimeProvider 
         return new AccessToken(TokenHandler.CreateToken(descriptor), expiresAt);
     }
 
-    /// <summary>The key used to sign tokens; Story 1.3 uses the same key to validate them.</summary>
+    /// <summary>The key used to sign tokens; the Api's JwtBearerOptionsSetup uses the same key to validate them.</summary>
     public static SymmetricSecurityKey CreateSigningKey(JwtSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);

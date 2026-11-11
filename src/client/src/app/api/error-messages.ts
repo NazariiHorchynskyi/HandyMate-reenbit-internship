@@ -8,9 +8,16 @@ import { ApiProblemDetailsCode, SwaggerException } from './generated/api-client'
 export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Server_unexpected]:
     'Something went wrong on our side. Please try again later.',
-  [ApiProblemDetailsCode.Auth_invalid_credentials]: 'The email or password is incorrect.',
+  // D6 and EXPERIENCE.md P-01: never says which of the two is wrong.
+  [ApiProblemDetailsCode.Auth_invalid_credentials]: "That email and password don't match.",
+  // Normally not shown: the client refreshes the token or opens P-01. 1.3-T4 adds "Your drafts are saved."
+  [ApiProblemDetailsCode.Auth_unauthorized]: 'Please sign in again.',
+  // Normally not shown either: a failed refresh opens P-01.
+  [ApiProblemDetailsCode.Auth_refresh_token_invalid]: 'Please sign in again.',
   [ApiProblemDetailsCode.Validation_failed]:
     'Some fields are not filled in correctly. Check them and try again.',
+  // The same text for a missing record and another Provider's record: the API never tells them apart.
+  [ApiProblemDetailsCode.Resource_not_found]: "We can't find that. It may have been deleted.",
   [ApiProblemDetailsCode.Rate_limit_exceeded]:
     'Too many attempts. Please wait a few minutes and try again.',
   [ApiProblemDetailsCode.Auth_email_invalid]: 'Enter an email like name@example.com.',
@@ -19,6 +26,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // D6: never says that the email is already registered.
   [ApiProblemDetailsCode.Auth_sign_up_failed]:
     "We couldn't create an account. If this is your email, sign in or reset your password.",
+  // The code covers a wrong, changed or expired link and an unknown account, so the text names no single reason.
+  [ApiProblemDetailsCode.Auth_confirmation_link_invalid]:
+    'This link is invalid or has expired. Continue to the app and use Resend confirmation to get a new one.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

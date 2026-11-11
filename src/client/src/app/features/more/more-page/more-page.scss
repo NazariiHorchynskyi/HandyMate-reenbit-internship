@@ -1,0 +1,76 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+:host {
+  display: block;
+}
+
+.page {
+  @include page-column;
+
+  padding-block: var(--spacing-5);
+
+  // On desktop `page-column` has no side padding.
+  @include desktop-up {
+    padding-inline: var(--spacing-margin-desktop);
+  }
+}
+
+.title {
+  @include typography('title');
+
+  margin: 0;
+  color: var(--color-ink-primary);
+}
+
+.section {
+  margin-block-start: var(--spacing-5);
+}
+
+.heading {
+  @include typography('label');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-secondary);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--color-border-default);
+}
+
+.row {
+  @include typography('body');
+
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--spacing-row-min-height);
+  border-block-end: 1px solid var(--color-border-default);
+  color: var(--color-ink-primary);
+  text-decoration: none;
+
+  app-icon {
+    color: var(--color-ink-secondary);
+  }
+}
+
+.empty {
+  margin-block: var(--spacing-3) 0;
+  color: var(--color-ink-secondary);
+}
+
+.sign-out {
+  @include text-action;
+
+  margin-block-start: var(--spacing-5);
+
+  // A working button keeps its colour: it is busy, not unavailable.
+  &:disabled {
+    cursor: progress;
+  }
+}

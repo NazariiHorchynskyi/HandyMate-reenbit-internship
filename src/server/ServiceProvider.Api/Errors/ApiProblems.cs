@@ -24,6 +24,26 @@ internal static class ApiProblems
         Status: StatusCodes.Status400BadRequest,
         Code: code);
 
+    /// <summary>
+    /// 401: <see cref="ErrorCodes.Unauthorized"/> (no valid access token) by default, or a sign-in code such as
+    /// <see cref="ErrorCodes.InvalidCredentials"/> or <see cref="ErrorCodes.RefreshTokenInvalid"/>.
+    /// </summary>
+    public static ApiProblemDetails Unauthorized(string code = ErrorCodes.Unauthorized) => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.2",
+        Title: "Sign in to continue.",
+        Status: StatusCodes.Status401Unauthorized,
+        Code: code);
+
+    /// <summary>
+    /// 404 <see cref="ErrorCodes.NotFound"/>: the same body for a missing record and another Provider's record,
+    /// so the API never confirms that an id exists.
+    /// </summary>
+    public static ApiProblemDetails NotFound() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.5",
+        Title: "The resource was not found.",
+        Status: StatusCodes.Status404NotFound,
+        Code: ErrorCodes.NotFound);
+
     /// <summary>429 <see cref="ErrorCodes.RateLimitExceeded"/>.</summary>
     public static ApiProblemDetails TooManyRequests() => new(
         Type: "https://datatracker.ietf.org/doc/html/rfc6585#section-4",

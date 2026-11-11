@@ -1,7 +1,7 @@
 # Design Note: ASP.NET Core Identity and POST /api/auth/sign-up (1.2-T1)
 Story: [1.2-T1 sign-up endpoint](https://github.com/Reenbit/camp-2026-mmartsinko/issues/11) (Story 1.2 "Sign up with email and password")
 Author: Roman Melnychuk   Date: 2026-11-03, updated 2026-11-04
-Status: implemented, waiting for review (PR into `feature/1.2-sign-up`). Section 4, Choice 1 is pending mentor confirmation.
+Status: implemented, waiting for review (PR into `feature/1.2-sign-up`). Section 4, Choice 1 is confirmed by the mentor (Andriy Sova) on 2026-11-04.
 
 ## 1. What this touches
 - `ServiceProvider.Domain` (new): `Provider` entity: `Id`, `UserId` (one to one with the Identity user), `TrialStartedAt` (UTC `DateTimeOffset`), `TimeZoneId` (IANA, e.g. `America/Chicago`), `CreatedAt`. No Identity or EF types in Domain.
@@ -73,7 +73,7 @@ Every valid request returns the same `202` "Check your email to continue". The a
 - Cons: a team-wide decision that is still open; recent versions need a commercial licence; too much for one command.
 
 ## 4. Chosen approach and why
-**Choice 1: Option 1, pending mentor confirmation.** It keeps the acceptance criterion and the "use the app right away" goal, while following D6 in what the response says: a generic code and message, no "already registered" text, and rate limiting against mass checking of emails. The remaining gap (a taken email still gives a different response) is stated openly here for the mentor. If the mentor chooses Option 2, the token step moves to email confirmation (1.2-T3) and this endpoint returns `202` for every valid request.
+**Choice 1: Option 1, confirmed by the mentor (Andriy Sova) on 2026-11-04.** It keeps the acceptance criterion and the "use the app right away" goal, while following D6 in what the response says: a generic code and message, no "already registered" text, and rate limiting against mass checking of emails. The remaining gap (a taken email still gives a different response) is stated openly here for the mentor. If the mentor chooses Option 2, the token step moves to email confirmation (1.2-T3) and this endpoint returns `202` for every valid request.
 Follow-up, not in this task: once `IEmailSender` exists (1.2-T2), the owner of an existing address gets an email "Someone tried to sign up with your email" with sign-in and reset links. It will be a separate task.
 
 Follow-up agreed at the sync on 2026-11-04, not in this task: only the 11 US time zones are allowed, and any other zone, including non-US ones such as `Europe/Kyiv`, becomes Eastern (`America/New_York`). Today sign-up still accepts any valid IANA zone; the restriction is done in Story 1.8 together with the time zone setting.

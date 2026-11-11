@@ -39,17 +39,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessTokenResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessTokenResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccessTokenResponse"
+                  "$ref": "#/components/schemas/AuthSessionResponse"
                 }
               }
             }
@@ -66,6 +66,470 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sign-in": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Signs a Provider in with email and password (Story 1.3).",
+        "description": "Wrong email, wrong password, and empty or too long input all return the same `auth.invalid_credentials`: the response never says which one was wrong (D6).",
+        "operationId": "SignIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Exchanges a refresh token for a new access token and refresh token (Story 1.3).",
+        "description": "The refresh token works once. An unknown, expired, revoked or already used token returns `auth.refresh_token_invalid`, and the client opens P-01. Not rate limited: the token cannot be guessed.",
+        "operationId": "RefreshSession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/sign-out": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Ends the session on this device: the refresh token and every token rotated from it stop working (Story 1.3).",
+        "description": "Needs no access token, so a user whose access token has just expired can still sign out. Always returns `204`, for a valid, unknown, expired, used or revoked token alike: the answer reveals nothing, and signing out twice is fine. Other devices stay signed in. Not rate limited: the token cannot be guessed.",
+        "operationId": "SignOut",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOutRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOutRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignOutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/confirm-email": {
+      "post": {
+        "tags": [
+          "EmailConfirmation"
+        ],
+        "summary": "Confirms the email of the user from the link sent by email (Story 1.2).",
+        "description": "`204` when the email is confirmed, also when it already was. Anything else (wrong, changed or expired link, unknown user) returns `auth.confirmation_link_invalid`; the client then offers to send a new link. Called by the client page the link opens, never by a link in the email itself, so mail scanners that open links cannot confirm it.",
+        "operationId": "ConfirmEmail",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmEmailRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/resend-confirmation": {
+      "post": {
+        "tags": [
+          "EmailConfirmation"
+        ],
+        "summary": "Sends a new confirmation link to the signed-in user if the email is not confirmed yet (Story 1.2).",
+        "description": "Needs an access token and no body: the email is the one of the user in the token. Always `202`, whether or not an email was sent (a confirmed or deleted user, or a request inside the one-email-per-minute limit, sends nothing), so the client must not promise that an email was sent.",
+        "operationId": "ResendConfirmation",
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me": {
+      "get": {
+        "tags": [
+          "Me"
+        ],
+        "summary": "Returns the signed-in user: the email and whether it is verified (Story 1.2).",
+        "description": "The user comes from the access token. Never cached (`Cache-Control: no-store`): the client reads it when the app shell starts and decides from `emailVerified` whether to show the confirm-your-email banner. A missing or invalid token, or a user that no longer exists, returns `auth.unauthorized`.",
+        "operationId": "GetMe",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/providers/{id}": {
+      "get": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Returns a Provider's Company profile; only the signed-in Provider's own (Story 1.3, NFR8).",
+        "description": "Another Provider's id returns the same `404 resource.not_found` as an id that does not exist: the response never confirms that an id exists. An id that is not a GUID matches no route (empty `404`).",
+        "operationId": "GetProvider",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -131,25 +595,6 @@
   },
   "components": {
     "schemas": {
-      "AccessTokenResponse": {
-        "required": [
-          "accessToken",
-          "accessTokenExpiresAt"
-        ],
-        "type": "object",
-        "properties": {
-          "accessToken": {
-            "type": "string",
-            "description": "The JWT access token."
-          },
-          "accessTokenExpiresAt": {
-            "type": "string",
-            "description": "When the token expires (UTC), 1 hour after it was issued (D4).",
-            "format": "date-time"
-          }
-        },
-        "description": "The user is signed in: a JWT access token for the `Authorization: Bearer` header."
-      },
       "ApiFieldError": {
         "required": [
           "field",
@@ -164,12 +609,16 @@
           "code": {
             "enum": [
               "server.unexpected",
-              "auth.invalid_credentials",
+              "auth.unauthorized",
               "validation.failed",
               "rate_limit.exceeded",
+              "resource.not_found",
               "auth.email_invalid",
               "auth.password_too_weak",
-              "auth.sign_up_failed"
+              "auth.sign_up_failed",
+              "auth.confirmation_link_invalid",
+              "auth.invalid_credentials",
+              "auth.refresh_token_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -202,12 +651,16 @@
           "code": {
             "enum": [
               "server.unexpected",
-              "auth.invalid_credentials",
+              "auth.unauthorized",
               "validation.failed",
               "rate_limit.exceeded",
+              "resource.not_found",
               "auth.email_invalid",
               "auth.password_too_weak",
-              "auth.sign_up_failed"
+              "auth.sign_up_failed",
+              "auth.confirmation_link_invalid",
+              "auth.invalid_credentials",
+              "auth.refresh_token_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -222,6 +675,147 @@
           }
         },
         "description": "Error body (RFC 9457 problem details) with the stable ErrorCodes code. Nothing else is exposed."
+      },
+      "AuthSessionResponse": {
+        "required": [
+          "accessToken",
+          "accessTokenExpiresAt",
+          "refreshToken",
+          "refreshTokenExpiresAt"
+        ],
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "The JWT access token for the `Authorization: Bearer` header."
+          },
+          "accessTokenExpiresAt": {
+            "type": "string",
+            "description": "When the access token expires (UTC), 1 hour after it was issued (D4).",
+            "format": "date-time"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Sent once to `POST /api/auth/refresh` for a new pair; it then stops working."
+          },
+          "refreshTokenExpiresAt": {
+            "type": "string",
+            "description": "When the refresh token expires (UTC), 7 days after it was issued (D4).",
+            "format": "date-time"
+          }
+        },
+        "description": "The user is signed in: returned by sign-up, sign-in and refresh."
+      },
+      "ConfirmEmailRequest": {
+        "required": [
+          "userId",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The `userId` from the link.",
+            "nullable": true
+          },
+          "token": {
+            "type": "string",
+            "description": "The `token` from the link.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/confirm-email`: the two values from the confirmation link."
+      },
+      "MeResponse": {
+        "required": [
+          "email",
+          "emailVerified"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The address the user signed up with."
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "description": "`false` until the user follows the confirmation link; the client shows the \"Confirm your email\" banner while it is `false`."
+          }
+        },
+        "description": "The signed-in user, as returned by `GET /api/me`."
+      },
+      "ProviderProfileResponse": {
+        "required": [
+          "id",
+          "timeZoneId",
+          "trialStartedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Provider id.",
+            "format": "uuid"
+          },
+          "timeZoneId": {
+            "type": "string",
+            "description": "IANA time zone, e.g. \"America/Chicago\", detected by the browser at sign-up."
+          },
+          "trialStartedAt": {
+            "type": "string",
+            "description": "When the Trial started (UTC).",
+            "format": "date-time"
+          }
+        },
+        "description": "A Provider's Company profile. Business name, phones, address and logo come with Stories 1.5 and 1.7."
+      },
+      "RefreshRequest": {
+        "required": [
+          "refreshToken"
+        ],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "The refresh token from the last sign-in, sign-up or refresh. It works once.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/refresh`."
+      },
+      "SignInRequest": {
+        "required": [
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The sign-in email.",
+            "nullable": true
+          },
+          "password": {
+            "type": "string",
+            "description": "The password.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/sign-in`."
+      },
+      "SignOutRequest": {
+        "required": [
+          "refreshToken"
+        ],
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "The refresh token of this device. Its sign-in (family) is ended.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/sign-out`."
       },
       "SignUpRequest": {
         "required": [
@@ -279,6 +873,15 @@
   "tags": [
     {
       "name": "Auth"
+    },
+    {
+      "name": "EmailConfirmation"
+    },
+    {
+      "name": "Me"
+    },
+    {
+      "name": "Providers"
     },
     {
       "name": "Status"

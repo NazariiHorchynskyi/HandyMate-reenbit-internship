@@ -25,6 +25,7 @@ public sealed partial class ErrorCodesTests
         Assert.Contains(ErrorCodes.InvalidCredentials, ErrorCodes.All);
         Assert.Contains(ErrorCodes.ValidationFailed, ErrorCodes.All);
         Assert.Contains(ErrorCodes.RateLimitExceeded, ErrorCodes.All);
+        Assert.Contains(ErrorCodes.NotFound, ErrorCodes.All);
     }
 
     [Fact]

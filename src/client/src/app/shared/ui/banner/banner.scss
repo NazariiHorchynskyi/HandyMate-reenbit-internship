@@ -1,0 +1,75 @@
+@use 'fields' as *;
+
+// One line of body text: the icon and the action are centred on it.
+$line: calc(var(--typography-body-font-size) * var(--typography-body-line-height));
+
+// DESIGN.md banner-* (UX-DR13): full width of its container, no outer margin.
+:host {
+  @include typography('body');
+
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: flex-start;
+  min-width: 0;
+  padding: var(--spacing-4);
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-primary);
+  background-color: var(--banner-tint);
+  --banner-tint: var(--color-primary-tint);
+  --banner-icon: var(--color-primary);
+}
+
+:host(.banner-warning) {
+  --banner-tint: var(--color-warning-tint);
+  --banner-icon: var(--color-warning);
+}
+
+:host(.banner-danger) {
+  --banner-tint: var(--color-danger-tint);
+  --banner-icon: var(--color-danger);
+}
+
+:host(.banner-neutral) {
+  --banner-tint: var(--color-neutral-tint);
+  --banner-icon: var(--color-neutral-chip);
+}
+
+.icon {
+  margin-block-start: calc((#{$line} - var(--spacing-icon)) / 2);
+  color: var(--banner-icon);
+}
+
+// The sentence and the action share a line when there is room; otherwise the action goes under the sentence.
+.body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  // The row gap keeps the focus ring of a wrapped action clear of the sentence.
+  gap: var(--spacing-4);
+  align-items: center;
+  min-width: 0;
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+// The 48 px tap target reaches into the padding, so the action does not make the banner taller than its text,
+// and the label lines up with the start of the sentence when it wraps.
+.action {
+  @include text-action;
+
+  margin-block: calc((#{$line} - var(--spacing-tap-target)) / 2);
+  margin-inline-start: calc(-1 * var(--spacing-1));
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: start;
+
+  &:disabled {
+    text-decoration: none;
+    cursor: progress;
+  }
+}

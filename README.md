@@ -50,6 +50,8 @@ docker compose up --build --renew-anon-volumes      # after package.json changes
 
 If `migrator` fails (for example, a wrong password), `api` and `web` do not start; see `docker compose logs migrator`.
 
+The API keeps the keys that sign email confirmation links in the database (table `DataProtectionKeys`, stored as they are in Compose: `DataProtection__KeyVaultKeyUri` is not set here), so a link from Mailpit still works after `docker compose restart api`. `docker compose down -v` deletes the database and with it the keys: links sent before stop working.
+
 The `sqlserver` image is about 1.5 GB, needs at least 2 GB of memory for Docker, and is published for x64 only (on Apple Silicon it runs under emulation).
 
 ## Run without Docker

@@ -51,7 +51,9 @@
       }
 
       @if (formError(); as message) {
-        <app-sign-up-form-message [message]="message" />
+        <app-banner #formMessage class="form-message" variant="danger" announce="alert">{{
+          message
+        }}</app-banner>
       }
 
       <p class="visually-hidden" role="status">
@@ -60,7 +62,7 @@
         }
       </p>
 
-      <p class="sign-in">
+      <p class="switch">
         Already have an account?
         <a class="link" [routerLink]="signInPath">Sign in</a>
       </p>

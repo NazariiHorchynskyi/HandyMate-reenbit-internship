@@ -29,6 +29,7 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
             .UseSqlServer(connectionString)
             .Options;
 
-        return new AppDbContext(options);
+        // No request, so no signed-in Provider; migrations do not query.
+        return new AppDbContext(options, NoCurrentProvider.Instance);
     }
 }

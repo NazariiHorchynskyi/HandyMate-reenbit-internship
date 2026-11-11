@@ -1,7 +1,16 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Auth.ConfirmEmail;
+using ServiceProvider.Application.Auth.GetMe;
+using ServiceProvider.Application.Auth.Refresh;
+using ServiceProvider.Application.Auth.ResendConfirmation;
+using ServiceProvider.Application.Auth.Sessions;
+using ServiceProvider.Application.Auth.SignIn;
+using ServiceProvider.Application.Auth.SignOut;
 using ServiceProvider.Application.Auth.SignUp;
+using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Application.Status;
 
 namespace ServiceProvider.Application;
@@ -17,6 +26,16 @@ public static class DependencyInjection
 
         // Command handlers are plain classes (no MediatR yet: a team decision still open).
         services.AddScoped<SignUpCommandHandler>();
+        services.AddScoped<ConfirmEmailCommandHandler>();
+        services.AddScoped<ResendConfirmationCommandHandler>();
+        services.AddScoped<IConfirmationEmailDispatcher, ConfirmationEmailDispatcher>();
+        services.AddScoped<GetMeQueryHandler>();
+        services.AddScoped<SignInCommandHandler>();
+        services.AddScoped<RefreshSessionCommandHandler>();
+        services.AddScoped<SignOutCommandHandler>();
+        services.AddScoped<GetProviderQueryHandler>();
+        services.AddScoped<RefreshTokenRedeemer>();
+        services.AddScoped<ISessionIssuer, SessionIssuer>();
 
         // The real clock; tests replace it to control "now".
         services.TryAddSingleton(TimeProvider.System);
