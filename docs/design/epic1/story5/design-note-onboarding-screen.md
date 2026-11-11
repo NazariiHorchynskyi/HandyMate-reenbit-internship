@@ -10,7 +10,7 @@ inputDocuments:
 # Design Note: the onboarding screen P-02 (1.5-T2)
 **Task:** [1.5-T2 Onboarding screen](https://github.com/Reenbit/camp-2026-mmartsinko/issues/27) (Story 1.5 "Minimal onboarding: business name and phone")  
 **Author:** Roman Melnychuk   **Date:** 2026-11-11  
-**Status:** approved by Roman on 2026-11-11, with changes: the Provider id comes from `ICurrentProvider` (decision 1); `text-action` gets a pressed state and `button-primary` a hover state, both shared (section 5); the component style warning budget goes to 5 kB (decision 8); estimate 3 h. Branch `task/onboarding-screen-#27` from `feature/1.5-minimal-onboarding` (c08ff48, after PR #87).
+**Status:** approved by Roman on 2026-11-11, with changes: the Provider id comes from `ICurrentProvider` (decision 1); `text-action` gets a pressed state and `button-primary` a hover state, both shared (section 5); the component style warning budget goes to 5 kB (decision 8); the card on phones for onboarding only (team decision, decision 9); estimate 3 h. Branch `task/onboarding-screen-#27` from `feature/1.5-minimal-onboarding` (c08ff48, after PR #87).
 
 Sources:
 - Story 1.5: one screen with "Your business name" and "Your phone", **Continue** and **Skip for now**; an empty phone on Continue shows "Add your phone number"; after Continue or Skip the Provider lands on the Jobs tab; no tour or pop-up.
@@ -21,7 +21,7 @@ Sources:
 ## 1. What this touches
 - **Server:** `GET /api/me` also returns `providerId`. `MeController` reads it from `ICurrentProvider` (the access token) and passes it in `GetMeQuery`; `GetMeResult` and `MeResponse` get the field; tests and `openapi.json` are updated, and the client is regenerated.
 - **Client, new:** `features/onboarding/`: page (`onboarding-page`), `onboarding.service.ts` (sends the request), `onboarding-validators.ts` (client rules), `onboarding-errors.ts` (server errors → fields or form), `onboarding.routes.ts`, all with Vitest tests.
-- **Client, changed:** `angular.json` (`anyComponentStyle` warning budget 4 → 5 kB, decision 8); `app.routes.ts` (the `/onboarding` route); `SignUpService` goes to `/onboarding` instead of `/` (and its tests); `styles/_auth-page.scss` gets options (decision 8); `styles/_fields.scss`: `text-action` gets a pressed state and `button-primary` a hover state (section 5, approved by Roman).
+- **Client, changed:** `angular.json` (`anyComponentStyle` warning budget 4 → 5 kB, decision 8); `app.routes.ts` (the `/onboarding` route); `SignUpService` goes to `/onboarding` instead of `/` (and its tests); `styles/_auth-page.scss` gets options (decisions 8 and 9); `styles/_fields.scss`: `text-action` gets a pressed state and `button-primary` a hover state (section 5, approved by Roman).
 - **Not touched:** sign-in (it still goes to `/`), the provider shell, the More screen, the Company profile (P-21 is a separate task).
 
 ## 2. Data flow
@@ -66,7 +66,7 @@ The shell provides `CurrentUserService` only to its own children, so the page li
      - phone empty → "Add your phone number" (the Story 1.5 text); otherwise, after removing spaces, `( ) - .` and a leading `+1` or `1`, exactly 10 digits with the area code and the exchange starting with 2–9 → else "Enter a 10-digit US phone number, like (555) 234-5678.".
    - Errors show from the first Continue on, then follow what is typed (as on sign-up). **Skip for now never validates.**
 6. **Style rules (mentors 2026-11-05), checked for this screen:**
-   - One look: the same frame, title, lead, labels, inputs, banner and sticky bar as sign-up and sign-in, from the same `auth-page` mixin. ✔
+   - One look: the same title, lead, labels, inputs, banner and sticky bar as sign-up and sign-in, from the same `auth-page` mixin. ✔ On phones and tablets onboarding shows the desktop card while sign-up and sign-in do not yet (decision 9): a deliberate, temporary difference.
    - Style B cards: no lists on this screen. n/a
    - Pressed state: Continue uses `button-primary` (`:active` → `primary-pressed`) ✔. **Skip for now** uses `text-action`, which had only `:hover`: no press feedback on a phone → fixed in the shared mixin (section 5).
    - Asterisk: all fields required, so none (point 5). ✔
@@ -74,6 +74,7 @@ The shell provides `CurrentUserService` only to its own children, so the page li
 7. **Deviations in existing screens:** listed in section 5, not changed here.
 8. **Styles and budget:** the deferred item says the `auth-page` mixin takes about 3.95 kB of the 4 kB `anyComponentStyle` warning budget per page (8 kB is the error limit), and sign-in fits with about 50 bytes to spare. A third full copy plus the Skip rule would go over the warning. Plan: give the mixin two options, `$password: true` (the Show/Hide field rules) and `$switch: true` (the "Already have an account?" line), both on by default, so **sign-up and sign-in compile to exactly the same CSS** and onboarding turns both off (about 0.4–0.5 kB less, to be measured with `ng build`). Moving the layout into global styles (the deferred item itself) changes the other pages, so it stays in deferred work.
    **Measured (`ng build`):** onboarding fits under 4 kB. But the shared pressed and hover states (section 5) add about 150–190 bytes to every page that includes `auth-page`: sign-in 4.19 kB, sign-up 4.15 kB, over the 4 kB warning. **Decision (Roman, 2026-11-11):** raise the `anyComponentStyle` warning budget to **5 kB** on purpose, as the deferred item allows ("or set a deliberate component style budget"); the 8 kB error limit stays. The move into global styles stays open in `deferred-work.md` (entry updated).
+9. **Card on phones (team decision, 2026-11-11):** on phones and tablets onboarding looks like the desktop card: the grey page, a white card with a border and rounded corners, and the sticky action bar with Continue and Skip for now still full width at the bottom. For now only onboarding; Andriy moves the other pages later. The `auth-page` mixin gets `$card-on-mobile` (default `false`). Below 1024 px it makes the content column the card (not the form, because the form also holds the sticky bar), 16 px from the screen edges and capped at the content width on a tablet; an `auto` bottom margin keeps the bar at the bottom when the card is short. From 1024 px the existing desktop card applies unchanged. **Checked:** sign-up and sign-in compile to exactly the same CSS as before (compared with `sass` output); onboarding is about 4.2 kB, under the 5 kB warning budget, and `ng build` shows no budget warning.
 
 ## 5. Risks and impact
 ### Deviations in the existing screens (for Roman to tell the team; 1 and 2 are fixed by the shared changes below, the others are not changed here)
