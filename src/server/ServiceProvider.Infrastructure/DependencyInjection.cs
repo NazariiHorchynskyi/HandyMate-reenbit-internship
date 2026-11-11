@@ -53,6 +53,7 @@ public static class DependencyInjection
         // The Api replaces it with the Provider from the access token.
         services.TryAddSingleton<ICurrentProvider>(NoCurrentProvider.Instance);
         services.AddScoped<IProviderReader, ProviderReader>();
+        services.AddScoped<IProviderRepository, ProviderRepository>();
         services.AddHealthChecks()
             .AddCheck<DatabaseReadyHealthCheck>(DatabaseReadyHealthCheck.Name, tags: [HealthCheckTags.Ready]);
 

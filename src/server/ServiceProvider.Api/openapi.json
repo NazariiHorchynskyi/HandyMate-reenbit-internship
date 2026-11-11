@@ -549,6 +549,230 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Replaces the whole Company profile: name, phones and address (Story 1.5, P-21).",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The phones are saved in the order sent; a field left out is cleared. Invalid fields return `validation.failed` with every field error at once; another Provider's id returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "UpdateProvider",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/providers/{id}/onboarding": {
+      "post": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Saves the onboarding step after sign-up: the business name and the main phone (Story 1.5, P-02).",
+        "description": "The phone becomes the first phone, replacing it if there is one; further phones stay. No version check: a retry is accepted and saves the same name and phone, and each save raises `version`. `409 resource.changed_elsewhere` comes only when 3 saves in a row collide with other saves of the same profile. Invalid fields return `validation.failed` with every field error at once; another Provider's id returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "CompleteOnboarding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/status": {
@@ -595,6 +819,44 @@
   },
   "components": {
     "schemas": {
+      "AddressDto": {
+        "required": [
+          "street",
+          "apartment",
+          "city",
+          "state",
+          "zip"
+        ],
+        "type": "object",
+        "properties": {
+          "street": {
+            "type": "string",
+            "description": "Street and house number.",
+            "nullable": true
+          },
+          "apartment": {
+            "type": "string",
+            "description": "Apartment, suite or unit.",
+            "nullable": true
+          },
+          "city": {
+            "type": "string",
+            "description": "City or town.",
+            "nullable": true
+          },
+          "state": {
+            "type": "string",
+            "description": "Two-letter code of one of the 50 states or DC, e.g. `TX`.",
+            "nullable": true
+          },
+          "zip": {
+            "type": "string",
+            "description": "`12345` or `12345-6789`.",
+            "nullable": true
+          }
+        },
+        "description": "A US postal address. Every part is optional on its own; a part with a value must follow its rule."
+      },
       "ApiFieldError": {
         "required": [
           "field",
@@ -613,12 +875,20 @@
               "validation.failed",
               "rate_limit.exceeded",
               "resource.not_found",
+              "resource.changed_elsewhere",
               "auth.email_invalid",
               "auth.password_too_weak",
               "auth.sign_up_failed",
               "auth.confirmation_link_invalid",
               "auth.invalid_credentials",
-              "auth.refresh_token_invalid"
+              "auth.refresh_token_invalid",
+              "profile.phone_required",
+              "profile.phones_required",
+              "profile.phone_invalid",
+              "profile.too_many_phones",
+              "profile.too_long",
+              "profile.state_invalid",
+              "profile.zip_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -655,12 +925,20 @@
               "validation.failed",
               "rate_limit.exceeded",
               "resource.not_found",
+              "resource.changed_elsewhere",
               "auth.email_invalid",
               "auth.password_too_weak",
               "auth.sign_up_failed",
               "auth.confirmation_link_invalid",
               "auth.invalid_credentials",
-              "auth.refresh_token_invalid"
+              "auth.refresh_token_invalid",
+              "profile.phone_required",
+              "profile.phones_required",
+              "profile.phone_invalid",
+              "profile.too_many_phones",
+              "profile.too_long",
+              "profile.state_invalid",
+              "profile.zip_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -744,11 +1022,36 @@
         },
         "description": "The signed-in user, as returned by `GET /api/me`."
       },
+      "OnboardingRequest": {
+        "required": [
+          "businessName",
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "businessName": {
+            "type": "string",
+            "description": "The business or brand name, up to 30 characters; optional.",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "description": "The main phone number, a 10-digit US number in any common format, e.g. `(555) 234-5678`; required.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/providers/{id}/onboarding`."
+      },
       "ProviderProfileResponse": {
         "required": [
           "id",
           "timeZoneId",
-          "trialStartedAt"
+          "trialStartedAt",
+          "businessName",
+          "phones",
+          "address",
+          "version",
+          "readyToSend"
         ],
         "type": "object",
         "properties": {
@@ -765,9 +1068,43 @@
             "type": "string",
             "description": "When the Trial started (UTC).",
             "format": "date-time"
+          },
+          "businessName": {
+            "type": "string",
+            "description": "The business or brand name; null when not set.",
+            "nullable": true
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The phone numbers as 10 digits, e.g. `5552345678`, in their saved order; empty when none. The client formats them."
+          },
+          "address": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/AddressDto"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "The edit-conflict version; send it back with `PUT`.",
+            "format": "int32"
+          },
+          "readyToSend": {
+            "type": "boolean",
+            "description": "Whether Documents can be sent: a business name and at least one phone."
           }
         },
-        "description": "A Provider's Company profile. Business name, phones, address and logo come with Stories 1.5 and 1.7."
+        "description": "A Provider's Company profile. The logo and the profile email come with Story 1.7."
       },
       "RefreshRequest": {
         "required": [
@@ -867,6 +1204,49 @@
           }
         },
         "description": "Result of `GET /api/status`."
+      },
+      "UpdateProfileRequest": {
+        "required": [
+          "businessName",
+          "phones",
+          "address",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "businessName": {
+            "type": "string",
+            "description": "The business or brand name, up to 30 characters; optional.",
+            "nullable": true
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "1 to 5 phone numbers, 10-digit US numbers in any common format, in the order to save.",
+            "nullable": true
+          },
+          "address": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/AddressDto"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "The `version` of the profile as last read; an older one returns `409 resource.changed_elsewhere`.",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/providers/{id}`: the whole Company profile; a field that is left out is cleared."
       }
     }
   },

@@ -29,6 +29,19 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // The code covers a wrong, changed or expired link and an unknown account, so the text names no single reason.
   [ApiProblemDetailsCode.Auth_confirmation_link_invalid]:
     'This link is invalid or has expired. Continue to the app and use Resend confirmation to get a new one.',
+  // An edit sent an old version: the profile was saved on another device in the meantime.
+  [ApiProblemDetailsCode.Resource_changed_elsewhere]:
+    'This was changed on another device. Reload to see the latest.',
+  // Company profile (Story 1.5). One code per kind of rule; the field says where it belongs.
+  [ApiProblemDetailsCode.Profile_phone_required]: 'Add your phone number',
+  [ApiProblemDetailsCode.Profile_phones_required]: 'Add at least one phone number',
+  [ApiProblemDetailsCode.Profile_phone_invalid]:
+    'Enter a 10-digit US phone number, like (555) 234-5678.',
+  [ApiProblemDetailsCode.Profile_too_many_phones]: 'You can add up to 5 phone numbers.',
+  // The same code for the business name and the whole address; the form also limits the length.
+  [ApiProblemDetailsCode.Profile_too_long]: 'This is too long. Please shorten it.',
+  [ApiProblemDetailsCode.Profile_state_invalid]: 'Choose a US state.',
+  [ApiProblemDetailsCode.Profile_zip_invalid]: 'Enter a ZIP code like 12345 or 12345-6789.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

@@ -83,6 +83,61 @@ public sealed class AppDbContextModelTests
     }
 
     [Fact]
+    public void Isolation_check_names_an_owned_type_whose_owner_has_no_isolation_filter()
+    {
+        // The owner is allowlisted, so only the rule for owned types is checked: the owner's allowlisting does not
+        // cover its owned rows; only the owner's isolation filter does.
+        using var context = new UnfilteredOwnerDbContext(
+            new DbContextOptionsBuilder<UnfilteredOwnerDbContext>().UseSqlServer(UnusedConnectionString).Options);
+        var model = GetDesignTimeModel(context);
+
+        var unisolated = FindUnisolatedEntityTypes(model, [.. NotIsolatedByProvider, typeof(UnfilteredOwner)]);
+
+        var owned = model.GetEntityTypes().Single(t => t.ClrType == typeof(OwnedItem));
+        Assert.Equal([owned.DisplayName()], unisolated);
+    }
+
+    [Fact]
+    public void Provider_phones_are_owned_by_Provider_in_their_own_table()
+    {
+        var model = GetAppDbContextModel();
+
+        var phones = model.GetEntityTypes().Single(t => t.ClrType == typeof(ProviderPhone));
+
+        Assert.True(phones.IsOwned());
+        Assert.Equal(typeof(Provider), phones.FindOwnership()!.PrincipalEntityType.ClrType);
+        Assert.Equal("ProviderPhones", phones.GetTableName());
+        Assert.Equal(["ProviderId", nameof(ProviderPhone.Position)], phones.FindPrimaryKey()!.Properties.Select(p => p.Name));
+        Assert.Equal("varchar(10)", phones.FindProperty(nameof(ProviderPhone.Number))!.GetColumnType());
+        Assert.Equal(DeleteBehavior.Cascade, phones.FindOwnership()!.DeleteBehavior);
+    }
+
+    [Fact]
+    public void Provider_Version_is_a_concurrency_token_with_default_0()
+    {
+        var version = GetEntityType<Provider>().FindProperty(nameof(Provider.Version))!;
+
+        Assert.True(version.IsConcurrencyToken);
+        Assert.Equal(0, version.GetDefaultValue());
+    }
+
+    [Theory]
+    [InlineData(nameof(PostalAddress.Street), "Address_Street")]
+    [InlineData(nameof(PostalAddress.Apartment), "Address_Apartment")]
+    [InlineData(nameof(PostalAddress.City), "Address_City")]
+    [InlineData(nameof(PostalAddress.State), "Address_State")]
+    [InlineData(nameof(PostalAddress.Zip), "Address_Zip")]
+    public void Provider_address_parts_are_nullable_columns_on_Providers(string part, string column)
+    {
+        var address = GetEntityType<Provider>().FindComplexProperty(nameof(Provider.Address))!;
+
+        var property = address.ComplexType.FindProperty(part)!;
+
+        Assert.Equal(column, property.GetColumnName());
+        Assert.True(property.IsNullable);
+    }
+
+    [Fact]
     public void User_NormalizedEmail_HasUniqueIndex()
     {
         var user = GetEntityType<ApplicationUser>();
@@ -168,12 +223,18 @@ public sealed class AppDbContextModelTests
             ?? throw new InvalidOperationException($"{typeof(T).Name} is not in the model.");
     }
 
+    // An owned type (e.g. the Provider's phones) cannot be queried on its own, only through its owner, so the owner's
+    // filter covers it. Accepted only when the owner itself has the filter: an allowlisted owner does not count.
     private static List<string> FindUnisolatedEntityTypes(IModel model, IReadOnlyCollection<Type> allowlist) =>
         model.GetEntityTypes()
-            .Where(t => !HasIsolationFilter(t) && !allowlist.Contains(t.ClrType))
+            .Where(t => !HasIsolationFilter(t) && !IsOwnedByIsolatedType(t) && !allowlist.Contains(t.ClrType))
             .Select(t => t.DisplayName())
             .Order(StringComparer.Ordinal)
             .ToList();
+
+    private static bool IsOwnedByIsolatedType(IEntityType entityType) =>
+        entityType.FindOwnership()?.PrincipalEntityType is { } owner
+        && (HasIsolationFilter(owner) || IsOwnedByIsolatedType(owner));
 
     // On the root type: a filter set there applies to derived types too.
     private static bool HasIsolationFilter(IEntityType entityType) =>
@@ -196,5 +257,25 @@ public sealed class AppDbContextModelTests
     private sealed class UnlistedEntityDbContext(DbContextOptions<UnlistedEntityDbContext> options) : DbContext(options)
     {
         public DbSet<UnlistedEntity> UnlistedEntities => Set<UnlistedEntity>();
+    }
+
+    private sealed class UnfilteredOwner
+    {
+        public Guid Id { get; set; }
+
+        public List<OwnedItem> Items { get; } = [];
+    }
+
+    private sealed class OwnedItem
+    {
+        public int Position { get; set; }
+    }
+
+    private sealed class UnfilteredOwnerDbContext(DbContextOptions<UnfilteredOwnerDbContext> options) : DbContext(options)
+    {
+        public DbSet<UnfilteredOwner> Owners => Set<UnfilteredOwner>();
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+            modelBuilder.Entity<UnfilteredOwner>().OwnsMany(o => o.Items);
     }
 }

@@ -41,6 +41,19 @@ describe('sign-up texts', () => {
   });
 });
 
+describe('Company profile texts', () => {
+  it.each([
+    [ApiProblemDetailsCode.Profile_phone_required, 'Add your phone number'],
+    [ApiProblemDetailsCode.Profile_phones_required, 'Add at least one phone number'],
+    [
+      ApiProblemDetailsCode.Resource_changed_elsewhere,
+      'This was changed on another device. Reload to see the latest.',
+    ],
+  ])('uses the agreed text for %s', (code, text) => {
+    expect(ERROR_MESSAGES[code]).toBe(text);
+  });
+});
+
 describe('errorMessageFor', () => {
   it.each(Object.entries(ERROR_MESSAGES))('returns the text for %s', (code, text) => {
     expect(errorMessageFor(code)).toBe(text);

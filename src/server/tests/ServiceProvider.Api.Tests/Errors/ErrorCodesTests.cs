@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Providers;
 
 namespace ServiceProvider.Api.Tests.Errors;
 
@@ -26,20 +27,34 @@ public sealed partial class ErrorCodesTests
         Assert.Contains(ErrorCodes.ValidationFailed, ErrorCodes.All);
         Assert.Contains(ErrorCodes.RateLimitExceeded, ErrorCodes.All);
         Assert.Contains(ErrorCodes.NotFound, ErrorCodes.All);
+        Assert.Contains(ErrorCodes.ChangedElsewhere, ErrorCodes.All);
     }
 
     [Fact]
     public void Every_auth_code_from_Application_is_published()
     {
-        var authCodes = typeof(AuthErrorCodes)
-            .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(field => field.IsLiteral)
-            .Select(field => (string)field.GetRawConstantValue()!)
-            .ToArray();
+        var authCodes = CodesOf(typeof(AuthErrorCodes));
 
         Assert.NotEmpty(authCodes);
         Assert.All(authCodes, code => Assert.Contains(code, ErrorCodes.All));
     }
+
+    [Fact]
+    public void Every_profile_code_from_Application_is_published()
+    {
+        var profileCodes = CodesOf(typeof(ProfileErrorCodes));
+
+        Assert.NotEmpty(profileCodes);
+        Assert.All(profileCodes, code => Assert.Contains(code, ErrorCodes.All));
+    }
+
+    private static string[] CodesOf(Type codes) =>
+        [
+            .. codes
+                .GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(field => field.IsLiteral)
+                .Select(field => (string)field.GetRawConstantValue()!),
+        ];
 
     // snake_case on both sides of the dot, e.g. "rate_limit.exceeded".
     [GeneratedRegex(@"^[a-z]+(_[a-z]+)*\.[a-z]+(_[a-z]+)*$")]
