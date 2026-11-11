@@ -1,0 +1,69 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ToastOutlet } from './toast-outlet';
+import { TOAST_DURATION_MS, ToastService } from './toast.service';
+
+describe('ToastOutlet', () => {
+  let fixture: ComponentFixture<ToastOutlet>;
+  let service: ToastService;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({ providers: [ToastService] });
+    service = TestBed.inject(ToastService);
+    fixture = TestBed.createComponent(ToastOutlet);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const host = () => fixture.nativeElement as HTMLElement;
+  const blocks = () => [...host().querySelectorAll('.toast')];
+
+  function show(message: string): void {
+    service.show(message);
+    fixture.detectChanges();
+  }
+
+  it('is a polite, atomic live region before any toast, with nothing in it', () => {
+    expect(host().getAttribute('role')).toBe('status');
+    expect(host().getAttribute('aria-live')).toBe('polite');
+    expect(host().getAttribute('aria-atomic')).toBe('true');
+    expect(host().children.length).toBe(0);
+  });
+
+  it('adds the text inside the live region, which stays the same element', () => {
+    show('Saved.');
+
+    expect(blocks().map((block) => block.textContent?.trim())).toEqual(['Saved.']);
+    expect(blocks()[0].parentElement).toBe(host());
+    expect(host().getAttribute('role')).toBe('status');
+  });
+
+  it('holds text only: no button, link, icon or role', () => {
+    show('Saved.');
+
+    const block = blocks()[0];
+    expect(block.querySelector('button, a, app-icon, svg, [role]')).toBeNull();
+    expect(block.getAttribute('role')).toBeNull();
+    expect(block.children.length).toBe(0);
+  });
+
+  it('replaces the block with the next toast instead of adding a second one', () => {
+    show('A');
+    show('B');
+
+    expect(blocks().map((block) => block.textContent?.trim())).toEqual(['B']);
+  });
+
+  it('removes the block when the toast expires, and keeps the live region', () => {
+    show('Saved.');
+
+    vi.advanceTimersByTime(TOAST_DURATION_MS);
+    fixture.detectChanges();
+
+    expect(blocks()).toEqual([]);
+    expect(host().getAttribute('role')).toBe('status');
+  });
+});
