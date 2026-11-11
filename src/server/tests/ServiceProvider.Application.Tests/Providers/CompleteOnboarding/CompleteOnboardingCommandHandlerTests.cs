@@ -35,18 +35,32 @@ public sealed class CompleteOnboardingCommandHandlerTests
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task Phone_only_is_saved_but_not_ready_to_send()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public async Task No_name_is_business_name_required_without_loading(string? businessName)
     {
-        var provider = NewProvider();
-        _repository.FindAsync(provider.Id, Arg.Any<CancellationToken>()).Returns(provider);
-        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
+        var result = await _handler.HandleAsync(
+            new CompleteOnboardingCommand(Guid.NewGuid(), businessName, "5552345678"),
+            CancellationToken.None);
 
-        var result = await _handler.HandleAsync(new CompleteOnboardingCommand(provider.Id, null, "5552345678"), CancellationToken.None);
+        Assert.Equal(ProfileChangeStatus.Invalid, result.Status);
+        Assert.Equal([new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName")], result.Errors);
+        await _repository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
+    }
 
-        Assert.Equal(ProfileChangeStatus.Saved, result.Status);
-        Assert.Null(result.Profile!.BusinessName);
-        Assert.False(result.Profile.ReadyToSend);
+    [Fact]
+    public async Task No_name_and_no_phone_returns_both_required_errors()
+    {
+        var result = await _handler.HandleAsync(new CompleteOnboardingCommand(Guid.NewGuid(), null, ""), CancellationToken.None);
+
+        Assert.Equal(ProfileChangeStatus.Invalid, result.Status);
+        Assert.Equal(
+            [
+                new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName"),
+                new ProfileError(ProfileErrorCodes.PhoneRequired, "phone"),
+            ],
+            result.Errors);
     }
 
     [Fact]

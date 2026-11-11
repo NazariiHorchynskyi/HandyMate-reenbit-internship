@@ -877,22 +877,6 @@ export class StatusClient {
     }
 }
 
-/** A US postal address. Every part is optional on its own; a part with a value must follow its rule. */
-export interface AddressDto {
-    /** Street and house number. */
-    street: string | undefined;
-    /** Apartment, suite or unit. */
-    apartment: string | undefined;
-    /** City or town. */
-    city: string | undefined;
-    /** Two-letter code of one of the 50 states or DC, e.g. `TX`. */
-    state: string | undefined;
-    /** `12345` or `12345-6789`. */
-    zip: string | undefined;
-
-    [key: string]: any;
-}
-
 /** An error of one request field. */
 export interface ApiFieldError {
     /** Request field name as sent by the client, e.g. `password`. */
@@ -955,7 +939,7 @@ export interface MeResponse {
 
 /** Body of `POST /api/providers/{id}/onboarding`. */
 export interface OnboardingRequest {
-    /** The business or brand name, up to 30 characters; optional. */
+    /** The business or brand name, up to 30 characters; required. */
     businessName: string | undefined;
     /** The main phone number, a 10-digit US number in any common format, e.g. `(555) 234-5678`; required. */
     phone: string | undefined;
@@ -971,11 +955,12 @@ export interface ProviderProfileResponse {
     timeZoneId: string;
     /** When the Trial started (UTC). */
     trialStartedAt: string;
-    /** The business or brand name; null when not set. */
+    /** The business or brand name; null when not set (a Provider who skipped onboarding). */
     businessName: string | undefined;
     /** The phone numbers as 10 digits, e.g. `5552345678`, in their saved order; empty when none. The client formats them. */
     phones: string[];
-    address: AddressDto | undefined;
+    /** The address as one line of text, in its cleaned-up form, e.g. `12 Main St, Apt 4`; null when there is none. */
+    address: string | undefined;
     /** The edit-conflict version; send it back with `PUT`. */
     version: number;
     /** Whether Documents can be sent: a business name and at least one phone. */
@@ -1034,13 +1019,14 @@ export interface StatusResponse {
     [key: string]: any;
 }
 
-/** Body of `PUT /api/providers/{id}`: the whole Company profile; a field that is left out is cleared. */
+/** Body of `PUT /api/providers/{id}`: the whole Company profile; an address that is left out is cleared. */
 export interface UpdateProfileRequest {
-    /** The business or brand name, up to 30 characters; optional. */
+    /** The business or brand name, up to 30 characters; required. */
     businessName: string | undefined;
-    /** 1 to 5 phone numbers, 10-digit US numbers in any common format, in the order to save. */
+    /** 1 to 2 phone numbers, 10-digit US numbers in any common format, in the order to save. */
     phones: string[] | undefined;
-    address: AddressDto | undefined;
+    /** The address as one line of text; optional. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space; empty then means no address. Up to 100 characters after cleanup, made of Latin letters (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! -`. Saved and returned in its cleaned-up form. */
+    address: string | undefined;
     /** The `version` of the profile as last read; an older one returns `409 resource.changed_elsewhere`. */
     version: number;
 
@@ -1060,13 +1046,13 @@ export enum ApiFieldErrorCode {
     Auth_confirmation_link_invalid = "auth.confirmation_link_invalid",
     Auth_invalid_credentials = "auth.invalid_credentials",
     Auth_refresh_token_invalid = "auth.refresh_token_invalid",
+    Profile_business_name_required = "profile.business_name_required",
     Profile_phone_required = "profile.phone_required",
     Profile_phones_required = "profile.phones_required",
     Profile_phone_invalid = "profile.phone_invalid",
     Profile_too_many_phones = "profile.too_many_phones",
     Profile_too_long = "profile.too_long",
-    Profile_state_invalid = "profile.state_invalid",
-    Profile_zip_invalid = "profile.zip_invalid",
+    Profile_address_invalid = "profile.address_invalid",
 }
 
 export enum ApiProblemDetailsCode {
@@ -1082,13 +1068,13 @@ export enum ApiProblemDetailsCode {
     Auth_confirmation_link_invalid = "auth.confirmation_link_invalid",
     Auth_invalid_credentials = "auth.invalid_credentials",
     Auth_refresh_token_invalid = "auth.refresh_token_invalid",
+    Profile_business_name_required = "profile.business_name_required",
     Profile_phone_required = "profile.phone_required",
     Profile_phones_required = "profile.phones_required",
     Profile_phone_invalid = "profile.phone_invalid",
     Profile_too_many_phones = "profile.too_many_phones",
     Profile_too_long = "profile.too_long",
-    Profile_state_invalid = "profile.state_invalid",
-    Profile_zip_invalid = "profile.zip_invalid",
+    Profile_address_invalid = "profile.address_invalid",
 }
 
 export class SwaggerException extends Error {

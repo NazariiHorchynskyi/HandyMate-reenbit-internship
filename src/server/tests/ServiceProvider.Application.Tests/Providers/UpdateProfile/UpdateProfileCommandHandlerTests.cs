@@ -24,8 +24,8 @@ public sealed class UpdateProfileCommandHandlerTests
         var command = new UpdateProfileCommand(
             provider.Id,
             " Ace Cleaning ",
-            ["555-999-8888", "(555) 234-5678", "5557776666"],
-            new ProfileAddressInput("12 Main St", " ", "Austin", "TX", "78701"),
+            ["555-999-8888", "(555) 234-5678"],
+            "  12  Main St, Apt 4 ",
             Version: 1);
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
@@ -33,41 +33,38 @@ public sealed class UpdateProfileCommandHandlerTests
         Assert.Equal(ProfileChangeStatus.Saved, result.Status);
         var profile = result.Profile!;
         Assert.Equal("Ace Cleaning", profile.BusinessName);
-        Assert.Equal(["5559998888", "5552345678", "5557776666"], profile.Phones);
-        Assert.Equal(PostalAddress.Create("12 Main St", null, "Austin", "TX", "78701"), profile.Address);
+        Assert.Equal(["5559998888", "5552345678"], profile.Phones);
+        Assert.Equal("12 Main St, Apt 4", profile.Address);
         Assert.Equal(2, profile.Version);
         Assert.True(profile.ReadyToSend);
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task A_partial_address_keeps_the_other_parts_empty()
+    public async Task Curly_quotes_in_the_address_are_saved_as_straight_ones()
     {
         var provider = OnboardedProvider();
         _repository.FindAsync(provider.Id, Arg.Any<CancellationToken>()).Returns(provider);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await _handler.HandleAsync(
-            new UpdateProfileCommand(provider.Id, "Ace", ["5552345678"], new ProfileAddressInput(null, null, "Austin", null, null), 1),
+            new UpdateProfileCommand(provider.Id, "Ace", ["5552345678"], "12 O\u2019Brien St", 1),
             CancellationToken.None);
 
-        var address = result.Profile!.Address!;
-        Assert.Equal("Austin", address.City);
-        Assert.Null(address.Street);
-        Assert.Null(address.Apartment);
-        Assert.Null(address.State);
-        Assert.Null(address.Zip);
+        Assert.Equal("12 O'Brien St", result.Profile!.Address);
     }
 
-    [Fact]
-    public async Task An_all_empty_address_is_returned_as_no_address()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public async Task An_empty_address_is_returned_as_no_address(string? address)
     {
         var provider = OnboardedProvider();
         _repository.FindAsync(provider.Id, Arg.Any<CancellationToken>()).Returns(provider);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await _handler.HandleAsync(
-            new UpdateProfileCommand(provider.Id, "Ace", ["5552345678"], new ProfileAddressInput("", " ", null, null, ""), 1),
+            new UpdateProfileCommand(provider.Id, "Ace", ["5552345678"], address, 1),
             CancellationToken.None);
 
         Assert.Null(result.Profile!.Address);
@@ -78,18 +75,34 @@ public sealed class UpdateProfileCommandHandlerTests
     {
         var command = new UpdateProfileCommand(
             Guid.NewGuid(),
-            new string('a', 31),
+            " ",
             ["5552345678", "123"],
-            new ProfileAddressInput(new string('s', 90), null, "Austin", "XX", "1234"),
+            new string('a', 100) + "#",
             Version: 0);
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
 
         Assert.Equal(ProfileChangeStatus.Invalid, result.Status);
         Assert.Equal(
-            ["businessName", "phones[1]", "address", "address.state", "address.zip"],
-            result.Errors.Select(error => error.Field));
+            [
+                new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName"),
+                new ProfileError(ProfileErrorCodes.PhoneInvalid, "phones[1]"),
+                new ProfileError(ProfileErrorCodes.TooLong, "address"),
+                new ProfileError(ProfileErrorCodes.AddressInvalid, "address"),
+            ],
+            result.Errors);
         await _repository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
+    }
+
+    [Fact]
+    public async Task Three_phones_is_too_many_phones()
+    {
+        var result = await _handler.HandleAsync(
+            new UpdateProfileCommand(Guid.NewGuid(), "Ace", ["5552345678", "5553456789", "5554567890"], null, 0),
+            CancellationToken.None);
+
+        Assert.Equal(ProfileChangeStatus.Invalid, result.Status);
+        Assert.Equal([new ProfileError(ProfileErrorCodes.TooManyPhones, "phones")], result.Errors);
     }
 
     [Fact]

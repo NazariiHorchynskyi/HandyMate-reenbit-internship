@@ -555,7 +555,7 @@
           "Providers"
         ],
         "summary": "Replaces the whole Company profile: name, phones and address (Story 1.5, P-21).",
-        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The phones are saved in the order sent; a field left out is cleared. Invalid fields return `validation.failed` with every field error at once; another Provider's id returns the same `404 resource.not_found` as a missing one.",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The phones are saved in the order sent and the address in its cleaned-up form; an address left out is cleared. Invalid fields return `validation.failed` with every field error at once; another Provider's id returns the same `404 resource.not_found` as a missing one.",
         "operationId": "UpdateProvider",
         "parameters": [
           {
@@ -819,44 +819,6 @@
   },
   "components": {
     "schemas": {
-      "AddressDto": {
-        "required": [
-          "street",
-          "apartment",
-          "city",
-          "state",
-          "zip"
-        ],
-        "type": "object",
-        "properties": {
-          "street": {
-            "type": "string",
-            "description": "Street and house number.",
-            "nullable": true
-          },
-          "apartment": {
-            "type": "string",
-            "description": "Apartment, suite or unit.",
-            "nullable": true
-          },
-          "city": {
-            "type": "string",
-            "description": "City or town.",
-            "nullable": true
-          },
-          "state": {
-            "type": "string",
-            "description": "Two-letter code of one of the 50 states or DC, e.g. `TX`.",
-            "nullable": true
-          },
-          "zip": {
-            "type": "string",
-            "description": "`12345` or `12345-6789`.",
-            "nullable": true
-          }
-        },
-        "description": "A US postal address. Every part is optional on its own; a part with a value must follow its rule."
-      },
       "ApiFieldError": {
         "required": [
           "field",
@@ -882,13 +844,13 @@
               "auth.confirmation_link_invalid",
               "auth.invalid_credentials",
               "auth.refresh_token_invalid",
+              "profile.business_name_required",
               "profile.phone_required",
               "profile.phones_required",
               "profile.phone_invalid",
               "profile.too_many_phones",
               "profile.too_long",
-              "profile.state_invalid",
-              "profile.zip_invalid"
+              "profile.address_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -932,13 +894,13 @@
               "auth.confirmation_link_invalid",
               "auth.invalid_credentials",
               "auth.refresh_token_invalid",
+              "profile.business_name_required",
               "profile.phone_required",
               "profile.phones_required",
               "profile.phone_invalid",
               "profile.too_many_phones",
               "profile.too_long",
-              "profile.state_invalid",
-              "profile.zip_invalid"
+              "profile.address_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -1031,7 +993,7 @@
         "properties": {
           "businessName": {
             "type": "string",
-            "description": "The business or brand name, up to 30 characters; optional.",
+            "description": "The business or brand name, up to 30 characters; required.",
             "nullable": true
           },
           "phone": {
@@ -1071,7 +1033,7 @@
           },
           "businessName": {
             "type": "string",
-            "description": "The business or brand name; null when not set.",
+            "description": "The business or brand name; null when not set (a Provider who skipped onboarding).",
             "nullable": true
           },
           "phones": {
@@ -1082,17 +1044,9 @@
             "description": "The phone numbers as 10 digits, e.g. `5552345678`, in their saved order; empty when none. The client formats them."
           },
           "address": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
-              {
-                "$ref": "#/components/schemas/AddressDto"
-              }
-            ]
+            "type": "string",
+            "description": "The address as one line of text, in its cleaned-up form, e.g. `12 Main St, Apt 4`; null when there is none.",
+            "nullable": true
           },
           "version": {
             "type": "integer",
@@ -1216,7 +1170,7 @@
         "properties": {
           "businessName": {
             "type": "string",
-            "description": "The business or brand name, up to 30 characters; optional.",
+            "description": "The business or brand name, up to 30 characters; required.",
             "nullable": true
           },
           "phones": {
@@ -1224,21 +1178,13 @@
             "items": {
               "type": "string"
             },
-            "description": "1 to 5 phone numbers, 10-digit US numbers in any common format, in the order to save.",
+            "description": "1 to 2 phone numbers, 10-digit US numbers in any common format, in the order to save.",
             "nullable": true
           },
           "address": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
-              {
-                "$ref": "#/components/schemas/AddressDto"
-              }
-            ]
+            "type": "string",
+            "description": "The address as one line of text; optional. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space; empty then means no address. Up to 100 characters after cleanup, made of Latin letters (A-Z, a-z), digits, the space, the ampersand and `. , ' \" / ( ) ! -`. Saved and returned in its cleaned-up form.",
+            "nullable": true
           },
           "version": {
             "type": "integer",
@@ -1246,7 +1192,7 @@
             "format": "int32"
           }
         },
-        "description": "Body of `PUT /api/providers/{id}`: the whole Company profile; a field that is left out is cleared."
+        "description": "Body of `PUT /api/providers/{id}`: the whole Company profile; an address that is left out is cleared."
       }
     }
   },

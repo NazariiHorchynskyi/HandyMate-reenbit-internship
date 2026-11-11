@@ -1,9 +1,11 @@
-﻿namespace ServiceProvider.Domain.Providers;
+﻿using System.Text;
+
+namespace ServiceProvider.Domain.Providers;
 
 /// <summary>
 /// The limits and formats of the Company profile (Story 1.5, Design Note 1.5-T1, decision C). The Application
-/// validator turns a broken rule into a field error code; the <see cref="Provider"/> methods and
-/// <see cref="PostalAddress.Create"/> guard the same rules by throwing, so the two never drift apart.
+/// validator turns a broken rule into a field error code; the <see cref="Provider"/> methods guard the same rules by
+/// throwing, so the two never drift apart.
 /// </summary>
 public static class CompanyProfileRules
 {
@@ -11,27 +13,73 @@ public static class CompanyProfileRules
     public const int BusinessNameMaxLength = 30;
 
     /// <summary>The most phone numbers a Provider can keep.</summary>
-    public const int MaxPhones = 5;
+    public const int MaxPhones = 2;
 
     /// <summary>A stored phone number: 10 digits, area code and number, no formatting.</summary>
     public const int PhoneLength = 10;
 
-    /// <summary>The longest whole address: the trimmed street, apartment, city, state and ZIP added together.</summary>
+    /// <summary>The longest address, counted after <see cref="CleanAddress"/>.</summary>
     public const int AddressMaxLength = 100;
 
-    // The 50 states and DC; territories are not included (Design Note 1.5-T1, section 7).
-    private static readonly HashSet<string> States = new(StringComparer.Ordinal)
-    {
-        "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS",
-        "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "NC",
-        "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
-    };
+    /// <summary>The characters an address may have besides Latin letters and digits.</summary>
+    public const string AddressPunctuation = " .,'\"&/()!-";
 
     /// <summary>Trims a text value; an empty or whitespace-only value becomes null.</summary>
     public static string? Clean(string? value)
     {
         var trimmed = value?.Trim();
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
+
+    /// <summary>
+    /// Cleans an address as typed: curly quotes from phone keyboards (<c>’ ‘</c> and <c>“ ”</c>) become <c>'</c> and
+    /// <c>"</c>, the ends are trimmed and every run of whitespace becomes one space. Empty after cleanup means no address.
+    /// </summary>
+    /// <param name="value">The address as typed, e.g. <c>"  12  Main St, Apt 4 "</c>.</param>
+    /// <returns>The cleaned address, e.g. <c>"12 Main St, Apt 4"</c>; null when nothing is left.</returns>
+    public static string? CleanAddress(string? value)
+    {
+        if (value is null)
+        {
+            return null;
+        }
+
+        var cleaned = new StringBuilder(value.Length);
+        var pendingSpace = false;
+        foreach (var character in value)
+        {
+            if (char.IsWhiteSpace(character))
+            {
+                pendingSpace = cleaned.Length > 0;
+                continue;
+            }
+
+            if (pendingSpace)
+            {
+                cleaned.Append(' ');
+                pendingSpace = false;
+            }
+
+            cleaned.Append(character switch
+            {
+                '\u2018' or '\u2019' => '\'',
+                '\u201C' or '\u201D' => '"',
+                _ => character,
+            });
+        }
+
+        return cleaned.Length == 0 ? null : cleaned.ToString();
+    }
+
+    /// <summary>
+    /// Whether a cleaned address has only allowed characters: Latin letters (A–Z, a–z), digits, the space and
+    /// <c>. , ' " &amp; / ( ) ! -</c>. Letters such as <c>é</c> or <c>ñ</c> and signs such as <c>#</c> are not allowed.
+    /// </summary>
+    public static bool IsValidAddressText(string address)
+    {
+        ArgumentNullException.ThrowIfNull(address);
+
+        return address.All(character => char.IsAsciiLetterOrDigit(character) || AddressPunctuation.Contains(character));
     }
 
     /// <summary>
@@ -69,19 +117,4 @@ public static class CompanyProfileRules
         normalized = stripped;
         return true;
     }
-
-    /// <summary>Whether <paramref name="state"/> is the two-letter code of one of the 50 states or DC, e.g. <c>TX</c>.</summary>
-    public static bool IsValidState(string state) => States.Contains(state);
-
-    /// <summary>Whether <paramref name="zip"/> is <c>12345</c> or <c>12345-6789</c>.</summary>
-    public static bool IsValidZip(string zip) =>
-        zip.Length switch
-        {
-            5 => zip.All(char.IsAsciiDigit),
-            10 => zip[5] == '-' && zip[..5].All(char.IsAsciiDigit) && zip[6..].All(char.IsAsciiDigit),
-            _ => false,
-        };
-
-    /// <summary>The length of a whole address: its parts (null counts as 0) added together, separators not counted.</summary>
-    public static int AddressLength(params string?[] parts) => parts.Sum(part => part?.Length ?? 0);
 }

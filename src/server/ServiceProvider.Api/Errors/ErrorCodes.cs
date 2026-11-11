@@ -57,6 +57,9 @@ internal static class ErrorCodes
 
     // Company profile codes are produced by Application handlers; the strings are defined once, in ProfileErrorCodes.
 
+    /// <summary>Onboarding or a profile edit without a business name (field error).</summary>
+    public const string BusinessNameRequired = ProfileErrorCodes.BusinessNameRequired;
+
     /// <summary>Onboarding without a phone number (field error).</summary>
     public const string PhoneRequired = ProfileErrorCodes.PhoneRequired;
 
@@ -69,14 +72,11 @@ internal static class ErrorCodes
     /// <summary>More phone numbers than allowed (field error).</summary>
     public const string TooManyPhones = ProfileErrorCodes.TooManyPhones;
 
-    /// <summary>The business name or the whole address is too long (field error).</summary>
+    /// <summary>The business name or the cleaned-up address is too long (field error).</summary>
     public const string ProfileTooLong = ProfileErrorCodes.TooLong;
 
-    /// <summary>The state is not a US state or DC (field error).</summary>
-    public const string StateInvalid = ProfileErrorCodes.StateInvalid;
-
-    /// <summary>The ZIP code is not 12345 or 12345-6789 (field error).</summary>
-    public const string ZipInvalid = ProfileErrorCodes.ZipInvalid;
+    /// <summary>The address has a character that is not allowed (field error).</summary>
+    public const string AddressInvalid = ProfileErrorCodes.AddressInvalid;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)

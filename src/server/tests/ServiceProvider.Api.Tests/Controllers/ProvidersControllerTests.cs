@@ -172,19 +172,36 @@ public sealed class ProvidersControllerTests
         Assert.Equal([("phone", ErrorCodes.PhoneRequired)], await AssertValidationFailedAsync(response));
     }
 
-    [Fact]
-    public async Task Onboarding_with_a_phone_only_is_saved_but_not_ready_to_send()
+    [Theory]
+    [InlineData("  ")]
+    [InlineData(null)]
+    public async Task Onboarding_without_a_name_returns_business_name_required_and_saves_nothing(string? businessName)
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var provider = await SignUpAsync(client, "America/Chicago");
 
-        using var response = await PostOnboardingAsync(client, provider, new { businessName = (string?)null, phone = "555.234.5678" });
+        using var response = await PostOnboardingAsync(client, provider, new { businessName, phone = ValidPhone });
 
-        var body = await AssertProfileAsync(response);
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("businessName").ValueKind);
-        Assert.Equal(["5552345678"], Phones(body));
-        Assert.False(body.GetProperty("readyToSend").GetBoolean());
+        Assert.Equal([("businessName", ErrorCodes.BusinessNameRequired)], await AssertValidationFailedAsync(response));
+        using var read = await GetProviderAsync(client, provider.AccessToken, provider.Id);
+        var body = await AssertProfileAsync(read);
+        Assert.Empty(body.GetProperty("phones").EnumerateArray());
+        Assert.Equal(0, body.GetProperty("version").GetInt32());
+    }
+
+    [Fact]
+    public async Task Onboarding_with_nothing_returns_both_required_errors()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PostOnboardingAsync(client, provider, new { businessName = (string?)null, phone = "" });
+
+        Assert.Equal(
+            [("businessName", ErrorCodes.BusinessNameRequired), ("phone", ErrorCodes.PhoneRequired)],
+            await AssertValidationFailedAsync(response));
     }
 
     [Fact]
@@ -201,12 +218,13 @@ public sealed class ProvidersControllerTests
         using var response = await PostOnboardingAsync(client, provider, new { businessName = "Ace Plumbing", phone = "555-222-3333" });
 
         var body = await AssertProfileAsync(response);
-        Assert.Equal(["5552223333", "5552345678", "5557776666"], Phones(body));
+        Assert.Equal(["5552223333", "5552345678"], Phones(body));
+        Assert.Equal("12 Main St, Apt 4", body.GetProperty("address").GetString());
         Assert.Equal(2, body.GetProperty("version").GetInt32());
     }
 
     [Fact]
-    public async Task Edit_saves_the_whole_profile_with_the_phones_in_the_sent_order()
+    public async Task Edit_saves_the_whole_profile_with_the_phones_in_the_sent_order_and_the_address_cleaned_up()
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
@@ -220,13 +238,8 @@ public sealed class ProvidersControllerTests
 
         var body = await AssertProfileAsync(response);
         Assert.Equal("Ace Cleaning", body.GetProperty("businessName").GetString());
-        Assert.Equal(["5559998888", "5552345678", "5557776666"], Phones(body));
-        var address = body.GetProperty("address");
-        Assert.Equal("12 Main St", address.GetProperty("street").GetString());
-        Assert.Equal("Apt 4", address.GetProperty("apartment").GetString());
-        Assert.Equal("Austin", address.GetProperty("city").GetString());
-        Assert.Equal("TX", address.GetProperty("state").GetString());
-        Assert.Equal("78701-1234", address.GetProperty("zip").GetString());
+        Assert.Equal(["5559998888", "5552345678"], Phones(body));
+        Assert.Equal("12 Main St, Apt 4", body.GetProperty("address").GetString());
         Assert.Equal(2, body.GetProperty("version").GetInt32());
         Assert.True(body.GetProperty("readyToSend").GetBoolean());
 
@@ -244,7 +257,7 @@ public sealed class ProvidersControllerTests
         using var response = await PutProviderAsync(
             client,
             provider,
-            new { businessName = "Ace", phones = Array.Empty<string>(), address = (object?)null, version = 0 });
+            new { businessName = "Ace", phones = Array.Empty<string>(), address = (string?)null, version = 0 });
 
         Assert.Equal([("phones", ErrorCodes.PhonesRequired)], await AssertValidationFailedAsync(response));
     }
@@ -256,28 +269,63 @@ public sealed class ProvidersControllerTests
         using var client = factory.CreateClient();
         var provider = await SignUpAsync(client, "America/Chicago");
 
-        // Name 31 characters, phones[1] "123", state "XX", ZIP "1234" and a whole address of 101 characters.
+        // Name empty, phones[1] "123" and an address of 101 characters containing "#".
         using var response = await PutProviderAsync(client, provider, new
         {
-            businessName = new string('a', 31),
+            businessName = "",
             phones = new[] { ValidPhone, "123" },
-            address = new { street = new string('s', 89), apartment = (string?)null, city = "Austin", state = "XX", zip = "1234" },
+            address = "#" + new string('a', 100),
             version = 0,
         });
 
         Assert.Equal(
             [
-                ("businessName", ErrorCodes.ProfileTooLong),
+                ("businessName", ErrorCodes.BusinessNameRequired),
                 ("phones[1]", ErrorCodes.PhoneInvalid),
                 ("address", ErrorCodes.ProfileTooLong),
-                ("address.state", ErrorCodes.StateInvalid),
-                ("address.zip", ErrorCodes.ZipInvalid),
+                ("address", ErrorCodes.AddressInvalid),
             ],
             await AssertValidationFailedAsync(response));
     }
 
     [Fact]
-    public async Task Edit_with_a_partial_address_keeps_the_other_parts_null()
+    public async Task Edit_with_3_phones_returns_too_many_phones()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PutProviderAsync(client, provider, new
+        {
+            businessName = "Ace",
+            phones = new[] { ValidPhone, "5553456789", "5554567890" },
+            address = (string?)null,
+            version = 0,
+        });
+
+        Assert.Equal([("phones", ErrorCodes.TooManyPhones)], await AssertValidationFailedAsync(response));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("   ")]
+    public async Task Edit_without_an_address_saves_no_address(string? address)
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+        using (var firstEdit = await PutProviderAsync(client, provider, FullProfile(version: 0)))
+        {
+            Assert.Equal(HttpStatusCode.OK, firstEdit.StatusCode);
+        }
+
+        using var response = await PutProviderAsync(client, provider, new { businessName = "Ace", phones = new[] { ValidPhone }, address, version = 1 });
+
+        Assert.Equal(JsonValueKind.Null, (await AssertProfileAsync(response)).GetProperty("address").ValueKind);
+    }
+
+    [Fact]
+    public async Task Edit_with_a_non_Latin_letter_in_the_address_returns_address_invalid()
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
@@ -287,16 +335,29 @@ public sealed class ProvidersControllerTests
         {
             businessName = "Ace",
             phones = new[] { ValidPhone },
-            address = new { street = "", apartment = (string?)null, city = "  Austin ", state = " ", zip = (string?)null },
+            address = "5 Calle Pe\u00F1a",
             version = 0,
         });
 
-        var address = (await AssertProfileAsync(response)).GetProperty("address");
-        Assert.Equal("Austin", address.GetProperty("city").GetString());
-        Assert.Equal(JsonValueKind.Null, address.GetProperty("street").ValueKind);
-        Assert.Equal(JsonValueKind.Null, address.GetProperty("apartment").ValueKind);
-        Assert.Equal(JsonValueKind.Null, address.GetProperty("state").ValueKind);
-        Assert.Equal(JsonValueKind.Null, address.GetProperty("zip").ValueKind);
+        Assert.Equal([("address", ErrorCodes.AddressInvalid)], await AssertValidationFailedAsync(response));
+    }
+
+    [Fact]
+    public async Task Edit_turns_curly_quotes_in_the_address_into_straight_ones()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PutProviderAsync(client, provider, new
+        {
+            businessName = "Ace",
+            phones = new[] { ValidPhone },
+            address = "12 O\u2019Brien St",
+            version = 0,
+        });
+
+        Assert.Equal("12 O'Brien St", (await AssertProfileAsync(response)).GetProperty("address").GetString());
     }
 
     [Fact]
@@ -314,7 +375,7 @@ public sealed class ProvidersControllerTests
         using var response = await PutProviderAsync(
             client,
             provider,
-            new { businessName = "Other", phones = OtherPhones, address = (object?)null, version = 0 });
+            new { businessName = "Other", phones = OtherPhones, address = (string?)null, version = 0 });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal(ApiProblems.ContentType, response.Content.Headers.ContentType?.MediaType);
@@ -361,12 +422,12 @@ public sealed class ProvidersControllerTests
 
     private static readonly string[] OtherPhones = ["5553456789"];
 
-    /// <summary>A full edit body: name, three phones in a chosen order and a whole address.</summary>
+    /// <summary>A full edit body: name, two phones in a chosen order and an address that needs cleaning up.</summary>
     private static object FullProfile(int version) => new
     {
         businessName = "Ace Cleaning",
-        phones = new[] { "555-999-8888", ValidPhone, "+1 555 777 6666" },
-        address = new { street = "12 Main St", apartment = "Apt 4", city = "Austin", state = "TX", zip = "78701-1234" },
+        phones = new[] { "555-999-8888", ValidPhone },
+        address = "  12  Main St, Apt 4 ",
         version,
     };
 
@@ -456,6 +517,7 @@ public sealed class ProvidersControllerTests
             ["address", "businessName", "id", "phones", "readyToSend", "timeZoneId", "trialStartedAt", "version"],
             body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Assert.Equal(provider.Id, body.GetProperty("id").GetGuid());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("address").ValueKind);
         Assert.Equal(expectedTimeZoneId, body.GetProperty("timeZoneId").GetString());
         var trialStartedAt = body.GetProperty("trialStartedAt").GetDateTimeOffset();
         Assert.Equal(TimeSpan.Zero, trialStartedAt.Offset);

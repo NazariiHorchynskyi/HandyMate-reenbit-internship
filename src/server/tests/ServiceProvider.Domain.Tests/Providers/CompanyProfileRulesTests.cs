@@ -43,38 +43,67 @@ public sealed class CompanyProfileRulesTests
     }
 
     [Theory]
-    [InlineData("TX")]
-    [InlineData("DC")]
-    [InlineData("AK")]
-    [InlineData("WY")]
-    public void IsValidState_accepts_the_50_states_and_DC(string state)
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData("\t\r\n", null)]
+    [InlineData("12 Main St", "12 Main St")]
+    [InlineData("  12  Main St, Apt 4 ", "12 Main St, Apt 4")]
+    [InlineData("12\tMain\r\nSt", "12 Main St")]
+    [InlineData("12 \t \n Main St", "12 Main St")]
+    [InlineData("12\u00A0Main St", "12 Main St")] // a non-breaking space is whitespace too
+    [InlineData("12 O\u2019Brien St", "12 O'Brien St")]
+    [InlineData("\u2018Ace\u2019 Yard", "'Ace' Yard")]
+    [InlineData("\u201CThe Barn\u201D, 5 Elm Rd", "\"The Barn\", 5 Elm Rd")]
+    public void CleanAddress_converts_curly_quotes_trims_and_collapses_whitespace(string? input, string? expected)
     {
-        Assert.True(CompanyProfileRules.IsValidState(state));
+        Assert.Equal(expected, CompanyProfileRules.CleanAddress(input));
     }
 
     [Theory]
-    [InlineData("XX")]
-    [InlineData("PR")] // territories are not included
-    [InlineData("tx")]
-    [InlineData("Texas")]
-    [InlineData("T")]
-    public void IsValidState_refuses_anything_else(string state)
+    [InlineData("ABCDEFGHIJKLMNOPQRSTUVWXYZ")]
+    [InlineData("abcdefghijklmnopqrstuvwxyz")]
+    [InlineData("0123456789")]
+    [InlineData("12 Main St")]
+    [InlineData(".")]
+    [InlineData(",")]
+    [InlineData("'")]
+    [InlineData("\"")]
+    [InlineData("&")]
+    [InlineData("/")]
+    [InlineData("(")]
+    [InlineData(")")]
+    [InlineData("!")]
+    [InlineData("-")]
+    [InlineData("12-B O'Brien St. (rear), Apt 4/5 & \"The Barn\"!")]
+    public void IsValidAddressText_accepts_Latin_letters_digits_space_and_the_listed_signs(string address)
     {
-        Assert.False(CompanyProfileRules.IsValidState(state));
+        Assert.True(CompanyProfileRules.IsValidAddressText(address));
     }
 
     [Theory]
-    [InlineData("12345", true)]
-    [InlineData("12345-6789", true)]
-    [InlineData("1234", false)]
-    [InlineData("123456", false)]
-    [InlineData("12345-678", false)]
-    [InlineData("12345 6789", false)]
-    [InlineData("123456789", false)]
-    [InlineData("ABCDE", false)]
-    public void IsValidZip_accepts_5_or_5_plus_4_digits(string zip, bool expected)
+    [InlineData("Apt #4")]
+    [InlineData("5 Calle Pe\u00F1a")] // ñ
+    [InlineData("12 Caf\u00E9 St")] // é
+    [InlineData("\u0443\u043B. 5")] // Cyrillic
+    [InlineData("12 O\u2019Brien St")] // a curly quote that was not cleaned up
+    [InlineData("12\tMain St")] // whitespace other than the space that was not cleaned up
+    [InlineData("\uFF11\uFF12 Main St")] // full-width digits
+    [InlineData("a@b")]
+    [InlineData("50%")]
+    [InlineData("a_b")]
+    [InlineData("a:b")]
+    [InlineData("a;b")]
+    [InlineData("a?b")]
+    [InlineData("a+b")]
+    [InlineData("a*b")]
+    [InlineData("a$b")]
+    [InlineData("a\\b")]
+    [InlineData("<b>")]
+    [InlineData("a\U0001F600")] // an emoji
+    public void IsValidAddressText_refuses_any_other_character(string address)
     {
-        Assert.Equal(expected, CompanyProfileRules.IsValidZip(zip));
+        Assert.False(CompanyProfileRules.IsValidAddressText(address));
     }
 
     [Theory]

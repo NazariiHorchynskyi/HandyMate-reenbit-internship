@@ -1,5 +1,4 @@
 ﻿using ServiceProvider.Application.Providers.GetProvider;
-using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Application.Providers.UpdateProfile;
 
@@ -31,10 +30,7 @@ public sealed class UpdateProfileCommandHandler(IProviderRepository repository)
             return UpdateProfileResult.ChangedElsewhere();
         }
 
-        var address = command.Address is { } input
-            ? PostalAddress.Create(input.Street, input.Apartment, input.City, input.State, input.Zip)
-            : null;
-        provider.UpdateProfile(command.BusinessName, [.. command.Phones!.Select(phone => phone!)], address);
+        provider.UpdateProfile(command.BusinessName!, [.. command.Phones!.Select(phone => phone!)], command.Address);
 
         // A save that got in between the version check above and this one is caught by the database.
         return await repository.SaveChangesAsync(cancellationToken)

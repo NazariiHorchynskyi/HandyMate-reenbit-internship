@@ -8,12 +8,21 @@ public sealed class CompanyProfileValidatorTests
 
     [Theory]
     [InlineData("Ace", ValidPhone)]
-    [InlineData(null, ValidPhone)]
-    [InlineData("   ", "5552345678")]
     [InlineData("  Ace  ", " +1 555 234 5678 ")]
-    public void Onboarding_with_a_valid_phone_and_an_optional_name_has_no_errors(string? businessName, string phone)
+    public void Onboarding_with_a_name_and_a_valid_phone_has_no_errors(string businessName, string phone)
     {
         Assert.Empty(CompanyProfileValidator.ValidateOnboarding(businessName, phone));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Onboarding_without_a_name_is_business_name_required(string? businessName)
+    {
+        var error = Assert.Single(CompanyProfileValidator.ValidateOnboarding(businessName, ValidPhone));
+
+        Assert.Equal(new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName"), error);
     }
 
     [Theory]
@@ -39,6 +48,19 @@ public sealed class CompanyProfileValidatorTests
     }
 
     [Fact]
+    public void Onboarding_with_nothing_returns_both_required_errors()
+    {
+        var errors = CompanyProfileValidator.ValidateOnboarding(null, "");
+
+        Assert.Equal(
+            [
+                new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName"),
+                new ProfileError(ProfileErrorCodes.PhoneRequired, "phone"),
+            ],
+            errors);
+    }
+
+    [Fact]
     public void Onboarding_returns_every_error_at_once()
     {
         var errors = CompanyProfileValidator.ValidateOnboarding(new string('a', 31), null);
@@ -57,34 +79,50 @@ public sealed class CompanyProfileValidatorTests
             CompanyProfileValidator.ValidateOnboarding(new string('a', 31), ValidPhone));
     }
 
+    [Theory]
+    [InlineData("Pe\u00F1a & S\u00F8n #1")]
+    [InlineData("Ace @ Home")]
+    public void Business_name_has_no_character_rule(string businessName)
+    {
+        Assert.Empty(CompanyProfileValidator.ValidateOnboarding(businessName, ValidPhone));
+        Assert.Empty(CompanyProfileValidator.ValidateUpdate(businessName, [ValidPhone], null));
+    }
+
     [Fact]
     public void Update_with_a_full_valid_profile_has_no_errors()
     {
-        var errors = CompanyProfileValidator.ValidateUpdate(
-            "Ace",
-            [ValidPhone, "555.345.6789"],
-            new ProfileAddressInput("12 Main St", "Apt 4", "Austin", "TX", "78701-1234"));
+        var errors = CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone, "555.345.6789"], "  12  Main St, Apt 4 ");
 
         Assert.Empty(errors);
     }
 
     [Theory]
-    [InlineData(null, null, "Austin", null, null)]
-    [InlineData(null, null, null, null, null)]
-    [InlineData("", " ", "", "", "")]
-    [InlineData(null, null, null, "DC", null)]
-    [InlineData(null, null, null, null, "12345")]
-    public void Update_accepts_any_subset_of_address_parts(string? street, string? apartment, string? city, string? state, string? zip)
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("\t\r\n")]
+    public void Update_without_an_address_has_no_errors(string? address)
     {
-        var errors = CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], new ProfileAddressInput(street, apartment, city, state, zip));
+        Assert.Empty(CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], address));
+    }
 
-        Assert.Empty(errors);
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Update_without_a_name_is_business_name_required(string? businessName)
+    {
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName")],
+            CompanyProfileValidator.ValidateUpdate(businessName, [ValidPhone], null));
     }
 
     [Fact]
-    public void Update_without_an_address_has_no_errors()
+    public void Update_with_a_name_over_the_limit_is_too_long()
     {
-        Assert.Empty(CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], null));
+        Assert.Equal(
+            [new ProfileError(ProfileErrorCodes.TooLong, "businessName")],
+            CompanyProfileValidator.ValidateUpdate(new string('a', 31), [ValidPhone], null));
     }
 
     [Fact]
@@ -99,46 +137,47 @@ public sealed class CompanyProfileValidatorTests
     }
 
     [Fact]
-    public void Update_with_more_than_5_phones_is_too_many_phones()
+    public void Update_with_more_than_2_phones_is_too_many_phones()
     {
-        var phones = Enumerable.Range(0, 6).Select(i => $"55523456{i:D2}").ToArray();
+        string[] phones = [ValidPhone, "5553456789", "5554567890"];
 
         Assert.Equal(
             [new ProfileError(ProfileErrorCodes.TooManyPhones, "phones")],
             CompanyProfileValidator.ValidateUpdate("Ace", phones, null));
-        Assert.Empty(CompanyProfileValidator.ValidateUpdate("Ace", phones[..5], null));
+        Assert.Empty(CompanyProfileValidator.ValidateUpdate("Ace", phones[..2], null));
     }
 
     [Fact]
     public void Too_many_phones_does_not_check_each_entry()
     {
-        var phones = Enumerable.Repeat("123", 1000).ToArray();
+        var phones = Enumerable.Repeat("123", 3).ToArray();
 
         Assert.Equal(
             [new ProfileError(ProfileErrorCodes.TooManyPhones, "phones")],
             CompanyProfileValidator.ValidateUpdate("Ace", phones, null));
     }
 
-    [Fact]
-    public void Update_names_each_invalid_phone_by_its_index()
+    [Theory]
+    [InlineData("123", "")]
+    [InlineData("", null)]
+    public void Update_names_each_invalid_phone_by_its_index(string? first, string? second)
     {
-        var errors = CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone, "123", "", null], null);
+        var errors = CompanyProfileValidator.ValidateUpdate("Ace", [first, second], null);
 
         Assert.Equal(
             [
+                new ProfileError(ProfileErrorCodes.PhoneInvalid, "phones[0]"),
                 new ProfileError(ProfileErrorCodes.PhoneInvalid, "phones[1]"),
-                new ProfileError(ProfileErrorCodes.PhoneInvalid, "phones[2]"),
-                new ProfileError(ProfileErrorCodes.PhoneInvalid, "phones[3]"),
             ],
             errors);
     }
 
     [Fact]
-    public void Update_measures_the_whole_address_after_trimming()
+    public void Update_measures_the_address_after_cleanup()
     {
-        // 100 trimmed characters: 80 + 5 + 8 + 2 + 5.
-        var atLimit = new ProfileAddressInput($" {new string('s', 80)} ", "Apt 4", "Hartford", "CT", "06103");
-        var overLimit = atLimit with { Street = new string('s', 81) };
+        // 100 characters once the ends are trimmed and the runs of spaces collapsed.
+        var atLimit = $"  {new string('a', 49)}    {new string('b', 50)}  ";
+        var overLimit = new string('a', 101);
 
         Assert.Empty(CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], atLimit));
         Assert.Equal(
@@ -147,42 +186,54 @@ public sealed class CompanyProfileValidatorTests
     }
 
     [Theory]
-    [InlineData("XX")]
-    [InlineData("PR")]
-    [InlineData("Texas")]
-    public void Update_with_an_unknown_state_is_state_invalid(string state)
+    [InlineData("12-B O'Brien St. (rear), Apt 4/5 & \"The Barn\"!")]
+    [InlineData("12 O\u2019Brien St")] // curly quotes are cleaned up first
+    [InlineData("\u201CThe Barn\u201D, 5 Elm Rd")]
+    public void Update_accepts_an_address_of_allowed_characters(string address)
     {
-        Assert.Equal(
-            [new ProfileError(ProfileErrorCodes.StateInvalid, "address.state")],
-            CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], new ProfileAddressInput(null, null, null, state, null)));
+        Assert.Empty(CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], address));
     }
 
     [Theory]
-    [InlineData("1234")]
-    [InlineData("12345-678")]
-    [InlineData("ABCDE")]
-    public void Update_with_a_wrong_zip_is_zip_invalid(string zip)
+    [InlineData("5 Calle Pe\u00F1a")]
+    [InlineData("12 Caf\u00E9 St")]
+    [InlineData("Apt #4")]
+    [InlineData("a@b")]
+    [InlineData("50% off")]
+    public void Update_with_a_character_that_is_not_allowed_is_address_invalid(string address)
     {
         Assert.Equal(
-            [new ProfileError(ProfileErrorCodes.ZipInvalid, "address.zip")],
-            CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], new ProfileAddressInput(null, null, null, null, zip)));
+            [new ProfileError(ProfileErrorCodes.AddressInvalid, "address")],
+            CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], address));
+    }
+
+    [Fact]
+    public void Update_with_an_address_that_is_too_long_and_has_a_wrong_character_gets_both_errors()
+    {
+        var address = new string('a', 100) + "#";
+
+        Assert.Equal(
+            [
+                new ProfileError(ProfileErrorCodes.TooLong, "address"),
+                new ProfileError(ProfileErrorCodes.AddressInvalid, "address"),
+            ],
+            CompanyProfileValidator.ValidateUpdate("Ace", [ValidPhone], address));
     }
 
     [Fact]
     public void Update_returns_every_error_at_once()
     {
-        // The matrix row "Edit, field errors": name 31, phones[1] "123", state "XX", zip "1234", address sum 101.
-        var address = new ProfileAddressInput(new string('s', 89), null, "Austin", "XX", "1234");
+        // The matrix row "Edit, field errors": name empty, phones[1] "123", address 101 characters containing #.
+        var address = "#" + new string('a', 100);
 
-        var errors = CompanyProfileValidator.ValidateUpdate(new string('a', 31), [ValidPhone, "123"], address);
+        var errors = CompanyProfileValidator.ValidateUpdate("", [ValidPhone, "123"], address);
 
         Assert.Equal(
             [
-                new ProfileError(ProfileErrorCodes.TooLong, "businessName"),
+                new ProfileError(ProfileErrorCodes.BusinessNameRequired, "businessName"),
                 new ProfileError(ProfileErrorCodes.PhoneInvalid, "phones[1]"),
                 new ProfileError(ProfileErrorCodes.TooLong, "address"),
-                new ProfileError(ProfileErrorCodes.StateInvalid, "address.state"),
-                new ProfileError(ProfileErrorCodes.ZipInvalid, "address.zip"),
+                new ProfileError(ProfileErrorCodes.AddressInvalid, "address"),
             ],
             errors);
     }

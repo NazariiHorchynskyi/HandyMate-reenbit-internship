@@ -121,20 +121,17 @@ public sealed class AppDbContextModelTests
         Assert.Equal(0, version.GetDefaultValue());
     }
 
-    [Theory]
-    [InlineData(nameof(PostalAddress.Street), "Address_Street")]
-    [InlineData(nameof(PostalAddress.Apartment), "Address_Apartment")]
-    [InlineData(nameof(PostalAddress.City), "Address_City")]
-    [InlineData(nameof(PostalAddress.State), "Address_State")]
-    [InlineData(nameof(PostalAddress.Zip), "Address_Zip")]
-    public void Provider_address_parts_are_nullable_columns_on_Providers(string part, string column)
+    [Fact]
+    public void Provider_address_is_one_nullable_nvarchar_100_column_on_Providers()
     {
-        var address = GetEntityType<Provider>().FindComplexProperty(nameof(Provider.Address))!;
+        var provider = GetEntityType<Provider>();
 
-        var property = address.ComplexType.FindProperty(part)!;
+        var address = provider.FindProperty(nameof(Provider.Address))!;
 
-        Assert.Equal(column, property.GetColumnName());
-        Assert.True(property.IsNullable);
+        Assert.Equal("Address", address.GetColumnName());
+        Assert.Equal("nvarchar(100)", address.GetColumnType());
+        Assert.True(address.IsNullable);
+        Assert.Empty(provider.GetComplexProperties());
     }
 
     [Fact]

@@ -4,9 +4,9 @@
 **Date:** 2026-11-10
 
 ## 1. What this touches
-The `Provider` gets the Company profile: business name, an ordered list of phones, an optional US address and a version number for edit conflicts. Three endpoints use it: onboarding (`POST /api/providers/{id}/onboarding`), read (`GET /api/providers/{id}`, extended) and edit (`PUT /api/providers/{id}`). The server works out `readyToSend` from the saved profile, so later send actions can depend on it. This task covers the server only. The client gets the regenerated API client and texts for the new error codes; the P-02 and P-21 screens are separate tasks.
+The `Provider` gets the Company profile: business name, an ordered list of phones, an optional address (one line of text) and a version number for edit conflicts. Three endpoints use it: onboarding (`POST /api/providers/{id}/onboarding`), read (`GET /api/providers/{id}`, extended) and edit (`PUT /api/providers/{id}`). The server works out `readyToSend` from the saved profile, so later send actions can depend on it. This task covers the server only. The client gets the regenerated API client and texts for the new error codes; the P-02 and P-21 screens are separate tasks.
 
-- **Domain:** `Provider` gets `BusinessName`, `Phones` (ordered), `Address` (`PostalAddress` value object), `Version`, `IsReadyToSend`, and the methods `CompleteOnboarding(name, phone)` and `UpdateProfile(name, phones, address)`. These methods check the rules and raise the version. `CompanyProfileRules` holds the limits, phone normalization, the state list and the ZIP format.
+- **Domain:** `Provider` gets `BusinessName`, `Phones` (ordered), `Address` (`string?`), `Version`, `IsReadyToSend`, and the methods `CompleteOnboarding(name, phone)` and `UpdateProfile(name, phones, address)`. These methods check the rules and raise the version. `CompanyProfileRules` holds the limits, phone normalization, and the address cleanup and allowed characters.
 - **Application:** `Providers/CompleteOnboarding/` and `Providers/UpdateProfile/` (command, handler, result), `CompanyProfileValidator` (field codes), `ProfileErrorCodes`, `IProviderRepository` (loads the tracked `Provider` and saves it), and `ProviderProfile` extended.
 - **Infrastructure:** `ProviderConfiguration` maps the new fields and a `ProviderPhones` table. `ProviderReader` gets the new fields. A new `ProviderRepository` and the migration `AddCompanyProfile`.
 - **Api:** two new actions in `ProvidersController`, `OnboardingRequest`, `UpdateProfileRequest`, an extended `ProviderProfileResponse`, the new codes in `ErrorCodes` and `ApiProblems.Conflict()`.
@@ -16,7 +16,7 @@ The `Provider` gets the Company profile: business name, an ordered list of phone
 ## 2. Data flow
 **Onboarding:** `POST /api/providers/{id}/onboarding` with `{ businessName, phone }`
 1. JwtBearer checks the token, as on every endpoint. Without a valid token the answer is `401 auth.unauthorized`.
-2. `CompanyProfileValidator` trims the input; an empty name becomes `null`. An empty phone fails with `profile.phone_required` on the field `phone` ("Add your phone number"). A phone that isn't a 10-digit US number fails with `profile.phone_invalid`, and a name over 30 characters with `profile.too_long`. Any error → `400 validation.failed` with the field errors.
+2. `CompanyProfileValidator` trims the input. An empty name fails with `profile.business_name_required` on the field `businessName` ("Add your business name"). An empty phone fails with `profile.phone_required` on the field `phone` ("Add your phone number"). A phone that isn't a 10-digit US number fails with `profile.phone_invalid`, and a name over 30 characters with `profile.too_long`. Any error → `400 validation.failed` with all the field errors at once.
 3. `IProviderRepository.FindAsync(id)` loads the Provider through the isolation filter. An unknown id or another Provider's id → `404 resource.not_found`.
 4. `provider.CompleteOnboarding(name, phone)` sets the business name and makes the phone the first one; any further phones stay. `Version` + 1. The change is saved.
 5. `200` with the full profile, including `version` and `readyToSend`, and `Cache-Control: no-store`.
@@ -26,28 +26,28 @@ The `Provider` gets the Company profile: business name, an ordered list of phone
 **Read:** `GET /api/providers/{id}`
 1. Works as today: `401` without a token, `404 resource.not_found` for an unknown id or another Provider's id, `no-store` on both answers.
 2. `ProviderReader` reads the Provider row with its phones, ordered by `Position`.
-3. The response adds `businessName` (null when empty), `phones` (string[], in the saved order), `address` (`null` when every field is empty, otherwise `{ street, apartment, city, state, zip }` with each field nullable), `version` (int) and `readyToSend` (bool). `timeZoneId` and `trialStartedAt` stay.
+3. The response adds `businessName` (null when empty), `phones` (string[], in the saved order), `address` (a string, or `null` when there is none), `version` (int) and `readyToSend` (bool). `timeZoneId` and `trialStartedAt` stay.
 
 **Edit:** `PUT /api/providers/{id}` with `{ businessName, phones, address, version }`
 1. The validator checks every field and collects the errors:
-   - no phones → `profile.phones_required` on `phones` ("Add at least one phone number");
-   - more phones than allowed → `profile.too_many_phones`;
-   - a bad phone → `profile.phone_invalid` on `phones[i]`;
+   - an empty name → `profile.business_name_required` on `businessName` ("Add your business name");
    - a name over 30 characters → `profile.too_long` on `businessName`;
-   - every address field (street, apartment, city, state, ZIP) is nullable on its own, and any subset can be saved. The validator trims each one, and empty or whitespace-only becomes `null`. A `null` field is never checked. A field with a value always gets its rule:
-     - the whole address over 100 characters (the trimmed street, apartment, city, state and ZIP added together) → `profile.too_long` on `address`;
-     - state that isn't a valid two-letter code → `profile.state_invalid`;
-     - ZIP that isn't `12345` or `12345-6789` → `profile.zip_invalid`.
+   - no phones → `profile.phones_required` on `phones` ("Add at least one phone number");
+   - more than 2 phones → `profile.too_many_phones` on `phones`;
+   - a bad phone → `profile.phone_invalid` on `phones[i]`;
+   - the address is optional. It's cleaned up first: curly quotes from phone keyboards (`’ ‘ “ ”`) become `'` and `"`, the ends are trimmed and every run of whitespace becomes one space, so `" 12  Main St "` becomes `"12 Main St"`. Empty after cleanup means no address (`null`), which is never checked. An address with a value always gets both rules:
+     - over 100 characters after cleanup → `profile.too_long` on `address`;
+     - any character other than Latin letters (A–Z, a–z), digits, the space and `. , ' " & / ( ) ! -` → `profile.address_invalid` on `address`.
 
    Any error → `400 validation.failed` with all the field errors at once.
 2. Load through the isolation filter. An unknown id or another Provider's id → `404 resource.not_found`, the same as on read.
 3. If `request.version` isn't equal to the saved `Version` → `409 resource.changed_elsewhere` ("This was changed on another device. Reload to see the latest.").
-4. `provider.UpdateProfile(...)` replaces the name, the whole phone list (the request's order becomes `Position` 0..n) and the address. `Version` + 1.
+4. `provider.UpdateProfile(...)` replaces the name, the whole phone list (the request's order becomes `Position` 0..n) and the address (saved in its cleaned-up form). `Version` + 1.
 5. On save, EF Core adds `WHERE Version = @read` to the update. If another save got in between steps 3 and 5, the update changes no row, EF Core throws `DbUpdateConcurrencyException`, and the handler turns it into the same `409`.
 6. `200` with the full profile, including the new `version`, and `no-store`.
 
 **Data written:**
-- `Providers`: the new columns `BusinessName` (null), `Address_Street`, `Address_Apartment`, `Address_City`, `Address_State` and `Address_Zip` (all null) and `Version` (int, not null, default 0).
+- `Providers`: the new columns `BusinessName` (nvarchar(30), null), `Address` (nvarchar(100), null) and `Version` (int, not null, default 0). `BusinessName` stays nullable in the database: Providers that skipped onboarding, and those that existed before this migration, have no name yet.
 - `ProviderPhones`: `ProviderId` (foreign key, cascade delete), `Position` and `Number` (10 digits). The primary key is `(ProviderId, Position)`.
 - The migration gives existing Providers `Version` 0, nulls and no phone rows, which is an empty profile.
 
@@ -129,11 +129,11 @@ The `Provider` gets the Company profile: business name, an ordered list of phone
 - **Cons:**
   - The text can't name each field's limit.
 
-#### Option B: One code for each field and rule (`profile.city_too_long`, ...)
+#### Option B: One code for each field and rule (`profile.business_name_too_long`, `profile.address_too_long`, ...)
 - **Pros:**
   - Each text can be exact.
 - **Cons:**
-  - About 10 more codes and texts for errors that won't be shown.
+  - More codes and texts for errors that won't be shown.
 
 ## 4. Chosen approach and why
 
@@ -149,41 +149,44 @@ The `Provider` gets the Company profile: business name, an ordered list of phone
 4. **D (repeated onboarding): Option A, overwrite the name and the first phone.**  
    **Reason:** retries are the likely case, and they should succeed quietly ("as easy as replying to a text").
 
-5. **E (codes): Option A, one code for each kind of rule.** The new codes are `profile.phone_required`, `profile.phones_required`, `profile.phone_invalid`, `profile.too_many_phones`, `profile.too_long`, `profile.state_invalid`, `profile.zip_invalid`, and the generic `resource.changed_elsewhere` (`409`, which later entities can reuse).  
+5. **E (codes): Option A, one code for each kind of rule.** The new codes are `profile.business_name_required`, `profile.phone_required`, `profile.phones_required`, `profile.phone_invalid`, `profile.too_many_phones`, `profile.too_long`, `profile.address_invalid`, and the generic `resource.changed_elsewhere` (`409`, which later entities can reuse).  
    **Reason:** a small contract that covers every rule the task lists.
 
 Also decided:
-- `readyToSend` is `Provider.IsReadyToSend`: a non-empty business name and at least one phone.
+- `readyToSend` is `Provider.IsReadyToSend`: a non-empty business name and at least one phone. It follows that rule as written and doesn't rely on the endpoints having required the name.
 - The `PUT` answer is the full profile, so the client gets the new `version` and `readyToSend` in one call.
 - Validation runs before the load. That answer doesn't depend on any data, so it doesn't reveal whether an id exists.
-- Every address field is optional on its own, but a field with a value always gets its rule (state, ZIP). `PostalAddress` has five nullable parts, and the Domain guard checks only the parts that have a value.
-- Limits: business name up to 30 characters; the whole address up to 100 characters in total (the five trimmed parts added together, separators not counted), with the error on `address`, not on one part. Each address column gets a database length that fits the total (at most 100), so no single part has its own limit below 100.
-- Other rules, from section 7: at most 5 phones; state is a two-letter code of the 50 states plus DC; ZIP is `12345` or `12345-6789`.
+- The business name is required on onboarding and on edit, up to 30 characters, with no character rule.
+- The address is one optional string, up to 100 characters after cleanup (curly quotes become straight ones, trim, and every run of whitespace becomes one space), made of Latin letters, digits, spaces and `. , ' " & / ( ) ! -`. There are no separate street, city, state or ZIP fields and no state or ZIP check. The cleanup and the character rule are in `CompanyProfileRules`, so the validator and the Domain guard use the same code.
+- At most 2 phones.
 
 ## 5. Risks and impact
 1. **Isolation:** onboarding and edit must load the Provider through the filtered context and never use `IgnoreQueryFilters`. Integration tests cover another Provider's id on all three endpoints. If the model test is loosened wrongly, a real unfiltered type could slip through. It accepts owned types only under a filtered owner, and a test checks that.
-2. **Migration on existing data:** staging already has Providers. All the new columns are nullable except `Version`, which gets `DEFAULT 0`. A container test migrates to the previous migration, inserts a Provider, migrates up, and reads it back as an empty profile.
+2. **Migration on existing data:** staging already has Providers. All the new columns are nullable except `Version`, which gets `DEFAULT 0`. `AddCompanyProfile` hasn't been merged anywhere, so it's regenerated for the new address shape (new ID `20261111122500_AddCompanyProfile`, replacing `20261110193743_AddCompanyProfile`) rather than followed by a second migration. On a local database that applied the earlier ID, the migrator tries to add the same columns again and fails, so that database must be recreated with `docker compose down -v`. A container test migrates to the previous migration, inserts a Provider, migrates up, and reads it back as an empty profile.
 3. **Concurrency race:** a save that changes no row raises `DbUpdateConcurrencyException`. If it isn't caught, the user gets a `500` instead of `409`. The handler catches it, and a test simulates the race.
 4. **Contract change:** `GET` only adds fields, so it stays backward compatible. The generated client changes, and `ApiProblemDetailsCode` gets new members. `error-messages.ts` stops compiling until every code has a text, which is intended.
 5. **Shared files:** `ErrorCodes`, `ApiProblems`, `ProvidersController`, `error-messages.ts`, `openapi.json`, the generated client, `AppDbContextModelSnapshot` and `AppDbContextModelTests` may also be changed by parallel Story 1.4 and 1.6 tasks. Small merge conflicts are possible. Two migrations made in parallel need a rebase and a new snapshot.
 6. **Phone format:** the server stores 10 digits only. Extensions and non-US numbers are refused, and display formatting is left to the client (no phone helper exists yet). Changing the rule later means a data migration.
 7. **Full replace on `PUT`:** a field that's left out of the request is cleared. Today there's only one generated client. When Story 1.7 adds the email and the logo, the request and the client have to change together.
-8. **Version on every save:** saving unchanged data still raises the version. That's harmless, but a second open tab gets `409` even though nothing visibly changed.
-9. **Caching:** the onboarding and `PUT` answers contain business data, so they get `no-store` like `GET`.
+8. **Name required on onboarding:** P-02 must send the business name together with the phone. The screen can still be skipped, and then nothing is called.
+9. **Address as free text:** with no separate city, state and ZIP, later features can't sort, filter or check by them. Splitting the address later means a data migration. The character rule refuses non-Latin letters such as `é` or `ñ`.
+10. **Version on every save:** saving unchanged data still raises the version. That's harmless, but a second open tab gets `409` even though nothing visibly changed.
+11. **Caching:** the onboarding and `PUT` answers contain business data, so they get `no-store` like `GET`.
 
 ## 6. Technologies
 Nothing new is added. The task uses what's already in the project:
 - .NET 10 (SDK 10.0.403) and ASP.NET Core Web API 10.0.
-- EF Core 10.0.14: `OwnsMany`, a complex type for the address, a concurrency token, and a migration with `dotnet-ef` 10.0.14.
+- EF Core 10.0.14: `OwnsMany`, a concurrency token, and a migration with `dotnet-ef` 10.0.14.
 - SQL Server 2022.
 - NSwag 14 for the client.
 - Tests: xUnit 2.9.3, NSubstitute 6.2.0, `Microsoft.AspNetCore.Mvc.Testing` 10.0.14, and `Testcontainers.MsSql` 4.16.0 (`SqlServerTestDatabase`).
 
 ## 7. Questions for the BA/QA intern
 - **Requirements:** are phone extensions ("ext. 12") or non-US numbers needed? Assumed no: 10-digit US numbers only.
-- **Requirements:** is 5 the right maximum number of phones?
-- **Requirements:** does the state list include US territories (PR, GU, VI, AS, MP) besides the 50 states and DC? Assumed no.
 - **Requirements:** should the same phone number entered twice be refused? Assumed allowed.
+- **Requirements:** the address allows "Latin letters (A–Z)". Are lower-case letters allowed too? Assumed yes.
+- **Requirements:** is `#` (as in "Apt #4") needed in the address? It isn't in the agreed list, so it's refused.
+- **Requirements:** does the business name have a character rule like the address? Assumed no: any characters up to 30.
 - **Acceptance criteria:** the Epic 1 context also gates sending on a verified email. Should `readyToSend` include it, or will the send story check the email separately? This task follows the issue text: name and phone only.
 - **Acceptance criteria:** if onboarding is called when a phone is already saved, it overwrites the first phone (decision D). Please confirm.
 
@@ -194,5 +197,6 @@ Nothing new is added. The task uses what's already in the project:
 - Api endpoints, error codes, the contract, the client regeneration and `error-messages.ts`: 1 h.
 - Integration tests (onboarding, read, edit, `readyToSend` combinations, the race): 2 h.
 - Project checks and the manual Docker Compose check: 1 h.
+- Rework for the changed rules (required name, 2 phones, address as one string) and their tests: 2 h.
 
-Estimated: **9.5 hours**.
+Estimated: **11.5 hours**.

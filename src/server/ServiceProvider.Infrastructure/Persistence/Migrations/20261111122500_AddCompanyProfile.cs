@@ -12,35 +12,7 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(
-                name: "Address_Apartment",
-                table: "Providers",
-                type: "nvarchar(100)",
-                maxLength: 100,
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "Address_City",
-                table: "Providers",
-                type: "nvarchar(100)",
-                maxLength: 100,
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "Address_State",
-                table: "Providers",
-                type: "nvarchar(100)",
-                maxLength: 100,
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "Address_Street",
-                table: "Providers",
-                type: "nvarchar(100)",
-                maxLength: 100,
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "Address_Zip",
+                name: "Address",
                 table: "Providers",
                 type: "nvarchar(100)",
                 maxLength: 100,
@@ -87,23 +59,7 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                 name: "ProviderPhones");
 
             migrationBuilder.DropColumn(
-                name: "Address_Apartment",
-                table: "Providers");
-
-            migrationBuilder.DropColumn(
-                name: "Address_City",
-                table: "Providers");
-
-            migrationBuilder.DropColumn(
-                name: "Address_State",
-                table: "Providers");
-
-            migrationBuilder.DropColumn(
-                name: "Address_Street",
-                table: "Providers");
-
-            migrationBuilder.DropColumn(
-                name: "Address_Zip",
+                name: "Address",
                 table: "Providers");
 
             migrationBuilder.DropColumn(

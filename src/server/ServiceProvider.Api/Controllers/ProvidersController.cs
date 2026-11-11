@@ -64,7 +64,7 @@ public sealed class ProvidersController(
     }
 
     /// <summary>Replaces the whole Company profile: name, phones and address (Story 1.5, P-21).</summary>
-    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The phones are saved in the order sent; a field left out is cleared. Invalid fields return <c>validation.failed</c> with every field error at once; another Provider's id returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The phones are saved in the order sent and the address in its cleaned-up form; an address left out is cleared. Invalid fields return <c>validation.failed</c> with every field error at once; another Provider's id returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
     [HttpPut("{id:guid}", Name = "UpdateProvider")]
     [ProducesResponseType<ProviderProfileResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
@@ -82,11 +82,8 @@ public sealed class ProvidersController(
         // Business data must not be stored by browsers or proxies, on any answer.
         Response.Headers.CacheControl = "no-store";
 
-        var address = request.Address is { } dto
-            ? new ProfileAddressInput(dto.Street, dto.Apartment, dto.City, dto.State, dto.Zip)
-            : null;
         var result = await updateProfileHandler.HandleAsync(
-            new UpdateProfileCommand(id, request.BusinessName, request.Phones, address, request.Version),
+            new UpdateProfileCommand(id, request.BusinessName, request.Phones, request.Address, request.Version),
             cancellationToken);
 
         return ToActionResult(result.Status, result.Profile, result.Errors);
@@ -99,7 +96,7 @@ public sealed class ProvidersController(
         status switch
         {
             ProfileChangeStatus.Saved => ProviderProfileResponse.From(profile!),
-            // The validator already uses the field names the client sent (businessName, phones[1], address.zip).
+            // The validator already uses the field names the client sent (businessName, phones[1], address).
             ProfileChangeStatus.Invalid => ApiProblems.ToResult(ApiProblems.ValidationFailed(
                 [.. errors.Select(error => new ApiFieldError(error.Field, error.Code))])),
             ProfileChangeStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),

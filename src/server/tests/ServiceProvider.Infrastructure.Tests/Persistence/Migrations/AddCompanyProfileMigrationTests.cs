@@ -1,4 +1,4 @@
-using Microsoft.Data.SqlClient;
+﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -19,7 +19,7 @@ public sealed class AddCompanyProfileMigrationTests
     private const string PreviousMigration = "20261110114101_AddDataProtectionKeys";
 
     [Fact]
-    public async Task An_existing_Provider_becomes_an_empty_profile_and_can_then_save_phones_in_order()
+    public async Task An_existing_Provider_becomes_an_empty_profile_and_can_then_save_phones_in_order_and_an_address()
     {
         var connectionString = new SqlConnectionStringBuilder(await SqlServerTestDatabase.GetConnectionStringAsync())
         {
@@ -51,7 +51,7 @@ public sealed class AddCompanyProfileMigrationTests
 
                 var repository = new ProviderRepository(dbContext);
                 var provider = (await repository.FindAsync(providerId, CancellationToken.None))!;
-                provider.UpdateProfile("Ace", ["5559998888", "5552345678", "5557776666"], null);
+                provider.UpdateProfile("Ace", ["5559998888", "5552345678"], "  12  Main St, Apt 4 ");
                 Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
             }
 
@@ -62,9 +62,12 @@ public sealed class AddCompanyProfileMigrationTests
                     .OrderBy(row => row.Position)
                     .ToListAsync();
 
-                Assert.Equal(
-                    [new PhoneRow(0, "5559998888"), new PhoneRow(1, "5552345678"), new PhoneRow(2, "5557776666")],
-                    positions);
+                Assert.Equal([new PhoneRow(0, "5559998888"), new PhoneRow(1, "5552345678")], positions);
+
+                var address = await dbContext.Database
+                    .SqlQuery<string>($"SELECT Address AS Value FROM Providers WHERE Id = {providerId}")
+                    .SingleAsync();
+                Assert.Equal("12 Main St, Apt 4", address);
             }
         }
         finally

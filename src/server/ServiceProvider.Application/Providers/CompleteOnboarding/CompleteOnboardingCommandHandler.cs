@@ -37,7 +37,7 @@ public sealed class CompleteOnboardingCommandHandler(IProviderRepository reposit
                 return CompleteOnboardingResult.NotFound();
             }
 
-            provider.CompleteOnboarding(command.BusinessName, command.Phone!);
+            provider.CompleteOnboarding(command.BusinessName!, command.Phone!);
 
             if (await repository.SaveChangesAsync(cancellationToken))
             {

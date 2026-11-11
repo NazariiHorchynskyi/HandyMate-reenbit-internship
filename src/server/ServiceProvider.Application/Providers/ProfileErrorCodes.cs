@@ -8,6 +8,9 @@
 /// <remarks>Application handlers return these codes; the Api's ErrorCodes references them, so each string is defined once.</remarks>
 public static class ProfileErrorCodes
 {
+    /// <summary>Onboarding or an edit without a business name (field <c>businessName</c>).</summary>
+    public const string BusinessNameRequired = "profile.business_name_required";
+
     /// <summary>Onboarding without a phone number (field <c>phone</c>).</summary>
     public const string PhoneRequired = "profile.phone_required";
 
@@ -20,12 +23,12 @@ public static class ProfileErrorCodes
     /// <summary>More phone numbers than allowed (field <c>phones</c>).</summary>
     public const string TooManyPhones = "profile.too_many_phones";
 
-    /// <summary>The business name (field <c>businessName</c>) or the whole address (field <c>address</c>) is too long.</summary>
+    /// <summary>The business name (field <c>businessName</c>) or the cleaned-up address (field <c>address</c>) is too long.</summary>
     public const string TooLong = "profile.too_long";
 
-    /// <summary>The state is not the two-letter code of a US state or DC (field <c>address.state</c>).</summary>
-    public const string StateInvalid = "profile.state_invalid";
-
-    /// <summary>The ZIP code is not <c>12345</c> or <c>12345-6789</c> (field <c>address.zip</c>).</summary>
-    public const string ZipInvalid = "profile.zip_invalid";
+    /// <summary>
+    /// The address has a character other than Latin letters, digits, the space and <c>. , ' " &amp; / ( ) ! -</c>
+    /// (field <c>address</c>).
+    /// </summary>
+    public const string AddressInvalid = "profile.address_invalid";
 }

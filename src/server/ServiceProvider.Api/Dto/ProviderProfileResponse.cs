@@ -8,9 +8,9 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Id">The Provider id.</param>
 /// <param name="TimeZoneId">IANA time zone, e.g. "America/Chicago", detected by the browser at sign-up.</param>
 /// <param name="TrialStartedAt">When the Trial started (UTC).</param>
-/// <param name="BusinessName">The business or brand name; null when not set.</param>
+/// <param name="BusinessName">The business or brand name; null when not set (a Provider who skipped onboarding).</param>
 /// <param name="Phones">The phone numbers as 10 digits, e.g. <c>5552345678</c>, in their saved order; empty when none. The client formats them.</param>
-/// <param name="Address">The address; null when every part is empty.</param>
+/// <param name="Address">The address as one line of text, in its cleaned-up form, e.g. <c>12 Main St, Apt 4</c>; null when there is none.</param>
 /// <param name="Version">The edit-conflict version; send it back with <c>PUT</c>.</param>
 /// <param name="ReadyToSend">Whether Documents can be sent: a business name and at least one phone.</param>
 public sealed record ProviderProfileResponse(
@@ -19,7 +19,7 @@ public sealed record ProviderProfileResponse(
     DateTimeOffset TrialStartedAt,
     string? BusinessName,
     IReadOnlyList<string> Phones,
-    AddressDto? Address,
+    string? Address,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
     bool ReadyToSend)
 {
@@ -33,7 +33,7 @@ public sealed record ProviderProfileResponse(
             profile.TrialStartedAt,
             profile.BusinessName,
             profile.Phones,
-            profile.Address is { } address ? AddressDto.From(address) : null,
+            profile.Address,
             profile.Version,
             profile.ReadyToSend);
     }

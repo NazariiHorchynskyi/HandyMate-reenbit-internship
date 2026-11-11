@@ -48,6 +48,15 @@ public sealed partial class ErrorCodesTests
         Assert.All(profileCodes, code => Assert.Contains(code, ErrorCodes.All));
     }
 
+    [Fact]
+    public void Profile_codes_match_the_one_line_address_rules()
+    {
+        Assert.Contains("profile.business_name_required", ErrorCodes.All);
+        Assert.Contains("profile.address_invalid", ErrorCodes.All);
+        Assert.DoesNotContain("profile.state_invalid", ErrorCodes.All);
+        Assert.DoesNotContain("profile.zip_invalid", ErrorCodes.All);
+    }
+
     private static string[] CodesOf(Type codes) =>
         [
             .. codes

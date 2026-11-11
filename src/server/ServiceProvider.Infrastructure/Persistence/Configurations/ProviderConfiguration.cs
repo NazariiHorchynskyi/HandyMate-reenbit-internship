@@ -42,17 +42,8 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
         // that are not profile edits (Design Note 1.5-T1, decision B).
         builder.Property(p => p.Version).IsConcurrencyToken().HasDefaultValue(0).ValueGeneratedNever();
 
-        // A complex property, not a table: five nullable columns on Providers. An all-null address is PostalAddress.Empty.
-        // Every column fits the whole address, so no part has a limit of its own below it; only the total is limited
-        // (by the Domain), and state and ZIP by their formats.
-        builder.ComplexProperty(p => p.Address, address =>
-        {
-            address.Property(a => a.Street).HasColumnName("Address_Street").HasMaxLength(CompanyProfileRules.AddressMaxLength);
-            address.Property(a => a.Apartment).HasColumnName("Address_Apartment").HasMaxLength(CompanyProfileRules.AddressMaxLength);
-            address.Property(a => a.City).HasColumnName("Address_City").HasMaxLength(CompanyProfileRules.AddressMaxLength);
-            address.Property(a => a.State).HasColumnName("Address_State").HasMaxLength(CompanyProfileRules.AddressMaxLength);
-            address.Property(a => a.Zip).HasColumnName("Address_Zip").HasMaxLength(CompanyProfileRules.AddressMaxLength);
-        });
+        // One line of text in its cleaned-up form (the Domain cleans it and checks the length and the characters).
+        builder.Property(p => p.Address).HasMaxLength(CompanyProfileRules.AddressMaxLength);
 
         // Owned rows in their own table: they load and save with the Provider and are covered by its isolation filter,
         // because an owned type cannot be queried on its own. Position keeps the order the Provider chose.

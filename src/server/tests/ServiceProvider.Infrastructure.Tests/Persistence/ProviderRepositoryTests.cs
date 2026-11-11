@@ -30,7 +30,7 @@ public sealed class ProviderRepositoryTests
     }
 
     [Fact]
-    public async Task Saved_phones_are_rows_with_Position_in_the_order_they_were_sent()
+    public async Task Saved_phones_are_rows_with_Position_in_the_order_they_were_sent_and_the_address_is_saved_cleaned_up()
     {
         var seeded = await SeedProviderAsync();
 
@@ -38,41 +38,50 @@ public sealed class ProviderRepositoryTests
         {
             var repository = new ProviderRepository(dbContext);
             var provider = (await repository.FindAsync(seeded.Id, CancellationToken.None))!;
-            provider.UpdateProfile("Ace", ["5559998888", "5552345678", "5557776666"], null);
+            provider.UpdateProfile("Ace", ["5559998888", "5552345678"], "  12  Main St,\tApt 4 ");
             Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
         }
 
-        Assert.Equal(
-            [(0, "5559998888"), (1, "5552345678"), (2, "5557776666")],
-            await ReadPhoneRowsAsync(seeded.Id));
+        Assert.Equal([(0, "5559998888"), (1, "5552345678")], await ReadPhoneRowsAsync(seeded.Id));
+        Assert.Equal("12 Main St, Apt 4", await ReadAddressColumnAsync(seeded.Id));
     }
 
     [Fact]
-    public async Task A_shorter_list_deletes_the_extra_rows_and_a_reorder_keeps_the_new_order()
+    public async Task A_reorder_keeps_the_new_order_and_a_shorter_list_deletes_the_extra_row()
     {
         var seeded = await SeedProviderAsync();
-        await UpdateAsync(seeded.Id, ["5552345678", "5553456789", "5554567890"]);
+        await UpdateAsync(seeded.Id, ["5552345678", "5553456789"]);
 
-        await UpdateAsync(seeded.Id, ["5554567890", "5552345678"]);
+        await UpdateAsync(seeded.Id, ["5553456789", "5552345678"]);
+        Assert.Equal([(0, "5553456789"), (1, "5552345678")], await ReadPhoneRowsAsync(seeded.Id));
 
-        Assert.Equal([(0, "5554567890"), (1, "5552345678")], await ReadPhoneRowsAsync(seeded.Id));
+        await UpdateAsync(seeded.Id, ["5552345678"]);
+        Assert.Equal([(0, "5552345678")], await ReadPhoneRowsAsync(seeded.Id));
+    }
+
+    [Fact]
+    public async Task An_edit_without_an_address_clears_the_column()
+    {
+        var seeded = await SeedProviderAsync();
+        await UpdateAsync(seeded.Id, ["5552345678"], "12 Main St");
+
+        await UpdateAsync(seeded.Id, ["5552345678"], "   ");
+
+        Assert.Null(await ReadAddressColumnAsync(seeded.Id));
     }
 
     [Fact]
     public async Task Reader_returns_the_saved_profile_with_the_phones_in_order()
     {
         var seeded = await SeedProviderAsync();
-        await UpdateAsync(
-            seeded.Id,
-            ["5559998888", "5552345678", "5557776666"],
-            PostalAddress.Create(null, null, "Austin", null, null));
+        await UpdateAsync(seeded.Id, ["5559998888", "5552345678"], " 12 O'Brien St,  Apt 4 ");
 
         await using var dbContext = await CreateContextAsync(seeded.Id);
         var profile = (await new ProviderReader(dbContext).FindAsync(seeded.Id, CancellationToken.None))!;
 
         Assert.Equal("Ace", profile.BusinessName);
-        Assert.Equal(["5559998888", "5552345678", "5557776666"], profile.Phones);
-        Assert.Equal(PostalAddress.Create(null, null, "Austin", null, null), profile.Address);
+        Assert.Equal(["5559998888", "5552345678"], profile.Phones);
+        Assert.Equal("12 O'Brien St, Apt 4", profile.Address);
         Assert.Equal(1, profile.Version);
         Assert.True(profile.ReadyToSend);
     }
@@ -163,13 +172,24 @@ public sealed class ProviderRepositoryTests
         Assert.Equal(1, stored.Version);
     }
 
-    private static async Task UpdateAsync(Guid providerId, string[] phones, PostalAddress? address = null)
+    private static async Task UpdateAsync(Guid providerId, string[] phones, string? address = null)
     {
         await using var dbContext = await CreateContextAsync(providerId);
         var repository = new ProviderRepository(dbContext);
         var provider = (await repository.FindAsync(providerId, CancellationToken.None))!;
         provider.UpdateProfile("Ace", phones, address);
         Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+    }
+
+    /// <summary>The Providers.Address column as stored, read with plain SQL.</summary>
+    private static async Task<string?> ReadAddressColumnAsync(Guid providerId)
+    {
+        await using var connection = new SqlConnection(await SqlServerTestDatabase.GetConnectionStringAsync());
+        await connection.OpenAsync();
+        await using var command = new SqlCommand("SELECT Address FROM Providers WHERE Id = @providerId", connection);
+        command.Parameters.AddWithValue("@providerId", providerId);
+
+        return await command.ExecuteScalarAsync() is string address ? address : null;
     }
 
     /// <summary>The ProviderPhones rows as stored, read with plain SQL.</summary>

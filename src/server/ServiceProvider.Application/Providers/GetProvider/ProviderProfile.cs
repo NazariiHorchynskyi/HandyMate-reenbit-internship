@@ -11,7 +11,7 @@ namespace ServiceProvider.Application.Providers.GetProvider;
 /// <param name="TrialStartedAt">When the Trial started (UTC).</param>
 /// <param name="BusinessName">The business or brand name; null when not set.</param>
 /// <param name="Phones">The phone numbers as 10 digits, in their saved order; empty when none.</param>
-/// <param name="Address">The address; null when every part is empty.</param>
+/// <param name="Address">The address as one line of text, cleaned up; null when there is none.</param>
 /// <param name="Version">The edit-conflict version; an edit sends it back.</param>
 /// <param name="ReadyToSend">Whether Documents can be sent (<see cref="Provider.IsReadyToSend"/>).</param>
 public sealed record ProviderProfile(
@@ -20,7 +20,7 @@ public sealed record ProviderProfile(
     DateTimeOffset TrialStartedAt,
     string? BusinessName,
     IReadOnlyList<string> Phones,
-    PostalAddress? Address,
+    string? Address,
     int Version,
     bool ReadyToSend)
 {
@@ -35,7 +35,7 @@ public sealed record ProviderProfile(
             provider.TrialStartedAt,
             provider.BusinessName,
             [.. provider.Phones.Select(phone => phone.Number)],
-            provider.Address.IsEmpty ? null : provider.Address,
+            provider.Address,
             provider.Version,
             provider.IsReadyToSend);
     }

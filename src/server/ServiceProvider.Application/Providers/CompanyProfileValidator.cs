@@ -13,10 +13,8 @@ public static class CompanyProfileValidator
     public const string PhoneField = "phone";
     public const string PhonesField = "phones";
     public const string AddressField = "address";
-    public const string StateField = "address.state";
-    public const string ZipField = "address.zip";
 
-    /// <summary>The onboarding input: a name up to the limit (optional) and one valid phone (required).</summary>
+    /// <summary>The onboarding input: a name up to the limit and one valid phone, both required.</summary>
     public static IReadOnlyList<ProfileError> ValidateOnboarding(string? businessName, string? phone)
     {
         var errors = new List<ProfileError>();
@@ -35,26 +33,32 @@ public static class CompanyProfileValidator
         return errors;
     }
 
-    /// <summary>The edit input: a name up to the limit, 1 to the maximum valid phones and an address whose filled parts are valid.</summary>
+    /// <summary>
+    /// The edit input: a required name up to the limit, 1 to <see cref="CompanyProfileRules.MaxPhones"/> valid phones and
+    /// an optional address that, once cleaned up (<see cref="CompanyProfileRules.CleanAddress"/>), is up to the limit and
+    /// has only allowed characters.
+    /// </summary>
     public static IReadOnlyList<ProfileError> ValidateUpdate(
         string? businessName,
         IReadOnlyList<string?>? phones,
-        ProfileAddressInput? address)
+        string? address)
     {
         var errors = new List<ProfileError>();
         ValidateBusinessName(businessName, errors);
         ValidatePhones(phones ?? [], errors);
-        if (address is not null)
-        {
-            ValidateAddress(address, errors);
-        }
+        ValidateAddress(address, errors);
 
         return errors;
     }
 
     private static void ValidateBusinessName(string? businessName, List<ProfileError> errors)
     {
-        if (CompanyProfileRules.Clean(businessName)?.Length > CompanyProfileRules.BusinessNameMaxLength)
+        var name = CompanyProfileRules.Clean(businessName);
+        if (name is null)
+        {
+            errors.Add(new ProfileError(ProfileErrorCodes.BusinessNameRequired, BusinessNameField));
+        }
+        else if (name.Length > CompanyProfileRules.BusinessNameMaxLength)
         {
             errors.Add(new ProfileError(ProfileErrorCodes.TooLong, BusinessNameField));
         }
@@ -86,27 +90,23 @@ public static class CompanyProfileValidator
         }
     }
 
-    private static void ValidateAddress(ProfileAddressInput address, List<ProfileError> errors)
+    private static void ValidateAddress(string? address, List<ProfileError> errors)
     {
-        var street = CompanyProfileRules.Clean(address.Street);
-        var apartment = CompanyProfileRules.Clean(address.Apartment);
-        var city = CompanyProfileRules.Clean(address.City);
-        var state = CompanyProfileRules.Clean(address.State);
-        var zip = CompanyProfileRules.Clean(address.Zip);
+        // Empty after cleanup means no address, which is never checked.
+        if (CompanyProfileRules.CleanAddress(address) is not { } cleaned)
+        {
+            return;
+        }
 
-        if (CompanyProfileRules.AddressLength(street, apartment, city, state, zip) > CompanyProfileRules.AddressMaxLength)
+        // Both rules are checked, so an address that breaks both gets both errors.
+        if (cleaned.Length > CompanyProfileRules.AddressMaxLength)
         {
             errors.Add(new ProfileError(ProfileErrorCodes.TooLong, AddressField));
         }
 
-        if (state is not null && !CompanyProfileRules.IsValidState(state))
+        if (!CompanyProfileRules.IsValidAddressText(cleaned))
         {
-            errors.Add(new ProfileError(ProfileErrorCodes.StateInvalid, StateField));
-        }
-
-        if (zip is not null && !CompanyProfileRules.IsValidZip(zip))
-        {
-            errors.Add(new ProfileError(ProfileErrorCodes.ZipInvalid, ZipField));
+            errors.Add(new ProfileError(ProfileErrorCodes.AddressInvalid, AddressField));
         }
     }
 }

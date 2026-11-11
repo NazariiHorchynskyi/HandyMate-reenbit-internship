@@ -58,7 +58,7 @@ public sealed class ProviderTests
 
         Assert.Null(provider.BusinessName);
         Assert.Empty(provider.Phones);
-        Assert.True(provider.Address.IsEmpty);
+        Assert.Null(provider.Address);
         Assert.Equal(0, provider.Version);
         Assert.False(provider.IsReadyToSend);
     }
@@ -81,12 +81,13 @@ public sealed class ProviderTests
     public void CompleteOnboarding_again_replaces_the_first_phone_and_keeps_the_others()
     {
         var provider = NewProvider();
-        provider.UpdateProfile("Ace", ["5552345678", "5553456789", "5554567890"], null);
+        provider.UpdateProfile("Ace", ["5552345678", "5553456789"], "12 Main St");
 
         provider.CompleteOnboarding("Ace Plumbing", "555-222-3333");
 
         Assert.Equal("Ace Plumbing", provider.BusinessName);
-        Assert.Equal(["5552223333", "5553456789", "5554567890"], Numbers(provider));
+        Assert.Equal(["5552223333", "5553456789"], Numbers(provider));
+        Assert.Equal("12 Main St", provider.Address);
         Assert.Equal(2, provider.Version);
     }
 
@@ -94,14 +95,30 @@ public sealed class ProviderTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public void CompleteOnboarding_without_a_name_keeps_no_name(string? businessName)
+    public void CompleteOnboarding_without_a_name_throws_and_changes_nothing(string? businessName)
     {
         var provider = NewProvider();
 
-        provider.CompleteOnboarding(businessName, "5552345678");
-
+        Assert.Throws<ArgumentException>(() => provider.CompleteOnboarding(businessName!, "5552345678"));
         Assert.Null(provider.BusinessName);
-        Assert.False(provider.IsReadyToSend);
+        Assert.Empty(provider.Phones);
+        Assert.Equal(0, provider.Version);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void UpdateProfile_without_a_name_throws_and_changes_nothing(string? businessName)
+    {
+        var provider = NewProvider();
+        provider.CompleteOnboarding("Ace", "5552345678");
+
+        Assert.Throws<ArgumentException>(() => provider.UpdateProfile(businessName!, ["5553456789"], "12 Main St"));
+        Assert.Equal("Ace", provider.BusinessName);
+        Assert.Equal(["5552345678"], Numbers(provider));
+        Assert.Null(provider.Address);
+        Assert.Equal(1, provider.Version);
     }
 
     [Theory]
@@ -132,42 +149,100 @@ public sealed class ProviderTests
     }
 
     [Fact]
-    public void UpdateProfile_replaces_name_phones_in_the_sent_order_and_address()
+    public void UpdateProfile_replaces_name_phones_in_the_sent_order_and_the_cleaned_address()
     {
         var provider = NewProvider();
         provider.CompleteOnboarding("Ace", "5552345678");
-        var address = PostalAddress.Create("12 Main St", null, "Austin", "TX", "78701");
 
-        provider.UpdateProfile("Ace Cleaning", ["(555) 999-8888", "555.234.5678", "+1 555 777 6666"], address);
+        provider.UpdateProfile("  Ace Cleaning ", ["(555) 999-8888", "+1 555.234.5678"], "  12  Main St,\tApt 4 ");
 
         Assert.Equal("Ace Cleaning", provider.BusinessName);
-        Assert.Equal(["5559998888", "5552345678", "5557776666"], Numbers(provider));
-        Assert.Equal([0, 1, 2], provider.Phones.Select(phone => phone.Position));
-        Assert.Equal(address, provider.Address);
+        Assert.Equal(["5559998888", "5552345678"], Numbers(provider));
+        Assert.Equal([0, 1], provider.Phones.Select(phone => phone.Position));
+        Assert.Equal("12 Main St, Apt 4", provider.Address);
         Assert.Equal(2, provider.Version);
+    }
+
+    [Fact]
+    public void UpdateProfile_turns_curly_quotes_in_the_address_into_straight_ones()
+    {
+        var provider = NewProvider();
+
+        provider.UpdateProfile("Ace", ["5552345678"], "12 O\u2019Brien St, \u201CThe Barn\u201D");
+
+        Assert.Equal("12 O'Brien St, \"The Barn\"", provider.Address);
     }
 
     [Fact]
     public void UpdateProfile_with_fewer_phones_drops_the_rest()
     {
         var provider = NewProvider();
-        provider.UpdateProfile("Ace", ["5552345678", "5553456789", "5554567890"], null);
+        provider.UpdateProfile("Ace", ["5552345678", "5553456789"], null);
 
-        provider.UpdateProfile("Ace", ["5554567890"], null);
+        provider.UpdateProfile("Ace", ["5553456789"], null);
 
-        Assert.Equal(["5554567890"], Numbers(provider));
+        Assert.Equal(["5553456789"], Numbers(provider));
         Assert.Equal(0, Assert.Single(provider.Phones).Position);
     }
 
-    [Fact]
-    public void UpdateProfile_without_an_address_clears_it()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(" \t\r\n ")]
+    public void UpdateProfile_without_an_address_clears_it(string? address)
     {
         var provider = NewProvider();
-        provider.UpdateProfile("Ace", ["5552345678"], PostalAddress.Create(null, null, "Austin", null, null));
+        provider.UpdateProfile("Ace", ["5552345678"], "12 Main St");
 
-        provider.UpdateProfile("Ace", ["5552345678"], null);
+        provider.UpdateProfile("Ace", ["5552345678"], address);
 
-        Assert.True(provider.Address.IsEmpty);
+        Assert.Null(provider.Address);
+    }
+
+    [Fact]
+    public void Address_of_exactly_the_limit_after_cleanup_is_accepted_and_one_more_throws()
+    {
+        var provider = NewProvider();
+        var longest = new string('a', CompanyProfileRules.AddressMaxLength);
+
+        // The spaces around it are cleaned up first, so they do not count.
+        provider.UpdateProfile("Ace", ["5552345678"], $"   {longest}   ");
+
+        Assert.Equal(longest, provider.Address);
+        Assert.Throws<ArgumentException>(() => provider.UpdateProfile("Ace", ["5552345678"], longest + "a"));
+        Assert.Equal(longest, provider.Address);
+        Assert.Equal(1, provider.Version);
+    }
+
+    [Fact]
+    public void Address_whose_runs_of_spaces_collapse_to_the_limit_is_accepted()
+    {
+        var provider = NewProvider();
+
+        // 20 words of 4 letters with 4 spaces between them, then "!": 157 characters as typed, 100 cleaned up.
+        var typed = string.Join("    ", Enumerable.Repeat("abcd", 20)) + "!";
+
+        provider.UpdateProfile("Ace", ["5552345678"], typed);
+
+        Assert.Equal(CompanyProfileRules.AddressMaxLength, provider.Address!.Length);
+    }
+
+    [Theory]
+    [InlineData("Apt #4")]
+    [InlineData("5 Calle Pe\u00F1a")]
+    [InlineData("12 Caf\u00E9 St")]
+    [InlineData("a@b")]
+    public void UpdateProfile_with_a_character_that_is_not_allowed_throws_and_changes_nothing(string address)
+    {
+        var provider = NewProvider();
+        provider.UpdateProfile("Ace", ["5552345678"], "12 Main St");
+
+        Assert.Throws<ArgumentException>(() => provider.UpdateProfile("Other", ["5553456789"], address));
+        Assert.Equal("Ace", provider.BusinessName);
+        Assert.Equal(["5552345678"], Numbers(provider));
+        Assert.Equal("12 Main St", provider.Address);
+        Assert.Equal(1, provider.Version);
     }
 
     [Fact]
@@ -182,15 +257,18 @@ public sealed class ProviderTests
     }
 
     [Fact]
-    public void UpdateProfile_accepts_the_maximum_of_phones_and_refuses_one_more()
+    public void UpdateProfile_accepts_2_phones_and_refuses_3()
     {
         var provider = NewProvider();
-        var phones = Enumerable.Range(0, CompanyProfileRules.MaxPhones + 1).Select(i => $"55523456{i:D2}").ToArray();
 
-        provider.UpdateProfile("Ace", phones[..CompanyProfileRules.MaxPhones], null);
+        provider.UpdateProfile("Ace", ["5552345678", "5553456789"], null);
 
-        Assert.Equal(CompanyProfileRules.MaxPhones, provider.Phones.Count);
-        Assert.Throws<ArgumentException>(() => provider.UpdateProfile("Ace", phones, null));
+        Assert.Equal(2, CompanyProfileRules.MaxPhones);
+        Assert.Equal(2, provider.Phones.Count);
+        Assert.Throws<ArgumentException>(
+            () => provider.UpdateProfile("Ace", ["5552345678", "5553456789", "5554567890"], null));
+        Assert.Equal(["5552345678", "5553456789"], Numbers(provider));
+        Assert.Equal(1, provider.Version);
     }
 
     [Fact]
@@ -228,13 +306,12 @@ public sealed class ProviderTests
         var provider = NewProvider();
         if (hasPhone)
         {
-            provider.CompleteOnboarding(businessName, "5552345678");
+            provider.CompleteOnboarding("Ace", "5552345678");
         }
-        else if (businessName is not null)
-        {
-            // The methods always save a phone, so a name without one is set directly, like a row read from the database.
-            typeof(Provider).GetProperty(nameof(Provider.BusinessName))!.SetValue(provider, businessName);
-        }
+
+        // The methods always save both a name and a phone, so the name is set directly to check each combination of
+        // the rule (a name and at least one phone), without relying on the methods having required the name.
+        typeof(Provider).GetProperty(nameof(Provider.BusinessName))!.SetValue(provider, businessName);
 
         Assert.Equal(expected, provider.IsReadyToSend);
     }
