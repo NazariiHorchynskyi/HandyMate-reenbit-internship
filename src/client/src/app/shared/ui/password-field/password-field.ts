@@ -19,7 +19,8 @@ import { Icon } from '../icon/icon';
  *
  * It owns the `<input>`, so native attributes set on the host (`id`, `aria-*`) do not reach it: the page passes the
  * input's `id`, the id of the errors under it and whether they are shown (`errorShown`, so the page decides when
- * errors appear, for example only after the first submit). The input always has `autocomplete="new-password"`.
+ * errors appear, for example only after the first submit). The page sets the input's `autocomplete`:
+ * `new-password` (the default) where the user chooses a password, `current-password` where they enter the one they have.
  */
 @Component({
   selector: 'app-password-field',
@@ -34,7 +35,7 @@ import { Icon } from '../icon/icon';
         [value]="value()"
         [readOnly]="readonly()"
         [disabled]="disabled()"
-        autocomplete="new-password"
+        [attr.autocomplete]="autocomplete()"
         autocapitalize="none"
         spellcheck="false"
         placeholder="************"
@@ -70,6 +71,8 @@ export class PasswordField implements FormValueControl<string> {
   readonly hintId = input<string>();
   /** The id of the page's error list under the field. */
   readonly errorId = input<string>();
+  /** What a password manager does with the field: offer a new password, or fill the saved one. */
+  readonly autocomplete = input<'new-password' | 'current-password'>('new-password');
   /** True while the page shows errors under the field: the border turns red and the input points to them. */
   readonly errorShown = input(false);
 

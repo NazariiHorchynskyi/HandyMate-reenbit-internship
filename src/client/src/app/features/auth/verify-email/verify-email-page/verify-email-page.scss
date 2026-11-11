@@ -1,99 +1,19 @@
-@use 'breakpoints' as *;
+// The page, card and heading are the shared `auth-card` layout; the button is the shared `fields` mixin.
+@use 'auth-card' as *;
 @use 'fields' as *;
 
-:host {
-  display: block;
-}
-
-// Phone and tablet: a white page as tall as the screen; the action bar sits at its bottom.
-// The same frame as the sign-up page, sizes as in the design canvas (VerifyEmail-* artboards).
-.page {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
-  background-color: var(--color-surface-base);
-}
-
-.card {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  margin: 0;
-}
-
-// One screen per phase: the content, then the action bar at the bottom.
-.phase {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-
-.content {
-  @include page-column;
-
-  flex: 1;
-  padding-block: var(--spacing-7) var(--spacing-5);
-
-  @include tablet-up {
-    padding-block-start: calc(var(--spacing-7) + var(--spacing-6));
-  }
-}
-
-// The heading is the "title" role of the design (22 px, bold), as in the artboards.
-.title {
-  @include typography('title');
-
-  margin: 0;
-  color: var(--color-ink-primary);
-}
-
-.lead {
-  margin-block: var(--spacing-2) 0;
-  color: var(--color-ink-secondary);
-}
+@include auth-card;
 
 .status {
   display: flex;
   gap: var(--spacing-3);
   align-items: center;
-  margin-block: var(--spacing-2) 0;
+  margin: $auth-intro-pull 0 0;
   color: var(--color-ink-secondary);
-}
-
-// The danger banner under the heading, 16 px below it.
-.banner {
-  margin-block-start: var(--spacing-4);
 }
 
 .primary {
   @include button-primary;
 
   text-decoration: none;
-}
-
-// Desktop: a centred white card on the grey page, with the button inside it.
-@include desktop-up {
-  .page {
-    align-items: center;
-    justify-content: center;
-    padding: var(--spacing-6) var(--spacing-margin-desktop);
-    background-color: transparent;
-  }
-
-  .card {
-    box-sizing: border-box;
-    flex: none;
-    width: 100%;
-    max-width: $auth-card-max-width;
-    padding: var(--spacing-5);
-    border: 1px solid var(--color-border-default);
-    border-radius: var(--rounded-lg);
-    background-color: var(--color-surface-base);
-  }
-
-  .content {
-    padding-block: var(--spacing-6);
-  }
 }

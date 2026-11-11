@@ -27,6 +27,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-3-t3-sign-in-screen.md`
   summary: Move the shared signed-out page layout (`styles/_auth-page.scss`, copied into each page's component styles) into global styles, or set a deliberate component style budget, before reset password (1.4) adds the third copy; then restore `margin-inline-start` in `sign-in-page.scss`.
   evidence: The `auth-page` mixin takes about 3.95 kB of the 4 kB `anyComponentStyle` warning budget per page; sign-in fits only by using `margin-left` (about 50 bytes of headroom). Design note 1.3-T3, risk 8.
+  closed: Done in 1.4-T3 (`spec-1-4-t3-card-layout.md`), not with global styles: one shared `auth-card` mixin (`styles/_auth-card.scss`) replaced `_auth-page.scss` and the copy in Verify email, and `sign-in-page.scss` uses `margin-inline-start` again. The page styles were read from `ng build`: reset password 4.12 kB, Sign in 3.72 kB, Sign up 3.67 kB, Verify email 2.25 kB; so `anyComponentStyle` `maximumWarning` in `angular.json` was raised on purpose to 5 kB, with a comment.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-23-password-reset-endpoints.md`
   summary: Decide whether a successful password reset should also email the owner "your password was changed" (OWASP Forgot Password cheat sheet).
@@ -35,3 +36,4 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-4-t2-password-recovery-screens.md`
   summary: Move Sign in and Sign up to the shared `<app-password-field>` and update the "until Story 1.4 adds its route" comment above `RESET_PASSWORD_PATH` in `sign-in-page.ts`.
   evidence: 1.4-T2 was told not to touch other pages, so the Show/Hide markup now exists three times (Sign in, Sign up, `app-password-field`) and the comment in `sign-in-page.ts` is stale now that `/reset-password` exists.
+  closed: Done in 1.4-T3 (`spec-1-4-t3-card-layout.md`): Sign in and Sign up use `<app-password-field>` (new `autocomplete` input: `current-password` on Sign in, `new-password` by default), their own toggle markup, `visible` signal and `passwordDescribedBy` are gone, and the comment above `RESET_PASSWORD_PATH` is rewritten.
