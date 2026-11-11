@@ -51,11 +51,13 @@ describe('CurrentUserService', () => {
 
     expect(service.user()).toBeNull();
     expect(service.emailUnverified()).toBe(false);
+    expect(service.loaded()).toBe(false);
 
     await answerMe(false);
 
     expect(service.user()).toEqual({ email: 'a@example.com', emailVerified: false });
     expect(service.emailUnverified()).toBe(true);
+    expect(service.loaded()).toBe(true);
   });
 
   it('is not "unverified" for a verified email', async () => {
@@ -79,6 +81,8 @@ describe('CurrentUserService', () => {
 
     expect(service.user()).toBeNull();
     expect(service.emailUnverified()).toBe(false);
+    // Loaded, so a page can tell a failed answer from one still on its way.
+    expect(service.loaded()).toBe(true);
   });
 
   it('resends with POST and no body, then reads the user again', async () => {

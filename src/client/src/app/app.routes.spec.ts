@@ -1,6 +1,7 @@
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { firstValueFrom } from 'rxjs';
@@ -28,20 +29,24 @@ function session(name: string): AuthSessionResponse {
   };
 }
 
-/** Answers the GET /api/me that the signed-in shell sends when it starts (the banner has its own tests). */
+/**
+ * Answers the GET /api/me that the signed-in shell sends when it starts (the banner has its own tests), and the
+ * GET /api/providers/{id} of the Home tab's greeting (its own tests are in the Home page spec).
+ */
 async function answerMe(backend: HttpTestingController): Promise<void> {
   await settle();
   for (const request of backend.match(`${API}/api/me`)) {
-    request.flush(
-      new Blob(
-        [JSON.stringify({ email: 'a@example.com', emailVerified: true, providerId: 'p-1' })],
-        {
-          type: 'application/json',
-        },
-      ),
-    );
+    request.flush(json({ email: 'a@example.com', emailVerified: true, providerId: 'p-1' }));
   }
   await settle();
+  for (const request of backend.match(`${API}/api/providers/p-1`)) {
+    request.flush(json({ id: 'p-1', businessName: 'Frank', phones: [] }));
+  }
+  await settle();
+}
+
+function json(body: unknown): Blob {
+  return new Blob([JSON.stringify(body)], { type: 'application/json' });
 }
 
 async function settle(): Promise<void> {
@@ -125,6 +130,25 @@ describe('routes', () => {
 
     expect(TestBed.inject(Router).url).toBe(FIRST_TAB);
     expect(inApp(harness)).toBe(true);
+  });
+
+  it('opens / as the Home tab, titled "Home", with the tabs Home then More', async () => {
+    TestBed.inject(AuthService).setSession(session('a'));
+    const harness = await RouterTestingHarness.create();
+
+    await harness.navigateByUrl('/');
+    await answerMe(backend);
+
+    const shell = harness.routeNativeElement as HTMLElement;
+    expect(TestBed.inject(Router).url).toBe('/home');
+    expect(TestBed.inject(Title).getTitle()).toBe('Home');
+    expect(shell.querySelector('app-home-page h1')?.textContent?.trim()).toBe('Home');
+    expect(shell.querySelector('app-home-page .greeting')?.textContent?.trim()).toBe(
+      'Welcome, Frank.',
+    );
+    expect(
+      [...shell.querySelectorAll('app-main-nav a')].map((link) => link.textContent?.trim()),
+    ).toEqual(['Home', 'More']);
   });
 
   it('sends a signed-out user from P-02 onboarding to P-01, remembering it', async () => {

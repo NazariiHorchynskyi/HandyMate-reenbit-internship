@@ -1,0 +1,30 @@
+// The signed-in tab pages (More, Home): the page column, the screen title and secondary text.
+// Mixins, so each page includes them on its own class names and the pages share one style (Design Note 1.5-T2).
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+// The page column with its padding.
+@mixin tab-page-column {
+  @include page-column;
+
+  padding-block: var(--spacing-5);
+
+  // On desktop `page-column` has no side padding.
+  @include desktop-up {
+    padding-inline: var(--spacing-margin-desktop);
+  }
+}
+
+// The screen title (the `h1`).
+@mixin tab-page-title {
+  @include typography('title');
+
+  margin: 0;
+  color: var(--color-ink-primary);
+}
+
+// A secondary line of text, such as an empty state.
+@mixin tab-page-text {
+  margin-block: var(--spacing-3) 0;
+  color: var(--color-ink-secondary);
+}

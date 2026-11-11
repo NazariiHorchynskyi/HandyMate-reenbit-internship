@@ -11,7 +11,7 @@ inputDocuments:
 **Task:** [1.5-T2 Onboarding screen](https://github.com/Reenbit/camp-2026-mmartsinko/issues/27) (Story 1.5 "Minimal onboarding: business name and phone")  
 **Author:** Roman Melnychuk   **Date:** 2026-11-11  
 **Status:** approved by Roman on 2026-11-11, with changes: the Provider id comes from `ICurrentProvider` (decision 1); `text-action` gets a pressed state and `button-primary` a hover state, both shared (section 5); the component style warning budget goes to 5 kB (decision 8); the card on phones for onboarding only (team decision, decision 9); estimate 3 h. Branch `task/onboarding-screen-#27` from `feature/1.5-minimal-onboarding` (c08ff48, after PR #87).
-**Progress:** server (`providerId` in `/api/me`), the onboarding screen, the shared pressed and hover states, the 5 kB budget and the card on phones done. Checks before the PR on 2026-11-11: `dotnet format`, build (0 warnings), `dotnet test` with the Compose database and Mailpit (658 passed, 0 skipped), no vulnerable packages; `npm run check` (lint, 618 tests, build with no budget warning), `npm audit --omit=dev` (0 vulnerabilities). Deliberate breaks: the old sign-up target `/` and Skip as a submit button each make tests fail. Docker Compose ran with `WEB_PORT=4300` (port 4200 is in a range Windows reserves on this machine). Browser check by Roman on 2026-11-11 (sign up → onboarding, empty and invalid Continue, valid Continue → the app, Skip for now with a second account, the saved profile in `GET /api/providers/{id}`, sign-in not forced to onboarding, the card on phones): OK.
+**Progress:** server (`providerId` in `/api/me`), the onboarding screen, the shared pressed and hover states, the 5 kB budget and the card on phones done. Checks before the PR on 2026-11-11: `dotnet format`, build (0 warnings), `dotnet test` with the Compose database and Mailpit (658 passed, 0 skipped), no vulnerable packages; `npm run check` (lint, 618 tests, build with no budget warning), `npm audit --omit=dev` (0 vulnerabilities). Deliberate breaks: the old sign-up target `/` and Skip as a submit button each make tests fail. Docker Compose ran with `WEB_PORT=4300` (port 4200 is in a range Windows reserves on this machine). Browser check by Roman on 2026-11-11 (sign up → onboarding, empty and invalid Continue, valid Continue → the app, Skip for now with a second account, the saved profile in the onboarding response, Back after Continue does not return to onboarding; a reload keeps the session, sign-in not forced to onboarding, the card on phones): OK.
 
 Sources:
 - Story 1.5: one screen with "Your business name" and "Your phone", **Continue** and **Skip for now**; an empty phone on Continue shows "Add your phone number"; after Continue or Skip the Provider lands on the Jobs tab; no tour or pop-up.
@@ -29,7 +29,7 @@ Sources:
 1. **Sign-up succeeds** → `AuthService.setSession` → `SignUpService` navigates to `/onboarding` (replacing sign-up in the history, as now).
 2. **`/onboarding`** is matched by a top-level route with `authGuard`, outside the provider shell: no tab bar, no header, the same page frame as sign-up. The page provides its own `CurrentUserService`, which reads `GET /api/me` when the page opens (as the shell does), so the page has `providerId`.
 3. **Continue** (a submit button): the client rules run. Invalid → errors under the fields, focus on the first one, no request. Valid → `POST /api/providers/{providerId}/onboarding { businessName, phone }` (name trimmed). While it runs, Continue shows the spinner and is disabled, the fields are read-only and Skip is disabled.
-   - `200` → navigate to `/` with `replaceUrl`, so Back does not return to onboarding. Today `/` opens the first existing tab, **More**; the Jobs tab and "Welcome, {name}." come with Epic 4.
+   - `200` → navigate to `/` with `replaceUrl`, so Back does not return to onboarding. `/` opens the first tab, **Home**, with "Welcome, {business name}." (see "Addition: minimal Home tab"); the full Jobs home (P-03) comes with Epic 4.
    - `400 validation.failed` with errors on `businessName` or `phone` → each text from `error-messages.ts` under its field, until the field is edited (as on sign-up).
    - Anything else (`404`, `409`, `429`, `500`, no connection) → a danger banner with the text from `errorToMessage`; the typed values stay.
    - `/api/me` has not answered yet → the page asks it once more; still no id → the same danger banner ("Cannot reach the server…").
@@ -57,7 +57,7 @@ The shell provides `CurrentUserService` only to its own children, so the page li
 1. **Provider id:** `providerId` in `/api/me`, from `ICurrentProvider` (decision 1).
 2. **Where:** `/onboarding`, `authGuard`, outside the shell, with its own `CurrentUserService` (decision 2).
 3. **When:** right after a successful sign-up only (`AFTER_SIGN_UP_PATH = '/onboarding'`). Not forced on later sign-ins (D7: onboarding can be skipped).
-4. **Continue / Skip:** as in section 2. Both land on `/` (today More; the Jobs tab and "Welcome, {name}." come with Epic 4).
+4. **Continue / Skip:** as in section 2. Both land on `/`, which opens the Home tab (see "Addition: minimal Home tab").
 5. **Fields and errors:**
    - Title "Set up your business", subtitle "Your customers see these on your estimates and invoices." (Marta OK, waiting for Tanya).
    - "Your business name": `autocomplete="organization"`. "Your phone": `type="tel"` (phone keypad, EXPERIENCE.md Interaction Primitives), `autocomplete="tel-national"`, placeholder `(555) 234-5678`.
@@ -92,7 +92,7 @@ Compared: `sign-up-page`, `sign-in-page`, `styles/_auth-page.scss`, `styles/_fie
 Roman tells the team about both.
 
 ### Other risks
-- **The Story says "Jobs tab with Welcome"; today `/` opens More.** Met in part until Epic 4; said in the demo and in the QA handoff.
+- **The Story says "Jobs tab with Welcome"; the app has a minimal Home tab instead** (the team's name for it; EXPERIENCE.md UX-1 still says Jobs). It shows only the greeting; the full P-03 (New Estimate, "Needs you" cards, the Job list) comes with Epic 4. Said in the demo and in the QA handoff.
 - **`/api/me` contract change:** additive (a new field), so older clients are not affected. `openapi.json` is regenerated; the new doc comments are one line each (CI compares the file).
 - **The email-unverified banner is not on this screen** (it lives in the shell). It shows on the next screen. Acceptable: one screen, one task.
 - **Closing the tab on onboarding** skips it for good: it is never forced again (D7). The name and phone can be added later in the Company profile (P-21, separate task).
@@ -117,3 +117,13 @@ Comparison with my finished tasks (actual times):
 The server part is about the size of 1.3-T7 part 2 (about 1 h with its checks). The client part is bigger than 1.3-T6: a whole form page, though it copies the sign-up page's structure. Draft from this comparison: about 4 h (server 1 h, client page and tests 2.5 h, checks and browser run 0.5 h).
 
 Estimated: **3 hours** (Roman, 2026-11-11).
+
+Addition, the minimal Home tab: about **1 hour** more (a page, an icon, a route, a shared style mixin, tests and docs; the size of 1.3-T7 part 2, about 1 h).
+
+## Addition: minimal Home tab
+Story 1.5 says Continue and Skip for now land on the Jobs tab with "Welcome, {first name or business name}." (EXPERIENCE.md P-03 first run), but no such tab existed, so `/` opened More. At today's team meeting (2026-11-11) the team named the first tab **Home**, not Jobs; EXPERIENCE.md UX-1 still says Jobs, and Marta will update it. Nazarii asked for a primitive version in this PR, which he may replace with the full screen later, so it stays small:
+- `features/home/` with one page and the route `home` in `PROVIDER_ROUTES`, tab `{ label: 'Home', icon: 'home', order: 1 }`. `/` opens it through `firstTabUrl`, so `AFTER_ONBOARDING_PATH` and sign-in stay `'/'`. A new outline `home` icon in the style of the others.
+- Content: the screen title "Home" on top (EXPERIENCE.md Header: the screen title on every Provider screen; the same `h1 .title` as "More" on the More page), and the route title (browser tab) "Home". Under it the greeting "Welcome, {business name}." (or "Welcome.") as a subtitle, then "Start with your first Estimate." as secondary text. No New Estimate, no "Add a customer first", no "Needs you" cards, no bell (Story 1.6, #29).
+- The name comes from the existing `GET /api/providers/{id}`, with the id from the shell's `CurrentUserService`; no server change. `CurrentUserService` gets one additive read-only signal, `loaded` (true once the first `/api/me` answered or failed), because today a failed `/api/me` cannot be told apart from one still loading and the page would stay blank. No name (Skip for now), a failed profile request or a failed `/api/me` → "Welcome." with no error banner: the greeting is not critical. While loading, nothing is shown under the title (UX-DR37: nothing for the first 300 ms); no skeleton.
+- One style with the More page, reused, not copied: the More page's column (`.page`), title (`.title`) and secondary text (its `.empty` rule) move into a shared mixin `styles/_tab-page.scss`, which both pages include; the More page compiles to the same CSS as before (checked by comparing the `sass` output). The greeting is the only new rule (body text in the primary ink colour); it wraps anywhere, so a 30-character name without spaces wraps on a 360 px screen with no horizontal scroll.
+- `deferred-work.md` gets a line: the Home page is a placeholder for the full P-03 (Epic 4), and EXPERIENCE.md UX-1 still names the tab Jobs.
