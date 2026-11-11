@@ -1,0 +1,116 @@
+---
+inputDocuments:
+  - 'docs/design/epic1/story5/design-note-company-profile-endpoints.md' # 1.5-T1 (PR #87): the onboarding endpoint, field codes and rules
+  - 'docs/design/epic1/story3/design-note-sign-up-session.md' # 1.3-T7: SignUpService and AuthService.setSession; actual time used for the estimate
+  - 'docs/design/epic1/story3/design-note-sign-out.md' # 1.3-T6: actual time used for the estimate
+# Also used, from origin/main: epics.md Story 1.5; EXPERIENCE.md P-02, Flow 1, Accessibility Floor; DESIGN.md Buttons.
+# Outside the repo: the task prompt for 1.5-T2 (BA and mentor answers, quoted below) and _bmad-output/implementation-artifacts/deferred-work.md.
+---
+
+# Design Note: the onboarding screen P-02 (1.5-T2)
+**Task:** [1.5-T2 Onboarding screen](https://github.com/Reenbit/camp-2026-mmartsinko/issues/27) (Story 1.5 "Minimal onboarding: business name and phone")  
+**Author:** Roman Melnychuk   **Date:** 2026-11-11  
+**Status:** approved by Roman on 2026-11-11, with changes: the Provider id comes from `ICurrentProvider` (decision 1); `text-action` gets a pressed state and `button-primary` a hover state, both shared (section 5); estimate 3 h. Branch `task/onboarding-screen-#27` from `feature/1.5-minimal-onboarding` (c08ff48, after PR #87).
+
+Sources:
+- Story 1.5: one screen with "Your business name" and "Your phone", **Continue** and **Skip for now**; an empty phone on Continue shows "Add your phone number"; after Continue or Skip the Provider lands on the Jobs tab; no tour or pop-up.
+- BA (Marta, 2026-11-11): both fields are required on Continue. Title "Set up your business" and subtitle "Your customers see these on your estimates and invoices." agreed by Marta, waiting for Tanya.
+- Mentors (client sync 2026-11-05): one look across the app; style B cards for clickable lists; a pressed state on every button; `*` on required fields instead of "(optional)"; an eye toggle on password fields.
+- Goal: the client demo on 2026-11-12, 15:00: sign up → onboarding → the app.
+
+## 1. What this touches
+- **Server:** `GET /api/me` also returns `providerId`. `MeController` reads it from `ICurrentProvider` (the access token) and passes it in `GetMeQuery`; `GetMeResult` and `MeResponse` get the field; tests and `openapi.json` are updated, and the client is regenerated.
+- **Client, new:** `features/onboarding/`: page (`onboarding-page`), `onboarding.service.ts` (sends the request), `onboarding-validators.ts` (client rules), `onboarding-errors.ts` (server errors → fields or form), `onboarding.routes.ts`, all with Vitest tests.
+- **Client, changed:** `app.routes.ts` (the `/onboarding` route); `SignUpService` goes to `/onboarding` instead of `/` (and its tests); `styles/_auth-page.scss` gets options (decision 8); `styles/_fields.scss`: `text-action` gets a pressed state and `button-primary` a hover state (section 5, approved by Roman).
+- **Not touched:** sign-in (it still goes to `/`), the provider shell, the More screen, the Company profile (P-21 is a separate task).
+
+## 2. Data flow
+1. **Sign-up succeeds** → `AuthService.setSession` → `SignUpService` navigates to `/onboarding` (replacing sign-up in the history, as now).
+2. **`/onboarding`** is matched by a top-level route with `authGuard`, outside the provider shell: no tab bar, no header, the same page frame as sign-up. The page provides its own `CurrentUserService`, which reads `GET /api/me` when the page opens (as the shell does), so the page has `providerId`.
+3. **Continue** (a submit button): the client rules run. Invalid → errors under the fields, focus on the first one, no request. Valid → `POST /api/providers/{providerId}/onboarding { businessName, phone }` (name trimmed). While it runs, Continue shows the spinner and is disabled, the fields are read-only and Skip is disabled.
+   - `200` → navigate to `/` with `replaceUrl`, so Back does not return to onboarding. Today `/` opens the first existing tab, **More**; the Jobs tab and "Welcome, {name}." come with Epic 4.
+   - `400 validation.failed` with errors on `businessName` or `phone` → each text from `error-messages.ts` under its field, until the field is edited (as on sign-up).
+   - Anything else (`404`, `409`, `429`, `500`, no connection) → a danger banner with the text from `errorToMessage`; the typed values stay.
+   - `/api/me` has not answered yet → the page asks it once more; still no id → the same danger banner ("Cannot reach the server…").
+4. **Skip for now** (`type="button"`): no validation, no request; navigate to `/` with `replaceUrl`. The profile stays empty and `readyToSend` stays `false` (1.5-T1).
+5. **Later sign-ins** go to `/` as now; onboarding is never forced. A Provider who opens `/onboarding` by hand sees the form again; saving it again is allowed by the endpoint.
+
+## 3. Alternatives
+### Decision 1: where the client gets the Provider id
+- **A. Add `providerId` to `GET /api/me` (chosen).** The client already reads `/api/me`; one more field.
+- B. Decode the JWT on the client (`provider_id` claim). Rejected: the token's contents become a client contract, and the prompt rules it out.
+- C. Add `providerId` to the sign-up response. Rejected: works only right after sign-up, and the shell would need it from `/api/me` anyway later.
+
+On the server, the id comes from `ICurrentProvider` (the `provider_id` claim of the access token; Roman's decision, 2026-11-11). `/api/me` always has a token, and `OnTokenValidated` already rejects a token without a valid `provider_id`, so the value is trusted. That needs no extra query and does not bypass the Provider isolation filter, as `IAccountService.FindProviderIdAsync` would (it uses `IgnoreQueryFilters` for sign-in and refresh, which have no token yet). It is also exactly the id that `/api/providers/{id}` accepts. `MeController` reads it next to the user id and passes both in `GetMeQuery`; the handler returns it in `GetMeResult`.
+
+### Decision 2: where the page lives
+- **A. `/onboarding`, top level, `authGuard`, outside the shell (chosen).** "One screen with two fields": no navigation to leave by.
+- B. A child of the shell. Rejected: the tab bar would show, and leaving through a tab would look like a third way out.
+
+The shell provides `CurrentUserService` only to its own children, so the page lists it in its own `providers`: a separate instance, created and destroyed with the page.
+
+### Decision 3: the Skip for now button and its place
+**Skip for now** is a text button (DESIGN.md "Text button") under **Continue** in the sticky action bar, full width, so both actions are in the thumb zone and Skip is clearly the lesser one. DESIGN.md allows at most one primary and one secondary in the bar; a text button is neither, so this keeps one primary button on the screen.
+
+## 4. Chosen approach and why
+1. **Provider id:** `providerId` in `/api/me`, from `ICurrentProvider` (decision 1).
+2. **Where:** `/onboarding`, `authGuard`, outside the shell, with its own `CurrentUserService` (decision 2).
+3. **When:** right after a successful sign-up only (`AFTER_SIGN_UP_PATH = '/onboarding'`). Not forced on later sign-ins (D7: onboarding can be skipped).
+4. **Continue / Skip:** as in section 2. Both land on `/` (today More; the Jobs tab and "Welcome, {name}." come with Epic 4).
+5. **Fields and errors:**
+   - Title "Set up your business", subtitle "Your customers see these on your estimates and invoices." (Marta OK, waiting for Tanya).
+   - "Your business name": `autocomplete="organization"`. "Your phone": `type="tel"` (phone keypad, EXPERIENCE.md Interaction Primitives), `autocomplete="tel-national"`, placeholder `(555) 234-5678`.
+   - Both are required on Continue (BA, Marta, 2026-11-11; the server already returns `profile.business_name_required` and `profile.phone_required`). **No asterisk:** every field on the sign-up and sign-in pages is required too and none has one; the asterisk rule (UX-DR47, mentors 2026-11-05) is for forms that mix required and optional fields, such as the Company profile.
+   - Client rules mirror the server (`CompanyProfileRules`), and the client errors use the **same texts** as the server codes (`errorMessageFor`), so the user sees one text per rule whoever checks it:
+     - name empty after trim → "Add your business name"; longer than 30 after trim → "This is too long. Please shorten it.";
+     - phone empty → "Add your phone number" (the Story 1.5 text); otherwise, after removing spaces, `( ) - .` and a leading `+1` or `1`, exactly 10 digits with the area code and the exchange starting with 2–9 → else "Enter a 10-digit US phone number, like (555) 234-5678.".
+   - Errors show from the first Continue on, then follow what is typed (as on sign-up). **Skip for now never validates.**
+6. **Style rules (mentors 2026-11-05), checked for this screen:**
+   - One look: the same frame, title, lead, labels, inputs, banner and sticky bar as sign-up and sign-in, from the same `auth-page` mixin. ✔
+   - Style B cards: no lists on this screen. n/a
+   - Pressed state: Continue uses `button-primary` (`:active` → `primary-pressed`) ✔. **Skip for now** uses `text-action`, which had only `:hover`: no press feedback on a phone → fixed in the shared mixin (section 5).
+   - Asterisk: all fields required, so none (point 5). ✔
+   - Eye toggle: no password field. n/a
+7. **Deviations in existing screens:** listed in section 5, not changed here.
+8. **Styles and budget:** the deferred item says the `auth-page` mixin takes about 3.95 kB of the 4 kB `anyComponentStyle` warning budget per page (8 kB is the error limit), and sign-in fits with about 50 bytes to spare. A third full copy plus the Skip rule would go over the warning. Plan: give the mixin two options, `$password: true` (the Show/Hide field rules) and `$switch: true` (the "Already have an account?" line), both on by default, so **sign-up and sign-in compile to exactly the same CSS** and onboarding turns both off (about 0.4–0.5 kB less, to be measured with `ng build`). Moving the layout into global styles (the deferred item itself) changes the other pages, so it stays in deferred work.
+
+## 5. Risks and impact
+### Deviations in the existing screens (for Roman to tell the team; 1 and 2 are fixed by the shared changes below, the others are not changed here)
+Compared: `sign-up-page`, `sign-in-page`, `styles/_auth-page.scss`, `styles/_fields.scss`, against the mentor rules of 2026-11-05.
+1. **`text-action` has no pressed state** (`_fields.scss`): only `:hover` underlines it. On a phone, tapping "Sign in", "Create an account", "Forgot password?" and Show/Hide gives no feedback. The same mixin is used outside the auth pages: the More screen (Sign out) and the banner action (Resend confirmation).
+2. **The `:hover` underline can stick on touch screens** after a tap (mobile browsers keep `:hover` until the next tap elsewhere), so the only feedback today appears late and stays. Fix together with 1: `:hover` only under `@media (hover: hover)`.
+3. **The verify-email page copies the auth layout by hand** instead of using the `auth-page` mixin. It looks the same today but can drift; a third layout source next to the deferred item.
+4. Checked, no deviation: the primary button has `:active`; a busy primary keeps its blue on purpose (busy, not unavailable); Show/Hide has the eye icon and a word; all fields are required and none has an asterisk (point 5 of section 4); no lists, so style B does not apply.
+
+### Shared style changes in this task (approved by Roman, 2026-11-11)
+1. `text-action` in `_fields.scss`: `&:active { color: var(--color-primary-pressed); background-color: var(--color-primary-tint); }`, and the underline only under `@media (hover: hover)`. This fixes deviations 1 and 2 on the other screens too (sign-up, sign-in, More, the banner action): they get the pressed state, nothing else changes.
+2. `button-primary` in `_fields.scss`: `primary-pressed` on `:hover` under `@media (hover: hover)`. The primary button did not react to the mouse at all; on touch screens nothing changes. It applies to every primary button (sign-up, sign-in, verify email, onboarding).
+
+Roman tells the team about both.
+
+### Other risks
+- **The Story says "Jobs tab with Welcome"; today `/` opens More.** Met in part until Epic 4; said in the demo and in the QA handoff.
+- **`/api/me` contract change:** additive (a new field), so older clients are not affected. `openapi.json` is regenerated; the new doc comments are one line each (CI compares the file).
+- **The email-unverified banner is not on this screen** (it lives in the shell). It shows on the next screen. Acceptable: one screen, one task.
+- **Closing the tab on onboarding** skips it for good: it is never forced again (D7). The name and phone can be added later in the Company profile (P-21, separate task).
+- **A slow `/api/me`:** if Continue is tapped before it answers, the page waits for one more `/api/me` before sending (section 2, step 3).
+
+## 6. Technologies
+Angular 22 Signal Forms (`form`, `schema`, `validate`, `submission`, server errors as `ValidationError.WithFieldTree`, as on sign-up); the NSwag client `ProvidersClient.completeOnboarding` and `MeClient.getMe`; xUnit with `ApiFactory` and NSubstitute; Vitest.
+
+## 7. Questions for the BA/QA intern
+1. Tanya: OK for the title "Set up your business" and the subtitle "Your customers see these on your estimates and invoices."? Until then the texts stay as agreed with Marta.
+2. Marta/Tanya: EXPERIENCE.md (Accessibility Floor) says "Required fields are marked with an asterisk (*)" without limiting it to mixed forms. We read it, like the sign-up and sign-in pages, as a rule for forms that mix required and optional fields. Please confirm, or the asterisk goes on every required field in the app (a team-wide change).
+
+## 8. Estimate
+Comparison with my finished tasks (actual times):
+
+| Task | Actual | Server | Client |
+|---|---|---|---|
+| 1.3-T7 part 2 | about 1 h incl. Design Note and browser check | 3 XML comments, regenerate | 1 injection + 1 call, ~4 changed tests |
+| 1.3-T6 sign out | about 2.5 h incl. Design Note and browser check | 1 handler, 1 endpoint, tests | 1 service method, listener, guard line, button, ~20 tests |
+| **1.5-T2** | — | 1 field through handler, DTO, tests, `openapi.json` | a new form page with service, validators, errors, route, ~30 tests; 2 shared style changes |
+
+The server part is about the size of 1.3-T7 part 2 (about 1 h with its checks). The client part is bigger than 1.3-T6: a whole form page, though it copies the sign-up page's structure. Draft from this comparison: about 4 h (server 1 h, client page and tests 2.5 h, checks and browser run 0.5 h).
+
+Estimated: **3 hours** (Roman, 2026-11-11).
