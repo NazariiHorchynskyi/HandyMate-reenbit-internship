@@ -37,6 +37,8 @@ describe('SignInPage', () => {
   let response: Subject<AuthSessionResponse>;
 
   beforeEach(async () => {
+    // Without isolation another spec file may have left a refresh token: `guestGuard` would redirect `/sign-in` to `/`.
+    localStorage.clear();
     signIn = vi.fn<(request: SignInRequest) => Observable<AuthSessionResponse>>(() => {
       response = new Subject<AuthSessionResponse>();
       return response;

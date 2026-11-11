@@ -31,3 +31,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-gh-23-password-reset-endpoints.md`
   summary: Decide whether a successful password reset should also email the owner "your password was changed" (OWASP Forgot Password cheat sheet).
   evidence: Review of 1.4-T1 found no notification after a reset; Story 1.4 and the Design Note do not mention it, so it needs a BA/client decision.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-4-t2-password-recovery-screens.md`
+  summary: Move Sign in and Sign up to the shared `<app-password-field>` and update the "until Story 1.4 adds its route" comment above `RESET_PASSWORD_PATH` in `sign-in-page.ts`.
+  evidence: 1.4-T2 was told not to touch other pages, so the Show/Hide markup now exists three times (Sign in, Sign up, `app-password-field`) and the comment in `sign-in-page.ts` is stale now that `/reset-password` exists.
