@@ -92,19 +92,19 @@ describe('ProviderShell', () => {
     await answerMe(me);
   }
 
-  it('sends / to the first existing tab, Home', async () => {
+  it('sends / to the first existing tab, Jobs', async () => {
     await harness.navigateByUrl('/');
     await answerMe({ email: 'a@example.com', emailVerified: true });
 
-    expect(url()).toBe('/home');
+    expect(url()).toBe('/jobs');
     expect(harness.routeNativeElement?.localName).toBe('app-provider-shell');
   });
 
-  it('shows the navigation with the Home and More tabs, More active, on /more', async () => {
+  it('shows the navigation with the Jobs and More tabs, More active, on /more', async () => {
     await openMore();
 
     const links = [...(harness.routeNativeElement?.querySelectorAll('app-main-nav a') ?? [])];
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['Home', 'More']);
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Jobs', 'More']);
     expect(links[0].getAttribute('aria-current')).toBeNull();
     expect(links[1].getAttribute('aria-current')).toBe('page');
   });

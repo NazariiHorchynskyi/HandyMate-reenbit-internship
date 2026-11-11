@@ -31,7 +31,7 @@ function session(name: string): AuthSessionResponse {
 
 /**
  * Answers the GET /api/me that the signed-in shell sends when it starts (the banner has its own tests), and the
- * GET /api/providers/{id} of the Home tab's greeting (its own tests are in the Home page spec).
+ * GET /api/providers/{id} of the Jobs tab's greeting (its own tests are in the Jobs page spec).
  */
 async function answerMe(backend: HttpTestingController): Promise<void> {
   await settle();
@@ -132,7 +132,7 @@ describe('routes', () => {
     expect(inApp(harness)).toBe(true);
   });
 
-  it('opens / as the Home tab, titled "Home", with the tabs Home then More', async () => {
+  it('opens / as the Jobs tab, titled "Jobs", with the tabs Jobs then More', async () => {
     TestBed.inject(AuthService).setSession(session('a'));
     const harness = await RouterTestingHarness.create();
 
@@ -140,15 +140,15 @@ describe('routes', () => {
     await answerMe(backend);
 
     const shell = harness.routeNativeElement as HTMLElement;
-    expect(TestBed.inject(Router).url).toBe('/home');
-    expect(TestBed.inject(Title).getTitle()).toBe('Home');
-    expect(shell.querySelector('app-home-page h1')?.textContent?.trim()).toBe('Home');
-    expect(shell.querySelector('app-home-page .greeting')?.textContent?.trim()).toBe(
+    expect(TestBed.inject(Router).url).toBe('/jobs');
+    expect(TestBed.inject(Title).getTitle()).toBe('Jobs');
+    expect(shell.querySelector('app-jobs-page h1')?.textContent?.trim()).toBe('Jobs');
+    expect(shell.querySelector('app-jobs-page .greeting')?.textContent?.trim()).toBe(
       'Welcome, Frank.',
     );
     expect(
       [...shell.querySelectorAll('app-main-nav a')].map((link) => link.textContent?.trim()),
-    ).toEqual(['Home', 'More']);
+    ).toEqual(['Jobs', 'More']);
   });
 
   it('sends a signed-out user from P-02 onboarding to P-01, remembering it', async () => {

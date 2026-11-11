@@ -18,9 +18,9 @@ const more: ProviderRoute = {
 };
 
 describe('provider routes', () => {
-  it('has the Home and More tabs for now, because the other screens do not exist', () => {
-    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.label)).toEqual(['Home', 'More']);
-    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.icon)).toEqual(['home', 'more']);
+  it('has the Jobs and More tabs for now, because the other screens do not exist', () => {
+    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.label)).toEqual(['Jobs', 'More']);
+    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.icon)).toEqual(['jobs', 'more']);
   });
 
   it('lists the tabs in the agreed order whatever the order of the routes', () => {
@@ -36,8 +36,8 @@ describe('provider routes', () => {
     expect(tabsOf([more, inner]).map((tab) => tab.path)).toEqual(['more']);
   });
 
-  it('opens the first existing tab: Home', () => {
-    expect(firstTabUrl(PROVIDER_ROUTES)).toBe('/home');
+  it('opens the first existing tab: Jobs', () => {
+    expect(firstTabUrl(PROVIDER_ROUTES)).toBe('/jobs');
   });
 
   it('skips the missing screens and takes the next tab in the order', () => {

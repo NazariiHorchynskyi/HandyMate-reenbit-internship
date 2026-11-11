@@ -8,7 +8,7 @@ import {
   ProvidersClient,
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
-import { HomePage } from './home-page';
+import { JobsPage } from './jobs-page';
 
 const PROVIDER_ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
 const ME: MeResponse = { email: 'frank@x.com', emailVerified: true, providerId: PROVIDER_ID };
@@ -26,12 +26,12 @@ function profile(businessName: string | undefined): ProviderProfileResponse {
   };
 }
 
-describe('HomePage', () => {
+describe('JobsPage', () => {
   let user: WritableSignal<MeResponse | null>;
   let loaded: WritableSignal<boolean>;
   let response: Subject<ProviderProfileResponse>;
   let getProvider: Mock<(id: string) => Subject<ProviderProfileResponse>>;
-  let fixture: ComponentFixture<HomePage>;
+  let fixture: ComponentFixture<JobsPage>;
 
   beforeEach(() => {
     user = signal<MeResponse | null>(null);
@@ -45,7 +45,7 @@ describe('HomePage', () => {
         { provide: ProvidersClient, useValue: { getProvider } },
       ],
     });
-    fixture = TestBed.createComponent(HomePage);
+    fixture = TestBed.createComponent(JobsPage);
   });
 
   function root(): HTMLElement {
@@ -72,10 +72,10 @@ describe('HomePage', () => {
     await render();
   }
 
-  it('shows the screen title "Home" and nothing else while /api/me loads', async () => {
+  it('shows the screen title "Jobs" and nothing else while /api/me loads', async () => {
     await render();
 
-    expect(root().querySelector('h1.title')?.textContent).toBe('Home');
+    expect(root().querySelector('h1.title')?.textContent).toBe('Jobs');
     expect(greeting()).toBeUndefined();
     expect(text()).toBeUndefined();
     expect(getProvider).not.toHaveBeenCalled();

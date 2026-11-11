@@ -4,16 +4,16 @@ import { ProvidersClient } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 
 /**
- * The Home tab, minimal P-03 first run (Design Note 1.5-T2): the title, "Welcome, {business name}." and
+ * The Jobs tab, minimal P-03 first run (Design Note 1.5-T2): the title, "Welcome, {business name}." and
  * "Start with your first Estimate.". The full screen comes with Epic 4.
  */
 @Component({
-  selector: 'app-home-page',
-  templateUrl: './home-page.html',
-  styleUrl: './home-page.scss',
+  selector: 'app-jobs-page',
+  templateUrl: './jobs-page.html',
+  styleUrl: './jobs-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HomePage {
+export class JobsPage {
   private readonly currentUser = inject(CurrentUserService);
   private readonly providersClient = inject(ProvidersClient);
 
