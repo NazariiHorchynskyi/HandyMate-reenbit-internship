@@ -9,11 +9,12 @@ using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Infrastructure.Auth;
 using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.Auth;
 
 /// <summary>
-/// The store against a real database (opt-in with <c>TEST_CONNECTION_STRING</c>): ExecuteUpdate and the unique
+/// The store against a real database: ExecuteUpdate and the unique
 /// index work only in SQL Server. Each test creates its own user and deletes it, which deletes its tokens too.
 /// </summary>
 public sealed class RefreshTokenStoreTests
@@ -40,7 +41,7 @@ public sealed class RefreshTokenStoreTests
         Assert.IsType<RefreshTokenStore>(scope.ServiceProvider.GetRequiredService<IRefreshTokenStore>());
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Create_returns_a_random_43_character_token_and_stores_only_its_hash()
     {
         await using var fixture = await DatabaseFixture.CreateAsync();
@@ -57,7 +58,7 @@ public sealed class RefreshTokenStoreTests
         Assert.NotEqual(Encoding.UTF8.GetBytes(first.Token), row.TokenHash);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Find_returns_the_stored_token_and_null_for_an_unknown_one()
     {
         await using var fixture = await DatabaseFixture.CreateAsync();
@@ -74,7 +75,7 @@ public sealed class RefreshTokenStoreTests
         Assert.Null(unknown);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task TryMarkUsed_succeeds_once()
     {
         await using var fixture = await DatabaseFixture.CreateAsync();
@@ -87,7 +88,7 @@ public sealed class RefreshTokenStoreTests
         Assert.Equal(UtcNow, used.UsedAt);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task TryMarkUsed_lets_only_one_of_many_parallel_requests_win()
     {
         await using var fixture = await DatabaseFixture.CreateAsync();
@@ -106,7 +107,7 @@ public sealed class RefreshTokenStoreTests
         Assert.Single(results, won => won);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task TryMarkUsed_fails_for_a_revoked_token()
     {
         await using var fixture = await DatabaseFixture.CreateAsync();
@@ -117,7 +118,7 @@ public sealed class RefreshTokenStoreTests
         Assert.False(await fixture.Store.TryMarkUsedAsync(token.Id, UtcNow, CancellationToken.None));
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task RevokeFamily_revokes_only_that_family()
     {
         await using var fixture = await DatabaseFixture.CreateAsync();
@@ -133,7 +134,7 @@ public sealed class RefreshTokenStoreTests
         Assert.Null((await fixture.FindAsync(otherFamily.Id)).RevokedAt);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task RevokeFamily_warns_only_for_reuse()
     {
         await using var fixture = await DatabaseFixture.CreateAsync();
@@ -161,7 +162,7 @@ public sealed class RefreshTokenStoreTests
             });
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task RevokeAll_revokes_every_token_of_the_user_only()
     {
         await using var fixture = await DatabaseFixture.CreateAsync();
@@ -200,7 +201,7 @@ public sealed class RefreshTokenStoreTests
         {
             var services = InfrastructureServices.Build(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Default"] = RequiresDatabaseFactAttribute.ConnectionString,
+                ["ConnectionStrings:Default"] = await SqlServerTestDatabase.GetConnectionStringAsync(),
             });
 
             // A user row for the foreign key; a unique email so tests do not collide.

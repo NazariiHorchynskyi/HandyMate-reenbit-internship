@@ -52,6 +52,8 @@ jobs:
       - name: Check openapi.json is up to date
         run: git diff --exit-code -- ServiceProvider.Api/openapi.json
 
+      # The database tests start SQL Server containers (Testcontainers) with the Docker on the runner,
+      # so this step also pulls the image (about 1.5 GB) and applies the real migrations.
       - name: Test
         run: dotnet test ServiceProvider.slnx --configuration Release --no-build
 
@@ -138,18 +140,6 @@ jobs:
 
       - name: Call /api/status
         run: curl --fail --silent --show-error --retry 5 --retry-delay 2 --retry-connrefused http://localhost:5000/api/status
-
-      # Two tests need a migrated database and are skipped without TEST_CONNECTION_STRING (src/server/README.md).
-      # 127.0.0.1, not localhost: Docker publishes the port on IPv4 only.
-      - uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: src/server/global.json
-
-      - name: Run the tests that need the database
-        working-directory: src/server
-        env:
-          TEST_CONNECTION_STRING: Server=127.0.0.1,1433;Database=serviceprovider;User Id=sa;Password=${{ env.MSSQL_SA_PASSWORD }};Encrypt=True;TrustServerCertificate=True
-        run: dotnet test ServiceProvider.slnx --configuration Release
 
       # publish-images pushes these exact images instead of building them again.
       - name: Save the tested api and migrator images

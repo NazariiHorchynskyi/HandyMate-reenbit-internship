@@ -13,6 +13,7 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
@@ -104,10 +105,10 @@ public sealed class AuthControllerTests
         Assert.NotNull(response.Headers.RetryAfter?.Delta);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task New_email_returns_201_with_a_one_hour_token_and_a_7_day_refresh_token_and_saves_user_and_provider()
     {
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         using var client = factory.CreateClient();
         var email = UniqueEmail("new");
 
@@ -148,10 +149,10 @@ public sealed class AuthControllerTests
         Assert.Null(storedRefreshToken.UsedAt);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Email_with_an_apostrophe_is_accepted()
     {
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         using var client = factory.CreateClient();
 
         using var response = await client.PostAsJsonAsync(SignUpUrl, new { email = UniqueEmail("o'brien"), password = StrongPassword });
@@ -159,10 +160,10 @@ public sealed class AuthControllerTests
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Existing_email_in_any_case_returns_generic_sign_up_failed_without_field_or_token()
     {
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         using var client = factory.CreateClient();
         var email = UniqueEmail("taken");
         using var first = await client.PostAsJsonAsync(SignUpUrl, new { email, password = StrongPassword });

@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
@@ -28,10 +29,10 @@ public sealed class StatusControllerTests
         Assert.DoesNotContain(" at ", body, StringComparison.Ordinal);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Status_with_migrated_database_returns_version_environment_and_last_migration()
     {
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         using var client = factory.CreateClient();
 
         using var response = await client.GetAsync("/api/status", CancellationToken.None);

@@ -4,15 +4,16 @@ using Microsoft.Extensions.DependencyInjection;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.Identity;
 
-/// <summary>Credential checks against a real database (opt-in with <c>TEST_CONNECTION_STRING</c>).</summary>
+/// <summary>Credential checks against a real database.</summary>
 public sealed class AccountServiceTests
 {
     private const string Password = "Password1";
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Right_password_returns_the_user_and_provider()
     {
         await using var account = await TestAccount.CreateAsync();
@@ -22,7 +23,7 @@ public sealed class AccountServiceTests
         Assert.Equal(new AccountIds(account.Provider.UserId, account.Provider.Id), found);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Email_is_case_insensitive()
     {
         await using var account = await TestAccount.CreateAsync();
@@ -32,7 +33,7 @@ public sealed class AccountServiceTests
         Assert.NotNull(found);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Wrong_password_returns_null()
     {
         await using var account = await TestAccount.CreateAsync();
@@ -42,7 +43,7 @@ public sealed class AccountServiceTests
         Assert.Null(found);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Unknown_email_returns_null()
     {
         await using var account = await TestAccount.CreateAsync();
@@ -52,7 +53,7 @@ public sealed class AccountServiceTests
         Assert.Null(found);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task FindProviderId_returns_the_provider_or_null()
     {
         await using var account = await TestAccount.CreateAsync();
@@ -61,7 +62,7 @@ public sealed class AccountServiceTests
         Assert.Null(await account.Service.FindProviderIdAsync(Guid.NewGuid(), CancellationToken.None));
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task FindEmail_returns_the_email_and_the_confirmed_flag_or_null()
     {
         await using var account = await TestAccount.CreateAsync();
@@ -99,7 +100,7 @@ public sealed class AccountServiceTests
         {
             var services = InfrastructureServices.Build(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Default"] = RequiresDatabaseFactAttribute.ConnectionString,
+                ["ConnectionStrings:Default"] = await SqlServerTestDatabase.GetConnectionStringAsync(),
             });
             var email = $"account-service-{Guid.NewGuid():N}@example.com";
             var provider = Provider.Create(Guid.NewGuid(), DateTimeOffset.UtcNow, "America/Chicago");

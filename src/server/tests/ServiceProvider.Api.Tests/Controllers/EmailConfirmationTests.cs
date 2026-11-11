@@ -17,6 +17,7 @@ using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
@@ -204,11 +205,11 @@ public sealed partial class EmailConfirmationTests
         Assert.Contains(ErrorCodes.ConfirmationLinkInvalid, document, StringComparison.Ordinal);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Sign_up_sends_the_link_and_following_it_confirms_the_email()
     {
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender);
         using var client = factory.CreateClient();
 
         var (email, _) = await SignUpAsync(client);
@@ -224,12 +225,12 @@ public sealed partial class EmailConfirmationTests
         Assert.True(await IsConfirmedAsync(factory, email));
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Confirm_needs_no_token()
     {
         // The page an email link opens is often used by someone who is not signed in (or is signed in as another user).
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender);
         using var signUpClient = factory.CreateClient();
         var (email, _) = await SignUpAsync(signUpClient);
         var (userId, token) = ReadLink(Assert.Single(sender.Sent));
@@ -241,7 +242,7 @@ public sealed partial class EmailConfirmationTests
         Assert.True(await IsConfirmedAsync(factory, email));
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task A_link_made_by_one_instance_confirms_in_a_second_instance_on_the_same_database()
     {
         // Stands for a restart, a new container or a second API: the key ring is in the database, not in the process.
@@ -249,14 +250,14 @@ public sealed partial class EmailConfirmationTests
         string email;
         string userId;
         string token;
-        using (var first = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender))
+        using (var first = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender))
         using (var firstClient = first.CreateClient())
         {
             (email, _) = await SignUpAsync(firstClient);
             (userId, token) = ReadLink(Assert.Single(sender.Sent));
         }
 
-        using var second = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var second = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         using var secondClient = second.CreateClient();
 
         using var confirm = await secondClient.PostAsJsonAsync(ConfirmUrl, new { userId, token });
@@ -265,12 +266,12 @@ public sealed partial class EmailConfirmationTests
         Assert.True(await IsConfirmedAsync(second, email));
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Sign_up_with_a_taken_email_sends_no_second_link()
     {
         // D6: mailing the owner of a taken address would show that it is registered.
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender);
         using var client = factory.CreateClient();
         var (email, _) = await SignUpAsync(client);
 
@@ -281,12 +282,12 @@ public sealed partial class EmailConfirmationTests
         Assert.Single(sender.Sent);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Sign_up_still_succeeds_when_the_email_provider_fails()
     {
         // The account is saved before the send; the user can ask for a new link later.
         var sender = new RecordingEmailSender { Failure = new EmailSendException(EmailSendFailure.Unavailable, "smtp down at 10.0.0.5") };
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender);
         using var client = factory.CreateClient();
         var email = UniqueEmail("provider");
 
@@ -297,11 +298,11 @@ public sealed partial class EmailConfirmationTests
         Assert.False(await IsConfirmedAsync(factory, email));
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Resend_after_the_interval_sends_a_new_link_that_confirms_the_email()
     {
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
         using var client = factory.CreateClient();
         var (email, accessToken) = await SignUpAsync(client);
         await Task.Delay(ShortResendDelay);
@@ -317,11 +318,11 @@ public sealed partial class EmailConfirmationTests
         Assert.True(await IsConfirmedAsync(factory, email));
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Resend_sends_only_to_the_user_in_the_token()
     {
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
         using var client = factory.CreateClient();
         var (first, _) = await SignUpAsync(client);
         var (second, secondToken) = await SignUpAsync(client);
@@ -334,11 +335,11 @@ public sealed partial class EmailConfirmationTests
         Assert.Equal([first, second, second], sender.Sent.Select(message => message.To));
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Resend_cancels_the_older_link()
     {
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
         using var client = factory.CreateClient();
         var (email, accessToken) = await SignUpAsync(client);
         var (userId, firstToken) = ReadLink(Assert.Single(sender.Sent));
@@ -361,12 +362,12 @@ public sealed partial class EmailConfirmationTests
         Assert.Equal(HttpStatusCode.NoContent, olderAgain.StatusCode);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task A_token_that_cannot_be_read_returns_the_same_generic_400_and_nothing_about_keys()
     {
         // Stands for a link signed with a lost key ring: the token cannot be decrypted at all.
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender);
         using var client = factory.CreateClient();
         var (email, _) = await SignUpAsync(client);
         var (userId, _) = ReadLink(Assert.Single(sender.Sent));
@@ -384,11 +385,11 @@ public sealed partial class EmailConfirmationTests
         Assert.False(await IsConfirmedAsync(factory, email));
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Confirming_twice_returns_204_both_times()
     {
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender);
         using var client = factory.CreateClient();
         await SignUpAsync(client);
         var (userId, token) = ReadLink(Assert.Single(sender.Sent));
@@ -400,11 +401,11 @@ public sealed partial class EmailConfirmationTests
         Assert.Equal(HttpStatusCode.NoContent, second.StatusCode);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Changed_token_or_unknown_user_returns_the_confirmation_link_invalid_code_and_confirms_nothing()
     {
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender);
         using var client = factory.CreateClient();
         var (email, _) = await SignUpAsync(client);
         var (userId, token) = ReadLink(Assert.Single(sender.Sent));
@@ -422,11 +423,11 @@ public sealed partial class EmailConfirmationTests
         Assert.False(await IsConfirmedAsync(factory, email));
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Resend_right_after_sign_up_returns_202_but_sends_no_second_email()
     {
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender);
         using var client = factory.CreateClient();
         var (_, accessToken) = await SignUpAsync(client);
 
@@ -439,11 +440,11 @@ public sealed partial class EmailConfirmationTests
         Assert.Single(sender.Sent);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Resend_for_a_confirmed_email_returns_202_and_sends_nothing()
     {
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
         using var client = factory.CreateClient();
         var (email, accessToken) = await SignUpAsync(client);
         await ConfirmDirectlyAsync(factory, email);
@@ -456,11 +457,11 @@ public sealed partial class EmailConfirmationTests
         Assert.Single(sender.Sent);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Resend_for_a_deleted_user_returns_202_and_sends_nothing()
     {
         var sender = new RecordingEmailSender();
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
         using var client = factory.CreateClient();
         var (email, accessToken) = await SignUpAsync(client);
         await DeleteUserAsync(factory, email);
@@ -473,12 +474,12 @@ public sealed partial class EmailConfirmationTests
         Assert.Single(sender.Sent);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Resend_when_the_provider_fails_still_returns_202()
     {
         // A 500 only for some users would show that sending failed; the failure is logged instead.
         var sender = new RecordingEmailSender { Failure = new EmailSendException(EmailSendFailure.Unavailable, "smtp down at 10.0.0.5") };
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString, emailSender: sender, settings: ShortResendInterval);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
         using var client = factory.CreateClient();
         var (_, accessToken) = await SignUpAsync(client);
         await Task.Delay(ShortResendDelay);

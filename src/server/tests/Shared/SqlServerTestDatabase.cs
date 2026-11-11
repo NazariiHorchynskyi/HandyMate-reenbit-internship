@@ -10,8 +10,7 @@ using Testcontainers.MsSql;
 namespace ServiceProvider.Tests.Shared;
 
 /// <summary>
-/// The SQL Server database for the database tests that use a container (the older ones still use
-/// TEST_CONNECTION_STRING until they are moved): one container per test project (assembly), started by the
+/// The SQL Server database for every database test: one container per test project (assembly), started by the
 /// first test that asks for it and migrated once with the real migrations. Linked into Api.Tests and
 /// Infrastructure.Tests from src/server/tests/Shared.
 /// </summary>
@@ -30,12 +29,24 @@ internal static class SqlServerTestDatabase
     private const string DatabaseName = "serviceprovider_tests";
 
     // ExecutionAndPublication (the default): tests asking at the same moment share one start.
-    private static readonly Lazy<Task<string>> ConnectionString = new(StartAsync);
+    private static readonly Lazy<Task<Started>> Container = new(StartAsync);
 
     /// <summary>Connection string to the migrated test database; starts the container on the first call.</summary>
-    public static Task<string> GetConnectionStringAsync() => ConnectionString.Value;
+    public static async Task<string> GetConnectionStringAsync() => (await Container.Value).Migrated;
 
-    private static async Task<string> StartAsync()
+    /// <summary>
+    /// Connection string to a database of its own that does not exist yet (the container is shared, the database is
+    /// not), for a test that applies the migrations itself. The database is removed with the container.
+    /// </summary>
+    public static async Task<string> GetNewDatabaseConnectionStringAsync() =>
+        new SqlConnectionStringBuilder((await Container.Value).Server)
+        {
+            InitialCatalog = $"serviceprovider_tests_{Guid.NewGuid():N}",
+        }.ConnectionString;
+
+    private sealed record Started(string Server, string Migrated);
+
+    private static async Task<Started> StartAsync()
     {
         MsSqlContainer container;
         try
@@ -62,6 +73,6 @@ internal static class SqlServerTestDatabase
             await dbContext.Database.MigrateAsync();
         }
 
-        return connectionString;
+        return new Started(container.GetConnectionString(), connectionString);
     }
 }

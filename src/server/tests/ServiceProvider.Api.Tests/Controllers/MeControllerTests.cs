@@ -10,6 +10,7 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Infrastructure.Identity;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
@@ -65,10 +66,10 @@ public sealed class MeControllerTests
         Assert.Contains("\"emailVerified\"", document, StringComparison.Ordinal);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task The_flag_is_false_after_sign_up_and_true_after_confirming()
     {
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         using var client = factory.CreateClient();
         var (email, accessToken) = await SignUpAsync(client);
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
@@ -81,10 +82,10 @@ public sealed class MeControllerTests
         Assert.Equal(new MeBody(email, EmailVerified: true), after);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task Returns_the_user_in_the_token_and_not_another_one()
     {
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         using var client = factory.CreateClient();
         var (first, _) = await SignUpAsync(client);
         var (second, secondToken) = await SignUpAsync(client);
@@ -96,10 +97,10 @@ public sealed class MeControllerTests
         Assert.NotEqual(first, me.Email);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task A_token_of_a_deleted_user_returns_401_unauthorized()
     {
-        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync());
         using var client = factory.CreateClient();
         var (email, accessToken) = await SignUpAsync(client);
         await DeleteUserAsync(factory, email);
