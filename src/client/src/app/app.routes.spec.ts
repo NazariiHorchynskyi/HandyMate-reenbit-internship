@@ -69,6 +69,9 @@ describe('routes', () => {
   afterEach(() => {
     backend.verify();
     vi.useRealTimers();
+    // The tests run without isolation, so a token left here would reach the next spec file in the same worker
+    // (`guestGuard` then sends `/sign-in` to `/`).
+    localStorage.clear();
   });
 
   /** True when the signed-in app (the provider shell) is shown, whichever tab is open. */
