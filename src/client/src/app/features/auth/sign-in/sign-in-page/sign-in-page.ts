@@ -64,8 +64,10 @@ export class SignInPage {
   protected readonly expired = computed(() => this.queryParams().get('reason') === 'expired');
 
   protected readonly submitting = this.signInService.submitting;
-  /** The server's answer for the whole form, such as "That email and password don't match.". */
+  /** The server's answer for the whole form, such as "Email or password is incorrect.". */
   protected readonly formError = signal<string | null>(null);
+  /** The email has no account: the form message gets a "Create an account" link (1.4-T5). */
+  protected readonly accountNotFound = signal(false);
 
   private readonly model = signal<SignInModel>({ email: '', password: '' });
 
@@ -99,7 +101,7 @@ export class SignInPage {
 
   /**
    * Sign in with a valid form: sends the request. Every failure is one danger banner for the whole form that takes
-   * focus; the fields are not marked, so the screen never says which of the two was wrong (D6).
+   * focus; the fields are not marked. An email with no account adds a "Create an account" link to it (1.4-T5).
    */
   private async send(): Promise<undefined> {
     this.prepare();
@@ -114,6 +116,7 @@ export class SignInPage {
     }
 
     this.formError.set(result.message);
+    this.accountNotFound.set(result.accountNotFound === true);
     afterNextRender(() => this.formMessage()?.focus(), { injector: this.injector });
     return undefined;
   }
@@ -127,6 +130,7 @@ export class SignInPage {
     }
     this.submitted.set(true);
     this.formError.set(null);
+    this.accountNotFound.set(false);
   }
 
   private focusFirstError(): void {

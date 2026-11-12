@@ -47,7 +47,12 @@
         </div>
 
         @if (formError(); as message) {
-          <app-banner #formMessage variant="danger" announce="alert">{{ message }}</app-banner>
+          <app-banner #formMessage variant="danger" announce="alert"
+            >{{ message }}
+            @if (accountNotFound()) {
+              <a class="link" [routerLink]="signUpPath">Create an account</a>
+            }
+          </app-banner>
         }
 
         <p class="visually-hidden" role="status">

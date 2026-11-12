@@ -153,10 +153,10 @@ export class AuthService {
   }
 
   /**
-   * Asks the server to email a password reset link (`POST /api/auth/forgot-password`, Story 1.4). For a well-formed
-   * request it resolves the same way for a registered and an unknown email, and when a link was already sent in the last minute (D6), so the
-   * screen must only say "If an account exists for that email, we've sent a link". Rejects with what the generated
-   * client throws (`rate_limit.exceeded`, no connection, a server error); `errorToMessage` turns it into text.
+   * Asks the server to email a password reset link (`POST /api/auth/forgot-password`, Story 1.4). Resolves only for a
+   * registered email (also when a link was already sent in the last minute). Rejects with what the generated client
+   * throws: `auth.account_not_found` for an email with no account (1.4-T5), `rate_limit.exceeded`, no connection, a
+   * server error; `errorToMessage` turns it into text.
    */
   async requestPasswordReset(email: string): Promise<void> {
     await firstValueFrom(this.passwordResetClient.forgotPassword({ email }));

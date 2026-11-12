@@ -244,7 +244,7 @@ describe('ResetPasswordPage', () => {
       await answered();
 
       expect(text('h1')).toBe('Check your email');
-      expect(text('app-banner')).toBe("If an account exists for that email, we've sent a link.");
+      expect(text('app-banner')).toBe("We've sent a link to reset your password.");
       expect(text('p.text')).toBe(
         "The link works for 60 minutes and can be used once. If you don't see it, check your spam folder.",
       );
@@ -301,6 +301,34 @@ describe('ResetPasswordPage', () => {
         expect(primary().hasAttribute('disabled')).toBe(false);
       },
     );
+
+    it('shows "No account found with this email." with a "Create an account" link and keeps the email (1.4-T5)', async () => {
+      await sendEmail();
+
+      await fails(problem(400, 'auth.account_not_found'));
+
+      expect(text('h1')).toBe('Forgot your password?');
+      expect(banner()?.classList).toContain('banner-danger');
+      expect(banner()?.getAttribute('role')).toBe('alert');
+      expect(banner()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+        'No account found with this email. Create an account',
+      );
+      expect(banner()?.querySelector('a')?.getAttribute('href')).toBe('/sign-up');
+      expect(document.activeElement).toBe(banner());
+      expect(email().value).toBe('frank@x.com');
+      expect(primary().hasAttribute('disabled')).toBe(false);
+    });
+
+    it('drops the "Create an account" link when the next failure is something else', async () => {
+      await sendEmail();
+      await fails(problem(400, 'auth.account_not_found'));
+
+      await submit();
+      await fails(problem(429, 'rate_limit.exceeded'));
+
+      expect(banner()?.textContent?.trim()).toBe(TOO_MANY);
+      expect(banner()?.querySelector('a')).toBeNull();
+    });
 
     it('removes the banner on the next submit and sends again', async () => {
       await sendEmail();

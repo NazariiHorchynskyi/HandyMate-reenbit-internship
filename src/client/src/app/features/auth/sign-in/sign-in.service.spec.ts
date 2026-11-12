@@ -181,9 +181,9 @@ describe('SignInService', () => {
 
   it.each([
     [
-      '401 wrong email or password',
+      '401 wrong password',
       problem(401, 'auth.invalid_credentials'),
-      "That email and password don't match.",
+      'Email or password is incorrect.',
     ],
     [
       '400 malformed body',
@@ -218,13 +218,16 @@ describe('SignInService', () => {
     expect(service.submitting()).toBe(false);
   });
 
-  it('never says which of the two was wrong', async () => {
-    signIn.mockReturnValue(throwError(() => problem(401, 'auth.invalid_credentials')));
+  it('says that the email has no account, so the page can offer to create one (1.4-T5)', async () => {
+    signIn.mockReturnValue(throwError(() => problem(400, 'auth.account_not_found')));
 
-    const result = await service.signIn('frank@x.com', 'secret');
-
-    expect(JSON.stringify(result)).not.toMatch(
-      /password is|email is|not found|no account|unknown/i,
-    );
+    await expect(service.signIn('frank@x.com', 'secret', '/more')).resolves.toEqual({
+      kind: 'failed',
+      message: 'No account found with this email.',
+      accountNotFound: true,
+    });
+    expect(setSession).not.toHaveBeenCalled();
+    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(service.submitting()).toBe(false);
   });
 });

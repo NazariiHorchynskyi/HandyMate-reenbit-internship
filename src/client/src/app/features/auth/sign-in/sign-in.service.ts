@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { errorToMessage } from '../../../api/error-messages';
+import { errorToMessage, isAccountNotFound } from '../../../api/error-messages';
 import { AuthClient, AuthSessionResponse } from '../../../api/generated/api-client';
 import { AuthService } from '../../../auth/auth.service';
 import { toSafeReturnUrl } from '../../../auth/return-url';
@@ -10,13 +10,13 @@ import { toSafeReturnUrl } from '../../../auth/return-url';
 export const AFTER_SIGN_IN_PATH = '/';
 
 /**
- * A failed sign-in is always one message for the whole form: the server answers every wrong email or password
- * with the same `auth.invalid_credentials` and no field errors (D6), so nothing points at one field.
+ * A failed sign-in is always one message for the whole form, with no field errors, so nothing points at one field.
+ * `accountNotFound`: the email has no account (`auth.account_not_found`, 1.4-T5), so the page offers to create one.
  */
 export type SignInResult =
   | { readonly kind: 'success' }
   | { readonly kind: 'busy' }
-  | { readonly kind: 'failed'; readonly message: string };
+  | { readonly kind: 'failed'; readonly message: string; readonly accountNotFound?: true };
 
 /** Sends the one sign-in request and stores the session. */
 @Injectable({ providedIn: 'root' })
@@ -36,7 +36,7 @@ export class SignInService {
    * session was on) or, when it is missing or not a safe in-app path, to `AFTER_SIGN_IN_PATH`, replacing sign-in
    * in the history. The address is checked here again (`toSafeReturnUrl`): it comes from the URL, which anyone can
    * edit, so this check is the one that protects. A failure is returned as the text of its code (`auth.invalid_credentials`,
-   * `rate_limit.exceeded`, …), or the network or fallback text when there is no problem body.
+   * `auth.account_not_found`, `rate_limit.exceeded`, …), or the network or fallback text when there is no problem body.
    */
   async signIn(email: string, password: string, returnUrl?: string | null): Promise<SignInResult> {
     if (this.sending()) {
@@ -49,7 +49,9 @@ export class SignInService {
       response = await firstValueFrom(this.authClient.signIn({ email, password }));
     } catch (error) {
       this.sending.set(false);
-      return { kind: 'failed', message: errorToMessage(error) };
+      return isAccountNotFound(error)
+        ? { kind: 'failed', message: errorToMessage(error), accountNotFound: true }
+        : { kind: 'failed', message: errorToMessage(error) };
     }
 
     this.auth.setSession(response);
