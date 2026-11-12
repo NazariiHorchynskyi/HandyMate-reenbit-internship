@@ -64,3 +64,21 @@ export function passwordErrors(value: string): ValidationError.WithoutFieldTree[
   }
   return errors;
 }
+
+/** The `kind` of the error of a confirmation that differs from the password. */
+export const PASSWORD_MISMATCH_ERROR = 'passwordMismatch';
+/** The error under "Confirm password" (EXPERIENCE.md P-26 uses the same words). */
+export const PASSWORD_MISMATCH_MESSAGE = "Passwords don't match.";
+
+/**
+ * The error of "Confirm password": one when it differs from the password (an empty confirmation next to a typed
+ * password too), or an empty list when the two are equal. The D2 rules stay on the password itself.
+ */
+export function confirmPasswordErrors(
+  confirmation: string,
+  password: string,
+): ValidationError.WithoutFieldTree[] {
+  return confirmation === password
+    ? []
+    : [{ kind: PASSWORD_MISMATCH_ERROR, message: PASSWORD_MISMATCH_MESSAGE }];
+}

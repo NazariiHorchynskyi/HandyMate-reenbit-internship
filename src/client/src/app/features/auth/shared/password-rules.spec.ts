@@ -1,7 +1,9 @@
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_TOO_LONG_MESSAGE,
+  PASSWORD_MISMATCH_MESSAGE,
   checkPasswordRules,
+  confirmPasswordErrors,
   isStrongPassword,
   passwordErrors,
 } from './password-rules';
@@ -55,5 +57,27 @@ describe('password rule (D2)', () => {
     ['Abcdefg1', []],
   ])('gives %j one error per unmet rule', (password, expected) => {
     expect(kinds(passwordErrors(password))).toEqual(expected);
+  });
+});
+
+describe('confirm password rule', () => {
+  it('accepts a confirmation equal to the password', () => {
+    expect(confirmPasswordErrors('Abcdefg1', 'Abcdefg1')).toEqual([]);
+  });
+
+  it.each([
+    ['a different confirmation', 'Abcdefg2', 'Abcdefg1'],
+    ['a confirmation that differs only in case', 'abcdefg1', 'Abcdefg1'],
+    ['an empty confirmation', '', 'Abcdefg1'],
+  ])('refuses %s with one error', (_, confirmation, password) => {
+    expect(confirmPasswordErrors(confirmation, password)).toEqual([
+      { kind: 'passwordMismatch', message: PASSWORD_MISMATCH_MESSAGE },
+    ]);
+    expect(PASSWORD_MISMATCH_MESSAGE).toBe("Passwords don't match.");
+  });
+
+  it('follows a password changed after the confirmation was typed', () => {
+    expect(confirmPasswordErrors('Abcdefg1', 'Abcdefg12')).toHaveLength(1);
+    expect(confirmPasswordErrors('Abcdefg1', 'Abcdefg1')).toEqual([]);
   });
 });
