@@ -310,10 +310,14 @@ describe('ResetPasswordPage', () => {
       expect(text('h1')).toBe('Forgot your password?');
       expect(banner()?.classList).toContain('banner-danger');
       expect(banner()?.getAttribute('role')).toBe('alert');
-      expect(banner()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-        "There's no account with that email. Create an account",
+      expect(banner()?.querySelector('.text')?.textContent?.trim()).toBe(
+        "There's no account with that email.",
       );
-      expect(banner()?.querySelector('a')?.getAttribute('href')).toBe('/sign-up');
+      // The banner's own action, under the sentence, not a link inside it.
+      const action = banner()?.querySelector<HTMLAnchorElement>('a.action');
+      expect(action?.textContent?.trim()).toBe('Create an account');
+      expect(action?.getAttribute('href')).toBe('/sign-up');
+      expect(banner()?.querySelector('.text a')).toBeNull();
       expect(document.activeElement).toBe(banner());
       expect(email().value).toBe('frank@x.com');
       expect(primary().hasAttribute('disabled')).toBe(false);
@@ -327,7 +331,7 @@ describe('ResetPasswordPage', () => {
       await fails(problem(429, 'rate_limit.exceeded'));
 
       expect(banner()?.textContent?.trim()).toBe(TOO_MANY);
-      expect(banner()?.querySelector('a')).toBeNull();
+      expect(banner()?.querySelector('.action')).toBeNull();
     });
 
     it('removes the banner on the next submit and sends again', async () => {
