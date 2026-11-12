@@ -50,7 +50,7 @@ public sealed class AuthController(
     }
 
     /// <summary>Signs a Provider in with email and password (Story 1.3).</summary>
-    /// <remarks>Wrong email, wrong password, and empty or too long input all return the same <c>auth.invalid_credentials</c>: the response never says which one was wrong (D6).</remarks>
+    /// <remarks>An email with no account returns <c>400 auth.account_not_found</c>, so the client can offer to create one. A wrong password, and empty or too long input, return <c>401 auth.invalid_credentials</c>.</remarks>
     [HttpPost("sign-in", Name = "SignIn")]
     [AllowAnonymous]
     [EnableRateLimiting(SignInRateLimitSettings.PolicyName)]
@@ -100,7 +100,10 @@ public sealed class AuthController(
     private ActionResult<AuthSessionResponse> ToActionResult(AuthSessionResult result) =>
         result.Session is { } session
             ? SessionResult(StatusCodes.Status200OK, session)
-            : ApiProblems.ToResult(ApiProblems.Unauthorized(result.ErrorCode!));
+            : ApiProblems.ToResult(result.ErrorCode == ErrorCodes.AccountNotFound
+                // 400, the same status as on forgot-password, so one code has one status (Design Note 1.4-T5).
+                ? ApiProblems.BadRequest(result.ErrorCode)
+                : ApiProblems.Unauthorized(result.ErrorCode!));
 
     private ObjectResult SessionResult(int statusCode, AuthSession session)
     {

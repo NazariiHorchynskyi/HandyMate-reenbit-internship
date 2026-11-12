@@ -34,7 +34,7 @@ public sealed class RequestPasswordResetCommandHandlerTests
     [Fact]
     public async Task Known_email_queues_one_reset_email_with_the_link_for_the_user()
     {
-        await HandleAsync(Email);
+        Assert.Equal(RequestPasswordResetResult.Accepted, await HandleAsync(Email));
 
         var call = Assert.Single(_queue.ReceivedCalls());
         Assert.Equal(UserId, call.GetArguments()[0]);
@@ -79,43 +79,41 @@ public sealed class RequestPasswordResetCommandHandlerTests
     }
 
     [Fact]
-    public async Task Unknown_email_queues_nothing()
+    public async Task Unknown_email_returns_account_not_found_and_queues_nothing()
     {
         _accountService.CreatePasswordResetTokenAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((PasswordResetToken?)null);
 
-        await HandleAsync(Email);
+        Assert.Equal(RequestPasswordResetResult.AccountNotFound, await HandleAsync(Email));
 
         _queue.DidNotReceiveWithAnyArgs().Enqueue(default, default!);
         _linkBuilder.DidNotReceiveWithAnyArgs().PasswordResetLink(default, default!);
     }
 
     [Fact]
-    public async Task Throttled_address_creates_no_token_and_queues_nothing_without_saying_so()
+    public async Task Throttled_address_is_accepted_but_queues_nothing()
     {
         _throttle.TryAcquire(Arg.Any<string>()).Returns(false);
 
-        // Returns normally, like every other case: the caller answers 202 either way (silent limit).
-        await HandleAsync(Email);
+        // The same answer as a sent email: the caller answers 202 (silent limit).
+        Assert.Equal(RequestPasswordResetResult.Accepted, await HandleAsync(Email));
 
-        await _accountService.DidNotReceiveWithAnyArgs().CreatePasswordResetTokenAsync(default!, default);
         _queue.DidNotReceiveWithAnyArgs().Enqueue(default, default!);
+        _linkBuilder.DidNotReceiveWithAnyArgs().PasswordResetLink(default, default!);
         Assert.DoesNotContain(Email, _logger.Text, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Throttle_is_taken_before_the_lookup_so_unknown_emails_use_it_too()
+    public async Task Unknown_email_does_not_use_the_throttle()
     {
         _accountService.CreatePasswordResetTokenAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((PasswordResetToken?)null);
 
-        await HandleAsync(Email);
+        // Twice in a row: both get "no account", and the per-address limit is never taken.
+        Assert.Equal(RequestPasswordResetResult.AccountNotFound, await HandleAsync(Email));
+        Assert.Equal(RequestPasswordResetResult.AccountNotFound, await HandleAsync(Email));
 
-        Received.InOrder(() =>
-        {
-            _throttle.TryAcquire(Email);
-            _accountService.CreatePasswordResetTokenAsync(Email, Arg.Any<CancellationToken>());
-        });
+        _throttle.DidNotReceiveWithAnyArgs().TryAcquire(default!);
     }
 
     [Theory]
@@ -123,9 +121,9 @@ public sealed class RequestPasswordResetCommandHandlerTests
     [InlineData("   ")]
     [InlineData("not-an-email")]
     [InlineData("Name <provider@example.com>")]
-    public async Task Invalid_email_looks_nothing_up_and_queues_nothing(string email)
+    public async Task Invalid_email_returns_account_not_found_without_a_lookup(string email)
     {
-        await HandleAsync(email);
+        Assert.Equal(RequestPasswordResetResult.AccountNotFound, await HandleAsync(email));
 
         _throttle.DidNotReceiveWithAnyArgs().TryAcquire(default!);
         await _accountService.DidNotReceiveWithAnyArgs().CreatePasswordResetTokenAsync(default!, default);
@@ -135,8 +133,9 @@ public sealed class RequestPasswordResetCommandHandlerTests
     [Fact]
     public async Task Missing_email_is_handled_like_an_invalid_one()
     {
-        await _handler.HandleAsync(new RequestPasswordResetCommand(null!), CancellationToken.None);
+        var result = await _handler.HandleAsync(new RequestPasswordResetCommand(null!), CancellationToken.None);
 
+        Assert.Equal(RequestPasswordResetResult.AccountNotFound, result);
         _queue.DidNotReceiveWithAnyArgs().Enqueue(default, default!);
     }
 
@@ -146,6 +145,6 @@ public sealed class RequestPasswordResetCommandHandlerTests
         Assert.DoesNotContain(Email, new RequestPasswordResetCommand(Email).ToString(), StringComparison.Ordinal);
     }
 
-    private Task HandleAsync(string email) =>
+    private Task<RequestPasswordResetResult> HandleAsync(string email) =>
         _handler.HandleAsync(new RequestPasswordResetCommand(email), CancellationToken.None);
 }

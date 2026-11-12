@@ -21,7 +21,7 @@ bmadSpec: _bmad-output/implementation-artifacts/spec-gh-23-password-reset-endpoi
 # Design Note: password reset endpoints (1.4-T1)
 Story: [1.4-T1 Create the password reset endpoints and connect them to Forgot password](https://github.com/Reenbit/camp-2026-mmartsinko/issues/23) (Story 1.4 "Reset a forgotten password")
 Author: Roman Melnychuk   Date: 2026-11-06
-Status: approved by Roman on 2026-11-06, with the decisions in section 4 as recommended and two additions to section 5 (risks 5 and 8). Updated on 2026-11-10 for the new 1.3 base (section 1, decision 4, risks 1, 3, 7 and 10); the dependencies of risk 1 are now in the branch.
+Status: approved by Roman on 2026-11-06, with the decisions in section 4 as recommended and two additions to section 5 (risks 5 and 8). Updated on 2026-11-10 for the new 1.3 base (section 1, decision 4, risks 1, 3, 7 and 10); the dependencies of risk 1 are now in the branch. D6 for forgot-password replaced by 1.4-T5 on 2026-11-12 (sections 2, 3, 4.6, 5.5).
 
 Task split (test plan §2.1): T1 is the reset itself (link valid 60 minutes, single use), the server plus what the client needs to call it. T2 is the recovery screens (P-01 "Forgot password", the "Set a new password" page with the show/hide toggle).
 
@@ -49,6 +49,7 @@ Client (only what is needed to call it; screens are T2):
 
 ## 2. Data flow
 1. **Request.** P-01 "Forgot password" → `POST /api/auth/forgot-password { email }` → rate limit (policies in `Api/Extensions/RateLimitingExtensions.cs`) → handler. Known email: token created, email queued (one per address per 60 seconds). Unknown email: nothing. The answer is **always `202`** with no body; the screen shows "If an account exists for that email, we've sent a link" (D6). The email send does not happen inside the request, so the response time is the same for both (decision 6).
+   - Replaced by 1.4-T5 (client decision, 2026-11-12): an email with no account now gets `400 auth.account_not_found` and no email; see `design-note-account-not-found.md`.
 2. **Email.** Link `{Client:BaseUrl}/reset-password?userId=…&token=…` (the Identity token is plain Base64 with `+`, `/` and `=`, so `ClientLinkBuilder` escapes it for the query string with `QueryHelpers.AddQueryString`, the same as `/verify-email`; it is not Base64Url-encoded). Valid 60 minutes.
 3. **Open the link.** The client page `/reset-password` (T2) calls `POST /api/auth/reset-password/check { userId, token }` → `204` or `400 auth.reset_link_invalid` → "This link has expired. Request a new one."
 4. **Set the password.** `POST /api/auth/reset-password { userId, token, newPassword }`:
@@ -67,6 +68,7 @@ Client (only what is needed to call it; screens are T2):
 ### Sending the email: in the request vs. in the background
 - In the request (what 1.2-T3 does for resend): simple, but a known email answers a few hundred ms slower (an SMTP or ACS call), which tells an attacker the email is registered (D6).
 - In the background (queue + `BackgroundService`): same response time; an email queued when the instance restarts is lost (the user asks again).
+- Since 1.4-T5 equal response time no longer matters (an unknown email is told so); the background send stays because the response does not depend on the mail server.
 
 ## 4. Chosen approach and why: decisions for Roman
 1. **Token: option A**, a separate `PasswordResetTokenProvider` with a 60-minute constant lifespan. Single use is guaranteed by the security stamp and the user's concurrency stamp, not by a table. Smallest change, same as Andriy's link.
@@ -75,6 +77,7 @@ Client (only what is needed to call it; screens are T2):
 4. **Rate limits:** two new per-IP fixed-window policies, each with its own settings class implementing `IIpRateLimitSettings` (like `ResendConfirmationRateLimitSettings` and `ConfirmEmailRateLimitSettings`) and its own counter (they do not share counts with sign-up or sign-in): `RateLimiting:ForgotPassword` 10 per 15 minutes (as resend-confirmation), and `RateLimiting:ResetPassword` 20 per 15 minutes for `check` and `reset` together (as confirm-email). Plus one email per address per 60 seconds, following the `IResendThrottle`/`InMemoryResendThrottle` pattern with its own counter. A request inside that minute still returns `202`.
 5. **Link and route:** `{Client:BaseUrl}/reset-password?userId=…&token=…`, the same shape as `/verify-email`; the link opens a client page that sends a `POST`, so mail scanners cannot use it. The route is one constant. Plus the `check` endpoint, because the story says the expired message shows **when I open** the link, not after typing a new password.
 6. **Same response time (D6):** send the reset email in the background (section 3). Small new code (queue + hosted service), reusable later for the verification email.
+   - 1.4-T5: equal timing no longer matters; the background send stays so the response does not depend on the mail server.
 7. **Email confirmed by a reset:** recommend yes: opening the link proves the user owns the inbox, and the banner from 1.2-T4 then disappears. Question for Tanya.
 
 ## 5. Risks and impact
@@ -83,6 +86,7 @@ Client (only what is needed to call it; screens are T2):
 3. **Data Protection keys (closed by #82).** The keys are stored in SQL, so reset links survive a redeploy.
 4. **Token in the URL.** The page should remove the query from the address bar after reading it and the app should send `Referrer-Policy: no-referrer`, so the token does not leak through history or the Referer header. Noted for T2. The token and the email are never logged; only the user id and the event name.
 5. **Mail-bombing:** limited by the IP limit and one email per address per minute (in memory, per instance). The per-address limit is **silent**: a request inside that minute gets the same `202`, with the same body and timing, as any other request, so it never reveals that the address exists.
+   - 1.4-T5: the limit now runs after the lookup, so only registered addresses use it; an unknown email always gets `400 auth.account_not_found`.
 6. **QA wants shorter link lifetimes on staging** (test plan §5.2). A constant does not allow that, like in 1.2-T3. If the team agrees, it can become a setting with a maximum of 60 minutes; not in this task.
 7. **Sign-out branch (1.3-T6):** merged into this base; no conflict left.
 8. **Background sending can lose an email:** the queue is in memory, so an email still in it when the container restarts is not sent. Accepted: the user simply requests a new link.

@@ -21,7 +21,10 @@ public sealed class SignInCommandHandlerTests
 
     public SignInCommandHandlerTests()
     {
-        _accountService.FindByCredentialsAsync(Email, Password, Arg.Any<CancellationToken>()).Returns(Account);
+        _accountService.FindByCredentialsAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(CredentialsResult.WrongPassword);
+        _accountService.FindByCredentialsAsync(Email, Password, Arg.Any<CancellationToken>())
+            .Returns(CredentialsResult.Found(Account));
         _sessionIssuer
             .IssueAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(Session);
@@ -50,13 +53,26 @@ public sealed class SignInCommandHandlerTests
     }
 
     [Fact]
-    public async Task Wrong_email_or_password_returns_invalid_credentials_and_issues_nothing()
+    public async Task Wrong_password_returns_invalid_credentials_and_issues_nothing()
     {
-        // The account service returns null for both an unknown email and a wrong password.
         var result = await HandleAsync(Email, "Wrong-password1");
 
         Assert.False(result.Succeeded);
         Assert.Equal(AuthErrorCodes.InvalidCredentials, result.ErrorCode);
+        await _sessionIssuer.DidNotReceiveWithAnyArgs().IssueAsync(default, default, default, default);
+    }
+
+    [Fact]
+    public async Task Unknown_email_returns_account_not_found_and_issues_nothing()
+    {
+        const string unknownEmail = "nobody@example.com";
+        _accountService.FindByCredentialsAsync(unknownEmail, Password, Arg.Any<CancellationToken>())
+            .Returns(CredentialsResult.UnknownEmail);
+
+        var result = await HandleAsync(unknownEmail, Password);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(AuthErrorCodes.AccountNotFound, result.ErrorCode);
         await _sessionIssuer.DidNotReceiveWithAnyArgs().IssueAsync(default, default, default, default);
     }
 
