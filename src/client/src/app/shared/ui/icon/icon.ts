@@ -1,7 +1,15 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 export type IconName =
-  'eye' | 'eye-off' | 'alert' | 'info' | 'warning' | 'more' | 'chevron-right' | 'jobs';
+  | 'eye'
+  | 'eye-off'
+  | 'alert'
+  | 'info'
+  | 'warning'
+  | 'more'
+  | 'chevron-right'
+  | 'chevron-left'
+  | 'jobs';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -47,6 +55,9 @@ export type IconName =
         }
         @case ('chevron-right') {
           <path d="M9 6l6 6-6 6" />
+        }
+        @case ('chevron-left') {
+          <path d="M15 6l-6 6 6 6" />
         }
         @case ('jobs') {
           <path d="M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" />

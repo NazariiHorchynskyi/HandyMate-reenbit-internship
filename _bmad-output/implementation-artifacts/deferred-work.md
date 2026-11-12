@@ -40,3 +40,11 @@
 
 - source_spec: `docs/design/epic1/story5/design-note-onboarding-screen.md`
   summary: The Jobs tab (1.5-T2) is a placeholder for the full P-03 Jobs home (Epic 4: New Estimate, "Add a customer first", "Needs you" cards, the Job list).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-6-t2-more-account-sign-out.md`
+  summary: Settle where nested feature routes are declared: either allow `features/more/more.routes.ts` to lazy-load `features/account` in `.claude/rules/client.md`, or move the `account` child route into `provider-routes.ts`.
+  evidence: 1.6-T2 loads Account from `more.routes.ts` as its spec required, while `client.md` says only `app.routes.ts` and `provider-routes.ts` reference a feature.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-6-t2-more-account-sign-out.md`
+  summary: Move focus to (or announce) the new screen's header `<h1>` after each navigation in the signed-in shell.
+  evidence: Angular leaves focus on the removed element after a route change; recorded as risk 9 in the 1.6-T2 design note and not changed there.

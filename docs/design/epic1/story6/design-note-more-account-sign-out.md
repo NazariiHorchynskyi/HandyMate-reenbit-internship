@@ -16,6 +16,8 @@ Files (`src/client/src/`):
 - `app/layout/provider-shell/screen-header/` (new): `<app-screen-header>`: title and Back; its tests.
 - `app/layout/provider-shell/provider-shell.ts`, `.scss`, `.spec.ts`: renders the header at the top of `<main>`, above the banners.
 - `app/features/more/more-page/more-page.ts`, `.html`, `.scss`, `.spec.ts`: the Account row; the card look of the rows; the page's own `<h1>` (now in the header), the button, `signingOut`, `AuthService` and `Spinner` removed.
+- `app/features/jobs/jobs-page/jobs-page.html`, `.ts`, `.scss`, `.spec.ts` (Jobs tab from 1.5-T2): the page's own `<h1>` "Jobs" removed (now in the header); the page starts close to the header, as More.
+- `styles/_tab-page.scss` (from 1.5-T2): `tab-page-title` is now used by the header's `<h1>`.
 - `app/features/more/more.routes.ts`: child route `account` (lazy, `title: 'Account'`).
 - `app/features/account/account.routes.ts`, `app/features/account/account-page/` (new): the Account screen and its tests.
 - `app/shared/ui/icon/icon.ts`: a `chevron-left` icon for Back.
@@ -25,8 +27,8 @@ Not in scope: the content of the Account mockup other than Sign out (Email and C
 
 ## 2. Data flow
 **Header** (on every signed-in screen):
-1. After each navigation the header takes the deepest active route. Its resolved `title` (the same one Angular already puts in the browser tab) becomes the header's `<h1>`: "More" on `/more`, "Account" on `/more/account`. Pages no longer render their own `<h1>`.
-2. If that route is below a tab (its path inside the tab is not empty, e.g. `account` under `more`), the header shows a ← Back button (accessible name "Back"). Tapping it navigates one level up (`'..'` relative to that route): Account → More.
+1. After each navigation the header takes the deepest active route. Its resolved `title` (the same one Angular already puts in the browser tab) becomes the header's `<h1>`: "Jobs" on `/jobs`, "More" on `/more`, "Account" on `/more/account`. Pages no longer render their own `<h1>`.
+2. If that route is below a tab (its path inside the tab is not empty, e.g. `account` under `more`), the header shows a ← Back button (accessible name "Back"). Tapping it navigates one level up, to the current URL without the segments of the last route that has any: Account (`/more/account`) → More (`/more`).
 
 
 **Account and Sign out:**
@@ -116,7 +118,7 @@ Not in scope: the content of the Account mockup other than Sign out (Email and C
 
 ### Decision 5: where ← Back goes
 
-#### Option A: one level up (`'..'` relative to the deepest route)
+#### Option A: one level up (the current URL without the segments of the last route that has any)
 - **Pros:**
   - Predictable: Account → More, also when Account was opened from a saved link or after sign-in with `returnUrl` (no previous in-app page).
   - Uses the route tree; no history tracking.
@@ -148,7 +150,7 @@ Not in scope: the content of the Account mockup other than Sign out (Email and C
 Sign-out behaviour stays exactly as agreed in 1.3-T6 (this device only, at most 5 seconds, P-01 with no message, other tabs follow, `replaceUrl`): the page only calls `AuthService.signOut()`.
 
 ## 5. Risks and impact
-1. **The header is new on every signed-in screen:** More loses its own `<h1>` (one `<h1>` per screen, now in the header), and the shell layout changes at 360, 600 and 1024 px (next to the rail on desktop). Existing More and shell tests that look for the page's `<h1>` are updated.
+1. **The header is new on every signed-in screen:** More and Jobs lose their own `<h1>` (one `<h1>` per screen, now in the header), and the shell layout changes at 360, 600 and 1024 px (next to the rail on desktop). Existing More, Jobs, routes and shell tests that look for the page's `<h1>` are updated.
 2. **Overlap with the rest of Story 1.6:** if the header is also planned as a separate task, the two must not be done twice. To be agreed with the team before starting.
 3. **The two mockups draw the header differently:** on More it is the title on the page background; on Account a white bar with a bottom border, the chevron and the title. The note follows the look of each mockup (section 7). The bell drawn on the More mockup is left out of this task, so the header's right side stays empty until the bell is added.
 4. **The danger button outside a dialog:** DESIGN.md limits `button-danger` to confirm dialogs. The mockup uses it for Sign out; DESIGN.md may need a note so the next screens do not copy it for other actions.

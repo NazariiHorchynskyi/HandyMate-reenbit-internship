@@ -1,4 +1,5 @@
 // The signed-in tab pages (More, Jobs): the page column, the screen title and secondary text.
+// The title is rendered once, by the shell's screen header (1.6-T2); the pages use the column and the text.
 // Mixins, so each page includes them on its own class names and the pages share one style (Design Note 1.5-T2).
 @use 'breakpoints' as *;
 @use 'fields' as *;
@@ -15,7 +16,7 @@
   }
 }
 
-// The screen title (the `h1`).
+// The screen title (the `h1` of the screen header).
 @mixin tab-page-title {
   @include typography('title');
 

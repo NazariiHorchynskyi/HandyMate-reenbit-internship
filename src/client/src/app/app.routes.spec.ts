@@ -145,7 +145,8 @@ describe('routes', () => {
     const shell = harness.routeNativeElement as HTMLElement;
     expect(TestBed.inject(Router).url).toBe('/jobs');
     expect(TestBed.inject(Title).getTitle()).toBe('Jobs');
-    expect(shell.querySelector('app-jobs-page h1')?.textContent?.trim()).toBe('Jobs');
+    expect(shell.querySelector('app-screen-header h1')?.textContent?.trim()).toBe('Jobs');
+    expect(shell.querySelectorAll('h1')).toHaveLength(1);
     expect(shell.querySelector('app-jobs-page .greeting')?.textContent?.trim()).toBe(
       'Welcome, Frank.',
     );

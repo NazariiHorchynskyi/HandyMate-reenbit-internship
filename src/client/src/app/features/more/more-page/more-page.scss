@@ -7,13 +7,12 @@
 
 .page {
   @include tab-page-column;
+
+  // The screen header above already carries the title, so the page starts close to it.
+  padding-block-start: var(--spacing-1);
 }
 
-.title {
-  @include tab-page-title;
-}
-
-.section {
+.section + .section {
   margin-block-start: var(--spacing-5);
 }
 
@@ -24,13 +23,23 @@
   color: var(--color-ink-secondary);
 }
 
+// The card (more_options_360). No `overflow: hidden`: it would cut the focus ring of a row; the first and last
+// row round their own corners instead.
 .rows {
   margin: 0;
   padding: 0;
   list-style: none;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+// A divider between rows only.
+.item + .item {
   border-block-start: 1px solid var(--color-border-default);
 }
 
+// The whole row is the link.
 .row {
   @include typography('body');
 
@@ -40,26 +49,30 @@
   align-items: center;
   justify-content: space-between;
   min-height: var(--spacing-row-min-height);
-  border-block-end: 1px solid var(--color-border-default);
+  padding-inline: var(--spacing-margin-mobile);
   color: var(--color-ink-primary);
   text-decoration: none;
+
+  &:active {
+    background-color: var(--color-surface-sunken);
+  }
 
   app-icon {
     color: var(--color-ink-secondary);
   }
 }
 
-.empty {
-  @include tab-page-text;
+// Inside the 1 px border, so 1 px less than the card's radius.
+.item:first-child .row {
+  border-start-start-radius: calc(var(--rounded-lg) - 1px);
+  border-start-end-radius: calc(var(--rounded-lg) - 1px);
 }
 
-.sign-out {
-  @include text-action;
+.item:last-child .row {
+  border-end-start-radius: calc(var(--rounded-lg) - 1px);
+  border-end-end-radius: calc(var(--rounded-lg) - 1px);
+}
 
-  margin-block-start: var(--spacing-5);
-
-  // A working button keeps its colour: it is busy, not unavailable.
-  &:disabled {
-    cursor: progress;
-  }
+.empty {
+  @include tab-page-text;
 }

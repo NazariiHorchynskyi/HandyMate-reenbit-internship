@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../../../app.routes';
 import { AuthService } from '../../../auth/auth.service';
@@ -38,80 +38,49 @@ describe('MorePage', () => {
 
     afterEach(() => localStorage.clear());
 
+    function page(): HTMLElement {
+      return harness.routeNativeElement!.querySelector<HTMLElement>('app-more-page')!;
+    }
+
     it('sets the page title to More', () => {
       expect(TestBed.inject(Title).getTitle()).toBe('More');
     });
 
-    it('shows one heading, More', () => {
-      const headings = harness.routeNativeElement?.querySelectorAll('h1');
-
-      expect(headings?.length).toBe(1);
-      expect(headings?.[0].textContent).toBe('More');
+    it('has no heading of its own: the title is in the screen header', () => {
+      expect(page().querySelector('h1')).toBeNull();
     });
 
-    it('has an empty list: no rows and no list element, one sentence instead', () => {
-      const host = harness.routeNativeElement as HTMLElement;
+    it('shows the Settings group with one row, Account, a link to /more/account', () => {
+      expect(page().querySelector('h2')?.textContent).toBe('Settings');
+      const rows = [...page().querySelectorAll('ul a')];
+      expect(rows.map((row) => row.textContent?.trim())).toEqual(['Account']);
+      expect(rows[0].getAttribute('href')).toBe('/more/account');
+      expect(page().querySelector('.empty')).toBeNull();
+    });
 
-      expect(host.querySelector('app-more-page ul')).toBeNull();
-      expect(host.querySelector('app-more-page a')).toBeNull();
-      expect(host.querySelector('app-more-page .empty')?.textContent).toBe('Nothing here yet.');
+    it('has no Sign out button: it is on the Account screen', () => {
+      expect(page().querySelector('button')).toBeNull();
+    });
+
+    it('opens Account when the row is tapped', async () => {
+      page().querySelector<HTMLAnchorElement>('ul a')!.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/more/account');
+      expect(TestBed.inject(Title).getTitle()).toBe('Account');
     });
   });
 
-  describe('Sign out', () => {
-    let signOut: ReturnType<typeof vi.fn>;
-    let finishSignOut: () => void;
-
-    beforeEach(() => {
-      signOut = vi.fn(
-        () =>
-          new Promise<void>((resolve) => {
-            finishSignOut = resolve;
-          }),
-      );
-      TestBed.overrideProvider(AuthService, { useValue: { signOut } });
-    });
-
-    function render() {
+  describe('with no rows', () => {
+    it('has no list element, one sentence instead', () => {
       const fixture = TestBed.createComponent(MorePage);
+      fixture.componentRef.setInput('sections', []);
       fixture.detectChanges();
-      const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
-        'button.sign-out',
-      )!;
-      return { fixture, button };
-    }
+      const host = fixture.nativeElement as HTMLElement;
 
-    it('has a Sign out button', () => {
-      const { button } = render();
-
-      expect(button.textContent?.trim()).toBe('Sign out');
-      expect(button.type).toBe('button');
-      expect(button.disabled).toBe(false);
-    });
-
-    it('signs out when the button is clicked', () => {
-      const { button } = render();
-
-      button.click();
-
-      expect(signOut).toHaveBeenCalledOnce();
-    });
-
-    it('disables the button while signing out, and enables it again if the page is still open', async () => {
-      const { fixture, button } = render();
-
-      button.click();
-      await fixture.whenStable();
-      expect(button.disabled).toBe(true);
-      expect(button.getAttribute('aria-busy')).toBe('true');
-      button.click();
-      expect(signOut).toHaveBeenCalledOnce();
-
-      finishSignOut();
-      // Let the component's `await` continue, then render.
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      await fixture.whenStable();
-      expect(button.disabled).toBe(false);
+      expect(host.querySelector('ul')).toBeNull();
+      expect(host.querySelector('a')).toBeNull();
+      expect(host.querySelector('.empty')?.textContent).toBe('Nothing here yet.');
     });
   });
 

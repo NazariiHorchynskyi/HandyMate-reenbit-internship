@@ -1,0 +1,51 @@
+@use 'breakpoints' as *;
+@use 'tab-page' as *;
+
+// Two looks, as the mockups: on a tab screen (more_options_360) the title sits on the grey page; below a tab
+// (account_360) the header is a white bar with a bottom border, Back then the title. Nothing on the right yet: the
+// Notifications bell comes with its own task.
+:host {
+  display: block;
+}
+
+.header.inner {
+  border-block-end: 1px solid var(--color-border-default);
+  background-color: var(--color-surface-base);
+}
+
+// Lined up with the page column of the screen below.
+.bar {
+  @include page-column;
+
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  min-height: var(--spacing-row-min-height);
+
+  @include desktop-up {
+    padding-inline: var(--spacing-margin-desktop);
+  }
+}
+
+// 48 × 48 px; pulled left so the chevron lines up with the page margin, and the focus ring still fits on screen.
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--spacing-tap-target);
+  height: var(--spacing-tap-target);
+  margin-inline-start: calc(var(--spacing-2) * -1);
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-primary);
+
+  &:active {
+    background-color: var(--color-surface-sunken);
+  }
+}
+
+.title {
+  @include tab-page-title;
+
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
