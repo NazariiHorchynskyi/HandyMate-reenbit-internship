@@ -29,7 +29,7 @@ import { PasswordField } from '../../../../shared/ui/password-field/password-fie
 import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { emailErrors, errorMessages, normalizeEmail } from '../../shared/auth-validators';
-import { PASSWORD_HINT, SIGN_UP_ERROR, passwordErrors } from '../../sign-up/sign-up-validators';
+import { PASSWORD_HINT, SERVER_ERROR, passwordErrors } from '../../shared/password-rules';
 import { ResetPasswordService } from '../reset-password.service';
 
 /**
@@ -254,7 +254,7 @@ export class ResetPasswordPage {
         const errors: ValidationError.WithFieldTree[] = [
           {
             fieldTree: this.passwordForm.newPassword,
-            kind: SIGN_UP_ERROR.server,
+            kind: SERVER_ERROR,
             message: result.newPassword,
           },
         ];

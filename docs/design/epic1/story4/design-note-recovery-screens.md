@@ -18,7 +18,7 @@ src/app/
   shared/ui/password-field/        <app-password-field> (FormValueControl, Show/Hide); used by the reset page only
 src/index.html                     <meta name="referrer" content="no-referrer">
 ```
-Not touched: Sign in, Sign up, Verify email, `_auth-page.scss`, `ProviderShell`, `ToastService`. One route serves both links: "Forgot password?" on Sign in (`/reset-password`) and the email link (`/reset-password?userId=…&token=…`).
+Not touched (in this task; 1.4-T3 later moved Sign in, Sign up and Verify email to the same card layout and deleted `_auth-page.scss`): Sign in, Sign up, Verify email, `_auth-page.scss`, `ProviderShell`, `ToastService`. One route serves both links: "Forgot password?" on Sign in (`/reset-password`) and the email link (`/reset-password?userId=…&token=…`).
 
 ## 2. Data flow
 **Request** (no `userId`/`token` in the address)
@@ -77,7 +77,7 @@ The page follows sign-in: Signal Forms with a schema, OnPush, a "submitted" flag
 
 ## 5. Risks and impact
 1. **Token:** a reload after the query is removed shows the request form, not the link. On purpose, so the token does not stay in the history.
-2. **Third copy of Show/Hide:** it now lives in `<app-password-field>` and in Sign in and Sign up; the restyle task should replace the other two. Until then the reset page looks different from Sign in and Sign up.
+2. **Third copy of Show/Hide:** it lived in `<app-password-field>` and in Sign in and Sign up until 1.4-T3, which replaced the other two with `<app-password-field>` and gave all four signed-out pages the same card look.
 3. **Canvas gaps:** no boards for `checking` and `failed`; the canvas password error is one line, the code shows one message per unmet rule; the canvas toast is not built.
 4. **Rate limit:** 10 requests per 15 minutes for forgot-password and 20 for check plus reset, per IP; shown as "Too many attempts…".
 5. **No request timeout:** a hung request keeps the button busy until reload (deferred item, as on sign-in and sign-up).

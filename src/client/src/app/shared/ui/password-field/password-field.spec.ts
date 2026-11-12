@@ -63,6 +63,22 @@ describe('PasswordField', () => {
     expect(fixture.nativeElement.querySelector('label[for="pw"]')).not.toBeNull();
   });
 
+  it('hints a new password to password managers by default', () => {
+    expect(input().getAttribute('autocomplete')).toBe('new-password');
+  });
+
+  it('sets the autocomplete hint the page asks for on the input, not on the host', async () => {
+    const fieldFixture = TestBed.createComponent(PasswordField);
+    fieldFixture.componentRef.setInput('inputId', 'x');
+    fieldFixture.componentRef.setInput('autocomplete', 'current-password');
+    await fieldFixture.whenStable();
+
+    expect(fieldFixture.nativeElement.querySelector('input').getAttribute('autocomplete')).toBe(
+      'current-password',
+    );
+    expect(fieldFixture.nativeElement.getAttribute('autocomplete')).toBeNull();
+  });
+
   it('writes what is typed into the form model', async () => {
     await type('Abcdefg1');
 

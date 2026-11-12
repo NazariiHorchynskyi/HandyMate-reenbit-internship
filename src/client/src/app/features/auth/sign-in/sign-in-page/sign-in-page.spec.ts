@@ -86,7 +86,7 @@ describe('SignInPage', () => {
   }
 
   function formMessage(): HTMLElement | null {
-    return query<HTMLElement>('app-banner.form-message');
+    return query<HTMLElement>('app-banner.banner-danger');
   }
 
   function link(text: string): HTMLAnchorElement | undefined {
@@ -355,7 +355,6 @@ describe('SignInPage', () => {
       await harness.navigateByUrl('/sign-in?reason=expired');
 
       expect(infoBanner()?.textContent?.trim()).toBe(EXPIRED_TEXT);
-      expect(infoBanner()?.classList).toContain('form-message');
       expect(infoBanner()?.getAttribute('role')).toBe('status');
       expect(query('app-banner.banner-danger')).toBeNull();
     });

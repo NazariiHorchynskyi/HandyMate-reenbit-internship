@@ -1,0 +1,118 @@
+// The signed-out pages (P-01 Sign in, Sign up, Verify email and the reset screens) in the canvas look: the grey page
+// (the body background) with one white card. Each page includes `auth-card` once at the root of its stylesheet and
+// adds only its own extras; field styles come from the `fields` mixins.
+//
+// Markup: `main.page` > `.column` > `.card` > (`.panel` + `app-sticky-action-bar`). The heading (`.title`) and the
+// text (`.lead`) are the first children of `.panel`; a page without a button has the panel only.
+//
+// Phone and tablet: `.card` is only a wrapper (`display: contents`), so the bar sits beside `.panel`, outside the
+// bordered card, and sticks to the bottom of the screen.
+// Desktop: a centred column; `.card` has the border and padding, and the button is inside it.
+//
+// Text colour and the body font come from `body` (styles.scss); only what differs is set here.
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+// The heading is followed by its text (or status line) 8 px below, inside the panel's 24 px gap.
+$auth-intro-pull: calc(var(--spacing-2) - var(--spacing-5));
+
+@mixin auth-card {
+  :host {
+    display: block;
+  }
+
+  .page {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .column {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .card {
+    display: contents;
+  }
+
+  .panel {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-5);
+    width: calc(100% - 2 * var(--spacing-margin-mobile));
+    max-width: var(--spacing-content-max);
+    margin-block: var(--spacing-5) var(--spacing-6);
+    margin-inline: auto;
+    padding: var(--spacing-4);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--rounded-lg);
+    background-color: var(--color-surface-base);
+  }
+
+  app-sticky-action-bar {
+    margin-block-start: auto;
+  }
+
+  .title {
+    @include typography('headline');
+
+    margin: 0;
+
+    // Focused by the page when it shows another screen: a ring on a heading would only confuse.
+    &:focus-visible {
+      outline: 0;
+      box-shadow: none;
+    }
+  }
+
+  .lead {
+    margin: $auth-intro-pull 0 0;
+    color: var(--color-ink-secondary);
+  }
+
+  // The line that links to the other signed-out page ("Already have an account?", "New here?").
+  .switch {
+    margin: 0;
+    color: var(--color-ink-secondary);
+  }
+
+  @include desktop-up {
+    .page {
+      align-items: center;
+      justify-content: center;
+      padding: var(--spacing-6) var(--spacing-margin-desktop);
+    }
+
+    .column {
+      flex: none;
+      width: 100%;
+      max-width: $auth-card-max-width;
+    }
+
+    .card {
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-5);
+      padding: var(--spacing-6);
+      border: 1px solid var(--color-border-default);
+      border-radius: var(--rounded-lg);
+      background-color: var(--color-surface-base);
+    }
+
+    .panel {
+      width: auto;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+    }
+  }
+}

@@ -63,6 +63,6 @@ A Provider (a solo service provider, often around 60 and not comfortable with te
 
 - Story 1.1 comes first (skeleton, tokens, formatters, CI).
 - Stories 1.3 to 1.9 depend on the accounts from Story 1.2. The email-dependent stories (1.2, 1.4) need the transactional email service.
-- Signed-out P-01 pages: the reset screens (Story 1.4) are the first in the canvas look (grey page, fields in a white card); Sign in, Sign up and Verify email still use the plain frame until a restyle task moves them and removes the shared `auth-page` styles. Show/Hide password exists as a shared field only on the reset page until then.
+- Signed-out P-01 pages: Sign in, Sign up, Verify email and the reset screens (Story 1.4) share one card look (grey page, heading, text and fields in a white card) from the `auth-card` mixin (`styles/_auth-card.scss`); the old `auth-page` styles are gone. Every password field is the shared `<app-password-field>` with Show/Hide; the password rules are in `features/auth/shared/password-rules.ts`.
 - Story 1.5 provides the "ready to send" check. Story 1.6 provides the shell, More menu and state patterns that Stories 1.7 to 1.9 and all later epics reuse.
 - Later epics: Epics 4 and 5 render the Company profile and tax on Documents, enforce send gating, and snapshot profile and tax on sent Versions; Epic 4 makes the bell live. Epic 9 replaces "Trial always on" and adds Read-only blocking to these screens (subscribing and changing the password stay allowed). Epic 10 adds the blocked-account message on P-01.
