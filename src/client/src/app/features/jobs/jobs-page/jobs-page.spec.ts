@@ -72,10 +72,10 @@ describe('JobsPage', () => {
     await render();
   }
 
-  it('shows the screen title "Jobs" and nothing else while /api/me loads', async () => {
+  it('has no heading of its own (the title is in the screen header) and shows nothing while /api/me loads', async () => {
     await render();
 
-    expect(root().querySelector('h1.title')?.textContent).toBe('Jobs');
+    expect(root().querySelector('h1')).toBeNull();
     expect(greeting()).toBeUndefined();
     expect(text()).toBeUndefined();
     expect(getProvider).not.toHaveBeenCalled();

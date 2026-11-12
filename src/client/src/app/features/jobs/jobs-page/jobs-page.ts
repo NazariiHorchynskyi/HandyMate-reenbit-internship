@@ -4,8 +4,9 @@ import { ProvidersClient } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 
 /**
- * The Jobs tab, minimal P-03 first run (Design Note 1.5-T2): the title, "Welcome, {business name}." and
- * "Start with your first Estimate.". The full screen comes with Epic 4.
+ * The Jobs tab, minimal P-03 first run (Design Note 1.5-T2): "Welcome, {business name}." and
+ * "Start with your first Estimate.". The title "Jobs" is in the shell's screen header (1.6-T2). The full screen comes
+ * with Epic 4.
  */
 @Component({
   selector: 'app-jobs-page',

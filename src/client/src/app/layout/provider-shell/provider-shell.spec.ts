@@ -128,6 +128,42 @@ describe('ProviderShell', () => {
     expect(children).toEqual(['app-main-nav', 'main']);
   });
 
+  describe('the screen header', () => {
+    it('is first in <main>, before the banners, and holds the only heading: More, with no Back', async () => {
+      await openMore();
+
+      expect(query('main')?.firstElementChild?.localName).toBe('app-screen-header');
+      const headings = harness.routeNativeElement?.querySelectorAll('h1') ?? [];
+      expect(headings.length).toBe(1);
+      expect(headings[0].textContent?.trim()).toBe('More');
+      expect(headings[0].closest('app-screen-header')).not.toBeNull();
+      expect(query('app-screen-header a')).toBeNull();
+    });
+
+    it('on /jobs holds the only heading, Jobs, with no Back', async () => {
+      await harness.navigateByUrl('/jobs');
+      await answerMe({ email: 'a@example.com', emailVerified: true });
+
+      const headings = harness.routeNativeElement?.querySelectorAll('h1') ?? [];
+      expect(headings.length).toBe(1);
+      expect(headings[0].textContent?.trim()).toBe('Jobs');
+      expect(headings[0].closest('app-screen-header')).not.toBeNull();
+      expect(query('app-screen-header a')).toBeNull();
+    });
+
+    it('on /more/account says Account, with Back to /more, and keeps the More tab active', async () => {
+      await harness.navigateByUrl('/more/account');
+      await answerMe({ email: 'a@example.com', emailVerified: true });
+
+      const headings = harness.routeNativeElement?.querySelectorAll('h1') ?? [];
+      expect(headings.length).toBe(1);
+      expect(headings[0].textContent?.trim()).toBe('Account');
+      const back = query('app-screen-header a[aria-label="Back"]');
+      expect(back?.getAttribute('href')).toBe('/more');
+      expect(query('app-main-nav a[href="/more"]')?.getAttribute('aria-current')).toBe('page');
+    });
+  });
+
   describe('the signed-in user and the email banner', () => {
     it('reads GET /api/me with the access token when the shell starts, and shows no banner while it loads', async () => {
       await harness.navigateByUrl('/more');
@@ -157,7 +193,8 @@ describe('ProviderShell', () => {
       await openMore({ email: 'a@example.com', emailVerified: false });
 
       const content = query('main')?.children;
-      expect([...(content ?? [])].map((c) => c.localName).slice(0, 3)).toEqual([
+      expect([...(content ?? [])].map((c) => c.localName).slice(0, 4)).toEqual([
+        'app-screen-header',
         'app-banner-outlet',
         'app-toast-outlet',
         'router-outlet',
@@ -295,6 +332,7 @@ describe('ProviderShell toast', () => {
     );
 
     expect(names).toEqual([
+      'app-screen-header',
       'app-banner-outlet',
       'app-toast-outlet',
       'router-outlet',

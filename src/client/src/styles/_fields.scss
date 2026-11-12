@@ -1,4 +1,4 @@
-// Form controls from DESIGN.md components (input, button-primary, button-text).
+// Form controls from DESIGN.md components (input, button-primary, button-danger, button-text).
 // Mixins, so each component includes only what it uses. Values come from the tokens as var().
 // The font family is inherited: styles.scss sets it on body and makes buttons and inputs inherit it.
 
@@ -86,6 +86,37 @@
   // Every button shows that the tap registered (EXPERIENCE.md Accessibility Floor, mentors 2026-11-05).
   &:active {
     background-color: var(--color-primary-pressed);
+  }
+
+  // A working button keeps its colour: it is busy, not unavailable.
+  &:disabled {
+    cursor: progress;
+  }
+}
+
+// Danger button (components.button-danger): white, 2 px red border, red text, 56 px, full width of its container.
+// Used by Sign out on P-26 Account (as the mockup) and by confirm dialogs.
+@mixin button-danger {
+  @include typography('button');
+
+  box-sizing: border-box;
+  display: inline-flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--spacing-control-height);
+  margin: 0;
+  padding-block: var(--spacing-2);
+  padding-inline: var(--spacing-4);
+  border: 2px solid var(--color-danger);
+  border-radius: var(--rounded-md);
+  color: var(--color-danger);
+  background-color: var(--color-surface-base);
+  cursor: pointer;
+
+  &:active {
+    background-color: var(--color-danger-tint);
   }
 
   // A working button keeps its colour: it is busy, not unavailable.

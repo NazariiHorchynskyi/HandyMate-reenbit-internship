@@ -1,4 +1,5 @@
-// The same column, title and secondary text as the More page (one style across the app, Design Note 1.5-T2).
+// The same column and secondary text as the More page (one style across the app, Design Note 1.5-T2).
+// The title is in the shell's screen header (1.6-T2).
 @use 'fields' as *;
 @use 'tab-page' as *;
 
@@ -8,17 +9,16 @@
 
 .page {
   @include tab-page-column;
+
+  // The screen header above already carries the title, so the page starts close to it (as on More).
+  padding-block-start: var(--spacing-1);
 }
 
-.title {
-  @include tab-page-title;
-}
-
-// The subtitle under the title. A 30-character name without spaces wraps on a 360 px screen.
+// The subtitle under the header's title. A 30-character name without spaces wraps on a 360 px screen.
 .greeting {
   @include typography('body');
 
-  margin-block: var(--spacing-3) 0;
+  margin-block: 0;
   color: var(--color-ink-primary);
   overflow-wrap: anywhere;
 }
