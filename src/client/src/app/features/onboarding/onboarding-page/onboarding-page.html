@@ -1,67 +1,71 @@
 <main class="page">
-  <form class="card" [formRoot]="form">
-    <div class="content">
-      <h1 class="title">Set up your business</h1>
-      <p class="lead">Your customers see these on your estimates and invoices.</p>
+  <form class="column" [formRoot]="form">
+    <div class="card">
+      <div class="panel">
+        <h1 class="title">Set up your business</h1>
+        <p class="lead">Your customers see these on your estimates and invoices.</p>
 
-      <label class="label" for="onboarding-business-name">Your business name</label>
-      <input
-        id="onboarding-business-name"
-        class="input"
-        type="text"
-        [formField]="form.businessName"
-        autocomplete="organization"
-        autocapitalize="words"
-        [attr.aria-invalid]="businessNameErrors().length > 0 ? 'true' : null"
-        [attr.aria-describedby]="businessNameErrors().length > 0 ? businessNameErrorId : null"
-      />
-      @if (businessNameErrors().length > 0) {
-        <app-field-error [errorId]="businessNameErrorId" [messages]="businessNameErrors()" />
-      }
+        <div>
+          <label class="label" for="onboarding-business-name">Your business name</label>
+          <input
+            id="onboarding-business-name"
+            class="input"
+            type="text"
+            [formField]="form.businessName"
+            autocomplete="organization"
+            autocapitalize="words"
+            [attr.aria-invalid]="businessNameErrors().length > 0 ? 'true' : null"
+            [attr.aria-describedby]="businessNameErrors().length > 0 ? businessNameErrorId : null"
+          />
+          @if (businessNameErrors().length > 0) {
+            <app-field-error [errorId]="businessNameErrorId" [messages]="businessNameErrors()" />
+          }
+        </div>
 
-      <label class="label" for="onboarding-phone">Your phone</label>
-      <input
-        id="onboarding-phone"
-        class="input"
-        type="tel"
-        [formField]="form.phone"
-        autocomplete="tel-national"
-        placeholder="(555) 234-5678"
-        [attr.aria-invalid]="phoneErrors().length > 0 ? 'true' : null"
-        [attr.aria-describedby]="phoneErrors().length > 0 ? phoneErrorId : null"
-      />
-      @if (phoneErrors().length > 0) {
-        <app-field-error [errorId]="phoneErrorId" [messages]="phoneErrors()" />
-      }
+        <div>
+          <label class="label" for="onboarding-phone">Your phone</label>
+          <input
+            id="onboarding-phone"
+            class="input"
+            type="tel"
+            [formField]="form.phone"
+            autocomplete="tel-national"
+            placeholder="(555) 234-5678"
+            [attr.aria-invalid]="phoneErrors().length > 0 ? 'true' : null"
+            [attr.aria-describedby]="phoneErrors().length > 0 ? phoneErrorId : null"
+          />
+          @if (phoneErrors().length > 0) {
+            <app-field-error [errorId]="phoneErrorId" [messages]="phoneErrors()" />
+          }
+        </div>
 
-      @if (formError(); as message) {
-        <app-banner #formMessage class="form-message" variant="danger" announce="alert">{{
-          message
-        }}</app-banner>
-      }
-
-      <p class="visually-hidden" role="status">
-        @if (submitting()) {
-          Saving your business details…
+        @if (formError(); as message) {
+          <app-banner #formMessage variant="danger" announce="alert">{{ message }}</app-banner>
         }
-      </p>
+
+        <p class="visually-hidden" role="status">
+          @if (submitting()) {
+            Saving your business details…
+          }
+        </p>
+      </div>
+
+      <app-sticky-action-bar>
+        <button
+          class="primary"
+          type="submit"
+          [disabled]="submitting()"
+          [attr.aria-busy]="submitting() ? 'true' : null"
+        >
+          @if (submitting()) {
+            <app-spinner />
+          }
+          Continue
+        </button>
+        <button class="link skip" type="button" [disabled]="submitting()" (click)="skip()">
+          Skip for now
+        </button>
+      </app-sticky-action-bar>
     </div>
-
-    <app-sticky-action-bar>
-      <button
-        class="primary"
-        type="submit"
-        [disabled]="submitting()"
-        [attr.aria-busy]="submitting() ? 'true' : null"
-      >
-        @if (submitting()) {
-          <app-spinner />
-        }
-        Continue
-      </button>
-      <button class="link skip" type="button" [disabled]="submitting()" (click)="skip()">
-        Skip for now
-      </button>
-    </app-sticky-action-bar>
   </form>
 </main>

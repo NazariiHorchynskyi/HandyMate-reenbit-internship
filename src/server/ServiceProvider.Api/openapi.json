@@ -478,6 +478,218 @@
         }
       }
     },
+    "/api/auth/forgot-password": {
+      "post": {
+        "tags": [
+          "PasswordReset"
+        ],
+        "summary": "Sends a password reset link to the email if it has an account (Story 1.4).",
+        "description": "Always `202` with no body for a well-formed request (a missing or unreadable body is `400 validation.failed`), for a known, unknown or invalid email, and also when an email was already sent to the address in the last minute: the response never says whether the email is registered (D6). The client shows \"If an account exists for that email, we've sent a link\". The link works for 60 minutes.",
+        "operationId": "ForgotPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/reset-password/check": {
+      "post": {
+        "tags": [
+          "PasswordReset"
+        ],
+        "summary": "Checks that a password reset link still works, so the page can say at once that it expired (Story 1.4).",
+        "description": "`204` when the link can still set a new password. A wrong, changed, expired or already used link, or an unknown user, returns `auth.reset_link_invalid`; the client then offers to request a new link. Changes nothing. Called by the client page the link opens, never by a link in the email itself.",
+        "operationId": "CheckResetLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetLinkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/reset-password": {
+      "post": {
+        "tags": [
+          "PasswordReset"
+        ],
+        "summary": "Sets a new password from a reset link and signs the user in (Story 1.4).",
+        "description": "On success returns a new session, the link and every other open reset link stop working, every other session is signed out at its next refresh, and the email counts as confirmed. A password that breaks D2 returns `validation.failed` with `auth.password_too_weak` on `newPassword`. A wrong, changed, expired or already used link returns `auth.reset_link_invalid`.",
+        "operationId": "ResetPassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/providers/{id}": {
       "get": {
         "tags": [
@@ -850,7 +1062,8 @@
               "profile.phone_invalid",
               "profile.too_many_phones",
               "profile.too_long",
-              "profile.address_invalid"
+              "profile.address_invalid",
+              "auth.reset_link_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -900,7 +1113,8 @@
               "profile.phone_invalid",
               "profile.too_many_phones",
               "profile.too_long",
-              "profile.address_invalid"
+              "profile.address_invalid",
+              "auth.reset_link_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -965,6 +1179,20 @@
           }
         },
         "description": "Body of `POST /api/auth/confirm-email`: the two values from the confirmation link."
+      },
+      "ForgotPasswordRequest": {
+        "required": [
+          "email"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "description": "The email of the account.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/forgot-password`."
       },
       "MeResponse": {
         "required": [
@@ -1079,6 +1307,52 @@
           }
         },
         "description": "Body of `POST /api/auth/refresh`."
+      },
+      "ResetLinkRequest": {
+        "required": [
+          "userId",
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The `userId` from the link.",
+            "nullable": true
+          },
+          "token": {
+            "type": "string",
+            "description": "The `token` from the link.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/reset-password/check`: the two values from the reset link."
+      },
+      "ResetPasswordRequest": {
+        "required": [
+          "userId",
+          "token",
+          "newPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The `userId` from the reset link.",
+            "nullable": true
+          },
+          "token": {
+            "type": "string",
+            "description": "The `token` from the reset link.",
+            "nullable": true
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "At least 8 characters, with a capital letter and a digit (D2).",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/reset-password`."
       },
       "SignInRequest": {
         "required": [
@@ -1211,6 +1485,9 @@
     },
     {
       "name": "Me"
+    },
+    {
+      "name": "PasswordReset"
     },
     {
       "name": "Providers"

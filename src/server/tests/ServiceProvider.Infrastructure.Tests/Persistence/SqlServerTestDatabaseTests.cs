@@ -22,6 +22,22 @@ public sealed class SqlServerTestDatabaseTests
     }
 
     [Fact]
+    public async Task All_migrations_apply_to_an_empty_database_and_none_is_pending()
+    {
+        var connectionString = await SqlServerTestDatabase.GetNewDatabaseConnectionStringAsync();
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(connectionString).Options;
+        await using var dbContext = new AppDbContext(options, NoCurrentProvider.Instance);
+        Assert.False(await dbContext.Database.CanConnectAsync());
+
+        await dbContext.Database.MigrateAsync();
+
+        Assert.Empty(await dbContext.Database.GetPendingMigrationsAsync());
+        Assert.Equal(dbContext.Database.GetMigrations(), await dbContext.Database.GetAppliedMigrationsAsync());
+        // The model has no change that is missing a migration.
+        Assert.False(dbContext.Database.HasPendingModelChanges());
+    }
+
+    [Fact]
     public async Task Parallel_calls_share_one_container()
     {
         // Each container gets its own host port, so a missing start-once cache shows as different strings;

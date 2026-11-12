@@ -1,4 +1,25 @@
-// The page, card, fields and Show/Hide styles are shared with the sign-in page.
-@use 'auth-page' as *;
+// The page, card and heading are the shared `auth-card` layout; the fields are the shared `fields` mixins.
+@use 'auth-card' as *;
+@use 'fields' as *;
 
-@include auth-page;
+@include auth-card;
+
+.label {
+  @include field-label;
+}
+
+.input {
+  @include field-input;
+}
+
+.link {
+  @include text-action;
+}
+
+.primary {
+  @include button-primary;
+}
+
+.hint {
+  @include field-hint;
+}

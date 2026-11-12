@@ -35,8 +35,8 @@ public interface IRefreshTokenStore
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Revokes every token of the user. No caller yet: signing out other sessions after a password change
-    /// (Story 1.9) and after a password reset (Story 1.4) will use it.
+    /// Revokes every token of the user: used after a password reset (Story 1.4); signing out other sessions after
+    /// a password change (Story 1.9) will use it too.
     /// </summary>
     Task RevokeAllAsync(Guid userId, DateTimeOffset utcNow, CancellationToken cancellationToken);
 }

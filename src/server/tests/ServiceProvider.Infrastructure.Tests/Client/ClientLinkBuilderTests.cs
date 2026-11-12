@@ -42,6 +42,41 @@ public sealed class ClientLinkBuilderTests
         Assert.DoesNotContain("+", link.Query, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("https://app.example.com")]
+    [InlineData("https://app.example.com/")]
+    public void PasswordResetLink_StartsWithTheBaseUrlAndTheResetPasswordPath(string baseUrl)
+    {
+        var link = Build(baseUrl).PasswordResetLink(UserId, "token");
+
+        Assert.Equal($"https://app.example.com/reset-password?userId={UserId}&token=token", link.AbsoluteUri);
+    }
+
+    [Fact]
+    public void PasswordResetLink_EscapesTheToken_SoTheClientReadsTheSameValue()
+    {
+        const string token = "CfDJ8+abc/def==&x=1 y";
+
+        var link = Build("https://app.example.com").PasswordResetLink(UserId, token);
+
+        var query = HttpUtility.ParseQueryString(link.Query);
+        Assert.Equal(token, query["token"]);
+        Assert.Equal(UserId.ToString(), query["userId"]);
+        Assert.DoesNotContain("+", link.Query, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("https://app.example.com", "https://app.example.com/reset-password")]
+    [InlineData("https://app.example.com/", "https://app.example.com/reset-password")]
+    [InlineData("https://example.com/client/", "https://example.com/client/reset-password")]
+    public void ForgotPasswordLink_IsTheResetPasswordPageWithNoQuery(string baseUrl, string expected)
+    {
+        var link = Build(baseUrl).ForgotPasswordLink();
+
+        Assert.Equal(expected, link.AbsoluteUri);
+        Assert.Empty(link.Query);
+    }
+
     private static ClientLinkBuilder Build(string baseUrl) =>
         new(Options.Create(new ClientOptions { BaseUrl = baseUrl }));
 }

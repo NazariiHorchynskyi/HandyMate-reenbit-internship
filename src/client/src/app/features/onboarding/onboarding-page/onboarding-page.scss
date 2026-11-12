@@ -1,9 +1,25 @@
-// The page, card and fields are shared with the sign-up and sign-in pages; no password field and no
-// "Already have an account?" line here, so those rules are left out (Design Note 1.5-T2, decision 8).
-// The card shows on phones too (team decision, 2026-11-11).
-@use 'auth-page' as *;
+// The page, card and heading are the shared `auth-card` layout, as on sign-in and sign-up; the fields are the shared
+// `fields` mixins. No password field, hint or "Already have an account?" line here (Design Note 1.5-T2).
+@use 'auth-card' as *;
+@use 'fields' as *;
 
-@include auth-page($password: false, $switch: false, $card-on-mobile: true);
+@include auth-card;
+
+.label {
+  @include field-label;
+}
+
+.input {
+  @include field-input;
+}
+
+.link {
+  @include text-action;
+}
+
+.primary {
+  @include button-primary;
+}
 
 // Skip for now: a text button under Continue in the sticky action bar, as wide as the bar.
 .skip {

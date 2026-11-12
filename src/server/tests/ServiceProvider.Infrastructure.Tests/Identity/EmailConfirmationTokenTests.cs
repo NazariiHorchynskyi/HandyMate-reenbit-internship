@@ -124,7 +124,8 @@ public sealed class EmailConfirmationTokenTests
 
         var defaultOptions = services.GetRequiredService<IOptions<DataProtectionTokenProviderOptions>>().Value;
 
-        // The 60 minutes are for confirmation links only: a password reset token (Story 1.4) must not be cut to them.
+        // The 60 minutes are set on the two link providers only (confirmation, and password reset in Story 1.4),
+        // not on Identity's default options that every other token uses.
         Assert.Equal(TimeSpan.FromDays(1), defaultOptions.TokenLifespan);
     }
 

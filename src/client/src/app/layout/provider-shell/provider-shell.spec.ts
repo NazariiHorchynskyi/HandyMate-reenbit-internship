@@ -1,3 +1,4 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -7,6 +8,8 @@ import { API_BASE_URL } from '../../api/generated/api-client';
 import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { AuthService, WEB_LOCKS } from '../../auth/auth.service';
+import { ToastService } from '../../shared/ui/toast/toast.service';
+import { ProviderShell } from './provider-shell';
 
 const API = 'http://api.test';
 const ME_URL = `${API}/api/me`;
@@ -154,8 +157,9 @@ describe('ProviderShell', () => {
       await openMore({ email: 'a@example.com', emailVerified: false });
 
       const content = query('main')?.children;
-      expect([...(content ?? [])].map((c) => c.localName).slice(0, 2)).toEqual([
+      expect([...(content ?? [])].map((c) => c.localName).slice(0, 3)).toEqual([
         'app-banner-outlet',
+        'app-toast-outlet',
         'router-outlet',
       ]);
       expect(query('app-banner-outlet')?.textContent).toContain('Confirm your email');
@@ -212,5 +216,130 @@ describe('ProviderShell', () => {
 
       expect(query('app-banner')).toBeNull();
     });
+  });
+});
+
+@Component({
+  selector: 'app-screen-one',
+  template: '<p class="screen">One</p>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ScreenOne {}
+
+@Component({
+  selector: 'app-screen-two',
+  template: '<p class="screen">Two</p>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ScreenTwo {}
+
+describe('ProviderShell toast', () => {
+  let harness: RouterTestingHarness;
+  let backend: HttpTestingController;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          {
+            path: '',
+            component: ProviderShell,
+            children: [
+              { path: 'one', component: ScreenOne },
+              { path: 'two', component: ScreenTwo },
+            ],
+          },
+        ]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: API },
+      ],
+    });
+    backend = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/one');
+    // The shell reads GET /api/me when it starts; a failure is fine here, the banner is not under test.
+    await settle();
+    for (const request of backend.match(ME_URL)) {
+      request.flush(asBlob({ code: 'internal.error' }), {
+        status: 500,
+        statusText: 'Server Error',
+      });
+    }
+    await settle();
+    harness.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function outlet(): HTMLElement {
+    return harness.routeNativeElement!.querySelector<HTMLElement>('main app-toast-outlet')!;
+  }
+
+  function toastService(): ToastService {
+    return harness.routeDebugElement!.injector.get(ToastService);
+  }
+
+  it('has the live region in the shell, empty, before any toast', () => {
+    expect(outlet().getAttribute('role')).toBe('status');
+    expect(outlet().getAttribute('aria-live')).toBe('polite');
+    expect(outlet().getAttribute('aria-atomic')).toBe('true');
+    expect(outlet().children.length).toBe(0);
+  });
+
+  it('places the toast outlet after the banner outlet', () => {
+    const names = [...harness.routeNativeElement!.querySelector('main')!.children].map(
+      (child) => child.localName,
+    );
+
+    expect(names).toEqual([
+      'app-banner-outlet',
+      'app-toast-outlet',
+      'router-outlet',
+      'app-screen-one',
+    ]);
+  });
+
+  it('is not provided in root: outside the shell there is no ToastService', () => {
+    expect(() => TestBed.runInInjectionContext(() => inject(ToastService))).toThrow(
+      /No provider found for.*ToastService/,
+    );
+  });
+
+  it('keeps the toast across a change of screen, and removes it 6 s after the call', async () => {
+    vi.useFakeTimers();
+    toastService().show('Saved.');
+    harness.detectChanges();
+    expect(outlet().textContent).toContain('Saved.');
+
+    vi.advanceTimersByTime(3000);
+    await harness.navigateByUrl('/two');
+    harness.detectChanges();
+
+    expect(harness.routeNativeElement!.querySelector('.screen')?.textContent).toBe('Two');
+    expect(outlet().textContent).toContain('Saved.');
+
+    vi.advanceTimersByTime(2999);
+    harness.detectChanges();
+    expect(outlet().textContent).toContain('Saved.');
+
+    vi.advanceTimersByTime(1);
+    harness.detectChanges();
+    expect(outlet().textContent).not.toContain('Saved.');
+    expect(outlet().children.length).toBe(0);
+  });
+
+  it('clears the timer when the shell is destroyed', () => {
+    vi.useFakeTimers();
+    const service = toastService();
+    service.show('Saved.');
+
+    TestBed.resetTestingModule();
+    vi.advanceTimersByTime(6000);
+
+    // The timer was cleared with the shell: it never ran.
+    expect(service.toast()?.message).toBe('Saved.');
   });
 });
