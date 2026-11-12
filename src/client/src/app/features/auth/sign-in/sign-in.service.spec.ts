@@ -218,13 +218,12 @@ describe('SignInService', () => {
     expect(service.submitting()).toBe(false);
   });
 
-  it('says that the email has no account, so the page can offer to create one (1.4-T5)', async () => {
+  it('says that the email has no account (1.4-T5)', async () => {
     signIn.mockReturnValue(throwError(() => problem(400, 'auth.account_not_found')));
 
     await expect(service.signIn('frank@x.com', 'secret', '/more')).resolves.toEqual({
       kind: 'failed',
-      message: 'No account found with this email.',
-      accountNotFound: true,
+      message: "There's no account with that email.",
     });
     expect(setSession).not.toHaveBeenCalled();
     expect(navigateByUrl).not.toHaveBeenCalled();

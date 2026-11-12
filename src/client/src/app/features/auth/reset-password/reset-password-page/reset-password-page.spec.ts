@@ -302,7 +302,7 @@ describe('ResetPasswordPage', () => {
       },
     );
 
-    it('shows "No account found with this email." with a "Create an account" link and keeps the email (1.4-T5)', async () => {
+    it('says the email has no account, with a "Create an account" link, and keeps the email (1.4-T5)', async () => {
       await sendEmail();
 
       await fails(problem(400, 'auth.account_not_found'));
@@ -311,7 +311,7 @@ describe('ResetPasswordPage', () => {
       expect(banner()?.classList).toContain('banner-danger');
       expect(banner()?.getAttribute('role')).toBe('alert');
       expect(banner()?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-        'No account found with this email. Create an account',
+        "There's no account with that email. Create an account",
       );
       expect(banner()?.querySelector('a')?.getAttribute('href')).toBe('/sign-up');
       expect(document.activeElement).toBe(banner());

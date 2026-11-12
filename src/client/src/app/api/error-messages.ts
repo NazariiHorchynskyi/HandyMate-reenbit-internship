@@ -10,8 +10,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
     'Something went wrong on our side. Please try again later.',
   // The email has an account, so the password is the wrong one (1.4-T5); also an empty or too long input.
   [ApiProblemDetailsCode.Auth_invalid_credentials]: 'Email or password is incorrect.',
-  // Sign-in and forgot-password (client decision 2026-11-12, 1.4-T5). The pages add a "Create an account" link.
-  [ApiProblemDetailsCode.Auth_account_not_found]: 'No account found with this email.',
+  // Sign-in and forgot-password (client decision 2026-11-12, 1.4-T5). Forgot password adds a "Create an account" link.
+  [ApiProblemDetailsCode.Auth_account_not_found]: "There's no account with that email.",
   // Normally not shown: the client refreshes the token or opens P-01. 1.3-T4 adds "Your drafts are saved."
   [ApiProblemDetailsCode.Auth_unauthorized]: 'Please sign in again.',
   // Normally not shown either: a failed refresh opens P-01.
@@ -76,8 +76,8 @@ export function errorToMessage(error: unknown): string {
 }
 
 /**
- * True when a generated API client call failed with `auth.account_not_found` (sign-in, forgot-password): the page then
- * adds a "Create an account" link to the message (1.4-T5).
+ * True when a generated API client call failed with `auth.account_not_found`: Forgot password then adds a
+ * "Create an account" link to the message (1.4-T5).
  */
 export function isAccountNotFound(error: unknown): boolean {
   return isProblem(error) && error.code === ApiProblemDetailsCode.Auth_account_not_found;

@@ -75,7 +75,7 @@ describe('ResetPasswordService', () => {
 
       await expect(service.request('frank@x.com')).resolves.toEqual({
         kind: 'failed',
-        message: 'No account found with this email.',
+        message: "There's no account with that email.",
         accountNotFound: true,
       });
       expect(service.submitting()).toBe(false);

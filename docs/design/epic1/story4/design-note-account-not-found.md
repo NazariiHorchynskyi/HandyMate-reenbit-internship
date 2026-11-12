@@ -1,7 +1,7 @@
-# Design Note: "No account found with this email" on Forgot password and Sign in (1.4-T5)
+# Design Note: "There's no account with that email" on Forgot password and Sign in (1.4-T5)
 Story: [1.4-T5 Tell the user when an email has no account](https://github.com/Reenbit/camp-2026-mmartsinko/issues/97) (Story 1.4 "Reset a forgotten password"; also the Story 1.3 sign-in screen)
 Author: Roman Melnychuk   Date: 2026-11-12
-Status: approved by Roman on 2026-11-12.
+Status: approved by Roman on 2026-11-12. Changed after the manual check on 2026-11-12: the text of `auth.account_not_found` is "There's no account with that email.", and Sign in shows it without a link (the page already has "New here? Create an account" below the form).
 
 Why: at the client meeting on 2026-11-12 the client asked to tell the user when an email has no account, on any screen where an email is entered: people have several mailboxes and forget which one they used. This replaces D6 ("never reveal whether an email is registered") for Forgot password and Sign in; the client accepted the trade-off.
 
@@ -24,7 +24,7 @@ client/src/app/
   api/error-messages.ts                                    + auth.account_not_found; new text for auth.invalid_credentials
   api/generated/api-client.ts                              npm run api:generate
   auth/auth.service.ts                                     the requestPasswordReset comment (no longer "the same for any email")
-  features/auth/sign-in/                                   service result + page: the message with a "Create an account" link
+  features/auth/sign-in/                                   comments only (the new texts come from error-messages.ts)
   features/auth/reset-password/                            service result + request phase: the same message and link;
                                                            "Check your email" text: "We've sent a link to reset your password."
 docs/design/epic1/story4/
@@ -41,7 +41,7 @@ docs/design/epic1/story4/
 1. Empty or too long email or password → `401 auth.invalid_credentials` without a database call (as now).
 2. `FindByCredentialsAsync`: unknown email → `400 auth.account_not_found`; wrong password → `401 auth.invalid_credentials`; found → `200` with a session (as now).
 
-**Client:** the code `auth.account_not_found` shows "No account found with this email." with a **Create an account** link to `/sign-up`; `auth.invalid_credentials` shows "Email or password is incorrect.". After a `202` the "Check your email" phase says "We've sent a link to reset your password." (only a registered email gets there now).
+**Client:** the code `auth.account_not_found` shows "There's no account with that email." (on Forgot password with a **Create an account** link to `/sign-up`); `auth.invalid_credentials` shows "Email or password is incorrect.". After a `202` the "Check your email" phase says "We've sent a link to reset your password." (only a registered email gets there now).
 
 | Endpoint | Unknown email | Registered email |
 |---|---|---|
@@ -66,7 +66,7 @@ The email is never logged (no new log lines; the existing ones log only the user
 1. **Code and status: `400 auth.account_not_found`** on both endpoints (Alternative A). A wrong password on sign-in stays **`401 auth.invalid_credentials`**; only its text changes to "Email or password is incorrect.".
 2. **Forgot password, decision 6 of 1.4-T1:** the email is still sent in the background, so the response does not depend on the mail server (a slow or failing SMTP or ACS call neither slows nor fails the request). Equal response time for known and unknown emails no longer matters, so the throttle moves after the lookup (Alternative A). The token is created before the throttle check and simply dropped when throttled: creating it changes nothing (no write, no stamp change), so no new `IAccountService` method is needed.
 3. **Sign-in input: keep the generic error** for empty or too long input (Alternative A), the smallest change that meets #97. The dummy password hash for unknown emails (timing parity, D6) is removed: it no longer hides anything and costs a PBKDF2 hash per unknown email.
-4. **Client:** on both pages the message is the existing danger banner for the whole form (as today's sign-in error), with the **Create an account** link inside it; it takes focus, and the typed email (and password on sign-in) is kept. Forgot password stays in the request phase. Registered emails behave as before (the "Check your email" phase, now with the text "We've sent a link to reset your password."; sign-in goes home). Texts end with a full stop, like every other banner text.
+4. **Client:** on both pages the message is the existing danger banner for the whole form (as today's sign-in error); on Forgot password it has a **Create an account** link inside it, on Sign in it has none, because "New here? Create an account" is already below the form. It takes focus, and the typed email (and password on sign-in) is kept. Forgot password stays in the request phase. Registered emails behave as before (the "Check your email" phase, now with the text "We've sent a link to reset your password."; sign-in goes home). Texts end with a full stop, like every other banner text.
 5. **Security trade-off:** the client's decision at the meeting on 2026-11-12. Anyone can now check whether an email is registered. The limits per IP stay and are now the main protection against checking many emails: sign-in 20 requests per 15 minutes, forgot-password 10 per 15 minutes (each configurable, `RateLimiting:SignIn` and `RateLimiting:ForgotPassword`); plus one reset email per address per minute. No account lockout (unchanged, Design Note 1.3-T2 decision 5).
 6. **Tests** (section 5, risk 3).
 
@@ -75,8 +75,8 @@ The email is never logged (no new log lines; the existing ones log only the user
 2. **Follow-up (sign-up):** the client asked for this on any screen with an email, but sign-up still hides a registered email (`auth.sign_up_failed`, D6). A separate task, "Show that an account with this email already exists" on sign-up; Roman creates it.
 3. **Tests that checked D6 change:**
    - Server: `AuthControllerSessionTests.Wrong_password_and_unknown_email_return_the_same_body` → two tests (unknown email → `400 auth.account_not_found`; wrong password → `401 auth.invalid_credentials`); `PasswordResetTests.Known_and_unknown_emails_get_the_same_202…` and `Forgot_password_with_an_invalid_email_returns_202…` → `400 auth.account_not_found`, no email; `PasswordResetQaTests` F2, F3, F4 → the same; `SignInCommandHandlerTests.Wrong_email_or_password…` → one test per result; `RequestPasswordResetCommandHandlerTests.Unknown_email_queues_nothing`, `Invalid_email…`, `Missing_email…` → return `AccountNotFound`; `Throttle_is_taken_before_the_lookup…` → replaced by "unknown email does not use the throttle"; `AccountServiceTests` → unknown email and wrong password give different results.
-   - Client: `sign-in.service.spec.ts` (old text; the test that the text never says "no account" is replaced), `sign-in-page.spec.ts`, `reset-password.service.spec.ts`, `reset-password-page.spec.ts` (`sent` only for a registered email, with the new text), `error-messages.spec.ts`.
-   - New: integration on Testcontainers SQL Server: unknown email on forgot-password → `400 auth.account_not_found` and no email, also a second time inside a minute; registered → `202` and one email (unchanged tests); sign-in unknown email → `400 auth.account_not_found`, wrong password → `401 auth.invalid_credentials`. Client: both pages show the message and the link to `/sign-up`, keep the typed values, and the new texts.
+   - Client: `sign-in.service.spec.ts` (old text; the test that the text never says "no account" is replaced by an `auth.account_not_found` test), `sign-in-page.spec.ts`, `reset-password.service.spec.ts`, `reset-password-page.spec.ts` (`sent` only for a registered email, with the new text), `error-messages.spec.ts`.
+   - New: integration on Testcontainers SQL Server: unknown email on forgot-password → `400 auth.account_not_found` and no email, also a second time inside a minute; registered → `202` and one email (unchanged tests); sign-in unknown email → `400 auth.account_not_found`, wrong password → `401 auth.invalid_credentials`. Client: both pages show the message and keep the typed values; Forgot password has the link to `/sign-up` in it, Sign in has none; the new texts.
 
 ## 6. Technologies
 No new ones: ASP.NET Core Identity, xUnit, Testcontainers, NSwag, Angular, Vitest.

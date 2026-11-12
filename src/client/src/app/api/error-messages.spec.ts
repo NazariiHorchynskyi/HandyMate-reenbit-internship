@@ -73,7 +73,7 @@ describe('Company profile texts', () => {
 describe('sign-in and account texts (1.4-T5)', () => {
   it('says that the email has no account', () => {
     expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_account_not_found]).toBe(
-      'No account found with this email.',
+      "There's no account with that email.",
     );
   });
 

@@ -26,7 +26,7 @@ const RESPONSE: AuthSessionResponse = {
 };
 
 const WRONG_CREDENTIALS = 'Email or password is incorrect.';
-const ACCOUNT_NOT_FOUND = 'No account found with this email.';
+const ACCOUNT_NOT_FOUND = "There's no account with that email.";
 
 function problem(status: number, code: string) {
   return { type: 't', title: 'x', status, code };
@@ -341,7 +341,7 @@ describe('SignInPage', () => {
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
   });
 
-  it('shows "No account found with this email." with a "Create an account" link and keeps the input (1.4-T5)', async () => {
+  it('says the email has no account and keeps the input (1.4-T5)', async () => {
     await fill('frank@x.com', 'secret');
     await submit();
 
@@ -349,28 +349,16 @@ describe('SignInPage', () => {
 
     expect(url()).toBe('/sign-in');
     const message = formMessage();
+    expect(message?.textContent?.trim()).toBe(ACCOUNT_NOT_FOUND);
     expect(message?.getAttribute('role')).toBe('alert');
-    expect(message?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      `${ACCOUNT_NOT_FOUND} Create an account`,
-    );
-    expect(message?.querySelector('a')?.getAttribute('href')).toBe('/sign-up');
+    // No link in the message: "New here? Create an account" is already below the form.
+    expect(message?.querySelector('a')).toBeNull();
+    expect(link('Create an account')?.getAttribute('href')).toBe('/sign-up');
     expect(document.activeElement).toBe(message);
     expect(emailError()).toBeUndefined();
     expect(email().value).toBe('frank@x.com');
     expect(password().value).toBe('secret');
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
-  });
-
-  it('drops the "Create an account" link when the next failure is a wrong password', async () => {
-    await fill('frank@x.com', 'secret');
-    await submit();
-    await fail(problem(400, 'auth.account_not_found'));
-
-    await submit();
-    await fail(problem(401, 'auth.invalid_credentials'));
-
-    expect(formMessage()?.textContent?.trim()).toBe(WRONG_CREDENTIALS);
-    expect(formMessage()?.querySelector('a')).toBeNull();
   });
 
   describe('expired session (1.3-T4)', () => {
