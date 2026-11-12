@@ -9,12 +9,18 @@ using ServiceProvider.Infrastructure.Persistence;
 
 namespace ServiceProvider.Infrastructure.Identity;
 
-/// <summary>Creates the Identity user and its Provider in one database transaction, and checks credentials.</summary>
+/// <summary>Creates the Identity user and its Provider in one database transaction, checks credentials and resets passwords.</summary>
 public sealed partial class AccountService(
     AppDbContext dbContext,
     UserManager<ApplicationUser> userManager,
     ILogger<AccountService> logger) : IAccountService
 {
+    /// <summary>
+    /// The event name of a reset link that was refused. A burst right after a deploy is how lost Data Protection keys
+    /// show up; the client gets the same answer as for any wrong link.
+    /// </summary>
+    public const string ResetLinkRejectedEventName = "PasswordResetLinkRejected";
+
     // SQL Server errors for a duplicate key: 2601 (unique index), 2627 (unique or primary key constraint).
     private static readonly HashSet<int> UniqueViolationErrorNumbers = [2601, 2627];
 
@@ -112,6 +118,91 @@ public sealed partial class AccountService(
         return user?.Email is { } email ? new AccountEmail(email, user.EmailConfirmed) : null;
     }
 
+    public async Task<PasswordResetToken?> CreatePasswordResetTokenAsync(string email, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await userManager.FindByEmailAsync(email);
+        if (user?.Email is not { } storedEmail)
+        {
+            return null;
+        }
+
+        // The stamp is not changed here: otherwise anyone who knows an email could cancel that user's open links
+        // by requesting new ones (Design Note 1.4-T1, decision 2).
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        return new PasswordResetToken(user.Id, storedEmail, token);
+    }
+
+    public async Task<bool> IsPasswordResetTokenValidAsync(Guid userId, string token, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return false;
+        }
+
+        var valid = await userManager.VerifyUserTokenAsync(
+            user,
+            userManager.Options.Tokens.PasswordResetTokenProvider,
+            UserManager<ApplicationUser>.ResetPasswordTokenPurpose,
+            token);
+        if (!valid)
+        {
+            LogResetLinkRejected(logger, userId, "InvalidToken");
+        }
+
+        return valid;
+    }
+
+    public async Task<ResetPasswordResult> ResetPasswordAsync(
+        Guid userId,
+        string token,
+        string newPassword,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return ResetPasswordResult.LinkInvalid;
+        }
+
+        // Opening the link proves the user owns the inbox (Design Note 1.4-T1, decision 7). Set before the reset, so the
+        // flag is saved in the same update as the new password hash and security stamp.
+        user.EmailConfirmed = true;
+
+        // Checks the token, then D2, then saves the hash and a new security stamp. The update is guarded by the user's
+        // concurrency stamp: of two parallel resets with one link, the second save fails (ConcurrencyFailure).
+        var result = await userManager.ResetPasswordAsync(user, token, newPassword);
+        if (result.Succeeded)
+        {
+            return ResetPasswordResult.Reset;
+        }
+
+        // Nothing of this failed attempt may be saved by a later SaveChanges in the same request.
+        dbContext.Entry(user).State = EntityState.Detached;
+
+        var codes = string.Join(',', result.Errors.Select(error => error.Code));
+        if (result.Errors.Any(e => e.Code.StartsWith("Password", StringComparison.Ordinal)))
+        {
+            return ResetPasswordResult.PasswordRejected;
+        }
+
+        if (result.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.InvalidToken) or nameof(IdentityErrorDescriber.ConcurrencyFailure)))
+        {
+            // Wrong, changed, expired, already used, or lost to a parallel reset: one answer for all. Only the user id is logged.
+            LogResetLinkRejected(logger, userId, codes);
+            return ResetPasswordResult.LinkInvalid;
+        }
+
+        // Anything else is a bug, not a user error.
+        throw new InvalidOperationException($"Identity rejected the password reset: {codes}.");
+    }
+
     private CreateAccountResult ToFailure(IdentityResult identityResult)
     {
         if (identityResult.Errors.Any(e => DuplicateErrorCodes.Contains(e.Code)))
@@ -136,4 +227,11 @@ public sealed partial class AccountService(
     // No email in the log: it is personal data. The count of such events is enough to notice abuse.
     [LoggerMessage(Level = LogLevel.Information, Message = "Sign-up rejected: the email already has an account.")]
     private static partial void LogEmailTaken(ILogger logger);
+
+    [LoggerMessage(
+        EventId = 2005,
+        EventName = ResetLinkRejectedEventName,
+        Level = LogLevel.Information,
+        Message = "Password reset link rejected for user {UserId} ({ErrorCodes}).")]
+    private static partial void LogResetLinkRejected(ILogger logger, Guid userId, string errorCodes);
 }

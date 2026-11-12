@@ -21,18 +21,28 @@ import {
 import { RouterLink } from '@angular/router';
 import { Banner } from '../../../../shared/ui/banner/banner';
 import { FieldError } from '../../../../shared/ui/field-error/field-error';
-import { Icon } from '../../../../shared/ui/icon/icon';
+import { PasswordField } from '../../../../shared/ui/password-field/password-field';
 import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { SIGN_IN_PATH } from '../../../../auth/auth.service';
 import { errorMessages, normalizeEmail } from '../../shared/auth-validators';
 import { SignUpService } from '../sign-up.service';
-import { PASSWORD_HINT, SIGN_UP_ERROR, SignUpModel, signUpSchema } from '../sign-up-validators';
+import { PASSWORD_HINT } from '../../shared/password-rules';
+import { SIGN_UP_ERROR, SignUpModel, signUpSchema } from '../sign-up-validators';
 
 /** P-01 sign-up: "Create your account" with email and password, sent as one request. */
 @Component({
   selector: 'app-sign-up-page',
-  imports: [Banner, FieldError, FormField, FormRoot, Icon, RouterLink, Spinner, StickyActionBar],
+  imports: [
+    Banner,
+    FieldError,
+    FormField,
+    FormRoot,
+    PasswordField,
+    RouterLink,
+    Spinner,
+    StickyActionBar,
+  ],
   templateUrl: './sign-up-page.html',
   styleUrl: './sign-up-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +60,6 @@ export class SignUpPage {
   protected readonly passwordErrorId = 'sign-up-password-error';
 
   protected readonly submitting = this.signUpService.submitting;
-  protected readonly visible = signal(false);
   /** A server answer for the whole form, such as "Too many attempts". */
   protected readonly formError = signal<string | null>(null);
 
@@ -84,15 +93,6 @@ export class SignUpPage {
   protected readonly passwordErrors = computed(() =>
     this.submitted() ? errorMessages(this.form.password().errors()) : [],
   );
-  protected readonly passwordDescribedBy = computed(() =>
-    this.passwordErrors().length > 0
-      ? `${this.passwordHintId} ${this.passwordErrorId}`
-      : this.passwordHintId,
-  );
-
-  protected toggleVisible(): void {
-    this.visible.update((visible) => !visible);
-  }
 
   /**
    * Create account with a valid form: sends the request. Server errors for a field are returned to Signal Forms,

@@ -69,6 +69,14 @@ describe('Company profile texts', () => {
   });
 });
 
+describe('password reset texts', () => {
+  it('uses the story text for an expired or used reset link (Story 1.4)', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_reset_link_invalid]).toBe(
+      'This link has expired. Request a new one.',
+    );
+  });
+});
+
 describe('errorMessageFor', () => {
   it.each(Object.entries(ERROR_MESSAGES))('returns the text for %s', (code, text) => {
     expect(errorMessageFor(code)).toBe(text);

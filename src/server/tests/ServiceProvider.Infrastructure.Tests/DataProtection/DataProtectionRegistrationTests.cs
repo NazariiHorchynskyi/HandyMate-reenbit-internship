@@ -10,6 +10,7 @@ using NSubstitute;
 
 using ServiceProvider.Infrastructure.DataProtection;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.DataProtection;
 
@@ -90,12 +91,12 @@ public sealed class DataProtectionRegistrationTests
         Assert.Contains("DataProtection__KeyVaultKeyUri", exception.Message, StringComparison.Ordinal);
     }
 
-    [RequiresDatabaseFact]
+    [Fact]
     public async Task A_value_protected_by_one_service_provider_is_read_by_a_second_one_on_the_same_database()
     {
         // Stands for a restart, a new container or a second API instance.
-        using var first = BuildWithRealKeyRing();
-        using var second = BuildWithRealKeyRing();
+        using var first = await BuildWithRealKeyRingAsync();
+        using var second = await BuildWithRealKeyRingAsync();
 
         var protectedValue = first.GetRequiredService<IDataProtectionProvider>().CreateProtector("test-purpose").Protect("secret");
         var unprotected = second.GetRequiredService<IDataProtectionProvider>().CreateProtector("test-purpose").Unprotect(protectedValue);
@@ -121,12 +122,12 @@ public sealed class DataProtectionRegistrationTests
     }
 
     // Unlike InfrastructureServices.Build, keeps the registered key ring (the database) instead of an in-memory one.
-    private static Microsoft.Extensions.DependencyInjection.ServiceProvider BuildWithRealKeyRing()
+    private static async Task<Microsoft.Extensions.DependencyInjection.ServiceProvider> BuildWithRealKeyRingAsync()
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["ConnectionStrings:Default"] = RequiresDatabaseFactAttribute.ConnectionString,
+                ["ConnectionStrings:Default"] = await SqlServerTestDatabase.GetConnectionStringAsync(),
                 ["Jwt:SigningKey"] = InfrastructureServices.TestSigningKey,
                 ["Client:BaseUrl"] = "https://app.example.com",
             })

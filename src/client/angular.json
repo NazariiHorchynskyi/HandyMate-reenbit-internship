@@ -44,6 +44,9 @@
                   "maximumWarning": "500kB",
                   "maximumError": "1MB"
                 },
+                // 5 kB, not 4: the signed-out pages each compile the shared `auth-card` layout into their own styles,
+                // and the reset password page (the one with the most extras) comes to about 4.1 kB. A deliberate
+                // raise, so the card rules are not squeezed to fit (Design Note 1.4-T3, risk 2).
                 {
                   "type": "anyComponentStyle",
                   "maximumWarning": "5kB",

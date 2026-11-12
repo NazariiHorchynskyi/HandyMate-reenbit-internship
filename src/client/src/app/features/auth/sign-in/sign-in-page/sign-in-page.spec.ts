@@ -37,6 +37,8 @@ describe('SignInPage', () => {
   let response: Subject<AuthSessionResponse>;
 
   beforeEach(async () => {
+    // Without isolation another spec file may have left a refresh token: `guestGuard` would redirect `/sign-in` to `/`.
+    localStorage.clear();
     signIn = vi.fn<(request: SignInRequest) => Observable<AuthSessionResponse>>(() => {
       response = new Subject<AuthSessionResponse>();
       return response;
@@ -84,7 +86,7 @@ describe('SignInPage', () => {
   }
 
   function formMessage(): HTMLElement | null {
-    return query<HTMLElement>('app-banner.form-message');
+    return query<HTMLElement>('app-banner.banner-danger');
   }
 
   function link(text: string): HTMLAnchorElement | undefined {
@@ -353,7 +355,6 @@ describe('SignInPage', () => {
       await harness.navigateByUrl('/sign-in?reason=expired');
 
       expect(infoBanner()?.textContent?.trim()).toBe(EXPIRED_TEXT);
-      expect(infoBanner()?.classList).toContain('form-message');
       expect(infoBanner()?.getAttribute('role')).toBe('status');
       expect(query('app-banner.banner-danger')).toBeNull();
     });

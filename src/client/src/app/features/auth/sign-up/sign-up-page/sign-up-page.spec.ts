@@ -88,7 +88,7 @@ describe('SignUpPage', () => {
   }
 
   function formMessage(): HTMLElement | null {
-    return query<HTMLElement>('app-banner.form-message');
+    return query<HTMLElement>('app-banner.banner-danger');
   }
 
   /** Lets the awaited sign-up call finish, then renders. */

@@ -700,4 +700,124 @@ describe('AuthService', () => {
       });
     });
   });
+
+  describe('password reset (Story 1.4)', () => {
+    const FORGOT_URL = '/api/auth/forgot-password';
+    const CHECK_URL = '/api/auth/reset-password/check';
+    const RESET_URL = '/api/auth/reset-password';
+
+    function problem(status: number, code: string): Blob {
+      return asBlob({ status, code });
+    }
+
+    describe('requestPasswordReset', () => {
+      it('sends the email and resolves on 202, without the interceptors', async () => {
+        const { auth, http } = setUp();
+
+        const result = auth.requestPasswordReset('provider@example.com');
+        const request = http.expectOne(FORGOT_URL);
+        expect(request.request.method).toBe('POST');
+        expect(JSON.parse(request.request.body as string)).toEqual({
+          email: 'provider@example.com',
+        });
+        request.flush(null, { status: 202, statusText: 'Accepted' });
+
+        await expect(result).resolves.toBeUndefined();
+        expect(interceptedRequests).toEqual([]);
+      });
+
+      it('rejects with the problem body when the limit is reached', async () => {
+        const { auth, http } = setUp();
+
+        const result = auth.requestPasswordReset('provider@example.com');
+        http.expectOne(FORGOT_URL).flush(problem(429, 'rate_limit.exceeded'), {
+          status: 429,
+          statusText: 'Too Many Requests',
+        });
+
+        await expect(result).rejects.toMatchObject({ code: 'rate_limit.exceeded' });
+      });
+    });
+
+    describe('checkResetLink', () => {
+      it('resolves true on 204 and sends both values from the link', async () => {
+        const { auth, http } = setUp();
+
+        const result = auth.checkResetLink('user-1', 'a+b/c=');
+        const request = http.expectOne(CHECK_URL);
+        expect(request.request.method).toBe('POST');
+        expect(JSON.parse(request.request.body as string)).toEqual({
+          userId: 'user-1',
+          token: 'a+b/c=',
+        });
+        request.flush(null, { status: 204, statusText: 'No Content' });
+
+        await expect(result).resolves.toBe(true);
+      });
+
+      it('resolves false for auth.reset_link_invalid', async () => {
+        const { auth, http } = setUp();
+
+        const result = auth.checkResetLink('user-1', 'token');
+        http.expectOne(CHECK_URL).flush(problem(400, 'auth.reset_link_invalid'), {
+          status: 400,
+          statusText: 'Bad Request',
+        });
+
+        await expect(result).resolves.toBe(false);
+      });
+
+      it('rejects on any other error, which says nothing about the link', async () => {
+        const { auth, http } = setUp();
+
+        const result = auth.checkResetLink('user-1', 'token');
+        http.expectOne(CHECK_URL).flush(problem(429, 'rate_limit.exceeded'), {
+          status: 429,
+          statusText: 'Too Many Requests',
+        });
+
+        await expect(result).rejects.toMatchObject({ code: 'rate_limit.exceeded' });
+      });
+    });
+
+    describe('resetPassword', () => {
+      it('sends the link and the new password, and stores the returned session like sign-in', async () => {
+        const { auth, http } = setUp();
+        localStorage.setItem(SESSION_ENDED_KEY, '1');
+
+        const result = auth.resetPassword('user-1', 'token', 'NewPassword1');
+        const request = http.expectOne(RESET_URL);
+        expect(request.request.method).toBe('POST');
+        expect(JSON.parse(request.request.body as string)).toEqual({
+          userId: 'user-1',
+          token: 'token',
+          newPassword: 'NewPassword1',
+        });
+        request.flush(asBlob(session('reset')));
+        await result;
+
+        expect(auth.getValidAccessToken()).toBe('access-reset');
+        expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-reset');
+        expect(localStorage.getItem(SESSION_ENDED_KEY)).toBeNull();
+        expect(interceptedRequests).toEqual([]);
+      });
+
+      it.each([
+        [400, 'auth.reset_link_invalid'],
+        [400, 'validation.failed'],
+      ])('rejects with the problem body (%s %s) and stores nothing', async (status, code) => {
+        const { auth, http } = setUp();
+
+        const result = auth.resetPassword('user-1', 'token', 'NewPassword1');
+        http.expectOne(RESET_URL).flush(problem(status, code), {
+          status,
+          statusText: 'Bad Request',
+        });
+
+        await expect(result).rejects.toMatchObject({ code });
+        expect(auth.getValidAccessToken()).toBeNull();
+        expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+      });
+    });
+  });
 });

@@ -21,8 +21,10 @@ public static class IdentityOptionsSetup
 
         options.User.RequireUniqueEmail = true;
 
-        // Email confirmation links use their own provider (60 minutes); every other token keeps Identity's default.
+        // Email confirmation and password reset links each use their own provider (60 minutes);
+        // every other token keeps Identity's default.
         options.Tokens.EmailConfirmationTokenProvider = EmailConfirmationTokenProvider.ProviderName;
+        options.Tokens.PasswordResetTokenProvider = PasswordResetTokenProvider.ProviderName;
 
         // The email is used as the user name. Identity's default character list rejects valid emails
         // such as o'brien@example.com; an empty list turns that check off (the email format is checked instead).

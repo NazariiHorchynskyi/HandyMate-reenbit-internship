@@ -44,6 +44,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // Written for 1.5-T1 without a UX text yet: to be checked by UX. Lists every allowed character.
   [ApiProblemDetailsCode.Profile_address_invalid]:
     'Use only English letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
+  // Story 1.4: one code for a wrong, changed, expired or already used reset link.
+  [ApiProblemDetailsCode.Auth_reset_link_invalid]: 'This link has expired. Request a new one.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

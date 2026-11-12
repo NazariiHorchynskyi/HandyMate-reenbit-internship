@@ -20,4 +20,13 @@ internal sealed class StubAccountService(AccountEmail account) : IAccountService
 
     public Task<Guid?> FindProviderIdAsync(Guid userId, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
+
+    public Task<PasswordResetToken?> CreatePasswordResetTokenAsync(string email, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<bool> IsPasswordResetTokenValidAsync(Guid userId, string token, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
+
+    public Task<ResetPasswordResult> ResetPasswordAsync(Guid userId, string token, string newPassword, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
 }
