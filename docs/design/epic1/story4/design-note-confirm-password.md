@@ -54,3 +54,11 @@ None.
 
 ## 8. Estimate
 **1.5 hours** (Roman). Compared with 1.4-T5 (estimated 2 h, actual about 2 h): T5 changed texts and behaviour on two pages with their tests; this task also changes two pages and their tests, plus one small shared rule, with no server part and no text decisions left open.
+
+**Actual:** about 50 min (2026-11-12 22:12 – 23:02), including the prompt, the Design Note and the manual check.
+
+## 9. Progress
+- **2026-11-12, implemented** as in sections 1–4: Design Note `20e5ce6`, client `a950d0d`. Client only; no server, contract or `openapi.json` change.
+- **Checks:** `npm run check` passes (format, lint, 782 tests in 46 files, build with no style budget warning); `npm audit --omit=dev`: 0 vulnerabilities. No `dotnet` checks: no server change.
+- **Manual check in the browser, 2026-11-12 (Roman, Docker Compose project `camp16`, http://localhost:4300, 360 px): passed.** Sign up: a mismatch shows "Passwords don't match." after Create account, focus on Confirm password, no request; the error goes and comes back while typing in either field; Show/Hide works on each field on its own; matching passwords create the account and the request body has only `email`, `password` and `timeZoneId`. Set a new password: the same with Save password; matching passwords give `200` from reset-password and sign the user in; after Sign out, sign-in with the new password works.
+- No separate QA session: client only; the manual check and the client tests cover it.
