@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Auth.PasswordReset;
 using ServiceProvider.Application.Auth.Sessions;
+using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Persistence;
 
 namespace ServiceProvider.Application.Tests.Auth.PasswordReset;
@@ -11,16 +12,20 @@ public sealed class ResetPasswordCommandHandlerTests
 {
     private const string Token = "secret+token/value==";
     private const string NewPassword = "NewPassword1";
+    private const string StoredEmail = "provider@example.com";
 
     private static readonly DateTimeOffset UtcNow = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
     private static readonly Guid UserId = Guid.Parse("0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4d");
     private static readonly Guid ProviderId = Guid.Parse("0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e");
+    private static readonly Uri ForgotPasswordLink = new("https://app.example.com/reset-password");
     private static readonly AuthSession Session = new("access", UtcNow.AddHours(1), "refresh", UtcNow.AddDays(7));
 
     private readonly IAccountService _accountService = Substitute.For<IAccountService>();
     private readonly IRefreshTokenStore _refreshTokenStore = Substitute.For<IRefreshTokenStore>();
     private readonly ISessionIssuer _sessionIssuer = Substitute.For<ISessionIssuer>();
     private readonly CountingUnitOfWork _unitOfWork = new();
+    private readonly IClientLinkBuilder _linkBuilder = Substitute.For<IClientLinkBuilder>();
+    private readonly RecordingEmailQueue _emailQueue;
     private readonly ListLogger<ResetPasswordCommandHandler> _logger = new();
     private readonly ResetPasswordCommandHandler _handler;
 
@@ -32,9 +37,21 @@ public sealed class ResetPasswordCommandHandlerTests
         _sessionIssuer
             .IssueAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(Session);
+        _accountService.FindEmailAsync(UserId, Arg.Any<CancellationToken>())
+            .Returns(new AccountEmail(StoredEmail, EmailConfirmed: true))
+            .AndDoes(_ => _unitOfWork.FindEmailCallsInTransaction.Add(_unitOfWork.InTransaction));
+        _linkBuilder.ForgotPasswordLink().Returns(ForgotPasswordLink);
+        _emailQueue = new RecordingEmailQueue(_unitOfWork);
 
         _handler = new ResetPasswordCommandHandler(
-            _accountService, _refreshTokenStore, _sessionIssuer, _unitOfWork, new FixedTimeProvider(UtcNow), _logger);
+            _accountService,
+            _refreshTokenStore,
+            _sessionIssuer,
+            _unitOfWork,
+            new FixedTimeProvider(UtcNow),
+            _linkBuilder,
+            _emailQueue,
+            _logger);
     }
 
     [Fact]
@@ -77,6 +94,7 @@ public sealed class ResetPasswordCommandHandlerTests
         Assert.Equal(nameof(ResetPasswordCommand.NewPassword), outcome.Field);
         Assert.Equal(0, _unitOfWork.Transactions);
         await _accountService.DidNotReceiveWithAnyArgs().ResetPasswordAsync(default, default!, default!, default);
+        Assert.Empty(_emailQueue.Queued);
     }
 
     [Fact]
@@ -98,6 +116,7 @@ public sealed class ResetPasswordCommandHandlerTests
         Assert.Equal(AuthErrorCodes.ResetLinkInvalid, outcome.ErrorCode);
         Assert.Null(outcome.Field);
         Assert.Equal(0, _unitOfWork.Transactions);
+        Assert.Empty(_emailQueue.Queued);
     }
 
     [Fact]
@@ -112,6 +131,7 @@ public sealed class ResetPasswordCommandHandlerTests
         Assert.Null(outcome.Field);
         await _refreshTokenStore.DidNotReceiveWithAnyArgs().RevokeAllAsync(default, default, default);
         await _sessionIssuer.DidNotReceiveWithAnyArgs().IssueAsync(default, default, default, default);
+        Assert.Empty(_emailQueue.Queued);
     }
 
     [Fact]
@@ -124,6 +144,7 @@ public sealed class ResetPasswordCommandHandlerTests
         Assert.Equal(AuthErrorCodes.ResetLinkInvalid, outcome.ErrorCode);
         await _accountService.DidNotReceiveWithAnyArgs().ResetPasswordAsync(default, default!, default!, default);
         await _refreshTokenStore.DidNotReceiveWithAnyArgs().RevokeAllAsync(default, default, default);
+        Assert.Empty(_emailQueue.Queued);
     }
 
     [Fact]
@@ -137,6 +158,54 @@ public sealed class ResetPasswordCommandHandlerTests
         Assert.Equal(AuthErrorCodes.PasswordTooWeak, outcome.ErrorCode);
         Assert.Equal(nameof(ResetPasswordCommand.NewPassword), outcome.Field);
         await _refreshTokenStore.DidNotReceiveWithAnyArgs().RevokeAllAsync(default, default, default);
+        Assert.Empty(_emailQueue.Queued);
+    }
+
+    [Fact]
+    public async Task Successful_reset_queues_the_changed_email_to_the_stored_address_after_the_commit()
+    {
+        var outcome = await HandleAsync(UserId.ToString(), Token, NewPassword);
+
+        Assert.True(outcome.Succeeded);
+        var queued = Assert.Single(_emailQueue.Queued);
+        Assert.Equal(UserId, queued.UserId);
+        Assert.Equal(StoredEmail, queued.Message.To);
+        Assert.Equal(PasswordChangedEmail.Subject, queued.Message.Subject);
+        Assert.Contains(ForgotPasswordLink.AbsoluteUri, queued.Message.PlainTextBody, StringComparison.Ordinal);
+        Assert.False(queued.InTransaction, "The notice must be queued only after the transaction has committed.");
+    }
+
+    [Fact]
+    public async Task Stored_address_is_read_inside_the_transaction()
+    {
+        await HandleAsync(UserId.ToString(), Token, NewPassword);
+
+        Assert.Equal([true], _unitOfWork.FindEmailCallsInTransaction);
+    }
+
+    [Fact]
+    public async Task Failed_transaction_queues_nothing()
+    {
+        _sessionIssuer
+            .IssueAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            .Returns<AuthSession>(_ => throw new InvalidOperationException("database error"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => HandleAsync(UserId.ToString(), Token, NewPassword));
+
+        Assert.Empty(_emailQueue.Queued);
+    }
+
+    [Fact]
+    public async Task Account_without_an_address_still_resets_queues_nothing_and_logs_only_the_user_id()
+    {
+        _accountService.FindEmailAsync(UserId, Arg.Any<CancellationToken>()).Returns((AccountEmail?)null);
+
+        var outcome = await HandleAsync(UserId.ToString(), Token, NewPassword);
+
+        Assert.True(outcome.Succeeded);
+        Assert.Empty(_emailQueue.Queued);
+        Assert.Contains(_logger.Messages, message =>
+            message.Contains("not sent", StringComparison.Ordinal) && message.Contains(UserId.ToString(), StringComparison.Ordinal));
     }
 
     [Fact]
@@ -147,6 +216,8 @@ public sealed class ResetPasswordCommandHandlerTests
         Assert.Contains(UserId.ToString(), _logger.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(Token, _logger.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(NewPassword, _logger.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain(StoredEmail, _logger.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(ForgotPasswordLink.AbsoluteUri, _logger.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -165,10 +236,30 @@ public sealed class ResetPasswordCommandHandlerTests
     {
         public int Transactions { get; private set; }
 
-        public Task<T> ExecuteInTransactionAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
+        public bool InTransaction { get; private set; }
+
+        /// <summary>For each <c>FindEmailAsync</c> call: whether it ran inside the transaction.</summary>
+        public List<bool> FindEmailCallsInTransaction { get; } = [];
+
+        public async Task<T> ExecuteInTransactionAsync<T>(Func<CancellationToken, Task<T>> work, CancellationToken cancellationToken)
         {
             Transactions++;
-            return work(cancellationToken);
+            InTransaction = true;
+            try
+            {
+                return await work(cancellationToken);
+            }
+            finally
+            {
+                InTransaction = false;
+            }
         }
+    }
+
+    private sealed class RecordingEmailQueue(CountingUnitOfWork unitOfWork) : IPasswordResetEmailQueue
+    {
+        public List<(Guid UserId, EmailMessage Message, bool InTransaction)> Queued { get; } = [];
+
+        public void Enqueue(Guid userId, EmailMessage message) => Queued.Add((userId, message, unitOfWork.InTransaction));
     }
 }

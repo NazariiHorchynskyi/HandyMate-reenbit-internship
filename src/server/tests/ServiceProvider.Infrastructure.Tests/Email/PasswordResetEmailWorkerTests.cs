@@ -56,6 +56,23 @@ public sealed class PasswordResetEmailWorkerTests
     }
 
     [Fact]
+    public async Task Failed_password_changed_email_is_logged_with_its_subject_and_the_user_id_only()
+    {
+        var sender = new FakeSender { Fail = _ => new EmailSendException(EmailSendFailure.Rejected, "rejected") };
+        var queue = new PasswordResetEmailQueue(_queueLogger);
+        using var worker = new PasswordResetEmailWorker(queue, sender, _workerLogger);
+        await worker.StartAsync(CancellationToken.None);
+        var user = Guid.NewGuid();
+
+        queue.Enqueue(user, PasswordChangedEmail.Create("changed@example.com", new Uri("https://app.example.com/reset-password")));
+
+        await sender.WaitForAsync(1);
+        await worker.StopAsync(CancellationToken.None);
+        Assert.Contains($"Email \"{PasswordChangedEmail.Subject}\" could not be sent to user {user}", _workerLogger.Text, StringComparison.Ordinal);
+        AssertNoSecrets(_workerLogger.Text, "changed@example.com");
+    }
+
+    [Fact]
     public async Task Unexpected_error_does_not_stop_the_worker_and_its_message_is_not_logged()
     {
         var sender = new FakeSender
@@ -98,6 +115,7 @@ public sealed class PasswordResetEmailWorkerTests
 
         var logged = Assert.Single(_queueLogger.Messages);
         Assert.Contains(droppedUser.ToString(), logged, StringComparison.Ordinal);
+        Assert.Contains(PasswordResetEmail.Subject, logged, StringComparison.Ordinal);
         AssertNoSecrets(logged, "dropped@example.com");
     }
 

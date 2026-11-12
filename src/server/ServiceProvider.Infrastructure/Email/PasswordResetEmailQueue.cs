@@ -9,7 +9,7 @@ using ServiceProvider.Application.Email;
 namespace ServiceProvider.Infrastructure.Email;
 
 /// <summary>
-/// The reset emails waiting for <see cref="PasswordResetEmailWorker"/>: a bounded in-memory queue, one per process
+/// The emails of the password reset flow (the reset link and the "Your password was changed" notice) waiting for <see cref="PasswordResetEmailWorker"/>: a bounded in-memory queue, one per process
 /// (a singleton). Lost on a restart (Design Note 1.4-T1, risk 8: accepted, the user requests again).
 /// </summary>
 [SuppressMessage("Naming", "CA1711:Identifiers should not have incorrect suffix", Justification = "It is a queue of emails (first in, first out); the name says what it does.")]
@@ -42,7 +42,7 @@ public sealed partial class PasswordResetEmailQueue(ILogger<PasswordResetEmailQu
         if (!_channel.Writer.TryWrite(new QueuedPasswordResetEmail(userId, message)))
         {
             // Not thrown: the answer must stay the same 202. The user can request again.
-            LogDropped(logger, userId);
+            LogDropped(logger, message.Subject, userId);
         }
     }
 
@@ -50,8 +50,8 @@ public sealed partial class PasswordResetEmailQueue(ILogger<PasswordResetEmailQu
         EventId = 2006,
         EventName = DroppedEventName,
         Level = LogLevel.Error,
-        Message = "Password reset email for user {UserId} not sent: the send queue is full.")]
-    private static partial void LogDropped(ILogger logger, Guid userId);
+        Message = "Email \"{Subject}\" for user {UserId} not sent: the send queue is full.")]
+    private static partial void LogDropped(ILogger logger, string subject, Guid userId);
 }
 
 /// <param name="UserId">The user the email is for; the only value that may be logged.</param>
