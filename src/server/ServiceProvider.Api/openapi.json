@@ -431,8 +431,8 @@
         "tags": [
           "Me"
         ],
-        "summary": "Returns the signed-in user: the email and whether it is verified (Story 1.2).",
-        "description": "The user comes from the access token. Never cached (`Cache-Control: no-store`): the client reads it when the app shell starts and decides from `emailVerified` whether to show the confirm-your-email banner. A missing or invalid token, or a user that no longer exists, returns `auth.unauthorized`.",
+        "summary": "Returns the signed-in user: the email, whether it is verified (Story 1.2), and the Provider id (Story 1.5).",
+        "description": "The user comes from the access token. Never cached (`Cache-Control: no-store`): the client reads it when the app shell starts and decides from `emailVerified` whether to show the confirm-your-email banner. `providerId` comes from the access token and is the id for the `/api/providers/{id}` endpoints. A missing or invalid token, or a user that no longer exists, returns `auth.unauthorized`.",
         "operationId": "GetMe",
         "responses": {
           "200": {
@@ -969,7 +969,8 @@
       "MeResponse": {
         "required": [
           "email",
-          "emailVerified"
+          "emailVerified",
+          "providerId"
         ],
         "type": "object",
         "properties": {
@@ -980,6 +981,11 @@
           "emailVerified": {
             "type": "boolean",
             "description": "`false` until the user follows the confirmation link; the client shows the \"Confirm your email\" banner while it is `false`."
+          },
+          "providerId": {
+            "type": "string",
+            "description": "The user's Provider: the `{id}` of the `/api/providers/{id}` endpoints.",
+            "format": "uuid"
           }
         },
         "description": "The signed-in user, as returned by `GET /api/me`."

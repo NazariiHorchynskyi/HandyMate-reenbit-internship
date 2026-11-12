@@ -18,6 +18,11 @@ export class CurrentUserService {
   /** The user, or `null` while it loads and when it could not be loaded. */
   readonly user = this.current.asReadonly();
 
+  private readonly settled = signal(false);
+
+  /** True once the first `GET /api/me` has answered or failed: tells "still loading" apart from "could not load". */
+  readonly loaded = this.settled.asReadonly();
+
   /** `false` only when the server said so: no answer yet (or a failed one) is not "unverified". */
   readonly emailUnverified = computed(() => this.current()?.emailVerified === false);
 
@@ -34,6 +39,8 @@ export class CurrentUserService {
       this.current.set(await firstValueFrom(this.meClient.getMe()));
     } catch {
       // No user, no banner. The next shell start asks again.
+    } finally {
+      this.settled.set(true);
     }
   }
 

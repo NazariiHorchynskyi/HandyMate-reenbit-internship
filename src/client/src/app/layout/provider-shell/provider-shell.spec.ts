@@ -92,20 +92,21 @@ describe('ProviderShell', () => {
     await answerMe(me);
   }
 
-  it('sends / to the first existing tab, which is More for now', async () => {
+  it('sends / to the first existing tab, Jobs', async () => {
     await harness.navigateByUrl('/');
     await answerMe({ email: 'a@example.com', emailVerified: true });
 
-    expect(url()).toBe('/more');
+    expect(url()).toBe('/jobs');
     expect(harness.routeNativeElement?.localName).toBe('app-provider-shell');
   });
 
-  it('shows the navigation with only the More tab, active, on /more', async () => {
+  it('shows the navigation with the Jobs and More tabs, More active, on /more', async () => {
     await openMore();
 
     const links = [...(harness.routeNativeElement?.querySelectorAll('app-main-nav a') ?? [])];
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['More']);
-    expect(links[0].getAttribute('aria-current')).toBe('page');
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Jobs', 'More']);
+    expect(links[0].getAttribute('aria-current')).toBeNull();
+    expect(links[1].getAttribute('aria-current')).toBe('page');
   });
 
   it('does not show the navigation on the sign-up page', async () => {

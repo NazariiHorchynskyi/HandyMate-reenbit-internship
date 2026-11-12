@@ -13,7 +13,7 @@ using ServiceProvider.Infrastructure.Identity;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
-/// <summary><c>GET /api/me</c> (1.3-T8).</summary>
+/// <summary><c>GET /api/me</c> (1.3-T8; <c>providerId</c> from 1.5-T2).</summary>
 public sealed class MeControllerTests
 {
     private const string MeUrl = "/api/me";
@@ -36,21 +36,24 @@ public sealed class MeControllerTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task With_a_token_returns_the_email_and_the_flag_and_is_not_cached(bool confirmed)
+    public async Task With_a_token_returns_the_email_the_flag_and_the_provider_id_and_is_not_cached(bool confirmed)
     {
         // No database: the account service is replaced.
         using var factory = new ApiFactory(
             configureServices: services => services.AddScoped<IAccountService>(_ => new StubAccountService(new AccountEmail("stub@example.com", confirmed))));
-        using var client = SignedInClient(factory);
+        var providerId = Guid.NewGuid();
+        using var client = SignedInClient(factory, providerId);
 
         using var response = await client.GetAsync(MeUrl);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(["email", "emailVerified"], body.RootElement.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["email", "emailVerified", "providerId"], body.RootElement.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Assert.Equal("stub@example.com", body.RootElement.GetProperty("email").GetString());
         Assert.Equal(confirmed, body.RootElement.GetProperty("emailVerified").GetBoolean());
+        // The Provider id of the access token, not one looked up by the user.
+        Assert.Equal(providerId, body.RootElement.GetProperty("providerId").GetGuid());
     }
 
     [Fact]
@@ -63,6 +66,7 @@ public sealed class MeControllerTests
 
         Assert.Contains("\"/api/me\"", document, StringComparison.Ordinal);
         Assert.Contains("\"emailVerified\"", document, StringComparison.Ordinal);
+        Assert.Contains("\"providerId\"", document, StringComparison.Ordinal);
     }
 
     [RequiresDatabaseFact]
@@ -77,8 +81,27 @@ public sealed class MeControllerTests
         await ConfirmDirectlyAsync(factory, email);
         var after = await GetMeAsync(client);
 
-        Assert.Equal(new MeBody(email, EmailVerified: false), before);
-        Assert.Equal(new MeBody(email, EmailVerified: true), after);
+        Assert.Equal(email, before.Email);
+        Assert.False(before.EmailVerified);
+        Assert.Equal(email, after.Email);
+        Assert.True(after.EmailVerified);
+    }
+
+    [RequiresDatabaseFact]
+    public async Task The_provider_id_opens_the_users_own_company_profile()
+    {
+        using var factory = new ApiFactory(connectionString: RequiresDatabaseFactAttribute.ConnectionString);
+        using var client = factory.CreateClient();
+        var (_, accessToken) = await SignUpAsync(client);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+
+        var me = await GetMeAsync(client);
+        using var response = await client.GetAsync(new Uri($"/api/providers/{me.ProviderId}", UriKind.Relative));
+
+        Assert.NotEqual(Guid.Empty, me.ProviderId);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var profile = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(me.ProviderId, profile.RootElement.GetProperty("id").GetGuid());
     }
 
     [RequiresDatabaseFact]
@@ -112,11 +135,11 @@ public sealed class MeControllerTests
         Assert.Equal(ErrorCodes.Unauthorized, problem.RootElement.GetProperty("code").GetString());
     }
 
-    private sealed record MeBody(string Email, bool EmailVerified);
+    private sealed record MeBody(string Email, bool EmailVerified, Guid ProviderId);
 
-    private static HttpClient SignedInClient(ApiFactory factory)
+    private static HttpClient SignedInClient(ApiFactory factory, Guid providerId)
     {
-        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), Guid.NewGuid()).Token;
+        var token = factory.Services.GetRequiredService<ITokenService>().IssueAccessToken(Guid.NewGuid(), providerId).Token;
         var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;

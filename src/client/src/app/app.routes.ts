@@ -23,6 +23,13 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/auth/verify-email/verify-email.routes').then((m) => m.VERIFY_EMAIL_ROUTES),
   },
+  // P-02 onboarding: behind the guard but outside the shell, one screen with no navigation (Design Note 1.5-T2).
+  {
+    path: 'onboarding',
+    canMatch: [authGuard],
+    loadChildren: () =>
+      import('./features/onboarding/onboarding.routes').then((m) => m.ONBOARDING_ROUTES),
+  },
   // Behind the guard: every page that needs a signed-in Provider.
   {
     path: '',

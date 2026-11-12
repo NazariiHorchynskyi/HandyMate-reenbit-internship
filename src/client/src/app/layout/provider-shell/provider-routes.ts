@@ -20,6 +20,11 @@ export interface ProviderRoute extends Route {
 /** Every signed-in screen. A tab is shown only when its route is here. */
 export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
   {
+    path: 'jobs',
+    data: { tab: { label: 'Jobs', icon: 'jobs', order: 1 } },
+    loadChildren: () => import('../../features/jobs/jobs.routes').then((m) => m.JOBS_ROUTES),
+  },
+  {
     path: 'more',
     data: { tab: { label: 'More', icon: 'more', order: 4 } },
     loadChildren: () => import('../../features/more/more.routes').then((m) => m.MORE_ROUTES),

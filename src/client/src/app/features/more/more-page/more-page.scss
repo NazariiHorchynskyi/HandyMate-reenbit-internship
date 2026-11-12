@@ -1,26 +1,16 @@
-@use 'breakpoints' as *;
 @use 'fields' as *;
+@use 'tab-page' as *;
 
 :host {
   display: block;
 }
 
 .page {
-  @include page-column;
-
-  padding-block: var(--spacing-5);
-
-  // On desktop `page-column` has no side padding.
-  @include desktop-up {
-    padding-inline: var(--spacing-margin-desktop);
-  }
+  @include tab-page-column;
 }
 
 .title {
-  @include typography('title');
-
-  margin: 0;
-  color: var(--color-ink-primary);
+  @include tab-page-title;
 }
 
 .section {
@@ -60,8 +50,7 @@
 }
 
 .empty {
-  margin-block: var(--spacing-3) 0;
-  color: var(--color-ink-secondary);
+  @include tab-page-text;
 }
 
 .sign-out {

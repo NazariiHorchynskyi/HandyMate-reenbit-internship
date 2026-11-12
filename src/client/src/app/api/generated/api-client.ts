@@ -481,7 +481,7 @@ export class MeClient {
     }
 
     /**
-     * Returns the signed-in user: the email and whether it is verified (Story 1.2).
+     * Returns the signed-in user: the email, whether it is verified (Story 1.2), and the Provider id (Story 1.5).
      * @return OK
      */
     getMe(): Observable<MeResponse> {
@@ -933,6 +933,8 @@ export interface MeResponse {
     email: string;
     /** `false` until the user follows the confirmation link; the client shows the "Confirm your email" banner while it is `false`. */
     emailVerified: boolean;
+    /** The user's Provider: the `{id}` of the `/api/providers/{id}` endpoints. */
+    providerId: string;
 
     [key: string]: any;
 }
