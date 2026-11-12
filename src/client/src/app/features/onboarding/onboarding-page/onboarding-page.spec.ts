@@ -93,7 +93,7 @@ describe('OnboardingPage', () => {
   }
 
   function formMessage(): HTMLElement | null {
-    return query<HTMLElement>('app-banner.form-message');
+    return query<HTMLElement>('app-banner.banner-danger');
   }
 
   /** Lets the awaited calls finish, then renders. */
