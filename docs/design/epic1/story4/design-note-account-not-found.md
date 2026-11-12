@@ -92,3 +92,12 @@ No new ones: ASP.NET Core Identity, xUnit, Testcontainers, NSwag, Angular, Vites
 | 1.4-T4 "Your password was changed" email | 2 h | about 1 h 10 min | A small change to the existing reset flow, with integration tests and a manual check in Mailpit |
 
 This task is somewhat larger than 1.4-T4: two endpoints instead of one, a client change on two pages and more existing tests to rewrite. So about 1.5–2 h is expected from the comparison.
+
+**Actual:** about 2 h (2026-11-12 20:08 – 22:10), including the Design Note, the manual check and QA.
+
+## 9. Progress
+- **2026-11-12, implemented** as in sections 1–4: server `f067360`, client `a9d0061`. After the manual check: the text of `auth.account_not_found` changed to "There's no account with that email." and Sign in shows it without a link (`8716d48`); on Forgot password "Create an account" is the banner's own action, on its own line (`2c40897`).
+- **Checks:** `dotnet format --verify-no-changes` passes before every commit; `dotnet build` with 0 warnings; `dotnet test` with Docker passes (Domain 115, Application 236, Architecture 8, Infrastructure 226 + 1 skipped, Api 262 + 4 skipped; the skipped tests were skipped before this task); `openapi.json` regenerated (the new code and two doc comments) and the client regenerated with `npm run api:generate`; `npm run check` passes (774 tests); `npm audit --omit=dev`: 0 vulnerabilities; no vulnerable NuGet packages.
+- **API run, 2026-11-12 (Docker Compose project `camp16`, Mailpit):** forgot-password and sign-in with an unknown email `400 auth.account_not_found`; sign-up `201`; sign-in with a wrong password `401 auth.invalid_credentials`; forgot-password with the registered email `202`, and "Reset your password" arrived in Mailpit.
+- **Manual check in the browser, 2026-11-12 (Roman, `camp16`, http://localhost:4300): passed.** Sign in with an unknown email, a wrong password and the right password; Forgot password with an unknown email, with "Create an account" as a separate line under the message, and with a registered email: the email arrived in Mailpit and its link opens "Set a new password"; checked at 360 px.
+- **QA, 2026-11-12: passed.** `AccountNotFoundQaTests.cs` (`ef0b2be`): 18 passed, 0 failed, 5 manual cases (M1–M5, checked in the browser by Roman); the whole `ServiceProvider.Api.Tests` project: 280 passed, 0 failed, 9 skipped. Report: `D:\Reenbit-Docs\qa-report-1.4-T5.md`.
