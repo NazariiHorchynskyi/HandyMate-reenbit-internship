@@ -987,6 +987,119 @@
         }
       }
     },
+    "/api/providers/{id}/tax-and-time-zone": {
+      "put": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Replaces the Tax settings and the time zone (Story 1.8, P-23).",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The version is shared with the Company profile, so a save on either screen makes the other one's older version out of date. A rate of 0 means no tax: the name is then ignored and saved as null. The answer is the full profile with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once (`profile.tax_rate_required`, `profile.tax_rate_invalid`, `profile.tax_name_required`, `profile.too_long`, `profile.tax_name_invalid`, `profile.time_zone_invalid`); another Provider's id returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "UpdateTaxAndTimeZone",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaxAndTimeZoneRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaxAndTimeZoneRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaxAndTimeZoneRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/providers/{id}/logo": {
       "put": {
         "tags": [
@@ -1267,6 +1380,11 @@
               "profile.email_invalid",
               "profile.logo_type_invalid",
               "profile.logo_too_large",
+              "profile.tax_rate_required",
+              "profile.tax_rate_invalid",
+              "profile.tax_name_required",
+              "profile.tax_name_invalid",
+              "profile.time_zone_invalid",
               "auth.reset_link_invalid"
             ],
             "type": "string",
@@ -1321,6 +1439,11 @@
               "profile.email_invalid",
               "profile.logo_type_invalid",
               "profile.logo_too_large",
+              "profile.tax_rate_required",
+              "profile.tax_rate_invalid",
+              "profile.tax_name_required",
+              "profile.tax_name_invalid",
+              "profile.time_zone_invalid",
               "auth.reset_link_invalid"
             ],
             "type": "string",
@@ -1454,6 +1577,8 @@
           "phones",
           "address",
           "email",
+          "taxName",
+          "taxRate",
           "version",
           "readyToSend",
           "logoUrl"
@@ -1467,7 +1592,7 @@
           },
           "timeZoneId": {
             "type": "string",
-            "description": "IANA time zone, e.g. \"America/Chicago\", detected by the browser at sign-up."
+            "description": "IANA time zone, e.g. \"America/Chicago\", detected by the browser at sign-up and changed with `PUT /api/providers/{id}/tax-and-time-zone`. A zone saved at sign-up may be outside the US list that the edit accepts."
           },
           "trialStartedAt": {
             "type": "string",
@@ -1495,6 +1620,16 @@
             "type": "string",
             "description": "The business email shown on Documents, as saved; null when there is none. Copied from the sign-in email at sign-up, then edited on its own: it never falls back to the sign-in email.",
             "nullable": true
+          },
+          "taxName": {
+            "type": "string",
+            "description": "The tax name shown on Documents, e.g. `Sales tax`, in its cleaned-up form; null when there is no tax (the rate is 0).",
+            "nullable": true
+          },
+          "taxRate": {
+            "type": "number",
+            "description": "The tax rate in percent without trailing zeros, e.g. `8.875` or `8.5`; 0 when there is no tax, which is also the rate of a new account.",
+            "format": "double"
           },
           "version": {
             "type": "integer",
@@ -1698,6 +1833,39 @@
           }
         },
         "description": "Body of `PUT /api/providers/{id}`: the whole Company profile; an address or email that is left out is cleared."
+      },
+      "UpdateTaxAndTimeZoneRequest": {
+        "required": [
+          "taxName",
+          "taxRate",
+          "timeZoneId",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "taxName": {
+            "type": "string",
+            "description": "The tax name shown on Documents, e.g. `Sales tax`; required when `taxRate` is above 0 and ignored (cleared) at 0. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters (A-Z, a-z), the space, the ampersand and `- . , ' / ( )`; no digits.",
+            "nullable": true
+          },
+          "taxRate": {
+            "type": "number",
+            "description": "The tax rate in percent, e.g. `8.875`; required. From 0 to 100, both included, with up to 3 decimal places. 0 means no tax. Send the value as typed, not one made by floating-point arithmetic.",
+            "format": "double",
+            "nullable": true
+          },
+          "timeZoneId": {
+            "type": "string",
+            "description": "One of the US time zones: `America/New_York`, `America/Chicago`, `America/Denver`, `America/Phoenix`, `America/Los_Angeles`, `America/Anchorage`, `America/Adak`, `Pacific/Honolulu`, `Pacific/Pago_Pago`, `Pacific/Guam` or `America/Puerto_Rico`.",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "The `version` of the profile as last read; an older one returns `409 resource.changed_elsewhere`.",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/providers/{id}/tax-and-time-zone`: the Tax settings and the time zone, saved together."
       }
     }
   },

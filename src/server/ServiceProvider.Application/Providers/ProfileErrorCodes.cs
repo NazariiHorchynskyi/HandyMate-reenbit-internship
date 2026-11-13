@@ -1,7 +1,7 @@
 ﻿namespace ServiceProvider.Application.Providers;
 
 /// <summary>
-/// Stable error codes of the Company profile (Story 1.5). They are a public contract: the frontend maps each code to
+/// Stable error codes of the Company profile (Story 1.5) and the Tax settings (Story 1.8). They are a public contract: the frontend maps each code to
 /// text, so a code is never renamed. The <c>field</c> of the error says where it belongs (one code for each kind of
 /// rule, Design Note 1.5-T1, decision E).
 /// </summary>
@@ -23,7 +23,10 @@ public static class ProfileErrorCodes
     /// <summary>More phone numbers than allowed (field <c>phones</c>).</summary>
     public const string TooManyPhones = "profile.too_many_phones";
 
-    /// <summary>The business name (field <c>businessName</c>), the cleaned-up address (field <c>address</c>) or the email (field <c>email</c>) is too long.</summary>
+    /// <summary>
+    /// The business name (field <c>businessName</c>), the cleaned-up address (field <c>address</c>), the email (field
+    /// <c>email</c>) or the cleaned-up tax name (field <c>taxName</c>) is too long.
+    /// </summary>
     public const string TooLong = "profile.too_long";
 
     /// <summary>
@@ -43,4 +46,22 @@ public static class ProfileErrorCodes
 
     /// <summary>The logo is over 1 MB or over 4096 px on a side (field <c>logo</c>).</summary>
     public const string LogoTooLarge = "profile.logo_too_large";
+
+    /// <summary>A Tax settings edit without a tax rate (field <c>taxRate</c>).</summary>
+    public const string TaxRateRequired = "profile.tax_rate_required";
+
+    /// <summary>The tax rate is below 0, above 100 or has more than 3 decimal places (field <c>taxRate</c>).</summary>
+    public const string TaxRateInvalid = "profile.tax_rate_invalid";
+
+    /// <summary>A tax rate above 0 without a tax name (field <c>taxName</c>).</summary>
+    public const string TaxNameRequired = "profile.tax_name_required";
+
+    /// <summary>
+    /// The tax name has a character other than Latin letters, the space and <c>- . , ' &amp; / ( )</c>; digits too
+    /// (field <c>taxName</c>).
+    /// </summary>
+    public const string TaxNameInvalid = "profile.tax_name_invalid";
+
+    /// <summary>The time zone is missing or not one of the supported US time zones (field <c>timeZoneId</c>).</summary>
+    public const string TimeZoneInvalid = "profile.time_zone_invalid";
 }

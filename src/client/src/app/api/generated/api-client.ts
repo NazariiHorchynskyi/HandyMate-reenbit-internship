@@ -1033,6 +1033,94 @@ export class ProvidersClient {
     }
 
     /**
+     * Replaces the Tax settings and the time zone (Story 1.8, P-23).
+     * @return OK
+     */
+    updateTaxAndTimeZone(id: string, body: UpdateTaxAndTimeZoneRequest): Observable<ProviderProfileResponse> {
+        let url_ = this.baseUrl + "/api/providers/{id}/tax-and-time-zone";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateTaxAndTimeZone(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateTaxAndTimeZone(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ProviderProfileResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ProviderProfileResponse>;
+        }));
+    }
+
+    protected processUpdateTaxAndTimeZone(response: HttpResponseBase): Observable<ProviderProfileResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProviderProfileResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Sets or replaces the Company logo (Story 1.7, P-21). Multipart form with the file in the field `logo`.
      * @param logo (optional) 
      * @return OK
@@ -1364,7 +1452,7 @@ export interface OnboardingRequest {
 export interface ProviderProfileResponse {
     /** The Provider id. */
     id: string;
-    /** IANA time zone, e.g. "America/Chicago", detected by the browser at sign-up. */
+    /** IANA time zone, e.g. "America/Chicago", detected by the browser at sign-up and changed with `PUT /api/providers/{id}/tax-and-time-zone`. A zone saved at sign-up may be outside the US list that the edit accepts. */
     timeZoneId: string;
     /** When the Trial started (UTC). */
     trialStartedAt: string;
@@ -1376,6 +1464,10 @@ export interface ProviderProfileResponse {
     address: string | undefined;
     /** The business email shown on Documents, as saved; null when there is none. Copied from the sign-in email at sign-up, then edited on its own: it never falls back to the sign-in email. */
     email: string | undefined;
+    /** The tax name shown on Documents, e.g. `Sales tax`, in its cleaned-up form; null when there is no tax (the rate is 0). */
+    taxName: string | undefined;
+    /** The tax rate in percent without trailing zeros, e.g. `8.875` or `8.5`; 0 when there is no tax, which is also the rate of a new account. */
+    taxRate: number;
     /** The edit-conflict version; send it back with `PUT`. */
     version: number;
     /** Whether Documents can be sent: a business name and at least one phone. */
@@ -1474,6 +1566,20 @@ export interface UpdateProfileRequest {
     [key: string]: any;
 }
 
+/** Body of `PUT /api/providers/{id}/tax-and-time-zone`: the Tax settings and the time zone, saved together. */
+export interface UpdateTaxAndTimeZoneRequest {
+    /** The tax name shown on Documents, e.g. `Sales tax`; required when `taxRate` is above 0 and ignored (cleared) at 0. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space. Up to 30 characters after cleanup, made of Latin letters (A-Z, a-z), the space, the ampersand and `- . , ' / ( )`; no digits. */
+    taxName: string | undefined;
+    /** The tax rate in percent, e.g. `8.875`; required. From 0 to 100, both included, with up to 3 decimal places. 0 means no tax. Send the value as typed, not one made by floating-point arithmetic. */
+    taxRate: number | undefined;
+    /** One of the US time zones: `America/New_York`, `America/Chicago`, `America/Denver`, `America/Phoenix`, `America/Los_Angeles`, `America/Anchorage`, `America/Adak`, `Pacific/Honolulu`, `Pacific/Pago_Pago`, `Pacific/Guam` or `America/Puerto_Rico`. */
+    timeZoneId: string | undefined;
+    /** The `version` of the profile as last read; an older one returns `409 resource.changed_elsewhere`. */
+    version: number;
+
+    [key: string]: any;
+}
+
 export enum ApiFieldErrorCode {
     Server_unexpected = "server.unexpected",
     Auth_unauthorized = "auth.unauthorized",
@@ -1497,6 +1603,11 @@ export enum ApiFieldErrorCode {
     Profile_email_invalid = "profile.email_invalid",
     Profile_logo_type_invalid = "profile.logo_type_invalid",
     Profile_logo_too_large = "profile.logo_too_large",
+    Profile_tax_rate_required = "profile.tax_rate_required",
+    Profile_tax_rate_invalid = "profile.tax_rate_invalid",
+    Profile_tax_name_required = "profile.tax_name_required",
+    Profile_tax_name_invalid = "profile.tax_name_invalid",
+    Profile_time_zone_invalid = "profile.time_zone_invalid",
     Auth_reset_link_invalid = "auth.reset_link_invalid",
 }
 
@@ -1523,6 +1634,11 @@ export enum ApiProblemDetailsCode {
     Profile_email_invalid = "profile.email_invalid",
     Profile_logo_type_invalid = "profile.logo_type_invalid",
     Profile_logo_too_large = "profile.logo_too_large",
+    Profile_tax_rate_required = "profile.tax_rate_required",
+    Profile_tax_rate_invalid = "profile.tax_rate_invalid",
+    Profile_tax_name_required = "profile.tax_name_required",
+    Profile_tax_name_invalid = "profile.tax_name_invalid",
+    Profile_time_zone_invalid = "profile.time_zone_invalid",
     Auth_reset_link_invalid = "auth.reset_link_invalid",
 }
 

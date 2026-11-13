@@ -72,7 +72,7 @@ internal static class ErrorCodes
     /// <summary>More phone numbers than allowed (field error).</summary>
     public const string TooManyPhones = ProfileErrorCodes.TooManyPhones;
 
-    /// <summary>The business name, the cleaned-up address or the email is too long (field error).</summary>
+    /// <summary>The business name, the cleaned-up address, the email or the cleaned-up tax name is too long (field error).</summary>
     public const string ProfileTooLong = ProfileErrorCodes.TooLong;
 
     /// <summary>The address has a character that is not allowed (field error).</summary>
@@ -86,6 +86,21 @@ internal static class ErrorCodes
 
     /// <summary>The logo is over 1 MB or over 4096 px on a side (field error).</summary>
     public const string LogoTooLarge = ProfileErrorCodes.LogoTooLarge;
+
+    /// <summary>A Tax settings edit without a tax rate (field error).</summary>
+    public const string TaxRateRequired = ProfileErrorCodes.TaxRateRequired;
+
+    /// <summary>The tax rate is below 0, above 100 or has more than 3 decimal places (field error).</summary>
+    public const string TaxRateInvalid = ProfileErrorCodes.TaxRateInvalid;
+
+    /// <summary>A tax rate above 0 without a tax name (field error).</summary>
+    public const string TaxNameRequired = ProfileErrorCodes.TaxNameRequired;
+
+    /// <summary>The tax name has a character that is not allowed (field error).</summary>
+    public const string TaxNameInvalid = ProfileErrorCodes.TaxNameInvalid;
+
+    /// <summary>The time zone is missing or not one of the supported US time zones (field error).</summary>
+    public const string TimeZoneInvalid = ProfileErrorCodes.TimeZoneInvalid;
 
     /// <summary>The password reset link is wrong, changed, expired or already used; the client offers to request a new one.</summary>
     public const string ResetLinkInvalid = AuthErrorCodes.ResetLinkInvalid;

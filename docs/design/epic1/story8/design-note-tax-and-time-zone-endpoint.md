@@ -145,7 +145,8 @@ The `Provider` gets Tax settings: a tax name and a tax rate. The time zone alrea
    **Reason:** exact, readable and in the range the story asks for (0–100%, up to 3 decimal places).
 
 4. **D (time zones): Option B, a fixed list of US time zones.**  
-   **Reason:** the product is U.S. only, the screen needs a list anyway, and the check doesn't depend on the container's time zone data.
+   **Reason:** the product is U.S. only, the screen needs a list anyway, and the check doesn't depend on the container's time zone data.  
+   **The list (11 time zones):** Atlantic (`America/Puerto_Rico`), Eastern (`America/New_York`), Central (`America/Chicago`), Mountain (`America/Denver`), Mountain without daylight saving, Arizona (`America/Phoenix`), Pacific (`America/Los_Angeles`), Alaska (`America/Anchorage`), Hawaii-Aleutian with daylight saving (`America/Adak`), Hawaii (`Pacific/Honolulu`), Samoa (`Pacific/Pago_Pago`) and Chamorro, Guam and the Northern Mariana Islands (`Pacific/Guam`).
 
 5. **E (version): Option A, reuse `Provider.Version`.**  
    **Reason:** both screens load the profile when they open, so a conflict needs two devices editing at the same moment. Then "reload" is a safe answer. The Story 1.7 logo methods raise the same version too.
@@ -180,7 +181,7 @@ Nothing new is added. The task uses what's already in the project:
 - Tests: xUnit 2.9.3, NSubstitute 6.2.0, `Microsoft.AspNetCore.Mvc.Testing` 10.0.14, and `Testcontainers.MsSql` 4.16.0 (`SqlServerTestDatabase`).
 
 ## 7. Questions for the BA/QA intern
-- **Requirements:** which time zones are on the list, and with which labels? Assumed: Eastern, Central, Mountain, Mountain without daylight saving (Arizona), Pacific, Alaska and Hawaii. Are U.S. territories (for example Puerto Rico) needed?
+- **Requirements:** which time zones are on the list, and with which labels? **Answered (2026-11-13): 11 time zones**, the US territories included; the list is in decision D.
 - **Requirements:** the tax name allows "Latin letters (A–Z)". Are lower-case letters allowed too? Assumed yes, as in "Sales tax".
 - **Requirements:** at 0% the name is cleared. Should the server clear it silently when a name is sent with 0%, or refuse the request? Assumed: cleared silently.
 - **Testing:** a save on P-23 can make a P-21 save on another device show "changed on another device" (decision E). Is that acceptable?

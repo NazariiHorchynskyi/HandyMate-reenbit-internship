@@ -26,6 +26,8 @@ function profile(businessName: string | undefined): ProviderProfileResponse {
     phones: [],
     address: undefined,
     email: undefined,
+    taxName: undefined,
+    taxRate: 0,
     version: 1,
     readyToSend: false,
     logoUrl: undefined,

@@ -66,6 +66,19 @@ public sealed partial class ErrorCodesTests
     }
 
     [Fact]
+    public void The_tax_and_time_zone_codes_are_published_with_their_public_strings()
+    {
+        Assert.Equal("profile.tax_rate_required", ErrorCodes.TaxRateRequired);
+        Assert.Equal("profile.tax_rate_invalid", ErrorCodes.TaxRateInvalid);
+        Assert.Equal("profile.tax_name_required", ErrorCodes.TaxNameRequired);
+        Assert.Equal("profile.tax_name_invalid", ErrorCodes.TaxNameInvalid);
+        Assert.Equal("profile.time_zone_invalid", ErrorCodes.TimeZoneInvalid);
+        Assert.All(
+            new[] { ErrorCodes.TaxRateRequired, ErrorCodes.TaxRateInvalid, ErrorCodes.TaxNameRequired, ErrorCodes.TaxNameInvalid, ErrorCodes.TimeZoneInvalid },
+            code => Assert.Contains(code, ErrorCodes.All));
+    }
+
+    [Fact]
     public void Profile_codes_match_the_one_line_address_rules()
     {
         Assert.Contains("profile.business_name_required", ErrorCodes.All);
