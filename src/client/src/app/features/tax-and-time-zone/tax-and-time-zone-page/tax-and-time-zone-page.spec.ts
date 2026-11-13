@@ -250,6 +250,8 @@ describe('TaxAndTimeZonePage', () => {
       expect(rateInput().getAttribute('inputmode')).toBe('decimal');
       expect(page().querySelector('.suffix')?.textContent).toBe('%');
       expect(nameInput().getAttribute('maxlength')).toBe('30');
+      // "e.g." so a grey placeholder is not read as a typed name (manual check, 2026-11-13).
+      expect(nameInput().getAttribute('placeholder')).toBe('e.g. Sales tax');
     });
   });
 
@@ -358,6 +360,82 @@ describe('TaxAndTimeZonePage', () => {
       await type(rateInput(), '0');
 
       expect(errorTexts()).toEqual([]);
+    });
+  });
+
+  describe('the name typed after an error, hidden at 0% and shown again (regression, manual check 2026-11-13)', () => {
+    beforeEach(() =>
+      open(profileWith({ taxName: undefined, taxRate: 0, timeZoneId: 'Europe/Kiev' })),
+    );
+
+    /** Focus moves to `element`: the browser blurs the field that had it. */
+    async function focus(element: HTMLElement): Promise<void> {
+      element.focus();
+      await harness.fixture.whenStable();
+    }
+
+    /** Typing at the end of the field, one key at a time. */
+    async function keys(input: HTMLInputElement, text: string): Promise<void> {
+      await focus(input);
+      for (const key of text) {
+        input.value += key;
+        input.setSelectionRange(input.value.length, input.value.length);
+        input.dispatchEvent(new Event('input'));
+        await harness.fixture.whenStable();
+      }
+    }
+
+    /** Select all, then type: the first key replaces the text. */
+    async function retype(input: HTMLInputElement, text: string): Promise<void> {
+      await focus(input);
+      input.value = '';
+      await keys(input, text);
+    }
+
+    async function backspace(input: HTMLInputElement): Promise<void> {
+      await focus(input);
+      input.value = input.value.slice(0, -1);
+      input.dispatchEvent(new Event('input'));
+      await harness.fixture.whenStable();
+    }
+
+    async function clickSave(): Promise<void> {
+      await focus(saveButton());
+      saveButton().click();
+      await harness.fixture.whenStable();
+    }
+
+    it('saves the name that is on screen', async () => {
+      // As in the browser: focus moves between the fields, every key is its own `input` event, and Save takes the
+      // focus before its click.
+      await retype(rateInput(), '8.8755'); // the last 5 is ignored: stays 8.875
+      expect(rateInput().value).toBe('8.875');
+      await clickSave();
+      expect(errorTexts()).toEqual(['Add a tax name.']);
+
+      await keys(nameInput(), 'Sales tax 2');
+      expect(errorTexts()).toEqual(["Use only letters, spaces and - . , ' & / ( )."]);
+      await backspace(nameInput());
+      expect(errorTexts()).toEqual([]);
+
+      await retype(rateInput(), '0');
+      expect(nameInput().disabled).toBe(true);
+      await retype(rateInput(), '8.875');
+      expect(nameInput().value).toBe('Sales tax ');
+
+      await clickSave();
+
+      expect(errorTexts()).toEqual([]);
+      expect(updateTaxAndTimeZone).toHaveBeenCalledExactlyOnceWith(PROVIDER_ID, {
+        taxName: 'Sales tax',
+        taxRate: 8.875,
+        timeZoneId: 'America/New_York',
+        version: 3,
+      });
+      await answer(profileWith({ taxName: 'Sales tax', taxRate: 8.875, version: 4 }));
+
+      expect(root().querySelector('app-toast-outlet')?.textContent).toContain('Saved.');
+      expect(banners()).toEqual([]);
     });
   });
 

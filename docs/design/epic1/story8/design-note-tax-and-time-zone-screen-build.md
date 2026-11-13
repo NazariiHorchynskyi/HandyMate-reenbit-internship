@@ -71,6 +71,7 @@ Changed:
   - no problem body (status 0, a proxy error) or `server.unexpected` → danger "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**, which submits again (Signal Forms `submit`, so through the same client rules);
   - `rate_limit.exceeded` → danger with its existing text and **Try again**;
   - anything else (`resource.not_found`, `validation.failed` with no known field) → danger with `errorMessageFor(code)`, no action.
+- **The name placeholder** is "e.g. Sales tax", not "Sales tax" (changed after the manual check on 2026-11-13: the grey "Sales tax" in an empty name field was read as a typed name, so "Add a tax name." looked wrong; also changed in the 1.8-T2 note, 4.2). A page test keeps the sequence of that check (an error, the name hidden at 0% and shown again, Save) as a regression test.
 - **The zone outside the list:** the info banner (no action) sits above the cards while the form's start is `defaulted`, so it goes after a save or Reload brings a listed zone. It is a state, not the result of an action, so it can show together with the one action banner (info first); only the action banners replace each other.
 - **Saving:** Save shows `app-spinner`, the fields are `readonly`; a `role="status"` hidden line says "Saving…", as on onboarding.
 - **Saved:** `ToastService.show('Saved.')`.

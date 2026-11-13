@@ -54,7 +54,7 @@ What 1.8-T3 will touch (for the estimate and the reviewers):
 - **Back keeps what was typed** (decision E, Option A; the rule of slide 5, Roman 2026-11-13): leaving the screen with unsaved changes keeps the draft (name, rate, time zone and the `version` it started from) in memory, in a service that lives as long as the app (`providedIn: 'root'`). Opening P-23 again shows the draft. The draft is dropped after a successful save, after **Reload** on the `409` banner, and on sign-out. A page reload or closing the app loses it (no storage on the device). No "Discard changes?" dialog.
 
 ### 4.2 Tax name
-- Label "Tax name", `autocomplete="off"`, placeholder "Sales tax".
+- Label "Tax name", `autocomplete="off"`, placeholder "e.g. Sales tax" (changed from "Sales tax" in 1.8-T3 on 2026-11-13: a grey "Sales tax" in an empty field was read as a typed name during the manual check).
 - Up to 30 characters (`maxlength="30"`, so the 31st character isn't typed; pasting longer text is cut at 30).
 - Allowed: A–Z, a–z (lower case allowed, Roman's answer 7), the space and `- . , ' & / ( )`. The curly apostrophe `’` (the default on iPhone keyboards) is accepted and sent as typed; the server turns it into `'`.
 - **A wrong character (a digit, `!`, `é`, an emoji):** stays in the field. Like every other field in the app (decision B, Option B), the error shows under the field after the first Save, in words with the alert icon, then follows the typing and goes away when the character is removed. Save is refused while it is there.
