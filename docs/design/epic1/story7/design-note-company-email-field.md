@@ -52,7 +52,7 @@ An optional business email in the Company profile (separate from the sign-in ema
 Already in use only: .NET 10, EF Core 10 (raw SQL for the backfill), SQL Server, `MailAddress`, NSwag, xUnit, NSubstitute, the SQL Server test container. No mentor decision needed.
 
 ## 7. Questions for the BA/QA intern
-- Wording of `profile.email_invalid`, written without a UX text: "Enter a valid email address, like name@example.com."
+- Wording of `profile.email_invalid`: answered by the Company profile design (option B, field errors): "Enter an email like name@example.com." (the same as sign-up). The first wording, "Enter a valid email address, like name@example.com.", is superseded (see the Spec Change Log of the 1.7-T4 spec, 2026-11-13).
 
 ## 8. Estimate
 About **2 hours** with AI assistance: Domain, rules, validator, handlers, sign-up 0.5 h; EF, migration and backfill 0.25 h; DTOs, `openapi.json`, client, texts, specs 0.25 h; logo limit (constant, texts, READMEs, tests) 0.25 h; tests 0.5 h; full run and review 0.25 h. Not included: the screen, Reply-To, sender address, notifications, verification. Tight: the migration test and client specs can add an hour.
