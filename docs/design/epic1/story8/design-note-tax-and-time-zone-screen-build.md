@@ -42,7 +42,7 @@ Changed:
 - `isZeroRate(text)`: `rateValue(text) === 0` (`0`, `0.`, `0.000`).
 - The model keeps `taxName` all the time. At 0% the template shows a **separate** plain `<input disabled value="">` with the same id and label instead of the bound one (`@if`), so the field looks empty, but the typed name is still in the model and comes back when the rate goes above 0 (T2 decision D).
 - `taxNameErrors(name, rateText)` runs only when the rate is above 0: empty after trim → "Add a tax name."; over 30 → "This is too long. Please shorten it."; after the server's cleanup (curly `‘ ’` → `'`, whitespace runs → one space) any character other than A–Z, a–z and ` -.,'&/()` → "Use only letters, spaces and - . , ' & / ( )." (mirror of `TaxRules`). `taxRateErrors(text)`: empty or `.` → "Add a tax rate.". Texts from `errorMessageFor`, as on onboarding.
-- Save sends `taxName: null` at 0%, else the trimmed name as typed (the curly apostrophe is sent; the server cleans it). `maxlength="30"` on the input.
+- At 0% Save leaves `taxName` out of the body (the generated `UpdateTaxAndTimeZoneRequest.taxName` is `string | undefined`, so not `null`; the server reads a missing name as no name and ignores it at 0% anyway), else it sends the trimmed name as typed (the curly apostrophe is sent; the server cleans it). `maxlength="30"` on the input.
 
 ## 4. Time zone
 `matchTimeZone(storedId, year = current year)` returns `{ id, defaulted }`:
