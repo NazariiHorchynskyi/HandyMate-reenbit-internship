@@ -172,8 +172,12 @@ describe('AccountPage', () => {
 
       expect(TestBed.inject(Title).getTitle()).toBe('Account');
       expect(query('app-screen-header h1')?.textContent?.trim()).toBe('Account');
-      expect(query('app-screen-header a[aria-label="Back"]')?.getAttribute('href')).toBe('/more');
       expect(button.textContent?.trim()).toBe('Sign out');
+
+      // Opened directly, so Back goes to the More tab (1.6-T1).
+      query<HTMLButtonElement>('app-screen-header button[aria-label="Back"]')!.click();
+      await settle();
+      expect(url()).toBe('/more');
     });
 
     it('signs out on this device and opens P-01 with no message', async () => {

@@ -69,6 +69,14 @@ describe('MainNav', () => {
     expect(more.classList).not.toContain('active');
   });
 
+  it('puts the icon of every tab in the oval marker, which only the active tab fills', async () => {
+    const [jobs, more] = links(await render('/jobs'));
+
+    expect(jobs.querySelector('.indicator > app-icon')).not.toBeNull();
+    expect(more.querySelector('.indicator > app-icon')).not.toBeNull();
+    expect(jobs.firstElementChild?.classList.contains('indicator')).toBe(true);
+  });
+
   it('keeps the tab active on an inner screen of the tab', async () => {
     const [jobs, more] = links(await render('/more/company-profile'));
 

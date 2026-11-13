@@ -1,0 +1,317 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Resource,
+  ResourceStatus,
+  signal,
+} from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Icon } from '../icon/icon';
+import { Skeleton } from '../skeleton/skeleton';
+import {
+  DEFAULT_ERROR_TEXT,
+  SKELETON_DELAY_MS,
+  ScreenContent,
+  ScreenLoadState,
+  ScreenSkeleton,
+  ScreenState,
+  screenStateOf,
+} from './screen-state';
+
+/** Counts how often the content template is created. */
+let contentCreated = 0;
+
+@Component({
+  selector: 'app-content-probe',
+  template: '<p class="content">Data</p>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ContentProbe {
+  constructor() {
+    contentCreated++;
+  }
+}
+
+@Component({
+  selector: 'app-host',
+  imports: [ContentProbe, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
+  template: `
+    <app-screen-state [state]="state()" [emptyText]="emptyText" (retry)="retries = retries + 1">
+      <ng-template appScreenSkeleton><app-skeleton class="line" /></ng-template>
+      <ng-template appScreenContent><app-content-probe /></ng-template>
+      @if (withAction) {
+        <button appEmptyAction type="button" class="add">Add customer</button>
+      }
+    </app-screen-state>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Host {
+  readonly state = signal<ScreenLoadState>('loading');
+  emptyText = 'No customers yet.';
+  withAction = true;
+  retries = 0;
+}
+
+/** A screen with its own texts, as the Jobs mockups (layouts/state_empty_360.png, state_error_360.png). */
+@Component({
+  selector: 'app-host-with-texts',
+  imports: [ScreenState],
+  template: `
+    <app-screen-state
+      [state]="state()"
+      emptyIcon="jobs"
+      emptyTitle="No open jobs yet"
+      emptyText="Start with an estimate. Its job shows up here as soon as you create it."
+      errorText="Couldn't load your jobs. Check your connection."
+      errorHint="Your jobs will show here once they load."
+    />
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class HostWithTexts {
+  readonly state = signal<ScreenLoadState>('empty');
+}
+
+describe('ScreenState', () => {
+  let fixture: ComponentFixture<Host>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    contentCreated = 0;
+    fixture = TestBed.createComponent(Host);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function host(): HTMLElement {
+    return (fixture.nativeElement as HTMLElement).querySelector('app-screen-state')!;
+  }
+
+  function set(state: ScreenLoadState): void {
+    fixture.componentInstance.state.set(state);
+    fixture.detectChanges();
+  }
+
+  function wait(ms: number): void {
+    vi.advanceTimersByTime(ms);
+    fixture.detectChanges();
+  }
+
+  function skeleton(): Element | null {
+    return host().querySelector('.skeleton');
+  }
+
+  describe('loading', () => {
+    it('shows nothing for the first 300 ms, but is busy at once', () => {
+      fixture.detectChanges();
+
+      expect(host().getAttribute('aria-busy')).toBe('true');
+      expect(host().children.length).toBe(0);
+
+      wait(SKELETON_DELAY_MS - 1);
+      expect(skeleton()).toBeNull();
+      expect(SKELETON_DELAY_MS).toBe(300);
+    });
+
+    it('shows the skeleton, hidden from screen readers, after 300 ms of loading', () => {
+      fixture.detectChanges();
+      wait(SKELETON_DELAY_MS);
+
+      expect(skeleton()?.getAttribute('aria-hidden')).toBe('true');
+      expect(skeleton()?.querySelector('app-skeleton.line')).not.toBeNull();
+      expect(host().getAttribute('aria-busy')).toBe('true');
+      expect(contentCreated).toBe(0);
+    });
+
+    it('never shows the skeleton when the load ends within 300 ms', () => {
+      fixture.detectChanges();
+      wait(SKELETON_DELAY_MS - 1);
+
+      set('content');
+      expect(skeleton()).toBeNull();
+      wait(SKELETON_DELAY_MS);
+
+      expect(skeleton()).toBeNull();
+      expect(host().getAttribute('aria-busy')).toBeNull();
+      expect(host().querySelector('.content')?.textContent).toBe('Data');
+    });
+  });
+
+  describe('error', () => {
+    beforeEach(() => {
+      fixture.componentInstance.state.set('error');
+      fixture.detectChanges();
+    });
+
+    it(`announces the default "Couldn't load. Check your connection." in the danger banner, with Try again`, () => {
+      const alert = host().querySelector('[role="alert"]');
+      expect(alert?.localName).toBe('app-banner');
+      expect(alert?.classList).toContain('banner-danger');
+      expect(alert?.querySelector('.text')?.textContent?.trim()).toBe(DEFAULT_ERROR_TEXT);
+      expect(DEFAULT_ERROR_TEXT).toBe("Couldn't load. Check your connection.");
+      const block = host().querySelector('.error')!;
+      expect(block.contains(alert)).toBe(true);
+      expect(block.querySelector('app-icon')).not.toBeNull();
+      expect(host().querySelector('.error-hint')).toBeNull();
+      const retry = block.querySelector<HTMLButtonElement>('button.action');
+      expect(retry?.textContent?.trim()).toBe('Try again');
+      expect(retry?.getAttribute('type')).toBe('button');
+      expect(host().getAttribute('aria-busy')).toBeNull();
+      expect(contentCreated).toBe(0);
+    });
+
+    it('emits retry on Try again', () => {
+      host().querySelector<HTMLButtonElement>('app-banner.error button.action')!.click();
+
+      expect(fixture.componentInstance.retries).toBe(1);
+    });
+
+    it('keeps the focus on the host after Try again, when the button goes with the error', () => {
+      host().querySelector<HTMLButtonElement>('app-banner.error button.action')!.focus();
+
+      host().querySelector<HTMLButtonElement>('app-banner.error button.action')!.click();
+      expect(document.activeElement).toBe(host());
+      expect(host().getAttribute('tabindex')).toBe('-1');
+
+      set('loading');
+      expect(host().querySelector('app-banner.error button.action')).toBeNull();
+      expect(document.activeElement).toBe(host());
+    });
+
+    it('back to loading, waits 300 ms again before the skeleton', () => {
+      set('loading');
+      expect(host().querySelector('[role="alert"]')).toBeNull();
+      expect(skeleton()).toBeNull();
+
+      wait(SKELETON_DELAY_MS - 1);
+      expect(skeleton()).toBeNull();
+
+      wait(1);
+      expect(skeleton()).not.toBeNull();
+    });
+  });
+
+  describe('empty', () => {
+    it('shows the sentence and the projected action', () => {
+      set('empty');
+
+      expect(host().querySelector('.empty-text')?.textContent?.trim()).toBe('No customers yet.');
+      expect(host().querySelector('button.add')?.textContent?.trim()).toBe('Add customer');
+      expect(contentCreated).toBe(0);
+    });
+
+    it('shows only the sentence without an action', () => {
+      fixture.componentInstance.withAction = false;
+      set('empty');
+
+      expect(host().querySelector('.empty-text')?.textContent?.trim()).toBe('No customers yet.');
+      expect(host().querySelector('button')).toBeNull();
+    });
+
+    it('shows the action in no other state', () => {
+      set('content');
+
+      expect(host().querySelector('button.add')).toBeNull();
+    });
+
+    it('has no icon and no title unless the screen sets them', () => {
+      set('empty');
+
+      expect(host().querySelector('.empty-icon')).toBeNull();
+      expect(host().querySelector('h2')).toBeNull();
+    });
+  });
+
+  describe("with the screen's own texts", () => {
+    let withTexts: ComponentFixture<HostWithTexts>;
+
+    function root(): HTMLElement {
+      return withTexts.nativeElement as HTMLElement;
+    }
+
+    beforeEach(() => {
+      withTexts = TestBed.createComponent(HostWithTexts);
+      withTexts.detectChanges();
+    });
+
+    it('empty: the icon in its circle, the title as a heading, then the sentence', () => {
+      const empty = root().querySelector('.empty')!;
+
+      expect(
+        withTexts.debugElement
+          .query((el) => el.nativeElement === empty.querySelector('.empty-icon app-icon'))
+          .injector.get(Icon)
+          .name(),
+      ).toBe('jobs');
+      expect(empty.querySelector('h2.empty-title')?.textContent?.trim()).toBe('No open jobs yet');
+      expect(empty.querySelector('.empty-text')?.textContent?.trim()).toBe(
+        'Start with an estimate. Its job shows up here as soon as you create it.',
+      );
+      expect([...empty.children].map((child) => child.className)).toEqual([
+        'empty-icon',
+        'empty-title',
+        'empty-text',
+      ]);
+    });
+
+    it('error: the message in the banner, then the hint under it', () => {
+      withTexts.componentInstance.state.set('error');
+      withTexts.detectChanges();
+
+      expect(root().querySelector('[role="alert"] .text')?.textContent?.trim()).toBe(
+        "Couldn't load your jobs. Check your connection.",
+      );
+      const hint = root().querySelector('.error-hint');
+      expect(hint?.textContent?.trim()).toBe('Your jobs will show here once they load.');
+      expect(hint?.previousElementSibling?.localName).toBe('app-banner');
+    });
+  });
+
+  describe('content', () => {
+    it('creates the content only when it is shown, and only the content', () => {
+      fixture.detectChanges();
+      expect(contentCreated).toBe(0);
+
+      set('content');
+
+      expect(contentCreated).toBe(1);
+      expect(host().querySelector('.content')?.textContent).toBe('Data');
+      expect(host().querySelector('[role="alert"], .empty, .error, .skeleton')).toBeNull();
+    });
+  });
+});
+
+describe('screenStateOf', () => {
+  function resource<T>(status: ResourceStatus, value?: T): Resource<T> {
+    return {
+      status: signal(status),
+      value: signal(value as T),
+      error: signal(status === 'error' ? new Error('offline') : undefined),
+      isLoading: signal(status === 'loading' || status === 'reloading'),
+      snapshot: signal({ status, value } as never),
+      hasValue: () => value !== undefined,
+    } as unknown as Resource<T>;
+  }
+
+  const isEmpty = (items: readonly string[]) => items.length === 0;
+
+  it.each<[ResourceStatus, readonly string[] | undefined, ScreenLoadState]>([
+    ['idle', undefined, 'loading'],
+    ['loading', undefined, 'loading'],
+    ['error', undefined, 'error'],
+    ['reloading', undefined, 'loading'],
+    ['reloading', ['a'], 'content'],
+    ['resolved', ['a'], 'content'],
+    ['resolved', [], 'empty'],
+    ['local', [], 'empty'],
+  ])('maps %s with %j to %s', (status, value, expected) => {
+    expect(screenStateOf(resource(status, value), isEmpty)).toBe(expected);
+  });
+
+  it('is never empty without an isEmpty check', () => {
+    expect(screenStateOf(resource('resolved', []))).toBe('content');
+  });
+});

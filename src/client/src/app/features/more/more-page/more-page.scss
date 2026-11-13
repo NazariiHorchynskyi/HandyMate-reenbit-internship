@@ -8,8 +8,8 @@
 .page {
   @include tab-page-column;
 
-  // The screen header above already carries the title, so the page starts close to it.
-  padding-block-start: var(--spacing-1);
+  // 16 px below the header bar (state_*_360), as on Account.
+  padding-block-start: var(--spacing-4);
 }
 
 .section + .section {
