@@ -160,19 +160,6 @@ describe('taxNameErrors', () => {
     },
   );
 
-  it('refuses a name longer than 30 characters after cleanup', () => {
-    expect(taxNameErrors('a'.repeat(TAX_NAME_MAX_LENGTH + 1), '1')).toEqual([
-      {
-        kind: TAX_ERROR.taxNameTooLong,
-        message: ERROR_MESSAGES[ApiProblemDetailsCode.Profile_too_long],
-      },
-    ]);
-  });
-
-  it('counts the length after cleanup, as the server does', () => {
-    expect(taxNameErrors(`  ${'a'.repeat(15)}    ${'b'.repeat(14)}  `, '1')).toEqual([]);
-  });
-
   it.each([
     ['Sales tax'],
     ['SALES TAX'],

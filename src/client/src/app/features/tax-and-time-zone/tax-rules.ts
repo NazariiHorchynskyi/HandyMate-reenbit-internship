@@ -1,4 +1,4 @@
-import { ValidationError, schema, validate } from '@angular/forms/signals';
+import { ValidationError, maxLength, schema, validate } from '@angular/forms/signals';
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 
@@ -21,7 +21,6 @@ export interface TaxAndTimeZoneModel {
 /** The `kind` of each error on the P-23 fields. A `server` error carries the text the server returned for the field. */
 export const TAX_ERROR = {
   taxNameRequired: 'taxNameRequired',
-  taxNameTooLong: 'taxNameTooLong',
   taxNameInvalid: 'taxNameInvalid',
   taxRateRequired: 'taxRateRequired',
   server: 'server',
@@ -99,7 +98,7 @@ export function taxRateErrors(text: string): ValidationError.WithoutFieldTree[] 
 
 /**
  * The name's error, or an empty list when it is valid. Checked only when the rate is above 0: at 0% (or with no rate
- * yet) the name is not sent. The texts are those of the server codes.
+ * yet) the name is not sent. The texts are those of the server codes. The length is the schema's `maxLength` rule.
  */
 export function taxNameErrors(value: string, rateText: string): ValidationError.WithoutFieldTree[] {
   const rate = rateValue(rateText);
@@ -112,14 +111,6 @@ export function taxNameErrors(value: string, rateText: string): ValidationError.
       {
         kind: TAX_ERROR.taxNameRequired,
         message: errorMessageFor(ApiProblemDetailsCode.Profile_tax_name_required),
-      },
-    ];
-  }
-  if (name.length > TAX_NAME_MAX_LENGTH) {
-    return [
-      {
-        kind: TAX_ERROR.taxNameTooLong,
-        message: errorMessageFor(ApiProblemDetailsCode.Profile_too_long),
       },
     ];
   }
@@ -137,5 +128,11 @@ export function taxNameErrors(value: string, rateText: string): ValidationError.
 /** The client rules of the P-23 form (mirror of the server rules), as a Signal Forms schema. */
 export const taxAndTimeZoneSchema = schema<TaxAndTimeZoneModel>((path) => {
   validate(path.taxName, ({ value, valueOf }) => taxNameErrors(value(), valueOf(path.taxRate)));
+  // Also sets `maxlength` on the input (Signal Forms owns that attribute), so the 31st character is not typed and a
+  // longer paste is cut. The error shows only for a longer value set another way, and only when the name is sent.
+  maxLength(path.taxName, TAX_NAME_MAX_LENGTH, {
+    message: errorMessageFor(ApiProblemDetailsCode.Profile_too_long),
+    when: ({ valueOf }) => (rateValue(valueOf(path.taxRate)) ?? 0) > 0,
+  });
   validate(path.taxRate, ({ value }) => taxRateErrors(value()));
 });

@@ -5,6 +5,7 @@ import { EMAIL_UNVERIFIED_BANNER_SOURCE } from '../../auth/email-unverified-bann
 import { BannerOutlet } from '../../shared/ui/banner/banner-outlet';
 import { ToastOutlet } from '../../shared/ui/toast/toast-outlet';
 import { ToastService } from '../../shared/ui/toast/toast.service';
+import { TaxAndTimeZoneService } from '../../features/tax-and-time-zone/tax-and-time-zone.service';
 import { AppHistoryService } from './app-history.service';
 import { MainNav } from './main-nav/main-nav';
 import { PROVIDER_ROUTES, tabsOf } from './provider-routes';
@@ -28,7 +29,14 @@ import { ViewportService } from './viewport.service';
 @Component({
   selector: 'app-provider-shell',
   imports: [BannerOutlet, MainNav, RouterOutlet, ScreenHeader, ToastOutlet],
-  providers: [AppHistoryService, CurrentUserService, EMAIL_UNVERIFIED_BANNER_SOURCE, ToastService],
+  providers: [
+    AppHistoryService,
+    CurrentUserService,
+    EMAIL_UNVERIFIED_BANNER_SOURCE,
+    // P-23 keeps unsaved values after Back; destroyed with the shell on Sign out (Design Note 1.8-T3).
+    TaxAndTimeZoneService,
+    ToastService,
+  ],
   template: `
     @if (isDesktop()) {
       <app-main-nav [tabs]="tabs" />
