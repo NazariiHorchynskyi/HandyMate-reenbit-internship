@@ -21,6 +21,13 @@
   padding-block-start: var(--spacing-4);
 }
 
+// The info banner and the banner of a failed action, above the cards.
+.banners {
+  display: grid;
+  gap: var(--spacing-2);
+  margin-block-end: var(--spacing-4);
+}
+
 .section + .section {
   margin-block-start: var(--spacing-5);
 }

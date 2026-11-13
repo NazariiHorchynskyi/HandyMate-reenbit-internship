@@ -19,6 +19,26 @@
   <ng-template appScreenContent>
     <form class="form" [formRoot]="form">
       <div class="page">
+        @if (defaulted() || notice()) {
+          <div class="banners">
+            @if (defaulted()) {
+              <app-banner variant="info">{{ defaultedMessage }}</app-banner>
+            }
+            @if (notice(); as current) {
+              <!-- A failed Save or Reload: one banner, replaced by the next, focused when it appears. -->
+              <app-banner
+                #notice
+                [variant]="current.variant"
+                announce="alert"
+                [actionLabel]="current.action?.label"
+                [busy]="reloading() || submitting()"
+                (action)="runNoticeAction()"
+                >{{ current.message }}</app-banner
+              >
+            }
+          </div>
+        }
+
         <section class="section" aria-labelledby="tax-heading">
           <h2 class="heading" id="tax-heading">Tax</h2>
           <div class="card">

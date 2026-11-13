@@ -67,10 +67,11 @@ Changed:
 - **Errors after the first Save, then live; focus on the first error:** as on onboarding (`submitted` signal, `onInvalid`, `focusBoundControl`). Order: name, rate, time zone.
 - **Save results** (`tax-and-time-zone-errors.ts`), one banner at a time above the cards, replaced not stacked, focus moved to it:
   - `400 validation.failed` with known fields (`taxName`, `taxRate`, `timeZoneId`) → texts under the fields as Signal Forms server errors (gone on the next change), focus on the first;
-  - `409 resource.changed_elsewhere` → `app-banner` warning with **Reload** (`busy` while it loads): drops the draft, reloads the resource; the form takes the new values and `version`;
-  - no problem body (status 0, a proxy error) or `server.unexpected` → danger "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**, which submits again;
+  - `409 resource.changed_elsewhere` → `app-banner` warning with **Reload** (`busy` while it loads): drops the draft, reads `GET` directly (not `resource.reload()`, so the banner knows when it ends and the screen does not fall back to the full "Couldn't load" state) and `set()`s the resource; the form takes the new values and `version`, and the errors start again from the next Save. A failed Reload replaces the banner with danger "Couldn't load. Check your signal and try again." and **Reload** again; the typed values stay;
+  - no problem body (status 0, a proxy error) or `server.unexpected` → danger "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**, which submits again (Signal Forms `submit`, so through the same client rules);
   - `rate_limit.exceeded` → danger with its existing text and **Try again**;
   - anything else (`resource.not_found`, `validation.failed` with no known field) → danger with `errorMessageFor(code)`, no action.
+- **The zone outside the list:** the info banner (no action) sits above the cards while the form's start is `defaulted`, so it goes after a save or Reload brings a listed zone. It is a state, not the result of an action, so it can show together with the one action banner (info first); only the action banners replace each other.
 - **Saving:** Save shows `app-spinner`, the fields are `readonly`; a `role="status"` hidden line says "Saving…", as on onboarding.
 - **Saved:** `ToastService.show('Saved.')`.
 - Reused as is: `ScreenState`, `Skeleton`, `Banner`, `FieldError`, `StickyActionBar`, `Spinner`, `ToastService`, `CurrentUserService`, `errorMessageFor` / `errorToMessage`, `errorMessages`. Nothing shared changes except the one shell line.

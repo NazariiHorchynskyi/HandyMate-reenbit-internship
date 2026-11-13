@@ -2,11 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
@@ -17,9 +20,13 @@ import {
   apply,
   form,
   readonly,
+  submit,
 } from '@angular/forms/signals';
+import { firstValueFrom } from 'rxjs';
 import { ProviderProfileResponse, ProvidersClient } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
+import { Banner } from '../../../shared/ui/banner/banner';
+import { BannerVariant } from '../../../shared/ui/banner/app-banner';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import {
   ScreenContent,
@@ -50,6 +57,20 @@ export const COULD_NOT_LOAD_MESSAGE = "Couldn't load. Check your signal and try 
 
 /** The toast after a successful save. */
 export const SAVED_MESSAGE = 'Saved.';
+
+/** The info banner for a stored zone outside the US list (Design Note 1.8-T2, 4.5). */
+export const DEFAULTED_TIME_ZONE_MESSAGE =
+  'Eastern Time is set by default. Please select the correct Time zone in Settings.';
+
+/**
+ * The banner a failed action leaves above the cards: one at a time, replaced by the next. `reload` loads the latest
+ * values (409, or a failed Reload); `resend` sends the save again.
+ */
+interface ActionNotice {
+  readonly variant: BannerVariant;
+  readonly message: string;
+  readonly action: { readonly label: string; readonly run: 'reload' | 'resend' } | null;
+}
 
 /** What the form starts from: the kept draft, or the profile as loaded. */
 type FormStart = TaxAndTimeZoneDraft;
@@ -83,6 +104,7 @@ function sameValues(a: TaxAndTimeZoneModel, b: TaxAndTimeZoneModel): boolean {
 @Component({
   selector: 'app-tax-and-time-zone-page',
   imports: [
+    Banner,
     FieldError,
     FormField,
     FormRoot,
@@ -104,9 +126,12 @@ export class TaxAndTimeZonePage {
   private readonly service = inject(TaxAndTimeZoneService);
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly noticeBanner = viewChild<Banner>('notice');
 
   protected readonly zones = US_TIME_ZONES;
   protected readonly couldNotLoad = COULD_NOT_LOAD_MESSAGE;
+  protected readonly defaultedMessage = DEFAULTED_TIME_ZONE_MESSAGE;
   protected readonly taxNameErrorId = 'tax-name-error';
   protected readonly taxRateErrorId = 'tax-rate-error';
   protected readonly timeZoneErrorId = 'time-zone-error';
@@ -143,6 +168,15 @@ export class TaxAndTimeZonePage {
   );
 
   protected readonly submitting = this.service.submitting;
+
+  /** The stored zone is outside the list, so Eastern is shown: the info banner, until a save or Reload replaces it. */
+  protected readonly defaulted = computed(() => this.start()?.defaulted ?? false);
+
+  /** The banner of the last failed Save or Reload, or null. */
+  protected readonly notice = signal<ActionNotice | null>(null);
+
+  /** True while Reload reads the latest values. */
+  protected readonly reloading = signal(false);
 
   /** Signal Forms: the client rules, read-only while sending, and what Save does. */
   protected readonly form = form(
@@ -228,14 +262,77 @@ export class TaxAndTimeZonePage {
         return errors;
       }
       case 'conflict':
+        this.showNotice({
+          variant: 'warning',
+          message: result.message,
+          action: { label: 'Reload', run: 'reload' },
+        });
+        return undefined;
       case 'form':
+        this.showNotice({
+          variant: 'danger',
+          message: result.message,
+          action: result.canRetry ? { label: 'Try again', run: 'resend' } : null,
+        });
+        return undefined;
       case 'busy':
         return undefined;
     }
   }
 
+  /** The action of the banner: Reload, or Try again (sends the save again, through the same client rules). */
+  protected runNoticeAction(): void {
+    switch (this.notice()?.action?.run) {
+      case 'reload':
+        void this.reload();
+        break;
+      case 'resend':
+        void submit(this.form);
+        break;
+    }
+  }
+
+  /**
+   * Reload on the 409 banner (Design Note 1.8-T2, 4.6): drops the draft and replaces the typed values with the latest
+   * ones and their `version`. The banner stays busy until they are there; a failed read says so with Reload again.
+   */
+  private async reload(): Promise<void> {
+    const providerId = this.currentUser.user()?.providerId;
+    if (this.reloading() || !providerId) {
+      return;
+    }
+    this.service.drop();
+    this.reloading.set(true);
+    try {
+      const latest = await firstValueFrom(this.providersClient.getProvider(providerId));
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.profile.set(latest);
+      this.submitted.set(false);
+      this.notice.set(null);
+    } catch {
+      if (!this.destroyRef.destroyed) {
+        this.showNotice({
+          variant: 'danger',
+          message: COULD_NOT_LOAD_MESSAGE,
+          action: { label: 'Reload', run: 'reload' },
+        });
+      }
+    } finally {
+      this.reloading.set(false);
+    }
+  }
+
+  /** Shows the banner of a failed action in place of the last one and moves the focus to it. */
+  private showNotice(notice: ActionNotice): void {
+    this.notice.set(notice);
+    afterNextRender(() => this.noticeBanner()?.focus(), { injector: this.injector });
+  }
+
   /** Each Save: the rate without extra zeros, the name without spaces at the ends, and the errors from now on. */
   private prepare(): void {
+    this.notice.set(null);
     this.tidyRate();
     const name = this.form.taxName().value;
     const trimmed = name().trim();

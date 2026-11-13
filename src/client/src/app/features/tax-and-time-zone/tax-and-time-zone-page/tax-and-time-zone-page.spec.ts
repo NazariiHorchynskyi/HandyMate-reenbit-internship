@@ -1,8 +1,9 @@
-import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, Subject, of } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
 import { ERROR_MESSAGES } from '../../../api/error-messages';
 import {
@@ -12,10 +13,20 @@ import {
   MeResponse,
   ProviderProfileResponse,
   ProvidersClient,
+  SwaggerException,
   UpdateTaxAndTimeZoneRequest,
 } from '../../../api/generated/api-client';
 import { routes } from '../../../app.routes';
 import { AuthService } from '../../../auth/auth.service';
+import { CurrentUserService } from '../../../auth/current-user.service';
+import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { TaxAndTimeZoneService } from '../tax-and-time-zone.service';
+import {
+  COULD_NOT_LOAD_MESSAGE,
+  DEFAULTED_TIME_ZONE_MESSAGE,
+  TaxAndTimeZonePage,
+} from './tax-and-time-zone-page';
 
 const PROVIDER_ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
 const ME: MeResponse = { email: 'frank@x.com', emailVerified: true, providerId: PROVIDER_ID };
@@ -56,6 +67,8 @@ describe('TaxAndTimeZonePage', () => {
     (id: string, body: UpdateTaxAndTimeZoneRequest) => Observable<ProviderProfileResponse>
   >;
   let stored: ProviderProfileResponse;
+  /** What the next `GET` answers instead of the stored profile, once. */
+  let nextGet: (() => Observable<ProviderProfileResponse>) | null;
   let response: Subject<ProviderProfileResponse>;
 
   async function open(profile: ProviderProfileResponse = profileWith()): Promise<void> {
@@ -66,7 +79,12 @@ describe('TaxAndTimeZonePage', () => {
   }
 
   beforeEach(() => {
-    getProvider = vi.fn(() => of(stored));
+    nextGet = null;
+    getProvider = vi.fn(() => {
+      const reply = nextGet?.() ?? of(stored);
+      nextGet = null;
+      return reply;
+    });
     updateTaxAndTimeZone = vi.fn(() => {
       response = new Subject<ProviderProfileResponse>();
       return response;
@@ -135,6 +153,19 @@ describe('TaxAndTimeZonePage', () => {
   async function save(): Promise<void> {
     saveButton().click();
     await harness.fixture.whenStable();
+  }
+
+  function banners(): HTMLElement[] {
+    return [...page().querySelectorAll<HTMLElement>('app-banner')];
+  }
+
+  function bannerAction(banner: HTMLElement): HTMLButtonElement | null {
+    return banner.querySelector<HTMLButtonElement>('button.action');
+  }
+
+  async function fail(error: unknown): Promise<void> {
+    response.error(error);
+    await settle();
   }
 
   async function answer(profile: ProviderProfileResponse): Promise<void> {
@@ -435,5 +466,288 @@ describe('TaxAndTimeZonePage', () => {
 
       expect(rateInput().value).toBe('6');
     });
+  });
+
+  describe('when the profile fails to load', () => {
+    it('shows "Couldn\'t load" with Try again and no form, then loads on Try again', async () => {
+      nextGet = () => throwError(() => new SwaggerException('', 0, '', {}, null));
+      await open();
+
+      expect(banners()[0].textContent).toContain(COULD_NOT_LOAD_MESSAGE);
+      expect(COULD_NOT_LOAD_MESSAGE).toBe("Couldn't load. Check your signal and try again.");
+      expect(page().querySelector('form')).toBeNull();
+
+      bannerAction(banners()[0])!.click();
+      await settle();
+
+      expect(getProvider).toHaveBeenCalledTimes(2);
+      expect(rateInput().value).toBe('8.5');
+    });
+
+    it('keeps the draft while the profile fails, and shows it once it loads', async () => {
+      await open();
+      await type(rateInput(), '7');
+      await harness.navigateByUrl('/more');
+      nextGet = () => throwError(() => new SwaggerException('', 500, '', {}, null));
+      await harness.navigateByUrl(URL);
+      await settle();
+      expect(page().querySelector('form')).toBeNull();
+
+      await harness.navigateByUrl('/more');
+      await harness.navigateByUrl(URL);
+      await settle();
+
+      expect(rateInput().value).toBe('7');
+    });
+  });
+
+  describe('a stored zone outside the list', () => {
+    it('selects Eastern and shows the info banner until a save', async () => {
+      await open(profileWith({ timeZoneId: 'Europe/Kyiv' }));
+
+      expect(zoneSelect().value).toBe('America/New_York');
+      expect(banners().map((b) => b.textContent?.trim())).toEqual([DEFAULTED_TIME_ZONE_MESSAGE]);
+      expect(banners()[0].className).toBe('banner-info');
+      expect(bannerAction(banners()[0])).toBeNull();
+      expect(DEFAULTED_TIME_ZONE_MESSAGE).toBe(
+        'Eastern Time is set by default. Please select the correct Time zone in Settings.',
+      );
+
+      await type(zoneSelect(), 'America/Chicago');
+      await save();
+      expect(updateTaxAndTimeZone).toHaveBeenCalledWith(
+        PROVIDER_ID,
+        expect.objectContaining({ timeZoneId: 'America/Chicago' }),
+      );
+      await answer(profileWith({ timeZoneId: 'America/Chicago', version: 4 }));
+
+      expect(banners()).toEqual([]);
+    });
+
+    it('shows no banner for a US alias', async () => {
+      await open(profileWith({ timeZoneId: 'America/Boise' }));
+
+      expect(banners()).toEqual([]);
+    });
+
+    it('keeps the banner with a kept draft', async () => {
+      await open(profileWith({ timeZoneId: 'Europe/Kyiv' }));
+      await type(rateInput(), '7');
+      await harness.navigateByUrl('/more');
+      await harness.navigateByUrl(URL);
+      await settle();
+
+      expect(rateInput().value).toBe('7');
+      expect(banners().map((b) => b.textContent?.trim())).toEqual([DEFAULTED_TIME_ZONE_MESSAGE]);
+    });
+  });
+
+  describe('a failed save', () => {
+    beforeEach(() => open());
+
+    it('shows "Couldn\'t save" with Try again, keeps the values and focuses the banner', async () => {
+      await type(rateInput(), '7');
+      await save();
+      await fail(new SwaggerException('', 0, '', {}, null));
+
+      const [banner] = banners();
+      expect(banner.className).toBe('banner-danger');
+      expect(banner.getAttribute('role')).toBe('alert');
+      expect(banner.textContent).toContain(
+        "Couldn't save. Check your signal and try again. Nothing you typed is lost.",
+      );
+      expect(bannerAction(banner)?.textContent?.trim()).toBe('Try again');
+      expect(document.activeElement).toBe(banner);
+      expect(rateInput().value).toBe('7');
+    });
+
+    it('sends the same values again on Try again and shows "Saved."', async () => {
+      await type(rateInput(), '7');
+      await save();
+      await fail(problem(500, ApiProblemDetailsCode.Server_unexpected));
+
+      bannerAction(banners()[0])!.click();
+      await harness.fixture.whenStable();
+
+      expect(updateTaxAndTimeZone).toHaveBeenCalledTimes(2);
+      expect(updateTaxAndTimeZone.mock.calls[1]).toEqual(updateTaxAndTimeZone.mock.calls[0]);
+      await answer(profileWith({ taxRate: 7, version: 4 }));
+
+      expect(banners()).toEqual([]);
+      expect(root().querySelector('app-toast-outlet')?.textContent).toContain('Saved.');
+    });
+
+    it('shows the rate limit text with Try again for 429', async () => {
+      await save();
+      await fail(problem(429, ApiProblemDetailsCode.Rate_limit_exceeded));
+
+      expect(banners()[0].textContent).toContain(
+        ERROR_MESSAGES[ApiProblemDetailsCode.Rate_limit_exceeded],
+      );
+      expect(bannerAction(banners()[0])?.textContent?.trim()).toBe('Try again');
+    });
+
+    it('shows the text of another code with no action', async () => {
+      await save();
+      await fail(problem(404, ApiProblemDetailsCode.Resource_not_found));
+
+      expect(banners()[0].textContent).toContain(
+        ERROR_MESSAGES[ApiProblemDetailsCode.Resource_not_found],
+      );
+      expect(bannerAction(banners()[0])).toBeNull();
+    });
+
+    it('replaces the banner instead of stacking, and clears it on the next Save', async () => {
+      await save();
+      await fail(new SwaggerException('', 0, '', {}, null));
+      await save();
+      await fail(problem(429, ApiProblemDetailsCode.Rate_limit_exceeded));
+
+      expect(banners()).toHaveLength(1);
+
+      await save();
+
+      expect(banners()).toEqual([]);
+    });
+  });
+
+  describe('changed on another device (409)', () => {
+    beforeEach(async () => {
+      await open();
+      await type(nameInput(), 'City tax');
+      await save();
+      await fail(problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere));
+    });
+
+    it('shows the warning with Reload, keeps the typed values and focuses the banner', () => {
+      const [banner] = banners();
+      expect(banner.className).toBe('banner-warning');
+      expect(banner.textContent).toContain(
+        'This was changed on another device. Reload to see the latest.',
+      );
+      expect(bannerAction(banner)?.textContent?.trim()).toBe('Reload');
+      expect(document.activeElement).toBe(banner);
+      expect(nameInput().value).toBe('City tax');
+    });
+
+    it('loads the latest values on Reload and saves with their version', async () => {
+      stored = profileWith({ taxName: 'State tax', taxRate: 6.25, version: 9 });
+      bannerAction(banners()[0])!.click();
+      await settle();
+
+      expect(getProvider).toHaveBeenCalledTimes(2);
+      expect(banners()).toEqual([]);
+      expect(nameInput().value).toBe('State tax');
+      expect(rateInput().value).toBe('6.25');
+
+      await save();
+      expect(updateTaxAndTimeZone).toHaveBeenLastCalledWith(
+        PROVIDER_ID,
+        expect.objectContaining({ taxName: 'State tax', taxRate: 6.25, version: 9 }),
+      );
+    });
+
+    it('keeps the banner busy while Reload reads', async () => {
+      const latest = new Subject<ProviderProfileResponse>();
+      nextGet = () => latest;
+      bannerAction(banners()[0])!.click();
+      await harness.fixture.whenStable();
+
+      expect(bannerAction(banners()[0])?.getAttribute('aria-busy')).toBe('true');
+
+      latest.next(profileWith({ version: 9 }));
+      latest.complete();
+      await settle();
+
+      expect(banners()).toEqual([]);
+    });
+
+    it('says when Reload fails, with Reload again', async () => {
+      nextGet = () => throwError(() => new SwaggerException('', 0, '', {}, null));
+      bannerAction(banners()[0])!.click();
+      await settle();
+
+      const [banner] = banners();
+      expect(banner.className).toBe('banner-danger');
+      expect(banner.textContent).toContain(COULD_NOT_LOAD_MESSAGE);
+      expect(bannerAction(banner)?.textContent?.trim()).toBe('Reload');
+      expect(nameInput().value).toBe('City tax');
+    });
+
+    it('drops the kept draft on Reload', async () => {
+      await harness.navigateByUrl('/more');
+      await harness.navigateByUrl(URL);
+      await settle();
+      expect(nameInput().value).toBe('City tax');
+
+      await save();
+      await fail(problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere));
+      stored = profileWith({ taxName: 'State tax', version: 9 });
+      bannerAction(banners()[0])!.click();
+      await settle();
+      await harness.navigateByUrl('/more');
+      await harness.navigateByUrl(URL);
+      await settle();
+
+      expect(nameInput().value).toBe('State tax');
+    });
+  });
+});
+
+/** The page alone, with fake timers: a request on its way keeps the app unstable on purpose (as on the Jobs page). */
+describe('TaxAndTimeZonePage loading', () => {
+  let fixture: ComponentFixture<TaxAndTimeZonePage>;
+  let profile: Subject<ProviderProfileResponse>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    profile = new Subject<ProviderProfileResponse>();
+    TestBed.configureTestingModule({
+      providers: [
+        // Stubs and the real services the shell provides around the page.
+        {
+          provide: CurrentUserService,
+          useValue: { user: signal(ME), loaded: signal(true), reload: () => Promise.resolve() },
+        },
+        { provide: ProvidersClient, useValue: { getProvider: () => profile } },
+        TaxAndTimeZoneService,
+        ToastService,
+      ],
+    });
+    fixture = TestBed.createComponent(TaxAndTimeZonePage);
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  async function render(ms = 0): Promise<void> {
+    await vi.advanceTimersByTimeAsync(ms);
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(0);
+    fixture.detectChanges();
+  }
+
+  function host(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('shows nothing for 300 ms, then the skeleton of the two cards, and no Save', async () => {
+    await render(SKELETON_DELAY_MS - 1);
+
+    expect(host().querySelector('app-screen-state')?.getAttribute('aria-busy')).toBe('true');
+    expect(host().querySelector('app-skeleton')).toBeNull();
+    expect(host().querySelector('form')).toBeNull();
+
+    await render(1);
+
+    expect(host().querySelectorAll('.card').length).toBe(2);
+    expect(host().querySelectorAll('app-skeleton').length).toBe(8);
+    expect(host().querySelector('button[type="submit"]')).toBeNull();
+
+    profile.next(profileWith());
+    profile.complete();
+    await render();
+
+    expect(host().querySelector('app-skeleton')).toBeNull();
+    expect(host().querySelector<HTMLInputElement>('#tax-rate')?.value).toBe('8.5');
   });
 });
