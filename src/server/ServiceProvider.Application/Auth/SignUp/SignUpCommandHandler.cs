@@ -52,7 +52,11 @@ public sealed partial class SignUpCommandHandler(
         }
 
         var utcNow = timeProvider.GetUtcNow();
-        var provider = Provider.Create(Guid.CreateVersion7(utcNow), utcNow, ResolveTimeZone(command.TimeZoneId));
+
+        // The sign-in email also starts the profile email, but only if it fits the profile column (254; sign-in allows 256).
+        // A longer one leaves the profile email empty: sign-up must not fail on it.
+        var profileEmail = email.Length <= CompanyProfileRules.EmailMaxLength ? email : null;
+        var provider = Provider.Create(Guid.CreateVersion7(utcNow), utcNow, ResolveTimeZone(command.TimeZoneId), profileEmail);
 
         var result = await accountService.CreateAsync(email, command.Password, provider, cancellationToken);
 

@@ -23,7 +23,7 @@ public static class ProfileErrorCodes
     /// <summary>More phone numbers than allowed (field <c>phones</c>).</summary>
     public const string TooManyPhones = "profile.too_many_phones";
 
-    /// <summary>The business name (field <c>businessName</c>) or the cleaned-up address (field <c>address</c>) is too long.</summary>
+    /// <summary>The business name (field <c>businessName</c>), the cleaned-up address (field <c>address</c>) or the email (field <c>email</c>) is too long.</summary>
     public const string TooLong = "profile.too_long";
 
     /// <summary>
@@ -32,12 +32,15 @@ public static class ProfileErrorCodes
     /// </summary>
     public const string AddressInvalid = "profile.address_invalid";
 
+    /// <summary>The profile email is not a valid email address, e.g. <c>abc</c> or <c>Name &lt;a@b.com&gt;</c> (field <c>email</c>).</summary>
+    public const string EmailInvalid = "profile.email_invalid";
+
     /// <summary>
     /// The logo is not a JPG or PNG, judged by the first bytes of the file and not by its <c>Content-Type</c>; WebP,
     /// HEIC, GIF, an empty file and a missing file too (field <c>logo</c>).
     /// </summary>
     public const string LogoTypeInvalid = "profile.logo_type_invalid";
 
-    /// <summary>The logo is over 2 MB or over 4096 px on a side (field <c>logo</c>).</summary>
+    /// <summary>The logo is over 1 MB or over 4096 px on a side (field <c>logo</c>).</summary>
     public const string LogoTooLarge = "profile.logo_too_large";
 }

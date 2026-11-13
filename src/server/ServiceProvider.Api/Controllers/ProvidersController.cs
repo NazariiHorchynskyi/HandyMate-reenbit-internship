@@ -73,8 +73,8 @@ public sealed class ProvidersController(
         return ToActionResult(result.Status, result.Profile, result.Errors);
     }
 
-    /// <summary>Replaces the whole Company profile: name, phones and address (Story 1.5, P-21).</summary>
-    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The phones are saved in the order sent and the address in its cleaned-up form; an address left out is cleared. Invalid fields return <c>validation.failed</c> with every field error at once; another Provider's id returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    /// <summary>Replaces the whole Company profile: name, phones, address and email (Story 1.5, P-21).</summary>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The phones are saved in the order sent and the address in its cleaned-up form; an address or email left out is cleared. The email is trimmed and saved as typed. Invalid fields return <c>validation.failed</c> with every field error at once; another Provider's id returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
     [HttpPut("{id:guid}", Name = "UpdateProvider")]
     [ProducesResponseType<ProviderProfileResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
@@ -93,14 +93,14 @@ public sealed class ProvidersController(
         Response.Headers.CacheControl = "no-store";
 
         var result = await updateProfileHandler.HandleAsync(
-            new UpdateProfileCommand(id, request.BusinessName, request.Phones, request.Address, request.Version),
+            new UpdateProfileCommand(id, request.BusinessName, request.Phones, request.Address, request.Email, request.Version),
             cancellationToken);
 
         return ToActionResult(result.Status, result.Profile, result.Errors);
     }
 
     /// <summary>Sets or replaces the Company logo (Story 1.7, P-21). Multipart form with the file in the field <c>logo</c>.</summary>
-    /// <remarks>Only JPG and PNG, judged by the file itself and not by its Content-Type, up to 2 MB and 4096 px on each side; anything else (WebP, HEIC, GIF, an empty file, no file) returns <c>validation.failed</c> with <c>profile.logo_type_invalid</c> or <c>profile.logo_too_large</c> on the field <c>logo</c>, and nothing is stored. The answer is the full profile with <c>version</c> raised by 1 and a fresh <c>logoUrl</c>. No version is sent: the last upload wins; <c>409 resource.changed_elsewhere</c> comes only when another save of the profile lands in between. The previous logo is deleted. Limit: <c>RateLimiting:LogoUpload</c>. Another Provider's id returns the same <c>404 resource.not_found</c> as a missing one and stores nothing.</remarks>
+    /// <remarks>Only JPG and PNG, judged by the file itself and not by its Content-Type, up to 1 MB and 4096 px on each side; anything else (WebP, HEIC, GIF, an empty file, no file) returns <c>validation.failed</c> with <c>profile.logo_type_invalid</c> or <c>profile.logo_too_large</c> on the field <c>logo</c>, and nothing is stored. The answer is the full profile with <c>version</c> raised by 1 and a fresh <c>logoUrl</c>. No version is sent: the last upload wins; <c>409 resource.changed_elsewhere</c> comes only when another save of the profile lands in between. The previous logo is deleted. Limit: <c>RateLimiting:LogoUpload</c>. Another Provider's id returns the same <c>404 resource.not_found</c> as a missing one and stores nothing.</remarks>
     [HttpPut("{id:guid}/logo", Name = "UploadProviderLogo")]
     [EnableRateLimiting(LogoUploadRateLimitSettings.PolicyName)]
     [Consumes("multipart/form-data")]
@@ -153,7 +153,7 @@ public sealed class ProvidersController(
         status switch
         {
             ProfileChangeStatus.Saved => ProviderProfileResponse.From(profile!),
-            // The validator already uses the field names the client sent (businessName, phones[1], address).
+            // The validator already uses the field names the client sent (businessName, phones[1], address, email).
             ProfileChangeStatus.Invalid => ApiProblems.ToResult(ApiProblems.ValidationFailed(
                 [.. errors.Select(error => new ApiFieldError(error.Field, error.Code))])),
             ProfileChangeStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),

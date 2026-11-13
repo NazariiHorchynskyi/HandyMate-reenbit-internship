@@ -1,7 +1,7 @@
 ﻿namespace ServiceProvider.Api.Configuration;
 
 /// <summary>
-/// Logo uploads allowed per client IP in a fixed window. An upload carries a file of up to 2 MB, so it is limited
+/// Logo uploads allowed per client IP in a fixed window. An upload carries a file of up to 1 MB, so it is limited
 /// on its own (Design Note 1.7-T3).
 /// Set per environment, e.g. <c>RateLimiting__LogoUpload__PermitLimit</c> and <c>RateLimiting__LogoUpload__Window</c> (<c>00:15:00</c>).
 /// </summary>

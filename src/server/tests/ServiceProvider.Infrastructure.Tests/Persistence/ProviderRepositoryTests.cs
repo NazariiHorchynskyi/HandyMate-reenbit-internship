@@ -40,7 +40,7 @@ public sealed class ProviderRepositoryTests
         {
             var repository = new ProviderRepository(dbContext);
             var provider = (await repository.FindAsync(seeded.Id, CancellationToken.None))!;
-            provider.UpdateProfile("Ace", ["5559998888", "5552345678"], "  12  Main St,\tApt 4 ");
+            provider.UpdateProfile("Ace", ["5559998888", "5552345678"], "  12  Main St,\tApt 4 ", null);
             Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
         }
 
@@ -116,9 +116,9 @@ public sealed class ProviderRepositoryTests
         var firstCopy = (await firstRepository.FindAsync(seeded.Id, CancellationToken.None))!;
         var secondCopy = (await secondRepository.FindAsync(seeded.Id, CancellationToken.None))!;
 
-        firstCopy.UpdateProfile("First", ["5553456789"], null);
+        firstCopy.UpdateProfile("First", ["5553456789"], null, null);
         Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
-        secondCopy.UpdateProfile("Second", ["5554567890"], null);
+        secondCopy.UpdateProfile("Second", ["5554567890"], null, null);
         Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
 
         Assert.Equal([(0, "5553456789")], await ReadPhoneRowsAsync(seeded.Id));
@@ -137,9 +137,9 @@ public sealed class ProviderRepositoryTests
         var firstCopy = (await firstRepository.FindAsync(seeded.Id, CancellationToken.None))!;
         var secondCopy = (await secondRepository.FindAsync(seeded.Id, CancellationToken.None))!;
 
-        firstCopy.UpdateProfile("First", ["5552345678"], null);
+        firstCopy.UpdateProfile("First", ["5552345678"], null, null);
         Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
-        secondCopy.UpdateProfile("Second", ["5553456789", "5554567890"], null);
+        secondCopy.UpdateProfile("Second", ["5553456789", "5554567890"], null, null);
         Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
 
         // Nothing of the second save reached the database, and the second context reads the row as it is now.
@@ -160,7 +160,7 @@ public sealed class ProviderRepositoryTests
         {
             var repository = new ProviderRepository(dbContext);
             var provider = (await repository.FindAsync(seeded.Id, CancellationToken.None))!;
-            provider.UpdateProfile("Other", ["5553456789"], null);
+            provider.UpdateProfile("Other", ["5553456789"], null, null);
             // Longer than the varchar(10) column: the database refuses it, while the stored Version is unchanged.
             dbContext.Entry(provider.Phones[0]).Property(phone => phone.Number).CurrentValue = "55534567890";
 
@@ -252,7 +252,7 @@ public sealed class ProviderRepositoryTests
         await using var dbContext = await CreateContextAsync(providerId);
         var repository = new ProviderRepository(dbContext);
         var provider = (await repository.FindAsync(providerId, CancellationToken.None))!;
-        provider.UpdateProfile("Ace", phones, address);
+        provider.UpdateProfile("Ace", phones, address, null);
         Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
     }
 

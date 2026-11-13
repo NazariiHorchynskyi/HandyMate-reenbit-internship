@@ -58,6 +58,14 @@ public sealed partial class ErrorCodesTests
     }
 
     [Fact]
+    public void The_profile_email_code_is_published_next_to_the_sign_in_email_code()
+    {
+        Assert.Equal("profile.email_invalid", ErrorCodes.ProfileEmailInvalid);
+        Assert.Contains(ErrorCodes.ProfileEmailInvalid, ErrorCodes.All);
+        Assert.NotEqual(ErrorCodes.EmailInvalid, ErrorCodes.ProfileEmailInvalid);
+    }
+
+    [Fact]
     public void Profile_codes_match_the_one_line_address_rules()
     {
         Assert.Contains("profile.business_name_required", ErrorCodes.All);

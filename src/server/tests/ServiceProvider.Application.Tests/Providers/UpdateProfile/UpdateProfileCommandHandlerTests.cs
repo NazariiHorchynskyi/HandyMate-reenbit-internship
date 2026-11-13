@@ -28,6 +28,7 @@ public sealed class UpdateProfileCommandHandlerTests
             " Ace Cleaning ",
             ["555-999-8888", "(555) 234-5678"],
             "  12  Main St, Apt 4 ",
+            "  ace@example.com ",
             Version: 1);
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
@@ -37,6 +38,7 @@ public sealed class UpdateProfileCommandHandlerTests
         Assert.Equal("Ace Cleaning", profile.BusinessName);
         Assert.Equal(["5559998888", "5552345678"], profile.Phones);
         Assert.Equal("12 Main St, Apt 4", profile.Address);
+        Assert.Equal("ace@example.com", profile.Email);
         Assert.Equal(2, profile.Version);
         Assert.True(profile.ReadyToSend);
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
@@ -50,7 +52,7 @@ public sealed class UpdateProfileCommandHandlerTests
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await _handler.HandleAsync(
-            new UpdateProfileCommand(provider.Id, "Ace", ["5552345678"], "12 O\u2019Brien St", 1),
+            new UpdateProfileCommand(provider.Id, "Ace", ["5552345678"], "12 O\u2019Brien St", null, 1),
             CancellationToken.None);
 
         Assert.Equal("12 O'Brien St", result.Profile!.Address);
@@ -66,10 +68,55 @@ public sealed class UpdateProfileCommandHandlerTests
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
 
         var result = await _handler.HandleAsync(
-            new UpdateProfileCommand(provider.Id, "Ace", ["5552345678"], address, 1),
+            new UpdateProfileCommand(provider.Id, "Ace", ["5552345678"], address, null, 1),
             CancellationToken.None);
 
         Assert.Null(result.Profile!.Address);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task A_missing_or_empty_email_clears_a_saved_one_and_raises_the_version(string? email)
+    {
+        var provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/Chicago", "ace@example.com");
+        provider.CompleteOnboarding("Ace", "5552345678");
+        _repository.FindAsync(provider.Id, Arg.Any<CancellationToken>()).Returns(provider);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _handler.HandleAsync(
+            new UpdateProfileCommand(provider.Id, "Ace", ["5552345678"], null, email, 1),
+            CancellationToken.None);
+
+        Assert.Null(result.Profile!.Email);
+        Assert.Null(provider.ProfileEmail);
+        Assert.Equal(2, result.Profile.Version);
+    }
+
+    [Theory]
+    [InlineData("abc", ProfileErrorCodes.EmailInvalid)]
+    [InlineData("Name <a@b.com>", ProfileErrorCodes.EmailInvalid)]
+    public async Task A_bad_email_is_a_field_error_and_nothing_is_loaded(string email, string code)
+    {
+        var result = await _handler.HandleAsync(
+            new UpdateProfileCommand(Guid.NewGuid(), "Ace", ["5552345678"], null, email, 0),
+            CancellationToken.None);
+
+        Assert.Equal(ProfileChangeStatus.Invalid, result.Status);
+        Assert.Equal([new ProfileError(code, "email")], result.Errors);
+        await _repository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
+    }
+
+    [Fact]
+    public async Task An_email_over_254_characters_is_too_long()
+    {
+        var result = await _handler.HandleAsync(
+            new UpdateProfileCommand(Guid.NewGuid(), "Ace", ["5552345678"], null, new string('a', 243) + "@example.com", 0),
+            CancellationToken.None);
+
+        Assert.Equal([new ProfileError(ProfileErrorCodes.TooLong, "email")], result.Errors);
+        await _repository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
     }
 
     [Fact]
@@ -80,6 +127,7 @@ public sealed class UpdateProfileCommandHandlerTests
             " ",
             ["5552345678", "123"],
             new string('a', 100) + "#",
+            "abc",
             Version: 0);
 
         var result = await _handler.HandleAsync(command, CancellationToken.None);
@@ -91,6 +139,7 @@ public sealed class UpdateProfileCommandHandlerTests
                 new ProfileError(ProfileErrorCodes.PhoneInvalid, "phones[1]"),
                 new ProfileError(ProfileErrorCodes.TooLong, "address"),
                 new ProfileError(ProfileErrorCodes.AddressInvalid, "address"),
+                new ProfileError(ProfileErrorCodes.EmailInvalid, "email"),
             ],
             result.Errors);
         await _repository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
@@ -100,7 +149,7 @@ public sealed class UpdateProfileCommandHandlerTests
     public async Task Three_phones_is_too_many_phones()
     {
         var result = await _handler.HandleAsync(
-            new UpdateProfileCommand(Guid.NewGuid(), "Ace", ["5552345678", "5553456789", "5554567890"], null, 0),
+            new UpdateProfileCommand(Guid.NewGuid(), "Ace", ["5552345678", "5553456789", "5554567890"], null, null, 0),
             CancellationToken.None);
 
         Assert.Equal(ProfileChangeStatus.Invalid, result.Status);
@@ -110,7 +159,7 @@ public sealed class UpdateProfileCommandHandlerTests
     [Fact]
     public async Task No_phones_is_phones_required()
     {
-        var result = await _handler.HandleAsync(new UpdateProfileCommand(Guid.NewGuid(), "Ace", [], null, 0), CancellationToken.None);
+        var result = await _handler.HandleAsync(new UpdateProfileCommand(Guid.NewGuid(), "Ace", [], null, null, 0), CancellationToken.None);
 
         Assert.Equal(ProfileChangeStatus.Invalid, result.Status);
         Assert.Equal([new ProfileError(ProfileErrorCodes.PhonesRequired, "phones")], result.Errors);
@@ -122,7 +171,7 @@ public sealed class UpdateProfileCommandHandlerTests
         _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Provider?)null);
 
         var result = await _handler.HandleAsync(
-            new UpdateProfileCommand(Guid.NewGuid(), "Ace", ["5552345678"], null, 0),
+            new UpdateProfileCommand(Guid.NewGuid(), "Ace", ["5552345678"], null, null, 0),
             CancellationToken.None);
 
         Assert.Equal(ProfileChangeStatus.NotFound, result.Status);
@@ -138,7 +187,7 @@ public sealed class UpdateProfileCommandHandlerTests
         _repository.FindAsync(provider.Id, Arg.Any<CancellationToken>()).Returns(provider);
 
         var result = await _handler.HandleAsync(
-            new UpdateProfileCommand(provider.Id, "Other", ["5553456789"], null, version),
+            new UpdateProfileCommand(provider.Id, "Other", ["5553456789"], null, null, version),
             CancellationToken.None);
 
         Assert.Equal(ProfileChangeStatus.ChangedElsewhere, result.Status);
@@ -156,7 +205,7 @@ public sealed class UpdateProfileCommandHandlerTests
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(false);
 
         var result = await _handler.HandleAsync(
-            new UpdateProfileCommand(provider.Id, "Other", ["5553456789"], null, 1),
+            new UpdateProfileCommand(provider.Id, "Other", ["5553456789"], null, null, 1),
             CancellationToken.None);
 
         Assert.Equal(ProfileChangeStatus.ChangedElsewhere, result.Status);
@@ -174,8 +223,8 @@ public sealed class UpdateProfileCommandHandlerTests
         _repository.FindAsync(withoutLogo.Id, Arg.Any<CancellationToken>()).Returns(withoutLogo);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
 
-        var first = await _handler.HandleAsync(new UpdateProfileCommand(withLogo.Id, "Ace", ["5552345678"], null, 2), CancellationToken.None);
-        var second = await _handler.HandleAsync(new UpdateProfileCommand(withoutLogo.Id, "Ace", ["5552345678"], null, 1), CancellationToken.None);
+        var first = await _handler.HandleAsync(new UpdateProfileCommand(withLogo.Id, "Ace", ["5552345678"], null, null, 2), CancellationToken.None);
+        var second = await _handler.HandleAsync(new UpdateProfileCommand(withoutLogo.Id, "Ace", ["5552345678"], null, null, 1), CancellationToken.None);
 
         Assert.Equal($"{FakeFileStorage.LinkPrefix}logos/{withLogo.Id}/logo.png?sig=fake", first.Profile!.LogoUrl);
         Assert.Null(second.Profile!.LogoUrl);
