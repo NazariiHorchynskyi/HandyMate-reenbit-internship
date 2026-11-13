@@ -13,7 +13,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Address">The address as one line of text, in its cleaned-up form, e.g. <c>12 Main St, Apt 4</c>; null when there is none.</param>
 /// <param name="Version">The edit-conflict version; send it back with <c>PUT</c>.</param>
 /// <param name="ReadyToSend">Whether Documents can be sent: a business name and at least one phone.</param>
-/// <param name="LogoUrl">A read-only link to the logo image, valid for 15 minutes (a new one comes with every answer); null when there is no logo. The image is private: only this link opens it.</param>
+/// <param name="LogoUrl">A read-only link to the logo image, valid for 15 minutes (a new one comes with every answer); null when there is no logo, or when the link could not be made because the storage is unavailable (the profile itself is still correct: read it again later). The image is private: only this link opens it.</param>
 public sealed record ProviderProfileResponse(
     Guid Id,
     string TimeZoneId,

@@ -3,6 +3,7 @@ using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 using ServiceProvider.Application.Providers;
@@ -14,25 +15,31 @@ namespace ServiceProvider.Infrastructure.Storage;
 /// with a user delegation key (the account has no keys); locally it uses the account key of the connection string
 /// (Azurite). Read links are read-only and short-lived (<see cref="LogoRules.ReadLinkLifetime"/>).
 /// </summary>
-internal sealed class BlobFileStorage : IFileStorage, IDisposable
+internal sealed partial class BlobFileStorage : IFileStorage, IDisposable
 {
+    /// <summary>The event name is the key for alerts and metrics; do not rename it.</summary>
+    public const string SignFailedEventName = "LogoReadLinkFailed";
+
     // A key is asked for this long, so one request serves many links; it is renewed while it still has the lifetime of a link left.
     private static readonly TimeSpan DelegationKeyLifetime = TimeSpan.FromHours(2);
 
     private readonly BlobServiceClient _serviceClient;
     private readonly TimeProvider _timeProvider;
+    private readonly ILogger<BlobFileStorage> _logger;
     private readonly string? _publicBlobEndpoint;
     private readonly bool _usesAccountKey;
     private readonly SemaphoreSlim _keyLock = new(1, 1);
     private UserDelegationKey? _delegationKey;
 
-    public BlobFileStorage(IOptions<StorageOptions> options, TimeProvider timeProvider)
+    public BlobFileStorage(IOptions<StorageOptions> options, TimeProvider timeProvider, ILogger<BlobFileStorage> logger)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(logger);
 
         var settings = options.Value;
         _timeProvider = timeProvider;
+        _logger = logger;
 
         // Connection string locally; in Azure the endpoint and the managed identity (AZURE_CLIENT_ID). The validator checked the settings.
         if (string.IsNullOrWhiteSpace(settings.ConnectionString))
@@ -56,7 +63,32 @@ internal sealed class BlobFileStorage : IFileStorage, IDisposable
     public async Task DeleteAsync(string container, string blobName, CancellationToken cancellationToken) =>
         await BlobOf(container, blobName).DeleteIfExistsAsync(DeleteSnapshotsOption.IncludeSnapshots, cancellationToken: cancellationToken);
 
-    public async Task<string> GetReadUrlAsync(string container, string blobName, CancellationToken cancellationToken)
+    public async Task<string?> GetReadUrlAsync(string container, string blobName, CancellationToken cancellationToken)
+    {
+        // A link that cannot be made (Entra or the storage is down, the delegation key is refused, no account key) must not fail
+        // the answer that carries it: the data is saved or read, only the image is missing. The failure is logged, not cached:
+        // the next call tries again. A caller that gave up still gets its cancellation.
+        try
+        {
+            return await SignAsync(container, blobName, cancellationToken);
+        }
+        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            LogSignFailed(_logger, exception, container, blobName);
+            return null;
+        }
+    }
+
+    public void Dispose() => _keyLock.Dispose();
+
+    [LoggerMessage(
+        EventId = 2201,
+        EventName = SignFailedEventName,
+        Level = LogLevel.Warning,
+        Message = "A read link for {Container}/{BlobName} could not be made; the answer goes on without it.")]
+    private static partial void LogSignFailed(ILogger logger, Exception exception, string container, string blobName);
+
+    private async Task<string> SignAsync(string container, string blobName, CancellationToken cancellationToken)
     {
         var blob = BlobOf(container, blobName);
         var now = _timeProvider.GetUtcNow();
@@ -81,8 +113,6 @@ internal sealed class BlobFileStorage : IFileStorage, IDisposable
 
         return ToPublicUrl(signed);
     }
-
-    public void Dispose() => _keyLock.Dispose();
 
     // With a public address (local use) the link starts with it instead of the account address of the connection string.
     // The signature covers the account, the container and the blob, not the host, so the rest stays as it is.

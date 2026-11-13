@@ -9,6 +9,9 @@ public static class LogoRules
     /// <summary>The largest width or height in pixels, read from the file header. A guard only: the screen downsizes to 512 px.</summary>
     public const int MaxSide = 4096;
 
+    /// <summary>How long the clean-up delete of a logo blob may take before it is given up and only logged.</summary>
+    public static readonly TimeSpan BlobDeleteTimeout = TimeSpan.FromSeconds(10);
+
     /// <summary>How long a read link in <c>logoUrl</c> stays valid.</summary>
     public static readonly TimeSpan ReadLinkLifetime = TimeSpan.FromMinutes(15);
 

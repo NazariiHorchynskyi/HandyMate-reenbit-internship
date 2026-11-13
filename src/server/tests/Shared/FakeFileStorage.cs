@@ -22,6 +22,9 @@ internal sealed class FakeFileStorage : IFileStorage
     /// <summary>When set, <see cref="DeleteAsync"/> throws it and deletes nothing.</summary>
     public Exception? DeleteFailure { get; set; }
 
+    /// <summary>When true, <see cref="GetReadUrlAsync"/> returns null, as when the link could not be signed.</summary>
+    public bool ReadUrlUnavailable { get; set; }
+
     /// <summary>Runs after a blob is stored, e.g. to let another save get in between an upload and the save of the profile.</summary>
     public Func<Task>? AfterUpload { get; set; }
 
@@ -65,8 +68,8 @@ internal sealed class FakeFileStorage : IFileStorage
         return Task.CompletedTask;
     }
 
-    public Task<string> GetReadUrlAsync(string container, string blobName, CancellationToken cancellationToken) =>
-        Task.FromResult($"{LinkPrefix}{KeyOf(container, blobName)}?sig=fake");
+    public Task<string?> GetReadUrlAsync(string container, string blobName, CancellationToken cancellationToken) =>
+        Task.FromResult(ReadUrlUnavailable ? null : $"{LinkPrefix}{KeyOf(container, blobName)}?sig=fake");
 
     private static string KeyOf(string container, string blobName) => $"{container}/{blobName}";
 

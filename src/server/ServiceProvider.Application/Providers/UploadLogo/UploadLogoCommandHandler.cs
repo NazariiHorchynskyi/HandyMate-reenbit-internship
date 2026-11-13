@@ -47,21 +47,13 @@ public sealed partial class UploadLogoCommandHandler(
             await fileStorage.UploadAsync(IFileStorage.LogosContainer, blobName, content, header.ContentType, cancellationToken);
         }
 
-        bool saved;
-        try
-        {
-            provider.SetLogo(blobName);
-            saved = await repository.SaveChangesAsync(cancellationToken);
-        }
-        catch (Exception)
-        {
-            await TryDeleteAsync(blobName);
-            throw;
-        }
+        provider.SetLogo(blobName);
 
-        if (!saved)
+        // A save that throws (a time-out, a dropped connection) may still have committed, so the new blob is kept: a blob
+        // nothing points to is harmless, a row that points to a deleted blob is a broken logo. The exception goes on.
+        if (!await repository.SaveChangesAsync(cancellationToken))
         {
-            // The new blob is not referenced by anything: remove it.
+            // Not saved for certain: the new blob is not referenced by anything, remove it.
             await TryDeleteAsync(blobName);
             return UploadLogoResult.ChangedElsewhere();
         }
@@ -113,15 +105,17 @@ public sealed partial class UploadLogoCommandHandler(
             : null;
     }
 
-    // Best effort: a blob that stays behind is a few kilobytes, and the profile is already right. Not cancelled with the
-    // request: the clean-up should still run when the client gave up.
+    // Best effort: a blob that stays behind is a few kilobytes, and the profile is already right. Not tied to the request: the
+    // clean-up should still run when the client gave up. It has its own time limit, so a storage that hangs cannot hold the
+    // request for the SDK's retry window, and every failure (a time-out included) is only logged: the save is already done.
     private async Task TryDeleteAsync(string blobName)
     {
         try
         {
-            await fileStorage.DeleteAsync(IFileStorage.LogosContainer, blobName, CancellationToken.None);
+            using var timeout = new CancellationTokenSource(LogoRules.BlobDeleteTimeout);
+            await fileStorage.DeleteAsync(IFileStorage.LogosContainer, blobName, timeout.Token);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
             LogBlobDeleteFailed(logger, exception, blobName);
         }

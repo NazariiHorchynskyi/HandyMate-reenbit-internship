@@ -14,7 +14,7 @@ namespace ServiceProvider.Application.Providers.GetProvider;
 /// <param name="Address">The address as one line of text, cleaned up; null when there is none.</param>
 /// <param name="Version">The edit-conflict version; an edit sends it back.</param>
 /// <param name="ReadyToSend">Whether Documents can be sent (<see cref="Provider.IsReadyToSend"/>).</param>
-/// <param name="LogoUrl">A read-only link to the logo, valid for 15 minutes; null when there is no logo.</param>
+/// <param name="LogoUrl">A read-only link to the logo, valid for 15 minutes; null when there is no logo or the link could not be made (the storage is unavailable).</param>
 public sealed record ProviderProfile(
     Guid Id,
     string TimeZoneId,
