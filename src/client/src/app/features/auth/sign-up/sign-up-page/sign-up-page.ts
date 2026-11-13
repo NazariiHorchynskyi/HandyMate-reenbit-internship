@@ -58,12 +58,13 @@ export class SignUpPage {
   protected readonly emailErrorId = 'sign-up-email-error';
   protected readonly passwordHintId = 'sign-up-password-hint';
   protected readonly passwordErrorId = 'sign-up-password-error';
+  protected readonly confirmPasswordErrorId = 'sign-up-confirm-password-error';
 
   protected readonly submitting = this.signUpService.submitting;
   /** A server answer for the whole form, such as "Too many attempts". */
   protected readonly formError = signal<string | null>(null);
 
-  private readonly model = signal<SignUpModel>({ email: '', password: '' });
+  private readonly model = signal<SignUpModel>({ email: '', password: '', confirmPassword: '' });
 
   /** Signal Forms: the client rules, read-only while sending, and what Create account does. */
   protected readonly form = form(
@@ -92,6 +93,9 @@ export class SignUpPage {
   );
   protected readonly passwordErrors = computed(() =>
     this.submitted() ? errorMessages(this.form.password().errors()) : [],
+  );
+  protected readonly confirmPasswordErrors = computed(() =>
+    this.submitted() ? errorMessages(this.form.confirmPassword().errors()) : [],
   );
 
   /**
@@ -148,6 +152,11 @@ export class SignUpPage {
   }
 
   private focusFirstError(): void {
-    (this.form.email().invalid() ? this.form.email : this.form.password)().focusBoundControl();
+    const first = this.form.email().invalid()
+      ? this.form.email
+      : this.form.password().invalid()
+        ? this.form.password
+        : this.form.confirmPassword;
+    first().focusBoundControl();
   }
 }

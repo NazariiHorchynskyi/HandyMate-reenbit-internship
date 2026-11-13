@@ -1,11 +1,13 @@
 import { schema, validate } from '@angular/forms/signals';
 import { EMAIL_INVALID_ERROR, emailErrors } from '../shared/auth-validators';
-import { SERVER_ERROR, passwordErrors } from '../shared/password-rules';
+import { SERVER_ERROR, confirmPasswordErrors, passwordErrors } from '../shared/password-rules';
 
 /** The sign-up form's model: what the user types. */
 export interface SignUpModel {
   email: string;
   password: string;
+  /** "Confirm password": checked against `password` on the client only, never sent. */
+  confirmPassword: string;
 }
 
 /**
@@ -21,4 +23,7 @@ export const SIGN_UP_ERROR = {
 export const signUpSchema = schema<SignUpModel>((path) => {
   validate(path.email, ({ value }) => emailErrors(value()));
   validate(path.password, ({ value }) => passwordErrors(value()));
+  validate(path.confirmPassword, ({ value, valueOf }) =>
+    confirmPasswordErrors(value(), valueOf(path.password)),
+  );
 });

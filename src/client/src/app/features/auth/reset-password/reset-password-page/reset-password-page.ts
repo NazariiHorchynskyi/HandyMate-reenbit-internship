@@ -29,7 +29,12 @@ import { PasswordField } from '../../../../shared/ui/password-field/password-fie
 import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { emailErrors, errorMessages, normalizeEmail } from '../../shared/auth-validators';
-import { PASSWORD_HINT, SERVER_ERROR, passwordErrors } from '../../shared/password-rules';
+import {
+  PASSWORD_HINT,
+  SERVER_ERROR,
+  confirmPasswordErrors,
+  passwordErrors,
+} from '../../shared/password-rules';
 import { ResetPasswordService } from '../reset-password.service';
 
 /**
@@ -81,6 +86,7 @@ export class ResetPasswordPage {
   protected readonly emailErrorId = 'reset-email-error';
   protected readonly passwordHintId = 'reset-password-hint';
   protected readonly passwordErrorId = 'reset-password-error';
+  protected readonly confirmPasswordErrorId = 'reset-confirm-password-error';
 
   protected readonly submitting = this.service.submitting;
   protected readonly phase = signal<Phase>('request');
@@ -93,7 +99,8 @@ export class ResetPasswordPage {
   private link: ResetLink | null = null;
 
   private readonly requestModel = signal({ email: '' });
-  private readonly passwordModel = signal({ newPassword: '' });
+  /** `confirmPassword` is checked against `newPassword` on the client only, never sent. */
+  private readonly passwordModel = signal({ newPassword: '', confirmPassword: '' });
 
   /** Signal Forms for "Send reset link": the shared email rule, read-only while sending. */
   protected readonly requestForm = form(
@@ -113,11 +120,17 @@ export class ResetPasswordPage {
     },
   );
 
-  /** Signal Forms for "Save password": the sign-up password rules, one error per unmet rule. */
+  /**
+   * Signal Forms for "Save password": the sign-up password rules, one error per unmet rule, and the confirmation must
+   * equal the new password.
+   */
   protected readonly passwordForm = form(
     this.passwordModel,
     (path) => {
       validate(path.newPassword, ({ value }) => passwordErrors(value()));
+      validate(path.confirmPassword, ({ value, valueOf }) =>
+        confirmPasswordErrors(value(), valueOf(path.newPassword)),
+      );
       readonly(path, () => this.submitting());
     },
     {
@@ -125,7 +138,9 @@ export class ResetPasswordPage {
         action: () => this.savePassword(),
         onInvalid: () => {
           this.preparePassword();
-          this.passwordForm.newPassword().focusBoundControl();
+          (this.passwordForm.newPassword().invalid()
+            ? this.passwordForm.newPassword
+            : this.passwordForm.confirmPassword)().focusBoundControl();
         },
       },
     },
@@ -140,6 +155,9 @@ export class ResetPasswordPage {
   );
   protected readonly passwordErrors = computed(() =>
     this.passwordSubmitted() ? errorMessages(this.passwordForm.newPassword().errors()) : [],
+  );
+  protected readonly confirmPasswordErrors = computed(() =>
+    this.passwordSubmitted() ? errorMessages(this.passwordForm.confirmPassword().errors()) : [],
   );
 
   constructor() {
@@ -168,7 +186,7 @@ export class ResetPasswordPage {
   protected startOver(): void {
     this.link = null;
     this.requestModel.set({ email: '' });
-    this.passwordModel.set({ newPassword: '' });
+    this.passwordModel.set({ newPassword: '', confirmPassword: '' });
     this.requestSubmitted.set(false);
     this.passwordSubmitted.set(false);
     this.show('request');
@@ -272,7 +290,7 @@ export class ResetPasswordPage {
         // still here, and the used link and the typed password must not stay for a second "Save password", which
         // would show "link expired" although the password is already changed.
         this.link = null;
-        this.passwordModel.set({ newPassword: '' });
+        this.passwordModel.set({ newPassword: '', confirmPassword: '' });
         this.passwordSubmitted.set(false);
         return undefined;
       case 'busy':
@@ -283,7 +301,7 @@ export class ResetPasswordPage {
   /** The link does not work: the typed password and the link's values are dropped. */
   private showInvalid(): void {
     this.link = null;
-    this.passwordModel.set({ newPassword: '' });
+    this.passwordModel.set({ newPassword: '', confirmPassword: '' });
     this.passwordSubmitted.set(false);
     this.show('invalid');
   }

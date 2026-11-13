@@ -64,6 +64,18 @@ describe('SignUpPage', () => {
     return query<HTMLInputElement>('#sign-up-password')!;
   }
 
+  function confirmPassword(): HTMLInputElement {
+    return query<HTMLInputElement>('#sign-up-confirm-password')!;
+  }
+
+  function confirmToggle(): HTMLButtonElement {
+    return query<HTMLButtonElement>('button[aria-controls="sign-up-confirm-password"]')!;
+  }
+
+  function confirmPasswordError(): string | undefined {
+    return query('#sign-up-confirm-password-error')?.textContent?.trim();
+  }
+
   function submitButton(): HTMLButtonElement {
     return query<HTMLButtonElement>('button[type="submit"]')!;
   }
@@ -103,9 +115,11 @@ describe('SignUpPage', () => {
     await stable();
   }
 
-  async function fill(emailValue: string, passwordValue: string) {
+  /** Types all three fields; the confirmation is the password unless the test says otherwise. */
+  async function fill(emailValue: string, passwordValue: string, confirmValue = passwordValue) {
     await type(email(), emailValue);
     await type(password(), passwordValue);
+    await type(confirmPassword(), confirmValue);
   }
 
   async function submit() {
@@ -400,5 +414,85 @@ describe('SignUpPage', () => {
 
     expect(formMessage()).toBeNull();
     expect(signUp).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows Confirm password under the password hint, without a hint of its own', () => {
+    expect(query('label[for="sign-up-confirm-password"]')?.textContent).toBe('Confirm password');
+    expect(confirmPassword().type).toBe('password');
+    expect(confirmPassword().getAttribute('autocomplete')).toBe('new-password');
+    expect(confirmPassword().getAttribute('aria-describedby')).toBeNull();
+    const hint = query('#sign-up-password-hint')!;
+    expect(
+      hint.compareDocumentPosition(confirmPassword()) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(confirmPasswordError()).toBeUndefined();
+  });
+
+  it('shows and hides each password on its own', async () => {
+    await fill('frank@x.com', 'Abcdefg1');
+    confirmToggle().click();
+    await stable();
+    expect(confirmPassword().type).toBe('text');
+    expect(password().type).toBe('password');
+    toggle().click();
+    await stable();
+    expect(password().type).toBe('text');
+    confirmToggle().click();
+    await stable();
+    expect(confirmPassword().type).toBe('password');
+    expect(password().type).toBe('text');
+    expect(confirmPassword().value).toBe('Abcdefg1');
+  });
+
+  it(`sends nothing and shows "Passwords don't match." when the confirmation differs`, async () => {
+    await fill('frank@x.com', 'Abcdefg1', 'Abcdefg2');
+    await submit();
+    expect(signUp).not.toHaveBeenCalled();
+    expect(confirmPasswordError()).toBe("Passwords don't match.");
+    expect(passwordError()).toBeUndefined();
+    expect(confirmPassword().getAttribute('aria-invalid')).toBe('true');
+    expect(confirmPassword().getAttribute('aria-describedby')).toBe(
+      'sign-up-confirm-password-error',
+    );
+    expect(document.activeElement).toBe(confirmPassword());
+  });
+
+  it('shows no mismatch while the user types before the first Create account', async () => {
+    await fill('frank@x.com', 'Abcdefg1', 'Abc');
+    expect(confirmPasswordError()).toBeUndefined();
+  });
+
+  it('treats an empty confirmation as a mismatch', async () => {
+    await fill('frank@x.com', 'Abcdefg1', '');
+    await submit();
+    expect(signUp).not.toHaveBeenCalled();
+    expect(confirmPasswordError()).toBe("Passwords don't match.");
+  });
+
+  it('keeps focus on Password when both the password and the confirmation are wrong', async () => {
+    await fill('frank@x.com', 'abcdefgh', 'Abcdefg1');
+    await submit();
+    expect(confirmPasswordError()).toBe("Passwords don't match.");
+    expect(document.activeElement).toBe(password());
+  });
+
+  it('follows typing in both fields after the first Create account', async () => {
+    await fill('frank@x.com', 'Abcdefg1', 'Abcdefg2');
+    await submit();
+    await type(confirmPassword(), 'Abcdefg1');
+    expect(confirmPasswordError()).toBeUndefined();
+    expect(confirmPassword().getAttribute('aria-invalid')).toBeNull();
+    await type(password(), 'Abcdefg12');
+    expect(confirmPasswordError()).toBe("Passwords don't match.");
+    await type(password(), 'Abcdefg1');
+    expect(confirmPasswordError()).toBeUndefined();
+  });
+
+  it('sends only one password when the two match', async () => {
+    await fill('frank@x.com', 'Abcdefg1');
+    await submit();
+    expect(signUp).toHaveBeenCalledTimes(1);
+    expect(signUp.mock.calls[0][0]).not.toHaveProperty('confirmPassword');
+    expect(confirmPassword().readOnly).toBe(true);
   });
 });
