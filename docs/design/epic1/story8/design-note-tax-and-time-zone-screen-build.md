@@ -72,6 +72,7 @@ Changed:
   - `rate_limit.exceeded` → danger with its existing text and **Try again**;
   - anything else (`resource.not_found`, `validation.failed` with no known field) → danger with `errorMessageFor(code)`, no action.
 - **The name placeholder** is "e.g. Sales tax", not "Sales tax" (changed after the manual check on 2026-11-13: the grey "Sales tax" in an empty name field was read as a typed name, so "Add a tax name." looked wrong; also changed in the 1.8-T2 note, 4.2). A page test keeps the sequence of that check (an error, the name hidden at 0% and shown again, Save) as a regression test.
+- **Desktop (from 1024 px):** the column is the tab pages' column, which fills the space next to the rail with 32 px margins, as More and Account (no 640 px cap on desktop). The shared action bar keeps `margin-block-start: auto`, so the page resets it to 0 there and Save sits right under the cards (found in the manual check on 2026-11-13; the shared component is unchanged).
 - **The zone outside the list:** the info banner (no action) sits above the cards while the form's start is `defaulted`, so it goes after a save or Reload brings a listed zone. It is a state, not the result of an action, so it can show together with the one action banner (info first); only the action banners replace each other.
 - **Saving:** Save shows `app-spinner`, the fields are `readonly`; a `role="status"` hidden line says "Saving…", as on onboarding.
 - **Saved:** `ToastService.show('Saved.')`.

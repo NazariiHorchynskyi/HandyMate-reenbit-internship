@@ -32,7 +32,6 @@
     --control: 56px;
     --tab-bar: 64px;
     --rail: 96px;
-    --content-max: 640px;
   }
 
   * { box-sizing: border-box; }
@@ -190,7 +189,8 @@
   .rail .tab { flex: none; padding: var(--s2) 0; border-radius: var(--r-md); }
   .rail .tab.active { background: var(--primary-tint); }
   .desktop-main { flex: 1; padding: var(--s6); }
-  .desktop-column { max-width: var(--content-max); }
+  /* No 640 px cap on desktop: the column fills the space next to the rail with 32 px margins, as More and Account. */
+  .desktop-column { max-width: none; }
   .desktop-column .header { margin: 0 0 var(--s5); padding: 0; border: 0; background: none; }
   .desktop-column .back { margin-left: -12px; }
   .desktop-column .button-primary { margin-top: var(--s2); }
@@ -378,7 +378,7 @@
 
 <!-- 7. Desktop -->
 <figure class="desktop-figure">
-  <figcaption><b>7. Desktop (1440 px)</b>The navigation moves to the left rail. The content is up to 640 px wide, and Save sits under the cards.</figcaption>
+  <figcaption><b>7. Desktop (1440 px)</b>The navigation moves to the left rail. The content fills the width next to the rail with 32 px margins, as on More and Account, and Save sits right under the cards.</figcaption>
   <div class="desktop">
     <nav class="rail">
       <span class="tab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs</span>

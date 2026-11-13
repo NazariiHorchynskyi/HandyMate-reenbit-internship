@@ -1,5 +1,6 @@
 // P-23, style B (Cards) of Design Note 1.8-T2: on the grey app background, two section headings and white cards.
-// The column is the tab pages' column (capped at 640 px, as the content of every signed-in screen).
+// The column is the tab pages' column: 640 px at most on a tablet; on desktop it fills the space next to the rail with
+// 32 px margins, as More and Account (DESIGN.md: the 640 px cap is for tablets and Customer pages only).
 // The title is in the shell's screen header.
 @use 'breakpoints' as *;
 @use 'fields' as *;
@@ -108,11 +109,14 @@
   margin-block-start: var(--spacing-4);
 }
 
-// From 1024 px the action bar is a plain block under the cards, in the same column.
+// From 1024 px the action bar is a plain block under the cards, in the same column. The shared bar keeps
+// `margin-block-start: auto` at every width (it pushes the bar to the bottom of a short phone screen), so on a tall
+// desktop window it is reset here, and Save sits right under the cards (Design Note 1.8-T2, 4.1).
 @include desktop-up {
   app-sticky-action-bar {
     @include tab-page-column;
 
+    margin-block-start: 0;
     padding-block: 0 var(--spacing-5);
   }
 }
