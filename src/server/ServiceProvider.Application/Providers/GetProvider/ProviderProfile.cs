@@ -3,8 +3,7 @@
 namespace ServiceProvider.Application.Providers.GetProvider;
 
 /// <summary>
-/// The Company profile of a Provider, as returned by the read, onboarding, edit and logo endpoints. The profile email
-/// comes with a later task of Story 1.7.
+/// The Company profile of a Provider, as returned by the read, onboarding, edit and logo endpoints.
 /// </summary>
 /// <param name="Id">The Provider id.</param>
 /// <param name="TimeZoneId">IANA time zone, e.g. "America/Chicago".</param>
@@ -12,6 +11,7 @@ namespace ServiceProvider.Application.Providers.GetProvider;
 /// <param name="BusinessName">The business or brand name; null when not set.</param>
 /// <param name="Phones">The phone numbers as 10 digits, in their saved order; empty when none.</param>
 /// <param name="Address">The address as one line of text, cleaned up; null when there is none.</param>
+/// <param name="Email">The business email, as saved; null when there is none. It never falls back to the sign-in email.</param>
 /// <param name="Version">The edit-conflict version; an edit sends it back.</param>
 /// <param name="ReadyToSend">Whether Documents can be sent (<see cref="Provider.IsReadyToSend"/>).</param>
 /// <param name="LogoUrl">A read-only link to the logo, valid for 15 minutes; null when there is no logo or the link could not be made (the storage is unavailable).</param>
@@ -22,6 +22,7 @@ public sealed record ProviderProfile(
     string? BusinessName,
     IReadOnlyList<string> Phones,
     string? Address,
+    string? Email,
     int Version,
     bool ReadyToSend,
     string? LogoUrl = null)
@@ -41,6 +42,7 @@ public sealed record ProviderProfile(
             provider.BusinessName,
             [.. provider.Phones.Select(phone => phone.Number)],
             provider.Address,
+            provider.ProfileEmail,
             provider.Version,
             provider.IsReadyToSend);
     }

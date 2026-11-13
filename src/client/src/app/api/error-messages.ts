@@ -39,16 +39,20 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Profile_phone_invalid]:
     'Enter a 10-digit US phone number, like (555) 234-5678.',
   [ApiProblemDetailsCode.Profile_too_many_phones]: 'You can add up to 2 phone numbers.',
-  // The same code for the business name and the address; the form also limits the length.
+  // The same code for the business name, the address and the email; the form also limits the length.
   [ApiProblemDetailsCode.Profile_too_long]: 'This is too long. Please shorten it.',
   // Written for 1.5-T1 without a UX text yet: to be checked by UX. Lists every allowed character.
   [ApiProblemDetailsCode.Profile_address_invalid]:
     'Use only English letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
+  // Company email (Story 1.7, 1.7-T4); the field is "email". Too long reuses profile.too_long.
+  // Written with the server task without a UX text yet: to be checked by UX.
+  [ApiProblemDetailsCode.Profile_email_invalid]:
+    'Enter a valid email address, like name@example.com.',
   // Company logo (Story 1.7); the field is "logo". Written with the server task without a UX text yet: to be checked by UX.
   // The type is checked on the file itself, so a renamed WebP or HEIC photo gets the first text too.
   [ApiProblemDetailsCode.Profile_logo_type_invalid]: 'Use a JPG or PNG image.',
   [ApiProblemDetailsCode.Profile_logo_too_large]:
-    'This image is too big. Use a file up to 2 MB and up to 4096 pixels wide or tall.',
+    'This image is too big. Use a file up to 1 MB and up to 4096 pixels wide or tall.',
   // Story 1.4: one code for a wrong, changed, expired or already used reset link.
   [ApiProblemDetailsCode.Auth_reset_link_invalid]: 'This link has expired. Request a new one.',
 };

@@ -33,7 +33,7 @@ internal static class RateLimitingExtensions
             AddIpPolicy<ForgotPasswordRateLimitSettings>(options, ForgotPasswordRateLimitSettings.PolicyName);
             // One policy for both reset-password endpoints (check and reset): one counter per IP for the two.
             AddIpPolicy<ResetPasswordRateLimitSettings>(options, ResetPasswordRateLimitSettings.PolicyName);
-            // Only the logo upload: it carries a file of up to 2 MB. Removing a logo and every read are not limited by it.
+            // Only the logo upload: it carries a file of up to 1 MB. Removing a logo and every read are not limited by it.
             AddIpPolicy<LogoUploadRateLimitSettings>(options, LogoUploadRateLimitSettings.PolicyName);
 
             options.OnRejected = async (context, cancellationToken) =>

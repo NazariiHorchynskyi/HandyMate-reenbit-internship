@@ -145,7 +145,7 @@ public sealed class UploadLogoCommandHandlerTests
         var result = await _handler.HandleAsync(new UploadLogoCommand(Guid.NewGuid(), stream), CancellationToken.None);
 
         Assert.Equal(ProfileChangeStatus.Invalid, result.Status);
-        Assert.Equal((2 * 1024 * 1024) + 1, stream.BytesRead);
+        Assert.Equal(LogoRules.MaxBytes + 1, stream.BytesRead);
     }
 
     [Fact]

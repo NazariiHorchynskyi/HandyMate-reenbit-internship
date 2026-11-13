@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Providers;
+﻿using ServiceProvider.Application.Auth;
+using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Application.Providers;
 
@@ -13,6 +14,7 @@ public static class CompanyProfileValidator
     public const string PhoneField = "phone";
     public const string PhonesField = "phones";
     public const string AddressField = "address";
+    public const string EmailField = "email";
 
     /// <summary>The onboarding input: a name up to the limit and one valid phone, both required.</summary>
     public static IReadOnlyList<ProfileError> ValidateOnboarding(string? businessName, string? phone)
@@ -36,17 +38,20 @@ public static class CompanyProfileValidator
     /// <summary>
     /// The edit input: a required name up to the limit, 1 to <see cref="CompanyProfileRules.MaxPhones"/> valid phones and
     /// an optional address that, once cleaned up (<see cref="CompanyProfileRules.CleanAddress"/>), is up to the limit and
-    /// has only allowed characters.
+    /// has only allowed characters, and an optional email that, once trimmed, is up to <see cref="CompanyProfileRules.EmailMaxLength"/>
+    /// characters and a valid email address.
     /// </summary>
     public static IReadOnlyList<ProfileError> ValidateUpdate(
         string? businessName,
         IReadOnlyList<string?>? phones,
-        string? address)
+        string? address,
+        string? email)
     {
         var errors = new List<ProfileError>();
         ValidateBusinessName(businessName, errors);
         ValidatePhones(phones ?? [], errors);
         ValidateAddress(address, errors);
+        ValidateEmail(email, errors);
 
         return errors;
     }
@@ -87,6 +92,25 @@ public static class CompanyProfileValidator
             {
                 errors.Add(new ProfileError(ProfileErrorCodes.PhoneInvalid, $"{PhonesField}[{index}]"));
             }
+        }
+    }
+
+    private static void ValidateEmail(string? email, List<ProfileError> errors)
+    {
+        // Empty after trimming means no email, which is never checked.
+        if (CompanyProfileRules.Clean(email) is not { } cleaned)
+        {
+            return;
+        }
+
+        // Too long is told first: a text over the limit is not worth a format check, and one code per field is enough.
+        if (cleaned.Length > CompanyProfileRules.EmailMaxLength)
+        {
+            errors.Add(new ProfileError(ProfileErrorCodes.TooLong, EmailField));
+        }
+        else if (!EmailAddressRules.IsValid(cleaned))
+        {
+            errors.Add(new ProfileError(ProfileErrorCodes.EmailInvalid, EmailField));
         }
     }
 

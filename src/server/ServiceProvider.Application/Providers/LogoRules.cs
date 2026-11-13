@@ -1,10 +1,10 @@
 ﻿namespace ServiceProvider.Application.Providers;
 
-/// <summary>The limits of the Company logo (Story 1.7, Design Note 1.7-T3). The upload handler checks them before anything is stored.</summary>
+/// <summary>The limits of the Company logo (Story 1.7, Design Notes 1.7-T3 and 1.7-T4: 1 MB). The upload handler checks them before anything is stored.</summary>
 public static class LogoRules
 {
-    /// <summary>The largest logo file: 2 MB.</summary>
-    public const int MaxBytes = 2 * 1024 * 1024;
+    /// <summary>The largest logo file: 1 MB.</summary>
+    public const int MaxBytes = 1 * 1024 * 1024;
 
     /// <summary>The largest width or height in pixels, read from the file header. A guard only: the screen downsizes to 512 px.</summary>
     public const int MaxSide = 4096;

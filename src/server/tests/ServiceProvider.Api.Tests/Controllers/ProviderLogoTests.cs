@@ -25,7 +25,7 @@ public sealed class ProviderLogoTests
 {
     private const string SignUpUrl = "/api/auth/sign-up";
     private const string Password = "Password1";
-    private const int MaxBytes = 2 * 1024 * 1024;
+    private const int MaxBytes = 1 * 1024 * 1024;
 
     private static readonly string[] EditPhones = ["555-999-8888"];
 
@@ -41,6 +41,7 @@ public sealed class ProviderLogoTests
 
         var body = await AssertProfileAsync(response);
         Assert.Equal(1, body.GetProperty("version").GetInt32());
+        Assert.Equal(provider.Email, body.GetProperty("email").GetString());
         var blobName = Assert.Single(factory.FileStorage.BlobNames);
         Assert.Matches($"^logos/{provider.Id}/[0-9a-f-]{{36}}\\.png$", blobName);
         Assert.Equal($"{FakeFileStorage.LinkPrefix}{blobName}?sig=fake", body.GetProperty("logoUrl").GetString());
@@ -122,7 +123,7 @@ public sealed class ProviderLogoTests
     }
 
     [Fact]
-    public async Task A_file_of_exactly_2_MB_and_4096_px_is_accepted()
+    public async Task A_file_of_exactly_1_MB_and_4096_px_is_accepted()
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
@@ -185,7 +186,7 @@ public sealed class ProviderLogoTests
     }
 
     [Fact]
-    public async Task A_file_of_2_MB_plus_1_byte_returns_logo_too_large_and_stores_nothing()
+    public async Task A_file_of_1_MB_plus_1_byte_returns_logo_too_large_and_stores_nothing()
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
@@ -211,7 +212,7 @@ public sealed class ProviderLogoTests
     }
 
     [Fact]
-    public void The_upload_endpoint_has_a_request_size_limit_just_above_2_MB()
+    public void The_upload_endpoint_has_a_request_size_limit_just_above_1_MB()
     {
         // The test server does not enforce the limit (Kestrel does), so the limit is checked as endpoint metadata; the answer to
         // a body over it is covered by InvalidModelStateResponseTests.
@@ -395,6 +396,7 @@ public sealed class ProviderLogoTests
 
         var body = await AssertProfileAsync(response);
         Assert.Equal(JsonValueKind.Null, body.GetProperty("logoUrl").ValueKind);
+        Assert.Equal(provider.Email, body.GetProperty("email").GetString());
         Assert.Equal(2, body.GetProperty("version").GetInt32());
         Assert.Empty(factory.FileStorage.BlobNames);
         Assert.Equal([blobName], factory.FileStorage.Deleted);
@@ -663,10 +665,10 @@ public sealed class ProviderLogoTests
 
         var tokens = (await response.Content.ReadFromJsonAsync<Tokens>())!;
         var providerId = Guid.Parse(new JsonWebToken(tokens.AccessToken).GetClaim(JwtTokenService.ProviderIdClaim).Value);
-        return new SignedUpProvider(providerId, tokens.AccessToken);
+        return new SignedUpProvider(providerId, tokens.AccessToken, email);
     }
 
-    private sealed record SignedUpProvider(Guid Id, string AccessToken);
+    private sealed record SignedUpProvider(Guid Id, string AccessToken, string? Email = null);
 
     private sealed record Tokens(string AccessToken, string RefreshToken);
 }

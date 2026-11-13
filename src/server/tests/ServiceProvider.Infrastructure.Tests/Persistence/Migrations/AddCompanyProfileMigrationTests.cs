@@ -51,7 +51,7 @@ public sealed class AddCompanyProfileMigrationTests
 
                 var repository = new ProviderRepository(dbContext);
                 var provider = (await repository.FindAsync(providerId, CancellationToken.None))!;
-                provider.UpdateProfile("Ace", ["5559998888", "5552345678"], "  12  Main St, Apt 4 ");
+                provider.UpdateProfile("Ace", ["5559998888", "5552345678"], "  12  Main St, Apt 4 ", null);
                 Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
             }
 

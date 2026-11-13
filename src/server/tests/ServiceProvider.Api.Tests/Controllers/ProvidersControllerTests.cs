@@ -78,8 +78,8 @@ public sealed class ProvidersControllerTests
 
         var providerId = ReadProviderId(signedIn.AccessToken);
         Assert.Equal(providerId, ReadProviderId(refreshed.AccessToken));
-        await AssertOwnProfileAsync(client, new SignedUpProvider(providerId, signedIn.AccessToken), "America/Denver");
-        await AssertOwnProfileAsync(client, new SignedUpProvider(providerId, refreshed.AccessToken), "America/Denver");
+        await AssertOwnProfileAsync(client, new SignedUpProvider(providerId, signedIn.AccessToken, email), "America/Denver");
+        await AssertOwnProfileAsync(client, new SignedUpProvider(providerId, refreshed.AccessToken, email), "America/Denver");
     }
 
     [Fact]
@@ -131,6 +131,7 @@ public sealed class ProvidersControllerTests
         Assert.Equal(JsonValueKind.Null, body.GetProperty("businessName").ValueKind);
         Assert.Empty(body.GetProperty("phones").EnumerateArray());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("address").ValueKind);
+        Assert.Equal(provider.Email, body.GetProperty("email").GetString());
         Assert.Equal(0, body.GetProperty("version").GetInt32());
         Assert.False(body.GetProperty("readyToSend").GetBoolean());
     }
@@ -240,6 +241,7 @@ public sealed class ProvidersControllerTests
         Assert.Equal("Ace Cleaning", body.GetProperty("businessName").GetString());
         Assert.Equal(["5559998888", "5552345678"], Phones(body));
         Assert.Equal("12 Main St, Apt 4", body.GetProperty("address").GetString());
+        Assert.Equal("Team@Ace-Cleaning.example", body.GetProperty("email").GetString());
         Assert.Equal(2, body.GetProperty("version").GetInt32());
         Assert.True(body.GetProperty("readyToSend").GetBoolean());
 
@@ -322,6 +324,93 @@ public sealed class ProvidersControllerTests
         using var response = await PutProviderAsync(client, provider, new { businessName = "Ace", phones = new[] { ValidPhone }, address, version = 1 });
 
         Assert.Equal(JsonValueKind.Null, (await AssertProfileAsync(response)).GetProperty("address").ValueKind);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Edit_without_an_email_clears_it_and_the_read_returns_null_not_the_sign_in_email(string? email)
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+        using (var firstEdit = await PutProviderAsync(client, provider, FullProfile(version: 0)))
+        {
+            Assert.Equal("Team@Ace-Cleaning.example", (await AssertProfileAsync(firstEdit)).GetProperty("email").GetString());
+        }
+
+        using var response = await PutProviderAsync(client, provider, new { businessName = "Ace", phones = new[] { ValidPhone }, email, version = 1 });
+
+        var body = await AssertProfileAsync(response);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("email").ValueKind);
+        Assert.Equal(2, body.GetProperty("version").GetInt32());
+        using var read = await GetProviderAsync(client, provider.AccessToken, provider.Id);
+        Assert.Equal(JsonValueKind.Null, (await AssertProfileAsync(read)).GetProperty("email").ValueKind);
+    }
+
+    [Fact]
+    public async Task Edit_without_the_email_property_at_all_clears_it()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PutProviderAsync(client, provider, new { businessName = "Ace", phones = new[] { ValidPhone }, version = 0 });
+
+        Assert.Equal(JsonValueKind.Null, (await AssertProfileAsync(response)).GetProperty("email").ValueKind);
+    }
+
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("a b@c.com")]
+    [InlineData("Name <a@b.com>")]
+    public async Task Edit_with_a_bad_email_returns_email_invalid_together_with_the_other_field_errors(string email)
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PutProviderAsync(client, provider, new { businessName = "", phones = new[] { ValidPhone }, email, version = 0 });
+
+        Assert.Equal(
+            [("businessName", ErrorCodes.BusinessNameRequired), ("email", ErrorCodes.ProfileEmailInvalid)],
+            await AssertValidationFailedAsync(response));
+        using var read = await GetProviderAsync(client, provider.AccessToken, provider.Id);
+        Assert.Equal(provider.Email, (await AssertProfileAsync(read)).GetProperty("email").GetString());
+    }
+
+    [Fact]
+    public async Task Edit_accepts_an_email_of_254_characters_and_refuses_255()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+        var atLimit = new string('a', 254 - "@example.com".Length) + "@example.com";
+        var overLimit = "a" + atLimit;
+
+        using var tooLong = await PutProviderAsync(client, provider, new { businessName = "Ace", phones = new[] { ValidPhone }, email = overLimit, version = 0 });
+        using var saved = await PutProviderAsync(client, provider, new { businessName = "Ace", phones = new[] { ValidPhone }, email = atLimit, version = 0 });
+
+        Assert.Equal([("email", ErrorCodes.ProfileTooLong)], await AssertValidationFailedAsync(tooLong));
+        Assert.Equal(atLimit, (await AssertProfileAsync(saved)).GetProperty("email").GetString());
+    }
+
+    [Theory]
+    [InlineData(255)]
+    [InlineData(256)]
+    public async Task Sign_up_with_a_long_email_succeeds_and_the_profile_email_is_empty(int length)
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var email = new string('a', length - "@example.com".Length) + "@example.com";
+
+        using var signUp = await client.PostAsJsonAsync(SignUpUrl, new { email, password = Password, timeZoneId = "America/Chicago" });
+
+        Assert.Equal(HttpStatusCode.Created, signUp.StatusCode);
+        var tokens = await ReadTokensAsync(signUp);
+        using var read = await GetProviderAsync(client, tokens.AccessToken, ReadProviderId(tokens.AccessToken));
+        Assert.Equal(JsonValueKind.Null, (await AssertProfileAsync(read)).GetProperty("email").ValueKind);
     }
 
     [Fact]
@@ -428,6 +517,7 @@ public sealed class ProvidersControllerTests
         businessName = "Ace Cleaning",
         phones = new[] { "555-999-8888", ValidPhone },
         address = "  12  Main St, Apt 4 ",
+        email = "  Team@Ace-Cleaning.example ",
         version,
     };
 
@@ -489,7 +579,7 @@ public sealed class ProvidersControllerTests
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var tokens = await ReadTokensAsync(response);
-        return new SignedUpProvider(ReadProviderId(tokens.AccessToken), tokens.AccessToken);
+        return new SignedUpProvider(ReadProviderId(tokens.AccessToken), tokens.AccessToken, email);
     }
 
     private static async Task<Tokens> ReadTokensAsync(HttpResponseMessage response) =>
@@ -514,10 +604,12 @@ public sealed class ProvidersControllerTests
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var body = json.RootElement;
         Assert.Equal(
-            ["address", "businessName", "id", "logoUrl", "phones", "readyToSend", "timeZoneId", "trialStartedAt", "version"],
+            ["address", "businessName", "email", "id", "logoUrl", "phones", "readyToSend", "timeZoneId", "trialStartedAt", "version"],
             body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Assert.Equal(provider.Id, body.GetProperty("id").GetGuid());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("address").ValueKind);
+        // Sign-up copies the sign-in email into the profile email.
+        Assert.Equal(provider.Email, body.GetProperty("email").GetString());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("logoUrl").ValueKind);
         Assert.Equal(expectedTimeZoneId, body.GetProperty("timeZoneId").GetString());
         var trialStartedAt = body.GetProperty("trialStartedAt").GetDateTimeOffset();
@@ -538,7 +630,7 @@ public sealed class ProvidersControllerTests
         return body;
     }
 
-    private sealed record SignedUpProvider(Guid Id, string AccessToken);
+    private sealed record SignedUpProvider(Guid Id, string AccessToken, string? Email = null);
 
     private sealed record Tokens(string AccessToken, string RefreshToken);
 }

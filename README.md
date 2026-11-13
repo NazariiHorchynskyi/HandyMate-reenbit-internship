@@ -46,7 +46,7 @@ curl -X PUT -H "Authorization: Bearer $TOKEN" -F "logo=@logo.png" http://localho
 curl -X DELETE -H "Authorization: Bearer $TOKEN" http://localhost:5000/api/providers/$PROVIDER_ID/logo                    # 200, logoUrl null
 ```
 
-Only JPG and PNG up to 2 MB and 4096 px on a side are accepted; anything else is `400` with `profile.logo_type_invalid` or `profile.logo_too_large` on the field `logo`. `docker compose down -v` deletes the `azurite-data` volume too.
+Only JPG and PNG up to 1 MB and 4096 px on a side are accepted; anything else is `400` with `profile.logo_type_invalid` or `profile.logo_too_large` on the field `logo`. `docker compose down -v` deletes the `azurite-data` volume too.
 
 > **Existing `.env` files:** sign-up (1.2-T1) added the required `JWT_SIGNING_KEY`. If your `.env` was created earlier, copy the `JWT_SIGNING_KEY` line from `.env.example` into it; otherwise Compose stops with "JWT_SIGNING_KEY is not set". The value in `.env.example` is a public, dev-only key. The real key for Azure comes from Key Vault and is never stored in the repository.
 

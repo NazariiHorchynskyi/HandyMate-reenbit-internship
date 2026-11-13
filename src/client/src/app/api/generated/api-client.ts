@@ -857,7 +857,7 @@ export class ProvidersClient {
     }
 
     /**
-     * Replaces the whole Company profile: name, phones and address (Story 1.5, P-21).
+     * Replaces the whole Company profile: name, phones, address and email (Story 1.5, P-21).
      * @return OK
      */
     updateProvider(id: string, body: UpdateProfileRequest): Observable<ProviderProfileResponse> {
@@ -1360,7 +1360,7 @@ export interface OnboardingRequest {
     [key: string]: any;
 }
 
-/** A Provider's Company profile. The profile email comes with a later task of Story 1.7. */
+/** A Provider's Company profile. */
 export interface ProviderProfileResponse {
     /** The Provider id. */
     id: string;
@@ -1374,6 +1374,8 @@ export interface ProviderProfileResponse {
     phones: string[];
     /** The address as one line of text, in its cleaned-up form, e.g. `12 Main St, Apt 4`; null when there is none. */
     address: string | undefined;
+    /** The business email shown on Documents, as saved; null when there is none. Copied from the sign-in email at sign-up, then edited on its own: it never falls back to the sign-in email. */
+    email: string | undefined;
     /** The edit-conflict version; send it back with `PUT`. */
     version: number;
     /** Whether Documents can be sent: a business name and at least one phone. */
@@ -1456,7 +1458,7 @@ export interface StatusResponse {
     [key: string]: any;
 }
 
-/** Body of `PUT /api/providers/{id}`: the whole Company profile; an address that is left out is cleared. */
+/** Body of `PUT /api/providers/{id}`: the whole Company profile; an address or email that is left out is cleared. */
 export interface UpdateProfileRequest {
     /** The business or brand name, up to 30 characters; required. */
     businessName: string | undefined;
@@ -1464,6 +1466,8 @@ export interface UpdateProfileRequest {
     phones: string[] | undefined;
     /** The address as one line of text; optional. It is cleaned up first: curly quotes become straight ones, the ends are trimmed and every run of whitespace becomes one space; empty then means no address. Up to 100 characters after cleanup, made of Latin letters (A-Z, a-z), digits, the space, the ampersand and `. , ' " / ( ) ! -`. Saved and returned in its cleaned-up form. */
     address: string | undefined;
+    /** The business email shown on Documents; optional. Trimmed and saved as typed; up to 254 characters and a valid email address (`profile.email_invalid` otherwise, `profile.too_long` when too long). Empty or missing clears it. Separate from the sign-in email. */
+    email: string | undefined;
     /** The `version` of the profile as last read; an older one returns `409 resource.changed_elsewhere`. */
     version: number;
 
@@ -1490,6 +1494,7 @@ export enum ApiFieldErrorCode {
     Profile_too_many_phones = "profile.too_many_phones",
     Profile_too_long = "profile.too_long",
     Profile_address_invalid = "profile.address_invalid",
+    Profile_email_invalid = "profile.email_invalid",
     Profile_logo_type_invalid = "profile.logo_type_invalid",
     Profile_logo_too_large = "profile.logo_too_large",
     Auth_reset_link_invalid = "auth.reset_link_invalid",
@@ -1515,6 +1520,7 @@ export enum ApiProblemDetailsCode {
     Profile_too_many_phones = "profile.too_many_phones",
     Profile_too_long = "profile.too_long",
     Profile_address_invalid = "profile.address_invalid",
+    Profile_email_invalid = "profile.email_invalid",
     Profile_logo_type_invalid = "profile.logo_type_invalid",
     Profile_logo_too_large = "profile.logo_too_large",
     Auth_reset_link_invalid = "auth.reset_link_invalid",
