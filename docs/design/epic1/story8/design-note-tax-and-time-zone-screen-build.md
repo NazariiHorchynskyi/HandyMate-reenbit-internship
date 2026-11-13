@@ -82,9 +82,9 @@ Changed:
 ## 7. Tests
 - `tax-rules.spec.ts`: `isRateText` (digits, one dot, 3 decimals, 100 and 100.000 yes, 100.001 and 101 no, comma, `e`, minus, spaces, non-ASCII digits), `normalizeRate`, `rateValue`, `isZeroRate`, `taxNameErrors` (required only above 0, length, each allowed sign, curly apostrophe, digit, `é`), `taxRateErrors`.
 - `us-time-zones.spec.ts`: exactly the 11 ids of `TimeZoneRules.SupportedIds`, Eastern first and the default; 11 different offset pairs; `matchTimeZone` for a listed id, Boise, Detroit, Indianapolis, Kyiv, an unknown id, a fixed `year`.
-- `rate-input.directive.spec.ts`: a typed bad key, a paste, a comma, an autocorrection-style replacement are put back with the caret; a good value reaches the model.
+- `rate-input.spec.ts`: a typed bad key, a paste, a comma, an autocorrection-style replacement are put back with the caret; a good value reaches the model.
 - `tax-and-time-zone-errors.spec.ts`: every row of section 6.
-- `tax-and-time-zone.service.spec.ts`: the request body (`taxName: null` at 0%, the typed number), `busy`, `keep` / `drop`.
+- `tax-and-time-zone.service.spec.ts`: the request body (`taxName` left out of the body at 0%, not `null`; the typed number), `busy`, `keep` / `drop`.
 - `tax-and-time-zone-page.spec.ts`: loading and the skeleton after 300 ms, Couldn't load and Try again, the filled form, the first visit (0% and the disabled empty name), the 0% switch keeping the name, errors only after Save then live, focus on the first error, nothing sent while invalid, the alias with no banner, Kyiv with the banner, saved (toast, form from the answer, the banner gone), 400 per field, 409 and Reload, Couldn't save and Try again, 429, the draft kept on leaving and shown on the next open, dropped after save.
 - `more-page.spec.ts` and the route: the row in "Settings" above Account, opens `/more/tax-and-time-zone` with the title "Tax and time zone".
 
