@@ -8,7 +8,7 @@ namespace ServiceProvider.Application.Providers.CompleteOnboarding;
 /// <see cref="MaxSaveAttempts"/> saves in a row collide with other saves is it changed elsewhere
 /// (Design Note 1.5-T1, decision D).
 /// </summary>
-public sealed class CompleteOnboardingCommandHandler(IProviderRepository repository)
+public sealed class CompleteOnboardingCommandHandler(IProviderRepository repository, IFileStorage fileStorage)
 {
     /// <summary>
     /// How many times a save is tried when another save of the same Provider got in between (e.g. a double tap that
@@ -41,7 +41,7 @@ public sealed class CompleteOnboardingCommandHandler(IProviderRepository reposit
 
             if (await repository.SaveChangesAsync(cancellationToken))
             {
-                return CompleteOnboardingResult.Saved(ProviderProfile.From(provider));
+                return CompleteOnboardingResult.Saved(await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken));
             }
         }
 

@@ -1,14 +1,16 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
+using ServiceProvider.Application.Providers;
 using ServiceProvider.Application.Providers.GetProvider;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
 /// <summary>
 /// Reads Providers through <see cref="AppDbContext"/>. No explicit check of the current Provider here:
-/// the <see cref="AppDbContext.ProviderIsolationFilter"/> query filter adds it to the SQL.
+/// the <see cref="AppDbContext.ProviderIsolationFilter"/> query filter adds it to the SQL. The logo link is signed here
+/// (no storage call for a Provider without a logo).
 /// </summary>
-internal sealed class ProviderReader(AppDbContext dbContext) : IProviderReader
+internal sealed class ProviderReader(AppDbContext dbContext, IFileStorage fileStorage) : IProviderReader
 {
     public async Task<ProviderProfile?> FindAsync(Guid providerId, CancellationToken cancellationToken)
     {
@@ -18,6 +20,6 @@ internal sealed class ProviderReader(AppDbContext dbContext) : IProviderReader
             .AsNoTracking()
             .SingleOrDefaultAsync(p => p.Id == providerId, cancellationToken);
 
-        return provider is null ? null : ProviderProfile.From(provider);
+        return provider is null ? null : await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken);
     }
 }

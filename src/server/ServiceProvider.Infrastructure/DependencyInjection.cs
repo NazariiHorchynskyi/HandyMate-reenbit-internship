@@ -24,6 +24,7 @@ using ServiceProvider.Infrastructure.Email;
 using ServiceProvider.Infrastructure.Health;
 using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Infrastructure.Storage;
 
 namespace ServiceProvider.Infrastructure;
 
@@ -90,8 +91,25 @@ public static class DependencyInjection
 
         AddEmail(services, configuration);
         AddClient(services, configuration);
+        AddStorage(services, configuration);
 
         return services;
+    }
+
+    private static void AddStorage(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IValidateOptions<StorageOptions>, StorageOptionsValidator>();
+        var storageOptions = services.AddOptions<StorageOptions>()
+            .Bind(configuration.GetSection(StorageOptions.SectionName));
+
+        // Not during build-time openapi.json generation (no appsettings there, see AddEmail); validated on first use.
+        if (!IsBuildTimeDocumentGeneration)
+        {
+            storageOptions.ValidateOnStart();
+        }
+
+        // One client for all requests: it holds the user delegation key, which is renewed only now and then.
+        services.AddSingleton<IFileStorage, BlobFileStorage>();
     }
 
     private static void AddClient(IServiceCollection services, IConfiguration configuration)

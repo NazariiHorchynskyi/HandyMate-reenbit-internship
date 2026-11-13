@@ -1,4 +1,4 @@
-# Local development stack: sqlserver -> migrator and mailpit -> api -> web.
+# Local development stack: sqlserver -> migrator, mailpit and azurite -> storage-init -> api -> web.
 # Usage: copy .env.example to .env, then `docker compose up --build`.
 # Required variables fail fast (${VAR:?message}); ports have defaults (${VAR:-default}).
 
@@ -57,6 +57,36 @@ services:
       timeout: 3s
       retries: 10
 
+  azurite:
+    # Local stand-in for Azure Blob Storage (Company logos, later Photos and documents). Development only: Staging uses a
+    # real storage account. Only the Blob service is started. --skipApiVersionCheck: the Azure SDK in the API may ask for a
+    # service version newer than this Azurite knows, which would fail every request.
+    image: mcr.microsoft.com/azure-storage/azurite:3.37.0
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--blobPort", "10000", "--location", "/data", "--skipApiVersionCheck"]
+    ports:
+      # Loopback only. Read links in the API's answers point to localhost on this port: the browser cannot reach `azurite`.
+      - "127.0.0.1:${AZURITE_BLOB_PORT:-10000}:10000"
+    volumes:
+      - azurite-data:/data
+    healthcheck:
+      # The image has no curl; busybox nc only checks that the port accepts connections.
+      test: ["CMD", "nc", "-z", "127.0.0.1", "10000"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  storage-init:
+    # One-off job: creates the private containers and exits (running it again changes nothing). Keep the names in line with
+    # containerNames in infrastructure/modules/storage.bicep: a container that is missing here works on Staging and fails
+    # locally, or the other way round. The connection string is Azurite's public development account, not a secret.
+    image: mcr.microsoft.com/azure-cli:2.92.0
+    environment:
+      AZURE_STORAGE_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;
+    command: ["sh", "-c", "set -e; for name in logos photos documents; do az storage container create --name $$name --only-show-errors --output none; done"]
+    depends_on:
+      azurite:
+        condition: service_healthy
+
   api:
     build:
       context: ./src/server
@@ -75,6 +105,10 @@ services:
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?JWT_SIGNING_KEY is not set. Add it to .env from .env.example}
       # The Data Protection keys (email confirmation links) are kept in the database, so links survive `docker compose restart api`.
       # DataProtection__KeyVaultKeyUri is not set here: locally the keys are stored unwrapped (Staging wraps them with a Key Vault key).
+      # File storage: the API reaches Azurite as `azurite` (the proxy host of the development account), and the read links in its
+      # answers start with the address the browser reaches (PublicBlobEndpoint), because the browser cannot reach `azurite`.
+      Storage__ConnectionString: UseDevelopmentStorage=true;DevelopmentStorageProxyUri=http://azurite
+      Storage__PublicBlobEndpoint: http://localhost:${AZURITE_BLOB_PORT:-10000}/devstoreaccount1
     ports:
       - "${API_PORT:-5000}:8080"
     healthcheck:
@@ -89,6 +123,8 @@ services:
         condition: service_completed_successfully
       mailpit:
         condition: service_healthy
+      storage-init:
+        condition: service_completed_successfully
 
   web:
     build:
@@ -118,3 +154,4 @@ services:
 
 volumes:
   sqlserver-data:
+  azurite-data:

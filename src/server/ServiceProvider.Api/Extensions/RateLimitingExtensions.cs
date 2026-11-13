@@ -19,6 +19,7 @@ internal static class RateLimitingExtensions
         AddIpLimitOptions<ConfirmEmailRateLimitSettings>(services, configuration, ConfirmEmailRateLimitSettings.SectionName);
         AddIpLimitOptions<ForgotPasswordRateLimitSettings>(services, configuration, ForgotPasswordRateLimitSettings.SectionName);
         AddIpLimitOptions<ResetPasswordRateLimitSettings>(services, configuration, ResetPasswordRateLimitSettings.SectionName);
+        AddIpLimitOptions<LogoUploadRateLimitSettings>(services, configuration, LogoUploadRateLimitSettings.SectionName);
 
         // In memory, per API instance: enough for one App Service instance. Behind a proxy the client IP needs
         // forwarded headers from the known ingress network (ForwardedHeadersSettings, UseForwardedHeaders), or all clients share one partition.
@@ -32,6 +33,8 @@ internal static class RateLimitingExtensions
             AddIpPolicy<ForgotPasswordRateLimitSettings>(options, ForgotPasswordRateLimitSettings.PolicyName);
             // One policy for both reset-password endpoints (check and reset): one counter per IP for the two.
             AddIpPolicy<ResetPasswordRateLimitSettings>(options, ResetPasswordRateLimitSettings.PolicyName);
+            // Only the logo upload: it carries a file of up to 2 MB. Removing a logo and every read are not limited by it.
+            AddIpPolicy<LogoUploadRateLimitSettings>(options, LogoUploadRateLimitSettings.PolicyName);
 
             options.OnRejected = async (context, cancellationToken) =>
             {

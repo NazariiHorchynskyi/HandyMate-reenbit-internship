@@ -6,7 +6,7 @@ namespace ServiceProvider.Application.Providers.UpdateProfile;
 /// Replaces the whole Company profile (Story 1.5, P-21): name, phones and address. An edit made from an older version
 /// is refused, so a save on one device never silently overwrites a save on another (Design Note 1.5-T1, decision B).
 /// </summary>
-public sealed class UpdateProfileCommandHandler(IProviderRepository repository)
+public sealed class UpdateProfileCommandHandler(IProviderRepository repository, IFileStorage fileStorage)
 {
     public async Task<UpdateProfileResult> HandleAsync(UpdateProfileCommand command, CancellationToken cancellationToken)
     {
@@ -34,7 +34,7 @@ public sealed class UpdateProfileCommandHandler(IProviderRepository repository)
 
         // A save that got in between the version check above and this one is caught by the database.
         return await repository.SaveChangesAsync(cancellationToken)
-            ? UpdateProfileResult.Saved(ProviderProfile.From(provider))
+            ? UpdateProfileResult.Saved(await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken))
             : UpdateProfileResult.ChangedElsewhere();
     }
 }

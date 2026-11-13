@@ -27,6 +27,7 @@ function profile(businessName: string | undefined): ProviderProfileResponse {
     address: undefined,
     version: 1,
     readyToSend: false,
+    logoUrl: undefined,
   };
 }
 

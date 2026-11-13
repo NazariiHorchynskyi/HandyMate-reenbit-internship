@@ -44,6 +44,11 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // Written for 1.5-T1 without a UX text yet: to be checked by UX. Lists every allowed character.
   [ApiProblemDetailsCode.Profile_address_invalid]:
     'Use only English letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
+  // Company logo (Story 1.7); the field is "logo". Written with the server task without a UX text yet: to be checked by UX.
+  // The type is checked on the file itself, so a renamed WebP or HEIC photo gets the first text too.
+  [ApiProblemDetailsCode.Profile_logo_type_invalid]: 'Use a JPG or PNG image.',
+  [ApiProblemDetailsCode.Profile_logo_too_large]:
+    'This image is too big. Use a file up to 2 MB and up to 4096 pixels wide or tall.',
   // Story 1.4: one code for a wrong, changed, expired or already used reset link.
   [ApiProblemDetailsCode.Auth_reset_link_invalid]: 'This link has expired. Request a new one.',
 };

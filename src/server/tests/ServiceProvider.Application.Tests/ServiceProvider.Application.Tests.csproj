@@ -11,4 +11,9 @@
     <PackageReference Include="NSubstitute" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- An in-memory IFileStorage (see ..\Shared\FakeFileStorage.cs). -->
+    <Compile Include="..\Shared\FakeFileStorage.cs" Link="Shared\FakeFileStorage.cs" />
+  </ItemGroup>
+
 </Project>

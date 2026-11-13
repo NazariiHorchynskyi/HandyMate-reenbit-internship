@@ -42,6 +42,12 @@ public sealed class Provider
     public string? Address { get; private set; }
 
     /// <summary>
+    /// The name of the logo blob in private file storage, <c>{providerId}/{guid}.{png|jpg}</c>; null when there is no
+    /// logo (Story 1.7). It is never shown to a client: the profile carries a short-lived read link instead.
+    /// </summary>
+    public string? LogoBlobName { get; private set; }
+
+    /// <summary>
     /// The edit-conflict version: 0 for a new Provider, raised by 1 on every profile change. An edit made from an older
     /// version is refused, so a save on one device never silently overwrites a save on another.
     /// </summary>
@@ -156,6 +162,29 @@ public sealed class Provider
         }
 
         _phones.Sort((left, right) => left.Position.CompareTo(right.Position));
+        Version++;
+    }
+
+    /// <summary>Sets the logo to the blob that was just stored (Story 1.7); a logo that was set before is replaced. Raises the version.</summary>
+    /// <param name="blobName">The blob name, at most <see cref="CompanyProfileRules.LogoBlobNameMaxLength"/> characters.</param>
+    /// <exception cref="ArgumentException">The name is empty or too long.</exception>
+    public void SetLogo(string blobName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(blobName);
+        if (blobName.Length > CompanyProfileRules.LogoBlobNameMaxLength)
+        {
+            throw new ArgumentException(
+                $"Logo blob name must be at most {CompanyProfileRules.LogoBlobNameMaxLength} characters.", nameof(blobName));
+        }
+
+        LogoBlobName = blobName;
+        Version++;
+    }
+
+    /// <summary>Clears the logo reference (Story 1.7). Raises the version, like every profile change; the caller deletes the blob.</summary>
+    public void RemoveLogo()
+    {
+        LogoBlobName = null;
         Version++;
     }
 

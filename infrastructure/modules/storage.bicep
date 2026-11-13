@@ -1,4 +1,4 @@
-// Private Blob Storage for the files users upload: Photos and documents, one private container each.
+// Private Blob Storage for the files users upload: Company logos, Photos and documents, one private container each.
 // The API identity reads and writes blobs and creates user-delegation SAS URLs.
 
 @description('Region of the storage account.')
@@ -14,6 +14,7 @@ param apiIdentityName string
 
 @description('Private blob containers, one per kind of file.')
 param containerNames string[] = [
+  'logos'
   'photos'
   'documents'
 ]
