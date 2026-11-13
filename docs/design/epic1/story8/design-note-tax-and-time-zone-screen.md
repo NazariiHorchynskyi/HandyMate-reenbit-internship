@@ -2,7 +2,7 @@
 **Task:** [1.8-T2 Design the Tax and time zone screen](https://github.com/Reenbit/camp-2026-mmartsinko/issues/43) (Story 1.8 "Tax settings and time zone", #41)  
 **Author:** Roman Melnychuk  
 **Date:** 2026-11-13  
-**Status:** approved by Roman on 2026-11-13, with changes: field errors after the first Save, then live (4.2, 4.4); the shared "Couldn't load" text (4.6); typed values kept in memory after Back (4.1); one question for the BA/QA intern (section 7); a mock-up with 7 frames (4.8); the 11 U.S. time zones confirmed by Nazarii, labels proposed (4.5); estimate 1.5 h. Branch `task/tax-and-time-zone-design-#43` from `origin/main` (70b1f31).
+**Status:** approved by Roman on 2026-11-13, with changes: field errors after the first Save, then live (4.2, 4.4); the shared "Couldn't load" text (4.6); typed values kept in memory after Back (4.1); one question for the BA/QA intern (section 7); a mock-up with 7 frames (4.8); the 11 U.S. time zones confirmed by Nazarii, labels proposed (4.5); updated on 2026-11-13 after Nazarii's PR #105: the ids match `TimeZoneRules`, U.S. aliases are matched by their UTC offsets (4.5), the error texts are agreed (section 7); estimate 1.5 h. Branch `task/tax-and-time-zone-design-#43` from `origin/main` (70b1f31).
 
 Sources: Story 1.8 (`epics.md`); EXPERIENCE.md P-23, State Patterns, UX-9; DESIGN.md; M05 slides 5, 9–10, D7, D8; the 1.8-T1 Design Note (Nazarii, 2026-11-13); Roman's answers to the step 1 gaps and to the draft of this note (2026-11-13).
 
@@ -67,18 +67,18 @@ What 1.8-T3 will touch (for the estimate and the reviewers):
 
 ### 4.4 Saving
 - **Required (on Save):**
-  - rate empty → "Add a tax rate." under Tax rate (text proposed, section 7);
-  - rate above 0 and name empty (after trimming) → "Add a tax name." under Tax name (proposed, section 7).
+  - rate empty → "Add a tax rate." under Tax rate (agreed, section 7);
+  - rate above 0 and name empty (after trimming) → "Add a tax name." under Tax name (agreed, section 7).
   - Errors show from the first Save, then follow the typing (as on sign-up and onboarding), not on the first keystroke. Focus goes to the first field with an error.
 - **0%:** when the rate is 0 (`0`, `0.`, `0.000`), the name field shows empty and is disabled. The name is only hidden, not lost: if the rate goes above 0 before Save, the name typed before comes back (decision D), so typing "0.5" never wipes it. It is cleared for real only by the save: Save sends `taxName: null, taxRate: 0`, and the server stores `null`.
 - **After sign-up** the server has one state for "no tax": the screen shows rate "0" and the name empty and disabled (Roman's answer 6). The Provider can save only the time zone. Typing a rate above 0 enables the name, and then the name is required.
 - **Saved:** the toast "Saved." (6 s, above the action bar); the Provider stays on the screen; the form shows the values from the answer.
 
 ### 4.5 Time zone
-- Label "Time zone", a native `<select>` with exactly the zones of the server's `TimeZoneRules`: the **11 U.S. time zones** (Nazarii confirmed on 2026-11-13 and adds the missing ones to `TimeZoneRules`). The client keeps a copy (IANA id → label) next to the page; 1.8-T3 checks it against Nazarii's list when his PR is open. A test or the review keeps them equal (Nazarii risk 7).
-- **Labels (proposal), in the style of slide 10. The ids are to check against Nazarii's `TimeZoneRules`:**
+- Label "Time zone", a native `<select>` with exactly the zones of the server's `TimeZoneRules`: the **11 U.S. time zones** (Nazarii confirmed on 2026-11-13; the ids below match `TimeZoneRules.SupportedIds` in PR #105). The client keeps a copy (IANA id → label) next to the page. A test or the review keeps them equal (Nazarii risk 7).
+- **Labels (proposal), in the style of slide 10:**
 
-  | IANA id (to check) | Label |
+  | IANA id | Label |
   |---|---|
   | `America/New_York` | Eastern Time (ET) |
   | `America/Chicago` | Central Time (CT) |
@@ -93,7 +93,10 @@ What 1.8-T3 will touch (for the estimate and the reviewers):
   | `Pacific/Guam` | Chamorro Time (ChST, Guam) |
 
   The order is the list order (the mainland from east to west, then Alaska, Hawaii and the territories). Eastern is first, so the default is also the first option.
-- **A stored zone outside the list** (for example `Europe/Kyiv`, saved by sign-up today): the select shows **Eastern Time (ET)**, and the `banner-info` "Eastern Time is set by default. Please select the correct Time zone in Settings." sits at the top of the content until a save succeeds (Roman's answer 4). Saving stores the selected U.S. zone. The banner has no button (the select is right there).
+- **A stored zone that is not on the list** (sign-up keeps any valid IANA id today) is handled in two ways:
+  - **Same offsets as one of the 11** (U.S. aliases that browsers report: `America/Detroit`, `America/Indiana/Indianapolis`, `America/Kentucky/Louisville`, `America/Boise` and similar): the client compares the zone's UTC offsets on 15 January and 15 July of the current year (`Intl.DateTimeFormat` with `timeZoneName: 'longOffset'`) with those of the 11 zones, and the select shows the zone with the same pair, **with no banner**: Detroit, Indianapolis, Louisville → Eastern Time (ET); Boise → Mountain Time (MT). The 11 zones have 11 different pairs (for example Eastern −5/−4, Arizona −7/−7, Hawaii −10/−10, Aleutian −10/−9), so a match is never ambiguous. The stored zone changes only when the Provider saves (then the matched id is sent). This covers the deferred item of 1.8-T1 (review row B4) on the P-23 side; sign-up still stores the alias.
+  - **No match** (a zone outside the U.S., for example `Europe/Kyiv`, or an id the browser doesn't know): the select shows **Eastern Time (ET)**, and the `banner-info` "Eastern Time is set by default. Please select the correct Time zone in Settings." sits at the top of the content until a save succeeds (Roman's answer 4). Saving stores the selected U.S. zone. The banner has no button (the select is right there).
+  - A zone outside the U.S. with the same offsets as a U.S. one (for example `America/Toronto` → Eastern, `Australia/Brisbane` → Chamorro) is also preselected with no banner. The product is U.S. only, so this is accepted; the Provider can still change it.
 - **The message after the first sign-in outside the U.S.** needs a sign-up change and is a follow-up task, not designed here (section 5, follow-up).
 
 ### 4.6 States
@@ -150,12 +153,12 @@ One file, 7 frames side by side with captions (Roman, 2026-11-13): six at 360 px
 None new. 1.8-T3 uses Angular 22 (Signal Forms, OnPush), SCSS with the existing tokens and mixins, Vitest. The mock-up is one static HTML file with inline CSS (the DESIGN.md token values), no scripts and no external links.
 
 ## 7. Questions for the BA/QA intern
-1. **Error texts for the tax fields** (Story 1.8 and EXPERIENCE.md have none). Proposed:
+1. **Error texts for the tax fields** (Story 1.8 and EXPERIENCE.md have none). **Answered:** the BA agreed the three texts on 2026-11-13, and Nazarii put them in `error-messages.ts` in PR #105. The texts:
    - the rate is empty on Save: "Add a tax rate.";
    - the rate is above 0 and the name is empty on Save: "Add a tax name.";
    - the name has a character that is not allowed (a digit, `!`, `é`): "Use only letters, spaces and - . , ' & / ( )."
 
-   The same texts go to the server codes `profile.tax_rate_required`, `profile.tax_name_required` and `profile.tax_name_invalid` in `error-messages.ts` (1.8-T1), so they must match Nazarii's.
+   The same texts go to the server codes `profile.tax_rate_required`, `profile.tax_name_required` and `profile.tax_name_invalid` in `error-messages.ts` (1.8-T1), and they match Nazarii's.
 
 ## 8. Estimate
 Estimated: **1.5 hours** (Roman, 2026-11-13): the Design Note and the static mock-up with 7 frames.
