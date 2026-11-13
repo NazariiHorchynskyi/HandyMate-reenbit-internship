@@ -1,5 +1,5 @@
 # Design Note: 1.7-T3. Store the Company logo in Azure Blob Storage
-**Story:** [1.7-T3 Company logo storage](https://github.com/Reenbit/camp-2026-mmartsinko/issues/37)  
+**Story:** [1.7-T1 Company logo storage](https://github.com/Reenbit/camp-2026-mmartsinko/issues/37)  
 **Author:** Andriy Kravchenko  
 **Date:** 2026-11-12  
 **Updated:** 2026-11-13, decisions after the code review (sections 2, 4 and 5)
