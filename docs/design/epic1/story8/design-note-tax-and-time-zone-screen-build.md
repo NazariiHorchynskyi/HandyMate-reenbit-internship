@@ -3,6 +3,7 @@
 **Author:** Roman Melnychuk  
 **Date:** 2026-11-13  
 **Status:** approved by Roman on 2026-11-13, with one change: no test reads `TimeZoneRules.cs`; the client test checks the exact 11 ids, and both lists have a "keep equal to" comment (section 1). Estimate 2.5 h. Branch `task/tax-and-time-zone-screen-#44` from `origin/task/tax-and-time-zone-design-#43` (a542b5f; it contains `feature/1.8-tax-and-time-zone` with the 1.8-T1 server). The PR goes into `feature/1.8-tax-and-time-zone`.
+**Progress:** done. Built: the 11 US time zones with the offset matching, the rate and name rules, the rate input that ignores a change breaking the rule, the service with the draft kept on Back (provided in the shell), the page (Cards, loading, Couldn't load, field errors after the first Save, 0% hiding the name, Couldn't save, 429, the 409 banner with Reload, the info banner for a zone outside the list, "Saved."), the route below More and the More row; the "keep equal to" comment in `TimeZoneRules.cs`. After the manual check: the name placeholder became "e.g. Sales tax" (with a regression test of the sequence that showed it), and Save sits right under the cards on desktop. Checks on 2026-11-13: `npm run check` (format, lint, 58 test files with 1074 tests, build with no budget warning; the page is a lazy chunk of about 16.7 kB), `npm audit --omit=dev` (0 vulnerabilities), `dotnet format --verify-no-changes` after the comment in `TimeZoneRules.cs`. Docker Compose `camp16` (`WEB_PORT=4300`), the migrator applied `AddTaxSettings` (existing Providers read rate 0 and no name). Browser check by Roman on 2026-11-13: 360 px steps 1–5 passed, including the 409 with two tabs (banner, typed values kept, Reload shows the other tab's values); 768 px the cards centred (640 px at most), the tab bar at the bottom and Save sticking above it; 1280 px the rail on the left and Save right under the cards: OK. The 404 on `/config.json` is expected locally (`runtime-config.ts` falls back to the build-time API URL). No server change; no QA session (client only).
 
 Sources: the 1.8-T2 Design Note (`design-note-tax-and-time-zone-screen.md`, the UX of this screen; referred to below as "T2 4.x") and its mock-up; the 1.8-T1 Design Note (the contract); `TimeZoneRules.cs`, `TaxRules.cs`; the onboarding page (1.5-T2) as the form pattern; Roman's answers on 2026-11-13 (the header and the draft, see "Deviations").
 
@@ -94,9 +95,14 @@ Estimated: **2.5 hours** (Roman, 2026-11-13).
 |---|---|---|---|
 | 1.5-T2 (onboarding screen) | 3 h | about 3 h | server field + a new form page with service, validators, errors, route, ~30 tests |
 | 1.4-T6 | 1.5 h | about 50 min | S |
-| **1.8-T3** | **2.5 h** | | client only: a form page like onboarding, plus the rate input, the zone matching, the draft and the 409 banner; ~60 tests |
+| **1.8-T3** | **2.5 h** | **about 1 h 50 min** (21:15–23:05) | client only: a form page like onboarding, plus the rate input, the zone matching, the draft and the 409 banner; ~60 tests |
 
 No server part, unlike 1.5-T2; the client part is bigger than onboarding's (more rules and states), so a little under 1.5-T2.
 
+Actual: **about 1 h 50 min** (2026-11-13, 21:15–23:05), including the Design Note, the manual check and its two fixes; 40 min under the estimate.
+
 ## 9. Questions for the BA/QA intern
 None.
+
+## 10. Follow-up
+- **Form width on desktop (team decision, not part of 1.8-T3):** on desktop the signed-in screens (More, Account, Tax and time zone) stretch fields and buttons to the full column width, because `page-column` has no cap at 1024 px and up (DESIGN.md and EXPERIENCE.md say nothing about forms on desktop). A shared cap for form screens (about 640 px) is for the team to decide.
