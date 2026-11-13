@@ -88,7 +88,7 @@ Server paths are under `src/server/`; "SP." means `ServiceProvider.`.
 - **Code name:** the Api constant is `ErrorCodes.ProfileEmailInvalid`, because `ErrorCodes.EmailInvalid` already exists for sign-in (`auth.email_invalid`); the string is `profile.email_invalid`.
 - **Migration:** `20261113132338_AddProviderProfileEmail` (column + one-time backfill, `Version` not raised). Test: `AddProviderProfileEmailMigrationTests`.
 - **Text:** "Enter an email like name@example.com." (from the Company profile design, option B).
-- **Verified in step 3 (re-run here):** Domain 132, Application 314, Architecture 8, Infrastructure 257 (+1 skipped), Api 307 (+4 skipped, 1 baseline failure: `Each_Provider_reads_its_own_profile`, time zone on Windows). Format, Release build, vulnerable-package check and client `npm run check` are from the implementation subagent's report, not re-run.
+- **Verified (re-run here, after the second review):** `dotnet format --verify-no-changes` clean; Release build 0 warnings, 0 errors, `openapi.json` unchanged by the build; vulnerable-package check clean; Domain 132, Application 314, Architecture 8, Infrastructure 257 (+1 skipped), Api 307 (+4 skipped, 1 baseline failure: `Each_Provider_reads_its_own_profile`, time zone on Windows); client `npm run check` passes.
 - **Known gaps (accepted in the design note):** no client sends `email` yet, so a `PUT` from the old client would clear it (1.7-T2 adds the field); a 255–256 character sign-in email leaves the profile email empty.
 
 ## Spec Change Log
@@ -120,6 +120,19 @@ Pass 1 (blind, edge-case, verification-gap; the review diff left out `openapi.js
 | 13 | Edge: the backfill copies the sign-in email without the profile validator | false | rejected | Sign-up checked it with the same `EmailAddressRules` and stored it trimmed, so it passes the same check later. |
 | 14 | Edge: the server README says the email is copied "at sign-up" only | low | patch | Verified at `src/server/README.md:53`: the migration copy for existing Providers was not mentioned. Fixed directly in the README (a documentation-only change). |
 | 15 | Verification gap: none found | false | rejected | The layer reported no gaps. |
+
+Pass 2 (a second, external review: adversarial and edge-case lenses, 20 findings; the human chose what to fix). Rows 1-4 were fixed; the rest keep their earlier rows.
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---------|---------|-------|----------|
+| 16 | Backfill `LEN(u.Email) <= 254` counts a surrogate pair as one character on an `_SC` collation, but the column holds 254 UTF-16 units | low | patch | Real: such an email would be cut by the column and stop the deploy. Fixed: `DATALENGTH(u.Email) <= 508`, which also matches the sign-up check (`Length <= 254`). The migration test (254 copied, 255 empty) still passes. |
+| 17 | README describes `PUT` and its `400` codes in the `GET` row; no `PUT` row | low | patch | Real, caused by this change. Fixed: a `PUT /api/providers/{id}` row (whole profile, a missing `email` clears it, every `400` code, `409`, `404`); the `GET` row keeps the response shape. |
+| 18 | Design note section 7 still has the first wording of `profile.email_invalid` | low | patch | Fixed: section 7 says the design text replaced it, with a pointer to the Spec Change Log. |
+| 19 | Format, build and vulnerable-package results were taken from the subagent's report | low | patch | Fixed by running them here (see Implementation Notes). |
+| 20 | Backfill publishes the login email without opt-in or `EmailConfirmed`; no trim or empty guard in the backfill | false | rejected | Pre-fill from the sign-up email is the requirement (epic and task); `EmailConfirmed` would contradict it. Sign-in emails have no whitespace and are never empty (`EmailAddressRules`), and `NULL` is skipped. |
+| 21 | `PUT` without `email` clears it; email rule is permissive (`a@b`, long local part); `address` and `email` parameters can be swapped; Domain checks length only; Providers uses the Auth rule | low | rejected | Same as rows 1, 6, 7 and 10: accepted in the design note (B.A, C.A) and the frozen intent. Tightening the rule is a separate task because it also changes sign-up. |
+| 22 | Tests: `MaxBytes` copy in `ProviderLogoTests`, stored logo over 1 MB on `GET`/`DELETE`, astral and `Down` cases | false | rejected | An independent copy is a deliberate guard of the limit; `LogoRules.MaxBytes` is read only by the upload path, so `GET`/`DELETE` never check size. |
+| 23 | Open a design task for "2 MB"; keep a known failing test in a done spec | low | rejected | The 2 MB design hint is recorded in the Spec Change Log for the human; the time zone test fails the same way on the baseline and is a separate task. |
 
 ## Design Notes
 
