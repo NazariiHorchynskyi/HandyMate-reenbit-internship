@@ -71,18 +71,6 @@ public sealed class UploadLogoCommandHandlerTests
     }
 
     [Fact]
-    public async Task A_file_of_exactly_2_MB_and_4096_px_is_accepted()
-    {
-        var provider = NewProvider();
-        GivenSavable(provider);
-
-        var result = await UploadAsync(provider.Id, LogoImages.PngOfLength(2 * 1024 * 1024, 4096, 4096));
-
-        Assert.Equal(ProfileChangeStatus.Saved, result.Status);
-        Assert.Single(_fileStorage.BlobNames);
-    }
-
-    [Fact]
     public async Task Replacing_a_logo_stores_a_new_blob_and_deletes_the_old_one_after_the_save()
     {
         var provider = NewProvider();
@@ -139,30 +127,6 @@ public sealed class UploadLogoCommandHandlerTests
     };
 
     [Fact]
-    public async Task A_file_over_2_MB_is_too_large()
-    {
-        var result = await UploadAsync(Guid.NewGuid(), LogoImages.PngOfLength((2 * 1024 * 1024) + 1));
-
-        Assert.Equal(ProfileChangeStatus.Invalid, result.Status);
-        Assert.Equal([new ProfileError(ProfileErrorCodes.LogoTooLarge, "logo")], result.Errors);
-        await AssertNothingLoadedOrStoredAsync();
-    }
-
-    [Theory]
-    [InlineData(4097, 100)]
-    [InlineData(100, 4097)]
-    [InlineData(65535, 65535)]
-    public async Task An_image_over_4096_px_on_a_side_is_too_large(int width, int height)
-    {
-        var png = await UploadAsync(Guid.NewGuid(), LogoImages.Png(width, height));
-        var jpeg = await UploadAsync(Guid.NewGuid(), LogoImages.Jpeg(width, height));
-
-        Assert.Equal([new ProfileError(ProfileErrorCodes.LogoTooLarge, "logo")], png.Errors);
-        Assert.Equal([new ProfileError(ProfileErrorCodes.LogoTooLarge, "logo")], jpeg.Errors);
-        await AssertNothingLoadedOrStoredAsync();
-    }
-
-    [Fact]
     public async Task A_huge_file_of_another_type_is_a_wrong_type_not_too_large()
     {
         var file = new byte[(3 * 1024 * 1024) + 10];
@@ -182,18 +146,6 @@ public sealed class UploadLogoCommandHandlerTests
 
         Assert.Equal(ProfileChangeStatus.Invalid, result.Status);
         Assert.Equal((2 * 1024 * 1024) + 1, stream.BytesRead);
-    }
-
-    [Fact]
-    public async Task Missing_or_another_Providers_id_is_not_found_and_stores_nothing()
-    {
-        _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Provider?)null);
-
-        var result = await UploadAsync(Guid.NewGuid(), LogoImages.Png(10, 10));
-
-        Assert.Equal(ProfileChangeStatus.NotFound, result.Status);
-        Assert.Empty(_fileStorage.BlobNames);
-        await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]

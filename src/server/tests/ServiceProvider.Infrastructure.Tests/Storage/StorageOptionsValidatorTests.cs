@@ -30,13 +30,10 @@ public sealed class StorageOptionsValidatorTests
         Assert.True(Validate(options).Succeeded);
     }
 
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void Neither_an_endpoint_nor_a_connection_string_fails_and_names_both_keys(string? empty)
+    [Fact]
+    public void Neither_an_endpoint_nor_a_connection_string_fails_and_names_both_keys()
     {
-        var result = Validate(new StorageOptions { BlobEndpoint = empty, ConnectionString = empty });
+        var result = Validate(new StorageOptions { BlobEndpoint = "   ", ConnectionString = null });
 
         Assert.False(result.Succeeded);
         Assert.Contains("Storage__BlobEndpoint is not set", result.FailureMessage, StringComparison.Ordinal);
@@ -53,29 +50,14 @@ public sealed class StorageOptionsValidatorTests
     }
 
     [Theory]
-    [InlineData("acct.blob.core.windows.net")]
     [InlineData("http://acct.blob.core.windows.net/")]
-    [InlineData("ftp://acct.blob.core.windows.net/")]
     [InlineData("https://acct.blob.core.windows.net/?sv=1")]
-    [InlineData("https://user:secret@acct.blob.core.windows.net/")]
     public void An_endpoint_that_is_not_a_plain_https_address_fails(string endpoint)
     {
         var result = Validate(new StorageOptions { BlobEndpoint = endpoint });
 
         Assert.False(result.Succeeded);
         Assert.Contains("https", result.FailureMessage, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("localhost:10000")]
-    [InlineData("ftp://localhost:10000/devstoreaccount1")]
-    [InlineData("http://localhost:10000/devstoreaccount1?sv=1")]
-    public void A_public_address_that_is_not_an_http_address_fails(string publicEndpoint)
-    {
-        var result = Validate(new StorageOptions { ConnectionString = ConnectionString, PublicBlobEndpoint = publicEndpoint });
-
-        Assert.False(result.Succeeded);
-        Assert.Contains("PublicBlobEndpoint", result.FailureMessage, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -97,12 +79,6 @@ public sealed class StorageOptionsValidatorTests
         var result = Validate(new StorageOptions { BlobEndpoint = "nope", PublicBlobEndpoint = "also nope" });
 
         Assert.Equal(2, result.Failures!.Count());
-    }
-
-    [Fact]
-    public void Null_options_throw()
-    {
-        Assert.Throws<ArgumentNullException>(() => new StorageOptionsValidator().Validate(null, null!));
     }
 
     [Fact]

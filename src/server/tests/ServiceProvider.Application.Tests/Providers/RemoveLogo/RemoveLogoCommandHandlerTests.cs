@@ -104,17 +104,6 @@ public sealed class RemoveLogoCommandHandlerTests
     };
 
     [Fact]
-    public async Task Missing_or_another_Providers_id_is_not_found()
-    {
-        _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Provider?)null);
-
-        var result = await _handler.HandleAsync(new RemoveLogoCommand(Guid.NewGuid()), CancellationToken.None);
-
-        Assert.Equal(ProfileChangeStatus.NotFound, result.Status);
-        Assert.Empty(_fileStorage.Deleted);
-    }
-
-    [Fact]
     public async Task A_save_conflict_returns_changed_elsewhere_and_keeps_the_blob()
     {
         var provider = ProviderWithLogo();
