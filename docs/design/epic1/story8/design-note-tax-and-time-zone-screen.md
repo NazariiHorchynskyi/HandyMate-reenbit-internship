@@ -118,11 +118,11 @@ After a failed action focus goes to the banner; the banner is replaced, not stac
 | Code | Field | Shown | Text |
 |---|---|---|---|
 | `profile.tax_rate_required` | `taxRate` | under Tax rate | as the client rule (section 7) |
-| `profile.tax_rate_invalid` | `taxRate` | under Tax rate (server guard only; the field doesn't allow it) | from `error-messages.ts` |
+| `profile.tax_rate_invalid` | `taxRate` | under Tax rate (a server guard only: the field ignores such input, so the user almost never sees it) | "Enter a rate from 0 to 100, with up to 3 digits after the decimal point." |
 | `profile.tax_name_required` | `taxName` | under Tax name | as the client rule |
 | `profile.tax_name_invalid` | `taxName` | under Tax name | as the client rule |
 | `profile.too_long` | `taxName` | under Tax name | "This is too long. Please shorten it." (existing) |
-| `profile.time_zone_invalid` | `timeZoneId` | under Time zone | from `error-messages.ts` |
+| `profile.time_zone_invalid` | `timeZoneId` | under Time zone (a server guard only: the select offers only the 11 zones, so the user almost never sees it) | "Pick a US time zone from the list." |
 | `resource.changed_elsewhere` (`409`) | — | warning banner with **Reload** | existing text |
 | `resource.not_found` (`404`), other | — | danger banner from `errorToMessage` | existing |
 
