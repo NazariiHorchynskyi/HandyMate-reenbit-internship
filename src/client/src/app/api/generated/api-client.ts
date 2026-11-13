@@ -1378,7 +1378,7 @@ export interface ProviderProfileResponse {
     version: number;
     /** Whether Documents can be sent: a business name and at least one phone. */
     readyToSend: boolean;
-    /** A read-only link to the logo image, valid for 15 minutes (a new one comes with every answer); null when there is no logo. The image is private: only this link opens it. */
+    /** A read-only link to the logo image, valid for 15 minutes (a new one comes with every answer); null when there is no logo, or when the link could not be made because the storage is unavailable (the profile itself is still correct: read it again later). The image is private: only this link opens it. */
     logoUrl: string | undefined;
 
     [key: string]: any;

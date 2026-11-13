@@ -41,6 +41,22 @@ public sealed class UploadLogoCommandHandlerTests
     }
 
     [Fact]
+    public async Task A_link_that_could_not_be_made_does_not_fail_a_saved_upload()
+    {
+        var provider = NewProvider();
+        GivenSavable(provider);
+        _fileStorage.ReadUrlUnavailable = true;
+
+        var result = await UploadAsync(provider.Id, LogoImages.Png(10, 10));
+
+        Assert.Equal(ProfileChangeStatus.Saved, result.Status);
+        Assert.Null(result.Profile!.LogoUrl);
+        Assert.Equal(1, result.Profile.Version);
+        Assert.Single(_fileStorage.BlobNames);
+        Assert.Empty(_fileStorage.Deleted);
+    }
+
+    [Fact]
     public async Task A_JPEG_is_stored_as_jpg_with_the_JPEG_content_type()
     {
         var provider = NewProvider();
@@ -213,7 +229,7 @@ public sealed class UploadLogoCommandHandlerTests
     }
 
     [Fact]
-    public async Task A_save_that_throws_deletes_the_new_blob_and_the_exception_goes_on()
+    public async Task A_save_that_throws_keeps_the_new_blob_because_it_may_have_committed_and_the_exception_goes_on()
     {
         var provider = NewProvider();
         _repository.FindAsync(provider.Id, Arg.Any<CancellationToken>()).Returns(provider);
@@ -221,8 +237,49 @@ public sealed class UploadLogoCommandHandlerTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => UploadAsync(provider.Id, LogoImages.Png(10, 10)));
 
-        Assert.Empty(_fileStorage.BlobNames);
-        Assert.Single(_fileStorage.Deleted);
+        // A blob nothing points to is harmless; a row that points to a deleted blob is a broken logo.
+        Assert.Single(_fileStorage.BlobNames);
+        Assert.Empty(_fileStorage.Deleted);
+    }
+
+    [Theory]
+    [MemberData(nameof(CancelledDeletes))]
+    public async Task A_delete_that_times_out_or_is_cancelled_is_only_logged_and_the_upload_still_succeeds(Exception failure)
+    {
+        var provider = NewProvider();
+        provider.SetLogo($"{provider.Id}/old.png");
+        GivenSavable(provider);
+        _fileStorage.DeleteFailure = failure;
+
+        var result = await UploadAsync(provider.Id, LogoImages.Png(10, 10));
+
+        Assert.Equal(ProfileChangeStatus.Saved, result.Status);
+        Assert.Contains($"{provider.Id}/old.png", _logger.Text, StringComparison.Ordinal);
+    }
+
+    public static TheoryData<Exception> CancelledDeletes() => new()
+    {
+        new OperationCanceledException("cancelled"),
+        new TaskCanceledException("timed out"),
+    };
+
+    [Fact]
+    public async Task The_clean_up_delete_gets_its_own_time_limit_and_not_the_cancellation_of_the_request()
+    {
+        var provider = NewProvider();
+        provider.SetLogo($"{provider.Id}/old.png");
+        GivenSavable(provider);
+        var storage = Substitute.For<IFileStorage>();
+        storage.GetReadUrlAsync(default!, default!, default).ReturnsForAnyArgs((string?)null);
+        var handler = new UploadLogoCommandHandler(_repository, storage, _logger);
+        using var request = new CancellationTokenSource();
+
+        await handler.HandleAsync(new UploadLogoCommand(provider.Id, new MemoryStream(LogoImages.Png(10, 10))), request.Token);
+
+        await storage.Received(1).DeleteAsync(
+            "logos",
+            $"{provider.Id}/old.png",
+            Arg.Is<CancellationToken>(token => token != request.Token && token.CanBeCanceled));
     }
 
     [Fact]

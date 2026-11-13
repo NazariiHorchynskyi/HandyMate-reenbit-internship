@@ -1499,7 +1499,7 @@
           },
           "logoUrl": {
             "type": "string",
-            "description": "A read-only link to the logo image, valid for 15 minutes (a new one comes with every answer); null when there is no logo. The image is private: only this link opens it.",
+            "description": "A read-only link to the logo image, valid for 15 minutes (a new one comes with every answer); null when there is no logo, or when the link could not be made because the storage is unavailable (the profile itself is still correct: read it again later). The image is private: only this link opens it.",
             "nullable": true
           }
         },

@@ -348,6 +348,37 @@ public sealed class ProviderLogoTests
     }
 
     [Fact]
+    public async Task When_the_link_cannot_be_signed_the_profile_and_the_upload_still_answer_200_with_a_null_link()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        using (var first = await PutLogoAsync(client, provider, Png(10, 10)))
+        {
+            await AssertProfileAsync(first);
+        }
+
+        factory.FileStorage.ReadUrlUnavailable = true;
+
+        using var read = await GetProviderAsync(client, provider, provider.Id);
+        var readBody = await AssertProfileAsync(read);
+        Assert.Equal(JsonValueKind.Null, readBody.GetProperty("logoUrl").ValueKind);
+        Assert.Equal(1, readBody.GetProperty("version").GetInt32());
+
+        // The data is saved even though the link is missing: the answer carries the new version.
+        using var replace = await PutLogoAsync(client, provider, Jpeg(10, 10));
+        var replaced = await AssertProfileAsync(replace);
+        Assert.Equal(JsonValueKind.Null, replaced.GetProperty("logoUrl").ValueKind);
+        Assert.Equal(2, replaced.GetProperty("version").GetInt32());
+        Assert.Single(factory.FileStorage.BlobNames);
+
+        // The link comes back with the storage.
+        factory.FileStorage.ReadUrlUnavailable = false;
+        using var again = await GetProviderAsync(client, provider, provider.Id);
+        Assert.NotEqual(JsonValueKind.Null, (await AssertProfileAsync(again)).GetProperty("logoUrl").ValueKind);
+    }
+
+    [Fact]
     public async Task Removing_the_logo_returns_the_profile_without_a_link_raises_the_version_and_deletes_the_blob()
     {
         using var factory = await DatabaseFactoryAsync();

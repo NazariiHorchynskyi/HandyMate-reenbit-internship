@@ -83,6 +83,26 @@ public sealed class RemoveLogoCommandHandlerTests
         Assert.Contains("storage is down", _logger.Text, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [MemberData(nameof(CancelledDeletes))]
+    public async Task A_delete_that_times_out_or_is_cancelled_is_only_logged_and_the_removal_still_succeeds(Exception failure)
+    {
+        var provider = ProviderWithLogo();
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
+        _fileStorage.DeleteFailure = failure;
+
+        var result = await _handler.HandleAsync(new RemoveLogoCommand(provider.Id), CancellationToken.None);
+
+        Assert.Equal(ProfileChangeStatus.Saved, result.Status);
+        Assert.Contains($"{provider.Id}/old.png", _logger.Text, StringComparison.Ordinal);
+    }
+
+    public static TheoryData<Exception> CancelledDeletes() => new()
+    {
+        new OperationCanceledException("cancelled"),
+        new TaskCanceledException("timed out"),
+    };
+
     [Fact]
     public async Task Missing_or_another_Providers_id_is_not_found()
     {

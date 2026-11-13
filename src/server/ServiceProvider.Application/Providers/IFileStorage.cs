@@ -22,7 +22,9 @@ public interface IFileStorage
 
     /// <summary>
     /// A read-only link to a blob, valid for <see cref="LogoRules.ReadLinkLifetime"/> and starting
-    /// <see cref="LogoRules.ReadLinkClockSkew"/> in the past. It does not check that the blob exists.
+    /// <see cref="LogoRules.ReadLinkClockSkew"/> in the past. It does not check that the blob exists. Null when the link
+    /// could not be made (the storage or the sign-in is unavailable): the failure is logged by the implementation and the
+    /// caller goes on without a link, because the data is fine. A cancelled <paramref name="cancellationToken"/> still throws.
     /// </summary>
-    Task<string> GetReadUrlAsync(string container, string blobName, CancellationToken cancellationToken);
+    Task<string?> GetReadUrlAsync(string container, string blobName, CancellationToken cancellationToken);
 }
