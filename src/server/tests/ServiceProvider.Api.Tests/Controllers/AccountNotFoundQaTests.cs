@@ -13,7 +13,7 @@ using ServiceProvider.Tests.Shared;
 namespace ServiceProvider.Api.Tests.Controllers;
 
 /// <summary>
-/// QA black-box tests of "There's no account with that email" on sign-in and forgot-password (1.4-T5, issue #97),
+/// QA black-box tests of "We couldn't find an account with that email" on sign-in and forgot-password (1.4-T5, issue #97),
 /// written from the handoff, the task card and openapi.json only, through the public HTTP API. Emails are read from
 /// <see cref="RecordingEmailSender"/> as serialized JSON, so the tests do not depend on the shape of the email message.
 /// The rate limits are checked at their configured values (sign-in 20, forgot-password 10 per IP); each test has its
@@ -351,7 +351,7 @@ public sealed partial class AccountNotFoundQaTests
 
     // ---------- screens (checked by hand in the browser) ----------
 
-    [Fact(Skip = "Manual: on Sign in, an email with no account shows \"There's no account with that email.\"; the message takes focus and the typed values are kept.")]
+    [Fact(Skip = "Manual: on Sign in, an email with no account shows \"We couldn't find an account with that email.\"; the message takes focus and the typed values are kept.")]
     public void M1_sign_in_screen_shows_the_no_account_message()
     {
     }
@@ -361,7 +361,7 @@ public sealed partial class AccountNotFoundQaTests
     {
     }
 
-    [Fact(Skip = "Manual: on Forgot password, an email with no account stays on the form with \"There's no account with that email.\" and a \"Create an account\" action that opens Sign up.")]
+    [Fact(Skip = "Manual: on Forgot password, an email with no account stays on the form with \"We couldn't find an account with that email.\" and a \"Create an account\" action that opens Sign up.")]
     public void M3_forgot_password_screen_shows_the_no_account_message_and_create_an_account()
     {
     }

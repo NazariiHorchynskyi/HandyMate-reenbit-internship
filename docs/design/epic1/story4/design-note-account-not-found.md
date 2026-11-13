@@ -1,7 +1,7 @@
-# Design Note: "There's no account with that email" on Forgot password and Sign in (1.4-T5)
+# Design Note: "We couldn't find an account with that email" on Forgot password and Sign in (1.4-T5)
 Story: [1.4-T5 Tell the user when an email has no account](https://github.com/Reenbit/camp-2026-mmartsinko/issues/97) (Story 1.4 "Reset a forgotten password"; also the Story 1.3 sign-in screen)
 Author: Roman Melnychuk   Date: 2026-11-12
-Status: approved by Roman on 2026-11-12. Changed after the manual check on 2026-11-12: the text of `auth.account_not_found` is "There's no account with that email.", and Sign in shows it without a link (the page already has "New here? Create an account" below the form).
+Status: approved by Roman on 2026-11-12. Changed after the manual check on 2026-11-12: the text of `auth.account_not_found` is "We couldn't find an account with that email." (the BA's wording, 2026-11-13), and Sign in shows it without a link (the page already has "New here? Create an account" below the form).
 
 Why: at the client meeting on 2026-11-12 the client asked to tell the user when an email has no account, on any screen where an email is entered: people have several mailboxes and forget which one they used. This replaces D6 ("never reveal whether an email is registered") for Forgot password and Sign in; the client accepted the trade-off.
 
@@ -41,7 +41,7 @@ docs/design/epic1/story4/
 1. Empty or too long email or password → `401 auth.invalid_credentials` without a database call (as now).
 2. `FindByCredentialsAsync`: unknown email → `400 auth.account_not_found`; wrong password → `401 auth.invalid_credentials`; found → `200` with a session (as now).
 
-**Client:** the code `auth.account_not_found` shows "There's no account with that email." (on Forgot password with a **Create an account** link to `/sign-up`); `auth.invalid_credentials` shows "Email or password is incorrect.". After a `202` the "Check your email" phase says "We've sent a link to reset your password." (only a registered email gets there now).
+**Client:** the code `auth.account_not_found` shows "We couldn't find an account with that email." (on Forgot password with a **Create an account** link to `/sign-up`); `auth.invalid_credentials` shows "Email or password is incorrect.". After a `202` the "Check your email" phase says "We've sent a link to reset your password." (only a registered email gets there now).
 
 | Endpoint | Unknown email | Registered email |
 |---|---|---|
@@ -97,6 +97,7 @@ This task is somewhat larger than 1.4-T4: two endpoints instead of one, a client
 
 ## 9. Progress
 - **2026-11-12, implemented** as in sections 1–4: server `f067360`, client `a9d0061`. After the manual check: the text of `auth.account_not_found` changed to "There's no account with that email." and Sign in shows it without a link (`8716d48`); on Forgot password "Create an account" is the banner's own action, on its own line (`2c40897`).
+- **2026-11-13, the BA's wording:** the text of `auth.account_not_found` changed to "We couldn't find an account with that email." (agreed by the team).
 - **Checks:** `dotnet format --verify-no-changes` passes before every commit; `dotnet build` with 0 warnings; `dotnet test` with Docker passes (Domain 115, Application 236, Architecture 8, Infrastructure 226 + 1 skipped, Api 262 + 4 skipped; the skipped tests were skipped before this task); `openapi.json` regenerated (the new code and two doc comments) and the client regenerated with `npm run api:generate`; `npm run check` passes (774 tests); `npm audit --omit=dev`: 0 vulnerabilities; no vulnerable NuGet packages.
 - **API run, 2026-11-12 (Docker Compose project `camp16`, Mailpit):** forgot-password and sign-in with an unknown email `400 auth.account_not_found`; sign-up `201`; sign-in with a wrong password `401 auth.invalid_credentials`; forgot-password with the registered email `202`, and "Reset your password" arrived in Mailpit.
 - **Manual check in the browser, 2026-11-12 (Roman, `camp16`, http://localhost:4300): passed.** Sign in with an unknown email, a wrong password and the right password; Forgot password with an unknown email, with "Create an account" as a separate line under the message, and with a registered email: the email arrived in Mailpit and its link opens "Set a new password"; checked at 360 px.

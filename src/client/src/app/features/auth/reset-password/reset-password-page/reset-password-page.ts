@@ -39,7 +39,7 @@ import { ResetPasswordService } from '../reset-password.service';
  */
 type Phase = 'request' | 'sent' | 'checking' | 'newPassword' | 'invalid' | 'failed';
 
-/** The sign-up page, linked from "There's no account with that email." (1.4-T5). */
+/** The sign-up page, linked from "We couldn't find an account with that email." (1.4-T5). */
 const SIGN_UP_PATH = '/sign-up';
 
 interface ResetLink {

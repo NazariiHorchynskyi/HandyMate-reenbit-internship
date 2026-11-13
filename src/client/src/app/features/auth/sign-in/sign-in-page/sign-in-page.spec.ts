@@ -26,7 +26,7 @@ const RESPONSE: AuthSessionResponse = {
 };
 
 const WRONG_CREDENTIALS = 'Email or password is incorrect.';
-const ACCOUNT_NOT_FOUND = "There's no account with that email.";
+const ACCOUNT_NOT_FOUND = "We couldn't find an account with that email.";
 
 function problem(status: number, code: string) {
   return { type: 't', title: 'x', status, code };

@@ -223,7 +223,7 @@ describe('SignInService', () => {
 
     await expect(service.signIn('frank@x.com', 'secret', '/more')).resolves.toEqual({
       kind: 'failed',
-      message: "There's no account with that email.",
+      message: "We couldn't find an account with that email.",
     });
     expect(setSession).not.toHaveBeenCalled();
     expect(navigateByUrl).not.toHaveBeenCalled();

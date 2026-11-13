@@ -311,7 +311,7 @@ describe('ResetPasswordPage', () => {
       expect(banner()?.classList).toContain('banner-danger');
       expect(banner()?.getAttribute('role')).toBe('alert');
       expect(banner()?.querySelector('.text')?.textContent?.trim()).toBe(
-        "There's no account with that email.",
+        "We couldn't find an account with that email.",
       );
       // The banner's own action, under the sentence, not a link inside it.
       const action = banner()?.querySelector<HTMLAnchorElement>('a.action');
