@@ -79,6 +79,41 @@ describe('Company profile texts', () => {
   });
 });
 
+describe('Tax settings and time zone texts', () => {
+  it('lists every character the tax name may have and no digits', () => {
+    const text = ERROR_MESSAGES[ApiProblemDetailsCode.Profile_tax_name_invalid];
+
+    expect(text).toContain("- . , ' & / ( )");
+    expect(text).not.toMatch(/\d/);
+  });
+
+  it.each([
+    [ApiProblemDetailsCode.Profile_tax_name_required, 'Add a tax name.'],
+    [ApiProblemDetailsCode.Profile_tax_rate_required, 'Add a tax rate.'],
+    [
+      ApiProblemDetailsCode.Profile_tax_name_invalid,
+      "Use only letters, spaces and - . , ' & / ( ).",
+    ],
+  ])('shows the agreed text for %s', (code, text) => {
+    expect(ERROR_MESSAGES[code]).toBe(text);
+  });
+
+  it('names the range and the decimal places of the rate', () => {
+    const text = ERROR_MESSAGES[ApiProblemDetailsCode.Profile_tax_rate_invalid];
+
+    expect(text).toContain('0 to 100');
+    expect(text).toContain('3 digits');
+  });
+
+  it.each([
+    ApiProblemDetailsCode.Profile_tax_rate_required,
+    ApiProblemDetailsCode.Profile_tax_name_required,
+    ApiProblemDetailsCode.Profile_time_zone_invalid,
+  ])('has a text for %s', (code) => {
+    expect(errorMessageFor(code)).not.toBe(FALLBACK_ERROR_MESSAGE);
+  });
+});
+
 describe('password reset texts', () => {
   it('uses the story text for an expired or used reset link (Story 1.4)', () => {
     expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_reset_link_invalid]).toBe(

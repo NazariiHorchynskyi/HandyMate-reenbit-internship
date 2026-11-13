@@ -143,7 +143,26 @@ public sealed class AppDbContextModelTests
         Assert.Equal("Address", address.GetColumnName());
         Assert.Equal("nvarchar(100)", address.GetColumnType());
         Assert.True(address.IsNullable);
-        Assert.Empty(provider.GetComplexProperties());
+
+        // The address is not split into parts: the only complex property is the Tax settings.
+        Assert.Equal(nameof(Provider.TaxSettings), Assert.Single(provider.GetComplexProperties()).Name);
+    }
+
+    [Fact]
+    public void Provider_tax_settings_are_two_columns_on_Providers()
+    {
+        var tax = GetEntityType<Provider>().FindComplexProperty(nameof(Provider.TaxSettings))!;
+        var name = tax.ComplexType.FindProperty(nameof(TaxSettings.Name))!;
+        var rate = tax.ComplexType.FindProperty(nameof(TaxSettings.Rate))!;
+
+        Assert.False(tax.IsNullable);
+        Assert.Equal("TaxName", name.GetColumnName());
+        Assert.Equal("nvarchar(30)", name.GetColumnType());
+        Assert.True(name.IsNullable);
+        Assert.Equal("TaxRate", rate.GetColumnName());
+        Assert.Equal("decimal(6,3)", rate.GetColumnType());
+        Assert.False(rate.IsNullable);
+        Assert.Equal(0m, rate.GetDefaultValue());
     }
 
     [Fact]

@@ -461,6 +461,68 @@ public sealed class ProviderTests
         Assert.Equal(2, provider.Version);
     }
 
+    [Fact]
+    public void A_new_Provider_has_no_tax()
+    {
+        var provider = NewProvider();
+
+        Assert.Equal(TaxSettings.None, provider.TaxSettings);
+        Assert.Null(provider.TaxSettings.Name);
+        Assert.Equal(0m, provider.TaxSettings.Rate);
+    }
+
+    [Fact]
+    public void UpdateTaxAndTimeZone_replaces_both_and_raises_the_version_by_1()
+    {
+        var provider = NewProvider();
+        provider.UpdateProfile("Ace", ["5552345678"], "12 Main St", null);
+
+        provider.UpdateTaxAndTimeZone(TaxSettings.Create("Sales tax", 8.875m), " America/Denver ");
+
+        Assert.Equal("Sales tax", provider.TaxSettings.Name);
+        Assert.Equal(8.875m, provider.TaxSettings.Rate);
+        Assert.Equal("America/Denver", provider.TimeZoneId);
+        Assert.Equal(2, provider.Version);
+        Assert.Equal("Ace", provider.BusinessName);
+        Assert.Equal("12 Main St", provider.Address);
+    }
+
+    [Fact]
+    public void UpdateTaxAndTimeZone_with_no_tax_clears_a_saved_tax()
+    {
+        var provider = NewProvider();
+        provider.UpdateTaxAndTimeZone(TaxSettings.Create("Sales tax", 5m), TimeZoneId);
+
+        provider.UpdateTaxAndTimeZone(TaxSettings.Create("Sales tax", 0m), TimeZoneId);
+
+        Assert.Equal(TaxSettings.None, provider.TaxSettings);
+        Assert.Equal(2, provider.Version);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("Europe/Kyiv")]
+    [InlineData("america/chicago")]
+    [InlineData("America/Detroit")]
+    public void UpdateTaxAndTimeZone_with_a_zone_that_is_not_on_the_list_throws_and_changes_nothing(string? timeZoneId)
+    {
+        var provider = NewProvider();
+
+        Assert.Throws<ArgumentException>(() => provider.UpdateTaxAndTimeZone(TaxSettings.Create("Sales tax", 5m), timeZoneId!));
+
+        Assert.Equal(TaxSettings.None, provider.TaxSettings);
+        Assert.Equal(TimeZoneId, provider.TimeZoneId);
+        Assert.Equal(0, provider.Version);
+    }
+
+    [Fact]
+    public void UpdateTaxAndTimeZone_without_tax_settings_throws()
+    {
+        Assert.Throws<ArgumentNullException>(() => NewProvider().UpdateTaxAndTimeZone(null!, TimeZoneId));
+    }
+
     private static Provider NewProvider() => Provider.Create(UserId, UtcNow, TimeZoneId);
 
     private static string[] Numbers(Provider provider) => [.. provider.Phones.Select(phone => phone.Number)];

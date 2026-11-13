@@ -25,6 +25,9 @@ internal static class DependencyInjection
             options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
             options.AddSchemaTransformer<ErrorCodeSchemaTransformer>();
 
+            // A nullable number that the API reads only as a JSON number (the tax rate) is described as one.
+            options.AddSchemaTransformer<StrictNumberSchemaTransformer>();
+
             // An uploaded file is written inline (type string, format binary) instead of as a reference to an IFormFile schema:
             // NSwag then emits its FileParameter interface for the upload method, and the generated client compiles.
             options.AddDocumentTransformer<InlineFormFileSchemaTransformer>();

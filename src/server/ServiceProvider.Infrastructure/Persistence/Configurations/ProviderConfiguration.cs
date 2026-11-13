@@ -21,6 +21,7 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
         builder.Property(p => p.TimeZoneId).HasMaxLength(TimeZoneIdMaxLength).IsRequired();
 
         ConfigureCompanyProfile(builder);
+        ConfigureTaxSettings(builder);
 
         // One user has exactly one Provider: FK to AspNetUsers plus a unique index on UserId.
         // No navigation properties, so the Domain entity does not know about Identity.
@@ -65,4 +66,22 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
         });
         builder.Navigation(p => p.Phones).HasField("_phones").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
+
+    /// <summary>
+    /// The Tax settings (Story 1.8, Design Note 1.8-T1, decision B): a complex type in two <c>Providers</c> columns, so the
+    /// name and the rate load and save with the Provider and its isolation filter. Existing Providers get rate 0 and no
+    /// name, which means no tax.
+    /// </summary>
+    private static void ConfigureTaxSettings(EntityTypeBuilder<Provider> builder) =>
+        builder.ComplexProperty(p => p.TaxSettings, tax =>
+        {
+            tax.Property(t => t.Name).HasColumnName("TaxName").HasMaxLength(TaxRules.NameMaxLength);
+
+            // Percent with up to 3 decimal places, 0 to 100.000; stored exactly (8.875 stays 8.875).
+            tax.Property(t => t.Rate)
+                .HasColumnName("TaxRate")
+                .HasPrecision(6, TaxRules.RateMaxDecimalPlaces)
+                .HasDefaultValue(0m)
+                .ValueGeneratedNever();
+        });
 }
