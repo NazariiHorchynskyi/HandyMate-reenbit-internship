@@ -44,6 +44,9 @@ import { ResetPasswordService } from '../reset-password.service';
  */
 type Phase = 'request' | 'sent' | 'checking' | 'newPassword' | 'invalid' | 'failed';
 
+/** The sign-up page, linked from "We couldn't find an account with that email." (1.4-T5). */
+const SIGN_UP_PATH = '/sign-up';
+
 interface ResetLink {
   readonly userId: string;
   readonly token: string;
@@ -82,6 +85,7 @@ export class ResetPasswordPage {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   protected readonly signInPath = SIGN_IN_PATH;
+  protected readonly signUpPath = SIGN_UP_PATH;
   protected readonly passwordHint = PASSWORD_HINT;
   protected readonly emailErrorId = 'reset-email-error';
   protected readonly passwordHintId = 'reset-password-hint';
@@ -92,6 +96,8 @@ export class ResetPasswordPage {
   protected readonly phase = signal<Phase>('request');
   /** The server's answer for the whole form, such as "Too many attempts…". */
   protected readonly formError = signal<string | null>(null);
+  /** The email has no account: the form message gets a "Create an account" link (1.4-T5). */
+  protected readonly accountNotFound = signal(false);
   /** Why the link check could not be made (phase `failed`). */
   protected readonly failureMessage = signal('');
 
@@ -197,7 +203,7 @@ export class ResetPasswordPage {
     void this.checkLink();
   }
 
-  /** "Send reset link" with a valid email. The server answers the same for every email (D6). */
+  /** "Send reset link" with a valid email. An email with no account stays on the form with a message (1.4-T5). */
   private async sendRequest(): Promise<undefined> {
     this.prepareRequest();
     const result = await this.service.request(this.requestModel().email);
@@ -210,6 +216,7 @@ export class ResetPasswordPage {
         return undefined;
       case 'failed':
         this.showFormError(result.message);
+        this.accountNotFound.set(result.accountNotFound === true);
         return undefined;
       case 'busy':
         return undefined;
@@ -315,6 +322,7 @@ export class ResetPasswordPage {
   /** Shows another screen and puts focus on its heading, so the change is announced and the keyboard is not lost. */
   private show(phase: Phase): void {
     this.formError.set(null);
+    this.accountNotFound.set(false);
     this.phase.set(phase);
     afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
   }
@@ -328,6 +336,7 @@ export class ResetPasswordPage {
     }
     this.requestSubmitted.set(true);
     this.formError.set(null);
+    this.accountNotFound.set(false);
   }
 
   /** Each "Save password": shows the errors from now on and clears the last form message. */

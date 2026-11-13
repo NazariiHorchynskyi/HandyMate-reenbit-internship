@@ -2,7 +2,8 @@
 
 /// <summary>
 /// Stable error codes of the auth feature. They are a public contract: the frontend maps each code to text,
-/// so a code is never renamed. Messages never say whether an email is registered (decision D6).
+/// so a code is never renamed. Sign-up messages never say whether an email is registered (decision D6); sign-in and
+/// forgot-password say when an email has no account (client decision 2026-11-12, Design Note 1.4-T5).
 /// </summary>
 /// <remarks>Application handlers return these codes; the Api's ErrorCodes references them, so each string is defined once.</remarks>
 public static class AuthErrorCodes
@@ -19,8 +20,14 @@ public static class AuthErrorCodes
     /// <summary>The email confirmation link is wrong, changed or expired. The client offers to send a new one.</summary>
     public const string ConfirmationLinkInvalid = "auth.confirmation_link_invalid";
 
-    /// <summary>Wrong email or password, never saying which one (D6). Also for an empty or too long input.</summary>
+    /// <summary>The email has an account but the password is wrong. Also for an empty or too long input.</summary>
     public const string InvalidCredentials = "auth.invalid_credentials";
+
+    /// <summary>
+    /// No account has this email (sign-in and forgot-password). The client offers to create an account
+    /// (client decision 2026-11-12, Design Note 1.4-T5).
+    /// </summary>
+    public const string AccountNotFound = "auth.account_not_found";
 
     /// <summary>The refresh token is unknown, expired, revoked or already used; the user signs in again.</summary>
     public const string RefreshTokenInvalid = "auth.refresh_token_invalid";

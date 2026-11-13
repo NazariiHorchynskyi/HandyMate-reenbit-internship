@@ -25,7 +25,8 @@ const RESPONSE: AuthSessionResponse = {
   refreshTokenExpiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
 };
 
-const WRONG_CREDENTIALS = "That email and password don't match.";
+const WRONG_CREDENTIALS = 'Email or password is incorrect.';
+const ACCOUNT_NOT_FOUND = "We couldn't find an account with that email.";
 
 function problem(status: number, code: string) {
   return { type: 't', title: 'x', status, code };
@@ -286,7 +287,7 @@ describe('SignInPage', () => {
     expect(query('[role="status"]')?.textContent?.trim()).toBe('');
   });
 
-  it('shows "That email and password don\'t match." for the whole form, marking neither field', async () => {
+  it('shows "Email or password is incorrect." for the whole form, marking neither field', async () => {
     await fill('frank@x.com', 'wrong-password');
     await submit();
 
@@ -297,7 +298,8 @@ describe('SignInPage', () => {
     expect(formMessage()?.classList).toContain('banner-danger');
     expect(formMessage()?.getAttribute('role')).toBe('alert');
     expect(document.activeElement).toBe(formMessage());
-    // D6: nothing says which of the two was wrong.
+    // A message for the whole form: neither field is marked, and there is no "Create an account" link in it.
+    expect(formMessage()?.querySelector('a')).toBeNull();
     expect(emailError()).toBeUndefined();
     expect(passwordError()).toBeUndefined();
     expect(email().getAttribute('aria-invalid')).toBeNull();
@@ -334,6 +336,26 @@ describe('SignInPage', () => {
 
     expect(formMessage()?.textContent?.trim()).toBe(message);
     expect(document.activeElement).toBe(formMessage());
+    expect(email().value).toBe('frank@x.com');
+    expect(password().value).toBe('secret');
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();
+  });
+
+  it('says the email has no account and keeps the input (1.4-T5)', async () => {
+    await fill('frank@x.com', 'secret');
+    await submit();
+
+    await fail(problem(400, 'auth.account_not_found'));
+
+    expect(url()).toBe('/sign-in');
+    const message = formMessage();
+    expect(message?.textContent?.trim()).toBe(ACCOUNT_NOT_FOUND);
+    expect(message?.getAttribute('role')).toBe('alert');
+    // No link in the message: "New here? Create an account" is already below the form.
+    expect(message?.querySelector('a')).toBeNull();
+    expect(link('Create an account')?.getAttribute('href')).toBe('/sign-up');
+    expect(document.activeElement).toBe(message);
+    expect(emailError()).toBeUndefined();
     expect(email().value).toBe('frank@x.com');
     expect(password().value).toBe('secret');
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBeNull();

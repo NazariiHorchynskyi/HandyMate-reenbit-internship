@@ -64,7 +64,7 @@ export class SignInPage {
   protected readonly expired = computed(() => this.queryParams().get('reason') === 'expired');
 
   protected readonly submitting = this.signInService.submitting;
-  /** The server's answer for the whole form, such as "That email and password don't match.". */
+  /** The server's answer for the whole form, such as "Email or password is incorrect.". */
   protected readonly formError = signal<string | null>(null);
 
   private readonly model = signal<SignInModel>({ email: '', password: '' });
@@ -99,7 +99,7 @@ export class SignInPage {
 
   /**
    * Sign in with a valid form: sends the request. Every failure is one danger banner for the whole form that takes
-   * focus; the fields are not marked, so the screen never says which of the two was wrong (D6).
+   * focus; the fields are not marked.
    */
   private async send(): Promise<undefined> {
     this.prepare();

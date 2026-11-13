@@ -6,12 +6,11 @@ using ServiceProvider.Application.Email;
 namespace ServiceProvider.Application.Auth.PasswordReset;
 
 /// <summary>
-/// Queues a password reset link for the account with the email, if there is one (Story 1.4). Returns nothing: the caller
-/// answers the same way for a known, unknown or throttled email, so no response shows which emails are registered (D6).
+/// Queues a password reset link for the account with the email (Story 1.4), or says that no account has this email, so
+/// the screen can offer to create one (client decision 2026-11-12, Design Note 1.4-T5).
 /// </summary>
 /// <remarks>
-/// The lookup and the token run inside the request for every email; only the send is queued, because it is the slow
-/// part (Design Note 1.4-T1, section 1 and decision 6).
+/// Only the send is queued, so the response does not depend on the mail server (Design Note 1.4-T1, decision 6).
 /// </remarks>
 public sealed partial class RequestPasswordResetCommandHandler(
     IAccountService accountService,
@@ -26,7 +25,7 @@ public sealed partial class RequestPasswordResetCommandHandler(
     /// </summary>
     public const string ThrottleKey = "password-reset";
 
-    public async Task HandleAsync(RequestPasswordResetCommand command, CancellationToken cancellationToken)
+    public async Task<RequestPasswordResetResult> HandleAsync(RequestPasswordResetCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -35,26 +34,29 @@ public sealed partial class RequestPasswordResetCommandHandler(
         // No account can have such an email; the screen checks the format first. Nothing is looked up.
         if (!EmailAddressRules.IsValid(email))
         {
-            return;
-        }
-
-        // Before the lookup, so the limit applies to every address, registered or not, and reveals nothing (silent).
-        if (!throttle.TryAcquire(email))
-        {
-            LogThrottled(logger);
-            return;
+            return RequestPasswordResetResult.AccountNotFound;
         }
 
         var token = await accountService.CreatePasswordResetTokenAsync(email, cancellationToken);
         if (token is null)
         {
-            return;
+            return RequestPasswordResetResult.AccountNotFound;
+        }
+
+        // After the lookup, so only registered addresses use the limit and an unknown email always gets its answer.
+        // Creating a token changes nothing (no write, no new stamp), so a throttled one is simply dropped. Silent: the
+        // answer is the same as for a sent email.
+        if (!throttle.TryAcquire(email))
+        {
+            LogThrottled(logger);
+            return RequestPasswordResetResult.Accepted;
         }
 
         // To the address stored on the account, never the typed one: a look-alike (e.g. with U+017F 'ſ') that the
         // lookup normalizes to this account must not receive its link.
         var link = linkBuilder.PasswordResetLink(token.UserId, token.Token);
         emailQueue.Enqueue(token.UserId, PasswordResetEmail.Create(token.Email, link));
+        return RequestPasswordResetResult.Accepted;
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Password reset email not sent: one was already sent to this address recently.")]

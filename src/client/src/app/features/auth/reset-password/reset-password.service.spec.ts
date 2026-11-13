@@ -70,6 +70,17 @@ describe('ResetPasswordService', () => {
       expect(service.submitting()).toBe(false);
     });
 
+    it('says that the email has no account, so the page can offer to create one (1.4-T5)', async () => {
+      requestPasswordReset.mockRejectedValue(problem(400, 'auth.account_not_found'));
+
+      await expect(service.request('frank@x.com')).resolves.toEqual({
+        kind: 'failed',
+        message: "We couldn't find an account with that email.",
+        accountNotFound: true,
+      });
+      expect(service.submitting()).toBe(false);
+    });
+
     it('is busy while the request is on its way and sends only one at a time', async () => {
       const call = deferred<void>();
       requestPasswordReset.mockReturnValue(call.promise);

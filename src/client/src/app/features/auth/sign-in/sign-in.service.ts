@@ -10,8 +10,8 @@ import { toSafeReturnUrl } from '../../../auth/return-url';
 export const AFTER_SIGN_IN_PATH = '/';
 
 /**
- * A failed sign-in is always one message for the whole form: the server answers every wrong email or password
- * with the same `auth.invalid_credentials` and no field errors (D6), so nothing points at one field.
+ * A failed sign-in is always one message for the whole form: the server sends no field errors
+ * (`auth.invalid_credentials` for a wrong password, `auth.account_not_found` for an email with no account, 1.4-T5).
  */
 export type SignInResult =
   | { readonly kind: 'success' }
@@ -36,7 +36,7 @@ export class SignInService {
    * session was on) or, when it is missing or not a safe in-app path, to `AFTER_SIGN_IN_PATH`, replacing sign-in
    * in the history. The address is checked here again (`toSafeReturnUrl`): it comes from the URL, which anyone can
    * edit, so this check is the one that protects. A failure is returned as the text of its code (`auth.invalid_credentials`,
-   * `rate_limit.exceeded`, …), or the network or fallback text when there is no problem body.
+   * `auth.account_not_found`, `rate_limit.exceeded`, …), or the network or fallback text when there is no problem body.
    */
   async signIn(email: string, password: string, returnUrl?: string | null): Promise<SignInResult> {
     if (this.sending()) {

@@ -8,8 +8,10 @@ import { ApiProblemDetailsCode, SwaggerException } from './generated/api-client'
 export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Server_unexpected]:
     'Something went wrong on our side. Please try again later.',
-  // D6 and EXPERIENCE.md P-01: never says which of the two is wrong.
-  [ApiProblemDetailsCode.Auth_invalid_credentials]: "That email and password don't match.",
+  // The email has an account, so the password is the wrong one (1.4-T5); also an empty or too long input.
+  [ApiProblemDetailsCode.Auth_invalid_credentials]: 'Email or password is incorrect.',
+  // Sign-in and forgot-password (client decision 2026-11-12, 1.4-T5). Forgot password adds a "Create an account" link.
+  [ApiProblemDetailsCode.Auth_account_not_found]: "We couldn't find an account with that email.",
   // Normally not shown: the client refreshes the token or opens P-01. 1.3-T4 adds "Your drafts are saved."
   [ApiProblemDetailsCode.Auth_unauthorized]: 'Please sign in again.',
   // Normally not shown either: a failed refresh opens P-01.
@@ -71,6 +73,14 @@ export function errorToMessage(error: unknown): string {
     return NETWORK_ERROR_MESSAGE;
   }
   return FALLBACK_ERROR_MESSAGE;
+}
+
+/**
+ * True when a generated API client call failed with `auth.account_not_found`: Forgot password then adds a
+ * "Create an account" link to the message (1.4-T5).
+ */
+export function isAccountNotFound(error: unknown): boolean {
+  return isProblem(error) && error.code === ApiProblemDetailsCode.Auth_account_not_found;
 }
 
 function isProblem(error: unknown): error is { code: string } {

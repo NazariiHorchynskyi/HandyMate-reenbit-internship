@@ -59,8 +59,8 @@ public sealed class AccountServicePasswordResetTests
         var result = await account.Service().ResetPasswordAsync(account.UserId, token, NewPassword, CancellationToken.None);
 
         Assert.Equal(ResetPasswordResult.Reset, result);
-        Assert.Null(await account.Service().FindByCredentialsAsync(account.Email, Password, CancellationToken.None));
-        Assert.NotNull(await account.Service().FindByCredentialsAsync(account.Email, NewPassword, CancellationToken.None));
+        Assert.Equal(CredentialsOutcome.WrongPassword, (await account.Service().FindByCredentialsAsync(account.Email, Password, CancellationToken.None)).Outcome);
+        Assert.Equal(CredentialsOutcome.Found, (await account.Service().FindByCredentialsAsync(account.Email, NewPassword, CancellationToken.None)).Outcome);
         Assert.True((await account.Service().FindEmailAsync(account.UserId, CancellationToken.None))!.EmailConfirmed);
     }
 
@@ -80,7 +80,7 @@ public sealed class AccountServicePasswordResetTests
                 await account.Service().ResetPasswordAsync(account.UserId, token, "Another3Password", CancellationToken.None));
         }
 
-        Assert.NotNull(await account.Service().FindByCredentialsAsync(account.Email, NewPassword, CancellationToken.None));
+        Assert.Equal(CredentialsOutcome.Found, (await account.Service().FindByCredentialsAsync(account.Email, NewPassword, CancellationToken.None)).Outcome);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class AccountServicePasswordResetTests
         Assert.False(await account.Service().IsPasswordResetTokenValidAsync(Guid.NewGuid(), token, CancellationToken.None));
         Assert.Equal(ResetPasswordResult.LinkInvalid, await account.Service().ResetPasswordAsync(account.UserId, changed, NewPassword, CancellationToken.None));
         Assert.Equal(ResetPasswordResult.LinkInvalid, await account.Service().ResetPasswordAsync(Guid.NewGuid(), token, NewPassword, CancellationToken.None));
-        Assert.NotNull(await account.Service().FindByCredentialsAsync(account.Email, Password, CancellationToken.None));
+        Assert.Equal(CredentialsOutcome.Found, (await account.Service().FindByCredentialsAsync(account.Email, Password, CancellationToken.None)).Outcome);
     }
 
     [Fact]

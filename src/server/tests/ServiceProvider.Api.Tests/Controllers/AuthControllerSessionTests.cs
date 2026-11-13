@@ -101,21 +101,28 @@ public sealed class AuthControllerSessionTests
     }
 
     [Fact]
-    public async Task Wrong_password_and_unknown_email_return_the_same_body()
+    public async Task Wrong_password_returns_401_invalid_credentials()
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var email = await SignUpAsync(client);
 
         using var wrongPassword = await client.PostAsJsonAsync(SignInUrl, new { email, password = "Password2" });
+
+        await AssertProblemAsync(wrongPassword, ErrorCodes.InvalidCredentials);
+    }
+
+    [Fact]
+    public async Task Unknown_email_returns_400_account_not_found()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+
         using var unknownEmail = await client.PostAsJsonAsync(
             SignInUrl, new { email = $"unknown.{Guid.NewGuid():N}@example.com", password = Password });
 
-        // D6: byte for byte the same, so nothing tells which one was wrong.
-        Assert.Equal(HttpStatusCode.Unauthorized, wrongPassword.StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, unknownEmail.StatusCode);
-        Assert.Equal(await unknownEmail.Content.ReadAsStringAsync(), await wrongPassword.Content.ReadAsStringAsync());
-        await AssertProblemAsync(wrongPassword, ErrorCodes.InvalidCredentials);
+        // Client decision 2026-11-12 (Design Note 1.4-T5): the screen offers to create an account.
+        await AssertProblemAsync(unknownEmail, ErrorCodes.AccountNotFound, HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -296,9 +303,12 @@ public sealed class AuthControllerSessionTests
     private static async Task<Session> ReadSessionAsync(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<Session>())!;
 
-    private static async Task AssertProblemAsync(HttpResponseMessage response, string expectedCode)
+    private static async Task AssertProblemAsync(
+        HttpResponseMessage response,
+        string expectedCode,
+        HttpStatusCode expectedStatus = HttpStatusCode.Unauthorized)
     {
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(expectedStatus, response.StatusCode);
         Assert.Equal(ApiProblems.ContentType, response.Content.Headers.ContentType?.MediaType);
 
         using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
