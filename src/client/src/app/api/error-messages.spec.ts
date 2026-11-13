@@ -87,6 +87,17 @@ describe('Tax settings and time zone texts', () => {
     expect(text).not.toMatch(/\d/);
   });
 
+  it.each([
+    [ApiProblemDetailsCode.Profile_tax_name_required, 'Add a tax name.'],
+    [ApiProblemDetailsCode.Profile_tax_rate_required, 'Add a tax rate.'],
+    [
+      ApiProblemDetailsCode.Profile_tax_name_invalid,
+      "Use only letters, spaces and - . , ' & / ( ).",
+    ],
+  ])('shows the agreed text for %s', (code, text) => {
+    expect(ERROR_MESSAGES[code]).toBe(text);
+  });
+
   it('names the range and the decimal places of the rate', () => {
     const text = ERROR_MESSAGES[ApiProblemDetailsCode.Profile_tax_rate_invalid];
 

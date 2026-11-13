@@ -52,16 +52,15 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Profile_logo_type_invalid]: 'Use a JPG or PNG image.',
   [ApiProblemDetailsCode.Profile_logo_too_large]:
     'This image is too big. Use a file up to 1 MB and up to 4096 pixels wide or tall.',
-  // Tax settings and time zone (Story 1.8, P-23). Written with the server task without a UX text yet: to be checked by UX.
+  // Tax settings and time zone (Story 1.8, P-23). The tax name and rate texts below are the agreed ones; the rate range
+  // and the time zone texts were written with the server task and are still to be checked by UX.
   // P-23 (1.8-T3) is to ignore keystrokes that break the rate rules, so the rate texts are a server guard.
-  [ApiProblemDetailsCode.Profile_tax_rate_required]:
-    "Enter a tax rate. Use 0 if you don't charge tax.",
+  [ApiProblemDetailsCode.Profile_tax_rate_required]: 'Add a tax rate.',
   [ApiProblemDetailsCode.Profile_tax_rate_invalid]:
     'Enter a rate from 0 to 100, with up to 3 digits after the decimal point.',
-  [ApiProblemDetailsCode.Profile_tax_name_required]: 'Add a tax name, like Sales tax.',
+  [ApiProblemDetailsCode.Profile_tax_name_required]: 'Add a tax name.',
   // Lists every allowed character; digits are not allowed.
-  [ApiProblemDetailsCode.Profile_tax_name_invalid]:
-    "Use only English letters, spaces and these signs: - . , ' & / ( )",
+  [ApiProblemDetailsCode.Profile_tax_name_invalid]: "Use only letters, spaces and - . , ' & / ( ).",
   [ApiProblemDetailsCode.Profile_time_zone_invalid]: 'Pick a US time zone from the list.',
   // Story 1.4: one code for a wrong, changed, expired or already used reset link.
   [ApiProblemDetailsCode.Auth_reset_link_invalid]: 'This link has expired. Request a new one.',
