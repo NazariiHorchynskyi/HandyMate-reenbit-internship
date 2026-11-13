@@ -45,9 +45,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Profile_address_invalid]:
     'Use only English letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
   // Company email (Story 1.7, 1.7-T4); the field is "email". Too long reuses profile.too_long.
-  // Written with the server task without a UX text yet: to be checked by UX.
-  [ApiProblemDetailsCode.Profile_email_invalid]:
-    'Enter a valid email address, like name@example.com.',
+  // Text from the Company profile design (option B, field errors): the same as the sign-up email text.
+  [ApiProblemDetailsCode.Profile_email_invalid]: 'Enter an email like name@example.com.',
   // Company logo (Story 1.7); the field is "logo". Written with the server task without a UX text yet: to be checked by UX.
   // The type is checked on the file itself, so a renamed WebP or HEIC photo gets the first text too.
   [ApiProblemDetailsCode.Profile_logo_type_invalid]: 'Use a JPG or PNG image.',

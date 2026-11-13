@@ -47,10 +47,7 @@ describe('Company profile texts', () => {
     [ApiProblemDetailsCode.Profile_phone_required, 'Add your phone number'],
     [ApiProblemDetailsCode.Profile_phones_required, 'Add at least one phone number'],
     [ApiProblemDetailsCode.Profile_too_many_phones, 'You can add up to 2 phone numbers.'],
-    [
-      ApiProblemDetailsCode.Profile_email_invalid,
-      'Enter a valid email address, like name@example.com.',
-    ],
+    [ApiProblemDetailsCode.Profile_email_invalid, 'Enter an email like name@example.com.'],
     [
       ApiProblemDetailsCode.Resource_changed_elsewhere,
       'This was changed on another device. Reload to see the latest.',

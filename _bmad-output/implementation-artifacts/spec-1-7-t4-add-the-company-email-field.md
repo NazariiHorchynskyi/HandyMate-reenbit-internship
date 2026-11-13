@@ -28,7 +28,7 @@ context:
 - Sign-up passes the validated email to `Create` only if it is ≤ 254 characters (the sign-in limit is 256); a longer one leaves the profile email `null`. Sign-up must not fail on it.
 - Migration `AddProviderProfileEmail`: add the column, then once `UPDATE p SET ProfileEmail = u.Email FROM Providers p JOIN AspNetUsers u ON u.Id = p.UserId WHERE LEN(u.Email) <= 254`. `Version` is not raised. `Down` drops the column.
 - `email` is in `UpdateProfileRequest` and `ProviderProfileResponse` and in every profile answer (GET, onboarding, PUT, logo PUT and DELETE).
-- `profile.email_invalid` is in `ProfileErrorCodes`, referenced from Api `ErrorCodes`, with its text in `error-messages.ts`: "Enter a valid email address, like name@example.com." (to be checked by UX). Too-long reuses `profile.too_long`.
+- `profile.email_invalid` is in `ProfileErrorCodes`, referenced from Api `ErrorCodes`, with its text in `error-messages.ts`: "Enter an email like name@example.com." (the text from the Company profile design). Too-long reuses `profile.too_long`.
 - `LogoRules.MaxBytes = 1 * 1024 * 1024`; the request size limit follows it. Every "2 MB" in code, doc comments, texts, specs, READMEs and tests becomes "1 MB" (`error-messages.ts`, its spec, `README.md`, `src/server/README.md`, `UploadLogoRequest`, `ErrorCodes`, `ProfileErrorCodes`, `LogoUploadRateLimitSettings`, `RateLimitingExtensions`, `ProvidersController`). Logos already stored stay and work.
 - The email is never written to logs.
 - `openapi.json` and `generated/` are regenerated, never hand-edited. XML `<remarks>` stay on one line.
@@ -87,11 +87,17 @@ Server paths are under `src/server/`; "SP." means `ServiceProvider.`.
 
 - **Code name:** the Api constant is `ErrorCodes.ProfileEmailInvalid`, because `ErrorCodes.EmailInvalid` already exists for sign-in (`auth.email_invalid`); the string is `profile.email_invalid`.
 - **Migration:** `20261113132338_AddProviderProfileEmail` (column + one-time backfill, `Version` not raised). Test: `AddProviderProfileEmailMigrationTests`.
-- **Texts to check by UX:** "Enter a valid email address, like name@example.com."
+- **Text:** "Enter an email like name@example.com." (from the Company profile design, option B).
 - **Verified in step 3 (re-run here):** Domain 132, Application 314, Architecture 8, Infrastructure 257 (+1 skipped), Api 307 (+4 skipped, 1 baseline failure: `Each_Provider_reads_its_own_profile`, time zone on Windows). Format, Release build, vulnerable-package check and client `npm run check` are from the implementation subagent's report, not re-run.
 - **Known gaps (accepted in the design note):** no client sends `email` yet, so a `PUT` from the old client would clear it (1.7-T2 adds the field); a 255–256 character sign-in email leaves the profile email empty.
 
 ## Spec Change Log
+
+- **2026-11-13, human request after the commit (`3e5d13b`): check the build against the design canvas (Company profile, option B).**
+  - Triggered by: the design gives the invalid-email text "Enter an email like name@example.com." (the same as sign-up); the spec and the client had "Enter a valid email address, like name@example.com.".
+  - Amended: the text in the frozen block (Always), `error-messages.ts` and its spec. Known-bad state avoided: two different texts for the same mistake and a UX-written text that the screen then contradicts.
+  - KEEP: the code `profile.email_invalid` and the reuse of `profile.too_long` for a too-long email (the design has no separate text for it).
+  - Not changed, for the human to decide: the design's logo hint still says "JPG or PNG, up to 2 MB" (all Company profile boards); the server limit is now 1 MB. 1.7-T2 must show 1 MB, so the design needs the same update.
 
 ## Review Triage Log
 
