@@ -24,7 +24,7 @@ A Provider can have one logo. It is stored privately in Azure Blob Storage and s
 | Check | Result |
 |-------|--------|
 | `dotnet format --verify-no-changes`, Release build | pass, 0 warnings; a second build leaves `openapi.json` byte-identical |
-| `dotnet test` (Domain 124, Application 300, Architecture 8, Infrastructure 265, Api 301; counts include the follow-up) | pass, except one test that already fails on the baseline: `ProvidersControllerTests.Each_Provider_reads_its_own_profile` expects `Europe/Kyiv`, gets `America/New_York` on this Windows machine |
+| `dotnet test` (Domain 124, Application 293, Architecture 8, Infrastructure 256, Api 301; counts include the follow-up and a later trim of 16 weak or duplicate tests: validator permutations, and handler tests already covered end to end by `ProviderLogoTests`) | pass, except one test that already fails on the baseline: `ProvidersControllerTests.Each_Provider_reads_its_own_profile` expects `Europe/Kyiv`, gets `America/New_York` on this Windows machine |
 | `dotnet list package --vulnerable --include-transitive` | no vulnerable packages |
 | `npm run api:generate` (generated client unchanged by a re-run), `npm run check` (771 tests), `npm audit --audit-level=high` | pass |
 | Bicep lint and build, web image run locally (before the follow-up; the follow-up touches no Bicep or web files) | pass, reported by the implementation agent |
