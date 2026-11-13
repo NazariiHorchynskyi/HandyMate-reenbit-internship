@@ -1,0 +1,58 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+:host {
+  display: block;
+
+  // Focusable only from code (Try again keeps the focus here), so no ring: it is not a control.
+  &:focus,
+  &:focus-visible {
+    outline: 0;
+    box-shadow: none;
+  }
+}
+
+// Empty (layouts/state_empty_360.png): centred in the column, well below the top of the content.
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: calc(var(--spacing-7) * 2) var(--spacing-7);
+  text-align: center;
+}
+
+// A 24 px icon in a 64 px grey circle.
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-row-min-height);
+  height: var(--spacing-row-min-height);
+  margin-block-end: var(--spacing-4);
+  border-radius: var(--rounded-full);
+  color: var(--color-ink-secondary);
+  background-color: var(--color-neutral-tint);
+}
+
+.empty-title {
+  @include typography('title');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.empty-text {
+  max-width: rem(340px);
+  margin-block: 0 var(--spacing-4);
+  color: var(--color-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+// Error (layouts/state_error_360.png): the `danger` banner (its own styles), then this line under it, where the
+// content will show.
+.error-hint {
+  margin-block: calc(var(--spacing-7) * 2) 0;
+  color: var(--color-ink-secondary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}

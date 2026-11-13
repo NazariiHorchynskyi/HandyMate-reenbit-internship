@@ -11,7 +11,7 @@ What already exists and stays: the signed-in shell (`ProviderShell`) with the ta
 Mockups: `layouts/state_loading_360.png`, `layouts/state_empty_360.png`, `layouts/state_error_360.png` (the Jobs home in each state), and `layouts/account_360.png` for the header bar.
 
 This task finishes the shell of Story 1.6:
-- **Layout:** the shell places, in this order, the header, the banner outlet, the content and the sticky action bar, the same way at every size; the tab bar below 1024 px, the rail from 1024 px; no sideways scrolling at 360 px or at 200% zoom. The navigation's place in the DOM follows the reading order: first on desktop (rail), last below 1024 px (tab bar). A page's `<app-sticky-action-bar>` sits above the tab bar, not under it. The page behind the content is white (`surface-base`), as in the state mockups.
+- **Layout:** the shell places, in this order, the header, the banner outlet, the content and the sticky action bar, the same way at every size; the tab bar below 1024 px, the rail from 1024 px; no sideways scrolling at 360 px or at 200% zoom. The navigation's place in the DOM follows the reading order: first on desktop (rail), last below 1024 px (tab bar). A page's `<app-sticky-action-bar>` sits above the tab bar, not under it. The page behind the content stays Subtle grey (`surface-subtle`), the app background in DESIGN.md; content sits on it in white cards.
 - **Navigation:** the active tab is blue, with a heavier icon line and a light-blue oval (56 × 32 px, `primary-tint`, fully rounded) behind its icon, the same on the tab bar and the rail (the rail's tinted block around the whole item goes). The label keeps its 400 weight, so the words do not shift when the tab changes.
 - **Header:** a white bar with a bottom border on every screen (as `account_360.png` and the state mockups). The title has the same `title` size on every screen, the Jobs home included. ← Back goes to the previous screen through the browser history, and to the screen's tab when the screen was opened directly; the Notifications bell on the right (24 px icon, 48 px target, accessible name "Notifications"), which shows the toast "Coming soon" until Epic 4. A `bell` icon is added to the icon set; Back keeps `chevron-left`.
 - **Shared screen states:** a new `shared/ui` component that every screen uses for:
@@ -24,7 +24,7 @@ This task finishes the shell of Story 1.6:
 - **Jobs home placeholder** uses the states component for its greeting, so loading and Try again can be checked in the browser. It keeps the default error message and a two-line skeleton until the real Jobs list (sub-tabs, cards, rows in the mockups) arrives with Epic 4.
 
 Files (`src/client/src/`):
-- `app/layout/provider-shell/provider-shell.ts`, `.scss`, `.spec.ts`: nav before or after the content by screen size; content as a white column that fills the height; the bottom offset for the action bar.
+- `app/layout/provider-shell/provider-shell.ts`, `.scss`, `.spec.ts`: nav before or after the content by screen size; content as a grey (`surface-subtle`) column that fills the height; the bottom offset for the action bar.
 - `app/layout/provider-shell/main-nav/main-nav.ts`, `.scss`, `.spec.ts`: the oval behind the active tab's icon.
 - `app/layout/provider-shell/screen-header/screen-header.ts`, `.scss`, `.spec.ts`: the white bar on every screen, Back by history with the tab fallback, the bell.
 - `app/layout/provider-shell/app-history.service.ts` (new) and its spec: knows whether the current history entry has an in-app entry before it.
@@ -172,7 +172,7 @@ Not in scope: two-column screens and sheets turning into dialogs (with the scree
 3. **Back changes behaviour on Account:** today it is a link one level up; now it is a button that goes back in history. Opened from More it returns to More as before; opened directly it goes to More without adding an entry. The header and shell tests for Back are rewritten.
 4. **"Keeps typed data":** going back recreates the previous screen; typed values survive only where the screen saves them (drafts, Epic 4). No signed-in screen with fields exists yet, so nothing can be lost now.
 5. **Jobs home changes:** today a failed profile load shows "Welcome."; with the states component it shows the error banner "Couldn't load. Check your connection." with Try again, and a slow load shows a skeleton after 300 ms instead of an empty page. Agreed behaviour from 1.5-T2 changes. Jobs tests are updated.
-6. **The look moves away from earlier designs:** the white page and the white header bar on every screen follow the state mockups, so the More screen no longer has the grey page of `more_options_360.png` (its card keeps its border). The `title` size on the Jobs home goes against DESIGN.md, which asks for `headline` there and on Profit & payments (section 7).
+6. **The look moves away from earlier designs:** the white header bar on every screen follows the state mockups. The page stays Subtle grey as in DESIGN.md and `more_options_360.png`, while the state mockups show it white; on grey, the empty state's `neutral-tint` icon circle hardly shows until an empty state sits in a white card (flat or cards style is still open with the client). The `title` size on the Jobs home goes against DESIGN.md, which asks for `headline` there and on Profit & payments (section 7).
 7. **The sticky action bar inside the shell:** below 1024 px it must stick above the 64 px tab bar, and the toast must still sit above both (it reads `--action-bar-height`). No signed-in screen uses the bar yet, so this is checked with a test page in the manual check and in a shell test that only checks the order.
 8. **The nav is recreated at 1024 px:** focus inside the nav is lost if the window is resized across 1024 px while a tab is focused. Rare (desktop resize or zoom); no data is lost.
 9. **Skeleton shimmer:** an animated gradient; with `prefers-reduced-motion: reduce` it is a still sunken block. The animation must not cause sideways overflow at 360 px.
@@ -184,7 +184,7 @@ Nothing new is added.
 - Angular – 22.2.4 (standalone components, signals, OnPush, `Router` events and route `title`/`data`, `Location`, `rxResource`, `ng-template` with `contentChild`).
 - TypeScript – 6.0.3.
 - RxJS – 7.8.2 (router events, the 300 ms timer).
-- SCSS – existing tokens and mixins (`title`, `surface-base`, `surface-sunken`, `primary-tint`, `neutral-tint`, `rounded.sm`, `rounded.full`, `tap-target`, `tab-bar-height`); `prefers-reduced-motion` media query.
+- SCSS – existing tokens and mixins (`title`, `surface-base`, `surface-subtle`, `surface-sunken`, `primary-tint`, `neutral-tint`, `rounded.sm`, `rounded.full`, `tap-target`, `tab-bar-height`); `prefers-reduced-motion` media query.
 - Browser APIs – `window.matchMedia`, `history.state`.
 - Vitest – 5.0.5, jsdom – 30.1.3 (fake timers for the 300 ms rule, a `matchMedia` stub), Angular `RouterTestingHarness`.
 

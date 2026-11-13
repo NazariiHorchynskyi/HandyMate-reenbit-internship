@@ -48,3 +48,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-6-t2-more-account-sign-out.md`
   summary: Move focus to (or announce) the new screen's header `<h1>` after each navigation in the signed-in shell.
   evidence: Angular leaves focus on the removed element after a route change; recorded as risk 9 in the 1.6-T2 design note and not changed there.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-6-t1-shell-layouts-header-and-screen-states.md`
+  summary: Update `.claude/rules/client.md` and the CLAUDE.md Project Structure with `shared/ui/screen-state/`, `shared/ui/skeleton/`, `layout/provider-shell/app-history.service.ts`, `viewport.service.ts` and the bell in the header.
+  evidence: Review finding B12 of 1.6-T1; the docs still describe `layout/provider-shell/` as main-nav, screen-header (title, ← Back) and provider-routes.ts. CLAUDE.md flow step 3 covers it after the task.

@@ -2,11 +2,15 @@
 @use 'functions' as *;
 
 // DESIGN.md components.sticky-action-bar.
+// It sticks at `--sticky-action-bar-offset` from the bottom edge: inside the signed-in shell, below 1024 px, the
+// shell sets it to the tab bar height so the bar sits above the tab bar; elsewhere (the signed-out pages) it is 0.
+// As the last child of a column that fills the height, the top margin pushes it to the bottom of a short screen.
 :host {
   display: block;
   position: sticky;
-  inset-block-end: 0;
+  inset-block-end: var(--sticky-action-bar-offset, 0px);
   z-index: 1;
+  margin-block-start: auto;
   padding-block: var(--spacing-3);
   padding-inline: var(--spacing-margin-mobile);
   border-block-start: 1px solid var(--color-border-default);

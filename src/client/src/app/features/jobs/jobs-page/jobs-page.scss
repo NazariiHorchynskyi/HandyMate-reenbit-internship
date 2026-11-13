@@ -10,8 +10,8 @@
 .page {
   @include tab-page-column;
 
-  // The screen header above already carries the title, so the page starts close to it (as on More).
-  padding-block-start: var(--spacing-1);
+  // 16 px below the header bar (state_*_360), as on Account.
+  padding-block-start: var(--spacing-4);
 }
 
 // The subtitle under the header's title. A 30-character name without spaces wraps on a 360 px screen.
@@ -25,4 +25,14 @@
 
 .text {
   @include tab-page-text;
+}
+
+// The skeleton of the two lines: as tall as a line of body text, shorter than the column.
+.greeting-line {
+  width: 60%;
+}
+
+.text-line {
+  width: 85%;
+  margin-block-start: var(--spacing-3);
 }

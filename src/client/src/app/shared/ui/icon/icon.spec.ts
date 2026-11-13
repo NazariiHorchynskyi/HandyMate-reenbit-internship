@@ -19,6 +19,7 @@ describe('Icon', () => {
     'chevron-right',
     'chevron-left',
     'jobs',
+    'bell',
   ])('draws the %s icon as SVG', (name) => {
     const host = render(name);
 

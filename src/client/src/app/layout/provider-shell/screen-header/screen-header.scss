@@ -1,14 +1,14 @@
 @use 'breakpoints' as *;
+@use 'fields' as *;
 @use 'tab-page' as *;
 
-// Two looks, as the mockups: on a tab screen (more_options_360) the title sits on the grey page; below a tab
-// (account_360) the header is a white bar with a bottom border, Back then the title. Nothing on the right yet: the
-// Notifications bell comes with its own task.
+// A white bar with a bottom border on every screen (account_360, state_*_360): Back (below a tab), the title, then
+// the Notifications bell at the right end.
 :host {
   display: block;
 }
 
-.header.inner {
+.header {
   border-block-end: 1px solid var(--color-border-default);
   background-color: var(--color-surface-base);
 }
@@ -27,25 +27,42 @@
   }
 }
 
-// 48 × 48 px; pulled left so the chevron lines up with the page margin, and the focus ring still fits on screen.
-.back {
+// A 24 px icon in a 48 × 48 px target, pulled 8 px into the page margin so the icon sits close to the page column.
+// The 8 px of margin left over still hold the two-tone focus ring (5 px), so the screen edge never cuts it.
+.icon-button {
+  box-sizing: border-box;
   display: grid;
   flex: none;
   place-items: center;
   width: var(--spacing-tap-target);
   height: var(--spacing-tap-target);
-  margin-inline-start: calc(var(--spacing-2) * -1);
+  margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: var(--rounded-md);
   color: var(--color-ink-primary);
+  background: none;
+  cursor: pointer;
 
+  // Every button shows that the tap registered (EXPERIENCE.md Accessibility Floor).
   &:active {
     background-color: var(--color-surface-sunken);
   }
 }
 
+.back {
+  margin-inline-start: calc(var(--spacing-2) * -1);
+}
+
+.bell {
+  margin-inline-end: calc(var(--spacing-2) * -1);
+}
+
+// The same `title` size on every screen. Takes the free width, so the bell sits at the right end.
 .title {
   @include tab-page-title;
 
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
