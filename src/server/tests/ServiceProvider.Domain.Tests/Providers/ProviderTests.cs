@@ -316,6 +316,87 @@ public sealed class ProviderTests
         Assert.Equal(expected, provider.IsReadyToSend);
     }
 
+    [Fact]
+    public void A_new_Provider_has_no_logo()
+    {
+        Assert.Null(NewProvider().LogoBlobName);
+    }
+
+    [Fact]
+    public void SetLogo_keeps_the_blob_name_and_raises_the_version_by_1()
+    {
+        var provider = NewProvider();
+        var blobName = $"{provider.Id}/{Guid.NewGuid()}.png";
+
+        provider.SetLogo(blobName);
+
+        Assert.Equal(blobName, provider.LogoBlobName);
+        Assert.Equal(1, provider.Version);
+    }
+
+    [Fact]
+    public void SetLogo_again_replaces_the_blob_name_and_raises_the_version_again()
+    {
+        var provider = NewProvider();
+        provider.SetLogo("a/1.png");
+
+        provider.SetLogo("a/2.jpg");
+
+        Assert.Equal("a/2.jpg", provider.LogoBlobName);
+        Assert.Equal(2, provider.Version);
+    }
+
+    [Fact]
+    public void SetLogo_leaves_the_rest_of_the_profile_alone()
+    {
+        var provider = NewProvider();
+        provider.UpdateProfile("Ace", ["5552345678"], "12 Main St");
+
+        provider.SetLogo("a/1.png");
+
+        Assert.Equal("Ace", provider.BusinessName);
+        Assert.Equal(["5552345678"], Numbers(provider));
+        Assert.Equal("12 Main St", provider.Address);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SetLogo_without_a_blob_name_throws_and_changes_nothing(string? blobName)
+    {
+        var provider = NewProvider();
+
+        Assert.ThrowsAny<ArgumentException>(() => provider.SetLogo(blobName!));
+
+        Assert.Null(provider.LogoBlobName);
+        Assert.Equal(0, provider.Version);
+    }
+
+    [Fact]
+    public void SetLogo_accepts_a_name_of_200_characters_and_refuses_201()
+    {
+        var provider = NewProvider();
+
+        provider.SetLogo(new string('a', 200));
+        Assert.Throws<ArgumentException>(() => provider.SetLogo(new string('a', 201)));
+
+        Assert.Equal(new string('a', 200), provider.LogoBlobName);
+        Assert.Equal(1, provider.Version);
+    }
+
+    [Fact]
+    public void RemoveLogo_clears_the_blob_name_and_raises_the_version_by_1()
+    {
+        var provider = NewProvider();
+        provider.SetLogo("a/1.png");
+
+        provider.RemoveLogo();
+
+        Assert.Null(provider.LogoBlobName);
+        Assert.Equal(2, provider.Version);
+    }
+
     private static Provider NewProvider() => Provider.Create(UserId, UtcNow, TimeZoneId);
 
     private static string[] Numbers(Provider provider) => [.. provider.Phones.Select(phone => phone.Number)];

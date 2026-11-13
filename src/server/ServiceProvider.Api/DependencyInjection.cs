@@ -1,7 +1,9 @@
-﻿using Microsoft.AspNetCore.HttpsPolicy;
+﻿using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.HttpsPolicy;
 using Microsoft.OpenApi;
 
 using ServiceProvider.Api.Configuration;
+using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Extensions;
 using ServiceProvider.Application.Status;
@@ -22,6 +24,10 @@ internal static class DependencyInjection
         {
             options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
             options.AddSchemaTransformer<ErrorCodeSchemaTransformer>();
+
+            // An uploaded file is written inline (type string, format binary) instead of as a reference to an IFormFile schema:
+            // NSwag then emits its FileParameter interface for the upload method, and the generated client compiles.
+            options.AddDocumentTransformer<InlineFormFileSchemaTransformer>();
         });
         services.AddControllers()
             .ConfigureApiBehaviorOptions(options =>
@@ -32,7 +38,11 @@ internal static class DependencyInjection
                 // [ApiController] answers an unreadable body (bad JSON, wrong types) with 400 before the action runs.
                 // Return our format with a code instead of the default ValidationProblemDetails: its messages
                 // come from the JSON parser and are not stable codes the client could map to text.
-                options.InvalidModelStateResponseFactory = _ => ApiProblems.ToResult(ApiProblems.ValidationFailed());
+                // A body over the size limit of its endpoint (the logo upload) is cut off while the form is read, which also
+                // lands here: it gets the field error the client can show, not the bare one.
+                options.InvalidModelStateResponseFactory = context => IsOverRequestSizeLimit(context.HttpContext)
+                    ? ApiProblems.ToResult(ApiProblems.ValidationFailed([new ApiFieldError("logo", ErrorCodes.LogoTooLarge)]))
+                    : ApiProblems.ToResult(ApiProblems.ValidationFailed());
             });
         services.AddProblemDetails();
         services.AddExceptionHandler<ApiExceptionHandler>();
@@ -53,6 +63,12 @@ internal static class DependencyInjection
         services.AddRateLimiting(configuration);
         return services;
     }
+
+    // The declared body length (Content-Length) is over the limit set on the endpoint with [RequestSizeLimit]. Only the logo
+    // upload has one, so the field is "logo".
+    internal static bool IsOverRequestSizeLimit(HttpContext httpContext) =>
+        httpContext.GetEndpoint()?.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize is { } limit
+        && httpContext.Request.ContentLength > limit;
 
     public static WebApplication UsePresentation(this WebApplication app)
     {

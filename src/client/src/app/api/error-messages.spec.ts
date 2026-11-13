@@ -63,6 +63,15 @@ describe('Company profile texts', () => {
     }
   });
 
+  it('names the allowed types and the limits of the logo', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_logo_type_invalid]).toBe(
+      'Use a JPG or PNG image.',
+    );
+    const tooLarge = ERROR_MESSAGES[ApiProblemDetailsCode.Profile_logo_too_large];
+    expect(tooLarge).toContain('2 MB');
+    expect(tooLarge).toContain('4096');
+  });
+
   it('has no texts for the removed state and ZIP codes', () => {
     expect(Object.keys(ERROR_MESSAGES)).not.toContain('profile.state_invalid');
     expect(Object.keys(ERROR_MESSAGES)).not.toContain('profile.zip_invalid');

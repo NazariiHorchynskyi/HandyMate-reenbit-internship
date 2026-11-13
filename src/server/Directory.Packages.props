@@ -52,6 +52,12 @@
     <PackageVersion Include="MailKit" Version="4.18.2" />
   </ItemGroup>
 
+  <ItemGroup Label="File storage">
+    <!-- Logo upload, delete and read links (Story 1.7, Design Note 1.7-T3). Not 12.28 or later: they need Azure.Core 1.51,
+         newer than the 1.50 that Azure.Identity 1.17.1 builds with. Move to a newer version together with Azure.Identity. -->
+    <PackageVersion Include="Azure.Storage.Blobs" Version="12.27.0" />
+  </ItemGroup>
+
   <ItemGroup Label="Testing">
     <PackageVersion Include="coverlet.collector" Version="6.0.4" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.14" />

@@ -122,6 +122,18 @@ public sealed class AppDbContextModelTests
     }
 
     [Fact]
+    public void Provider_logo_blob_name_is_one_nullable_nvarchar_200_column_on_Providers()
+    {
+        var logo = GetEntityType<Provider>().FindProperty(nameof(Provider.LogoBlobName))!;
+
+        Assert.Equal("LogoBlobName", logo.GetColumnName());
+        Assert.Equal("nvarchar(200)", logo.GetColumnType());
+        Assert.Equal(200, logo.GetMaxLength());
+        Assert.True(logo.IsNullable);
+        Assert.False(logo.IsConcurrencyToken);
+    }
+
+    [Fact]
     public void Provider_address_is_one_nullable_nvarchar_100_column_on_Providers()
     {
         var provider = GetEntityType<Provider>();

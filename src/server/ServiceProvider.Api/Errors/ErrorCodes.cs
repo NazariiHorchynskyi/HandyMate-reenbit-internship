@@ -78,6 +78,12 @@ internal static class ErrorCodes
     /// <summary>The address has a character that is not allowed (field error).</summary>
     public const string AddressInvalid = ProfileErrorCodes.AddressInvalid;
 
+    /// <summary>The logo is not a JPG or PNG, judged by the file itself and not by its Content-Type (field error).</summary>
+    public const string LogoTypeInvalid = ProfileErrorCodes.LogoTypeInvalid;
+
+    /// <summary>The logo is over 2 MB or over 4096 px on a side (field error).</summary>
+    public const string LogoTooLarge = ProfileErrorCodes.LogoTooLarge;
+
     /// <summary>The password reset link is wrong, changed, expired or already used; the client offers to request a new one.</summary>
     public const string ResetLinkInvalid = AuthErrorCodes.ResetLinkInvalid;
 

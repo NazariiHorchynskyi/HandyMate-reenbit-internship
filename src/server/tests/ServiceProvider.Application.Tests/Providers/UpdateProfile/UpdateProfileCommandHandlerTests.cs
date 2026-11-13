@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Application.Providers.UpdateProfile;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Providers.UpdateProfile;
 
@@ -11,9 +12,10 @@ public sealed class UpdateProfileCommandHandlerTests
     private static readonly DateTimeOffset UtcNow = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
 
     private readonly IProviderRepository _repository = Substitute.For<IProviderRepository>();
+    private readonly FakeFileStorage _fileStorage = new();
     private readonly UpdateProfileCommandHandler _handler;
 
-    public UpdateProfileCommandHandlerTests() => _handler = new UpdateProfileCommandHandler(_repository);
+    public UpdateProfileCommandHandlerTests() => _handler = new UpdateProfileCommandHandler(_repository, _fileStorage);
 
     [Fact]
     public async Task Saves_the_whole_profile_and_returns_it_with_the_next_version()
@@ -160,6 +162,23 @@ public sealed class UpdateProfileCommandHandlerTests
         Assert.Equal(ProfileChangeStatus.ChangedElsewhere, result.Status);
         Assert.Null(result.Profile);
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task The_saved_profile_carries_the_logo_link_of_a_Provider_with_a_logo_and_null_without_one()
+    {
+        var withLogo = OnboardedProvider();
+        withLogo.SetLogo($"{withLogo.Id}/logo.png");
+        var withoutLogo = OnboardedProvider();
+        _repository.FindAsync(withLogo.Id, Arg.Any<CancellationToken>()).Returns(withLogo);
+        _repository.FindAsync(withoutLogo.Id, Arg.Any<CancellationToken>()).Returns(withoutLogo);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
+
+        var first = await _handler.HandleAsync(new UpdateProfileCommand(withLogo.Id, "Ace", ["5552345678"], null, 2), CancellationToken.None);
+        var second = await _handler.HandleAsync(new UpdateProfileCommand(withoutLogo.Id, "Ace", ["5552345678"], null, 1), CancellationToken.None);
+
+        Assert.Equal($"{FakeFileStorage.LinkPrefix}logos/{withLogo.Id}/logo.png?sig=fake", first.Profile!.LogoUrl);
+        Assert.Null(second.Profile!.LogoUrl);
     }
 
     [Fact]

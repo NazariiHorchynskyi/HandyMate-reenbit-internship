@@ -21,6 +21,9 @@ public static class CompanyProfileRules
     /// <summary>The longest address, counted after <see cref="CleanAddress"/>.</summary>
     public const int AddressMaxLength = 100;
 
+    /// <summary>The longest logo blob name (<c>{providerId}/{guid}.png</c> is 77 characters; the column has room to spare).</summary>
+    public const int LogoBlobNameMaxLength = 200;
+
     /// <summary>The characters an address may have besides Latin letters and digits.</summary>
     public const string AddressPunctuation = " .,'\"&/()!-";
 
