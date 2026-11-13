@@ -12,6 +12,10 @@ inputDocuments:
   - '_bmad-output/planning-artifacts/#2_Decisions_meeting_2026.11.05.md' # cited as "M05 D-n"
   - '_bmad-output/planning-artifacts/#2_Client Meeting_2026.11.05.pdf' # slides; cited as "M05 slide n"
   - '_bmad-output/planning-artifacts/#2_Client meeting notes_2026.11.05.md' # transcript; cited as "M05 hh:mm:ss"
+  - '_bmad-output/planning-artifacts/#3_Decisions_meeting_2026.11.12.md' # cited as "M12 D-n"
+  - '_bmad-output/planning-artifacts/#3_Client Meeting Pres_2026.11.12.pdf' # slides; cited as "M12 slide n"
+  - '_bmad-output/planning-artifacts/#3_Client Meeting Notes_2026.11.12.md' # transcript; cited as "M12 hh:mm:ss"
+  - '_bmad-output/planning-artifacts/Updated error messages_2026.11.13.md' # QA findings on Story 1.2; cited as "EM13 §n"
 notes:
   - 'No architecture document exists. Agreed with the user on 10/28/2026 to proceed without it; stories that need a technical decision are tagged [NEEDS-ARCH].'
   - 'Inline [OQ-n] tags come from PRD §11 and mark requirements built on unconfirmed client answers.'
@@ -19,6 +23,7 @@ notes:
   - 'Updated 2026-11-03 per #1 Additional answers.md: OQ-3 closed, OQ-24 withdrawn, OQ-39 notes.'
   - 'Updated 2026-11-06 per the client meeting of 5 Nov 2026 (#2_Decisions_meeting_2026.11.05.md, slides #2_Client Meeting_2026.11.05.pdf, transcript #2_Client meeting notes_2026.11.05.md): Epic 1 field rules, Company profile email, required-field asterisks, password show/hide, bell placeholder, tax 0–100%, time zone detection, refresh token revocation.'
   - 'Updated 2026-11-06 per the 26 Oct 2026 call (T 27:03, T 48:16, T 57:49, T 51:40): cash and check recording removed (FR51, FR52; Stories 5.5 and 5.6 removed, Payments log moved to Story 8.8, Epic 5 Stories renumbered), OQ-1 and OQ-28 withdrawn, OQ-42 added.'
+  - 'Updated 2026-11-13 per the client meeting of 12 Nov 2026 (#3_Decisions_meeting_2026.11.12.md, slides #3_Client Meeting Pres_2026.11.12.pdf, transcript #3_Client Meeting Notes_2026.11.12.md) and Updated error messages_2026.11.13.md: Confirm password on sign-up and reset, sign-in and reset messages, account-not-found rule, sign-out and after-reset behaviour, logo up to 1 MB, Customer field rules with On-site contact, duplicate phone warning, Customer list rules, archive instead of delete, dark theme request (OQ-43), Story 1.2 AC2 and AC3 texts.'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -31,18 +36,20 @@ This document provides the complete epic and story breakdown for camp-2026-mmart
 
 ### Functional Requirements
 
-*Trace notation (BL-1): `T m:ss` = 26 Oct 2026 call timestamp; `TN Q-n` / `TN A-n` = module-4 team record of a client answer; `[ASSUMPTION]` = written by the AI agent while drafting the documents, not stated by the client; `M05 D-n` / `M05 slide n` / `M05 hh:mm:ss` = 5 Nov 2026 client meeting: decision, slide or transcript timestamp; `[ASSUMPTION — OQ-n]` = assumption covered by open question OQ-n (PRD §11); "Open: OQ-n" = undecided, not built in v1. Rules are carried verbatim from PRD v3 §4.*
+*Trace notation (BL-1): `T m:ss` = 26 Oct 2026 call timestamp; `TN Q-n` / `TN A-n` = module-4 team record of a client answer; `[ASSUMPTION]` = written by the AI agent while drafting the documents, not stated by the client; `M05 D-n` / `M05 slide n` / `M05 hh:mm:ss` = 5 Nov 2026 client meeting: decision, slide or transcript timestamp; `M12 D-n` / `M12 slide n` / `M12 hh:mm:ss` = 12 Nov 2026 client meeting: decision, slide or transcript timestamp; `EM13 §n` = section of Updated error messages_2026.11.13.md; `[ASSUMPTION — OQ-n]` = assumption covered by open question OQ-n (PRD §11); "Open: OQ-n" = undecided, not built in v1. Rules are carried verbatim from PRD v3 §4.*
 
 **4.1 Account, onboarding and Company profile** (T 1:28:27, T 1:44:12; UJ-1)
 
 FR1: A Provider can sign up with email and password, verify the email, sign in, sign out, reset a forgotten password and change their password. Email and password only, no Google, Apple or phone code (M30 D12).
 - Password at least 8 characters, with at least one capital letter and one digit; special characters allowed, not required (M30 D2).
 - Email confirmation link expires within 5 to 60 minutes; the developers set the value (M30 D5).
-- Error messages never reveal whether the email or the password was wrong, or whether an account exists (M30 D6; NFR26).
+- Sign up and reset: the password is entered twice (Confirm password), and both entries must match (M12 D1, D2).
+- Sign in: if no account exists for the email, "We couldn't find an account with that email."; if the password is wrong, "Email or password is incorrect.", without saying which part is wrong (M12 D3, D4; NFR26).
 - Every password field has a show/hide toggle (M05 D6).
 - Change password: current password, new password and the new password again; the new one must differ from the current one; the Provider stays signed in (M05 slide 11).
 - Out of scope: changing the account email (M30 D8).
-- Reset link expires after 60 minutes; a reset request gets the same response whether or not the email exists `[ASSUMPTION]`.
+- Reset link expires after 60 minutes. Reset request: if the account exists, "Check your email" and the reset email is sent; if not, "We couldn't find an account with that email." with a Create an account link, and no email is sent (M12 D4).
+- Sign out ends the session on this device and in all its browser tabs; other devices stay signed in. After a reset, other sessions end, the email is marked verified and a "password changed" email is sent (M12 slide 2).
 - No Document can be sent until the account email is verified `[ASSUMPTION]`.
 
 FR2: After sign-up, onboarding asks only for a business or brand name and at least one current phone number; everything else can be added later `[ASSUMPTION about the onboarding order]`. The phone is required (T 1:28:27, T 1:44:12).
@@ -54,7 +61,7 @@ FR3: A Provider can edit the Company profile and settings:
 - one or two phone numbers, at least one required: 10 digits, without the +1 country code (T 1:28:27; M05 slides 7–8);
 - address, optional: up to 100 characters, the same characters as the business name (T 1:44:12; M05 slide 7);
 - email, optional: pre-filled with the sign-up email, editable (M05 D3);
-- logo, optional: JPG or PNG; size limit below 5 MB, value open `[OQ-41]` (M05 D5, slide 7);
+- logo, optional: JPG or PNG, up to 1 MB (M05 slide 7; M12 D8);
 - Tax settings that pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name (up to 30 characters; Latin letters, spaces and - . , ' & / ( ); no digits) and rate (0–100%, up to 3 decimal places, no extra zeros); both required; 0% clears the name (M05 slide 9); tax is added on top (TAX-1); which Line items are taxed is set on the Document (FR27, TAX-2); no "deducted" option (team decision). OQ-39 may add a "new items taxable by default" setting;
 - time zone, detected once from the phone settings at the first sign-in and editable; Eastern Time by default outside the U.S., with a message (M05 slide 10).
 - Company profile changes apply to unsent and new Documents; sent Versions keep their details (FR29; M05 slide 8). Tax changes apply to new Documents (M05 slide 9). A time zone change leaves existing Visits and dates of sent Documents unchanged (M05 slide 10).
@@ -85,23 +92,25 @@ FR10: When a Read-only Provider subscribes, full access returns at once with all
 **4.3 Customers** (T 49:25, T 1:10:10; UJ-1, UJ-5)
 
 FR11: A Provider can create and edit a Customer card (T 1:10:10) with:
-- name (required);
-- one or more phone numbers;
-- email, required: Documents are sent only by email, and Customers without email aren't added (team decision, OQ-3);
-- one or more Addresses, each with an optional label such as "Home" or "Rental" (T 1:10:10);
-- Private notes (T 1:10:10).
+- name, required: one field for first and last name, up to 100 characters, any letters including accents (M12 slide 6);
+- email, required: Documents are sent only by email, and Customers without email aren't added (team decision, OQ-3; M12 D7);
+- up to 3 phone numbers, optional: exactly 10 digits without +1; a pasted +1 is removed (M12 slide 6);
+- up to 3 Addresses, optional: up to 250 characters, # allowed, each with a label Home, Rental, Work or Other; Other is up to 20 characters (T 1:10:10; M12 slide 6);
+- On-site contact, optional: whoever meets the Provider on site, with a name and a phone that follow the Name and Phone rules (M12 slides 5–6, D7);
+- Private notes, optional: up to 1,000 characters, with a counter from 900 (T 1:10:10; M12 slide 6).
+- Required fields are marked with an asterisk (M12 slide 5).
+- If a phone number already belongs to another Customer, a short warning lets the Provider open the existing Customer or save anyway (M12 D5).
 - Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33).
-- No separate On-site contact: someone else who receives the work goes into the Private notes, and the work address is added as another Address (T 1:10:10; OQ-3).
 - Open: Customer history and call or message actions on the card (OQ-38).
 - Out of scope: importing phone contacts (T 49:25).
 
-FR12: A Provider can list Customers and search them by name or phone number `[ASSUMPTION]`.
+FR12: A Provider can list Customers, sorted A–Z by name, and search them by part of a name or phone number as they type (M12 slide 7).
 
 FR13: Private notes never appear on a Document, Version, email or Customer link `[ASSUMPTION — follows from "private"]`.
 
 FR14: From a Customer card, a Provider can start a new Job, Estimate or Invoice with the Customer's details filled in (T 50:02, T 50:29).
 
-FR15: A Provider can delete a Customer card only if none of its Jobs has a sent Document or a Payment. Deleting it also deletes its remaining Jobs, Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION — OQ-42]`.
+FR15: A Provider can delete a Customer card after a confirmation; this also deletes their remaining Jobs, Visits, draft Documents and Expenses. A Customer with a sent Estimate or Invoice can't be deleted: the Provider can archive them instead, which hides them from the list and search while their Documents, Payments and links keep working, and can restore them later. The archive flow is agreed in detail when Invoices are planned (M12 D6, slides 8–9).
 
 **4.4 Catalog** (T 41:04, T 42:33)
 
@@ -150,7 +159,7 @@ FR25: A Provider can delete a Job only if it has no sent Document and no Payment
 
 **4.6 Estimates** (T 44:08, T 1:32:28, T 1:35:20; UJ-1, UJ-2)
 
-FR26: A Provider can create an Estimate (T 44:08, T 47:21, T 50:29): from scratch; from a Customer card; by copying any earlier Estimate.
+FR26: A Provider can create an Estimate (T 44:08, T 47:21, T 50:29): from scratch; from a Customer card; by copying any earlier Estimate. If the Customer of the copied Estimate is archived, the copy's Customer field is empty (M12 D6).
 - A copy brings the Line items and tax, but not the status, comments or Customer links. It goes onto a new Job unless started inside a Job that has no Estimate or whose Estimate is Cancelled `[ASSUMPTION]`.
 
 FR27: Each Line item is picked from the Catalog or typed in, with quantity and unit price editable on the Document. Tax name and rate are pre-filled from Tax settings (FR3) and changeable on this Document only (T 43:06, T 43:17; TAX-4); Estimates and Invoices work the same (TAX-3). The Document shows subtotal, tax (with its name) and total in USD:
@@ -322,7 +331,7 @@ NFR22: Maintainability — architecture planned up front for the agreed scope so
 NFR23: Legal — legal and regulatory compliance is owned by the client's legal department; review topics are in the addendum. (T 57:09)
 NFR24: Scalability — plan the load for at least 1,500 paying Providers in the first year after launch. (TN Q-84; load target `[ASSUMPTION]` (TN A-33))
 NFR25: Abuse limits — only the FR1 rule applies (no Document sent before the email is verified); further sending limits are open. `[OQ-37]`
-NFR26: Error messages — no message reveals system details, for example whether an email or an account exists; each one tells the user what to do next. The back end returns business error codes; the front end maps them to message texts. (M30 D6)
+NFR26: Error messages — no message reveals system details; the one exception is that Sign in and Forgot password say when no account exists for the entered email (FR1; M12 D4). Each message tells the user what to do next. The back end returns business error codes; the front end maps them to message texts. (M30 D6; M12 D4)
 
 ### Additional Requirements
 
@@ -354,7 +363,7 @@ NFR26: Error messages — no message reveals system details, for example whether
 
 **Design tokens and foundations (DESIGN.md)**
 
-UX-DR1: Implement the colour token set from DESIGN.md (surfaces, ink, borders, primary + pressed + tint, success/warning/danger/neutral + tints, focus ring, scrim) as CSS custom properties. Light theme only; no dark mode.
+UX-DR1: Implement the colour token set from DESIGN.md (surfaces, ink, borders, primary + pressed + tint, success/warning/danger/neutral + tints, focus ring, scrim) as CSS custom properties. Light theme only for now; the client asked for a dark theme that follows the phone's setting, with scope and timing to be proposed by the team (M12 D9; OQ-43).
 UX-DR2: Implement typography tokens with the system font stack: headline 28/700, title 22/700, body 18/400, body-strong 18/600, label 16/600, meta 16/400, button 18/600, amount-large 32/700, amount 18/600, with tabular numerals on amounts. Nothing below 16 px; sentence case; tokens authored in px and built to rem (16 px = 1 rem) so large-text and 200% zoom scale.
 UX-DR3: Implement the spacing scale (4/8/12/16/24/32/48), margins (16 phone / 32 desktop), tap target 48 px, control height 56 px, row min height 64 px, tab bar 64 px, rail 96 px, content max 640 px; radii sm 6 / md 10 / lg 16 / full.
 UX-DR4: Shared formatters: amounts $1,234.56, negatives with a true minus "−$45.00", dates MM/DD/YYYY (optional weekday prefix), times 12-hour "8:00 AM–12:00 PM", month headings by name; Document numbers always shown.
@@ -514,7 +523,7 @@ A Provider can sign up on their phone, verify their email, enter just a business
 **FRs covered:** FR1, FR2, FR3, FR4
 
 ### Epic 2: Customers and My prices
-A Provider can keep every Customer (email, phones, Addresses, private notes), find them quickly, and build their own price list while working.
+A Provider can keep every Customer (email, phones, Addresses, On-site contact, private notes), find them quickly, and build their own price list while working.
 **FRs covered:** FR11, FR12, FR13, FR14, FR15, FR16, FR17
 
 ### Epic 3: Jobs: one place for each piece of work
@@ -570,7 +579,7 @@ So that every later screen is built on a working, deployed foundation with the a
 **When** the skeleton is built
 **Then** colours, typography, spacing, radii and the focus indicator exist as shared tokens exactly as in DESIGN.md frontmatter (UX-DR1, UX-DR2, UX-DR3, UX-DR5)
 **And** type tokens are authored in px and emitted as rem (16 px = 1 rem), so the phone's large-text setting and 200% zoom scale the placeholder screen without truncation (UX-DR2, NFR18 `[ASSUMPTION]`)
-**And** only the light theme exists (EXPERIENCE.md Responsive & Platform `[ASSUMPTION]`)
+**And** only the light theme exists for now; the client asked for a dark theme that follows the phone's setting, and its scope and timing are to be proposed by the team (M12 D9; OQ-43)
 
 **Given** shared formatting helpers
 **When** they format 1234.5, −45, 2026-11-06 and 08:00–12:00
@@ -598,19 +607,27 @@ So that I can start using the app right away.
 **Acceptance Criteria:**
 
 **Given** I am on P-01 Sign up
-**When** I enter a valid email and a password of at least 8 characters, with at least one capital letter and one digit, and tap **Create account**
-**Then** my account is created, a verification email is sent, and I am signed in (FR1; M30 D2, D12)
+**When** I enter a valid email, a password of at least 8 characters, with at least one capital letter and one digit, and the same password again in **Confirm password**, and tap **Create account**
+**Then** my account is created, a verification email is sent, and I am signed in (FR1; M30 D2, D12; M12 D1)
 **And** the account stores exactly one Provider (Glossary "Provider", T 36:35)
 **And** my sign-up time is stored as the Trial start; the Trial is treated as always on until Epic 9 (FR5, PRD §8.1 `[ASSUMPTION]`)
 **And** my time zone is detected from the phone settings and stored, as in Story 1.8 (FR3; M05 slide 10)
 
+**Given** the password and **Confirm password** entries differ
+**When** I tap **Create account**
+**Then** no account is created and "Passwords don't match." is shown under **Confirm password**, in words, with an icon and colour (M12 D1; same text as Story 1.9)
+
 **Given** I enter a password shorter than 8 characters, or without a capital letter or a digit
 **When** I tap **Create account**
-**Then** the error "At least 8 characters, with a capital letter and a digit" is shown in words under the field, with an icon and colour, and focus moves to the first error (UX-DR47; M30 D2)
+**Then** no account is created, and for each broken rule an error is shown in words under the password field, with an icon and colour: "Use at least 8 characters.", "Add a capital letter (A–Z).", "Add a digit (0–9)." (UX-DR47; M30 D2; EM13 §1)
+**And** when several rules are broken, all their errors are shown, one per line
+**And** the hint "At least 8 characters, with a capital letter and a digit." stays under the field
+**And** focus moves to the first field with an error
 
 **Given** I sign up with an email that already has an account
 **When** I tap **Create account**
-**Then** the response doesn't reveal that the account exists `[DEV DECISION — M30 D6]`: the developers choose what the screen shows and whether an email is sent
+**Then** no account is created, and the error "We couldn't create an account. If this is your email, sign in or reset your password." is shown under the Email field, with an icon and colour (M30 D6; EM13 §2)
+**And** the message doesn't say outright that the account exists
 
 **Given** the password is stored
 **When** the database is inspected
@@ -618,7 +635,7 @@ So that I can start using the app right away.
 
 **Given** I haven't verified my email yet
 **When** I am in the app
-**Then** an info banner reads "Confirm your email to send documents." with **Resend confirmation** (EXPERIENCE.md Sending a Document; FR1 `[ASSUMPTION]`)
+**Then** an info banner reads "Confirm your email to send documents." with **Resend confirmation** (EXPERIENCE.md Sending a Document; FR1; M12 slide 2)
 **And** tapping the link in the verification email marks the email verified and removes the banner
 
 **Given** a verification link older than its lifetime (5 to 60 minutes `[DEV DECISION — M30 D5]`)
@@ -627,7 +644,7 @@ So that I can start using the app right away.
 
 **Given** the form
 **When** it is rendered
-**Then** every field has a visible label above it, the password field has a show/hide toggle (an eye icon on the right) (M05 D6), controls are 56 px tall, tap targets are at least 48 × 48 px, and the primary button is full-width in the sticky action bar (UX-DR6, UX-DR9, UX-DR47; 48 px `[ASSUMPTION]`)
+**Then** every field has a visible label above it, both password fields have a show/hide toggle (an eye icon on the right) (M05 D6; M12 D1), controls are 56 px tall, tap targets are at least 48 × 48 px, and the primary button is full-width in the sticky action bar (UX-DR6, UX-DR9, UX-DR47; 48 px `[ASSUMPTION]`)
 
 ### Story 1.3: Sign in, sign out and session handling
 
@@ -642,9 +659,13 @@ So that I don't have to log in every time I open the app.
 **Then** I am signed in and land on the app home (EXPERIENCE.md P-01 success)
 **And** the password field has a show/hide toggle (an eye icon on the right) (M05 D6)
 
-**Given** I enter a wrong email or password
+**Given** no account exists for the email I enter
 **When** I tap **Sign in**
-**Then** I see "That email and password don't match." and nothing else about which one was wrong (EXPERIENCE.md P-01 error)
+**Then** I see "We couldn't find an account with that email." and the password isn't checked (FR1; M12 D4)
+
+**Given** an account exists for the email but the password is wrong
+**When** I tap **Sign in**
+**Then** I see "Email or password is incorrect." and the message doesn't say that the password is the wrong part (FR1; M12 D3)
 
 **Given** I am signed in
 **When** my access token (1 hour) expires while I'm active
@@ -663,6 +684,7 @@ So that I don't have to log in every time I open the app.
 **Given** I am signed in
 **When** I tap **Sign out** on P-26 Account
 **Then** my session on this device ends and I see P-01 (FR1; M05 slide 11)
+**And** I am signed out in all browser tabs on this device, other devices stay signed in, and all refresh tokens of this sign-in are revoked (FR1; M12 slide 2)
 
 ### Story 1.4: Reset a forgotten password
 
@@ -674,14 +696,23 @@ So that I can get back into my account if I forget it.
 
 **Acceptance Criteria:**
 
-**Given** I am on P-01
-**When** I request a reset for any email
-**Then** I always see "If an account exists for that email, we've sent a link", whether or not the email exists (FR1 `[ASSUMPTION]`)
+**Given** I am on P-01 and an account exists for the email I enter
+**When** I request a reset
+**Then** the "Check your email" screen opens and the reset email is sent (FR1; M12 D4)
+
+**Given** no account exists for the email I enter
+**When** I request a reset
+**Then** I see only "We couldn't find an account with that email." and a **Create an account** link, and no email is sent (FR1; M12 D4)
 
 **Given** I received a reset link
-**When** I open it within 60 minutes and set a new password of at least 8 characters, with at least one capital letter and one digit (M30 D2)
-**Then** my password is changed and I am signed in (FR1 `[ASSUMPTION]`)
-**And** the new password field has a show/hide toggle (an eye icon on the right) (M05 D6)
+**When** I open it within 60 minutes and set a new password of at least 8 characters, with at least one capital letter and one digit, and enter it again in **Confirm password** (M30 D2; M12 D2)
+**Then** my password is changed and I am signed in on this device (FR1; M12 slide 2)
+**And** my other sessions end, my email is marked verified, and a "password changed" email is sent (FR1; M12 slide 2)
+**And** both password fields have a show/hide toggle (an eye icon on the right) (M05 D6)
+
+**Given** the two new password entries differ
+**When** I save the new password
+**Then** the password isn't changed and "Passwords don't match." is shown under **Confirm password** (M12 D2; same text as Story 1.9)
 
 **Given** a reset link older than 60 minutes, or already used
 **When** I open it
@@ -791,9 +822,8 @@ So that my documents look professional and customers can reach me.
 **Then** it is pre-filled with the email I signed up with; I can change it to another address, for example a separate email for Invoices, or clear it (FR3; M05 D3)
 
 **Given** I upload a logo
-**When** it is a JPG or PNG within the size limit
-**Then** it is stored and shown; any other type or size is refused with the reason in words (FR3; M05 slide 7)
-**And** Open: the size limit is below 5 MB; the value isn't agreed yet (M05 D5; OQ-41)
+**When** it is a JPG or PNG of up to 1 MB
+**Then** it is stored and shown; any other type or size is refused with the reason in words (FR3; M05 slide 7; M12 D8)
 **And** without a logo, the business initials are shown instead (FR4; M05 slide 7; UX-DR28)
 
 **Given** I save successfully
@@ -893,12 +923,12 @@ So that I keep control of my account.
 
 ## Epic 2: Customers and My prices
 
-A Provider can keep every Customer (email, phones, Addresses, private notes), find them quickly, and build their own price list while working.
+A Provider can keep every Customer (email, phones, Addresses, On-site contact, private notes), find them quickly, and build their own price list while working.
 
 ### Story 2.1: Create and edit a Customer card
 
 As a Provider,
-I want to save a customer with their email, phones, addresses and my private notes,
+I want to save a customer with their email, phones, addresses, On-site contact and my private notes,
 So that I stop keeping customers in my phone book and memory.
 
 **Acceptance Criteria:**
@@ -909,14 +939,22 @@ So that I stop keeping customers in my phone book and memory.
 
 **Given** I tap **New customer**
 **When** P-10 opens
-**Then** Name and email are required; I can also add one or more phone numbers, one or more Addresses each with an optional label such as "Home" or "Rental", and notes (FR11; T 1:10:10; email required: team decision, OQ-3)
-**And** there is no separate On-site contact field: someone else who receives the work is written in the notes, and the work address is added as another Address (FR11; T 1:10:10; OQ-3)
-**And** the notes field is labelled "Notes (only you see these)" (FR13; UX-DR45)
+**Then** Name and Email are required and marked with an asterisk (*); I can also add up to 3 phone numbers, up to 3 Addresses, an On-site contact and notes (FR11; T 1:10:10; email required: team decision, OQ-3; M12 slide 5, D7)
+**And** Name is one field for first and last name, up to 100 characters, any letters including accents such as José (FR11; M12 slide 6)
+**And** a phone number is exactly 10 digits without +1, and a pasted +1 is removed (FR11; M12 slide 6)
+**And** each Address is up to 250 characters, # allowed, with a label Home, Rental, Work or Other; Other is up to 20 characters (FR11; M12 slide 6)
+**And** the On-site contact is whoever meets me on site, with a name and a phone that follow the Name and Phone rules (FR11; M12 slides 5–6, D7)
+**And** the notes field is labelled "Notes (only you see these)", accepts up to 1,000 characters and shows a counter from 900 (FR13; UX-DR45; M12 slide 6)
 **And** phone fields open the phone keypad (UX-DR46)
 
-**Given** I leave Name or email empty, or type an invalid email
+**Given** I leave Name or Email empty, or type an invalid email or phone number
 **When** I tap **Save**
-**Then** the error shows in words under the field and focus moves to it (UX-DR47)
+**Then** the error shows in words under the field and focus moves to it: "Add a customer name." for an empty Name, "Enter an email like name@example.com." for a wrong Email, "Enter 10 digits." for a wrong phone number (UX-DR47; M12 slide 6)
+**And** the text for an empty Email isn't on the slides; until agreed, the wrong-Email text is shown `[ASSUMPTION]`
+
+**Given** I enter a phone number that already belongs to another Customer
+**When** I save
+**Then** a short warning shows, and I can open the existing Customer or save anyway (FR11; M12 D5)
 
 **Given** a saved Customer card
 **When** I view it
@@ -951,11 +989,11 @@ So that I can open the right card in seconds on site.
 **Given** I have Customers
 **When** the list loads
 **Then** each row is at least 64 px tall with the name in body-strong and a meta line (first phone or first Address), and a chevron (UX-DR10)
-**And** rows are sorted by name `[ASSUMPTION]`
+**And** rows are sorted A–Z by name, and the meta line shows the phone number rather than the email; without a phone, the Address (FR12; M12 slide 7)
 
 **Given** I type in the search field
 **When** the text matches part of a name or a phone number
-**Then** the list filters to matching Customers (FR12 `[ASSUMPTION]`)
+**Then** the list filters to matching Customers as I type, and if a second phone matches, the row shows that phone (FR12; M12 slide 7)
 
 **Given** my search matches no one, for example "Lin"
 **When** the list is empty
@@ -963,7 +1001,7 @@ So that I can open the right card in seconds on site.
 
 **Given** the list is loading or fails
 **When** I open the tab
-**Then** I see the skeleton rule from Story 1.7 or "Couldn't load" with **Try again**, and a visible refresh control (UX-DR37, UX-DR46)
+**Then** I see the skeleton rule from Story 1.7 or "Couldn't load. Check your signal and try again." with **Try again**, and a visible refresh control (UX-DR37, UX-DR46; M12 slide 7)
 
 ### Story 2.3: Delete a Customer
 
@@ -975,17 +1013,18 @@ So that my list stays clean without losing anything I've already sent.
 
 **Given** a Customer card in edit mode
 **When** I tap **Delete customer**
-**Then** a confirm dialog lists what goes with them ("Delete Linda? Her draft documents, Jobs, visits and expenses will be deleted too.") with **Delete customer** (danger) and **Keep it** (FR15 `[ASSUMPTION — OQ-42]`; UX-DR15)
+**Then** a confirm dialog asks "Delete Linda Carter? This can't be undone." with **Delete customer** (danger) and **Keep it** (FR15; UX-DR15; M12 slide 8)
 
 **Given** I confirm
-**When** the Customer has no Job with a sent Document or a Payment
-**Then** the Customer and all their remaining Jobs, Visits, draft Documents and Expenses are deleted (FR15 `[ASSUMPTION — OQ-42]`)
+**When** the Customer has no sent Estimate or Invoice
+**Then** the Customer and all their remaining Jobs, Visits, draft Documents and Expenses are deleted (FR15; M12 slide 8)
+**And** in this epic nothing else is linked to a Customer yet, so deleting only asks for confirmation (M12 slide 8)
 
-**Given** a Customer has a Job with a sent Document or a Payment
+**Given** a Customer has a sent Estimate or Invoice (from Epic 5)
 **When** I tap **Delete customer**
-**Then** the action is blocked with "Linda has sent documents or payments, so she can't be deleted." (FR15 `[ASSUMPTION — OQ-42]`; EXPERIENCE.md P-10)
-**And** the guard is implemented as one check that later epics extend as Jobs, Documents and Payments are added; until then every Customer is deletable
-**And** Open: what the Provider may delete himself is a question for the client (OQ-42)
+**Then** deleting is blocked with "Linda Carter has received an Estimate or Invoice and can't be deleted. You can archive instead." and **Archive customer** (FR15; M12 D6, slide 9)
+**And** an archived Customer is hidden from the list and search, their Documents, Payments and links keep working, and **Restore** brings them back (FR15; M12 D6, slide 9)
+**And** the guard is implemented as one check that later epics extend as Documents and Payments are added; the exact archive flow is agreed when Invoices are planned (M12 D6)
 
 ### Story 2.4: My prices: manage Catalog items
 
@@ -1522,6 +1561,7 @@ So that repeat Jobs take seconds.
 **When** I tap **Copy**
 **Then** a new Draft is created with the Line items and tax but no status, comments or Customer links (FR26 `[ASSUMPTION]`)
 **And** it goes onto a new Job, unless I started it inside a Job that has no Estimate or a Cancelled one; the toast says where, for example "Copied to a new Job for Linda." (FR26 `[ASSUMPTION]`; EXPERIENCE.md Document view)
+**And** if the Customer of the copied Estimate is archived, the Customer field of the copy is empty (FR26; M12 D6)
 
 **Given** a Draft Estimate
 **When** I tap **Delete draft** and confirm

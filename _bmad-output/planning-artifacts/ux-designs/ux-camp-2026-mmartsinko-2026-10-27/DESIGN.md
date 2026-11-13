@@ -3,13 +3,14 @@ name: Solo Service Provider App (working title)
 description: A sturdy, plain, high-contrast work tool for solo service providers, mostly used on a phone outdoors by people around 60. The Provider's own brand leads on everything a Customer sees.
 status: draft
 created: '2026-10-27'
-updated: '2026-11-06'
+updated: '2026-11-13'
 sources:
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 3, FR-1..FR-65, NFR-1..NFR-25; copy at docs/discovery/27-10-26/prd.md
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
   - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
   - docs/tnovik-module-4/DESIGN.md # module-4 team spec; reference for the screens and flows kept (see EXPERIENCE.md)
   - docs/discovery/27-10-26/raw notes.docx # 26 Oct 2026 discovery call
+  - _bmad-output/planning-artifacts/#3_Decisions_meeting_2026.11.12.md # 12 Nov 2026 client meeting; cited as "M12 D-n"
 colors:
   surface-base: '#FFFFFF'
   surface-subtle: '#F4F5F7'
@@ -563,4 +564,4 @@ The payment method isn't a chip. It's meta text after the Paid chip: "Paid · Ca
 | Plain numbers for money, with tabular numerals | Charts, sparklines or gauges in Profit & payments |
 | White cards on light grey, 1 px borders | Heavy shadows, gradients, glassy effects |
 | Blocked (Read-only) buttons keep their contrast and show a lock | Greying out buttons that still respond to a tap |
-| High contrast that works in sunlight | Dark mode or low-contrast "elegant" greys in v1 |
+| High contrast that works in sunlight | Low-contrast "elegant" greys. Dark mode: requested by the client (M12 D9), scope and timing to be proposed by the team (OQ-43); only the light tokens exist until then |
