@@ -987,6 +987,207 @@
         }
       }
     },
+    "/api/providers/{id}/logo": {
+      "put": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Sets or replaces the Company logo (Story 1.7, P-21). Multipart form with the file in the field `logo`.",
+        "description": "Only JPG and PNG, judged by the file itself and not by its Content-Type, up to 2 MB and 4096 px on each side; anything else (WebP, HEIC, GIF, an empty file, no file) returns `validation.failed` with `profile.logo_type_invalid` or `profile.logo_too_large` on the field `logo`, and nothing is stored. The answer is the full profile with `version` raised by 1 and a fresh `logoUrl`. No version is sent: the last upload wins; `409 resource.changed_elsewhere` comes only when another save of the profile lands in between. The previous logo is deleted. Limit: `RateLimiting:LogoUpload`. Another Provider's id returns the same `404 resource.not_found` as a missing one and stores nothing.",
+        "operationId": "UploadProviderLogo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "description": "The logo file, in the form field `logo`: a JPG or PNG up to 2 MB and 4096 px on each side. Nullable on purpose: a missing file is the field error `profile.logo_type_invalid` from the handler, not a generic `validation.failed` from model binding.",
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "logo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Providers"
+        ],
+        "summary": "Removes the Company logo (Story 1.7, P-21).",
+        "description": "The answer is the full profile with `logoUrl` null and `version` raised by 1. A Provider without a logo also gets `200` with the profile unchanged, version included. Another Provider's id returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "RemoveProviderLogo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "tags": [
@@ -1063,6 +1264,8 @@
               "profile.too_many_phones",
               "profile.too_long",
               "profile.address_invalid",
+              "profile.logo_type_invalid",
+              "profile.logo_too_large",
               "auth.reset_link_invalid"
             ],
             "type": "string",
@@ -1114,6 +1317,8 @@
               "profile.too_many_phones",
               "profile.too_long",
               "profile.address_invalid",
+              "profile.logo_type_invalid",
+              "profile.logo_too_large",
               "auth.reset_link_invalid"
             ],
             "type": "string",
@@ -1247,7 +1452,8 @@
           "phones",
           "address",
           "version",
-          "readyToSend"
+          "readyToSend",
+          "logoUrl"
         ],
         "type": "object",
         "properties": {
@@ -1290,9 +1496,14 @@
           "readyToSend": {
             "type": "boolean",
             "description": "Whether Documents can be sent: a business name and at least one phone."
+          },
+          "logoUrl": {
+            "type": "string",
+            "description": "A read-only link to the logo image, valid for 15 minutes (a new one comes with every answer); null when there is no logo, or when the link could not be made because the storage is unavailable (the profile itself is still correct: read it again later). The image is private: only this link opens it.",
+            "nullable": true
           }
         },
-        "description": "A Provider's Company profile. The logo and the profile email come with Story 1.7."
+        "description": "A Provider's Company profile. The profile email comes with a later task of Story 1.7."
       },
       "RefreshRequest": {
         "required": [

@@ -4,7 +4,7 @@
 
 ## Goal
 
-A Provider (a solo service provider, often around 60 and not comfortable with technology) can sign up on their phone, verify their email, give only a business name and a phone number, and then manage their Company profile, Tax settings and time zone. All of it sits in a deployed app shell with the agreed visual system and four-tab navigation. The epic lays the foundation for every later epic: project skeleton, CI and hosting, design tokens, shared formatters, auth with per-Provider data isolation, shared state patterns, and the "ready to send" check that Document sending depends on. No architecture document exists; stack and infrastructure are the team's choice.
+A solo Provider can sign up on their phone, verify their email, enter just a business name and phone, and manage their Company profile, Tax settings and time zone, all inside an app shell with four-tab navigation and the agreed visual system. This is the foundation every later epic builds on: it includes the project skeleton (repo, front end, back end, database, hosting, CI), which is deployed over HTTPS from the first story. The Company profile later fills the header of every Estimate and Invoice, and Tax settings pre-fill every new Document.
 
 ## Stories
 
@@ -20,49 +20,44 @@ A Provider (a solo service provider, often around 60 and not comfortable with te
 
 ## Requirements & Constraints
 
-- **Accounts:** email and password only (no Google, Apple or phone code). Sign up, verify email, sign in, sign out, reset password, change password. Changing the sign-in email is out of scope.
-- **Password rule:** at least 8 characters, one capital Latin letter, one digit; special characters allowed, not required. Every password field has a show/hide (eye) toggle. Change password needs current + new + new again; the new one must differ from the current one; the Provider stays signed in.
-- **Link lifetimes:** email confirmation link expires within 5 to 60 minutes (developers choose). Reset link expires after 60 minutes and works once. A reset request gets the same response whether or not the email exists.
-- **Error messages:** never reveal whether the email or password was wrong, or whether an account exists (failed sign-in: "That email and password don't match."), and never expose system details. The back end returns business error codes; the front end maps them to texts. Each message says what to do next.
-- **Send gating:** no Document can be sent until the email is verified AND business name and at least one phone are set. Expose a "ready to send" check for later epics.
-- **Onboarding:** one screen, two fields (business name, phone; phone required), skippable. Tax starts at 0%; time zone pre-set from the phone settings. No tour, no pop-up.
-- **Company profile:** business name (required, up to 30 characters: Latin letters, digits, spaces between words and . , ' " & / ( ) ! -); one or two phones (at least one required, exactly 10 digits, no +1); address (optional, up to 100 characters, same character set); email (optional, pre-filled with the sign-up email, editable); logo (optional, JPG or PNG; size limit is below 5 MB and still undecided); no license number. Without a logo, show business initials. Changes apply to unsent and new Documents; sent Versions keep their details.
-- **Tax settings:** tax name (up to 30 characters; Latin letters, spaces, - . , ' & / ( ); no digits) and rate 0 to 100%, up to 3 decimal places, shown without extra zeros; both required to save. Invalid keystrokes are ignored rather than showing errors. 0% clears and locks the name. Tax is always added on top; which items are taxed is chosen per Document; no "deducted" option. Until saved, no tax is applied to new Documents. Changes affect new Documents only. Keep the data shape open to one possible later setting, "new items taxable by default" (client answer pending).
-- **Time zone:** detected once from the phone settings at first sign-in (no location permission), does not change when travelling, editable. Outside the U.S. it defaults to Eastern Time with the message "Eastern Time is set by default. Please select the correct Time zone in Settings." Event times are stored in UTC and shown in this zone; changing it leaves existing Visits and sent-Document dates unchanged. The zone name appears only on this screen.
-- **Trial:** store the sign-up time as the Trial start; the Trial is treated as always on until Epic 9.
-- **Security:** HTTPS only; passwords stored only as salted hashes. Access token 1 hour, refreshed silently; refresh token 7 days (inactive 7 days means sign in again). The refresh token is renewed with the access token and earlier ones are revoked. Every request is scoped to the signed-in Provider; another Provider's record returns not-found, proven by an automated test.
-- **Formats:** English (US) only, USD, "$1,234.56", true minus "−$45.00", MM/DD/YYYY, 12-hour times "8:00 AM–12:00 PM".
-- **Platform and performance:** mobile-first responsive web app, works from 360 px with no horizontal scroll; latest two versions of iOS Safari, Android Chrome, desktop Chrome, Edge, Safari. Provider screens usable within 3 s on 4G (p75).
-- **Ops:** 99.5% monthly uptime target, maintenance only 1 to 5 AM US Eastern; sized for at least 1,500 paying Providers in year one.
-- **Legal:** placeholder links for privacy policy and terms on sign-up and Customer pages (client's legal team supplies them).
-- **Failure and concurrency:** a failed save keeps what was typed and shows a "Couldn't save" banner with Try again; a stale save is refused with "changed on another device, Reload". No offline mode.
-- **Accessibility:** no full WCAG requirement; must work at 200% zoom and large-text settings, targets at least 48 px, visible labels above fields, required fields marked with an asterisk and no "(optional)" labels.
+- Auth is email and password only (no social or phone sign-in). Password: at least 8 characters, at least one capital letter and one digit; special characters allowed. Every password field has a show/hide toggle. Changing the account email is out of scope.
+- Email confirmation link lifetime is 5 to 60 minutes (developers choose). Reset link lasts 60 minutes and is single use. Reset requests always give the same response whether or not the email exists. Error messages never reveal whether an email or account exists, or which credential was wrong, and never expose system details.
+- Change password needs current, new and new-again; the new one must differ from the current one; the Provider stays signed in.
+- Sessions: access token 1 hour, refreshed silently; refresh token 7 days, renewed together with the access token with earlier refresh tokens revoked. After 7 days idle, the Provider returns to sign-in with their drafts kept.
+- Every request is scoped to the signed-in Provider; another Provider's data returns not-found. Needs an automated test.
+- Onboarding asks only for business name and phone (phone required), and can be skipped. The account reports "not ready to send" until both exist. No Document can be sent until the email is verified.
+- Company profile: business name (required, max 30; Latin letters, digits, spaces and . , ' " & / ( ) ! -); one or two phones (at least one, exactly 10 digits, no +1); address (optional, max 100, same characters as the name); email (optional, pre-filled with the sign-up email, editable or clearable); logo (optional JPG or PNG, size limit below 5 MB, exact value still open). No license number. Without a logo, show business initials.
+- Profile and tax changes affect only unsent and new Documents; sent Versions keep their details.
+- Tax settings: tax name (required, max 30; Latin letters, spaces and - . , ' & / ( ); no digits) and rate (0–100%, up to 3 decimals, shown without trailing zeros; invalid keystrokes are ignored). Both are required to save. Choosing 0% clears and locks the name. Tax is added on top; no "deducted" option. Until saved, no tax is applied to new Documents.
+- Time zone: detected once from phone settings at first sign-in (no location permission), editable, not updated when travelling. Outside the U.S. it defaults to Eastern Time with an explanatory message. All event times are stored in UTC and shown in the Provider's zone; changing zone leaves existing Visits and sent Document dates unchanged.
+- Cross-cutting: English (US) only; HTTPS only; passwords stored as salted hashes; responsive from 360 px wide; usable at 200% zoom and large text; availability 99.5% monthly (maintenance 1–5 AM US Eastern); sized for at least 1,500 paying Providers in year one; saves that fail keep typed input and show a retry banner; concurrent edits are refused with a "changed on another device, reload" message.
+- Sign-up and Customer pages carry placeholder links for the privacy policy and terms, which the client's legal team supplies.
 
 ## Technical Decisions
 
-- **No architecture document.** Story 1.1 sets up repo, front end, back end, database, hosting and CI with deploys to an HTTPS staging URL; the developers choose the stack.
-- **Data model:** exactly one Provider per account, single-user, no teams. Plan it for the full agreed scope (Customers, Jobs, Estimates and Invoices with immutable Versions, per-Provider numbering, Payments, Expenses, Visits, Subscription) so later epics extend it without a rewrite.
-- **Session tokens:** track issued refresh tokens and revoke older ones on renewal, so a stolen older token can't mint a new access token; how they're tracked is the developers' choice.
-- **Design tokens:** shared CSS custom properties for colours, type, spacing, radii and the two-tone focus ring. Light theme only, system font stack, type authored in px and emitted as rem, nothing below 16 px, tabular numerals on amounts. Any component library must be restyled to match.
-- **Shared formatters** for amount, date and time range, with unit tests.
-- **Transactional email** for verification and reset links, from a verified domain (SPF, DKIM, DMARC) with bounce tracking; Epic 4 reuses it. Service choice is open.
-- **Private file storage** for logos with signed URLs; later shared with Photos. Choice is open.
+- No architecture document exists. The stack and hosting are chosen by the developers in Story 1.1 and need team agreement.
+- CI must build, test and deploy to an HTTPS staging URL.
+- The back end returns business error codes and the front end maps them to message texts.
+- Data model: one Provider per account (single-user, no teams), planned for the full product scope so later epics extend it without a rewrite. Store the Trial start at sign-up (the Trial is treated as always on until the Subscription epic).
+- Tax settings data must be extendable later (a possible "new items taxable by default" flag) without a rewrite.
+- Private file storage is needed for logos, with signed URLs.
+- Transactional email service (verification and reset emails) is introduced here and reused later for Documents.
+- Design tokens (colour, typography, spacing, radii, focus ring) are shared CSS custom properties, authored in px and emitted as rem; light theme only; system font stack. Shared formatters: $1,234.50, true minus "−$45.00", MM/DD/YYYY, 12-hour "8:00 AM–12:00 PM", with unit tests.
+- Token and session-tracking mechanics, the behaviour on duplicate-email sign-up, and the confirmation-link lifetime are developer decisions.
 
 ## UX & Interaction Patterns
 
-- **Navigation:** 64 px bottom tab bar below 1024 px, 96 px left rail from 1024 px; labelled items (icon plus word), active tab blue and always visible. A tab appears only once its surface exists: Jobs and More now, Customers in Epic 2, Calendar in Epic 7. No hamburger, no drawer.
-- **Header:** title on the left (← Back below tab level), Notifications bell on the right with an accessible name. Until notifications ship (Epic 4) tapping the bell shows "Coming soon".
-- **More menu:** a "Settings" group with Company profile, Tax and time zone, Account for now; other rows are added as epics ship.
-- **Surfaces:** P-01 Sign up / Sign in / Reset / Verify, P-02 Onboarding, P-03 Jobs home (first run "Welcome, {name}."), P-21 Company profile with a preview block (logo or 48 px initials monogram, name, phones, address, email), P-23 Tax and time zone, P-26 Account (with Sign out).
-- **Banner:** info banner "Confirm your email to send documents." with Resend confirmation until verified; banners are not dismissible while the problem lasts.
-- **Components:** primary button 56 px, at most one per screen, full width in the sticky action bar; controls 56 px tall; every button changes colour while tapped; toast "Saved." lasts 6 s, carries no action, announced politely; confirm dialogs only for irreversible actions; sheets become centred dialogs on desktop and trap and return focus.
-- **States:** nothing for the first 300 ms, then a content-shaped skeleton; working buttons show a spinner and stay disabled; errors as words plus icon plus colour with focus on the first error; an expired session returns to P-01 with "Please sign in again. Your drafts are saved." and then to the same screen. Every surface and every tab or sub-tab needs its own empty, loading, error and success states.
-- **Interaction:** logical focus order, motion at most 200 ms (none with reduced motion), phone keypad on phone fields, Back never loses typed data. Voice: a helpful neighbour texting; short sentences, no jargon, no exclamation marks.
+- App shell: bottom tab bar under 1024 px (64 px), left nav rail at 1024 px and wider (96 px), labelled items Jobs, Calendar, Customers, More. A tab appears only once its surface exists (Jobs and More now). Header has the title (plus Back below a tab level) and a Notifications bell that shows "Coming soon" for now. No hamburger or drawer. The active tab is highlighted, and every button changes colour while pressed.
+- More menu lists Settings rows: Company profile, Tax and time zone, Account (other rows arrive with later epics).
+- Forms: visible labels above fields, required fields marked with an asterisk, no "(optional)" labels, 56 px controls, 48 px minimum targets, full-width primary button in a sticky action bar, errors as words plus icon plus colour with focus on the first error.
+- States: no loading indicator for the first 300 ms, then a content-shaped skeleton. Every surface needs empty, loading, error and success states, and each tab and sub-tab its own empty state. Save success shows a 6-second "Saved." toast with no action. Failed saves show a danger banner with Try again. Expired session returns to sign-in with "Please sign in again. Your drafts are saved." and then back to the same screen. Back never loses typed data.
+- Onboarding is one screen with Continue and Skip for now, then lands on the Jobs tab with a welcome line and no tour or pop-ups. Company profile shows a live preview of the Document header (logo or initials, name, phones, address, email).
+- Two-tone focus ring on every focusable element; no icon-only buttons except Back and the bell (with accessible names).
 
 ## Cross-Story Dependencies
 
-- Story 1.1 comes first (skeleton, tokens, formatters, CI).
-- Stories 1.3 to 1.9 depend on the accounts from Story 1.2. The email-dependent stories (1.2, 1.4) need the transactional email service.
-- Signed-out P-01 pages: Sign in, Sign up, Verify email and the reset screens (Story 1.4) share one card look (grey page, heading, text and fields in a white card) from the `auth-card` mixin (`styles/_auth-card.scss`); the old `auth-page` styles are gone. Every password field is the shared `<app-password-field>` with Show/Hide; the password rules are in `features/auth/shared/password-rules.ts`.
-- Story 1.5 provides the "ready to send" check. Story 1.6 provides the shell, More menu and state patterns that Stories 1.7 to 1.9 and all later epics reuse.
-- Later epics: Epics 4 and 5 render the Company profile and tax on Documents, enforce send gating, and snapshot profile and tax on sent Versions; Epic 4 makes the bell live. Epic 9 replaces "Trial always on" and adds Read-only blocking to these screens (subscribing and changing the password stay allowed). Epic 10 adds the blocked-account message on P-01.
+- Story 1.1 underpins all other stories (skeleton, tokens, formatters, error-code mapping).
+- Stories 1.3 and 1.4 build on the account and email service from Story 1.2. Story 1.2 also stores the detected time zone, which Story 1.8 owns and lets the Provider edit.
+- Story 1.5 follows sign-up. Its "not ready to send" check is used by later send actions, and its skip path leads to the Company profile in Story 1.7.
+- Stories 1.7, 1.8 and 1.9 are reached through the More menu from Story 1.6.
+- Later epics extend this one: Customers adds its tab (Epic 2); Calendar adds its tab (Epic 7); the bell goes live in Epic 4; Epics 4 and 5 render the Company profile on Documents; Epic 4 uses Tax settings and a possible taxable-by-default setting; Epic 9 uses the Trial start and sign-in state.

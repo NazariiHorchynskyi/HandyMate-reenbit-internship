@@ -1031,6 +1031,182 @@ export class ProvidersClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Sets or replaces the Company logo (Story 1.7, P-21). Multipart form with the file in the field `logo`.
+     * @param logo (optional) 
+     * @return OK
+     */
+    uploadProviderLogo(id: string, logo?: FileParameter | undefined): Observable<ProviderProfileResponse> {
+        let url_ = this.baseUrl + "/api/providers/{id}/logo";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = new FormData();
+        if (logo === null || logo === undefined)
+            throw new globalThis.Error("The parameter 'logo' cannot be null.");
+        else
+            content_.append("logo", logo.data, logo.fileName ? logo.fileName : "logo");
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUploadProviderLogo(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUploadProviderLogo(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ProviderProfileResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ProviderProfileResponse>;
+        }));
+    }
+
+    protected processUploadProviderLogo(response: HttpResponseBase): Observable<ProviderProfileResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProviderProfileResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Removes the Company logo (Story 1.7, P-21).
+     * @return OK
+     */
+    removeProviderLogo(id: string): Observable<ProviderProfileResponse> {
+        let url_ = this.baseUrl + "/api/providers/{id}/logo";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRemoveProviderLogo(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRemoveProviderLogo(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<ProviderProfileResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<ProviderProfileResponse>;
+        }));
+    }
+
+    protected processRemoveProviderLogo(response: HttpResponseBase): Observable<ProviderProfileResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ProviderProfileResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable({
@@ -1184,7 +1360,7 @@ export interface OnboardingRequest {
     [key: string]: any;
 }
 
-/** A Provider's Company profile. The logo and the profile email come with Story 1.7. */
+/** A Provider's Company profile. The profile email comes with a later task of Story 1.7. */
 export interface ProviderProfileResponse {
     /** The Provider id. */
     id: string;
@@ -1202,6 +1378,8 @@ export interface ProviderProfileResponse {
     version: number;
     /** Whether Documents can be sent: a business name and at least one phone. */
     readyToSend: boolean;
+    /** A read-only link to the logo image, valid for 15 minutes (a new one comes with every answer); null when there is no logo, or when the link could not be made because the storage is unavailable (the profile itself is still correct: read it again later). The image is private: only this link opens it. */
+    logoUrl: string | undefined;
 
     [key: string]: any;
 }
@@ -1312,6 +1490,8 @@ export enum ApiFieldErrorCode {
     Profile_too_many_phones = "profile.too_many_phones",
     Profile_too_long = "profile.too_long",
     Profile_address_invalid = "profile.address_invalid",
+    Profile_logo_type_invalid = "profile.logo_type_invalid",
+    Profile_logo_too_large = "profile.logo_too_large",
     Auth_reset_link_invalid = "auth.reset_link_invalid",
 }
 
@@ -1335,7 +1515,14 @@ export enum ApiProblemDetailsCode {
     Profile_too_many_phones = "profile.too_many_phones",
     Profile_too_long = "profile.too_long",
     Profile_address_invalid = "profile.address_invalid",
+    Profile_logo_type_invalid = "profile.logo_type_invalid",
+    Profile_logo_too_large = "profile.logo_too_large",
     Auth_reset_link_invalid = "auth.reset_link_invalid",
+}
+
+export interface FileParameter {
+    data: any;
+    fileName: string;
 }
 
 export class SwaggerException extends Error {

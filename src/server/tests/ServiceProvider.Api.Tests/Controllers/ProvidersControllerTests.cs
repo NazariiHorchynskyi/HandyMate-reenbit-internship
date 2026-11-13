@@ -514,10 +514,11 @@ public sealed class ProvidersControllerTests
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var body = json.RootElement;
         Assert.Equal(
-            ["address", "businessName", "id", "phones", "readyToSend", "timeZoneId", "trialStartedAt", "version"],
+            ["address", "businessName", "id", "logoUrl", "phones", "readyToSend", "timeZoneId", "trialStartedAt", "version"],
             body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Assert.Equal(provider.Id, body.GetProperty("id").GetGuid());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("address").ValueKind);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("logoUrl").ValueKind);
         Assert.Equal(expectedTimeZoneId, body.GetProperty("timeZoneId").GetString());
         var trialStartedAt = body.GetProperty("trialStartedAt").GetDateTimeOffset();
         Assert.Equal(TimeSpan.Zero, trialStartedAt.Offset);

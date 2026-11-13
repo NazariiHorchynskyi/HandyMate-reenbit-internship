@@ -11,7 +11,7 @@ Infrastructure as code for the ServiceProvider staging environment.
 | Migrator job | `caj-service-provider-migrator` | manual trigger |
 | Azure SQL server + database | `sql-service-provider-<suffix>` / `serviceprovider` | free tier, General Purpose serverless, pauses at the monthly limit |
 | Key Vault | `kv-svcprov-<suffix>`; RSA key `data-protection` (wrap and unwrap only) | Standard, RBAC |
-| File storage (Photos and documents) | `stsvcprov<suffix>` | StorageV2 LRS, private `photos` and `documents` containers, no shared keys |
+| File storage (Company logos, Photos and documents) | `stsvcprov<suffix>` | StorageV2 LRS, private `logos`, `photos` and `documents` containers, no shared keys |
 | Email (Azure Communication Services) | `acs-service-provider`, `ecs-service-provider`, domain `AzureManagedDomain` | Pay per email (cents on staging); Azure-managed sending domain `<id>.azurecomm.net`, sender `DoNotReply`; the API signs in with its identity, no key |
 | Alerts | `ag-service-provider`, `alert-service-provider-free-amount-low`, `budget-service-provider` | free |
 
@@ -58,6 +58,8 @@ infrastructure/
 
 ## Check and deploy
 
+> **Run the Bicep deployment before the first CI deploy that contains the Company logo (Story 1.7).** CI changes only the images. The `logos` container and the web app's `BLOB_ORIGIN` setting come only from Bicep, and the new web image refuses to start without `BLOB_ORIGIN`, so a CI deploy before the Bicep run fails.
+
 From the repository root (bash):
 
 ```bash
@@ -100,7 +102,7 @@ This needs the role assignments: deploy with `createRoleAssignments=true` (the d
 
 3. Deploy again as in "Check and deploy" (`staging.bicepparam` has the registry on), with the images set to GitHub Container Registry images, for example `export SP_API_IMAGE=ghcr.io/reenbit/camp-2026-mmartsinko/api:<tag>`.
 
-   The `web` image (Angular on nginx) is built from the client Dockerfile's `web` target and pushed by CI next to `api` and `migrator`. The web app reads `API_URL` (set by Bicep to the API address) and `HSTS_MAX_AGE` (`webHstsMaxAge`, 300 seconds on staging) when it starts.
+   The `web` image (Angular on nginx) is built from the client Dockerfile's `web` target and pushed by CI next to `api` and `migrator`. The web app reads `API_URL` (set by Bicep to the API address), `BLOB_ORIGIN` (set by Bicep to the origin of the file storage account, without the trailing `/`; allowed in the `img-src` of the Content-Security-Policy, because the Company logo is an image on that host) and `HSTS_MAX_AGE` (`webHstsMaxAge`, 300 seconds on staging) when it starts. The container refuses to start without a valid `API_URL` and `BLOB_ORIGIN`.
 
    Every deployment sets the images to the parameter values again. CI changes only the images (`az containerapp update`), not the rest, so read the current images from Azure before each Bicep deployment ("Check and deploy").
 
@@ -212,7 +214,8 @@ The job connects with its managed identity and applies pending migrations; if th
 - With the real web image: a deep link such as `https://<web fqdn>/sign-up` returns 200 with `index.html`, `https://<web fqdn>/config.json` contains the API URL, `https://<web fqdn>/api/status` returns 404, and the response carries `Strict-Transport-Security` (`max-age=300` on staging) and a `Content-Security-Policy` whose `connect-src` names the API.
 - `curl -I https://<api fqdn>/api/status` shows no `Strict-Transport-Security` until the API reads `X-Forwarded-Proto` from the ingress (staging then uses 5 minutes, Production a year).
 - A real email: after the role is assigned, send one to a test mailbox and check `spf=pass` and `dkim=pass` in its headers (`az communication` has no send command; use the sign-up verification email once it exists).
-- `az storage blob list --account-name <fileStorageAccountName> -c photos` (and `-c documents`) without `--auth-mode login` fails (no shared keys); anonymous access is off.
+- `az storage blob list --account-name <fileStorageAccountName> -c photos` (and `-c logos`, `-c documents`) without `--auth-mode login` fails (no shared keys); anonymous access is off.
+- Company logo (Story 1.7), after the *Storage Blob Data Contributor* role is assigned: sign in to the web app, `PUT /api/providers/<id>/logo` with a PNG, open the `logoUrl` of the answer in a browser (the image shows; the link stops working after 15 minutes), and check that the web app's `Content-Security-Policy` has the storage origin in `img-src`. Without the role (`createRoleAssignments = false`) every upload fails with `500`, and a logo that is already saved shows `logoUrl` `null` (a link that cannot be signed does not fail the profile; look for the warning `LogoReadLinkFailed` in the API log). The user delegation key path cannot run against Azurite, so this one real upload is its only test.
 - Signing in to SQL with a SQL login fails; a member of the developer group can sign in with Entra ID.
 - `az role assignment list --all --assignee <identity principal id> -o table` shows only: API: Key Vault Secrets User (vault), Storage Blob Data Contributor (file storage account), Communication and Email Service Owner (the Communication Services resource), Key Vault Crypto User (the key `data-protection`, assigned by an administrator); web and migrator: Key Vault Secrets User (the `ghcr-pull-token` secret, once the registry is on); the deploy identity: Container Apps Contributor and Container Apps Jobs Contributor on the resource group (assigned by an administrator).
 - A confirmation link made before the API scaled to zero (or before `az containerapp revision restart`) still confirms; `az keyvault key show --vault-name <keyVaultName> --name data-protection --query "{ops:key.keyOps, enabled:attributes.enabled}"` shows only `wrapKey` and `unwrapKey`.

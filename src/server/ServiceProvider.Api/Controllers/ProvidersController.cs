@@ -1,11 +1,15 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
+using ServiceProvider.Api.Configuration;
 using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Application.Providers.CompleteOnboarding;
 using ServiceProvider.Application.Providers.GetProvider;
+using ServiceProvider.Application.Providers.RemoveLogo;
 using ServiceProvider.Application.Providers.UpdateProfile;
+using ServiceProvider.Application.Providers.UploadLogo;
 
 namespace ServiceProvider.Api.Controllers;
 
@@ -14,8 +18,14 @@ namespace ServiceProvider.Api.Controllers;
 public sealed class ProvidersController(
     GetProviderQueryHandler getProviderHandler,
     CompleteOnboardingCommandHandler completeOnboardingHandler,
-    UpdateProfileCommandHandler updateProfileHandler) : ControllerBase
+    UpdateProfileCommandHandler updateProfileHandler,
+    UploadLogoCommandHandler uploadLogoHandler,
+    RemoveLogoCommandHandler removeLogoHandler) : ControllerBase
 {
+    // Just above the file limit: the multipart framing and the other form fields need a little room. A request over it
+    // is cut off while it is read; the file limit itself is checked on the file (LogoRules.MaxBytes).
+    private const long LogoRequestSizeLimit = LogoRules.MaxBytes + (64 * 1024);
+
     // The remarks stay on one line on purpose: a line break in them reaches openapi.json as \r\n on Windows
     // and \n on Linux, so the committed file would never match the CI build.
     /// <summary>Returns a Provider's Company profile; only the signed-in Provider's own (Story 1.3, NFR8).</summary>
@@ -87,6 +97,53 @@ public sealed class ProvidersController(
             cancellationToken);
 
         return ToActionResult(result.Status, result.Profile, result.Errors);
+    }
+
+    /// <summary>Sets or replaces the Company logo (Story 1.7, P-21). Multipart form with the file in the field <c>logo</c>.</summary>
+    /// <remarks>Only JPG and PNG, judged by the file itself and not by its Content-Type, up to 2 MB and 4096 px on each side; anything else (WebP, HEIC, GIF, an empty file, no file) returns <c>validation.failed</c> with <c>profile.logo_type_invalid</c> or <c>profile.logo_too_large</c> on the field <c>logo</c>, and nothing is stored. The answer is the full profile with <c>version</c> raised by 1 and a fresh <c>logoUrl</c>. No version is sent: the last upload wins; <c>409 resource.changed_elsewhere</c> comes only when another save of the profile lands in between. The previous logo is deleted. Limit: <c>RateLimiting:LogoUpload</c>. Another Provider's id returns the same <c>404 resource.not_found</c> as a missing one and stores nothing.</remarks>
+    [HttpPut("{id:guid}/logo", Name = "UploadProviderLogo")]
+    [EnableRateLimiting(LogoUploadRateLimitSettings.PolicyName)]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(LogoRequestSizeLimit)]
+    [ProducesResponseType<ProviderProfileResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status429TooManyRequests, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<ProviderProfileResponse>> PutLogoAsync(
+        Guid id,
+        [FromForm] UploadLogoRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Business data must not be stored by browsers or proxies, on any answer.
+        Response.Headers.CacheControl = "no-store";
+
+        await using var content = request.Logo?.OpenReadStream();
+        var result = await uploadLogoHandler.HandleAsync(new UploadLogoCommand(id, content), cancellationToken);
+
+        return ToActionResult(result.Status, result.Profile, result.Errors);
+    }
+
+    /// <summary>Removes the Company logo (Story 1.7, P-21).</summary>
+    /// <remarks>The answer is the full profile with <c>logoUrl</c> null and <c>version</c> raised by 1. A Provider without a logo also gets <c>200</c> with the profile unchanged, version included. Another Provider's id returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    [HttpDelete("{id:guid}/logo", Name = "RemoveProviderLogo")]
+    [ProducesResponseType<ProviderProfileResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<ProviderProfileResponse>> DeleteLogoAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // Business data must not be stored by browsers or proxies, on any answer.
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await removeLogoHandler.HandleAsync(new RemoveLogoCommand(id), cancellationToken);
+
+        return ToActionResult(result.Status, result.Profile, []);
     }
 
     private static ActionResult<ProviderProfileResponse> ToActionResult(

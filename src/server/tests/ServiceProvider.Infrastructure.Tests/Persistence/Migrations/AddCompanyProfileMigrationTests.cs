@@ -40,7 +40,7 @@ public sealed class AddCompanyProfileMigrationTests
 
             await using (var dbContext = CreateContext(connectionString, providerId))
             {
-                var profile = (await new ProviderReader(dbContext).FindAsync(providerId, CancellationToken.None))!;
+                var profile = (await new ProviderReader(dbContext, new FakeFileStorage()).FindAsync(providerId, CancellationToken.None))!;
 
                 Assert.Equal("America/Chicago", profile.TimeZoneId);
                 Assert.Null(profile.BusinessName);

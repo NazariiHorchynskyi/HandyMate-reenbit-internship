@@ -31,4 +31,13 @@ public static class ProfileErrorCodes
     /// (field <c>address</c>).
     /// </summary>
     public const string AddressInvalid = "profile.address_invalid";
+
+    /// <summary>
+    /// The logo is not a JPG or PNG, judged by the first bytes of the file and not by its <c>Content-Type</c>; WebP,
+    /// HEIC, GIF, an empty file and a missing file too (field <c>logo</c>).
+    /// </summary>
+    public const string LogoTypeInvalid = "profile.logo_type_invalid";
+
+    /// <summary>The logo is over 2 MB or over 4096 px on a side (field <c>logo</c>).</summary>
+    public const string LogoTooLarge = "profile.logo_too_large";
 }

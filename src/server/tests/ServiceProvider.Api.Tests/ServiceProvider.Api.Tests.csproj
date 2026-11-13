@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\SqlServerTestDatabase.cs" Link="Shared\SqlServerTestDatabase.cs" />
+    <!-- An in-memory IFileStorage (see ..\Shared\FakeFileStorage.cs). -->
+    <Compile Include="..\Shared\FakeFileStorage.cs" Link="Shared\FakeFileStorage.cs" />
   </ItemGroup>
 
 </Project>

@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Application.Providers.CompleteOnboarding;
 using ServiceProvider.Domain.Providers;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Application.Tests.Providers.CompleteOnboarding;
 
@@ -11,9 +12,10 @@ public sealed class CompleteOnboardingCommandHandlerTests
     private static readonly DateTimeOffset UtcNow = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
 
     private readonly IProviderRepository _repository = Substitute.For<IProviderRepository>();
+    private readonly FakeFileStorage _fileStorage = new();
     private readonly CompleteOnboardingCommandHandler _handler;
 
-    public CompleteOnboardingCommandHandlerTests() => _handler = new CompleteOnboardingCommandHandler(_repository);
+    public CompleteOnboardingCommandHandlerTests() => _handler = new CompleteOnboardingCommandHandler(_repository, _fileStorage);
 
     [Fact]
     public async Task Saves_the_name_and_the_phone_and_returns_the_profile()
@@ -114,6 +116,19 @@ public sealed class CompleteOnboardingCommandHandlerTests
 
         Assert.Equal(ProfileChangeStatus.ChangedElsewhere, result.Status);
         await _repository.Received(CompleteOnboardingCommandHandler.MaxSaveAttempts).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task The_saved_profile_carries_the_logo_link_of_a_Provider_with_a_logo()
+    {
+        var provider = NewProvider();
+        provider.SetLogo($"{provider.Id}/logo.png");
+        _repository.FindAsync(provider.Id, Arg.Any<CancellationToken>()).Returns(provider);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _handler.HandleAsync(new CompleteOnboardingCommand(provider.Id, "Ace", "5552345678"), CancellationToken.None);
+
+        Assert.Equal($"{FakeFileStorage.LinkPrefix}logos/{provider.Id}/logo.png?sig=fake", result.Profile!.LogoUrl);
     }
 
     [Fact]
