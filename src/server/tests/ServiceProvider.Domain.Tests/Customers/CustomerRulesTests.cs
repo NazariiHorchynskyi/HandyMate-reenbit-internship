@@ -30,21 +30,29 @@ public sealed class CustomerRulesTests
     [InlineData("François Müller-Łącka")]
     [InlineData("Олена")] // any letters, not only Latin
     [InlineData("A")]
-    public void IsValidNameText_accepts_letters_with_spaces_hyphens_apostrophes_and_periods(string name)
+    [InlineData("Dr. John Smith")]
+    // The Business name characters (BA decision, Tanya, 16.11).
+    [InlineData("Smith & Sons")]
+    [InlineData("Oak Street Rentals, LLC")]
+    [InlineData("3M Property")]
+    [InlineData("3M")]
+    [InlineData("\"Oak\" Rentals (North) / B&B!")]
+    public void IsValidNameText_accepts_letters_digits_and_the_Business_name_signs(string name)
     {
         Assert.True(CustomerRules.IsValidNameText(name));
     }
 
     [Theory]
-    [InlineData("Smith & Sons")]
-    [InlineData("Oak Street Rentals, LLC")]
-    [InlineData("3M")]
-    [InlineData("Linda #2")]
+    [InlineData("John #2")]
+    [InlineData("a@b")]
     [InlineData("name@example.com")]
     [InlineData("Linda \U0001F600")] // an emoji
-    [InlineData("-")] // no letter at all
+    [InlineData("Linda_Carter")]
+    [InlineData("Linda \u00B2")] // a superscript two: a digit, but not 0–9
+    [InlineData("-")] // no letter or digit at all
+    [InlineData("-.'")]
     [InlineData(". ' -")]
-    public void IsValidNameText_refuses_other_characters_and_a_name_without_a_letter(string name)
+    public void IsValidNameText_refuses_other_characters_and_a_name_without_a_letter_or_digit(string name)
     {
         Assert.False(CustomerRules.IsValidNameText(name));
     }

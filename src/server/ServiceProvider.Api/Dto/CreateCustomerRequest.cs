@@ -1,7 +1,7 @@
 ﻿namespace ServiceProvider.Api.Dto;
 
 /// <summary>Body of <c>POST /api/customers</c>: a new Customer card. Only the name and the email are required.</summary>
-/// <param name="Name">First and last name in one field; required. Cleaned up like an Address, up to 100 characters, letters (accents included), the space and <c>- ' .</c>, with at least one letter.</param>
+/// <param name="Name">A person's first and last name in one field, or a business name; required. Cleaned up like an Address, up to 100 characters, letters (accents included), the digits 0-9, the space and <c>. , ' " &amp; / ( ) ! -</c>, with at least one letter or digit.</param>
 /// <param name="Email">Required; trimmed and saved as typed, up to 254 characters and a valid email address.</param>
 /// <param name="Phones">0 to 3 phone numbers, 10-digit US numbers in any common format (a leading +1 or 1 is removed), in the order to save. Saved and returned as 10 digits.</param>
 /// <param name="Addresses">0 to 3 Addresses, in the order to save.</param>

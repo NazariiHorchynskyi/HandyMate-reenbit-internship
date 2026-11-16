@@ -1756,7 +1756,7 @@ export interface ConfirmEmailRequest {
 
 /** Body of `POST /api/customers`: a new Customer card. Only the name and the email are required. */
 export interface CreateCustomerRequest {
-    /** First and last name in one field; required. Cleaned up like an Address, up to 100 characters, letters (accents included), the space and `- ' .`, with at least one letter. */
+    /** A person's first and last name in one field, or a business name; required. Cleaned up like an Address, up to 100 characters, letters (accents included), the digits 0-9, the space and `. , ' " &amp; / ( ) ! -`, with at least one letter or digit. */
     name: string | undefined;
     /** Required; trimmed and saved as typed, up to 254 characters and a valid email address. */
     email: string | undefined;
@@ -1808,7 +1808,7 @@ export interface CustomerAddressResponse {
 export interface CustomerResponse {
     /** The Customer id. */
     id: string;
-    /** First and last name, in its cleaned-up form. */
+    /** A person's first and last name, or a business name, in its cleaned-up form. */
     name: string;
     /** The email, as saved. */
     email: string;

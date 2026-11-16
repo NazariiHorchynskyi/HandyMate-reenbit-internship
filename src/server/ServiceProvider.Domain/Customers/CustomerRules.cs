@@ -33,8 +33,12 @@ public static class CustomerRules
     /// <summary>The longest private notes, counted after trimming, in .NET characters (an emoji counts 2).</summary>
     public const int NotesMaxLength = 1000;
 
-    /// <summary>The characters a name may have besides letters: the space, the hyphen, the apostrophe and the period.</summary>
-    public const string NamePunctuation = " -'.";
+    /// <summary>
+    /// The characters a name may have besides letters and digits: the Business name's signs
+    /// (<see cref="CompanyProfileRules.AddressPunctuation"/>), so a business such as <c>Smith &amp; Sons</c> fits (BA
+    /// decision, 16.11).
+    /// </summary>
+    public const string NamePunctuation = CompanyProfileRules.AddressPunctuation;
 
     /// <summary>
     /// The characters an Address may have besides letters and digits: the Company profile's address signs plus <c>#</c>.
@@ -56,20 +60,20 @@ public static class CustomerRules
     public static string? CleanNotes(string? value) => CompanyProfileRules.Clean(value);
 
     /// <summary>
-    /// Whether a cleaned name has only letters (accents included), the space, <c>-</c>, <c>'</c> and <c>.</c>, and at
-    /// least one letter: <c>José García</c> and <c>John Smith Jr.</c> are fine, <c>Smith &amp; Sons</c> and <c>3M</c>
-    /// are not.
+    /// Whether a cleaned name has only letters (accents included), the digits 0–9, the space and
+    /// <c>. , ' " &amp; / ( ) ! -</c>, and at least one letter or digit: <c>José García</c>, <c>Smith &amp; Sons</c> and
+    /// <c>3M Property</c> are fine, <c>John #2</c>, <c>a@b</c> and <c>-.'</c> are not.
     /// </summary>
     public static bool IsValidNameText(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        var hasLetter = false;
+        var hasLetterOrDigit = false;
         foreach (var rune in name.EnumerateRunes())
         {
-            if (Rune.IsLetter(rune))
+            if (Rune.IsLetter(rune) || IsAsciiDigit(rune))
             {
-                hasLetter = true;
+                hasLetterOrDigit = true;
             }
             else if (!IsMark(rune) && !IsOneOf(rune, NamePunctuation))
             {
@@ -77,7 +81,7 @@ public static class CustomerRules
             }
         }
 
-        return hasLetter;
+        return hasLetterOrDigit;
     }
 
     /// <summary>
@@ -90,8 +94,7 @@ public static class CustomerRules
 
         foreach (var rune in address.EnumerateRunes())
         {
-            if (!Rune.IsLetter(rune) && !IsMark(rune) && !(rune.IsAscii && char.IsAsciiDigit((char)rune.Value))
-                && !IsOneOf(rune, AddressPunctuation))
+            if (!Rune.IsLetter(rune) && !IsMark(rune) && !IsAsciiDigit(rune) && !IsOneOf(rune, AddressPunctuation))
             {
                 return false;
             }
@@ -110,6 +113,8 @@ public static class CustomerRules
     // An accent that did not combine into its letter (no composed form exists for that pair).
     private static bool IsMark(Rune rune) =>
         Rune.GetUnicodeCategory(rune) is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark;
+
+    private static bool IsAsciiDigit(Rune rune) => rune.IsAscii && char.IsAsciiDigit((char)rune.Value);
 
     private static bool IsOneOf(Rune rune, string characters) => rune.IsAscii && characters.Contains((char)rune.Value);
 }

@@ -7,7 +7,7 @@ namespace ServiceProvider.Api.Dto;
 
 /// <summary>A Customer card (P-10), with the private notes. Only the Customer card endpoints return it.</summary>
 /// <param name="Id">The Customer id.</param>
-/// <param name="Name">First and last name, in its cleaned-up form.</param>
+/// <param name="Name">A person's first and last name, or a business name, in its cleaned-up form.</param>
 /// <param name="Email">The email, as saved.</param>
 /// <param name="Phones">The phone numbers as 10 digits, e.g. <c>5552345678</c>, in their saved order; empty when none. The client formats them.</param>
 /// <param name="Addresses">The Addresses in their saved order; empty when none.</param>

@@ -82,7 +82,7 @@ public sealed class CustomersControllerTests
             email = "abc",
             phones = OneWrongPhone,
             addresses = new object[] { new { text = "5 Lake Rd", label = "Other", otherLabel = "" } },
-            onSiteContactName = "Mike, tenant",
+            onSiteContactName = "Mike #2",
             privateNotes = new string('n', 1001),
         });
 
