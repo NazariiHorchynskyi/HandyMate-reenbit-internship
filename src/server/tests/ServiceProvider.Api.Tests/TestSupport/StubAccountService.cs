@@ -29,4 +29,7 @@ internal sealed class StubAccountService(AccountEmail account) : IAccountService
 
     public Task<ResetPasswordResult> ResetPasswordAsync(Guid userId, string token, string newPassword, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
+
+    public Task<ChangePasswordResult> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword, CancellationToken cancellationToken) =>
+        throw new NotSupportedException();
 }

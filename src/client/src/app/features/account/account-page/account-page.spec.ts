@@ -1,5 +1,6 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
@@ -8,12 +9,15 @@ import { API_BASE_URL } from '../../../api/generated/api-client';
 import { routes } from '../../../app.routes';
 import { authInterceptor } from '../../../auth/auth.interceptor';
 import { AuthService, WEB_LOCKS } from '../../../auth/auth.service';
+import { CurrentUserService } from '../../../auth/current-user.service';
 import { REFRESH_TOKEN_KEY } from '../../../auth/token-storage';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { AccountPage } from './account-page';
 
 const API = 'http://api.test';
 const ME_URL = `${API}/api/me`;
 const SIGN_OUT_URL = `${API}/api/auth/sign-out`;
+const CHANGE_PASSWORD_URL = `${API}/api/auth/change-password`;
 
 /** A signed-in user: the screens of the shell are behind the auth guard (1.3-T2). */
 function signIn(): void {
@@ -46,7 +50,11 @@ describe('AccountPage', () => {
           }),
       );
       TestBed.configureTestingModule({
-        providers: [{ provide: AuthService, useValue: { signOut } }],
+        providers: [
+          { provide: AuthService, useValue: { signOut } },
+          { provide: CurrentUserService, useValue: { user: signal(null) } },
+          ToastService,
+        ],
       });
     });
 
@@ -58,10 +66,25 @@ describe('AccountPage', () => {
       return { fixture, host, button };
     }
 
-    it('is the only control on the page, with no heading of its own', () => {
+    it('is the last control on the page, under the Change password card, with no heading of its own', () => {
       const { host, button } = render();
 
-      expect(host.querySelectorAll('button, a, input').length).toBe(1);
+      // Every control of P-26, in order: nothing else (no way to change the email, M30 D8).
+      const controls = Array.from(
+        host.querySelectorAll<HTMLElement>('button, a, input, select, textarea'),
+      ).map((control) => control.id || control.getAttribute('name') || control.textContent?.trim());
+      expect(controls).toEqual([
+        'username',
+        'change-password-current',
+        'Show password',
+        'change-password-new',
+        'Show password',
+        'change-password-confirm',
+        'Show password',
+        'Change password',
+        'Sign out',
+      ]);
+      expect(controls.at(-1)).toBe(button.textContent?.trim());
       expect(host.querySelector('h1')).toBeNull();
       expect(button.textContent?.trim()).toBe('Sign out');
       expect(button.type).toBe('button');
@@ -104,6 +127,47 @@ describe('AccountPage', () => {
 
       expect(button.disabled).toBe(false);
       expect(button.getAttribute('aria-busy')).toBeNull();
+    });
+  });
+
+  describe('the Email card', () => {
+    it('shows the sign-in email read-only, with no way to change it', () => {
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: AuthService, useValue: { signOut: vi.fn() } },
+          {
+            provide: CurrentUserService,
+            useValue: { user: signal({ email: 'owner@example.com', emailVerified: true }) },
+          },
+          ToastService,
+        ],
+      });
+      const fixture = TestBed.createComponent(AccountPage);
+      fixture.detectChanges();
+      const host = fixture.nativeElement as HTMLElement;
+
+      const card = host.querySelector('section[aria-labelledby="account-email-label"]')!;
+      expect(card.querySelector('#account-email-label')?.textContent?.trim()).toBe('Email');
+      expect(card.querySelector('#account-email')?.textContent?.trim()).toBe('owner@example.com');
+      // Text, not a field: nothing to edit.
+      expect(card.querySelector('input, textarea, button')).toBeNull();
+      expect(host.textContent).not.toMatch(/change (your )?email/i);
+    });
+
+    it('is empty while the user is not loaded', () => {
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: AuthService, useValue: { signOut: vi.fn() } },
+          { provide: CurrentUserService, useValue: { user: signal(null) } },
+          ToastService,
+        ],
+      });
+      const fixture = TestBed.createComponent(AccountPage);
+      fixture.detectChanges();
+
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('#account-email')?.textContent?.trim(),
+      ).toBe('');
     });
   });
 
@@ -227,6 +291,75 @@ describe('AccountPage', () => {
 
       expect(url()).toBe('/sign-in?returnUrl=%2Fmore%2Faccount');
       expect(query('app-account-page')).toBeNull();
+    });
+
+    /** Types into one of the password fields of the Change password card. */
+    function type(inputId: string, value: string): void {
+      const input = query<HTMLInputElement>(`#${inputId}`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+
+    it('shows the email from GET /api/me read-only, then Change password, then Sign out', async () => {
+      await openAccount();
+
+      expect(query('#account-email')?.textContent?.trim()).toBe('a@example.com');
+      const page = query('app-account-page')!;
+      const order = Array.from(
+        page.querySelectorAll('#account-email, app-change-password-form, button.sign-out'),
+      );
+      expect(order.map((element) => element.id || element.localName || element.className)).toEqual([
+        'account-email',
+        'app-change-password-form',
+        'button',
+      ]);
+    });
+
+    it('changes the password with the access token, stores the new session and shows "Saved."', async () => {
+      await openAccount();
+
+      type('change-password-current', 'Password1');
+      type('change-password-new', 'NewPassword2');
+      type('change-password-confirm', 'NewPassword2');
+      harness.detectChanges();
+      query<HTMLButtonElement>('app-change-password-form button[type="submit"]')!.click();
+      await settle();
+
+      const request = backend.expectOne(CHANGE_PASSWORD_URL);
+      expect(request.request.method).toBe('POST');
+      expect(request.request.headers.get('Authorization')).toBe('Bearer access');
+      expect(JSON.parse(request.request.body as string)).toEqual({
+        currentPassword: 'Password1',
+        newPassword: 'NewPassword2',
+      });
+      const hour = 60 * 60 * 1000;
+      request.flush(
+        new Blob(
+          [
+            JSON.stringify({
+              accessToken: 'access-new',
+              accessTokenExpiresAt: new Date(Date.now() + hour).toISOString(),
+              refreshToken: 'refresh-new',
+              refreshTokenExpiresAt: new Date(Date.now() + 7 * 24 * hour).toISOString(),
+            }),
+          ],
+          { type: 'application/json' },
+        ),
+      );
+      await settle();
+      harness.detectChanges();
+
+      expect(url()).toBe('/more/account');
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-new');
+      expect(TestBed.inject(AuthService).getValidAccessToken()).toBe('access-new');
+      expect(query('app-toast-outlet')?.textContent?.trim()).toBe('Saved.');
+      for (const id of [
+        'change-password-current',
+        'change-password-new',
+        'change-password-confirm',
+      ]) {
+        expect(query<HTMLInputElement>(`#${id}`)?.value).toBe('');
+      }
     });
 
     it('without a session, opens P-01 with Account as the way back and no message', async () => {

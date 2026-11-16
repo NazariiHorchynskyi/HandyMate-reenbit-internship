@@ -45,6 +45,37 @@ public interface IAccountService
     /// <param name="newPassword">Already checked against <see cref="PasswordPolicy"/>. Never logged.</param>
     /// <param name="cancellationToken">Checked once before the work starts; the lookup and the save do not observe it.</param>
     Task<ResetPasswordResult> ResetPasswordAsync(Guid userId, string token, string newPassword, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Checks the current password, then sets the new password and a new security stamp (which cancels every open
+    /// reset and confirmation link), in one save. Nothing is saved when it fails. Run it inside the caller's transaction.
+    /// </summary>
+    /// <param name="userId">The signed-in user, from the access token.</param>
+    /// <param name="currentPassword">The password the user typed as the current one. Never logged.</param>
+    /// <param name="newPassword">Already checked against <see cref="PasswordPolicy"/>. Never logged.</param>
+    /// <param name="cancellationToken">Checked once before the work starts; the lookup and the save do not observe it.</param>
+    Task<ChangePasswordResult> ChangePasswordAsync(
+        Guid userId,
+        string currentPassword,
+        string newPassword,
+        CancellationToken cancellationToken);
+}
+
+public enum ChangePasswordResult
+{
+    Changed,
+
+    /// <summary>
+    /// The current password is wrong; also when a parallel change of the same password saved first (the current
+    /// password the caller checked is no longer the current one).
+    /// </summary>
+    WrongCurrentPassword,
+
+    /// <summary>Identity rejected the new password. Not expected after <see cref="PasswordPolicy"/> passed.</summary>
+    PasswordRejected,
+
+    /// <summary>The user no longer exists (the access token outlived the account).</summary>
+    UserNotFound,
 }
 
 /// <param name="UserId">The user the token belongs to; it goes into the link next to the token.</param>

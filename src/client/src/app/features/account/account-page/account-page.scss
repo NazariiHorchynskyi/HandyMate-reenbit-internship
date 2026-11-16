@@ -5,15 +5,51 @@
   display: block;
 }
 
+// The Email card, the Change password card and Sign out, one under the other (account_360).
 .page {
   @include page-column;
 
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
   padding-block: var(--spacing-4) var(--spacing-5);
 
   // On desktop `page-column` has no side padding.
   @include desktop-up {
     padding-inline: var(--spacing-margin-desktop);
   }
+}
+
+// A white card on the grey page, as the Change password card.
+.card {
+  box-sizing: border-box;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.label {
+  @include field-label;
+
+  margin-block-start: 0;
+}
+
+// The email in a grey box shaped like a field (account_360); a long address wraps.
+.value {
+  @include typography('body');
+
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: var(--spacing-control-height);
+  margin: 0;
+  padding-block: var(--spacing-2);
+  padding-inline: var(--spacing-4);
+  border-radius: var(--rounded-sm);
+  color: var(--color-ink-secondary);
+  background-color: var(--color-surface-subtle);
+  overflow-wrap: anywhere;
 }
 
 // Red outlined, full width of the page column (account_360).

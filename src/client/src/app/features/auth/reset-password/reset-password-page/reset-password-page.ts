@@ -34,7 +34,7 @@ import {
   SERVER_ERROR,
   confirmPasswordErrors,
   passwordErrors,
-} from '../../shared/password-rules';
+} from '../../../../shared/validation/password-rules';
 import { ResetPasswordService } from '../reset-password.service';
 
 /**

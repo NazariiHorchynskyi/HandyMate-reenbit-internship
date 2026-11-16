@@ -820,4 +820,179 @@ describe('AuthService', () => {
       });
     });
   });
+
+  describe('changePassword (Story 1.9)', () => {
+    const CHANGE_URL = '/api/auth/change-password';
+
+    function problem(status: number, code: string): Blob {
+      return asBlob({ status, code });
+    }
+
+    /** Web Locks that run callbacks one after another, as the browser does, and record each lock name. */
+    function queuedLocks(names: string[]): LockManager {
+      let tail: Promise<unknown> = Promise.resolve();
+      return {
+        request: ((name: string, callback: () => Promise<unknown>) => {
+          names.push(name);
+          const run = tail.then(() => callback());
+          tail = run.catch(() => undefined);
+          return run;
+        }) as LockManager['request'],
+        query: () => Promise.resolve({}),
+      } as LockManager;
+    }
+
+    it('sends both passwords with the access token, past the interceptors, and stores the returned session', async () => {
+      const { auth, http } = setUp();
+      auth.setSession(session('old'));
+
+      const result = auth.changePassword('Password1', 'NewPassword2');
+      await settle();
+      const request = http.expectOne(CHANGE_URL);
+      expect(request.request.method).toBe('POST');
+      expect(request.request.headers.get('Authorization')).toBe('Bearer access-old');
+      expect(JSON.parse(request.request.body as string)).toEqual({
+        currentPassword: 'Password1',
+        newPassword: 'NewPassword2',
+      });
+      request.flush(asBlob(session('changed')));
+      await result;
+
+      expect(auth.getValidAccessToken()).toBe('access-changed');
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-changed');
+      // Inside the refresh lock: an interceptor refresh there would wait for the lock this call holds.
+      expect(interceptedRequests).toEqual([]);
+    });
+
+    it('refreshes later with the new refresh token, as every tab of this device does', async () => {
+      const { auth, http } = setUp();
+      auth.setSession(session('old'));
+      const change = auth.changePassword('Password1', 'NewPassword2');
+      await settle();
+      http.expectOne(CHANGE_URL).flush(asBlob(session('changed')));
+      await change;
+
+      const refreshed = auth.refresh();
+      await settle();
+      const request = http.expectOne(REFRESH_URL);
+      expect(JSON.parse(request.request.body as string)).toEqual({
+        refreshToken: 'refresh-changed',
+      });
+      request.flush(asBlob(session('next')));
+
+      await expect(refreshed).resolves.toBe(true);
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-next');
+    });
+
+    it('with Web Locks, holds the refresh lock until the new session is stored, so a waiting refresh sends the new token', async () => {
+      const requestedLocks: string[] = [];
+      locks = queuedLocks(requestedLocks);
+      const { auth, http } = setUp();
+      auth.setSession(session('old'));
+
+      const change = auth.changePassword('Password1', 'NewPassword2');
+      await settle();
+      const changeRequest = http.expectOne(CHANGE_URL);
+
+      // A refresh (here or in another tab) during the change waits for the lock instead of sending the old token.
+      const refreshed = auth.refresh();
+      await settle();
+      http.expectNone(REFRESH_URL);
+
+      changeRequest.flush(asBlob(session('changed')));
+      await change;
+      await settle();
+      const refreshRequest = http.expectOne(REFRESH_URL);
+      expect(JSON.parse(refreshRequest.request.body as string)).toEqual({
+        refreshToken: 'refresh-changed',
+      });
+      refreshRequest.flush(asBlob(session('next')));
+
+      await expect(refreshed).resolves.toBe(true);
+      expect(requestedLocks).toEqual([REFRESH_LOCK_NAME, REFRESH_LOCK_NAME]);
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-next');
+    });
+
+    it("waits for this tab's refresh, then sends the new access token", async () => {
+      const { auth, http } = setUp();
+      auth.setSession(session('old'));
+
+      const refreshed = auth.refresh();
+      const change = auth.changePassword('Password1', 'NewPassword2');
+      await settle();
+      http.expectNone(CHANGE_URL);
+      http.expectOne(REFRESH_URL).flush(asBlob(session('new')));
+      await refreshed;
+      await settle();
+
+      const request = http.expectOne(CHANGE_URL);
+      expect(request.request.headers.get('Authorization')).toBe('Bearer access-new');
+      request.flush(asBlob(session('changed')));
+      await change;
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-changed');
+    });
+
+    it('refreshes an expired access token before the change, outside the lock', async () => {
+      const { auth, http } = setUp();
+      auth.setSession(session('old', 0));
+
+      const change = auth.changePassword('Password1', 'NewPassword2');
+      await settle();
+      http.expectOne(REFRESH_URL).flush(asBlob(session('new')));
+      await settle();
+
+      const request = http.expectOne(CHANGE_URL);
+      expect(request.request.headers.get('Authorization')).toBe('Bearer access-new');
+      request.flush(asBlob(session('changed')));
+      await change;
+    });
+
+    it('when the session has ended, opens P-01 as expired, sends no change and rejects with 401', async () => {
+      const { auth, http } = setUp();
+      const navigateByUrl = vi
+        .spyOn(TestBed.inject(Router), 'navigateByUrl')
+        .mockResolvedValue(true);
+      auth.setSession(session('old', 0));
+
+      const change = auth.changePassword('Password1', 'NewPassword2');
+      await settle();
+      http.expectOne(REFRESH_URL).flush(problem(401, 'auth.refresh_token_invalid'), {
+        status: 401,
+        statusText: 'Unauthorized',
+      });
+
+      await expect(change).rejects.toMatchObject({ status: 401 });
+      http.expectNone(CHANGE_URL);
+      expect(navigateByUrl).toHaveBeenCalledTimes(1);
+      expect(String(navigateByUrl.mock.calls[0][0])).toContain('reason=expired');
+    });
+
+    it('rejects an answer without a session and keeps the stored token', async () => {
+      const { auth, http } = setUp();
+      auth.setSession(session('old'));
+
+      const change = auth.changePassword('Password1', 'NewPassword2');
+      await settle();
+      http.expectOne(CHANGE_URL).flush(new Blob([''], { type: 'application/json' }));
+
+      await expect(change).rejects.toThrow();
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-old');
+    });
+
+    it.each([
+      [400, 'validation.failed'],
+      [429, 'rate_limit.exceeded'],
+    ])('rejects with the problem body (%s %s) and keeps the session', async (status, code) => {
+      const { auth, http } = setUp();
+      auth.setSession(session('old'));
+
+      const result = auth.changePassword('Password1', 'NewPassword2');
+      await settle();
+      http.expectOne(CHANGE_URL).flush(problem(status, code), { status, statusText: 'Error' });
+
+      await expect(result).rejects.toMatchObject({ code });
+      expect(auth.getValidAccessToken()).toBe('access-old');
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-old');
+    });
+  });
 });
