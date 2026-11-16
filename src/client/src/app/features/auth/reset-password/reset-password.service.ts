@@ -1,17 +1,20 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { errorToMessage } from '../../../api/error-messages';
+import { errorToMessage, isAccountNotFound } from '../../../api/error-messages';
 import { AuthService } from '../../../auth/auth.service';
 import { ResetPasswordError, toResetPasswordError } from './reset-password-errors';
 
 /** Where a successful reset goes: the user is signed in, so `/` opens the first tab, as after sign-in. */
 export const AFTER_RESET_PASSWORD_PATH = '/';
 
-/** A rejected "send the link" request is one message for the whole form. */
+/**
+ * A rejected "send the link" request is one message for the whole form. `accountNotFound`: the email has no account
+ * (`auth.account_not_found`, 1.4-T5), so the page offers to create one.
+ */
 export type RequestResetResult =
   | { readonly kind: 'sent' }
   | { readonly kind: 'busy' }
-  | { readonly kind: 'failed'; readonly message: string };
+  | { readonly kind: 'failed'; readonly message: string; readonly accountNotFound?: true };
 
 /**
  * `valid`: the link works. `invalid`: it is wrong, changed, expired or used. `failed`: the check itself could not be
@@ -42,8 +45,8 @@ export class ResetPasswordService {
   readonly submitting = this.sending.asReadonly();
 
   /**
-   * Asks the server to email a reset link. It resolves the same way for a registered and an unknown email (D6), so
-   * `sent` says nothing about the account. A failure is returned as the text of its code.
+   * Asks the server to email a reset link. `sent` only for a registered email; an email with no account fails with
+   * `accountNotFound` (1.4-T5). A failure is returned as the text of its code.
    */
   async request(email: string): Promise<RequestResetResult> {
     if (this.sending()) {
@@ -55,7 +58,9 @@ export class ResetPasswordService {
       await this.auth.requestPasswordReset(email);
       return { kind: 'sent' };
     } catch (error) {
-      return { kind: 'failed', message: errorToMessage(error) };
+      return isAccountNotFound(error)
+        ? { kind: 'failed', message: errorToMessage(error), accountNotFound: true }
+        : { kind: 'failed', message: errorToMessage(error) };
     } finally {
       this.sending.set(false);
     }

@@ -49,8 +49,11 @@ internal static class ErrorCodes
     /// <summary>The email confirmation link is wrong, changed or expired; the client offers to send a new one.</summary>
     public const string ConfirmationLinkInvalid = AuthErrorCodes.ConfirmationLinkInvalid;
 
-    /// <summary>Wrong email or password, never saying which one (D6).</summary>
+    /// <summary>The email has an account but the password is wrong.</summary>
     public const string InvalidCredentials = AuthErrorCodes.InvalidCredentials;
+
+    /// <summary>No account has this email (sign-in and forgot-password); the client offers to create one.</summary>
+    public const string AccountNotFound = AuthErrorCodes.AccountNotFound;
 
     /// <summary>The refresh token is unknown, expired, revoked or already used; sign in again.</summary>
     public const string RefreshTokenInvalid = AuthErrorCodes.RefreshTokenInvalid;

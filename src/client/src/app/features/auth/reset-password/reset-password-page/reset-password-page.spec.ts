@@ -104,6 +104,10 @@ describe('ResetPasswordPage', () => {
     return query<HTMLInputElement>('#reset-password')!;
   }
 
+  function confirmPassword(): HTMLInputElement {
+    return query<HTMLInputElement>('#reset-confirm-password')!;
+  }
+
   function primary(): HTMLElement {
     return query<HTMLElement>('.primary')!;
   }
@@ -135,6 +139,12 @@ describe('ResetPasswordPage', () => {
     field.value = value;
     field.dispatchEvent(new Event('input'));
     await stable();
+  }
+
+  /** Types the new password and the same confirmation. */
+  async function typeNewPassword(value: string) {
+    await type(password(), value);
+    await type(confirmPassword(), value);
   }
 
   async function submit() {
@@ -244,7 +254,7 @@ describe('ResetPasswordPage', () => {
       await answered();
 
       expect(text('h1')).toBe('Check your email');
-      expect(text('app-banner')).toBe("If an account exists for that email, we've sent a link.");
+      expect(text('app-banner')).toBe("We've sent a link to reset your password.");
       expect(text('p.text')).toBe(
         "The link works for 60 minutes and can be used once. If you don't see it, check your spam folder.",
       );
@@ -302,6 +312,38 @@ describe('ResetPasswordPage', () => {
       },
     );
 
+    it('says the email has no account, with a "Create an account" link, and keeps the email (1.4-T5)', async () => {
+      await sendEmail();
+
+      await fails(problem(400, 'auth.account_not_found'));
+
+      expect(text('h1')).toBe('Forgot your password?');
+      expect(banner()?.classList).toContain('banner-danger');
+      expect(banner()?.getAttribute('role')).toBe('alert');
+      expect(banner()?.querySelector('.text')?.textContent?.trim()).toBe(
+        "We couldn't find an account with that email.",
+      );
+      // The banner's own action, under the sentence, not a link inside it.
+      const action = banner()?.querySelector<HTMLAnchorElement>('a.action');
+      expect(action?.textContent?.trim()).toBe('Create an account');
+      expect(action?.getAttribute('href')).toBe('/sign-up');
+      expect(banner()?.querySelector('.text a')).toBeNull();
+      expect(document.activeElement).toBe(banner());
+      expect(email().value).toBe('frank@x.com');
+      expect(primary().hasAttribute('disabled')).toBe(false);
+    });
+
+    it('drops the "Create an account" link when the next failure is something else', async () => {
+      await sendEmail();
+      await fails(problem(400, 'auth.account_not_found'));
+
+      await submit();
+      await fails(problem(429, 'rate_limit.exceeded'));
+
+      expect(banner()?.textContent?.trim()).toBe(TOO_MANY);
+      expect(banner()?.querySelector('.action')).toBeNull();
+    });
+
     it('removes the banner on the next submit and sends again', async () => {
       await sendEmail();
       await fails(problem(429, 'rate_limit.exceeded'));
@@ -347,6 +389,11 @@ describe('ResetPasswordPage', () => {
       expect(password().getAttribute('autocomplete')).toBe('new-password');
       expect(password().type).toBe('password');
       expect(password().getAttribute('aria-describedby')).toBe('reset-password-hint');
+      expect(text('label[for="reset-confirm-password"]')).toBe('Confirm password');
+      expect(confirmPassword().getAttribute('autocomplete')).toBe('new-password');
+      expect(confirmPassword().type).toBe('password');
+      expect(confirmPassword().getAttribute('aria-describedby')).toBeNull();
+      expect(root().querySelectorAll('.hint').length).toBe(1);
     });
 
     it('removes the query after the first render, in place, on the same page instance', async () => {
@@ -571,8 +618,55 @@ describe('ResetPasswordPage', () => {
       expect(password().value).toBe('Secret123');
     });
 
-    it('saves with the values of the link, signs in and goes to / in place of the reset page', async () => {
+    it(`sends nothing and shows "Passwords don't match." when the confirmation differs`, async () => {
       await type(password(), 'NewPassword1');
+      await type(confirmPassword(), 'NewPassword2');
+      await submit();
+
+      expect(resetPassword).not.toHaveBeenCalled();
+      expect(text('#reset-confirm-password-error')).toBe("Passwords don't match.");
+      expect(passwordErrors()).toEqual([]);
+      expect(confirmPassword().getAttribute('aria-invalid')).toBe('true');
+      expect(confirmPassword().getAttribute('aria-describedby')).toBe(
+        'reset-confirm-password-error',
+      );
+      expect(document.activeElement).toBe(confirmPassword());
+    });
+
+    it('shows no mismatch before the first submit, then follows both fields', async () => {
+      await type(password(), 'NewPassword1');
+      await type(confirmPassword(), 'New');
+      expect(text('#reset-confirm-password-error')).toBeUndefined();
+
+      await submit();
+      expect(text('#reset-confirm-password-error')).toBe("Passwords don't match.");
+
+      await type(confirmPassword(), 'NewPassword1');
+      expect(text('#reset-confirm-password-error')).toBeUndefined();
+
+      await type(password(), 'NewPassword12');
+      expect(text('#reset-confirm-password-error')).toBe("Passwords don't match.");
+    });
+
+    it('shows and hides each password on its own', async () => {
+      await typeNewPassword('Secret123');
+      const confirmToggle = query<HTMLButtonElement>(
+        'button[aria-controls="reset-confirm-password"]',
+      )!;
+
+      confirmToggle.click();
+      await stable();
+      expect(confirmPassword().type).toBe('text');
+      expect(password().type).toBe('password');
+
+      confirmToggle.click();
+      await stable();
+      expect(confirmPassword().type).toBe('password');
+      expect(confirmPassword().value).toBe('Secret123');
+    });
+
+    it('saves with the values of the link, signs in and goes to / in place of the reset page', async () => {
+      await typeNewPassword('NewPassword1');
       await submit();
 
       expect(resetPassword).toHaveBeenCalledExactlyOnceWith(USER_ID, TOKEN, 'NewPassword1');
@@ -590,7 +684,7 @@ describe('ResetPasswordPage', () => {
     });
 
     it('ignores the answer of the save when the page has been left meanwhile', async () => {
-      await type(password(), 'NewPassword1');
+      await typeNewPassword('NewPassword1');
       await submit();
       const page = root();
 
@@ -608,13 +702,14 @@ describe('ResetPasswordPage', () => {
     it('forgets the used link and the password when the page stays after a successful save', async () => {
       // The router refuses to leave: the page stays although the password is changed.
       vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(false);
-      await type(password(), 'NewPassword1');
+      await typeNewPassword('NewPassword1');
       await submit();
 
       await answered();
 
       expect(text('h1')).toBe('Set a new password');
       expect(password().value).toBe('');
+      expect(confirmPassword().value).toBe('');
       expect(password().readOnly).toBe(false);
 
       // A second "Save password" asks for a password first: it neither sends the used token again nor shows "expired".
@@ -625,7 +720,7 @@ describe('ResetPasswordPage', () => {
     });
 
     it('sends only one request on a double tap', async () => {
-      await type(password(), 'NewPassword1');
+      await typeNewPassword('NewPassword1');
       await submit();
 
       primary().click();
@@ -635,7 +730,7 @@ describe('ResetPasswordPage', () => {
     });
 
     it("puts the server's weak-password text under the field, until the next keystroke", async () => {
-      await type(password(), 'Abcdefg1');
+      await typeNewPassword('Abcdefg1');
       await submit();
 
       await fails(
@@ -656,7 +751,7 @@ describe('ResetPasswordPage', () => {
     });
 
     it('shows a danger banner for a 400 with no known field', async () => {
-      await type(password(), 'Abcdefg1');
+      await typeNewPassword('Abcdefg1');
       await submit();
 
       await fails(problem(400, 'validation.failed'));
@@ -669,7 +764,7 @@ describe('ResetPasswordPage', () => {
     });
 
     it('moves to "This link has expired." when the link died meanwhile, dropping the password', async () => {
-      await type(password(), 'Abcdefg1');
+      await typeNewPassword('Abcdefg1');
       await submit();
 
       await fails(problem(400, 'auth.reset_link_invalid'));
@@ -687,7 +782,7 @@ describe('ResetPasswordPage', () => {
     ])(
       'shows a danger banner for %s, takes focus and keeps the password',
       async (_, error, message) => {
-        await type(password(), 'Abcdefg1');
+        await typeNewPassword('Abcdefg1');
         await submit();
 
         await fails(error);
@@ -703,7 +798,7 @@ describe('ResetPasswordPage', () => {
     );
 
     it('can save again after a failure with the same link', async () => {
-      await type(password(), 'Abcdefg1');
+      await typeNewPassword('Abcdefg1');
       await submit();
       await fails(problem(500, 'server.unexpected'));
 
@@ -717,7 +812,7 @@ describe('ResetPasswordPage', () => {
 
   it('never writes the token to the console', async () => {
     await openValidLink();
-    await type(password(), 'Abcdefg1');
+    await typeNewPassword('Abcdefg1');
     await submit();
     await fails(problem(500, 'server.unexpected'));
 

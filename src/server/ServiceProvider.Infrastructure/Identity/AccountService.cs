@@ -24,12 +24,6 @@ public sealed partial class AccountService(
     // SQL Server errors for a duplicate key: 2601 (unique index), 2627 (unique or primary key constraint).
     private static readonly HashSet<int> UniqueViolationErrorNumbers = [2601, 2627];
 
-    // A user and hash that are never stored: used only to spend the same hashing time for an unknown email.
-    private static readonly ApplicationUser DummyUser = new();
-
-    private static readonly Lazy<string> DummyPasswordHash = new(() =>
-        new PasswordHasher<ApplicationUser>().HashPassword(DummyUser, Guid.NewGuid().ToString()));
-
     private static readonly HashSet<string> DuplicateErrorCodes =
     [
         nameof(IdentityErrorDescriber.DuplicateEmail),
@@ -74,27 +68,29 @@ public sealed partial class AccountService(
         return CreateAccountResult.Created;
     }
 
-    public async Task<AccountIds?> FindByCredentialsAsync(
+    public async Task<CredentialsResult> FindByCredentialsAsync(
         string email,
         string password,
         CancellationToken cancellationToken)
     {
+        // No dummy hash for an unknown email: sign-in now says that the email has no account, so equal timing hides
+        // nothing (Design Note 1.4-T5).
         var user = await userManager.FindByEmailAsync(email);
         if (user is null)
         {
-            // Hash the password anyway, so an unknown email takes as long as a wrong password (D6: no timing hint).
-            userManager.PasswordHasher.VerifyHashedPassword(DummyUser, DummyPasswordHash.Value, password);
-            return null;
+            return CredentialsResult.UnknownEmail;
         }
 
         // Also upgrades an old hash format when needed (Identity rehashes on success).
         if (!await userManager.CheckPasswordAsync(user, password))
         {
-            return null;
+            return CredentialsResult.WrongPassword;
         }
 
         var providerId = await FindProviderIdAsync(user.Id, cancellationToken);
-        return providerId is { } id ? new AccountIds(user.Id, id) : null;
+        return providerId is { } id
+            ? CredentialsResult.Found(new AccountIds(user.Id, id))
+            : CredentialsResult.WrongPassword;
     }
 
     public async Task<Guid?> FindProviderIdAsync(Guid userId, CancellationToken cancellationToken) =>

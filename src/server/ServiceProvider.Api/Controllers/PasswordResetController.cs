@@ -22,7 +22,7 @@ public sealed class PasswordResetController(
     // The remarks stay on one line on purpose: a line break in them reaches openapi.json as CRLF on Windows
     // and as LF on Linux, so the committed file would never match the CI build.
     /// <summary>Sends a password reset link to the email if it has an account (Story 1.4).</summary>
-    /// <remarks>Always <c>202</c> with no body for a well-formed request (a missing or unreadable body is <c>400 validation.failed</c>), for a known, unknown or invalid email, and also when an email was already sent to the address in the last minute: the response never says whether the email is registered (D6). The client shows "If an account exists for that email, we've sent a link". The link works for 60 minutes.</remarks>
+    /// <remarks><c>202</c> with no body when the email has an account, also when an email was already sent to the address in the last minute (then no second one is sent). An email with no account, or an empty or invalid one, returns <c>400 auth.account_not_found</c> and nothing is sent; the client offers to create an account. A missing or unreadable body is <c>400 validation.failed</c>. The link works for 60 minutes.</remarks>
     [HttpPost("forgot-password", Name = "ForgotPassword")]
     [AllowAnonymous]
     [EnableRateLimiting(ForgotPasswordRateLimitSettings.PolicyName)]
@@ -34,8 +34,11 @@ public sealed class PasswordResetController(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        await requestHandler.HandleAsync(new RequestPasswordResetCommand(request.Email ?? string.Empty), cancellationToken);
-        return Accepted();
+        var result = await requestHandler.HandleAsync(new RequestPasswordResetCommand(request.Email ?? string.Empty), cancellationToken);
+
+        return result == RequestPasswordResetResult.Accepted
+            ? Accepted()
+            : ApiProblems.ToResult(ApiProblems.BadRequest(ErrorCodes.AccountNotFound));
     }
 
     /// <summary>Checks that a password reset link still works, so the page can say at once that it expired (Story 1.4).</summary>

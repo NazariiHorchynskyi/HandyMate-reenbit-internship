@@ -15,7 +15,8 @@ namespace ServiceProvider.Api.Tests.Controllers;
 
 /// <summary>
 /// QA black-box tests of the password reset endpoints (1.4-T1, issue #23), written from the handoff, Story 1.4
-/// and decisions D2, D5, D6 only, through the public HTTP API. Emails are read from <see cref="RecordingEmailSender"/>
+/// and decisions D2, D5, D6 only, through the public HTTP API. For forgot-password, D6 is replaced by the client's
+/// decision of 2026-11-12: an email with no account gets <c>400 auth.account_not_found</c> (1.4-T5). Emails are read from <see cref="RecordingEmailSender"/>
 /// as serialized JSON, so the tests do not depend on the shape of the email message.
 /// Time-dependent cases replace the <see cref="TimeProvider"/> in DI with a <see cref="MutableTimeProvider"/>.
 /// </summary>
@@ -38,6 +39,7 @@ public sealed partial class PasswordResetQaTests
     private const string ValidationFailed = "validation.failed";
     private const string PasswordTooWeak = "auth.password_too_weak";
     private const string RateLimitExceeded = "rate_limit.exceeded";
+    private const string AccountNotFound = "auth.account_not_found";
 
     private const string ManualExpiry =
         "Manual: the reset link lifetime does not follow the TimeProvider in DI (the access token and the one-email-per-minute " +
@@ -72,7 +74,7 @@ public sealed partial class PasswordResetQaTests
     }
 
     [Fact]
-    public async Task F2_unknown_email_returns_202_with_no_body_and_sends_no_email()
+    public async Task F2_unknown_email_returns_400_account_not_found_and_sends_no_email()
     {
         var sender = new RecordingEmailSender();
         using var factory = await DatabaseFactoryAsync(sender);
@@ -80,13 +82,13 @@ public sealed partial class PasswordResetQaTests
 
         using var response = await ForgotAsync(client, NewEmail());
 
-        await AssertAcceptedEmptyAsync(response);
+        await AssertAccountNotFoundAsync(response);
         await Task.Delay(NoEmailWait);
         Assert.Empty(sender.Sent);
     }
 
     [Fact]
-    public async Task F3_invalid_email_returns_202_with_no_body_and_sends_no_email()
+    public async Task F3_invalid_email_returns_400_account_not_found_and_sends_no_email()
     {
         var sender = new RecordingEmailSender();
         using var factory = await DatabaseFactoryAsync(sender);
@@ -94,24 +96,27 @@ public sealed partial class PasswordResetQaTests
 
         using var response = await ForgotAsync(client, "not-an-email");
 
-        await AssertAcceptedEmptyAsync(response);
+        await AssertAccountNotFoundAsync(response);
         await Task.Delay(NoEmailWait);
         Assert.Empty(sender.Sent);
     }
 
     [Fact]
-    public async Task F4_D6_responses_for_registered_unknown_and_invalid_email_are_identical()
+    public async Task F4_unknown_email_twice_within_a_minute_returns_the_same_account_not_found()
     {
-        using var factory = await DatabaseFactoryAsync(new RecordingEmailSender());
+        var sender = new RecordingEmailSender();
+        using var factory = await DatabaseFactoryAsync(sender);
         using var client = factory.CreateClient();
-        var user = await SignUpAsync(client);
+        var email = NewEmail();
 
-        var registered = await DescribeAsync(await ForgotAsync(client, user.Email));
-        var unknown = await DescribeAsync(await ForgotAsync(client, NewEmail()));
-        var invalid = await DescribeAsync(await ForgotAsync(client, "not-an-email"));
+        using var first = await ForgotAsync(client, email);
+        using var second = await ForgotAsync(client, email);
 
-        Assert.Equal(registered, unknown);
-        Assert.Equal(registered, invalid);
+        // The one-email-per-minute limit is only for registered addresses: the second try is not "accepted".
+        await AssertAccountNotFoundAsync(first);
+        await AssertAccountNotFoundAsync(second);
+        await Task.Delay(NoEmailWait);
+        Assert.Empty(sender.Sent);
     }
 
     [Fact]
@@ -561,7 +566,8 @@ public sealed partial class PasswordResetQaTests
         for (var i = 0; i < 10; i++)
         {
             using var allowed = await ForgotAsync(client, NewEmail());
-            Assert.Equal(HttpStatusCode.Accepted, allowed.StatusCode);
+            // Unknown emails count too: the limit per IP is the protection against checking many emails.
+            Assert.Equal(HttpStatusCode.BadRequest, allowed.StatusCode);
         }
 
         using var limited = await ForgotAsync(client, NewEmail());
@@ -753,13 +759,11 @@ public sealed partial class PasswordResetQaTests
         return root;
     }
 
-    private static async Task<string> DescribeAsync(HttpResponseMessage response)
+    private static async Task AssertAccountNotFoundAsync(HttpResponseMessage response)
     {
-        using (response)
-        {
-            var body = await response.Content.ReadAsStringAsync();
-            return $"{(int)response.StatusCode}|{response.Content.Headers.ContentType}|{response.Headers.CacheControl}|{body}";
-        }
+        var problem = await AssertProblemAsync(response, HttpStatusCode.BadRequest);
+        Assert.Equal(AccountNotFound, problem.GetProperty("code").GetString());
+        Assert.False(problem.TryGetProperty("errors", out _));
     }
 
     [GeneratedRegex(@"https://app\.example\.com/reset-password\?userId=(?<userId>[^&\s""<\\]+)&(?:amp;)?token=(?<token>[^&\s""<\\]+)")]

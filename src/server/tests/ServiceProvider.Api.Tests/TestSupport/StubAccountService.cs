@@ -15,7 +15,7 @@ internal sealed class StubAccountService(AccountEmail account) : IAccountService
     public Task<CreateAccountResult> CreateAsync(string email, string password, Provider provider, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
-    public Task<AccountIds?> FindByCredentialsAsync(string email, string password, CancellationToken cancellationToken) =>
+    public Task<CredentialsResult> FindByCredentialsAsync(string email, string password, CancellationToken cancellationToken) =>
         throw new NotSupportedException();
 
     public Task<Guid?> FindProviderIdAsync(Guid userId, CancellationToken cancellationToken) =>

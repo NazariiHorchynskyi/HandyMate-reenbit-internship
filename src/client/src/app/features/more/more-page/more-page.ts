@@ -17,6 +17,7 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
   {
     heading: 'Settings',
     rows: [
+      { label: 'Company profile', path: '/more/company-profile' },
       { label: 'Tax and time zone', path: '/more/tax-and-time-zone' },
       { label: 'Account', path: '/more/account' },
     ],

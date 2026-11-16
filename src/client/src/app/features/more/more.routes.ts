@@ -3,6 +3,13 @@ import { MorePage } from './more-page/more-page';
 
 export const MORE_ROUTES: Routes = [
   { path: '', title: 'More', component: MorePage },
+  // P-21 Company profile: its own feature, below the More tab so the tab stays active and Back returns to More.
+  {
+    path: 'company-profile',
+    title: 'Company profile',
+    loadChildren: () =>
+      import('../company-profile/company-profile.routes').then((m) => m.COMPANY_PROFILE_ROUTES),
+  },
   // P-23 Tax and time zone (Story 1.8): below the More tab, like Account.
   {
     path: 'tax-and-time-zone',

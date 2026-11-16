@@ -20,7 +20,7 @@ public sealed class AccountServiceTests
 
         var found = await account.Service.FindByCredentialsAsync(account.Email, Password, CancellationToken.None);
 
-        Assert.Equal(new AccountIds(account.Provider.UserId, account.Provider.Id), found);
+        Assert.Equal(CredentialsResult.Found(new AccountIds(account.Provider.UserId, account.Provider.Id)), found);
     }
 
     [Fact]
@@ -30,27 +30,29 @@ public sealed class AccountServiceTests
 
         var found = await account.Service.FindByCredentialsAsync(account.Email.ToUpperInvariant(), Password, CancellationToken.None);
 
-        Assert.NotNull(found);
+        Assert.Equal(CredentialsOutcome.Found, found.Outcome);
     }
 
     [Fact]
-    public async Task Wrong_password_returns_null()
+    public async Task Wrong_password_returns_wrong_password()
     {
         await using var account = await TestAccount.CreateAsync();
 
         var found = await account.Service.FindByCredentialsAsync(account.Email, "Password2", CancellationToken.None);
 
-        Assert.Null(found);
+        Assert.Equal(CredentialsResult.WrongPassword, found);
+        Assert.Null(found.Account);
     }
 
     [Fact]
-    public async Task Unknown_email_returns_null()
+    public async Task Unknown_email_returns_unknown_email()
     {
         await using var account = await TestAccount.CreateAsync();
 
         var found = await account.Service.FindByCredentialsAsync($"unknown-{Guid.NewGuid():N}@example.com", Password, CancellationToken.None);
 
-        Assert.Null(found);
+        Assert.Equal(CredentialsResult.UnknownEmail, found);
+        Assert.Null(found.Account);
     }
 
     [Fact]

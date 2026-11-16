@@ -8,6 +8,7 @@ import {
   NETWORK_ERROR_MESSAGE,
   errorMessageFor,
   errorToMessage,
+  isAccountNotFound,
 } from './error-messages';
 import { ApiFieldErrorCode, ApiProblemDetailsCode, StatusClient } from './generated/api-client';
 
@@ -114,6 +115,20 @@ describe('Tax settings and time zone texts', () => {
   });
 });
 
+describe('sign-in and account texts (1.4-T5)', () => {
+  it('says that the email has no account', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_account_not_found]).toBe(
+      "We couldn't find an account with that email.",
+    );
+  });
+
+  it('uses the client text for a wrong password', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_invalid_credentials]).toBe(
+      'Email or password is incorrect.',
+    );
+  });
+});
+
 describe('password reset texts', () => {
   it('uses the story text for an expired or used reset link (Story 1.4)', () => {
     expect(ERROR_MESSAGES[ApiProblemDetailsCode.Auth_reset_link_invalid]).toBe(
@@ -129,6 +144,15 @@ describe('errorMessageFor', () => {
 
   it.each([['unknown.code'], [undefined]])('falls back for %s', (code) => {
     expect(errorMessageFor(code)).toBe(FALLBACK_ERROR_MESSAGE);
+  });
+});
+
+describe('isAccountNotFound', () => {
+  it('is true only for a problem with auth.account_not_found', () => {
+    expect(isAccountNotFound({ status: 400, code: 'auth.account_not_found' })).toBe(true);
+    expect(isAccountNotFound({ status: 401, code: 'auth.invalid_credentials' })).toBe(false);
+    expect(isAccountNotFound(new Error('auth.account_not_found'))).toBe(false);
+    expect(isAccountNotFound(null)).toBe(false);
   });
 });
 

@@ -43,7 +43,7 @@ public sealed partial class PasswordResetTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("not-an-email")]
-    public async Task Forgot_password_with_an_invalid_email_returns_202_and_sends_nothing_without_a_database(string? email)
+    public async Task Forgot_password_with_an_invalid_email_returns_account_not_found_and_sends_nothing_without_a_database(string? email)
     {
         var sender = new RecordingEmailSender();
         using var factory = new ApiFactory(emailSender: sender);
@@ -51,8 +51,7 @@ public sealed partial class PasswordResetTests
 
         using var response = await client.PostAsJsonAsync(ForgotUrl, new { email });
 
-        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
-        Assert.Empty(await response.Content.ReadAsByteArrayAsync());
+        await AssertProblemAsync(response, ErrorCodes.AccountNotFound);
         Assert.Empty(sender.Sent);
     }
 
@@ -103,7 +102,7 @@ public sealed partial class PasswordResetTests
         for (var attempt = 0; attempt < 2; attempt++)
         {
             using var allowed = await client.PostAsJsonAsync(ForgotUrl, new { email = "x" });
-            Assert.Equal(HttpStatusCode.Accepted, allowed.StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, allowed.StatusCode);
         }
 
         using var response = await client.PostAsJsonAsync(ForgotUrl, new { email = "x" });
@@ -130,7 +129,8 @@ public sealed partial class PasswordResetTests
         Assert.Equal(HttpStatusCode.BadRequest, check.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, reset.StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, overLimit.StatusCode);
-        Assert.Equal(HttpStatusCode.Accepted, forgot.StatusCode);
+        // Not 429: its own counter. "x" has no account, so the answer is 400.
+        Assert.Equal(HttpStatusCode.BadRequest, forgot.StatusCode);
     }
 
     [Fact]
@@ -145,24 +145,28 @@ public sealed partial class PasswordResetTests
         Assert.Contains("\"/api/auth/reset-password/check\"", document, StringComparison.Ordinal);
         Assert.Contains("\"/api/auth/reset-password\"", document, StringComparison.Ordinal);
         Assert.Contains(ErrorCodes.ResetLinkInvalid, document, StringComparison.Ordinal);
+        Assert.Contains(ErrorCodes.AccountNotFound, document, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task Known_and_unknown_emails_get_the_same_202_and_only_the_known_one_gets_an_email()
+    public async Task Unknown_email_gets_account_not_found_and_only_the_known_one_gets_202_and_an_email()
     {
         var sender = new RecordingEmailSender();
         using var factory = await DatabaseFactoryAsync(sender);
         using var client = factory.CreateClient();
         var (email, _) = await SignUpAsync(client);
+        var unknownEmail = UniqueEmail();
 
-        using var unknown = await client.PostAsJsonAsync(ForgotUrl, new { email = UniqueEmail() });
+        // Twice: the per-address limit does not apply to an unknown email, so both get the same answer.
+        using var unknown = await client.PostAsJsonAsync(ForgotUrl, new { email = unknownEmail });
+        using var unknownAgain = await client.PostAsJsonAsync(ForgotUrl, new { email = unknownEmail });
         using var known = await client.PostAsJsonAsync(ForgotUrl, new { email });
 
-        Assert.Equal(HttpStatusCode.Accepted, unknown.StatusCode);
+        await AssertProblemAsync(unknown, ErrorCodes.AccountNotFound);
+        await AssertProblemAsync(unknownAgain, ErrorCodes.AccountNotFound);
         Assert.Equal(HttpStatusCode.Accepted, known.StatusCode);
-        Assert.Equal(await unknown.Content.ReadAsStringAsync(), await known.Content.ReadAsStringAsync());
-        Assert.Equal(unknown.Content.Headers.ContentType, known.Content.Headers.ContentType);
-        // The queue is sent in order: the unknown email was first, so it would show up before this one.
+        Assert.Empty(await known.Content.ReadAsByteArrayAsync());
+        // The queue is sent in order: an email for the unknown address would show up before this one.
         var message = await WaitForResetEmailAsync(sender, 1);
         Assert.Equal(email, message.To);
         Assert.Single(ResetEmails(sender));

@@ -16,10 +16,10 @@ public interface IAccountService
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// The account with this email and password, or null when the email is unknown or the password is wrong.
-    /// Both failures take about the same time, so the response time does not tell whether the email exists (D6).
+    /// The account with this email and password, or which of the two failed: the email has no account, or the password
+    /// is wrong. Sign-in tells the user when an email has no account (client decision 2026-11-12, Design Note 1.4-T5).
     /// </summary>
-    Task<AccountIds?> FindByCredentialsAsync(string email, string password, CancellationToken cancellationToken);
+    Task<CredentialsResult> FindByCredentialsAsync(string email, string password, CancellationToken cancellationToken);
 
     /// <summary>The Provider of the user, or null if the user no longer exists.</summary>
     Task<Guid?> FindProviderIdAsync(Guid userId, CancellationToken cancellationToken);
@@ -84,6 +84,29 @@ public sealed record AccountEmail(string Email, bool EmailConfirmed)
 /// <param name="UserId">The Identity user.</param>
 /// <param name="ProviderId">The user's Provider.</param>
 public sealed record AccountIds(Guid UserId, Guid ProviderId);
+
+public enum CredentialsOutcome
+{
+    /// <summary>The email and the password match an account.</summary>
+    Found,
+
+    /// <summary>No account has this email.</summary>
+    UnknownEmail,
+
+    /// <summary>The email has an account, but the password is wrong (or the account has no Provider).</summary>
+    WrongPassword,
+}
+
+/// <param name="Outcome">Whether the account was found, and if not, why.</param>
+/// <param name="Account">The account; set only when <paramref name="Outcome"/> is <see cref="CredentialsOutcome.Found"/>.</param>
+public sealed record CredentialsResult(CredentialsOutcome Outcome, AccountIds? Account = null)
+{
+    public static CredentialsResult UnknownEmail { get; } = new(CredentialsOutcome.UnknownEmail);
+
+    public static CredentialsResult WrongPassword { get; } = new(CredentialsOutcome.WrongPassword);
+
+    public static CredentialsResult Found(AccountIds account) => new(CredentialsOutcome.Found, account);
+}
 
 public enum CreateAccountResult
 {

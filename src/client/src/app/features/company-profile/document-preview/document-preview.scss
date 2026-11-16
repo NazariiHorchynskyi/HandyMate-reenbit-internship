@@ -1,0 +1,92 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+// Room under the block when it is scrolled into view: the bottom space of the form (the toast and its gap) and, below
+// 1024 px, the sticky action bar and the tab bar that lie over the bottom of the screen.
+:host {
+  display: block;
+  scroll-margin-block-end: calc(
+    var(--spacing-tab-bar-height) + var(--action-bar-height, 0px) +
+      var(--company-profile-end-space, 0px)
+  );
+
+  @include desktop-up {
+    scroll-margin-block-end: var(--company-profile-end-space, 0px);
+  }
+}
+
+.preview {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.heading {
+  @include typography('label');
+
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+.header {
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: flex-start;
+}
+
+// 48 px tile: the logo contained in it, or the initials.
+.logo {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-tap-target);
+  height: var(--spacing-tap-target);
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-md);
+  background-color: var(--color-neutral-tint);
+}
+
+.logo-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.initials {
+  @include typography('label');
+
+  color: var(--color-ink-secondary);
+}
+
+.lines {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--color-ink-secondary);
+}
+
+.name {
+  @include typography('body-strong');
+
+  margin: 0;
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.line {
+  @include typography('meta');
+
+  margin: 0;
+  overflow-wrap: anywhere;
+}

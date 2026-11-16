@@ -39,6 +39,22 @@
             <app-field-error [errorId]="passwordErrorId" [messages]="passwordErrors()" />
           }
         </div>
+        <div>
+          <label class="label" for="sign-up-confirm-password">Confirm password</label>
+          <app-password-field
+            [formField]="form.confirmPassword"
+            inputId="sign-up-confirm-password"
+            [errorId]="confirmPasswordErrorId"
+            [errorShown]="confirmPasswordErrors().length > 0"
+            [autocomplete]="'new-password'"
+          />
+          @if (confirmPasswordErrors().length > 0) {
+            <app-field-error
+              [errorId]="confirmPasswordErrorId"
+              [messages]="confirmPasswordErrors()"
+            />
+          }
+        </div>
 
         @if (formError(); as message) {
           <app-banner #formMessage variant="danger" announce="alert">{{ message }}</app-banner>

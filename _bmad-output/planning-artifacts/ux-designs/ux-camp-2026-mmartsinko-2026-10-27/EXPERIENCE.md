@@ -2,15 +2,19 @@
 name: Solo Service Provider App (working title)
 status: draft
 created: '2026-10-27'
-updated: '2026-11-06'
+updated: '2026-11-13'
 sources:
-  - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 6, FR-1..FR-65, NFR-1..NFR-26, UJ-1..UJ-7; the copy at docs/discovery/27-10-26/prd.md is version 3
+  - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 7, FR-1..FR-65, NFR-1..NFR-26, UJ-1..UJ-7; the copy at docs/discovery/27-10-26/prd.md is version 3
   - _bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md # 30 Oct 2026 client meeting
   - _bmad-output/planning-artifacts/#1 Additional answers.md # follow-up answers and team decisions after 30 Oct
   - _bmad-output/planning-artifacts/Tax settings_2026.11.02.md # client's written tax answers
   - _bmad-output/planning-artifacts/#2_Decisions_meeting_2026.11.05.md # 5 Nov 2026 client meeting; cited as "M05 D-n"
   - _bmad-output/planning-artifacts/#2_Client Meeting_2026.11.05.pdf # slides shown on 5 Nov 2026; cited as "M05 slide n"
   - _bmad-output/planning-artifacts/#2_Client meeting notes_2026.11.05.md # 5 Nov 2026 transcript; cited as "M05 hh:mm:ss"
+  - _bmad-output/planning-artifacts/#3_Decisions_meeting_2026.11.12.md # 12 Nov 2026 client meeting; cited as "M12 D-n"
+  - _bmad-output/planning-artifacts/#3_Client Meeting Pres_2026.11.12.pdf # slides shown on 12 Nov 2026; cited as "M12 slide n"
+  - _bmad-output/planning-artifacts/#3_Client Meeting Notes_2026.11.12.md # 12 Nov 2026 transcript; cited as "M12 hh:mm:ss"
+  - _bmad-output/planning-artifacts/Updated error messages_2026.11.13.md # QA findings on Story 1.2; cited as "EM13 §n"
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
   - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
   - docs/tnovik-module-4/EXPERIENCE.md # module-4 team spec; screens and flows kept are listed under Foundation
@@ -99,7 +103,7 @@ sources:
 | P-07 | **Job detail** | A Job row, a Visit card, an attention card, a Notification | Customer, status, Visits, Estimate vs Invoice, Expenses, Profit | FR-18–FR-23, FR-25, FR-58 |
 | P-08 | Visit sheet | Job detail → "Add visit"; a Visit row | Date, start and end time, type, Address, details | FR-22 |
 | P-09 | Customers list | Customers tab | Search by name or phone; **New customer** | FR-12 |
-| P-10 | Customer card | A Customer row; Customer picker → "New customer" | Details, Addresses, Private notes; start an Estimate, Invoice or Job | FR-11, FR-13–FR-15 |
+| P-10 | Customer card | A Customer row; Customer picker → "New customer" | Details, Addresses, On-site contact, Private notes; start an Estimate, Invoice or Job | FR-11, FR-13–FR-15 |
 | P-11 | **Estimate editor** | "New Estimate" (Jobs home, Customer card, Estimates list, Job detail); Edit; Copy | Customer, items, tax, totals; **Send to {Customer}** | FR-26, FR-27, FR-34, FR-40 |
 | P-12 | **Invoice editor** | "Create Invoice" (Job detail, Approved Estimate); "New Invoice" (Customer card, Invoices list, Job detail); Edit; Copy | Customer, items, tax, totals, Photos; **Send Invoice to {Customer}** | FR-37–FR-40, FR-42, FR-44 |
 | P-13 | Item picker sheet | Editor → "Add item" | Pick from My prices, or type a new item and save it | FR-17 |
@@ -261,22 +265,22 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 
 | Surface | Empty | Loading | Error | Success |
 |---|---|---|---|---|
-| P-01 Sign in and sign up | — | Button spinner | Wrong password: "That email and password don't match." Reset request: always "If an account exists for that email, we've sent a link" (FR-1). Expired reset link: "This link has expired. Request a new one." Expired email confirmation link (5 to 60 minutes, set by the developers): the email isn't confirmed, and **Resend confirmation** sends a new link. Password breaks the rule: "At least 8 characters, with a capital letter and a digit". Sign-up with an email that already has an account: the screen doesn't reveal it; the wording is chosen by the developers (NFR-26). Blocked account (FR-63): "This account is blocked. We've emailed you the reason and how to contact us." | Signed in, lands on P-03 |
+| P-01 Sign in and sign up | — | Button spinner | Sign in, no account for the email: "We couldn't find an account with that email." Sign in, wrong password: "Email or password is incorrect.", without saying which part is wrong (FR-1; M12 D3, D4). Reset request: if the account exists, the "Check your email" screen; if not, only "We couldn't find an account with that email." and a **Create an account** link, and no email is sent (FR-1; M12 D4). Sign up and new password after a reset: the password is entered twice, and if the entries differ, "Passwords don't match." under **Confirm password** (M12 D1, D2; the same text as on P-26, M05 slide 11). Expired reset link: "This link has expired. Request a new one." Expired email confirmation link (5 to 60 minutes, set by the developers): the email isn't confirmed, and **Resend confirmation** sends a new link. Password breaks a rule: one error per broken rule, one per line: "Use at least 8 characters." / "Add a capital letter (A–Z)." / "Add a digit (0–9).", and the hint "At least 8 characters, with a capital letter and a digit." stays under the field (EM13 §1). Sign-up with an email that already has an account: "We couldn't create an account. If this is your email, sign in or reset your password." under the Email field (NFR-26; EM13 §2). Blocked account (FR-63): "This account is blocked. We've emailed you the reason and how to contact us." | Signed in, lands on P-03 |
 | P-03 Jobs home | First run: "Welcome, Frank. Start with your first Estimate." with **New Estimate** and the text button "Add a customer first". Later, each filter has its own empty state: Open "No open Jobs yet" with "Start with an Estimate. Its Job shows up here as soon as you create it." (M05 slide 6), Completed "No completed Jobs yet.", Cancelled "No cancelled Jobs." (M05 00:15:36; Completed and Cancelled texts `[ASSUMPTION]`) | Skeleton cards and rows | Couldn't load: Try again | "Needs you" cards, then Job rows. Default filter: **Open** (FR-24) |
 | P-04 Notifications | "No notifications yet. We'll tell you when a customer replies or pays." | Skeleton rows | Try again | List, unread rows in bold |
 | P-05 Calendar | Month with no dots: "No visits this month. Add a visit from a Job." | Month grid shown, dots fading in | Grid shown with "Couldn't load visits" and Try again | Dots on busy days |
 | P-06 Day sheet | "No visits on Thu, 11/06/2026." | Skeleton cards | Try again | Visit cards; past Jobs greyed out |
 | P-07 Job detail | Sections with nothing yet show a one-line prompt: "No visits yet: Add visit", "No expenses yet: Add expense" | Skeleton | Try again | All sections filled in; actions by state (below) |
 | P-08 Visit sheet | New Visit: today's date, Address preset to the Customer's first Address | — | End before start: "End time must be after the start." (FR-22) | Saved, back on P-07. An overlap shows a warning that doesn't block saving |
-| P-09 Customers | "No customers yet. Add your first customer." Search with no match: "No one called 'Lin'. Add 'Lin' as a new customer?" | Skeleton rows | Try again | List |
-| P-10 Customer card | New card: Name and email are required | Skeleton | Field errors in words | Saved. **Delete customer** (in the card's edit mode) is blocked when a Job has a sent Document or a Payment: "Linda has sent documents or payments, so she can't be deleted." Otherwise a confirm dialog lists what goes with her (FR-15) |
+| P-09 Customers | "No customers yet. Add your first customer." Search with no match: "No one called 'Lin'. Add 'Lin' as a new customer?" | Skeleton rows | "Couldn't load. Check your signal and try again." and **Try again** (M12 slide 7) | List sorted A–Z by name; each row shows the phone, or the Address if there is no phone; search filters as you type, and a matching second phone is shown in the row (FR-12; M12 slide 7) |
+| P-10 Customer card | New card: Name and Email are required and marked with an asterisk; phones (up to 3), Addresses (up to 3, labelled Home, Rental, Work or Other), On-site contact and Notes are optional (FR-11; M12 slides 5–6, D7) | Skeleton | "Add a customer name." / "Enter an email like name@example.com." / "Enter 10 digits." (M12 slide 6). A phone that already belongs to another Customer shows a short warning with options to open that Customer or save anyway (M12 D5) | Saved. **Delete customer** (in the card's edit mode) asks "Delete Linda Carter? This can't be undone." (M12 slide 8). From Epic 5, a Customer with a sent Estimate or Invoice can't be deleted: "Linda Carter has received an Estimate or Invoice and can't be deleted. You can archive instead." and **Archive customer**; archived Customers are hidden from the list and search and can be restored (FR-15; M12 D6, slide 9) |
 | P-11 Estimate editor | Empty item list with a large **Add item** button | — | Field errors under each field, in words | "Saved" in the header |
 | P-12 Invoice editor | The same, plus empty Before and After slots | Photo progress rings | Field errors; a failed Photo shows Try again | "Saved" in the header |
 | P-14 Document view | — | Skeleton | Try again | Timeline and actions by status (below) |
 | P-16 Expense sheet | Date: today | — | Amount must be more than $0 (FR-57) | Saved; Profit recalculated |
 | P-18 Estimates, P-19 Invoices | "No Estimates yet." with **New Estimate** (or "No Invoices yet." with **New Invoice**) | Skeleton rows | Try again | Rows: number, Customer, total, date, status chip. Newest first |
 | P-20 Profit & payments | Profit: "No completed Jobs this week yet. Completed Jobs and their profit will show here." Payments: "No payments yet." | Skeleton figures | Try again | Profit: the overview and Job list. Payments: the log, newest first |
-| P-21 Company profile | New account: the email is pre-filled with the sign-up email (M05 D3); without a logo, the business initials are shown (M05 slide 7) | Skeleton | "Add a business name." / "Add at least one phone number." (M05 slide 8) | "Saved." and a preview of the Document header (FR-4; M05 slide 8) |
+| P-21 Company profile | New account: the email is pre-filled with the sign-up email (M05 D3); without a logo, the business initials are shown (M05 slide 7); the logo is a JPG or PNG of up to 1 MB (M12 D8) | Skeleton | "Add a business name." / "Add at least one phone number." (M05 slide 8) | "Saved." and a preview of the Document header (FR-4; M05 slide 8) |
 | P-23 Tax and time zone | No tax saved: no tax is applied to new Documents. Time zone detected from the phone settings; outside the U.S.: "Eastern Time is set by default. Please select the correct Time zone in Settings." (M05 slides 9–10) | Skeleton | None for the rate: the field doesn't accept letters, a value above 100% or a fourth decimal place (M05 slide 9) | "Saved." Choosing 0% clears the tax name (M05 slide 9) |
 | P-24 Get paid by card | Not connected: an explanation and **Connect** | "Checking with the payment company…" | "The payment company needs more information." with **Continue** | "Connected. Customers can pay you by card." Restricted: `banner-warning` "Card payments are paused. The payment company needs something from you." with **Fix** |
 | P-25 Subscription | (see the table above) | — | Card declined at the gateway: "The payment didn't go through. Try another card." | "Subscribed. Thank you." |
@@ -417,7 +421,7 @@ The client asked for **no special accessibility features** (T 1:21:49). This flo
 | Customer pages, any width | Single column, max width 640 px, with the Provider's header on top and the support footer at the bottom. They must work in the Gmail and Outlook in-app browsers (NFR-3). |
 
 - **Browsers:** the targets are in NFR-3, with QA on mobile first (NFR-1).
-- **Sunlight:** a light theme only in v1, for maximum outdoor contrast. No dark mode `[ASSUMPTION]`.
+- **Sunlight:** a light theme for now, for maximum outdoor contrast. The client asked for a dark theme that follows the phone's setting (M12 D9); its scope and timing are to be proposed by the team (OQ-43).
 - **Installing:** if the developers ship a PWA (NFR-2), an "Add to Home Screen" hint shows **once**, after the first sent Estimate, never on first open. Push notifications are offered only after installing (FR-56) `[ASSUMPTION]`.
 
 ## Inspiration & Anti-patterns
@@ -553,4 +557,4 @@ UX-5 (a Home card for Invoices unpaid for more than 7 days) was dropped: FR-56 d
 | State Patterns | Draft autosave; blocked buttons in Read-only mode; "Send anyway" note for Invoices without a Payout account |
 | Interaction Primitives | Tap-only actions; Visit time quick picks; tap to call or open maps; cancel subscription with undo instead of a confirm; no charts |
 | Accessibility Floor | 48 px tap targets |
-| Responsive & Platform | Light theme only; PWA hint after the first sent Estimate; push only after installing |
+| Responsive & Platform | Light theme for now, dark theme requested (M12 D9; OQ-43); PWA hint after the first sent Estimate; push only after installing |

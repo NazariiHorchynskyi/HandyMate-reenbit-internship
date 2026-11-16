@@ -2,8 +2,8 @@
 title: 'PRD: Solo Service Provider App (working title)'
 status: draft
 created: '2026-10-27'
-updated: '2026-11-06'
-version: 6
+updated: '2026-11-13'
+version: 7
 inputDocuments:
   - 'docs/tnovik-module-4/PRD.md' # module-4 team PRD from the same 26 Oct 2026 workshop; cited as "TN Q-n"
   - '_bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md'
@@ -17,6 +17,10 @@ inputDocuments:
   - '_bmad-output/planning-artifacts/#2_Decisions_meeting_2026.11.05.md' # 5 Nov 2026 client meeting; cited as "M05 D-n"
   - '_bmad-output/planning-artifacts/#2_Client Meeting_2026.11.05.pdf' # slides shown on 5 Nov 2026; cited as "M05 slide n"
   - '_bmad-output/planning-artifacts/#2_Client meeting notes_2026.11.05.md' # 5 Nov 2026 transcript; cited as "M05 hh:mm:ss"
+  - '_bmad-output/planning-artifacts/#3_Decisions_meeting_2026.11.12.md' # 12 Nov 2026 client meeting; cited as "M12 D-n"
+  - '_bmad-output/planning-artifacts/#3_Client Meeting Pres_2026.11.12.pdf' # slides shown on 12 Nov 2026; cited as "M12 slide n"
+  - '_bmad-output/planning-artifacts/#3_Client Meeting Notes_2026.11.12.md' # 12 Nov 2026 transcript; cited as "M12 hh:mm:ss"
+  - '_bmad-output/planning-artifacts/Updated error messages_2026.11.13.md' # QA findings on Story 1.2; cited as "EM13 §n"
 ---
 
 # PRD: Solo Service Provider App
@@ -40,6 +44,7 @@ This PRD is the main input for the UX specification, the architecture and the ba
 - **"T 13:20"** is a timestamp in the call transcript. It marks something the client said.
 - **"TN Q-27"** is a client answer as recorded by the module-4 team (question Q-27 in its Organized notes, cited in [its PRD](../../tnovik-module-4/PRD.md)). Version 3 added these.
 - **"M05 D3"**, **"M05 slide 7"** and **"M05 00:23:04"** come from the 5 Nov 2026 client meeting: a decision in `#2_Decisions_meeting_2026.11.05.md`, a slide in `#2_Client Meeting_2026.11.05.pdf` (the client accepted the field rules on slides 7–11, M05 D7), or a transcript timestamp in `#2_Client meeting notes_2026.11.05.md`. Version 5 added these.
+- **"M12 D4"**, **"M12 slide 6"** and **"M12 00:15:44"** come from the 12 Nov 2026 client meeting: a decision in `#3_Decisions_meeting_2026.11.12.md`, a slide in `#3_Client Meeting Pres_2026.11.12.pdf` (the client accepted the Customer slides 5–7, M12 D7), or a transcript timestamp in `#3_Client Meeting Notes_2026.11.12.md`. **"EM13 §1"** is a section of `Updated error messages_2026.11.13.md`. Version 7 added these.
 - **`[ASSUMPTION]`** marks a default written by the AI agent while drafting the documents; the client did **not** state it. Design can proceed on it, but the client or the named owner must confirm it. Every tag is indexed in §12.
 - **`[OQ-n]`** links to an open question in §11. "List #n" is its number in the team's [open-questions.md](open-questions.md).
 - Technical and US-legal context that isn't a requirement lives in [addendum.md](addendum.md).
@@ -210,8 +215,11 @@ Many providers are older and not comfortable with technology, so the design targ
 A Provider can create an account with an email address and password, verify the email, sign in, sign out, reset a forgotten password and change their password. Sign-in is by email and password only, with no Google, Apple or phone code (M30 D12). Realises UJ-1.
 - The password must be at least 8 characters, with at least one capital letter and one digit. Special characters are allowed but not required (M30 D2).
 - The email confirmation link expires within 5 to 60 minutes; the developers set the exact value (M30 D5).
-- A password reset link expires after 60 minutes. A reset request gets the same response whether or not the email exists `[ASSUMPTION]`. Password reset is in the guaranteed week 1 scope (M30 D3).
-- Error messages never reveal whether the email or the password was wrong, or whether an account exists (M30 D6; NFR-26).
+- On sign-up and on password reset the password is entered twice (Confirm password); if the entries differ: "Passwords don't match." (M12 D1, D2; the same text as on Change password, M05 slide 11).
+- A password reset link expires after 60 minutes. Password reset is in the guaranteed week 1 scope (M30 D3). If an account exists for the entered email, the "Check your email" screen opens and the reset email is sent; if not, only "We couldn't find an account with that email." and a **Create an account** link are shown, and no email is sent (M12 D4).
+- Sign in: if no account exists for the email, "We couldn't find an account with that email." and the password isn't checked; if the account exists but the password is wrong, "Email or password is incorrect.", without saying which part is wrong (M12 D3, D4; NFR-26).
+- Sign-up with an email that already has an account: "We couldn't create an account. If this is your email, sign in or reset your password." (EM13 §2).
+- Sign out ends the session on this device and in all its browser tabs; other devices stay signed in; all refresh tokens of this sign-in are revoked. After a password reset, other sessions end, the Provider is signed in on this device, the email is marked verified and a "password changed" email is sent (M12 slide 2).
 - Every password field has a show/hide toggle (M05 D6).
 - To change the password, the Provider enters the current password, the new password and the new password again. The new password must be different from the current one. After the change the Provider stays signed in (M05 slide 11).
 - A Document can't be sent until the account email is verified `[ASSUMPTION]`.
@@ -228,7 +236,7 @@ A Provider can edit:
 - one or two phone numbers, at least one required: 10 digits, without the +1 country code (T 1:28:27; M05 slides 7–8);
 - address, optional: up to 100 characters, the same characters as the business name (T 1:44:12; M05 slide 7);
 - email, optional: pre-filled with the sign-up email; the Provider can change it, for example to a separate email for Invoices (M05 D3);
-- logo, optional: JPG or PNG only. The size limit is below 5 MB; the value is open `[OQ-41]` (M05 D5, slide 7);
+- logo, optional: JPG or PNG only, up to 1 MB (M05 slide 7; M12 D8);
 - **Tax settings**, which pre-fill every new Document (T 29:34, T 43:06; TN Q-27): tax name (for example "Sales tax") and rate in percent. The tax name is up to 30 characters: Latin letters (A–Z), spaces between words and - . , ' & / ( ), no digits. The rate is from 0% to 100%, with up to 3 decimal places, shown without extra zeros (8%, 8.5%, 8.875%). Both are required to save; 0% clears the tax name, and no tax line appears on new Documents (M05 slide 9). Tax is added on top of prices (TAX-1); which Line items are taxed is set on the Document (FR-27, TAX-2). There is no "deducted" option (team decision). The answer to OQ-39 may add a "new items are taxable by default" setting here;
 - **time zone**, detected once from the phone settings at the Provider's first sign-in, with no location access, and editable. It doesn't change when the Provider travels. Outside the U.S. Eastern Time is set by default, with the message "Eastern Time is set by default. Please select the correct Time zone in Settings." Daylight saving time switches automatically (M05 slide 10).
 
@@ -275,19 +283,22 @@ When a Provider in Read-only mode subscribes, full access returns at once with a
 
 #### FR-11: Create and edit a Customer card
 A Provider can create and edit a Customer card with:
-- name (required);
-- one or more phone numbers;
-- email (required): Documents are sent only by email, and a Provider doesn't add Customers without email (team decision, OQ-3);
-- one or more Addresses, each with an optional label such as "Home" or "Rental";
-- Private notes.
+- name, required: one field for first and last name, up to 100 characters, any letters including accents (M12 slide 6);
+- email, required: Documents are sent only by email, and a Provider doesn't add Customers without email (team decision, OQ-3; M12 D7);
+- up to 3 phone numbers, optional: exactly 10 digits without +1; a pasted +1 is removed (M12 slide 6);
+- up to 3 Addresses, optional: up to 250 characters, # allowed, each with a label Home, Rental, Work or Other; Other is up to 20 characters (M12 slide 6);
+- On-site contact, optional: whoever meets the Provider on site, for example a spouse or a company's manager, with a name and a phone that follow the name and phone rules (M12 slides 5–6, D7);
+- Private notes, optional: up to 1,000 characters, with a counter from 900 (M12 slide 6).
 
 Realises UJ-1.
-- Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33). There is no separate On-site contact: when someone else receives the work, for example a spouse or a company's manager, the Provider writes it in the Private notes and adds the work address as another Address (T 1:10:10; OQ-3).
+- Required fields are marked with an asterisk. Field errors: "Add a customer name.", "Enter an email like name@example.com.", "Enter 10 digits." (M12 slides 5–6).
+- If a phone number already belongs to another Customer, a short warning lets the Provider open the existing Customer or save anyway (M12 D5).
+- Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33).
 - **Open:** whether the card shows the Customer's history of Estimates, Invoices and Payments, and offers call and message actions (OQ-38).
 - **Out of scope:** importing phone contacts (T 49:25).
 
 #### FR-12: Find a Customer
-A Provider can list Customers and search them by name or phone number `[ASSUMPTION]`.
+A Provider can list Customers, sorted A–Z by name, and search them by part of a name or phone number as they type. A row shows the phone number, or the Address if there is no phone; if a second phone matches the search, the row shows that phone (M12 slide 7).
 
 #### FR-13: Private notes stay private
 Private notes never appear on a Document, a Version, an email or a Customer link `[ASSUMPTION — follows from "private"]`.
@@ -296,7 +307,9 @@ Private notes never appear on a Document, a Version, an email or a Customer link
 From a Customer card, a Provider can start a new Job, Estimate or Invoice with the Customer's details filled in (T 50:02, T 50:29). Realises UJ-1 and UJ-5.
 
 #### FR-15: Delete a Customer
-A Provider can delete a Customer card only if none of its Jobs has a sent Document or a Payment. Deleting it also deletes its remaining Jobs, Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION — OQ-42]`.
+A Provider can delete a Customer card after a confirmation ("Delete Linda Carter? This can't be undone."); this also deletes their remaining Jobs, Visits, draft Documents and Expenses (M12 slide 8).
+- A Customer with a sent Estimate or Invoice can't be deleted. The Provider can archive them instead: an archived Customer is hidden from the list and search, their Documents, Payments and links keep working, and the Provider can restore them (M12 D6, slide 9).
+- The exact archive flow is agreed when Invoices are planned (M12 D6).
 
 ### 4.4 Catalog
 
@@ -373,7 +386,7 @@ A Provider can delete a Job only if it has no sent Document and no Payment. This
 A Provider can create an Estimate (T 44:08, T 47:21, T 50:29):
 - from scratch;
 - from a Customer card;
-- by copying any earlier Estimate.
+- by copying any earlier Estimate. If the Customer of the copied Estimate is archived, the copy's Customer field is empty (M12 D6).
 
 A copy brings the Line items and tax, but not the status, comments or Customer links. It goes onto a new Job, unless it was started inside a Job that has no Estimate or whose Estimate is Cancelled `[ASSUMPTION]`. Realises UJ-1.
 
@@ -620,7 +633,7 @@ Every Customer link and Customer email shows the product's support email, so a C
 | NFR-23 | Legal | Legal and regulatory compliance is owned by the client's legal department. The topics for its review are in the addendum. | T 57:09 |
 | NFR-24 | Scalability | Plan the load for at least **1,500 paying Providers** in the first year after launch. The client's figure is a business goal, used here as the load target. | TN Q-84; load target `[ASSUMPTION]` (TN A-33) |
 | NFR-25 | Abuse limits | Only the FR-1 rule applies: no Document is sent before the email is verified. Whether new or Trial accounts also get sending limits, for example Invoices per day, is open. | `[OQ-37]` |
-| NFR-26 | Error messages | No error message reveals system details, for example whether an email or an account exists; each one still tells the user what to do next. The back end returns business error codes, and the front end maps them to message texts. | M30 D6 |
+| NFR-26 | Error messages | No error message reveals system details. The one exception: Sign in and Forgot password say when no account exists for the entered email (FR-1). Each message still tells the user what to do next. The back end returns business error codes, and the front end maps them to message texts. | M30 D6; M12 D4 |
 
 ## 6. Business rules
 
@@ -809,7 +822,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 |---|---|---|---|---|---|
 | OQ-1 | **Withdrawn: not applicable.** The app takes payment online by link; recording cash or check isn't in scope (T 27:03, T 48:16, T 57:49). | Data model | Client | FR-51, FR-52 | 1 |
 | OQ-2 | When extra work is found after approval: edit and re-approve, a new Estimate, or add it to the Invoice? Should Estimates allow photos of the problem? | Flow | Client | FR-34 to FR-37 | 4 |
-| OQ-3 | **Closed:** Estimates and Invoices are emailed (T 1:27:33, T 1:32:28, M30 00:03:33); Customer email is required and Customers without email aren't added (team decision); no separate On-site contact, someone else receiving the work goes into the Private notes (T 1:10:10). | Flow | Client | FR-11, FR-28, FR-41 | 7 |
+| OQ-3 | **Closed:** Estimates and Invoices are emailed (T 1:27:33, T 1:32:28, M30 00:03:33); Customer email is required and Customers without email aren't added (team decision); an On-site contact field holds whoever meets the Provider on site (M12 slides 5–6, D7; this replaces the earlier rule that such a person goes into the Private notes, T 1:10:10). | Flow | Client | FR-11, FR-28, FR-41 | 7 |
 | OQ-4 | Is a Job created first, or with the Document? Can an Invoice exist without an Estimate? At most one Estimate and one Invoice per Job? | Data model | Client | FR-19, FR-38, Glossary | 3 |
 | OQ-5 | Profit: invoiced or paid amount? Before or after tax? Are Payment fees included? Track Expenses not tied to a Job? Which periods? | Data model | Client | FR-57 to FR-59 | 5 |
 | OQ-6 | What is the final price and billing period? | Config | Client | BR-3, FR-6 | 6 |
@@ -847,8 +860,9 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | OQ-38 | Does the Customer card show the history of Estimates, Invoices and Payments? Can the Provider call or message the Customer from the card? (TN OQ-17) | Flow | Client | FR-11 | — |
 | OQ-39 | When the Provider adds a new Line item to a Document, is it taxable or not taxable by default? | Flow | Client | FR-27 | — |
 | OQ-40 | Who owns the accounts for hosting, the domain and the email service: the client's company, or the team until launch? | Later | Client | NFR-23 | — |
-| OQ-41 | What is the logo size limit? The client said 5 MB is too large (M05 D5); no new value was recorded. | Data model | Client | FR-3 | — |
-| OQ-42 | What can the Provider delete himself: unsent draft Estimates and Invoices; sent Estimates and Invoices; a Customer card with sent Documents or Payments; a Job with sent Documents or Payments? The client said only that the system doesn't delete documents for 2 years (T 51:40). | Data model | Client | FR-15, FR-25, FR-36, FR-45 | — |
+| OQ-41 | **Closed:** the logo limit is 1 MB (M12 D8). | Data model | Client | FR-3 | — |
+| OQ-42 | What can the Provider delete himself: unsent draft Estimates and Invoices; sent Estimates and Invoices; a Customer card with sent Documents or Payments; a Job with sent Documents or Payments? The client said only that the system doesn't delete documents for 2 years (T 51:40). *Answered part:* a Customer with sent Documents is archived, not deleted (M12 D6). | Data model | Client | FR-15, FR-25, FR-36, FR-45 | — |
+| OQ-43 | When is the dark theme delivered, and what does it cover? The client asked that the app follow the phone's light or dark setting (M12 D9); the team proposes the scope and timing. | Later | Team | DESIGN.md, EXPERIENCE.md | — |
 
 ## 12. Assumptions index
 
@@ -857,14 +871,13 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | Where | Assumption |
 |---|---|
 | §1 thesis | Providers will pay for profit plus simplicity |
-| FR-1 | Email verification before the first send; reset link expires after 60 minutes; generic reset response |
+| FR-1 | Email verification before the first send; reset link expires after 60 minutes |
 | FR-2 | Onboarding asks only for name and phone |
 | FR-5, FR-6 | No card for the Trial; countdown from day 11; subscribing during the Trial doesn't shorten it |
 | FR-7, FR-8, BR-18, §6.2 Subscription | Cancel in 3 taps, effective at end of period; 7-day grace period; Subscription states |
 | FR-9 | Read-only Providers can subscribe and change password and billing; Customer links keep working |
-| FR-12 | Search by name or phone |
 | FR-13, NFR-11 | Private notes never appear on Customer-facing output |
-| FR-15, FR-25 | Delete rules for Customers and Jobs (OQ-42) |
+| FR-25 | Delete rules for Jobs (OQ-42) |
 | FR-16 | Catalog changes don't alter existing Line items |
 | FR-19, Glossary "Job" | Automatic Job creation and the "Add to open Job?" prompt; at most one Estimate and one Invoice per Job |
 | FR-20, §6.2 Job | Cancelled Job status |

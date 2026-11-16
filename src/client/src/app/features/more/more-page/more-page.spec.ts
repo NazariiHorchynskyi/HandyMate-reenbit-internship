@@ -50,11 +50,16 @@ describe('MorePage', () => {
       expect(page().querySelector('h1')).toBeNull();
     });
 
-    it('shows the Settings group with Tax and time zone, then Account', () => {
+    it('shows the Settings group with Company profile, Tax and time zone, then Account, each a link', () => {
       expect(page().querySelector('h2')?.textContent).toBe('Settings');
       const rows = [...page().querySelectorAll('ul a')];
-      expect(rows.map((row) => row.textContent?.trim())).toEqual(['Tax and time zone', 'Account']);
+      expect(rows.map((row) => row.textContent?.trim())).toEqual([
+        'Company profile',
+        'Tax and time zone',
+        'Account',
+      ]);
       expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+        '/more/company-profile',
         '/more/tax-and-time-zone',
         '/more/account',
       ]);
@@ -73,7 +78,19 @@ describe('MorePage', () => {
       expect(page().querySelector('button')).toBeNull();
     });
 
-    it('opens Account when the row is tapped', async () => {
+    it('opens Company profile when its row is tapped, with the title and Back', async () => {
+      page().querySelector<HTMLAnchorElement>('a[href="/more/company-profile"]')!.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/more/company-profile');
+      expect(TestBed.inject(Title).getTitle()).toBe('Company profile');
+      const shell = harness.fixture.nativeElement as HTMLElement;
+      expect(shell.querySelector('h1')?.textContent).toBe('Company profile');
+      expect(shell.querySelector('button[aria-label="Back"]')).not.toBeNull();
+      expect(shell.querySelector('app-company-profile-page')).not.toBeNull();
+    });
+
+    it('opens Account when its row is tapped', async () => {
       page().querySelector<HTMLAnchorElement>('a[href="/more/account"]')!.click();
       await harness.fixture.whenStable();
 

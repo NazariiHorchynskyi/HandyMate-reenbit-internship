@@ -29,7 +29,12 @@ import { PasswordField } from '../../../../shared/ui/password-field/password-fie
 import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { emailErrors, errorMessages, normalizeEmail } from '../../shared/auth-validators';
-import { PASSWORD_HINT, SERVER_ERROR, passwordErrors } from '../../shared/password-rules';
+import {
+  PASSWORD_HINT,
+  SERVER_ERROR,
+  confirmPasswordErrors,
+  passwordErrors,
+} from '../../shared/password-rules';
 import { ResetPasswordService } from '../reset-password.service';
 
 /**
@@ -38,6 +43,9 @@ import { ResetPasswordService } from '../reset-password.service';
  * could not be made (`failed`).
  */
 type Phase = 'request' | 'sent' | 'checking' | 'newPassword' | 'invalid' | 'failed';
+
+/** The sign-up page, linked from "We couldn't find an account with that email." (1.4-T5). */
+const SIGN_UP_PATH = '/sign-up';
 
 interface ResetLink {
   readonly userId: string;
@@ -77,15 +85,19 @@ export class ResetPasswordPage {
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
 
   protected readonly signInPath = SIGN_IN_PATH;
+  protected readonly signUpPath = SIGN_UP_PATH;
   protected readonly passwordHint = PASSWORD_HINT;
   protected readonly emailErrorId = 'reset-email-error';
   protected readonly passwordHintId = 'reset-password-hint';
   protected readonly passwordErrorId = 'reset-password-error';
+  protected readonly confirmPasswordErrorId = 'reset-confirm-password-error';
 
   protected readonly submitting = this.service.submitting;
   protected readonly phase = signal<Phase>('request');
   /** The server's answer for the whole form, such as "Too many attempts…". */
   protected readonly formError = signal<string | null>(null);
+  /** The email has no account: the form message gets a "Create an account" link (1.4-T5). */
+  protected readonly accountNotFound = signal(false);
   /** Why the link check could not be made (phase `failed`). */
   protected readonly failureMessage = signal('');
 
@@ -93,7 +105,8 @@ export class ResetPasswordPage {
   private link: ResetLink | null = null;
 
   private readonly requestModel = signal({ email: '' });
-  private readonly passwordModel = signal({ newPassword: '' });
+  /** `confirmPassword` is checked against `newPassword` on the client only, never sent. */
+  private readonly passwordModel = signal({ newPassword: '', confirmPassword: '' });
 
   /** Signal Forms for "Send reset link": the shared email rule, read-only while sending. */
   protected readonly requestForm = form(
@@ -113,11 +126,17 @@ export class ResetPasswordPage {
     },
   );
 
-  /** Signal Forms for "Save password": the sign-up password rules, one error per unmet rule. */
+  /**
+   * Signal Forms for "Save password": the sign-up password rules, one error per unmet rule, and the confirmation must
+   * equal the new password.
+   */
   protected readonly passwordForm = form(
     this.passwordModel,
     (path) => {
       validate(path.newPassword, ({ value }) => passwordErrors(value()));
+      validate(path.confirmPassword, ({ value, valueOf }) =>
+        confirmPasswordErrors(value(), valueOf(path.newPassword)),
+      );
       readonly(path, () => this.submitting());
     },
     {
@@ -125,7 +144,9 @@ export class ResetPasswordPage {
         action: () => this.savePassword(),
         onInvalid: () => {
           this.preparePassword();
-          this.passwordForm.newPassword().focusBoundControl();
+          (this.passwordForm.newPassword().invalid()
+            ? this.passwordForm.newPassword
+            : this.passwordForm.confirmPassword)().focusBoundControl();
         },
       },
     },
@@ -140,6 +161,9 @@ export class ResetPasswordPage {
   );
   protected readonly passwordErrors = computed(() =>
     this.passwordSubmitted() ? errorMessages(this.passwordForm.newPassword().errors()) : [],
+  );
+  protected readonly confirmPasswordErrors = computed(() =>
+    this.passwordSubmitted() ? errorMessages(this.passwordForm.confirmPassword().errors()) : [],
   );
 
   constructor() {
@@ -168,7 +192,7 @@ export class ResetPasswordPage {
   protected startOver(): void {
     this.link = null;
     this.requestModel.set({ email: '' });
-    this.passwordModel.set({ newPassword: '' });
+    this.passwordModel.set({ newPassword: '', confirmPassword: '' });
     this.requestSubmitted.set(false);
     this.passwordSubmitted.set(false);
     this.show('request');
@@ -179,7 +203,7 @@ export class ResetPasswordPage {
     void this.checkLink();
   }
 
-  /** "Send reset link" with a valid email. The server answers the same for every email (D6). */
+  /** "Send reset link" with a valid email. An email with no account stays on the form with a message (1.4-T5). */
   private async sendRequest(): Promise<undefined> {
     this.prepareRequest();
     const result = await this.service.request(this.requestModel().email);
@@ -192,6 +216,7 @@ export class ResetPasswordPage {
         return undefined;
       case 'failed':
         this.showFormError(result.message);
+        this.accountNotFound.set(result.accountNotFound === true);
         return undefined;
       case 'busy':
         return undefined;
@@ -272,7 +297,7 @@ export class ResetPasswordPage {
         // still here, and the used link and the typed password must not stay for a second "Save password", which
         // would show "link expired" although the password is already changed.
         this.link = null;
-        this.passwordModel.set({ newPassword: '' });
+        this.passwordModel.set({ newPassword: '', confirmPassword: '' });
         this.passwordSubmitted.set(false);
         return undefined;
       case 'busy':
@@ -283,7 +308,7 @@ export class ResetPasswordPage {
   /** The link does not work: the typed password and the link's values are dropped. */
   private showInvalid(): void {
     this.link = null;
-    this.passwordModel.set({ newPassword: '' });
+    this.passwordModel.set({ newPassword: '', confirmPassword: '' });
     this.passwordSubmitted.set(false);
     this.show('invalid');
   }
@@ -297,6 +322,7 @@ export class ResetPasswordPage {
   /** Shows another screen and puts focus on its heading, so the change is announced and the keyboard is not lost. */
   private show(phase: Phase): void {
     this.formError.set(null);
+    this.accountNotFound.set(false);
     this.phase.set(phase);
     afterNextRender(() => this.heading()?.nativeElement.focus(), { injector: this.injector });
   }
@@ -310,6 +336,7 @@ export class ResetPasswordPage {
     }
     this.requestSubmitted.set(true);
     this.formError.set(null);
+    this.accountNotFound.set(false);
   }
 
   /** Each "Save password": shows the errors from now on and clears the last form message. */

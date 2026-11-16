@@ -5,6 +5,7 @@ import { EMAIL_UNVERIFIED_BANNER_SOURCE } from '../../auth/email-unverified-bann
 import { BannerOutlet } from '../../shared/ui/banner/banner-outlet';
 import { ToastOutlet } from '../../shared/ui/toast/toast-outlet';
 import { ToastService } from '../../shared/ui/toast/toast.service';
+import { CompanyProfileDraftService } from '../../features/company-profile/company-profile-draft.service';
 import { TaxAndTimeZoneService } from '../../features/tax-and-time-zone/tax-and-time-zone.service';
 import { AppHistoryService } from './app-history.service';
 import { MainNav } from './main-nav/main-nav';
@@ -25,12 +26,15 @@ import { ViewportService } from './viewport.service';
  * `ToastService` is provided here for the same reason: a toast shown just before Sign out never reaches the next
  * user, and `show` works on signed-in screens only. `<app-toast-outlet>` is its live region. `AppHistoryService`
  * (positions for ← Back) is created with the shell, inside its first navigation, so it sees that navigation end.
+ * `CompanyProfileDraftService` (the unsaved Company profile form, so ← Back keeps what was typed) is provided here for
+ * the same reason as the toast: it dies with the shell, so Sign out clears it.
  */
 @Component({
   selector: 'app-provider-shell',
   imports: [BannerOutlet, MainNav, RouterOutlet, ScreenHeader, ToastOutlet],
   providers: [
     AppHistoryService,
+    CompanyProfileDraftService,
     CurrentUserService,
     EMAIL_UNVERIFIED_BANNER_SOURCE,
     // P-23 keeps unsaved values after Back; destroyed with the shell on Sign out (Design Note 1.8-T3).
