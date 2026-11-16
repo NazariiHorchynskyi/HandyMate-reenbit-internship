@@ -38,8 +38,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Profile_business_name_required]: 'Add your business name',
   [ApiProblemDetailsCode.Profile_phone_required]: 'Add your phone number',
   [ApiProblemDetailsCode.Profile_phones_required]: 'Add at least one phone number',
-  [ApiProblemDetailsCode.Profile_phone_invalid]:
-    'Enter a 10-digit US phone number, like (555) 234-5678.',
+  // The same text as customer.phone_invalid: one phone rule, one text (Nazarii, 16.11).
+  [ApiProblemDetailsCode.Profile_phone_invalid]: 'Enter 10 digits.',
   [ApiProblemDetailsCode.Profile_too_many_phones]: 'You can add up to 2 phone numbers.',
   // The same code for the business name, the address, the email and the tax name; the form also limits the length.
   [ApiProblemDetailsCode.Profile_too_long]: 'This is too long. Please shorten it.',
