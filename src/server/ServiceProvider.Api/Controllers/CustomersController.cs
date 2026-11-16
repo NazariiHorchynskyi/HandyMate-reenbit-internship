@@ -1,0 +1,146 @@
+﻿using Microsoft.AspNetCore.Mvc;
+
+using ServiceProvider.Api.Dto;
+using ServiceProvider.Api.Errors;
+using ServiceProvider.Application.Customers;
+using ServiceProvider.Application.Customers.CreateCustomer;
+using ServiceProvider.Application.Customers.GetCustomer;
+using ServiceProvider.Application.Customers.UpdateCustomer;
+
+namespace ServiceProvider.Api.Controllers;
+
+/// <summary>
+/// The Customer card (Story 2.1, P-10, Design Note 2.1-T2). The owner is always the signed-in Provider, from the access
+/// token: no route or body names a Provider. There is no delete: Customers are never deleted.
+/// </summary>
+[ApiController]
+[Route("api/customers")]
+public sealed class CustomersController(
+    CreateCustomerCommandHandler createCustomerHandler,
+    GetCustomerQueryHandler getCustomerHandler,
+    UpdateCustomerCommandHandler updateCustomerHandler) : ControllerBase
+{
+    private const string GetCustomerRoute = "GetCustomer";
+
+    // The remarks stay on one line on purpose: a line break in them reaches openapi.json as \r\n on Windows
+    // and \n on Linux, so the committed file would never match the CI build.
+    /// <summary>Creates a Customer card for the signed-in Provider (Story 2.1, P-10).</summary>
+    /// <remarks>Only <c>name</c> and <c>email</c> are required. The answer is <c>201</c> with the card (<c>version</c> 0) and its address in <c>Location</c>. Invalid fields return <c>validation.failed</c> with every field error at once (<c>customer.*</c> codes, each on the field it belongs to, e.g. <c>phones[1]</c> or <c>addresses[0].otherLabel</c>), and nothing is saved.</remarks>
+    [HttpPost(Name = "CreateCustomer")]
+    [ProducesResponseType<CustomerResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<CustomerResponse>> PostAsync(CreateCustomerRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Personal data must not be stored by browsers or proxies, on any answer.
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await createCustomerHandler.HandleAsync(
+            new CreateCustomerCommand(ToCard(
+                request.Name,
+                request.Email,
+                request.Phones,
+                request.Addresses,
+                request.OnSiteContactName,
+                request.OnSiteContactPhone,
+                request.PrivateNotes)),
+            cancellationToken);
+
+        if (result.Status == CustomerChangeStatus.Saved)
+        {
+            var customer = CustomerResponse.From(result.Customer!);
+            return CreatedAtRoute(GetCustomerRoute, new { id = customer.Id }, customer);
+        }
+
+        return ToActionResult(result);
+    }
+
+    /// <summary>Returns a Customer card with its private notes; only the signed-in Provider's own Customers (Story 2.1).</summary>
+    /// <remarks>Another Provider's Customer returns the same <c>404 resource.not_found</c> as an id that does not exist: the response never confirms that an id exists. An id that is not a GUID matches no route (empty <c>404</c>).</remarks>
+    [HttpGet("{id:guid}", Name = GetCustomerRoute)]
+    [ProducesResponseType<CustomerResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<CustomerResponse>> GetAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var customer = await getCustomerHandler.HandleAsync(new GetCustomerQuery(id), cancellationToken);
+
+        // Set for 404 too, so both answers look the same.
+        Response.Headers.CacheControl = "no-store";
+
+        return customer is null
+            ? ApiProblems.ToResult(ApiProblems.NotFound())
+            : CustomerResponse.From(customer);
+    }
+
+    /// <summary>Replaces the whole Customer card (Story 2.1, P-10).</summary>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with <c>version</c> raised by 1. Invalid fields return <c>validation.failed</c> with every field error at once; another Provider's Customer returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    [HttpPut("{id:guid}", Name = "UpdateCustomer")]
+    [ProducesResponseType<CustomerResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<CustomerResponse>> PutAsync(
+        Guid id,
+        UpdateCustomerRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Personal data must not be stored by browsers or proxies, on any answer.
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await updateCustomerHandler.HandleAsync(
+            new UpdateCustomerCommand(
+                id,
+                ToCard(
+                    request.Name,
+                    request.Email,
+                    request.Phones,
+                    request.Addresses,
+                    request.OnSiteContactName,
+                    request.OnSiteContactPhone,
+                    request.PrivateNotes),
+                request.Version),
+            cancellationToken);
+
+        return ToActionResult(result);
+    }
+
+    private static CustomerCardInput ToCard(
+        string? name,
+        string? email,
+        IReadOnlyList<string?>? phones,
+        IReadOnlyList<CustomerAddressRequest?>? addresses,
+        string? onSiteContactName,
+        string? onSiteContactPhone,
+        string? privateNotes) =>
+        new(
+            name,
+            email,
+            phones,
+            addresses?.Select(address => address is null
+                ? null
+                : new CustomerAddressCardInput(address.Text, address.Label, address.OtherLabel)).ToList(),
+            onSiteContactName,
+            onSiteContactPhone,
+            privateNotes);
+
+    private static ActionResult<CustomerResponse> ToActionResult(CustomerChangeResult result) =>
+        result.Status switch
+        {
+            CustomerChangeStatus.Saved => CustomerResponse.From(result.Customer!),
+            // The validator already uses the field names the client sent (name, phones[1], addresses[0].label, ...).
+            CustomerChangeStatus.Invalid => ApiProblems.ToResult(ApiProblems.ValidationFailed(
+                [.. result.Errors.Select(error => new ApiFieldError(error.Field, error.Code))])),
+            CustomerChangeStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            CustomerChangeStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(CustomerChangeStatus)}: {result.Status}."),
+        };
+}

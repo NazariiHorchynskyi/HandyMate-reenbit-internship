@@ -71,6 +71,30 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Auth_current_password_wrong]: 'Wrong current password.',
   [ApiProblemDetailsCode.Auth_password_unchanged]:
     'The new password must be different from the current one.',
+  // Customer card (Story 2.1, P-10). The name, email, phone, Other label and notes texts are fixed by the form design
+  // (2.1-T1); the others were written with the server task (2.1-T2) and are still to be checked by UX. Most of those are
+  // server guards: the form caps the rows at 3, leaves empty rows out and always selects a label.
+  [ApiProblemDetailsCode.Customer_name_required]: 'Add a customer name.',
+  // Not agreed yet (2.1-T2 Design Note, question 2). Also on the On-site contact's name.
+  [ApiProblemDetailsCode.Customer_name_invalid]:
+    'Use letters, spaces, hyphens, apostrophes or periods.',
+  // The text for an empty email is not agreed yet; until then it is the wrong-email text (Story 2.1).
+  [ApiProblemDetailsCode.Customer_email_required]: 'Enter an email like name@example.com.',
+  [ApiProblemDetailsCode.Customer_email_invalid]: 'Enter an email like name@example.com.',
+  // Also on the On-site contact's phone. The Company profile keeps its own text (2.1-T2 Design Note, question 1).
+  [ApiProblemDetailsCode.Customer_phone_invalid]: 'Enter 10 digits.',
+  [ApiProblemDetailsCode.Customer_too_many_phones]: 'You can add up to 3 phone numbers.',
+  [ApiProblemDetailsCode.Customer_too_many_addresses]: 'You can add up to 3 addresses.',
+  [ApiProblemDetailsCode.Customer_address_required]: 'Add the address or remove this line.',
+  // Lists every allowed character besides letters and numbers; also on the Other label.
+  [ApiProblemDetailsCode.Customer_address_invalid]:
+    'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! - #',
+  [ApiProblemDetailsCode.Customer_address_label_required]:
+    'Pick a label: Home, Rental, Work or Other.',
+  [ApiProblemDetailsCode.Customer_other_label_required]: 'Add a label.',
+  [ApiProblemDetailsCode.Customer_notes_too_long]: 'Use up to 1,000 characters.',
+  // The same code for the name, email, Address, Other label and On-site contact name; the form limits the length.
+  [ApiProblemDetailsCode.Customer_too_long]: 'This is too long. Please shorten it.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';
