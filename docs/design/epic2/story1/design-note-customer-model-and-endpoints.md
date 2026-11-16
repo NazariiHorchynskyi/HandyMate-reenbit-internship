@@ -184,3 +184,11 @@ Only what the project already uses: .NET 10 and ASP.NET Core 10, EF Core 10 (`Ow
 | 1.5-T1 Company profile model and endpoints (Nazarii) | 11.5 h | not recorded | The same shape: an entity with an owned child table, a migration with its container test, a version and `409`, three endpoints |
 
 This task has more data than 1.4-T1 (two child tables and 13 field codes with their tests) but no email, no token provider and no client calls. Unlike 1.5-T1, every pattern it needs already exists and is copied, not designed. 6 h fits. If it slips, it will be the test matrix (rules times fields), about +1 h.
+
+**Actual:** about 2.5 h (2026-11-16), including the Design Note and QA.
+
+## 9. Progress
+- **2026-11-16, implemented** as in sections 1–4: the entity and its rules (`5bdc145`); persistence, isolation and the `AddCustomers` migration (`8f0643a`); the validator and the create, read and edit handlers (`63dcc6d`); the endpoints, error codes and client texts (`b7a8b3f`).
+- **Checks, 2026-11-16 (on `7c4e554`):** `dotnet format --verify-no-changes` passes; `dotnet build` with 0 warnings; `dotnet test` with Docker passes (Domain 270, Application 390, Architecture 9, Infrastructure 274 + 1 skipped, Api 419 + 10 skipped; besides the skips from before this task, one is QA case P7, see below); `openapi.json` regenerated and the client regenerated; `npm run check` passes (1,316 tests; the only build warning is the existing style budget of `company-profile-form.scss`); `npm audit --omit=dev`: 0 vulnerabilities; no vulnerable NuGet packages.
+- **QA, 2026-11-16: passed, except F1.** `CustomersQaTests.cs` (`7c4e554`): 67 passed; V3 (nothing saved on a `POST` `400`) and the UI cases are manual, since no endpoint lists Customers yet and the screens come with 2.1-T3 and 2.1-T4. Report: `D:\Reenbit-Docs\qa-report-2.1-T2.md`.
+  - **F1:** a 10-digit phone whose area code or exchange starts with 0 or 1 (`055 234 5678`, `555 134 5678`) is refused with `customer.phone_invalid`, but the card says only "exactly 10 digits". This is the US phone rule chosen in section 4 (D.A). Both cases of QA test P7 are skipped and keep the card's expectation until the BA answers question 1 in section 7: then either the requirement names the US rule and P7 expects `customer.phone_invalid`, or the rule is loosened.
