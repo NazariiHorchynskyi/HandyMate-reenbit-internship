@@ -59,7 +59,9 @@
   }
 }
 
-.input {
+// The time zone select shares the input rules (field-select = field-input + field-select-arrow, emitted once).
+.input,
+.select {
   @include field-input;
 
   &:disabled {
@@ -67,6 +69,12 @@
     color: var(--color-ink-disabled);
     background-color: var(--color-surface-sunken);
   }
+}
+
+// After the shared rules, so its end padding wins: a native select (phones open the system picker) with the app's
+// chevron instead of the browser's arrow.
+.select {
+  @include field-select-arrow;
 }
 
 // The reason under the disabled tax name at 0%.

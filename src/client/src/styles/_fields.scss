@@ -1,6 +1,10 @@
 // Form controls from DESIGN.md components (input, button-primary, button-danger, button-text).
 // Mixins, so each component includes only what it uses. Values come from the tokens as var().
 // The font family is inherited: styles.scss sets it on body and makes buttons and inputs inherit it.
+@use 'sass:map';
+@use 'sass:meta';
+@use 'sass:string';
+@use 'tokens';
 
 @mixin typography($role) {
   font-size: var(--typography-#{$role}-font-size);
@@ -46,6 +50,37 @@
   &[aria-invalid='true'] {
     border-color: var(--color-danger);
   }
+}
+
+// Native select (phones open the system picker): the input look with the app's chevron-down instead of the browser's
+// arrow. A data URI cannot read a CSS variable, so the chevron takes ink-secondary from the token map.
+// The text stops before the chevron: 16 px padding + the 24 px icon + 8 px gap.
+@mixin field-select {
+  @include field-input;
+  @include field-select-arrow;
+}
+
+// Only what a select adds to field-input: for a page that already styles a selector together with its inputs, so the
+// input rules are not emitted twice (the component style budget).
+@mixin field-select-arrow {
+  appearance: none;
+  padding-inline-end: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-2));
+  background-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#{_url-color(map.get(tokens.$colors, 'ink-secondary'))}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M6 9l6 6 6-6"/%3E%3C/svg%3E');
+  background-repeat: no-repeat;
+  background-position: right var(--spacing-4) center;
+  background-size: var(--spacing-icon) var(--spacing-icon);
+
+  // High contrast: background images are dropped, so the native arrow comes back.
+  @media (forced-colors: active) {
+    appearance: auto;
+    padding-inline-end: var(--spacing-4);
+    background-image: none;
+  }
+}
+
+// A colour for a data URI: "#" must be written as "%23".
+@function _url-color($color) {
+  @return '%23' + string.slice(meta.inspect($color), 2);
 }
 
 // Hint under a field.
