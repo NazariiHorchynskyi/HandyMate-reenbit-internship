@@ -61,6 +61,13 @@ export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 export const NETWORK_ERROR_MESSAGE =
   'Cannot reach the server. Check your connection and try again.';
 
+/**
+ * The danger banner of the Company profile when a save cannot reach the server (1.7-T2). It has no API code: the
+ * screen keeps everything typed and staged, and Try again resumes at the step that failed.
+ */
+export const SAVE_NETWORK_ERROR_MESSAGE =
+  "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
+
 export function errorMessageFor(code: string | undefined): string {
   const messages: Readonly<Record<string, string | undefined>> = ERROR_MESSAGES;
   return (code !== undefined ? messages[code] : undefined) ?? FALLBACK_ERROR_MESSAGE;

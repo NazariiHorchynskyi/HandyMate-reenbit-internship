@@ -50,11 +50,14 @@ describe('MorePage', () => {
       expect(page().querySelector('h1')).toBeNull();
     });
 
-    it('shows the Settings group with one row, Account, a link to /more/account', () => {
+    it('shows the Settings group with two rows, Company profile above Account, each a link', () => {
       expect(page().querySelector('h2')?.textContent).toBe('Settings');
       const rows = [...page().querySelectorAll('ul a')];
-      expect(rows.map((row) => row.textContent?.trim())).toEqual(['Account']);
-      expect(rows[0].getAttribute('href')).toBe('/more/account');
+      expect(rows.map((row) => row.textContent?.trim())).toEqual(['Company profile', 'Account']);
+      expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+        '/more/company-profile',
+        '/more/account',
+      ]);
       expect(page().querySelector('.empty')).toBeNull();
     });
 
@@ -62,8 +65,20 @@ describe('MorePage', () => {
       expect(page().querySelector('button')).toBeNull();
     });
 
-    it('opens Account when the row is tapped', async () => {
+    it('opens Company profile when its row is tapped, with the title and Back', async () => {
       page().querySelector<HTMLAnchorElement>('ul a')!.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/more/company-profile');
+      expect(TestBed.inject(Title).getTitle()).toBe('Company profile');
+      const shell = harness.fixture.nativeElement as HTMLElement;
+      expect(shell.querySelector('h1')?.textContent).toBe('Company profile');
+      expect(shell.querySelector('button[aria-label="Back"]')).not.toBeNull();
+      expect(shell.querySelector('app-company-profile-page')).not.toBeNull();
+    });
+
+    it('opens Account when its row is tapped', async () => {
+      page().querySelectorAll<HTMLAnchorElement>('ul a')[1].click();
       await harness.fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe('/more/account');

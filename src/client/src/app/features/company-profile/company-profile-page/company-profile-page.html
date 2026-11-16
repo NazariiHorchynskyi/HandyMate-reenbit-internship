@@ -1,0 +1,10 @@
+<app-screen-state [class.padded]="state() !== 'content'" [state]="state()" (retry)="retry()">
+  <ng-template appScreenSkeleton>
+    @for (card of skeletonCards; track card) {
+      <app-skeleton class="card" />
+    }
+  </ng-template>
+  <ng-template appScreenContent>
+    <app-company-profile-form [profile]="profile.value()!" (reloadRequested)="profile.reload()" />
+  </ng-template>
+</app-screen-state>
