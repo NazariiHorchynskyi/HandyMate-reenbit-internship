@@ -19,13 +19,13 @@ A mobile web app for a one-person service business. The first client is the owne
 | Story | What we check | When |
 |---|---|---|
 | **1.1 The app is online** | Staging opens with the padlock (https); the first screen fits the phone with no sideways scrolling | Week 1 |
-| **1.2 Sign up** | Create an account with email and password; password rules; email already used; the confirmation email arrives and its link works; **Resend** | Week 1 |
-| **1.3 Sign in and sign out** | Correct and wrong password; staying signed in; sign out; user B can't open user A's pages | Week 1 |
-| **1.4 Forgot password** | The reset email arrives; the link works once; the new password works and the old one doesn't | Week 1 |
+| **1.2 Sign up** | Create an account with email, password and **Confirm password**; password rules (a separate error for each broken rule); passwords don't match; email already used; the confirmation email arrives and its link works; **Resend** | Week 1 |
+| **1.3 Sign in and sign out** | Correct password; no account for the email; wrong password; staying signed in; sign out (all tabs on this device; other devices stay signed in); user B can't open user A's pages | Week 1 |
+| **1.4 Forgot password** | Email with an account: the reset email arrives. No account: the message and **Create an account**, no email is sent. The link works once and expires after 60 minutes; **Confirm password**; passwords don't match; the new password works and the old one doesn't | Week 1 |
 | **1.5 First screen after sign-up** | Business name and phone, **Continue**, **Skip**; the welcome message | Week 1 |
 | **1.6 App menu** | Bottom tabs (Jobs, More); **Back**; the More menu | Week 1, if there's time |
-| **1.7 Company profile** | Edit the name, phones, address and logo; the "Saved." message; the last phone can't be deleted | Later |
-| **1.8 Tax and time zone** | Tax name and rate (any percentage); tax options; the time zone is saved | Later |
+| **1.7 Company profile** | Edit the name, one or two phones, address and logo (JPG or PNG, up to 1 MB); the "Saved." message; saving with no phone is refused | Later |
+| **1.8 Tax and time zone** | Tax name and rate (0–100%, up to 3 decimal places); tax options; the time zone is saved | Later |
 | **1.9 Account** | Change the password; sign out | Later |
 
 Rules not yet confirmed with the client are tested as written in the backlog.
@@ -95,12 +95,12 @@ Both phones are tested in parallel: one QA on the iPhone, the other on Android, 
 
 ### 4.3 Test data
 
-- **Test emails:** [list]; for new accounts use `qa+1@[domain]`, `qa+2@[domain]`…
+- **Test emails:** [list]; for new accounts use `qa+1@[domain]`, `qa+2@[domain]`…; an email with no account
 - **Accounts:** two test accounts, A and B, for data isolation checks.
-- **Passwords:** valid `Plumber2026`; 7 characters `Plumb1A`; no digit `Plumbers`; no uppercase `plumber2026`.
-- **Company:** a long name; a name with an apostrophe ("O'Brien & Sons"); 1 phone and 3 phones.
-- **Logo:** small JPG and PNG; a file over 5 MB; a PDF.
-- **Tax:** 0, 8.25, 100, 150; letters (`abc`).
+- **Passwords:** valid `Plumber2026`; 7 characters `Plumb1A`; no digit `Plumbers`; no uppercase `plumber2026`; Confirm password that differs: `Plumber2027`.
+- **Company:** a long name; a name with an apostrophe ("O'Brien & Sons"); 1 phone and 2 phones.
+- **Logo:** small JPG and PNG; a file just over 1 MB; a PDF.
+- **Tax:** 0, 8.25, 8.875, 100, 150; a fourth decimal place (`8.8755`); letters (`abc`).
 - No real personal data or real passwords.
 
 ---
@@ -109,7 +109,7 @@ Both phones are tested in parallel: one QA on the iPhone, the other on Android, 
 
 | # | Risk | Mitigation |
 |---|---|---|
-| **R1** | **Unauthorized access to an account** | A wrong password is refused. The same message for a wrong email and a wrong password. A reset link works only once. The old password stops working after a change. After sign out, **Back** shows nothing |
+| **R1** | **Unauthorized access to an account** | A wrong password is refused with "Email or password is incorrect.", which doesn't say which part is wrong. An unknown email shows "We couldn't find an account with that email." (agreed with the client on 2026-11-12). A reset link works only once. The old password stops working after a change. After sign out, **Back** shows nothing |
 | **R2** | **User B sees user A's data** | Sign in as A and copy the Company profile link. Sign in as B on the other phone and open it → "not found" |
 | **R3** | **Emails don't arrive, or their links don't open** | Sign up and reset the password with Gmail, Outlook and iCloud inboxes. The email arrives within 1 minute, not in spam. Open the link from the email app on both phones |
 | **R4** | **Company details or tax are saved wrongly or lost** | Save → reopen → the same values, on both phones. The last phone can't be removed. The tax rate is saved exactly as typed. Airplane mode while saving → the typed text stays |
