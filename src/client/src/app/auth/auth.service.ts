@@ -1,4 +1,10 @@
-import { HttpBackend, HttpClient, HttpStatusCode } from '@angular/common/http';
+import {
+  HttpBackend,
+  HttpClient,
+  HttpHandler,
+  HttpRequest,
+  HttpStatusCode,
+} from '@angular/common/http';
 import { DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { Router, UrlTree } from '@angular/router';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -67,6 +73,14 @@ export class AuthService {
   // The reset calls are anonymous and send no token, so they skip the interceptor too (Story 1.4).
   private readonly passwordResetClient = new PasswordResetClient(
     new HttpClient(inject(HttpBackend)),
+    inject(API_BASE_URL, { optional: true }) ?? undefined,
+  );
+
+  // The password change (Story 1.9) needs the access token but runs inside the refresh lock, so it must not pass through
+  // the auth interceptor either: a 401 there would refresh, wait for the lock this call holds, and never finish. This
+  // client adds the current access token itself; `changePassword` makes sure it is valid before taking the lock.
+  private readonly bearerAuthClient = new AuthClient(
+    new HttpClient(bearerHandler(inject(HttpBackend), () => this.getLatestAccessToken())),
     inject(API_BASE_URL, { optional: true }) ?? undefined,
   );
 
@@ -189,6 +203,52 @@ export class AuthService {
       this.passwordResetClient.resetPassword({ userId, token, newPassword }),
     );
     this.setSession(session);
+  }
+
+  /**
+   * Changes the signed-in user's password (`POST /api/auth/change-password`, Story 1.9) and stores the returned session
+   * the same way as sign-in: this device stays signed in. The server revokes every refresh token of the user, the one
+   * stored here too, so the new one replaces it in storage, where the other tabs of this device read it at their next
+   * refresh.
+   *
+   * The call and `setSession` run inside the refresh lock, after this tab's refresh: no refresh in any tab can send the
+   * old token while the server revokes it, or store a revoked token over the new one (the refresh that waited reads the
+   * new token from storage). The access token is made valid before the lock is taken, since a refresh inside it would
+   * wait for itself.
+   *
+   * Rejects with the problem body on failure: `validation.failed` with `auth.current_password_wrong` on
+   * `currentPassword`, or `auth.password_too_weak` or `auth.password_unchanged` on `newPassword`; `rate_limit.exceeded`;
+   * a `SwaggerException` without a connection. When the session has ended (`401`), opens P-01 the way the interceptor
+   * does, then rejects.
+   */
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await this.refreshInProgress?.catch(() => false);
+    if (this.getValidAccessToken() === null && !(await this.refresh())) {
+      await this.redirectToSignIn();
+      throw sessionEndedError();
+    }
+
+    const change = async (): Promise<void> => {
+      const session = await firstValueFrom(
+        this.bearerAuthClient.changePassword({ currentPassword, newPassword }),
+      );
+      // A 200 without a body would leave the revoked token in storage: fail loudly instead of storing nothing.
+      if (!session) {
+        throw new Error('The password change answered without a session.');
+      }
+      this.setSession(session);
+    };
+
+    try {
+      await (this.locks !== null ? this.locks.request(REFRESH_LOCK_NAME, change) : change());
+    } catch (error) {
+      // The access token was rejected after all (the account is gone, or the clock is far off): end the session the
+      // same way as a request through the interceptor, outside the lock.
+      if (isRejectedByServer(error) && !(await this.refresh().catch(() => true))) {
+        await this.redirectToSignIn();
+      }
+      throw error;
+    }
   }
 
   /** Forgets both tokens in this tab and in storage. Does not call the server: `signOut()` does. */
@@ -326,6 +386,25 @@ function isRejectedByServer(error: unknown): boolean {
       ? (error as { status: unknown }).status
       : undefined;
   return status === HttpStatusCode.Unauthorized;
+}
+
+/** An `HttpHandler` that sends straight to the backend with `Authorization: Bearer <token>` (no interceptors). */
+function bearerHandler(backend: HttpBackend, token: () => string | null): HttpHandler {
+  return {
+    handle: (request: HttpRequest<unknown>) => {
+      const accessToken = token();
+      return backend.handle(
+        accessToken === null
+          ? request
+          : request.clone({ setHeaders: { Authorization: `Bearer ${accessToken}` } }),
+      );
+    },
+  };
+}
+
+/** What `changePassword` rejects with when the session ended before the call: the `401` the server would answer. */
+function sessionEndedError(): { status: number; code: string } {
+  return { status: HttpStatusCode.Unauthorized, code: ApiProblemDetailsCode.Auth_unauthorized };
 }
 
 /** The `code` of a problem body the generated client threw, or undefined for any other error. */

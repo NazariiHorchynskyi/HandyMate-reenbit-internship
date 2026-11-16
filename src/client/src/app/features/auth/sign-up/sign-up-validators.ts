@@ -1,6 +1,10 @@
 import { schema, validate } from '@angular/forms/signals';
 import { EMAIL_INVALID_ERROR, emailErrors } from '../shared/auth-validators';
-import { SERVER_ERROR, confirmPasswordErrors, passwordErrors } from '../shared/password-rules';
+import {
+  SERVER_ERROR,
+  confirmPasswordErrors,
+  passwordErrors,
+} from '../../../shared/validation/password-rules';
 
 /** The sign-up form's model: what the user types. */
 export interface SignUpModel {

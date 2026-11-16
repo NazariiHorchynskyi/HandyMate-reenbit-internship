@@ -2,6 +2,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Auth.ChangePassword;
 using ServiceProvider.Application.Auth.ConfirmEmail;
 using ServiceProvider.Application.Auth.GetMe;
 using ServiceProvider.Application.Auth.PasswordReset;
@@ -42,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<RequestPasswordResetCommandHandler>();
         services.AddScoped<CheckResetLinkCommandHandler>();
         services.AddScoped<ResetPasswordCommandHandler>();
+        services.AddScoped<ChangePasswordCommandHandler>();
         services.AddScoped<GetProviderQueryHandler>();
         services.AddScoped<CompleteOnboardingCommandHandler>();
         services.AddScoped<UpdateProfileCommandHandler>();

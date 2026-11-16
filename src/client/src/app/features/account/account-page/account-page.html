@@ -1,4 +1,13 @@
 <div class="page">
+  <!-- Text, not an input: it cannot be changed (M30 D8), a long address wraps instead of being cut, and only the
+       hidden username field inside the Change password form speaks to password managers. -->
+  <section class="card" aria-labelledby="account-email-label">
+    <h2 class="label" id="account-email-label">Email</h2>
+    <p class="value" id="account-email">{{ email() }}</p>
+  </section>
+
+  <app-change-password-form />
+
   <button
     class="sign-out"
     type="button"
