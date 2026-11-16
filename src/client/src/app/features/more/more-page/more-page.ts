@@ -16,7 +16,10 @@ export interface MoreSection {
 export const MORE_SECTIONS: readonly MoreSection[] = [
   {
     heading: 'Settings',
-    rows: [{ label: 'Account', path: '/more/account' }],
+    rows: [
+      { label: 'Tax and time zone', path: '/more/tax-and-time-zone' },
+      { label: 'Account', path: '/more/account' },
+    ],
   },
 ];
 

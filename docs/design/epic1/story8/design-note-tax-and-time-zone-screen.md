@@ -49,12 +49,12 @@ What 1.8-T3 will touch (for the estimate and the reviewers):
 - More gets the section **Settings** with the row **Tax and time zone** (`list-row` with a chevron). The route is `/more/tax-and-time-zone` and the browser title is "Tax and time zone".
 - **Header:** the Back arrow (accessible name "Back", 48 × 48 px, goes to More) and the title "Tax and time zone" (`typography.title`), as on slide 9. The shared header with the bell comes with Story 1.6 (#29); until then the page has its own header row, the same as the reset page's back link.
 - **Style: Option B (Cards)** (Roman, 2026-11-13; UX-9 mentor lean on 2026-11-05). A grey page, two section headings in `typography.label` ("Tax", "Time zone"), each section a white card (`rounded.lg`, 1 px border), fields inside.
-- **Save** is the only primary button, full width in the sticky action bar. From 1024 px the bar is a plain block under the cards, and the content is capped at 640 px.
+- **Save** is the only primary button, full width in the sticky action bar. From 1024 px the bar is a plain block right under the cards, and the content fills the column next to the rail with 32 px margins, as on More and Account (DESIGN.md: the 640 px cap is for tablets and Customer pages only; corrected in 1.8-T3 on 2026-11-13).
 - **No asterisks:** every field is required (or disabled), as on onboarding (see question 2 of that note).
 - **Back keeps what was typed** (decision E, Option A; the rule of slide 5, Roman 2026-11-13): leaving the screen with unsaved changes keeps the draft (name, rate, time zone and the `version` it started from) in memory, in a service that lives as long as the app (`providedIn: 'root'`). Opening P-23 again shows the draft. The draft is dropped after a successful save, after **Reload** on the `409` banner, and on sign-out. A page reload or closing the app loses it (no storage on the device). No "Discard changes?" dialog.
 
 ### 4.2 Tax name
-- Label "Tax name", `autocomplete="off"`, placeholder "Sales tax".
+- Label "Tax name", `autocomplete="off"`, placeholder "e.g. Sales tax" (changed from "Sales tax" in 1.8-T3 on 2026-11-13: a grey "Sales tax" in an empty field was read as a typed name during the manual check).
 - Up to 30 characters (`maxlength="30"`, so the 31st character isn't typed; pasting longer text is cut at 30).
 - Allowed: A–Z, a–z (lower case allowed, Roman's answer 7), the space and `- . , ' & / ( )`. The curly apostrophe `’` (the default on iPhone keyboards) is accepted and sent as typed; the server turns it into `'`.
 - **A wrong character (a digit, `!`, `é`, an emoji):** stays in the field. Like every other field in the app (decision B, Option B), the error shows under the field after the first Save, in words with the alert icon, then follows the typing and goes away when the character is removed. Save is refused while it is there.
@@ -70,7 +70,7 @@ What 1.8-T3 will touch (for the estimate and the reviewers):
   - rate empty → "Add a tax rate." under Tax rate (agreed, section 7);
   - rate above 0 and name empty (after trimming) → "Add a tax name." under Tax name (agreed, section 7).
   - Errors show from the first Save, then follow the typing (as on sign-up and onboarding), not on the first keystroke. Focus goes to the first field with an error.
-- **0%:** when the rate is 0 (`0`, `0.`, `0.000`), the name field shows empty and is disabled. The name is only hidden, not lost: if the rate goes above 0 before Save, the name typed before comes back (decision D), so typing "0.5" never wipes it. It is cleared for real only by the save: Save sends `taxName: null, taxRate: 0`, and the server stores `null`.
+- **0%:** when the rate is 0 (`0`, `0.`, `0.000`), the name field shows empty and is disabled, with the reason below it in meta text, ink-secondary, linked by `aria-describedby`: "Tax name is unavailable when the tax rate is 0%." (agreed with the BAs, Marta and Tanya, on 2026-11-16; DESIGN.md: a disabled control always has a one-line reason). The name is only hidden, not lost: if the rate goes above 0 before Save, the name typed before comes back (decision D), so typing "0.5" never wipes it. It is cleared for real only by the save: Save sends `taxName: null, taxRate: 0`, and the server stores `null`.
 - **After sign-up** the server has one state for "no tax": the screen shows rate "0" and the name empty and disabled (Roman's answer 6). The Provider can save only the time zone. Typing a rate above 0 enables the name, and then the name is required.
 - **Saved:** the toast "Saved." (6 s, above the action bar); the Provider stays on the screen; the form shows the values from the answer.
 

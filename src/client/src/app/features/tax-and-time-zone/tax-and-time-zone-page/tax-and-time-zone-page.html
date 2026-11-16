@@ -1,0 +1,147 @@
+<app-screen-state class="states" [state]="state()" [errorText]="couldNotLoad" (retry)="retry()">
+  <ng-template appScreenSkeleton>
+    <div class="page">
+      <app-skeleton class="heading-line" />
+      <div class="card">
+        <app-skeleton class="label-line" />
+        <app-skeleton class="control" />
+        <app-skeleton class="label-line" />
+        <app-skeleton class="control" />
+      </div>
+      <app-skeleton class="heading-line" />
+      <div class="card">
+        <app-skeleton class="label-line" />
+        <app-skeleton class="control" />
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template appScreenContent>
+    <form class="form" [formRoot]="form">
+      <div class="page">
+        @if (defaulted() || notice()) {
+          <div class="banners">
+            @if (defaulted()) {
+              <app-banner variant="info">{{ defaultedMessage }}</app-banner>
+            }
+            @if (notice(); as current) {
+              <!-- A failed Save or Reload: one banner, replaced by the next, focused when it appears. -->
+              <app-banner
+                #notice
+                [variant]="current.variant"
+                announce="alert"
+                [actionLabel]="current.action?.label"
+                [busy]="reloading() || submitting()"
+                (action)="runNoticeAction()"
+                >{{ current.message }}</app-banner
+              >
+            }
+          </div>
+        }
+
+        <section class="section" aria-labelledby="tax-heading">
+          <h2 class="heading" id="tax-heading">Tax</h2>
+          <div class="card">
+            <div class="field">
+              <label class="label" [class.disabled]="zeroRate()" for="tax-name">Tax name</label>
+              @if (zeroRate()) {
+                <!-- At 0% the name shows empty; the typed name stays in the form and comes back above 0. -->
+                <input
+                  id="tax-name"
+                  class="input"
+                  type="text"
+                  value=""
+                  disabled
+                  [attr.aria-describedby]="taxNameHintId"
+                />
+                <!-- A disabled control always says why (DESIGN.md; text agreed with the BAs, 2026-11-16). -->
+                <p class="hint" [id]="taxNameHintId">{{ zeroRateHint }}</p>
+              } @else {
+                <input
+                  id="tax-name"
+                  class="input"
+                  type="text"
+                  [formField]="form.taxName"
+                  autocomplete="off"
+                  placeholder="e.g. Sales tax"
+                  [attr.aria-invalid]="taxNameErrors().length > 0 ? 'true' : null"
+                  [attr.aria-describedby]="taxNameErrors().length > 0 ? taxNameErrorId : null"
+                />
+              }
+              @if (taxNameErrors().length > 0) {
+                <app-field-error [errorId]="taxNameErrorId" [messages]="taxNameErrors()" />
+              }
+            </div>
+
+            <div class="field">
+              <label class="label" for="tax-rate">
+                Tax rate<span class="visually-hidden"> in percent</span>
+              </label>
+              <div class="with-suffix">
+                <input
+                  id="tax-rate"
+                  class="input"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [formField]="form.taxRate"
+                  [appRateInput]="form.taxRate().value()"
+                  (blur)="tidyRate()"
+                  [attr.aria-invalid]="taxRateErrors().length > 0 ? 'true' : null"
+                  [attr.aria-describedby]="taxRateErrors().length > 0 ? taxRateErrorId : null"
+                />
+                <span class="suffix" aria-hidden="true">%</span>
+              </div>
+              @if (taxRateErrors().length > 0) {
+                <app-field-error [errorId]="taxRateErrorId" [messages]="taxRateErrors()" />
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="time-zone-heading">
+          <h2 class="heading" id="time-zone-heading">Time zone</h2>
+          <div class="card">
+            <div class="field">
+              <label class="label" for="time-zone">Time zone</label>
+              <select
+                id="time-zone"
+                class="select"
+                [formField]="form.timeZoneId"
+                [attr.aria-invalid]="timeZoneErrors().length > 0 ? 'true' : null"
+                [attr.aria-describedby]="timeZoneErrors().length > 0 ? timeZoneErrorId : null"
+              >
+                @for (zone of zones; track zone.id) {
+                  <option [value]="zone.id">{{ zone.label }}</option>
+                }
+              </select>
+              @if (timeZoneErrors().length > 0) {
+                <app-field-error [errorId]="timeZoneErrorId" [messages]="timeZoneErrors()" />
+              }
+            </div>
+          </div>
+        </section>
+
+        <p class="visually-hidden" role="status">
+          @if (submitting()) {
+            Saving…
+          }
+        </p>
+      </div>
+
+      <app-sticky-action-bar>
+        <button
+          class="primary"
+          type="submit"
+          [disabled]="submitting()"
+          [attr.aria-busy]="submitting() ? 'true' : null"
+        >
+          @if (submitting()) {
+            <app-spinner />
+          }
+          Save
+        </button>
+      </app-sticky-action-bar>
+    </form>
+  </ng-template>
+</app-screen-state>

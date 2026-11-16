@@ -11,6 +11,8 @@ public static class TimeZoneRules
     /// The 11 US time zones: Atlantic (Puerto Rico, US Virgin Islands), Eastern, Central, Mountain, Mountain without daylight
     /// saving (Arizona), Pacific, Alaska, Hawaii-Aleutian with daylight saving (Aleutian Islands), Hawaii, Samoa and
     /// Chamorro (Guam, Northern Mariana Islands).
+    /// Keep equal to <c>US_TIME_ZONES</c> in <c>src/client/src/app/features/tax-and-time-zone/us-time-zones.ts</c> (the
+    /// client's select with the labels; the order may differ).
     /// </summary>
     public static IReadOnlyList<string> SupportedIds { get; } =
     [

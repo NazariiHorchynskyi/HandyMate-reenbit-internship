@@ -50,12 +50,23 @@ describe('MorePage', () => {
       expect(page().querySelector('h1')).toBeNull();
     });
 
-    it('shows the Settings group with one row, Account, a link to /more/account', () => {
+    it('shows the Settings group with Tax and time zone, then Account', () => {
       expect(page().querySelector('h2')?.textContent).toBe('Settings');
       const rows = [...page().querySelectorAll('ul a')];
-      expect(rows.map((row) => row.textContent?.trim())).toEqual(['Account']);
-      expect(rows[0].getAttribute('href')).toBe('/more/account');
+      expect(rows.map((row) => row.textContent?.trim())).toEqual(['Tax and time zone', 'Account']);
+      expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+        '/more/tax-and-time-zone',
+        '/more/account',
+      ]);
       expect(page().querySelector('.empty')).toBeNull();
+    });
+
+    it('opens Tax and time zone when its row is tapped', async () => {
+      page().querySelector<HTMLAnchorElement>('a[href="/more/tax-and-time-zone"]')!.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/more/tax-and-time-zone');
+      expect(TestBed.inject(Title).getTitle()).toBe('Tax and time zone');
     });
 
     it('has no Sign out button: it is on the Account screen', () => {
@@ -63,7 +74,7 @@ describe('MorePage', () => {
     });
 
     it('opens Account when the row is tapped', async () => {
-      page().querySelector<HTMLAnchorElement>('ul a')!.click();
+      page().querySelector<HTMLAnchorElement>('a[href="/more/account"]')!.click();
       await harness.fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe('/more/account');
