@@ -10,6 +10,8 @@ export type IconName =
   | 'chevron-right'
   | 'chevron-left'
   | 'jobs'
+  | 'customers'
+  | 'close'
   | 'bell';
 
 /**
@@ -64,6 +66,16 @@ export type IconName =
           <path d="M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" />
           <path d="M8.5 7V5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v2" />
           <path d="M3 13h18" />
+        }
+        @case ('customers') {
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+          <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+          <path d="M18.5 14.2a6.5 6.5 0 0 1 3 5.8" />
+        }
+        @case ('close') {
+          <path d="M6 6l12 12" />
+          <path d="M18 6L6 18" />
         }
         @case ('bell') {
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />

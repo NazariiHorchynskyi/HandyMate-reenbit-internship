@@ -1,0 +1,643 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import {
+  FieldTree,
+  FormField,
+  FormRoot,
+  TreeValidationResult,
+  ValidationError,
+  apply,
+  form,
+  readonly,
+  submit,
+} from '@angular/forms/signals';
+import { SAVE_NETWORK_ERROR_MESSAGE, errorMessageFor } from '../../../api/error-messages';
+import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
+import { Banner } from '../../../shared/ui/banner/banner';
+import { FieldError } from '../../../shared/ui/field-error/field-error';
+import { PhoneList, cutPastedCountryCode } from '../../../shared/ui/phone-list/phone-list';
+import { Sheet } from '../../../shared/ui/sheet/sheet';
+import { Spinner } from '../../../shared/ui/spinner/spinner';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { errorMessages } from '../../auth/shared/auth-validators';
+import { cleanAddress, phonesToSend } from '../../company-profile/company-profile-validators';
+import { normalizePhone } from '../../onboarding/onboarding-validators';
+import { CustomerError, CustomerFieldError } from '../customer-errors';
+import {
+  CUSTOMER_LOAD_ERROR_MESSAGE,
+  CUSTOMER_NOT_FOUND_MESSAGE,
+  duplicatePhoneMessage,
+} from '../customer-messages';
+import {
+  ADDRESS_LABELS,
+  AddressLabel,
+  CUSTOMER_ERROR,
+  CUSTOMER_MAX_ADDRESSES,
+  CUSTOMER_MAX_PHONES,
+  CUSTOMER_NOTES_COUNTER_FROM,
+  CUSTOMER_NOTES_MAX_LENGTH,
+  CustomerModel,
+  addressIsEmpty,
+  cleanName,
+  customerSchema,
+  emptyCustomerModel,
+  phoneForForm,
+} from '../customer-validators';
+import { CustomerService, SaveResult } from '../customer.service';
+import { CustomerAddressDto, CustomerRequestBody, CustomerResponse } from '../customers-api';
+
+/** The text of the "Saved." toast. */
+export const SAVED_MESSAGE = 'Saved.';
+
+/** The banner at the top of the form: what failed, and the one action that can help. */
+interface FormBanner {
+  readonly variant: 'warning' | 'danger';
+  readonly text: string;
+  /** `reload`: Reload (a conflict); `reload-again`: Try again after Reload failed; `retry`: Try again, Save once more. */
+  readonly action: 'reload' | 'reload-again' | 'retry' | null;
+}
+
+/** The amber banner under Phone: another Customer has one of the numbers. */
+interface FoundDuplicate {
+  readonly id: string;
+  readonly name: string;
+  /** The phones as they were when the server answered: a different list clears the banner. */
+  readonly phones: string;
+}
+
+/** A form row of a list as sent to the server, and the row it came from (empty rows are not sent). */
+interface SentRows {
+  readonly phones: readonly number[];
+  readonly addresses: readonly number[];
+}
+
+/** The values a saved Customer puts in the form: phones formatted, `null` as empty, at least one row of each list. */
+export function modelOf(customer: CustomerResponse | undefined): CustomerModel {
+  if (customer === undefined) {
+    return emptyCustomerModel();
+  }
+  const empty = emptyCustomerModel();
+  return {
+    name: customer.name,
+    email: customer.email,
+    phones: customer.phones.length > 0 ? customer.phones.map(phoneForForm) : empty.phones,
+    addresses:
+      customer.addresses.length > 0
+        ? customer.addresses.map((address) => ({
+            text: address.text,
+            label: ADDRESS_LABELS.includes(address.label as AddressLabel)
+              ? (address.label as AddressLabel)
+              : 'Home',
+            otherLabel: address.otherLabel ?? '',
+          }))
+        : empty.addresses,
+    onSiteName: customer.onSiteContactName ?? '',
+    onSitePhone: phoneForForm(customer.onSiteContactPhone),
+    notes: customer.privateNotes ?? '',
+  };
+}
+
+/** The model without the phone rows and Address blocks that are empty: a blank row added by a tap is no change. */
+function withoutEmptyRows(model: CustomerModel): CustomerModel {
+  return {
+    ...model,
+    phones: model.phones.filter((phone) => phone.trim().length > 0),
+    addresses: model.addresses.filter((address) => !addressIsEmpty(address)),
+  };
+}
+
+const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
+
+/**
+ * The Customer form (Design Note 2.1-T3, drawn in 2.1-T1): New, or Edit with the loaded `customer`, in a bottom
+ * `<app-sheet>` with Cancel and Save in the footer.
+ *
+ * - Errors show after the first Save and then follow typing; the first one takes the focus. Empty phone and Address
+ *   rows are ignored, and the Notes stay typeable past 1,000 (the counter shows from 900).
+ * - One request at a time: Save shows a spinner and the fields are read-only. A failed save keeps everything typed.
+ * - A phone another Customer of the Provider has gives the amber banner under Phone with **Open existing customer**
+ *   and **Save anyway** (the same save with `saveAnyway: true`). A changed phone clears it.
+ * - Cancel, Esc and ✕ with changes ask "Discard changes?" in the footer; the scrim does nothing then.
+ * - `saved` carries the answer of the server after the toast; `closed` asks the host to take the sheet away.
+ *
+ * Nothing typed (names, emails, phones, Addresses, notes) is logged.
+ */
+@Component({
+  selector: 'app-customer-form',
+  imports: [Banner, FieldError, FormField, FormRoot, PhoneList, Sheet, Spinner],
+  providers: [CustomerService],
+  templateUrl: './customer-form.html',
+  styleUrl: './customer-form.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CustomerForm {
+  /** The loaded Customer for Edit; none is New. A new one (after Reload, or a refreshed card) rebuilds the form. */
+  readonly customer = input<CustomerResponse>();
+
+  /** The Customer was saved (after the toast): New opens the card, Edit refreshes it. */
+  readonly saved = output<CustomerResponse>();
+  /** The sheet is to close: Cancel with nothing to lose, Discard, or ✕ and Esc with nothing to lose. */
+  readonly closed = output<void>();
+
+  private readonly service = inject(CustomerService);
+  private readonly toast = inject(ToastService);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly formMessage = viewChild<Banner>('formMessage');
+  private readonly duplicateMessage = viewChild<Banner>('duplicateMessage');
+  private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
+  private readonly keepEditingButton =
+    viewChild<ElementRef<HTMLButtonElement>>('keepEditingButton');
+  private readonly addAddressButton = viewChild<ElementRef<HTMLButtonElement>>('addAddressButton');
+
+  protected readonly saving = this.service.saving;
+  /** Save or Reload is on its way: nothing else can be sent. */
+  protected readonly busy = computed(() => this.service.saving() || this.service.loading());
+
+  protected readonly heading = computed(() => (this.customer() ? 'Edit customer' : 'New customer'));
+
+  protected readonly addressLabels = ADDRESS_LABELS;
+  protected readonly maxPhones = CUSTOMER_MAX_PHONES;
+  protected readonly maxAddresses = CUSTOMER_MAX_ADDRESSES;
+  protected readonly phoneLabels = ['Phone', 'Second phone', 'Third phone'];
+
+  protected readonly nameErrorId = 'customer-name-error';
+  protected readonly emailErrorId = 'customer-email-error';
+  protected readonly onSiteNameErrorId = 'customer-on-site-name-error';
+  protected readonly onSitePhoneErrorId = 'customer-on-site-phone-error';
+  protected readonly notesErrorId = 'customer-notes-error';
+  protected readonly notesCounterId = 'customer-notes-counter';
+
+  /** The last Customer the server confirmed (none for a new one): what is compared with and what Save updates. */
+  private readonly baseline = signal<CustomerResponse | undefined>(undefined);
+
+  private readonly model = signal<CustomerModel>(emptyCustomerModel());
+
+  /** Signal Forms: the client rules, read-only while sending, and what Save does. */
+  protected readonly form = form(
+    this.model,
+    (path) => {
+      apply(path, customerSchema);
+      readonly(path, () => this.busy());
+    },
+    {
+      submission: {
+        action: () => this.send(),
+        onInvalid: () => {
+          this.prepare();
+          this.focusFirstError();
+        },
+      },
+    },
+  );
+
+  /** Errors show after the first Save; from then on they follow what is typed. */
+  private readonly submitted = signal(false);
+
+  protected readonly nameErrors = computed(() => this.visible(this.form.name));
+  protected readonly emailErrors = computed(() => this.visible(this.form.email));
+  protected readonly onSiteNameErrors = computed(() => this.visible(this.form.onSiteName));
+  protected readonly onSitePhoneErrors = computed(() => this.visible(this.form.onSitePhone));
+  protected readonly notesErrors = computed(() => this.visible(this.form.notes));
+
+  protected readonly phoneFields = computed(() =>
+    this.model().phones.map((_, index) => this.form.phones[index]),
+  );
+  protected readonly phoneErrors = computed(() =>
+    this.phoneFields().map((field) => this.visible(field)),
+  );
+
+  /** The notes counter: "912 / 1,000" from 900 characters, counted by `string.length` as the server does. */
+  protected readonly notesCounter = computed(() => {
+    // The trimmed length, the one the error and the server use, so the counter never disagrees with them.
+    const length = this.model().notes.trim().length;
+    return length >= CUSTOMER_NOTES_COUNTER_FROM
+      ? `${NUMBER_FORMAT.format(length)} / ${NUMBER_FORMAT.format(CUSTOMER_NOTES_MAX_LENGTH)}`
+      : null;
+  });
+  /** The counter and the errors both describe the field. */
+  protected readonly notesDescribedBy = computed(() => {
+    const ids = [
+      ...(this.notesCounter() !== null ? [this.notesCounterId] : []),
+      ...(this.notesErrors().length > 0 ? [this.notesErrorId] : []),
+    ];
+    return ids.length > 0 ? ids.join(' ') : null;
+  });
+  protected readonly notesOver = computed(
+    () => this.model().notes.trim().length > CUSTOMER_NOTES_MAX_LENGTH,
+  );
+
+  protected readonly banner = signal<FormBanner | null>(null);
+  protected readonly bannerActionLabel = computed(() => {
+    switch (this.banner()?.action) {
+      case 'reload':
+        return 'Reload';
+      case 'reload-again':
+      case 'retry':
+        return 'Try again';
+      default:
+        return undefined;
+    }
+  });
+
+  /** The footer asks "Discard changes?". */
+  protected readonly confirmingDiscard = signal(false);
+
+  private readonly foundDuplicate = signal<FoundDuplicate | null>(null);
+
+  /** The phones as the server compares them: digits, empty rows left out, so retyping a number changes nothing. */
+  private readonly phonesKey = computed(() =>
+    this.model()
+      .phones.map((phone) => phone.trim())
+      .filter((phone) => phone.length > 0)
+      .map((phone) => normalizePhone(phone) ?? phone)
+      .join('|'),
+  );
+
+  /** The phones for which **Save anyway** was tapped: while they stay as they are, every save carries the flag. */
+  private readonly confirmedAnyway = signal<string | null>(null);
+
+  /** The duplicate banner: shown while the phones are the ones the server matched. */
+  protected readonly duplicate = computed(() => {
+    const found = this.foundDuplicate();
+    return found !== null && found.phones === this.phonesKey() ? found : null;
+  });
+  protected readonly duplicateText = computed(() =>
+    duplicatePhoneMessage(this.duplicate()?.name ?? ''),
+  );
+  protected readonly duplicateLink = computed(() => `/customers/${this.duplicate()?.id ?? ''}`);
+
+  /** Something is typed that is not saved. */
+  protected readonly dirty = computed(
+    () =>
+      JSON.stringify(withoutEmptyRows(this.model())) !==
+      JSON.stringify(withoutEmptyRows(modelOf(this.baseline()))),
+  );
+
+  constructor() {
+    // The first run builds the form; a new Customer (a refreshed card) rebuilds it.
+    effect(() => {
+      const customer = this.customer();
+      untracked(() => this.rebuild(customer));
+    });
+
+    // A changed phone clears the duplicate warning and the Save anyway flag for good: typing the old number back
+    // needs a new Save to warn again, and never sends the flag by itself.
+    effect(() => {
+      const key = this.phonesKey();
+      untracked(() => {
+        if (this.foundDuplicate()?.phones !== key) {
+          this.foundDuplicate.set(null);
+        }
+        const confirmed = this.confirmedAnyway();
+        if (confirmed !== null && confirmed !== key) {
+          this.confirmedAnyway.set(null);
+        }
+      });
+    });
+  }
+
+  protected setLabel(index: number, label: AddressLabel): void {
+    this.form.addresses[index].label().value.set(label);
+    if (label === 'Other') {
+      afterNextRender(() => this.form.addresses[index].otherLabel().focusBoundControl(), {
+        injector: this.injector,
+      });
+    }
+  }
+
+  protected addPhone(): void {
+    this.model.update((model) => ({ ...model, phones: [...model.phones, ''] }));
+  }
+
+  protected removePhone(index: number): void {
+    this.model.update((model) => ({
+      ...model,
+      phones: model.phones.filter((_, row) => row !== index),
+    }));
+  }
+
+  protected addAddress(): void {
+    this.model.update((model) => ({
+      ...model,
+      addresses: [...model.addresses, { text: '', label: 'Home', otherLabel: '' }],
+    }));
+    const index = this.model().addresses.length - 1;
+    afterNextRender(() => this.form.addresses[index].text().focusBoundControl(), {
+      injector: this.injector,
+    });
+  }
+
+  protected removeAddress(index: number): void {
+    this.model.update((model) => ({
+      ...model,
+      addresses: model.addresses.filter((_, row) => row !== index),
+    }));
+    afterNextRender(() => this.addAddressButton()?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  /** The errors under a field, once the first Save was tapped. */
+  protected errorsOf(field: FieldTree<string>): string[] {
+    return this.visible(field);
+  }
+
+  protected onPhonePaste(event: ClipboardEvent): void {
+    cutPastedCountryCode(event);
+  }
+
+  /** Cancel, ✕ and Esc: close, or ask first when something would be lost. Nothing closes while a request is on its way. */
+  protected requestClose(): void {
+    if (this.busy()) {
+      return;
+    }
+    if (this.confirmingDiscard()) {
+      this.keepEditing();
+    } else if (this.dirty()) {
+      this.confirmingDiscard.set(true);
+      afterNextRender(() => this.keepEditingButton()?.nativeElement.focus(), {
+        injector: this.injector,
+      });
+    } else {
+      this.closed.emit();
+    }
+  }
+
+  protected discard(): void {
+    this.closed.emit();
+  }
+
+  protected keepEditing(): void {
+    this.confirmingDiscard.set(false);
+    afterNextRender(() => this.cancelButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  /** The action of the top banner: Reload on the conflict, Try again on a failed save (Save) or a failed Reload (Reload). */
+  protected runBannerAction(): void {
+    const action = this.banner()?.action;
+    if (action === 'reload' || action === 'reload-again') {
+      void this.reload();
+    } else {
+      void submit(this.form);
+    }
+  }
+
+  /** **Save anyway**: the same save, with the flag, for these phones. */
+  protected saveAnyway(): void {
+    this.confirmedAnyway.set(this.phonesKey());
+    void submit(this.form);
+  }
+
+  /**
+   * Reload on the conflict banner: reads the Customer again. Nothing typed is dropped until the answer arrives; then
+   * the form is rebuilt from it. A failed read keeps what is typed and shows Try again.
+   */
+  private async reload(): Promise<void> {
+    const id = this.baseline()?.id;
+    if (id === undefined) {
+      return;
+    }
+    const result = await this.service.load(id);
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    switch (result.kind) {
+      case 'loaded':
+        this.rebuild(result.customer);
+        return;
+      case 'failed':
+        this.showBanner(
+          result.error.kind === 'notFound'
+            ? { variant: 'danger', text: CUSTOMER_NOT_FOUND_MESSAGE, action: null }
+            : { variant: 'danger', text: CUSTOMER_LOAD_ERROR_MESSAGE, action: 'reload-again' },
+        );
+        return;
+      case 'busy':
+        return;
+    }
+  }
+
+  /** Save: sends what is typed. Server errors for a field are shown under it by Signal Forms. */
+  private async send(): Promise<TreeValidationResult> {
+    this.prepare();
+    const { body, rows } = this.request();
+    const baseline = this.baseline();
+    const result: SaveResult =
+      baseline === undefined
+        ? await this.service.create(body)
+        : await this.service.update(baseline.id, { ...body, version: baseline.version });
+    if (this.destroyRef.destroyed) {
+      return undefined;
+    }
+    switch (result.kind) {
+      case 'saved':
+        this.onSaved(result.customer);
+        return undefined;
+      case 'failed':
+        return this.onFailed(result.error, rows);
+      case 'busy':
+        return undefined;
+    }
+  }
+
+  private onSaved(customer: CustomerResponse): void {
+    // From now on this is an edit of what the server confirmed, so a second Save is a `PUT` and never a second Customer.
+    this.rebuild(customer);
+    this.toast.show(SAVED_MESSAGE);
+    this.saved.emit(customer);
+  }
+
+  private onFailed(error: CustomerError, rows: SentRows): TreeValidationResult {
+    switch (error.kind) {
+      case 'fields': {
+        const errors = this.fieldErrors(error.errors, rows);
+        if (errors.length === 0) {
+          this.showBanner({
+            variant: 'danger',
+            text: errorMessageFor(ApiProblemDetailsCode.Validation_failed),
+            action: null,
+          });
+          return undefined;
+        }
+        errors[0].fieldTree().focusBoundControl();
+        return errors;
+      }
+      case 'duplicate':
+        this.foundDuplicate.set({ id: error.id, name: error.name, phones: this.phonesKey() });
+        afterNextRender(() => this.duplicateMessage()?.focus(), { injector: this.injector });
+        return undefined;
+      case 'conflict':
+        this.showBanner({
+          variant: 'warning',
+          text: errorMessageFor(ApiProblemDetailsCode.Resource_changed_elsewhere),
+          action: 'reload',
+        });
+        return undefined;
+      case 'notFound':
+        this.showBanner({ variant: 'danger', text: CUSTOMER_NOT_FOUND_MESSAGE, action: null });
+        return undefined;
+      case 'network':
+        this.showBanner({ variant: 'danger', text: SAVE_NETWORK_ERROR_MESSAGE, action: 'retry' });
+        return undefined;
+      case 'banner':
+        this.showBanner({ variant: 'danger', text: error.message, action: 'retry' });
+        return undefined;
+    }
+  }
+
+  /** The texts of a `400` under their fields; an index is the row that was sent, so it is mapped back to its form row. */
+  private fieldErrors(
+    errors: readonly CustomerFieldError[],
+    rows: SentRows,
+  ): ValidationError.WithFieldTree[] {
+    const resolved: ValidationError.WithFieldTree[] = [];
+    for (const { target, message } of errors) {
+      const tree = this.treeOf(target, rows);
+      if (tree !== undefined) {
+        resolved.push({ fieldTree: tree, kind: CUSTOMER_ERROR.server, message });
+      }
+    }
+    return resolved;
+  }
+
+  private treeOf(
+    target: CustomerFieldError['target'],
+    rows: SentRows,
+  ): FieldTree<string> | undefined {
+    switch (target.field) {
+      case 'name':
+        return this.form.name;
+      case 'email':
+        return this.form.email;
+      case 'onSiteName':
+        return this.form.onSiteName;
+      case 'onSitePhone':
+        return this.form.onSitePhone;
+      case 'notes':
+        return this.form.notes;
+      case 'phone':
+        return this.form.phones[rows.phones[target.index] ?? target.index];
+      case 'address':
+        return this.form.addresses[rows.addresses[target.index] ?? target.index]?.text;
+      case 'otherLabel':
+        return this.form.addresses[rows.addresses[target.index] ?? target.index]?.otherLabel;
+    }
+  }
+
+  /** Each Save: cleans the values, shows the errors from now on and clears the last banner. */
+  private prepare(): void {
+    const clean = (field: FieldTree<string>, change: (value: string) => string) => {
+      const value = field().value;
+      const cleaned = change(value());
+      // Only when it changes: a new value drops an unedited server error.
+      if (cleaned !== value()) {
+        value.set(cleaned);
+      }
+    };
+    const trim = (value: string) => value.trim();
+
+    clean(this.form.name, cleanName);
+    clean(this.form.email, trim);
+    for (const phone of this.phoneFields()) {
+      clean(phone, trim);
+    }
+    this.model().addresses.forEach((_, index) => {
+      clean(this.form.addresses[index].text, cleanAddress);
+      clean(this.form.addresses[index].otherLabel, cleanAddress);
+    });
+    clean(this.form.onSiteName, cleanName);
+    clean(this.form.onSitePhone, trim);
+    clean(this.form.notes, trim);
+
+    this.submitted.set(true);
+    this.banner.set(null);
+    this.confirmingDiscard.set(false);
+  }
+
+  /** The cleaned values to send (empty ones left out), and which form row each phone and Address came from. */
+  private request(): { body: CustomerRequestBody; rows: SentRows } {
+    const model = this.model();
+
+    const phones: string[] = [];
+    const phoneRows: number[] = [];
+    model.phones.forEach((phone, row) => {
+      const [digits] = phonesToSend([phone]);
+      if (digits !== undefined) {
+        phones.push(digits);
+        phoneRows.push(row);
+      }
+    });
+
+    const addresses: CustomerAddressDto[] = [];
+    const addressRows: number[] = [];
+    model.addresses.forEach((address, row) => {
+      if (!addressIsEmpty(address)) {
+        addresses.push({
+          text: cleanAddress(address.text),
+          label: address.label,
+          otherLabel: address.label === 'Other' ? cleanAddress(address.otherLabel) : undefined,
+        });
+        addressRows.push(row);
+      }
+    });
+
+    const onSiteName = cleanName(model.onSiteName);
+    const onSitePhone = phonesToSend([model.onSitePhone])[0];
+    const notes = model.notes.trim();
+
+    return {
+      body: {
+        name: cleanName(model.name),
+        email: model.email.trim(),
+        phones,
+        addresses,
+        onSiteContactName: onSiteName === '' ? undefined : onSiteName,
+        onSiteContactPhone: onSitePhone,
+        privateNotes: notes === '' ? undefined : notes,
+        saveAnyway: this.confirmedAnyway() === this.phonesKey() ? true : undefined,
+      },
+      rows: { phones: phoneRows, addresses: addressRows },
+    };
+  }
+
+  /** Builds the form from a Customer (or an empty one): the typed values, banners and the duplicate warning are given up. */
+  private rebuild(customer: CustomerResponse | undefined): void {
+    this.baseline.set(customer);
+    this.model.set(modelOf(customer));
+    this.submitted.set(false);
+    this.banner.set(null);
+    this.confirmingDiscard.set(false);
+    this.foundDuplicate.set(null);
+    this.confirmedAnyway.set(null);
+  }
+
+  private visible(field: FieldTree<string>): string[] {
+    return this.submitted() ? errorMessages(field().errors()) : [];
+  }
+
+  private showBanner(banner: FormBanner): void {
+    this.banner.set(banner);
+    afterNextRender(() => this.formMessage()?.focus(), { injector: this.injector });
+  }
+
+  /** The first field with an error, in screen order (the model's order is the screen's). */
+  private focusFirstError(): void {
+    this.form().errorSummary()[0]?.fieldTree().focusBoundControl();
+  }
+}
