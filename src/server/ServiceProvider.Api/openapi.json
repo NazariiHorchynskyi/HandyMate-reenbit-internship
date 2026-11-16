@@ -316,6 +316,272 @@
         }
       }
     },
+    "/api/customers": {
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Creates a Customer card for the signed-in Provider (Story 2.1, P-10).",
+        "description": "Only `name` and `email` are required. The answer is `201` with the card (`version` 0) and its address in `Location`. Invalid fields return `validation.failed` with every field error at once (`customer.*` codes, each on the field it belongs to, e.g. `phones[1]` or `addresses[0].otherLabel`), and nothing is saved.",
+        "operationId": "CreateCustomer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/customers/{id}": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Returns a Customer card with its private notes; only the signed-in Provider's own Customers (Story 2.1).",
+        "description": "Another Provider's Customer returns the same `404 resource.not_found` as an id that does not exist: the response never confirms that an id exists. An id that is not a GUID matches no route (empty `404`).",
+        "operationId": "GetCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Replaces the whole Customer card (Story 2.1, P-10).",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once; another Provider's Customer returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "UpdateCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCustomerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/confirm-email": {
       "post": {
         "tags": [
@@ -1386,7 +1652,20 @@
               "profile.tax_name_required",
               "profile.tax_name_invalid",
               "profile.time_zone_invalid",
-              "auth.reset_link_invalid"
+              "auth.reset_link_invalid",
+              "customer.name_required",
+              "customer.name_invalid",
+              "customer.email_required",
+              "customer.email_invalid",
+              "customer.phone_invalid",
+              "customer.too_many_phones",
+              "customer.too_many_addresses",
+              "customer.address_required",
+              "customer.address_invalid",
+              "customer.address_label_required",
+              "customer.other_label_required",
+              "customer.notes_too_long",
+              "customer.too_long"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -1446,7 +1725,20 @@
               "profile.tax_name_required",
               "profile.tax_name_invalid",
               "profile.time_zone_invalid",
-              "auth.reset_link_invalid"
+              "auth.reset_link_invalid",
+              "customer.name_required",
+              "customer.name_invalid",
+              "customer.email_required",
+              "customer.email_invalid",
+              "customer.phone_invalid",
+              "customer.too_many_phones",
+              "customer.too_many_addresses",
+              "customer.address_required",
+              "customer.address_invalid",
+              "customer.address_label_required",
+              "customer.other_label_required",
+              "customer.notes_too_long",
+              "customer.too_long"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -1511,6 +1803,192 @@
           }
         },
         "description": "Body of `POST /api/auth/confirm-email`: the two values from the confirmation link."
+      },
+      "CreateCustomerRequest": {
+        "required": [
+          "name",
+          "email",
+          "phones",
+          "addresses",
+          "onSiteContactName",
+          "onSiteContactPhone",
+          "privateNotes"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A person's first and last name in one field, or a business name; required. Cleaned up like an Address, up to 100 characters, letters (accents included), the digits 0-9, the space and `. , ' \" &amp; / ( ) ! -`, with at least one letter or digit.",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "description": "Required; trimmed and saved as typed, up to 254 characters and a valid email address.",
+            "nullable": true
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "0 to 3 phone numbers, 10-digit US numbers in any common format (a leading +1 or 1 is removed), in the order to save. Saved and returned as 10 digits.",
+            "nullable": true
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerAddressRequest"
+            },
+            "description": "0 to 3 Addresses, in the order to save.",
+            "nullable": true
+          },
+          "onSiteContactName": {
+            "type": "string",
+            "description": "Whoever meets the Provider on site; optional, the same rules as `name`.",
+            "nullable": true
+          },
+          "onSiteContactPhone": {
+            "type": "string",
+            "description": "Optional, the same rules as a phone. A name or a phone alone is fine.",
+            "nullable": true
+          },
+          "privateNotes": {
+            "type": "string",
+            "description": "\"Notes (only you see these)\"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/customers`: a new Customer card. Only the name and the email are required."
+      },
+      "CustomerAddressLabel": {
+        "enum": [
+          "Home",
+          "Rental",
+          "Work",
+          "Other"
+        ],
+        "description": "What an Address is to the Customer. Stored by name, so the order of the values can change freely."
+      },
+      "CustomerAddressRequest": {
+        "required": [
+          "text",
+          "label",
+          "otherLabel"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The Address as one line of text; required. Cleaned up first (curly quotes become straight ones, the ends are trimmed, every run of whitespace becomes one space); up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' \" / ( ) ! - #`.",
+            "nullable": true
+          },
+          "label": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/CustomerAddressLabel"
+              }
+            ]
+          },
+          "otherLabel": {
+            "type": "string",
+            "description": "The label text with `Other`: required (`customer.other_label_required`), up to 20 characters, the same characters as the Address. Ignored and saved as null with any other label.",
+            "nullable": true
+          }
+        },
+        "description": "One Address of a Customer card, as typed."
+      },
+      "CustomerAddressResponse": {
+        "required": [
+          "text",
+          "label",
+          "otherLabel"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "The Address as one line of text, in its cleaned-up form, e.g. `12 Main St, Apt #4`."
+          },
+          "label": {
+            "$ref": "#/components/schemas/CustomerAddressLabel"
+          },
+          "otherLabel": {
+            "type": "string",
+            "description": "The label text with `Other`, e.g. `Lake house`; null with any other label.",
+            "nullable": true
+          }
+        },
+        "description": "One Address of a Customer card."
+      },
+      "CustomerResponse": {
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phones",
+          "addresses",
+          "onSiteContactName",
+          "onSiteContactPhone",
+          "privateNotes",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Customer id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "A person's first and last name, or a business name, in its cleaned-up form."
+          },
+          "email": {
+            "type": "string",
+            "description": "The email, as saved."
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The phone numbers as 10 digits, e.g. `5552345678`, in their saved order; empty when none. The client formats them."
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerAddressResponse"
+            },
+            "description": "The Addresses in their saved order; empty when none."
+          },
+          "onSiteContactName": {
+            "type": "string",
+            "description": "The On-site contact's name; null when none.",
+            "nullable": true
+          },
+          "onSiteContactPhone": {
+            "type": "string",
+            "description": "The On-site contact's phone as 10 digits; null when none.",
+            "nullable": true
+          },
+          "privateNotes": {
+            "type": "string",
+            "description": "\"Notes (only you see these)\"; null when none. Never shown outside the Customer card.",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "The edit-conflict version: 0 for a new card, raised by 1 on every edit; send it back with `PUT`.",
+            "format": "int32"
+          }
+        },
+        "description": "A Customer card (P-10), with the private notes. Only the Customer card endpoints return it."
       },
       "ForgotPasswordRequest": {
         "required": [
@@ -1795,6 +2273,68 @@
         },
         "description": "Result of `GET /api/status`."
       },
+      "UpdateCustomerRequest": {
+        "required": [
+          "name",
+          "email",
+          "phones",
+          "addresses",
+          "onSiteContactName",
+          "onSiteContactPhone",
+          "privateNotes",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Required; see CreateCustomerRequest.",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "description": "Required.",
+            "nullable": true
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "0 to 3, in the order to save.",
+            "nullable": true
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerAddressRequest"
+            },
+            "description": "0 to 3, in the order to save.",
+            "nullable": true
+          },
+          "onSiteContactName": {
+            "type": "string",
+            "description": "Optional.",
+            "nullable": true
+          },
+          "onSiteContactPhone": {
+            "type": "string",
+            "description": "Optional.",
+            "nullable": true
+          },
+          "privateNotes": {
+            "type": "string",
+            "description": "Optional, up to 1,000 characters.",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "The `version` of the card as last read; an older one returns `409 resource.changed_elsewhere`.",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/customers/{id}`: the whole Customer card, with the rules of the create body; an optional field left out is cleared, and the lists are replaced as sent."
+      },
       "UpdateProfileRequest": {
         "required": [
           "businessName",
@@ -1874,6 +2414,9 @@
   "tags": [
     {
       "name": "Auth"
+    },
+    {
+      "name": "Customers"
     },
     {
       "name": "EmailConfirmation"

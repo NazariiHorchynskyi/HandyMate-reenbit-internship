@@ -12,6 +12,8 @@ using Microsoft.Extensions.Options;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Auth.PasswordReset;
 using ServiceProvider.Application.Auth.Sessions;
+using ServiceProvider.Application.Customers;
+using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Persistence;
 using ServiceProvider.Application.Providers;
@@ -58,6 +60,8 @@ public static class DependencyInjection
         services.TryAddSingleton<ICurrentProvider>(NoCurrentProvider.Instance);
         services.AddScoped<IProviderReader, ProviderReader>();
         services.AddScoped<IProviderRepository, ProviderRepository>();
+        services.AddScoped<ICustomerReader, CustomerReader>();
+        services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddHealthChecks()
             .AddCheck<DatabaseReadyHealthCheck>(DatabaseReadyHealthCheck.Name, tags: [HealthCheckTags.Ready]);
 

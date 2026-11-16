@@ -320,6 +320,253 @@ export class AuthClient {
 @Injectable({
     providedIn: 'root'
 })
+export class CustomersClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Creates a Customer card for the signed-in Provider (Story 2.1, P-10).
+     * @return Created
+     */
+    createCustomer(body: CreateCustomerRequest): Observable<CustomerResponse> {
+        let url_ = this.baseUrl + "/api/customers";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreateCustomer(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreateCustomer(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CustomerResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CustomerResponse>;
+        }));
+    }
+
+    protected processCreateCustomer(response: HttpResponseBase): Observable<CustomerResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CustomerResponse;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Returns a Customer card with its private notes; only the signed-in Provider's own Customers (Story 2.1).
+     * @return OK
+     */
+    getCustomer(id: string): Observable<CustomerResponse> {
+        let url_ = this.baseUrl + "/api/customers/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetCustomer(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetCustomer(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CustomerResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CustomerResponse>;
+        }));
+    }
+
+    protected processGetCustomer(response: HttpResponseBase): Observable<CustomerResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CustomerResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Replaces the whole Customer card (Story 2.1, P-10).
+     * @return OK
+     */
+    updateCustomer(id: string, body: UpdateCustomerRequest): Observable<CustomerResponse> {
+        let url_ = this.baseUrl + "/api/customers/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateCustomer(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateCustomer(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CustomerResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CustomerResponse>;
+        }));
+    }
+
+    protected processUpdateCustomer(response: HttpResponseBase): Observable<CustomerResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CustomerResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class EmailConfirmationClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -1418,6 +1665,80 @@ export interface ConfirmEmailRequest {
     [key: string]: any;
 }
 
+/** Body of `POST /api/customers`: a new Customer card. Only the name and the email are required. */
+export interface CreateCustomerRequest {
+    /** A person's first and last name in one field, or a business name; required. Cleaned up like an Address, up to 100 characters, letters (accents included), the digits 0-9, the space and `. , ' " &amp; / ( ) ! -`, with at least one letter or digit. */
+    name: string | undefined;
+    /** Required; trimmed and saved as typed, up to 254 characters and a valid email address. */
+    email: string | undefined;
+    /** 0 to 3 phone numbers, 10-digit US numbers in any common format (a leading +1 or 1 is removed), in the order to save. Saved and returned as 10 digits. */
+    phones: string[] | undefined;
+    /** 0 to 3 Addresses, in the order to save. */
+    addresses: CustomerAddressRequest[] | undefined;
+    /** Whoever meets the Provider on site; optional, the same rules as `name`. */
+    onSiteContactName: string | undefined;
+    /** Optional, the same rules as a phone. A name or a phone alone is fine. */
+    onSiteContactPhone: string | undefined;
+    /** "Notes (only you see these)"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints. */
+    privateNotes: string | undefined;
+
+    [key: string]: any;
+}
+
+/** What an Address is to the Customer. Stored by name, so the order of the values can change freely. */
+export enum CustomerAddressLabel {
+    Home = "Home",
+    Rental = "Rental",
+    Work = "Work",
+    Other = "Other",
+}
+
+/** One Address of a Customer card, as typed. */
+export interface CustomerAddressRequest {
+    /** The Address as one line of text; required. Cleaned up first (curly quotes become straight ones, the ends are trimmed, every run of whitespace becomes one space); up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! - #`. */
+    text: string | undefined;
+    label: CustomerAddressLabel | undefined;
+    /** The label text with `Other`: required (`customer.other_label_required`), up to 20 characters, the same characters as the Address. Ignored and saved as null with any other label. */
+    otherLabel: string | undefined;
+
+    [key: string]: any;
+}
+
+/** One Address of a Customer card. */
+export interface CustomerAddressResponse {
+    /** The Address as one line of text, in its cleaned-up form, e.g. `12 Main St, Apt #4`. */
+    text: string;
+    label: CustomerAddressLabel;
+    /** The label text with `Other`, e.g. `Lake house`; null with any other label. */
+    otherLabel: string | undefined;
+
+    [key: string]: any;
+}
+
+/** A Customer card (P-10), with the private notes. Only the Customer card endpoints return it. */
+export interface CustomerResponse {
+    /** The Customer id. */
+    id: string;
+    /** A person's first and last name, or a business name, in its cleaned-up form. */
+    name: string;
+    /** The email, as saved. */
+    email: string;
+    /** The phone numbers as 10 digits, e.g. `5552345678`, in their saved order; empty when none. The client formats them. */
+    phones: string[];
+    /** The Addresses in their saved order; empty when none. */
+    addresses: CustomerAddressResponse[];
+    /** The On-site contact's name; null when none. */
+    onSiteContactName: string | undefined;
+    /** The On-site contact's phone as 10 digits; null when none. */
+    onSiteContactPhone: string | undefined;
+    /** "Notes (only you see these)"; null when none. Never shown outside the Customer card. */
+    privateNotes: string | undefined;
+    /** The edit-conflict version: 0 for a new card, raised by 1 on every edit; send it back with `PUT`. */
+    version: number;
+
+    [key: string]: any;
+}
+
 /** Body of `POST /api/auth/forgot-password`. */
 export interface ForgotPasswordRequest {
     /** The email of the account. */
@@ -1550,6 +1871,28 @@ export interface StatusResponse {
     [key: string]: any;
 }
 
+/** Body of `PUT /api/customers/{id}`: the whole Customer card, with the rules of the create body; an optional field left out is cleared, and the lists are replaced as sent. */
+export interface UpdateCustomerRequest {
+    /** Required; see CreateCustomerRequest. */
+    name: string | undefined;
+    /** Required. */
+    email: string | undefined;
+    /** 0 to 3, in the order to save. */
+    phones: string[] | undefined;
+    /** 0 to 3, in the order to save. */
+    addresses: CustomerAddressRequest[] | undefined;
+    /** Optional. */
+    onSiteContactName: string | undefined;
+    /** Optional. */
+    onSiteContactPhone: string | undefined;
+    /** Optional, up to 1,000 characters. */
+    privateNotes: string | undefined;
+    /** The `version` of the card as last read; an older one returns `409 resource.changed_elsewhere`. */
+    version: number;
+
+    [key: string]: any;
+}
+
 /** Body of `PUT /api/providers/{id}`: the whole Company profile; an address or email that is left out is cleared. */
 export interface UpdateProfileRequest {
     /** The business or brand name, up to 30 characters; required. */
@@ -1610,6 +1953,19 @@ export enum ApiFieldErrorCode {
     Profile_tax_name_invalid = "profile.tax_name_invalid",
     Profile_time_zone_invalid = "profile.time_zone_invalid",
     Auth_reset_link_invalid = "auth.reset_link_invalid",
+    Customer_name_required = "customer.name_required",
+    Customer_name_invalid = "customer.name_invalid",
+    Customer_email_required = "customer.email_required",
+    Customer_email_invalid = "customer.email_invalid",
+    Customer_phone_invalid = "customer.phone_invalid",
+    Customer_too_many_phones = "customer.too_many_phones",
+    Customer_too_many_addresses = "customer.too_many_addresses",
+    Customer_address_required = "customer.address_required",
+    Customer_address_invalid = "customer.address_invalid",
+    Customer_address_label_required = "customer.address_label_required",
+    Customer_other_label_required = "customer.other_label_required",
+    Customer_notes_too_long = "customer.notes_too_long",
+    Customer_too_long = "customer.too_long",
 }
 
 export enum ApiProblemDetailsCode {
@@ -1642,6 +1998,19 @@ export enum ApiProblemDetailsCode {
     Profile_tax_name_invalid = "profile.tax_name_invalid",
     Profile_time_zone_invalid = "profile.time_zone_invalid",
     Auth_reset_link_invalid = "auth.reset_link_invalid",
+    Customer_name_required = "customer.name_required",
+    Customer_name_invalid = "customer.name_invalid",
+    Customer_email_required = "customer.email_required",
+    Customer_email_invalid = "customer.email_invalid",
+    Customer_phone_invalid = "customer.phone_invalid",
+    Customer_too_many_phones = "customer.too_many_phones",
+    Customer_too_many_addresses = "customer.too_many_addresses",
+    Customer_address_required = "customer.address_required",
+    Customer_address_invalid = "customer.address_invalid",
+    Customer_address_label_required = "customer.address_label_required",
+    Customer_other_label_required = "customer.other_label_required",
+    Customer_notes_too_long = "customer.notes_too_long",
+    Customer_too_long = "customer.too_long",
 }
 
 export interface FileParameter {
