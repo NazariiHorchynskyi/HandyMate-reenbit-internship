@@ -10,6 +10,15 @@ export const MORE_ROUTES: Routes = [
     loadChildren: () =>
       import('../company-profile/company-profile.routes').then((m) => m.COMPANY_PROFILE_ROUTES),
   },
+  // P-23 Tax and time zone (Story 1.8): below the More tab, like Account.
+  {
+    path: 'tax-and-time-zone',
+    title: 'Tax and time zone',
+    loadChildren: () =>
+      import('../tax-and-time-zone/tax-and-time-zone.routes').then(
+        (m) => m.TAX_AND_TIME_ZONE_ROUTES,
+      ),
+  },
   // P-26 Account: its own feature, below the More tab so the tab stays active and Back returns to More.
   {
     path: 'account',

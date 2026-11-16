@@ -50,15 +50,28 @@ describe('MorePage', () => {
       expect(page().querySelector('h1')).toBeNull();
     });
 
-    it('shows the Settings group with two rows, Company profile above Account, each a link', () => {
+    it('shows the Settings group with Company profile, Tax and time zone, then Account, each a link', () => {
       expect(page().querySelector('h2')?.textContent).toBe('Settings');
       const rows = [...page().querySelectorAll('ul a')];
-      expect(rows.map((row) => row.textContent?.trim())).toEqual(['Company profile', 'Account']);
+      expect(rows.map((row) => row.textContent?.trim())).toEqual([
+        'Company profile',
+        'Tax and time zone',
+        'Account',
+      ]);
       expect(rows.map((row) => row.getAttribute('href'))).toEqual([
         '/more/company-profile',
+        '/more/tax-and-time-zone',
         '/more/account',
       ]);
       expect(page().querySelector('.empty')).toBeNull();
+    });
+
+    it('opens Tax and time zone when its row is tapped', async () => {
+      page().querySelector<HTMLAnchorElement>('a[href="/more/tax-and-time-zone"]')!.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/more/tax-and-time-zone');
+      expect(TestBed.inject(Title).getTitle()).toBe('Tax and time zone');
     });
 
     it('has no Sign out button: it is on the Account screen', () => {
@@ -66,7 +79,7 @@ describe('MorePage', () => {
     });
 
     it('opens Company profile when its row is tapped, with the title and Back', async () => {
-      page().querySelector<HTMLAnchorElement>('ul a')!.click();
+      page().querySelector<HTMLAnchorElement>('a[href="/more/company-profile"]')!.click();
       await harness.fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe('/more/company-profile');
@@ -78,7 +91,7 @@ describe('MorePage', () => {
     });
 
     it('opens Account when its row is tapped', async () => {
-      page().querySelectorAll<HTMLAnchorElement>('ul a')[1].click();
+      page().querySelector<HTMLAnchorElement>('a[href="/more/account"]')!.click();
       await harness.fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe('/more/account');

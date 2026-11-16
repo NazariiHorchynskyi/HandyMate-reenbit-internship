@@ -9,6 +9,7 @@ using ServiceProvider.Application.Providers.CompleteOnboarding;
 using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Application.Providers.RemoveLogo;
 using ServiceProvider.Application.Providers.UpdateProfile;
+using ServiceProvider.Application.Providers.UpdateTaxAndTimeZone;
 using ServiceProvider.Application.Providers.UploadLogo;
 
 namespace ServiceProvider.Api.Controllers;
@@ -19,6 +20,7 @@ public sealed class ProvidersController(
     GetProviderQueryHandler getProviderHandler,
     CompleteOnboardingCommandHandler completeOnboardingHandler,
     UpdateProfileCommandHandler updateProfileHandler,
+    UpdateTaxAndTimeZoneCommandHandler updateTaxAndTimeZoneHandler,
     UploadLogoCommandHandler uploadLogoHandler,
     RemoveLogoCommandHandler removeLogoHandler) : ControllerBase
 {
@@ -99,6 +101,32 @@ public sealed class ProvidersController(
         return ToActionResult(result.Status, result.Profile, result.Errors);
     }
 
+    /// <summary>Replaces the Tax settings and the time zone (Story 1.8, P-23).</summary>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The version is shared with the Company profile, so a save on either screen makes the other one's older version out of date. A rate of 0 means no tax: the name is then ignored and saved as null. The answer is the full profile with <c>version</c> raised by 1. Invalid fields return <c>validation.failed</c> with every field error at once (<c>profile.tax_rate_required</c>, <c>profile.tax_rate_invalid</c>, <c>profile.tax_name_required</c>, <c>profile.too_long</c>, <c>profile.tax_name_invalid</c>, <c>profile.time_zone_invalid</c>); another Provider's id returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    [HttpPut("{id:guid}/tax-and-time-zone", Name = "UpdateTaxAndTimeZone")]
+    [ProducesResponseType<ProviderProfileResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<ProviderProfileResponse>> PutTaxAndTimeZoneAsync(
+        Guid id,
+        UpdateTaxAndTimeZoneRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Business data must not be stored by browsers or proxies, on any answer.
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await updateTaxAndTimeZoneHandler.HandleAsync(
+            new UpdateTaxAndTimeZoneCommand(id, request.TaxName, request.TaxRate, request.TimeZoneId, request.Version),
+            cancellationToken);
+
+        return ToActionResult(result.Status, result.Profile, result.Errors);
+    }
+
     /// <summary>Sets or replaces the Company logo (Story 1.7, P-21). Multipart form with the file in the field <c>logo</c>.</summary>
     /// <remarks>Only JPG and PNG, judged by the file itself and not by its Content-Type, up to 1 MB and 4096 px on each side; anything else (WebP, HEIC, GIF, an empty file, no file) returns <c>validation.failed</c> with <c>profile.logo_type_invalid</c> or <c>profile.logo_too_large</c> on the field <c>logo</c>, and nothing is stored. The answer is the full profile with <c>version</c> raised by 1 and a fresh <c>logoUrl</c>. No version is sent: the last upload wins; <c>409 resource.changed_elsewhere</c> comes only when another save of the profile lands in between. The previous logo is deleted. Limit: <c>RateLimiting:LogoUpload</c>. Another Provider's id returns the same <c>404 resource.not_found</c> as a missing one and stores nothing.</remarks>
     [HttpPut("{id:guid}/logo", Name = "UploadProviderLogo")]
@@ -153,7 +181,7 @@ public sealed class ProvidersController(
         status switch
         {
             ProfileChangeStatus.Saved => ProviderProfileResponse.From(profile!),
-            // The validator already uses the field names the client sent (businessName, phones[1], address, email).
+            // The validators already use the field names the client sent (businessName, phones[1], address, email, taxRate).
             ProfileChangeStatus.Invalid => ApiProblems.ToResult(ApiProblems.ValidationFailed(
                 [.. errors.Select(error => new ApiFieldError(error.Field, error.Code))])),
             ProfileChangeStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),

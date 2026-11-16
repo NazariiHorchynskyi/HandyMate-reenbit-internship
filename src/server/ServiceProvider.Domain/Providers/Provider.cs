@@ -3,7 +3,8 @@
 /// <summary>
 /// The business account of one service provider. Each sign-in user owns exactly one Provider;
 /// all business data (customers, jobs, documents) will belong to a Provider.
-/// It also holds the Company profile (Story 1.5): business name, phones, address and the edit-conflict version.
+/// It also holds the Company profile (Story 1.5): business name, phones, address and the edit-conflict version, and the
+/// Tax settings (Story 1.8).
 /// </summary>
 public sealed class Provider
 {
@@ -14,6 +15,7 @@ public sealed class Provider
     private Provider()
     {
         TimeZoneId = string.Empty;
+        TaxSettings = TaxSettings.None;
     }
 
     public Guid Id { get; private set; }
@@ -24,7 +26,10 @@ public sealed class Provider
     /// <summary>Sign-up time in UTC; the Trial is counted from it (Epic 9).</summary>
     public DateTimeOffset TrialStartedAt { get; private set; }
 
-    /// <summary>IANA time zone, e.g. "America/Chicago", detected by the browser at sign-up.</summary>
+    /// <summary>
+    /// IANA time zone, e.g. "America/Chicago", detected by the browser at sign-up; the Provider can change it to one of
+    /// <see cref="TimeZoneRules.SupportedIds"/> (Story 1.8).
+    /// </summary>
     public string TimeZoneId { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
@@ -52,6 +57,9 @@ public sealed class Provider
     /// logo (Story 1.7). It is never shown to a client: the profile carries a short-lived read link instead.
     /// </summary>
     public string? LogoBlobName { get; private set; }
+
+    /// <summary>The tax name and rate (Story 1.8); <see cref="TaxSettings.None"/> (rate 0, no name) until the Provider sets one.</summary>
+    public TaxSettings TaxSettings { get; private set; }
 
     /// <summary>
     /// The edit-conflict version: 0 for a new Provider, raised by 1 on every profile change. An edit made from an older
@@ -97,6 +105,7 @@ public sealed class Provider
             TimeZoneId = timeZoneId,
             CreatedAt = utcNow,
             ProfileEmail = email,
+            TaxSettings = TaxSettings.None,
         };
     }
 
@@ -204,6 +213,22 @@ public sealed class Provider
         Version++;
     }
 
+    /// <summary>
+    /// Replaces the tax settings and the time zone (Story 1.8, P-23). Raises the version, like every profile change.
+    /// </summary>
+    /// <param name="taxSettings">The new tax settings, already checked by <see cref="TaxSettings.Create"/>.</param>
+    /// <param name="timeZoneId">One of <see cref="TimeZoneRules.SupportedIds"/>; the ends are trimmed.</param>
+    /// <exception cref="ArgumentException">The time zone is missing or not on the list.</exception>
+    public void UpdateTaxAndTimeZone(TaxSettings taxSettings, string timeZoneId)
+    {
+        ArgumentNullException.ThrowIfNull(taxSettings);
+        var zone = GuardTimeZone(timeZoneId);
+
+        TaxSettings = taxSettings;
+        TimeZoneId = zone;
+        Version++;
+    }
+
     private static string GuardBusinessName(string? businessName)
     {
         var name = CompanyProfileRules.Clean(businessName)
@@ -250,6 +275,10 @@ public sealed class Provider
 
         return cleaned;
     }
+
+    private static string GuardTimeZone(string? timeZoneId) =>
+        TimeZoneRules.Find(timeZoneId)
+            ?? throw new ArgumentException("Time zone must be one of the supported US time zones.", nameof(timeZoneId));
 
     private static string GuardPhone(string? phone, string parameterName) =>
         CompanyProfileRules.TryNormalizePhone(CompanyProfileRules.Clean(phone), out var number)

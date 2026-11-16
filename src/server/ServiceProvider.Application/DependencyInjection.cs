@@ -15,6 +15,7 @@ using ServiceProvider.Application.Providers.CompleteOnboarding;
 using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Application.Providers.RemoveLogo;
 using ServiceProvider.Application.Providers.UpdateProfile;
+using ServiceProvider.Application.Providers.UpdateTaxAndTimeZone;
 using ServiceProvider.Application.Providers.UploadLogo;
 using ServiceProvider.Application.Status;
 
@@ -44,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<GetProviderQueryHandler>();
         services.AddScoped<CompleteOnboardingCommandHandler>();
         services.AddScoped<UpdateProfileCommandHandler>();
+        services.AddScoped<UpdateTaxAndTimeZoneCommandHandler>();
         services.AddScoped<UploadLogoCommandHandler>();
         services.AddScoped<RemoveLogoCommandHandler>();
         services.AddScoped<RefreshTokenRedeemer>();

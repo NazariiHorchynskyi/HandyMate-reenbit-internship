@@ -26,6 +26,8 @@ function profile(
     email: undefined,
     version,
     readyToSend: true,
+    taxName: undefined,
+    taxRate: 0,
     logoUrl: undefined,
     ...overrides,
   };

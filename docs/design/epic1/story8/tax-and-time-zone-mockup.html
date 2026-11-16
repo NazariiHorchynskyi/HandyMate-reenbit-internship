@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tax and time zone (P-23) mock-up</title>
+<!--
+  1.8-T2 (issue #43): static mock-up of P-23 "Tax and time zone" for the client review (D8, 2026-11-05).
+  Design Note: design-note-tax-and-time-zone-screen.md (same folder). Style: Option B (Cards).
+  Self-contained: inline CSS with the DESIGN.md token values, inline SVG icons, no scripts, no external links.
+-->
+<style>
+  :root {
+    --surface-base: #FFFFFF;
+    --surface-subtle: #F4F5F7;
+    --surface-sunken: #E9ECF0;
+    --ink-primary: #14171C;
+    --ink-secondary: #4A5361;
+    --ink-disabled: #8A929E;
+    --ink-on-primary: #FFFFFF;
+    --border-default: #C3C9D2;
+    --border-strong: #6B7480;
+    --primary: #1F5FBF;
+    --primary-tint: #E8F0FC;
+    --warning: #8A5A00;
+    --warning-tint: #FFF4D6;
+    --danger: #B42318;
+    --danger-tint: #FDECEA;
+    --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+    --r-sm: 6px; --r-md: 10px; --r-lg: 16px;
+    --control: 56px;
+    --tab-bar: 64px;
+    --rail: 96px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: var(--s6);
+    font-family: var(--font);
+    color: var(--ink-primary);
+    background: #DDE1E7;
+  }
+
+  .sheet-title { margin: 0 0 var(--s1); font-size: 28px; font-weight: 700; line-height: 1.25; }
+  .sheet-lead { margin: 0 0 var(--s6); max-width: 900px; font-size: 16px; line-height: 1.4; color: var(--ink-secondary); }
+
+  .row { display: flex; flex-wrap: wrap; gap: var(--s6); align-items: flex-start; }
+
+  figure { margin: 0; }
+  figcaption { min-height: 120px; margin-bottom: var(--s3); max-width: 360px; font-size: 16px; line-height: 1.4; }
+  figcaption b { display: block; font-size: 18px; }
+  .desktop-figure { margin-top: var(--s7); }
+  .desktop-figure figcaption { min-height: 0; max-width: 900px; }
+
+  /* ---------- phone frame (360 px) ---------- */
+  .phone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    height: 820px;
+    overflow: hidden;
+    border: 1px solid var(--border-default);
+    border-radius: 24px;
+    background: var(--surface-subtle);
+    box-shadow: 0 4px 16px rgba(20, 23, 28, 0.12);
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    min-height: 56px;
+    padding: 0 var(--s4) 0 var(--s1);
+    border-bottom: 1px solid var(--border-default);
+    background: var(--surface-base);
+  }
+  .back { display: grid; place-items: center; width: 48px; height: 48px; color: var(--ink-primary); }
+  .title { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; }
+
+  .content { flex: 1; padding: var(--s4); overflow: hidden; }
+
+  .section-label { margin: 0 0 var(--s2); font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--ink-secondary); }
+  .section-label + .card { margin-bottom: var(--s5); }
+
+  .card {
+    padding: var(--s4);
+    border: 1px solid var(--border-default);
+    border-radius: var(--r-lg);
+    background: var(--surface-base);
+  }
+
+  .field + .field { margin-top: var(--s4); }
+  .label { display: block; margin-bottom: var(--s2); font-size: 16px; font-weight: 600; line-height: 1.4; }
+  .label.disabled { color: var(--ink-disabled); }
+
+  .input {
+    display: flex;
+    align-items: center;
+    height: var(--control);
+    padding: 0 var(--s4);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    background: var(--surface-base);
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  .input.placeholder { color: var(--ink-secondary); }
+  .input.disabled { border-color: var(--border-default); background: var(--surface-sunken); color: var(--ink-disabled); }
+  .input.error { border: 2px solid var(--danger); }
+  .input.select { justify-content: space-between; padding-right: var(--s3); }
+
+  .with-suffix { display: flex; align-items: center; gap: var(--s3); }
+  .with-suffix .input { flex: 1; }
+  .suffix { font-size: 18px; font-weight: 600; }
+
+  .field-error { display: flex; gap: var(--s2); align-items: flex-start; margin-top: var(--s2); font-size: 16px; font-weight: 600; line-height: 1.4; color: var(--danger); }
+  .field-error svg { flex: none; margin-top: 1px; }
+
+  .banner {
+    display: flex;
+    gap: var(--s3);
+    align-items: flex-start;
+    margin-bottom: var(--s4);
+    padding: var(--s4);
+    border-radius: var(--r-md);
+    font-size: 18px;
+    line-height: 1.5;
+  }
+  .banner svg { flex: none; margin-top: 2px; }
+  .banner-info { background: var(--primary-tint); }
+  .banner-info svg { color: var(--primary); }
+  .banner-warning { background: var(--warning-tint); }
+  .banner-warning svg { color: var(--warning); }
+  .banner-danger { background: var(--danger-tint); }
+  .banner-danger svg { color: var(--danger); }
+  .banner-action { display: block; margin-top: var(--s2); font-weight: 600; color: var(--primary); }
+
+  .action-bar {
+    padding: var(--s3) var(--s4);
+    border-top: 1px solid var(--border-default);
+    background: var(--surface-base);
+    box-shadow: 0 -2px 8px rgba(20, 23, 28, 0.08);
+  }
+  .button-primary {
+    display: grid;
+    place-items: center;
+    height: var(--control);
+    border-radius: var(--r-md);
+    background: var(--primary);
+    color: var(--ink-on-primary);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .tab-bar {
+    display: flex;
+    height: var(--tab-bar);
+    border-top: 1px solid var(--border-default);
+    background: var(--surface-base);
+  }
+  .tab { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 16px; line-height: 1.4; color: var(--ink-secondary); }
+  .tab.active { font-weight: 600; color: var(--primary); }
+
+  /* ---------- desktop frame (1440 px) ---------- */
+  .desktop {
+    display: flex;
+    width: 1440px;
+    height: 760px;
+    overflow: hidden;
+    border: 1px solid var(--border-default);
+    border-radius: 12px;
+    background: var(--surface-subtle);
+    box-shadow: 0 4px 16px rgba(20, 23, 28, 0.12);
+  }
+  .rail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    width: var(--rail);
+    padding: var(--s4) var(--s2);
+    border-right: 1px solid var(--border-default);
+    background: var(--surface-base);
+  }
+  .rail .tab { flex: none; padding: var(--s2) 0; border-radius: var(--r-md); }
+  .rail .tab.active { background: var(--primary-tint); }
+  .desktop-main { flex: 1; padding: var(--s6); }
+  /* No 640 px cap on desktop: the column fills the space next to the rail with 32 px margins, as More and Account. */
+  .desktop-column { max-width: none; }
+  .desktop-column .header { margin: 0 0 var(--s5); padding: 0; border: 0; background: none; }
+  .desktop-column .back { margin-left: -12px; }
+  .desktop-column .button-primary { margin-top: var(--s2); }
+</style>
+</head>
+<body>
+
+<h1 class="sheet-title">Tax and time zone (P-23)</h1>
+<p class="sheet-lead">More → Tax and time zone. Style B (Cards). Six phone frames at 360 px and one desktop frame at 1440 px. The time zone list has the 11 U.S. time zones.</p>
+
+<div class="row">
+
+  <!-- 1. Filled -->
+  <figure>
+    <figcaption><b>1. Filled</b>The tax name, the rate and the time zone are set. The rate is shown without extra zeros (8.25%).</figcaption>
+    <div class="phone">
+      <div class="header">
+        <span class="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+        <h2 class="title">Tax and time zone</h2>
+      </div>
+      <div class="content">
+        <p class="section-label">Tax</p>
+        <div class="card">
+          <div class="field"><span class="label">Tax name</span><div class="input">Sales tax</div></div>
+          <div class="field"><span class="label">Tax rate</span><div class="with-suffix"><div class="input">8.25</div><span class="suffix">%</span></div></div>
+        </div>
+        <p class="section-label">Time zone</p>
+        <div class="card">
+          <div class="field"><span class="label">Time zone</span><div class="input select">Eastern Time (ET)<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div></div>
+        </div>
+      </div>
+      <div class="action-bar"><div class="button-primary">Save</div></div>
+      <div class="tab-bar">
+        <span class="tab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs</span>
+        <span class="tab active"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</span>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 2. First visit, 0% -->
+  <figure>
+    <figcaption><b>2. First visit: 0%</b>No tax is saved yet, so the rate is 0 and the tax name is empty and disabled. The Provider can save only the time zone. A rate above 0 turns the name on.</figcaption>
+    <div class="phone">
+      <div class="header">
+        <span class="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+        <h2 class="title">Tax and time zone</h2>
+      </div>
+      <div class="content">
+        <p class="section-label">Tax</p>
+        <div class="card">
+          <div class="field"><span class="label disabled">Tax name</span><div class="input disabled"></div></div>
+          <div class="field"><span class="label">Tax rate</span><div class="with-suffix"><div class="input">0</div><span class="suffix">%</span></div></div>
+        </div>
+        <p class="section-label">Time zone</p>
+        <div class="card">
+          <div class="field"><span class="label">Time zone</span><div class="input select">Central Time (CT)<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div></div>
+        </div>
+      </div>
+      <div class="action-bar"><div class="button-primary">Save</div></div>
+      <div class="tab-bar">
+        <span class="tab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs</span>
+        <span class="tab active"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</span>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 3. Errors after Save -->
+  <figure>
+    <figcaption><b>3. Errors after Save</b>The name has a digit and the rate is empty. Errors show after the first Save, then follow the typing.</figcaption>
+    <div class="phone">
+      <div class="header">
+        <span class="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+        <h2 class="title">Tax and time zone</h2>
+      </div>
+      <div class="content">
+        <p class="section-label">Tax</p>
+        <div class="card">
+          <div class="field">
+            <span class="label">Tax name</span><div class="input error">Sales tax 2</div>
+            <div class="field-error"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span>Use only letters, spaces and - . , ' &amp; / ( ).</span></div>
+          </div>
+          <div class="field">
+            <span class="label">Tax rate</span><div class="with-suffix"><div class="input error"></div><span class="suffix">%</span></div>
+            <div class="field-error"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span>Add a tax rate.</span></div>
+          </div>
+        </div>
+        <p class="section-label">Time zone</p>
+        <div class="card">
+          <div class="field"><span class="label">Time zone</span><div class="input select">Eastern Time (ET)<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div></div>
+        </div>
+      </div>
+      <div class="action-bar"><div class="button-primary">Save</div></div>
+      <div class="tab-bar">
+        <span class="tab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs</span>
+        <span class="tab active"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</span>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 4. Zone outside the list -->
+  <figure>
+    <figcaption><b>4. Time zone outside the U.S.</b>The phone's time zone is not a U.S. one, so Eastern Time is selected and the message stays until the Provider saves. A U.S. zone that is not on the list (Detroit, Boise) gets the matching zone (Eastern, Mountain) with no message.</figcaption>
+    <div class="phone">
+      <div class="header">
+        <span class="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+        <h2 class="title">Tax and time zone</h2>
+      </div>
+      <div class="content">
+        <div class="banner banner-info"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></svg><span>Eastern Time is set by default. Please select the correct Time zone in Settings.</span></div>
+        <p class="section-label">Tax</p>
+        <div class="card">
+          <div class="field"><span class="label disabled">Tax name</span><div class="input disabled"></div></div>
+          <div class="field"><span class="label">Tax rate</span><div class="with-suffix"><div class="input">0</div><span class="suffix">%</span></div></div>
+        </div>
+        <p class="section-label">Time zone</p>
+        <div class="card">
+          <div class="field"><span class="label">Time zone</span><div class="input select">Eastern Time (ET)<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div></div>
+        </div>
+      </div>
+      <div class="action-bar"><div class="button-primary">Save</div></div>
+      <div class="tab-bar">
+        <span class="tab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs</span>
+        <span class="tab active"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</span>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 5. Couldn't save -->
+  <figure>
+    <figcaption><b>5. Couldn't save</b>No connection while saving. Everything typed stays on the screen, and Try again sends it again.</figcaption>
+    <div class="phone">
+      <div class="header">
+        <span class="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+        <h2 class="title">Tax and time zone</h2>
+      </div>
+      <div class="content">
+        <div class="banner banner-danger"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span>Couldn't save. Check your signal and try again. Nothing you typed is lost.<span class="banner-action">Try again</span></span></div>
+        <p class="section-label">Tax</p>
+        <div class="card">
+          <div class="field"><span class="label">Tax name</span><div class="input">City sales tax</div></div>
+          <div class="field"><span class="label">Tax rate</span><div class="with-suffix"><div class="input">8.875</div><span class="suffix">%</span></div></div>
+        </div>
+        <p class="section-label">Time zone</p>
+        <div class="card">
+          <div class="field"><span class="label">Time zone</span><div class="input select">Eastern Time (ET)<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div></div>
+        </div>
+      </div>
+      <div class="action-bar"><div class="button-primary">Save</div></div>
+      <div class="tab-bar">
+        <span class="tab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs</span>
+        <span class="tab active"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</span>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 6. Changed on another device -->
+  <figure>
+    <figcaption><b>6. Changed on another device</b>The settings were saved on another phone in the meantime. The typed values stay until Reload loads the latest ones.</figcaption>
+    <div class="phone">
+      <div class="header">
+        <span class="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+        <h2 class="title">Tax and time zone</h2>
+      </div>
+      <div class="content">
+        <div class="banner banner-warning"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>This was changed on another device. Reload to see the latest.<span class="banner-action">Reload</span></span></div>
+        <p class="section-label">Tax</p>
+        <div class="card">
+          <div class="field"><span class="label">Tax name</span><div class="input">Sales tax</div></div>
+          <div class="field"><span class="label">Tax rate</span><div class="with-suffix"><div class="input">8.5</div><span class="suffix">%</span></div></div>
+        </div>
+        <p class="section-label">Time zone</p>
+        <div class="card">
+          <div class="field"><span class="label">Time zone</span><div class="input select">Mountain Time (MT)<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div></div>
+        </div>
+      </div>
+      <div class="action-bar"><div class="button-primary">Save</div></div>
+      <div class="tab-bar">
+        <span class="tab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs</span>
+        <span class="tab active"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</span>
+      </div>
+    </div>
+  </figure>
+
+</div>
+
+<!-- 7. Desktop -->
+<figure class="desktop-figure">
+  <figcaption><b>7. Desktop (1440 px)</b>The navigation moves to the left rail. The content fills the width next to the rail with 32 px margins, as on More and Account, and Save sits right under the cards.</figcaption>
+  <div class="desktop">
+    <nav class="rail">
+      <span class="tab"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Jobs</span>
+      <span class="tab active"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</span>
+    </nav>
+    <div class="desktop-main">
+      <div class="desktop-column">
+        <div class="header">
+          <span class="back" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></span>
+          <h2 class="title">Tax and time zone</h2>
+        </div>
+        <p class="section-label">Tax</p>
+        <div class="card">
+          <div class="field"><span class="label">Tax name</span><div class="input">Sales tax</div></div>
+          <div class="field"><span class="label">Tax rate</span><div class="with-suffix"><div class="input">8.25</div><span class="suffix">%</span></div></div>
+        </div>
+        <p class="section-label">Time zone</p>
+        <div class="card">
+          <div class="field"><span class="label">Time zone</span><div class="input select">Eastern Time (ET)<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></div></div>
+        </div>
+        <div class="button-primary">Save</div>
+      </div>
+    </div>
+  </div>
+</figure>
+
+</body>
+</html>

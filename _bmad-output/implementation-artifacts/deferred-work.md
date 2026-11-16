@@ -52,3 +52,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-6-t1-shell-layouts-header-and-screen-states.md`
   summary: Update `.claude/rules/client.md` and the CLAUDE.md Project Structure with `shared/ui/screen-state/`, `shared/ui/skeleton/`, `layout/provider-shell/app-history.service.ts`, `viewport.service.ts` and the bell in the header.
   evidence: Review finding B12 of 1.6-T1; the docs still describe `layout/provider-shell/` as main-nav, screen-header (title, ← Back) and provider-routes.ts. CLAUDE.md flow step 3 covers it after the task.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-8-t1-tax-and-time-zone-endpoint.md`
+  summary: Map browser-reported US time zone aliases (`America/Detroit`, `America/Indiana/Indianapolis`, `America/Kentucky/Louisville`, `America/Boise` and similar) to the 11 supported ids, at sign-up or when P-23 preselects the zone.
+  evidence: Sign-up stores any valid IANA id, while `PUT /api/providers/{id}/tax-and-time-zone` accepts only the 11 ids in `TimeZoneRules`; a Provider in Michigan, Indiana, Kentucky or Idaho would see a zone that isn't on the P-23 list and must re-pick it before the save succeeds (review row B4).

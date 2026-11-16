@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -15,8 +16,8 @@ using ServiceProvider.Tests.Shared;
 namespace ServiceProvider.Api.Tests.Controllers;
 
 /// <summary>
-/// <c>GET /api/providers/{id}</c>, onboarding and the profile edit (1.5-T1), and data isolation between Providers
-/// (1.3-T5, NFR8). The database tests run on the test SQL Server container (<see cref="SqlServerTestDatabase"/>).
+/// <c>GET /api/providers/{id}</c>, onboarding and the profile edit (1.5-T1), the Tax settings and time zone edit (1.8-T1),
+/// and data isolation between Providers (1.3-T5, NFR8). The database tests run on the test SQL Server container (<see cref="SqlServerTestDatabase"/>).
 /// </summary>
 public sealed class ProvidersControllerTests
 {
@@ -101,6 +102,7 @@ public sealed class ProvidersControllerTests
     [InlineData("GET", "")]
     [InlineData("POST", "/onboarding")]
     [InlineData("PUT", "")]
+    [InlineData("PUT", "/tax-and-time-zone")]
     public async Task No_token_returns_401(string method, string path)
     {
         using var factory = new ApiFactory();
@@ -108,7 +110,16 @@ public sealed class ProvidersControllerTests
         using var request = new HttpRequestMessage(new HttpMethod(method), $"/api/providers/{Guid.NewGuid()}{path}");
         if (method != "GET")
         {
-            request.Content = JsonContent.Create(new { businessName = "Ace", phone = ValidPhone, phones = new[] { ValidPhone }, version = 0 });
+            request.Content = JsonContent.Create(new
+            {
+                businessName = "Ace",
+                phone = ValidPhone,
+                phones = new[] { ValidPhone },
+                taxName = "Sales tax",
+                taxRate = 8.875m,
+                timeZoneId = "America/Chicago",
+                version = 0,
+            });
         }
 
         using var response = await client.SendAsync(request);
@@ -134,6 +145,8 @@ public sealed class ProvidersControllerTests
         Assert.Equal(provider.Email, body.GetProperty("email").GetString());
         Assert.Equal(0, body.GetProperty("version").GetInt32());
         Assert.False(body.GetProperty("readyToSend").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("taxName").ValueKind);
+        Assert.Equal(0m, body.GetProperty("taxRate").GetDecimal());
     }
 
     [Fact]
@@ -507,6 +520,203 @@ public sealed class ProvidersControllerTests
         Assert.Equal(0, (await AssertProfileAsync(readA)).GetProperty("version").GetInt32());
     }
 
+    [Fact]
+    public async Task Tax_edit_saves_the_tax_and_the_time_zone_and_raises_the_version()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+        using (var onboarding = await PostOnboardingAsync(client, provider, new { businessName = "Ace", phone = ValidPhone }))
+        {
+            Assert.Equal(HttpStatusCode.OK, onboarding.StatusCode);
+        }
+
+        using var response = await PutTaxAndTimeZoneAsync(
+            client,
+            provider,
+            new { taxName = "  Sales   tax ", taxRate = 8.875m, timeZoneId = "America/Denver", version = 1 });
+
+        var body = await AssertProfileAsync(response);
+        Assert.Equal("Sales tax", body.GetProperty("taxName").GetString());
+        Assert.Equal("8.875", body.GetProperty("taxRate").GetRawText());
+        Assert.Equal("America/Denver", body.GetProperty("timeZoneId").GetString());
+        Assert.Equal(2, body.GetProperty("version").GetInt32());
+        Assert.Equal("Ace", body.GetProperty("businessName").GetString());
+        Assert.Equal(["5552345678"], Phones(body));
+
+        // The read answer is the same profile.
+        using var read = await GetProviderAsync(client, provider.AccessToken, provider.Id);
+        Assert.Equal(body.GetRawText(), (await AssertProfileAsync(read)).GetRawText());
+    }
+
+    [Fact]
+    public async Task Tax_edit_returns_a_rate_without_trailing_zeros_before_and_after_a_read()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PutTaxAndTimeZoneAsync(
+            client,
+            provider,
+            new { taxName = "Sales tax", taxRate = 8.500m, timeZoneId = "America/Chicago", version = 0 });
+
+        Assert.Equal("8.5", (await AssertProfileAsync(response)).GetProperty("taxRate").GetRawText());
+        using var read = await GetProviderAsync(client, provider.AccessToken, provider.Id);
+        Assert.Equal("8.5", (await AssertProfileAsync(read)).GetProperty("taxRate").GetRawText());
+    }
+
+    [Fact]
+    public async Task Tax_edit_with_rate_0_saves_no_tax_whatever_the_name()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+        using (var first = await PutTaxAndTimeZoneAsync(
+            client, provider, new { taxName = "Sales tax", taxRate = 5m, timeZoneId = "America/Chicago", version = 0 }))
+        {
+            Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        }
+
+        using var response = await PutTaxAndTimeZoneAsync(
+            client,
+            provider,
+            new { taxName = "Tax 2 #", taxRate = 0m, timeZoneId = "America/Chicago", version = 1 });
+
+        var body = await AssertProfileAsync(response);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("taxName").ValueKind);
+        Assert.Equal(0m, body.GetProperty("taxRate").GetDecimal());
+        Assert.Equal(2, body.GetProperty("version").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("101")]
+    [InlineData("8.8751")]
+    public async Task Tax_edit_returns_every_field_error_at_once_and_saves_nothing(string taxRate)
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PutTaxAndTimeZoneAsync(
+            client,
+            provider,
+            new
+            {
+                taxName = "Tax 2",
+                taxRate = decimal.Parse(taxRate, CultureInfo.InvariantCulture),
+                timeZoneId = "Europe/Kyiv",
+                version = 0,
+            });
+
+        Assert.Equal(
+            [
+                ("taxName", ErrorCodes.TaxNameInvalid),
+                ("taxRate", ErrorCodes.TaxRateInvalid),
+                ("timeZoneId", ErrorCodes.TimeZoneInvalid),
+            ],
+            await AssertValidationFailedAsync(response));
+        using var read = await GetProviderAsync(client, provider.AccessToken, provider.Id);
+        var body = await AssertProfileAsync(read);
+        Assert.Equal(0, body.GetProperty("version").GetInt32());
+        Assert.Equal("America/Chicago", body.GetProperty("timeZoneId").GetString());
+    }
+
+    [Fact]
+    public async Task Tax_edit_with_a_rate_above_0_and_a_blank_name_returns_tax_name_required()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PutTaxAndTimeZoneAsync(
+            client,
+            provider,
+            new { taxName = "   ", taxRate = 5m, timeZoneId = "America/Chicago", version = 0 });
+
+        Assert.Equal([("taxName", ErrorCodes.TaxNameRequired)], await AssertValidationFailedAsync(response));
+    }
+
+    [Fact]
+    public async Task Tax_edit_without_a_rate_or_a_zone_returns_rate_required_and_zone_invalid()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PutTaxAndTimeZoneAsync(client, provider, new { taxName = "Sales tax", version = 0 });
+
+        Assert.Equal(
+            [("taxRate", ErrorCodes.TaxRateRequired), ("timeZoneId", ErrorCodes.TimeZoneInvalid)],
+            await AssertValidationFailedAsync(response));
+    }
+
+    [Fact]
+    public async Task Tax_edit_with_the_rate_as_a_string_is_refused()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+
+        using var response = await PutTaxAndTimeZoneAsync(
+            client,
+            provider,
+            new { taxName = "Sales tax", taxRate = "8.875", timeZoneId = "America/Chicago", version = 0 });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.ValidationFailed, problem.RootElement.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task Tax_edit_with_a_stale_version_returns_409_changed_elsewhere()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client, "America/Chicago");
+        using (var profileEdit = await PutProviderAsync(client, provider, FullProfile(version: 0)))
+        {
+            Assert.Equal(HttpStatusCode.OK, profileEdit.StatusCode);
+        }
+
+        // Another device opened P-23 before the Company profile was saved: it still has version 0.
+        using var response = await PutTaxAndTimeZoneAsync(
+            client,
+            provider,
+            new { taxName = "Sales tax", taxRate = 5m, timeZoneId = "America/Denver", version = 0 });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(ErrorCodes.ChangedElsewhere, problem.RootElement.GetProperty("code").GetString());
+
+        using var read = await GetProviderAsync(client, provider.AccessToken, provider.Id);
+        var body = await AssertProfileAsync(read);
+        Assert.Equal(0m, body.GetProperty("taxRate").GetDecimal());
+        Assert.Equal("America/Chicago", body.GetProperty("timeZoneId").GetString());
+        Assert.Equal(1, body.GetProperty("version").GetInt32());
+    }
+
+    [Fact]
+    public async Task Tax_edit_of_another_Provider_returns_the_same_404_as_a_missing_id_and_changes_nothing()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var providerA = await SignUpAsync(client, "America/Chicago");
+        var providerB = await SignUpAsync(client, "America/Denver");
+        var tax = new { taxName = "Sales tax", taxRate = 5m, timeZoneId = "Pacific/Honolulu", version = 0 };
+
+        using var foreign = await PutTaxAndTimeZoneAsync(client, providerA with { Id = providerB.Id }, tax);
+        using var missing = await PutTaxAndTimeZoneAsync(client, providerA with { Id = Guid.NewGuid() }, tax);
+
+        Assert.Equal(await AssertNotFoundProblemAsync(missing), await AssertNotFoundProblemAsync(foreign));
+        using var readB = await GetProviderAsync(client, providerB.AccessToken, providerB.Id);
+        var bodyB = await AssertProfileAsync(readB);
+        Assert.Equal(0, bodyB.GetProperty("version").GetInt32());
+        Assert.Equal(0m, bodyB.GetProperty("taxRate").GetDecimal());
+        Assert.Equal("America/Denver", bodyB.GetProperty("timeZoneId").GetString());
+    }
+
     private const string ValidPhone = "(555) 234-5678";
 
     private static readonly string[] OtherPhones = ["5553456789"];
@@ -534,6 +744,16 @@ public sealed class ProvidersControllerTests
     private static async Task<HttpResponseMessage> PutProviderAsync(HttpClient client, SignedUpProvider provider, object body)
     {
         using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/providers/{provider.Id}")
+        {
+            Content = JsonContent.Create(body),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", provider.AccessToken);
+        return await client.SendAsync(request);
+    }
+
+    private static async Task<HttpResponseMessage> PutTaxAndTimeZoneAsync(HttpClient client, SignedUpProvider provider, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Put, $"/api/providers/{provider.Id}/tax-and-time-zone")
         {
             Content = JsonContent.Create(body),
         };
@@ -604,13 +824,15 @@ public sealed class ProvidersControllerTests
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var body = json.RootElement;
         Assert.Equal(
-            ["address", "businessName", "email", "id", "logoUrl", "phones", "readyToSend", "timeZoneId", "trialStartedAt", "version"],
+            ["address", "businessName", "email", "id", "logoUrl", "phones", "readyToSend", "taxName", "taxRate", "timeZoneId", "trialStartedAt", "version"],
             body.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Assert.Equal(provider.Id, body.GetProperty("id").GetGuid());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("address").ValueKind);
         // Sign-up copies the sign-in email into the profile email.
         Assert.Equal(provider.Email, body.GetProperty("email").GetString());
         Assert.Equal(JsonValueKind.Null, body.GetProperty("logoUrl").ValueKind);
+        Assert.Equal(JsonValueKind.Null, body.GetProperty("taxName").ValueKind);
+        Assert.Equal(0m, body.GetProperty("taxRate").GetDecimal());
         Assert.Equal(expectedTimeZoneId, body.GetProperty("timeZoneId").GetString());
         var trialStartedAt = body.GetProperty("trialStartedAt").GetDateTimeOffset();
         Assert.Equal(TimeSpan.Zero, trialStartedAt.Offset);

@@ -13,6 +13,8 @@ function profile(overrides: Partial<ProviderProfileResponse> = {}): ProviderProf
     email: 'frank@franksheating.com',
     version: 1,
     readyToSend: true,
+    taxName: undefined,
+    taxRate: 0,
     logoUrl: undefined,
     ...overrides,
   };
