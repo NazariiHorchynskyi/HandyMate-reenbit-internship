@@ -46,7 +46,16 @@
               <label class="label" [class.disabled]="zeroRate()" for="tax-name">Tax name</label>
               @if (zeroRate()) {
                 <!-- At 0% the name shows empty; the typed name stays in the form and comes back above 0. -->
-                <input id="tax-name" class="input" type="text" value="" disabled />
+                <input
+                  id="tax-name"
+                  class="input"
+                  type="text"
+                  value=""
+                  disabled
+                  [attr.aria-describedby]="taxNameHintId"
+                />
+                <!-- A disabled control always says why (DESIGN.md; text agreed with the BAs, 2026-11-16). -->
+                <p class="hint" [id]="taxNameHintId">{{ zeroRateHint }}</p>
               } @else {
                 <input
                   id="tax-name"

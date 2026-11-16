@@ -62,6 +62,9 @@ export const SAVED_MESSAGE = 'Saved.';
 export const DEFAULTED_TIME_ZONE_MESSAGE =
   'Eastern Time is set by default. Please select the correct Time zone in Settings.';
 
+/** The reason under the disabled tax name at 0% (agreed with the BAs, 2026-11-16). */
+export const ZERO_RATE_HINT = 'Tax name is unavailable when the tax rate is 0%.';
+
 /**
  * The banner a failed action leaves above the cards: one at a time, replaced by the next. `reload` loads the latest
  * values (409, or a failed Reload); `resend` sends the save again.
@@ -132,6 +135,8 @@ export class TaxAndTimeZonePage {
   protected readonly zones = US_TIME_ZONES;
   protected readonly couldNotLoad = COULD_NOT_LOAD_MESSAGE;
   protected readonly defaultedMessage = DEFAULTED_TIME_ZONE_MESSAGE;
+  protected readonly zeroRateHint = ZERO_RATE_HINT;
+  protected readonly taxNameHintId = 'tax-name-hint';
   protected readonly taxNameErrorId = 'tax-name-error';
   protected readonly taxRateErrorId = 'tax-rate-error';
   protected readonly timeZoneErrorId = 'time-zone-error';

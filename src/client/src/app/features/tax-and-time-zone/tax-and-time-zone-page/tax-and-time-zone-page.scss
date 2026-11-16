@@ -69,6 +69,11 @@
   }
 }
 
+// The reason under the disabled tax name at 0%.
+.hint {
+  @include field-hint;
+}
+
 // The "%" sits outside the field on the right (slide 9).
 .with-suffix {
   display: flex;

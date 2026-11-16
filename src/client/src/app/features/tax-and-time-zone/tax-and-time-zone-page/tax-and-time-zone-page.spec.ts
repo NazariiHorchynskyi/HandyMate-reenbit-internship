@@ -300,6 +300,21 @@ describe('TaxAndTimeZonePage', () => {
       expect(nameInput().value).toBe('City tax');
     });
 
+    it('says why the name is disabled at 0%, linked from the field, and drops the reason above 0', async () => {
+      await type(rateInput(), '0');
+
+      const hint = page().querySelector<HTMLElement>('#tax-name-hint');
+      expect(hint?.textContent?.trim()).toBe('Tax name is unavailable when the tax rate is 0%.');
+      expect(hint?.classList).toContain('hint');
+      expect(nameInput().getAttribute('aria-describedby')).toBe('tax-name-hint');
+
+      await type(rateInput(), '0.5');
+
+      expect(page().querySelector('#tax-name-hint')).toBeNull();
+      expect(nameInput().disabled).toBe(false);
+      expect(nameInput().getAttribute('aria-describedby')).toBeNull();
+    });
+
     it('saves at 0% without the name', async () => {
       await type(rateInput(), '0');
       await save();

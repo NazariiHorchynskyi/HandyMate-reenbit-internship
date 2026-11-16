@@ -70,7 +70,7 @@ What 1.8-T3 will touch (for the estimate and the reviewers):
   - rate empty → "Add a tax rate." under Tax rate (agreed, section 7);
   - rate above 0 and name empty (after trimming) → "Add a tax name." under Tax name (agreed, section 7).
   - Errors show from the first Save, then follow the typing (as on sign-up and onboarding), not on the first keystroke. Focus goes to the first field with an error.
-- **0%:** when the rate is 0 (`0`, `0.`, `0.000`), the name field shows empty and is disabled. The name is only hidden, not lost: if the rate goes above 0 before Save, the name typed before comes back (decision D), so typing "0.5" never wipes it. It is cleared for real only by the save: Save sends `taxName: null, taxRate: 0`, and the server stores `null`.
+- **0%:** when the rate is 0 (`0`, `0.`, `0.000`), the name field shows empty and is disabled, with the reason below it in meta text, ink-secondary, linked by `aria-describedby`: "Tax name is unavailable when the tax rate is 0%." (agreed with the BAs, Marta and Tanya, on 2026-11-16; DESIGN.md: a disabled control always has a one-line reason). The name is only hidden, not lost: if the rate goes above 0 before Save, the name typed before comes back (decision D), so typing "0.5" never wipes it. It is cleared for real only by the save: Save sends `taxName: null, taxRate: 0`, and the server stores `null`.
 - **After sign-up** the server has one state for "no tax": the screen shows rate "0" and the name empty and disabled (Roman's answer 6). The Provider can save only the time zone. Typing a rate above 0 enables the name, and then the name is required.
 - **Saved:** the toast "Saved." (6 s, above the action bar); the Provider stays on the screen; the form shows the values from the answer.
 
