@@ -137,6 +137,26 @@ describe('password reset texts', () => {
   });
 });
 
+describe('Customer card texts (Story 2.1)', () => {
+  it.each([
+    [ApiProblemDetailsCode.Customer_name_required, 'Add a customer name.'],
+    [ApiProblemDetailsCode.Customer_email_invalid, 'Enter an email like name@example.com.'],
+    // Not agreed yet: the wrong-email text until then.
+    [ApiProblemDetailsCode.Customer_email_required, 'Enter an email like name@example.com.'],
+    [ApiProblemDetailsCode.Customer_phone_invalid, 'Enter 10 digits.'],
+    [ApiProblemDetailsCode.Customer_other_label_required, 'Add a label.'],
+    [ApiProblemDetailsCode.Customer_notes_too_long, 'Use up to 1,000 characters.'],
+  ])('uses the form design text (2.1-T1) for %s', (code, text) => {
+    expect(ERROR_MESSAGES[code]).toBe(text);
+  });
+
+  it('keeps the Company profile phone text as it is', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid]).toBe(
+      'Enter a 10-digit US phone number, like (555) 234-5678.',
+    );
+  });
+});
+
 describe('errorMessageFor', () => {
   it.each(Object.entries(ERROR_MESSAGES))('returns the text for %s', (code, text) => {
     expect(errorMessageFor(code)).toBe(text);

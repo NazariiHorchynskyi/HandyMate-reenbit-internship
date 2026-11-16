@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Providers;
 
 namespace ServiceProvider.Api.Errors;
@@ -107,6 +108,47 @@ internal static class ErrorCodes
 
     /// <summary>The password reset link is wrong, changed, expired or already used; the client offers to request a new one.</summary>
     public const string ResetLinkInvalid = AuthErrorCodes.ResetLinkInvalid;
+
+    // Customer card codes (Story 2.1) are produced by Application handlers; the strings are defined once, in CustomerErrorCodes.
+
+    /// <summary>A Customer without a name (field error).</summary>
+    public const string CustomerNameRequired = CustomerErrorCodes.NameRequired;
+
+    /// <summary>A Customer or On-site contact name with a character other than letters, the space and <c>- ' .</c> (field error).</summary>
+    public const string CustomerNameInvalid = CustomerErrorCodes.NameInvalid;
+
+    /// <summary>A Customer without an email (field error).</summary>
+    public const string CustomerEmailRequired = CustomerErrorCodes.EmailRequired;
+
+    /// <summary>A Customer email that is not a valid email address (field error).</summary>
+    public const string CustomerEmailInvalid = CustomerErrorCodes.EmailInvalid;
+
+    /// <summary>A Customer or On-site contact phone that is not a 10-digit US number (field error).</summary>
+    public const string CustomerPhoneInvalid = CustomerErrorCodes.PhoneInvalid;
+
+    /// <summary>More than 3 Customer phone numbers (field error).</summary>
+    public const string CustomerTooManyPhones = CustomerErrorCodes.TooManyPhones;
+
+    /// <summary>More than 3 Customer Addresses (field error).</summary>
+    public const string CustomerTooManyAddresses = CustomerErrorCodes.TooManyAddresses;
+
+    /// <summary>A Customer Address without its text (field error).</summary>
+    public const string CustomerAddressRequired = CustomerErrorCodes.AddressRequired;
+
+    /// <summary>A Customer Address or Other label with a character that is not allowed (field error).</summary>
+    public const string CustomerAddressInvalid = CustomerErrorCodes.AddressInvalid;
+
+    /// <summary>A Customer Address without a label (field error).</summary>
+    public const string CustomerAddressLabelRequired = CustomerErrorCodes.AddressLabelRequired;
+
+    /// <summary>A Customer Address labelled Other without its label text (field error).</summary>
+    public const string CustomerOtherLabelRequired = CustomerErrorCodes.OtherLabelRequired;
+
+    /// <summary>Customer private notes over 1,000 characters (field error).</summary>
+    public const string CustomerNotesTooLong = CustomerErrorCodes.NotesTooLong;
+
+    /// <summary>A Customer name, email, Address, Other label or On-site contact name that is too long (field error).</summary>
+    public const string CustomerTooLong = CustomerErrorCodes.TooLong;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
