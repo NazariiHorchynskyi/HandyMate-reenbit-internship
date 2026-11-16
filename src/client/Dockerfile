@@ -36,16 +36,18 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-# ---- web: nginx serves the build; API_URL is read when the container starts ----
+# ---- web: nginx serves the build; API_URL and BLOB_ORIGIN are read when the container starts ----
 FROM nginxinc/nginx-unprivileged:1.29-alpine AS web
 
 # Links the package on GitHub Container Registry to this repository.
 LABEL org.opencontainers.image.source="https://github.com/Reenbit/camp-2026-mmartsinko"
 
-# API_URL has no default: the container refuses to start without it. HSTS_MAX_AGE is short: browsers cache a wrong value.
+# API_URL and BLOB_ORIGIN (the origin of the file storage, allowed in the CSP img-src for the Company logo) have no default:
+# the container refuses to start without them. HSTS_MAX_AGE is short: browsers cache a wrong value.
 ENV HSTS_MAX_AGE=300
 
-# At start the image fills in the template (${API_URL}, ${HSTS_MAX_AGE}); the check script runs before it.
+# At start the image fills in the template (${API_URL}, ${BLOB_ORIGIN}, ${HSTS_MAX_AGE}); the check script runs before it.
+# The image has no filter for which variables it replaces: a variable that is not set stays a literal ${...}, so the check script requires each one.
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --chmod=755 nginx/10-check-api-url.sh /docker-entrypoint.d/10-check-api-url.sh
 COPY --from=build /app/dist/client/browser /usr/share/nginx/html

@@ -1,6 +1,8 @@
 ﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
+using NSubstitute;
+
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
@@ -38,7 +40,7 @@ public sealed class ProviderRepositoryTests
         {
             var repository = new ProviderRepository(dbContext);
             var provider = (await repository.FindAsync(seeded.Id, CancellationToken.None))!;
-            provider.UpdateProfile("Ace", ["5559998888", "5552345678"], "  12  Main St,\tApt 4 ");
+            provider.UpdateProfile("Ace", ["5559998888", "5552345678"], "  12  Main St,\tApt 4 ", null);
             Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
         }
 
@@ -77,7 +79,7 @@ public sealed class ProviderRepositoryTests
         await UpdateAsync(seeded.Id, ["5559998888", "5552345678"], " 12 O'Brien St,  Apt 4 ");
 
         await using var dbContext = await CreateContextAsync(seeded.Id);
-        var profile = (await new ProviderReader(dbContext).FindAsync(seeded.Id, CancellationToken.None))!;
+        var profile = (await new ProviderReader(dbContext, new FakeFileStorage()).FindAsync(seeded.Id, CancellationToken.None))!;
 
         Assert.Equal("Ace", profile.BusinessName);
         Assert.Equal(["5559998888", "5552345678"], profile.Phones);
@@ -92,7 +94,7 @@ public sealed class ProviderRepositoryTests
         var seeded = await SeedProviderAsync();
 
         await using var dbContext = await CreateContextAsync(seeded.Id);
-        var profile = (await new ProviderReader(dbContext).FindAsync(seeded.Id, CancellationToken.None))!;
+        var profile = (await new ProviderReader(dbContext, new FakeFileStorage()).FindAsync(seeded.Id, CancellationToken.None))!;
 
         Assert.Null(profile.BusinessName);
         Assert.Empty(profile.Phones);
@@ -114,9 +116,9 @@ public sealed class ProviderRepositoryTests
         var firstCopy = (await firstRepository.FindAsync(seeded.Id, CancellationToken.None))!;
         var secondCopy = (await secondRepository.FindAsync(seeded.Id, CancellationToken.None))!;
 
-        firstCopy.UpdateProfile("First", ["5553456789"], null);
+        firstCopy.UpdateProfile("First", ["5553456789"], null, null);
         Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
-        secondCopy.UpdateProfile("Second", ["5554567890"], null);
+        secondCopy.UpdateProfile("Second", ["5554567890"], null, null);
         Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
 
         Assert.Equal([(0, "5553456789")], await ReadPhoneRowsAsync(seeded.Id));
@@ -135,9 +137,9 @@ public sealed class ProviderRepositoryTests
         var firstCopy = (await firstRepository.FindAsync(seeded.Id, CancellationToken.None))!;
         var secondCopy = (await secondRepository.FindAsync(seeded.Id, CancellationToken.None))!;
 
-        firstCopy.UpdateProfile("First", ["5552345678"], null);
+        firstCopy.UpdateProfile("First", ["5552345678"], null, null);
         Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
-        secondCopy.UpdateProfile("Second", ["5553456789", "5554567890"], null);
+        secondCopy.UpdateProfile("Second", ["5553456789", "5554567890"], null, null);
         Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
 
         // Nothing of the second save reached the database, and the second context reads the row as it is now.
@@ -158,7 +160,7 @@ public sealed class ProviderRepositoryTests
         {
             var repository = new ProviderRepository(dbContext);
             var provider = (await repository.FindAsync(seeded.Id, CancellationToken.None))!;
-            provider.UpdateProfile("Other", ["5553456789"], null);
+            provider.UpdateProfile("Other", ["5553456789"], null, null);
             // Longer than the varchar(10) column: the database refuses it, while the stored Version is unchanged.
             dbContext.Entry(provider.Phones[0]).Property(phone => phone.Number).CurrentValue = "55534567890";
 
@@ -172,12 +174,85 @@ public sealed class ProviderRepositoryTests
         Assert.Equal(1, stored.Version);
     }
 
+    [Fact]
+    public async Task A_saved_logo_is_one_column_and_the_reader_returns_its_link_and_the_next_version()
+    {
+        var seeded = await SeedProviderAsync();
+        var blobName = $"{seeded.Id}/{Guid.NewGuid()}.png";
+
+        await using (var dbContext = await CreateContextAsync(seeded.Id))
+        {
+            var repository = new ProviderRepository(dbContext);
+            var provider = (await repository.FindAsync(seeded.Id, CancellationToken.None))!;
+            provider.SetLogo(blobName);
+            Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+        }
+
+        Assert.Equal(blobName, await ReadLogoColumnAsync(seeded.Id));
+        await using var check = await CreateContextAsync(seeded.Id);
+        var profile = (await new ProviderReader(check, new FakeFileStorage()).FindAsync(seeded.Id, CancellationToken.None))!;
+        Assert.Equal($"{FakeFileStorage.LinkPrefix}logos/{blobName}?sig=fake", profile.LogoUrl);
+        Assert.Equal(1, profile.Version);
+    }
+
+    [Fact]
+    public async Task Another_Providers_logo_is_not_readable_and_the_reader_signs_nothing_for_a_Provider_without_one()
+    {
+        var withLogo = await SeedProviderAsync();
+        var without = await SeedProviderAsync();
+        await using (var dbContext = await CreateContextAsync(withLogo.Id))
+        {
+            var repository = new ProviderRepository(dbContext);
+            var provider = (await repository.FindAsync(withLogo.Id, CancellationToken.None))!;
+            provider.SetLogo($"{withLogo.Id}/{Guid.NewGuid()}.jpg");
+            Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+        }
+
+        var storage = Substitute.For<IFileStorage>();
+        await using var asOther = await CreateContextAsync(without.Id);
+        var reader = new ProviderReader(asOther, storage);
+
+        Assert.Null(await reader.FindAsync(withLogo.Id, CancellationToken.None));
+        Assert.Null((await reader.FindAsync(without.Id, CancellationToken.None))!.LogoUrl);
+        await storage.DidNotReceiveWithAnyArgs().GetReadUrlAsync(default!, default!, default);
+    }
+
+    [Fact]
+    public async Task A_logo_save_after_another_save_returns_false_and_stores_nothing()
+    {
+        var seeded = await SeedProviderAsync();
+        await using var first = await CreateContextAsync(seeded.Id);
+        await using var second = await CreateContextAsync(seeded.Id);
+        var firstRepository = new ProviderRepository(first);
+        var secondRepository = new ProviderRepository(second);
+        var firstCopy = (await firstRepository.FindAsync(seeded.Id, CancellationToken.None))!;
+        var secondCopy = (await secondRepository.FindAsync(seeded.Id, CancellationToken.None))!;
+
+        firstCopy.SetLogo($"{seeded.Id}/first.png");
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.SetLogo($"{seeded.Id}/second.png");
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        Assert.Equal($"{seeded.Id}/first.png", await ReadLogoColumnAsync(seeded.Id));
+    }
+
+    /// <summary>The Providers.LogoBlobName column as stored, read with plain SQL.</summary>
+    private static async Task<string?> ReadLogoColumnAsync(Guid providerId)
+    {
+        await using var connection = new SqlConnection(await SqlServerTestDatabase.GetConnectionStringAsync());
+        await connection.OpenAsync();
+        await using var command = new SqlCommand("SELECT LogoBlobName FROM Providers WHERE Id = @providerId", connection);
+        command.Parameters.AddWithValue("@providerId", providerId);
+
+        return await command.ExecuteScalarAsync() is string name ? name : null;
+    }
+
     private static async Task UpdateAsync(Guid providerId, string[] phones, string? address = null)
     {
         await using var dbContext = await CreateContextAsync(providerId);
         var repository = new ProviderRepository(dbContext);
         var provider = (await repository.FindAsync(providerId, CancellationToken.None))!;
-        provider.UpdateProfile("Ace", phones, address);
+        provider.UpdateProfile("Ace", phones, address, null);
         Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
     }
 

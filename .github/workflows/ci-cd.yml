@@ -174,7 +174,7 @@ jobs:
       - name: Build
         run: az bicep build --file infrastructure/main.bicep --stdout > /dev/null
 
-  # Builds both stages of the client Dockerfile and runs the production one the way Azure does: nginx with API_URL.
+  # Builds both stages of the client Dockerfile and runs the production one the way Azure does: nginx with API_URL and BLOB_ORIGIN.
   web-image:
     name: Web image
     needs: [angular]
@@ -190,7 +190,7 @@ jobs:
         run: docker build --target web --tag web-test src/client
 
       - name: Start the web image
-        run: docker run --detach --name web-test --publish 8081:8080 --env API_URL=https://api.example.com web-test
+        run: docker run --detach --name web-test --publish 8081:8080 --env API_URL=https://api.example.com --env BLOB_ORIGIN=https://files.example.com web-test
 
       - name: Check pages, config and headers
         run: |
@@ -209,6 +209,9 @@ jobs:
           echo "$headers" | grep -qi '^strict-transport-security: max-age=300'
           echo "$headers" | grep -qi '^x-content-type-options: nosniff'
           echo "$headers" | grep -qi "^content-security-policy:.*connect-src 'self' https://api.example.com"
+          # The Company logo is an <img> on the Blob Storage host; a variable left unreplaced would show as a literal ${BLOB_ORIGIN}.
+          echo "$headers" | grep -qi "^content-security-policy:.*img-src 'self' data: blob: https://files.example.com;"
+          if echo "$headers" | grep -q 'BLOB_ORIGIN'; then echo "::error::BLOB_ORIGIN was not replaced in the CSP"; exit 1; fi
 
           test "$(code "$base/api/status")" = 404
           test "$(code "$base/missing.js")" = 404
@@ -216,8 +219,11 @@ jobs:
       - name: Check the container refuses a missing or bad API_URL
         run: |
           if docker run --rm web-test; then echo "::error::Started without API_URL"; exit 1; fi
-          if docker run --rm --env 'API_URL=http://api.example.com' web-test; then echo "::error::Started with an http API_URL"; exit 1; fi
-          if docker run --rm --env 'API_URL=https://api.example.com/"; evil' web-test; then echo "::error::Started with a bad API_URL"; exit 1; fi
+          if docker run --rm --env 'API_URL=http://api.example.com' --env BLOB_ORIGIN=https://files.example.com web-test; then echo "::error::Started with an http API_URL"; exit 1; fi
+          if docker run --rm --env 'API_URL=https://api.example.com/"; evil' --env BLOB_ORIGIN=https://files.example.com web-test; then echo "::error::Started with a bad API_URL"; exit 1; fi
+          if docker run --rm --env API_URL=https://api.example.com web-test; then echo "::error::Started without BLOB_ORIGIN"; exit 1; fi
+          if docker run --rm --env API_URL=https://api.example.com --env 'BLOB_ORIGIN=http://files.example.com' web-test; then echo "::error::Started with an http BLOB_ORIGIN"; exit 1; fi
+          if docker run --rm --env API_URL=https://api.example.com --env 'BLOB_ORIGIN=https://files.example.com/"; evil' web-test; then echo "::error::Started with a bad BLOB_ORIGIN"; exit 1; fi
 
       - name: Save the tested web image
         if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'

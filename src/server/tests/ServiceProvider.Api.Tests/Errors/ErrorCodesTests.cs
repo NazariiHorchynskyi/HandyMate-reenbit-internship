@@ -49,6 +49,23 @@ public sealed partial class ErrorCodesTests
     }
 
     [Fact]
+    public void The_logo_codes_are_published_with_their_public_strings()
+    {
+        Assert.Equal("profile.logo_type_invalid", ErrorCodes.LogoTypeInvalid);
+        Assert.Equal("profile.logo_too_large", ErrorCodes.LogoTooLarge);
+        Assert.Contains(ErrorCodes.LogoTypeInvalid, ErrorCodes.All);
+        Assert.Contains(ErrorCodes.LogoTooLarge, ErrorCodes.All);
+    }
+
+    [Fact]
+    public void The_profile_email_code_is_published_next_to_the_sign_in_email_code()
+    {
+        Assert.Equal("profile.email_invalid", ErrorCodes.ProfileEmailInvalid);
+        Assert.Contains(ErrorCodes.ProfileEmailInvalid, ErrorCodes.All);
+        Assert.NotEqual(ErrorCodes.EmailInvalid, ErrorCodes.ProfileEmailInvalid);
+    }
+
+    [Fact]
     public void Profile_codes_match_the_one_line_address_rules()
     {
         Assert.Contains("profile.business_name_required", ErrorCodes.All);

@@ -13,7 +13,9 @@ using ServiceProvider.Application.Auth.SignOut;
 using ServiceProvider.Application.Auth.SignUp;
 using ServiceProvider.Application.Providers.CompleteOnboarding;
 using ServiceProvider.Application.Providers.GetProvider;
+using ServiceProvider.Application.Providers.RemoveLogo;
 using ServiceProvider.Application.Providers.UpdateProfile;
+using ServiceProvider.Application.Providers.UploadLogo;
 using ServiceProvider.Application.Status;
 
 namespace ServiceProvider.Application;
@@ -42,6 +44,8 @@ public static class DependencyInjection
         services.AddScoped<GetProviderQueryHandler>();
         services.AddScoped<CompleteOnboardingCommandHandler>();
         services.AddScoped<UpdateProfileCommandHandler>();
+        services.AddScoped<UploadLogoCommandHandler>();
+        services.AddScoped<RemoveLogoCommandHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
 

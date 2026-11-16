@@ -219,6 +219,10 @@ var sqlConnectionPrefix = 'Server=tcp:${sqlServerFqdn},1433;Database=${databaseN
 var apiUrl = 'https://${apiAppName}.${environment.properties.defaultDomain}'
 var webUrl = 'https://${webAppName}.${environment.properties.defaultDomain}'
 
+// The storage endpoint ends with "/" (https://<account>.blob.core.windows.net/); the web app wants the bare origin.
+// "https:", "" and the host, joined again: the origin with or without a trailing "/".
+var fileStorageBlobOrigin = join(take(split(fileStorageBlobEndpoint, '/'), 3), '/')
+
 resource logAnalytics 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
   name: logAnalyticsName
   location: location
@@ -342,6 +346,13 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = {
               // Served to the Angular app as runtime configuration, so one image works in every environment.
               name: 'API_URL'
               value: apiUrl
+            }
+            {
+              // Allowed in the Content-Security-Policy img-src: the Company logo is an <img> with a read link on this host.
+              // The nginx template also lists blob: there, on purpose: the Company profile shows a chosen, not yet saved logo from a browser object URL.
+              // The endpoint ends with "/"; the nginx check wants a bare origin.
+              name: 'BLOB_ORIGIN'
+              value: fileStorageBlobOrigin
             }
             {
               name: 'HSTS_MAX_AGE'

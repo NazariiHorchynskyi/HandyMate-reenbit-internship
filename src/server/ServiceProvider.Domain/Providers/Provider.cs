@@ -42,6 +42,18 @@ public sealed class Provider
     public string? Address { get; private set; }
 
     /// <summary>
+    /// The business email shown on Documents, saved trimmed and as typed; null when there is none. Separate from the
+    /// sign-in email: it is copied from it once at sign-up, never read from it.
+    /// </summary>
+    public string? ProfileEmail { get; private set; }
+
+    /// <summary>
+    /// The name of the logo blob in private file storage, <c>{providerId}/{guid}.{png|jpg}</c>; null when there is no
+    /// logo (Story 1.7). It is never shown to a client: the profile carries a short-lived read link instead.
+    /// </summary>
+    public string? LogoBlobName { get; private set; }
+
+    /// <summary>
     /// The edit-conflict version: 0 for a new Provider, raised by 1 on every profile change. An edit made from an older
     /// version is refused, so a save on one device never silently overwrites a save on another.
     /// </summary>
@@ -54,7 +66,12 @@ public sealed class Provider
     public bool IsReadyToSend => !string.IsNullOrWhiteSpace(BusinessName) && _phones.Count > 0;
 
     /// <summary>Creates the Provider for a new account. <paramref name="utcNow"/> becomes the Trial start.</summary>
-    public static Provider Create(Guid userId, DateTimeOffset utcNow, string timeZoneId)
+    /// <param name="userId">The Identity user that owns the Provider.</param>
+    /// <param name="utcNow">The sign-up time, with a zero offset.</param>
+    /// <param name="timeZoneId">The IANA time zone.</param>
+    /// <param name="profileEmail">The starting profile email; trimmed, and null or empty means none.</param>
+    /// <exception cref="ArgumentException">The user id is empty, the time is not UTC, the time zone is missing or the email is too long.</exception>
+    public static Provider Create(Guid userId, DateTimeOffset utcNow, string timeZoneId, string? profileEmail = null)
     {
         if (userId == Guid.Empty)
         {
@@ -69,6 +86,7 @@ public sealed class Provider
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(timeZoneId);
+        var email = GuardEmail(profileEmail);
 
         return new Provider
         {
@@ -78,6 +96,7 @@ public sealed class Provider
             TrialStartedAt = utcNow,
             TimeZoneId = timeZoneId,
             CreatedAt = utcNow,
+            ProfileEmail = email,
         };
     }
 
@@ -108,7 +127,7 @@ public sealed class Provider
     }
 
     /// <summary>
-    /// Replaces the whole profile (P-21): the name, the phone list (its order becomes the saved order) and the address.
+    /// Replaces the whole profile (P-21): the name, the phone list (its order becomes the saved order), the address and the email.
     /// </summary>
     /// <param name="businessName">Required; trimmed.</param>
     /// <param name="phones">1 to <see cref="CompanyProfileRules.MaxPhones"/> US phone numbers, each normalized to its 10 digits.</param>
@@ -116,11 +135,12 @@ public sealed class Provider
     /// The address as typed, saved cleaned up (<see cref="CompanyProfileRules.CleanAddress"/>); null or empty means no
     /// address.
     /// </param>
+    /// <param name="email">The business email, saved trimmed and as typed; null or empty means no email. Only the length is checked here; the format is the Application validator's.</param>
     /// <exception cref="ArgumentException">
-    /// The name is missing or too long; there is no phone, too many or one that is not valid; or the address is too long
-    /// or has a character that is not allowed.
+    /// The name is missing or too long; there is no phone, too many or one that is not valid; the address is too long
+    /// or has a character that is not allowed; or the email is too long.
     /// </exception>
-    public void UpdateProfile(string businessName, IReadOnlyList<string> phones, string? address)
+    public void UpdateProfile(string businessName, IReadOnlyList<string> phones, string? address, string? email)
     {
         ArgumentNullException.ThrowIfNull(phones);
 
@@ -137,9 +157,11 @@ public sealed class Provider
 
         var numbers = phones.Select(phone => GuardPhone(phone, nameof(phones))).ToList();
         var cleanAddress = GuardAddress(address);
+        var cleanEmail = GuardEmail(email);
 
         BusinessName = name;
         Address = cleanAddress;
+        ProfileEmail = cleanEmail;
 
         // The rows are changed in place by Position, so a phone row is never deleted and added again with the same key.
         _phones.RemoveAll(phone => phone.Position >= numbers.Count);
@@ -156,6 +178,29 @@ public sealed class Provider
         }
 
         _phones.Sort((left, right) => left.Position.CompareTo(right.Position));
+        Version++;
+    }
+
+    /// <summary>Sets the logo to the blob that was just stored (Story 1.7); a logo that was set before is replaced. Raises the version.</summary>
+    /// <param name="blobName">The blob name, at most <see cref="CompanyProfileRules.LogoBlobNameMaxLength"/> characters.</param>
+    /// <exception cref="ArgumentException">The name is empty or too long.</exception>
+    public void SetLogo(string blobName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(blobName);
+        if (blobName.Length > CompanyProfileRules.LogoBlobNameMaxLength)
+        {
+            throw new ArgumentException(
+                $"Logo blob name must be at most {CompanyProfileRules.LogoBlobNameMaxLength} characters.", nameof(blobName));
+        }
+
+        LogoBlobName = blobName;
+        Version++;
+    }
+
+    /// <summary>Clears the logo reference (Story 1.7). Raises the version, like every profile change; the caller deletes the blob.</summary>
+    public void RemoveLogo()
+    {
+        LogoBlobName = null;
         Version++;
     }
 
@@ -189,6 +234,18 @@ public sealed class Provider
         if (!CompanyProfileRules.IsValidAddressText(cleaned))
         {
             throw new ArgumentException("Address has a character that is not allowed.", nameof(address));
+        }
+
+        return cleaned;
+    }
+
+    private static string? GuardEmail(string? email)
+    {
+        var cleaned = CompanyProfileRules.Clean(email);
+        if (cleaned is not null && cleaned.Length > CompanyProfileRules.EmailMaxLength)
+        {
+            throw new ArgumentException(
+                $"Email must be at most {CompanyProfileRules.EmailMaxLength} characters.", nameof(email));
         }
 
         return cleaned;

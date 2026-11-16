@@ -48,6 +48,29 @@ public sealed class SignUpCommandHandlerTests
     }
 
     [Fact]
+    public async Task HandleAsync_ValidRequest_StartsTheProfileEmailWithTheTrimmedSignInEmail()
+    {
+        await HandleAsync(new SignUpCommand("  provider@example.com ", Password, TimeZoneId));
+
+        Assert.Equal(Email, CreatedProvider().ProfileEmail);
+    }
+
+    [Theory]
+    [InlineData(254, true)]
+    [InlineData(255, false)]
+    [InlineData(256, false)]
+    public async Task HandleAsync_OnlyAnEmailThatFitsTheProfileColumnStartsTheProfileEmail_AndSignUpStillSucceeds(int length, bool copied)
+    {
+        var email = new string('a', length - "@example.com".Length) + "@example.com";
+
+        var result = await HandleAsync(new SignUpCommand(email, Password, TimeZoneId));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(copied ? email : null, CreatedProvider().ProfileEmail);
+        await _accountService.Received(1).CreateAsync(email, Password, Arg.Any<Provider>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task HandleAsync_WhenPreparingTheEmailFailsUnexpectedly_StillSignsInAndLogsWithoutPersonalData()
     {
         _confirmationEmails

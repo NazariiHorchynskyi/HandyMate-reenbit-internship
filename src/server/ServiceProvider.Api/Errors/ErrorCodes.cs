@@ -75,11 +75,20 @@ internal static class ErrorCodes
     /// <summary>More phone numbers than allowed (field error).</summary>
     public const string TooManyPhones = ProfileErrorCodes.TooManyPhones;
 
-    /// <summary>The business name or the cleaned-up address is too long (field error).</summary>
+    /// <summary>The business name, the cleaned-up address or the email is too long (field error).</summary>
     public const string ProfileTooLong = ProfileErrorCodes.TooLong;
 
     /// <summary>The address has a character that is not allowed (field error).</summary>
     public const string AddressInvalid = ProfileErrorCodes.AddressInvalid;
+
+    /// <summary>The profile email is not a valid email address (field error).</summary>
+    public const string ProfileEmailInvalid = ProfileErrorCodes.EmailInvalid;
+
+    /// <summary>The logo is not a JPG or PNG, judged by the file itself and not by its Content-Type (field error).</summary>
+    public const string LogoTypeInvalid = ProfileErrorCodes.LogoTypeInvalid;
+
+    /// <summary>The logo is over 1 MB or over 4096 px on a side (field error).</summary>
+    public const string LogoTooLarge = ProfileErrorCodes.LogoTooLarge;
 
     /// <summary>The password reset link is wrong, changed, expired or already used; the client offers to request a new one.</summary>
     public const string ResetLinkInvalid = AuthErrorCodes.ResetLinkInvalid;

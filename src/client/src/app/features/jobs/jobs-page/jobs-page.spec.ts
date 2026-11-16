@@ -25,8 +25,10 @@ function profile(businessName: string | undefined): ProviderProfileResponse {
     businessName,
     phones: [],
     address: undefined,
+    email: undefined,
     version: 1,
     readyToSend: false,
+    logoUrl: undefined,
   };
 }
 

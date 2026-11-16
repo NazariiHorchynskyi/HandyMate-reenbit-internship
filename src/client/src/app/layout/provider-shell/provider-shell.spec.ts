@@ -10,6 +10,7 @@ import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { AuthService, WEB_LOCKS } from '../../auth/auth.service';
 import { StickyActionBar } from '../../shared/ui/sticky-action-bar/sticky-action-bar';
+import { CompanyProfileDraftService } from '../../features/company-profile/company-profile-draft.service';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { ProviderShell } from './provider-shell';
 
@@ -460,6 +461,14 @@ describe('ProviderShell toast', () => {
   it('is not provided in root: outside the shell there is no ToastService', () => {
     expect(() => TestBed.runInInjectionContext(() => inject(ToastService))).toThrow(
       /No provider found for.*ToastService/,
+    );
+  });
+
+  it('provides the Company profile draft in the shell, not in root, so Sign out leaves none for the next user', () => {
+    const draft = harness.routeDebugElement!.injector.get(CompanyProfileDraftService);
+    expect(draft).toBeInstanceOf(CompanyProfileDraftService);
+    expect(() => TestBed.runInInjectionContext(() => inject(CompanyProfileDraftService))).toThrow(
+      /No provider found for.*CompanyProfileDraftService/,
     );
   });
 

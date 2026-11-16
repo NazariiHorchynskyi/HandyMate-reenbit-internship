@@ -16,7 +16,10 @@ export interface MoreSection {
 export const MORE_SECTIONS: readonly MoreSection[] = [
   {
     heading: 'Settings',
-    rows: [{ label: 'Account', path: '/more/account' }],
+    rows: [
+      { label: 'Company profile', path: '/more/company-profile' },
+      { label: 'Account', path: '/more/account' },
+    ],
   },
 ];
 

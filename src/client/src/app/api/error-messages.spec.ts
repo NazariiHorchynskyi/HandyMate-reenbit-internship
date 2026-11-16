@@ -48,6 +48,7 @@ describe('Company profile texts', () => {
     [ApiProblemDetailsCode.Profile_phone_required, 'Add your phone number'],
     [ApiProblemDetailsCode.Profile_phones_required, 'Add at least one phone number'],
     [ApiProblemDetailsCode.Profile_too_many_phones, 'You can add up to 2 phone numbers.'],
+    [ApiProblemDetailsCode.Profile_email_invalid, 'Enter an email like name@example.com.'],
     [
       ApiProblemDetailsCode.Resource_changed_elsewhere,
       'This was changed on another device. Reload to see the latest.',
@@ -62,6 +63,15 @@ describe('Company profile texts', () => {
     for (const sign of ['.', ',', "'", '"', '&', '/', '(', ')', '!', '-']) {
       expect(text).toContain(sign);
     }
+  });
+
+  it('names the allowed types and the limits of the logo', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_logo_type_invalid]).toBe(
+      'Use a JPG or PNG image.',
+    );
+    const tooLarge = ERROR_MESSAGES[ApiProblemDetailsCode.Profile_logo_too_large];
+    expect(tooLarge).toContain('1 MB');
+    expect(tooLarge).toContain('4096');
   });
 
   it('has no texts for the removed state and ZIP codes', () => {

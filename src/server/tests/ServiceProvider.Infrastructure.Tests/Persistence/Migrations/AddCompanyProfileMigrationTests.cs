@@ -40,7 +40,7 @@ public sealed class AddCompanyProfileMigrationTests
 
             await using (var dbContext = CreateContext(connectionString, providerId))
             {
-                var profile = (await new ProviderReader(dbContext).FindAsync(providerId, CancellationToken.None))!;
+                var profile = (await new ProviderReader(dbContext, new FakeFileStorage()).FindAsync(providerId, CancellationToken.None))!;
 
                 Assert.Equal("America/Chicago", profile.TimeZoneId);
                 Assert.Null(profile.BusinessName);
@@ -51,7 +51,7 @@ public sealed class AddCompanyProfileMigrationTests
 
                 var repository = new ProviderRepository(dbContext);
                 var provider = (await repository.FindAsync(providerId, CancellationToken.None))!;
-                provider.UpdateProfile("Ace", ["5559998888", "5552345678"], "  12  Main St, Apt 4 ");
+                provider.UpdateProfile("Ace", ["5559998888", "5552345678"], "  12  Main St, Apt 4 ", null);
                 Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
             }
 

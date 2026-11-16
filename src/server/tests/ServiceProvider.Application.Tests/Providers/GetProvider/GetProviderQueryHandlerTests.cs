@@ -17,7 +17,7 @@ public sealed class GetProviderQueryHandlerTests
     public async Task Returns_the_readers_profile_for_the_id()
     {
         var profile = new ProviderProfile(
-            ProviderId, "America/Chicago", new DateTimeOffset(2026, 11, 9, 12, 0, 0, TimeSpan.Zero), null, [], null, 0, false);
+            ProviderId, "America/Chicago", new DateTimeOffset(2026, 11, 9, 12, 0, 0, TimeSpan.Zero), null, [], null, null, 0, false);
         _reader.FindAsync(ProviderId, Arg.Any<CancellationToken>()).Returns(profile);
 
         var result = await _handler.HandleAsync(new GetProviderQuery(ProviderId), CancellationToken.None);

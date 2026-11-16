@@ -1,0 +1,39 @@
+@use 'breakpoints' as *;
+@use 'functions' as *;
+@use 'tab-page' as *;
+
+// A column that fills the height left by the shell, down to the form's sticky action bar, so Save sits at the bottom
+// of a short screen. `<app-screen-state>` and the form are each a column that fills it.
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+app-screen-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+// Loading and error sit in the page column, as on the other tab pages. The form brings its own (its sticky action bar
+// is as wide as the screen).
+.padded {
+  @include tab-page-column;
+
+  padding-block-start: var(--spacing-4);
+
+  // The same 640 px column as the form, at the left as the banners are.
+  @include desktop-up {
+    max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-desktop));
+    margin-inline: 0;
+    padding-block-start: var(--spacing-5);
+  }
+}
+
+// The skeleton of the five cards: white-card height, a little taller for the logo.
+.card {
+  height: rem(104px);
+  margin-block-end: var(--spacing-3);
+  border-radius: var(--rounded-lg);
+}

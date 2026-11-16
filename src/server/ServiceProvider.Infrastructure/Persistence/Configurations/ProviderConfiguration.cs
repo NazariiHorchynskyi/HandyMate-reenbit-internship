@@ -44,6 +44,11 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
 
         // One line of text in its cleaned-up form (the Domain cleans it and checks the length and the characters).
         builder.Property(p => p.Address).HasMaxLength(CompanyProfileRules.AddressMaxLength);
+        builder.Property(p => p.ProfileEmail).HasMaxLength(CompanyProfileRules.EmailMaxLength);
+
+        // The logo blob in the private "logos" container (Story 1.7), e.g. "{providerId}/{guid}.png"; null: no logo.
+        // The client never sees the name: the profile carries a short-lived read link.
+        builder.Property(p => p.LogoBlobName).HasMaxLength(CompanyProfileRules.LogoBlobNameMaxLength);
 
         // Owned rows in their own table: they load and save with the Provider and are covered by its isolation filter,
         // because an owned type cannot be queried on its own. Position keeps the order the Provider chose.

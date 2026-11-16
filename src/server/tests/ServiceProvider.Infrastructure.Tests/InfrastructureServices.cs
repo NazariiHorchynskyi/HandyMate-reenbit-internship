@@ -23,6 +23,8 @@ internal static class InfrastructureServices
             ["ConnectionStrings:Default"] = PlaceholderConnectionString,
             ["Jwt:SigningKey"] = TestSigningKey,
             ["Client:BaseUrl"] = "https://app.example.com",
+            // Azurite's development account; nothing connects in these tests.
+            ["Storage:ConnectionString"] = "UseDevelopmentStorage=true",
         };
 
         foreach (var (key, value) in overrides ?? new Dictionary<string, string?>())
