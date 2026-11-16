@@ -1,0 +1,61 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Customer-Form-Filled-Phone.dc.html": {
+      "h": 2159,
+      "title": "Customer form, Edit, filled (360–599 px)",
+      "w": 360,
+      "x": 0,
+      "y": 0
+    },
+    "Customer-Form-Errors-Phone.dc.html": {
+      "h": 1671,
+      "title": "Customer form, field errors (360–599 px)",
+      "w": 360,
+      "x": 440,
+      "y": 0
+    },
+    "Customer-Form-Duplicate-Phone.dc.html": {
+      "h": 1600,
+      "title": "Customer form, duplicate phone on Save (360–599 px)",
+      "w": 360,
+      "x": 880,
+      "y": 0
+    },
+    "Customer-Card-Phone.dc.html": {
+      "h": 920,
+      "title": "Customer card (360–599 px)",
+      "w": 360,
+      "x": 1320,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-16T12:00:00.000Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {},
+  "noteOrder": [
+    "customer-title"
+  ],
+  "notes": {
+    "customer-title": {
+      "kind": "title1",
+      "maxW": 1680,
+      "text": "Customer form and card (P-10)",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    }
+  },
+  "order": [
+    "Customer-Form-Filled-Phone.dc.html",
+    "Customer-Form-Errors-Phone.dc.html",
+    "Customer-Form-Duplicate-Phone.dc.html",
+    "Customer-Card-Phone.dc.html"
+  ],
+  "pages": [],
+  "title": "Customer card"
+}
