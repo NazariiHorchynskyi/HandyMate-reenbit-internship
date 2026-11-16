@@ -134,4 +134,13 @@ describe('phonesToSend', () => {
       '7375550100',
     ]);
   });
+
+  it('takes a list too: any length, in order, leaving out the empty entries', () => {
+    expect(phonesToSend(['(512) 555-0147', '', '  ', '+1 737 555 0100', '512.555.0188'])).toEqual([
+      '5125550147',
+      '7375550100',
+      '5125550188',
+    ]);
+    expect(phonesToSend([])).toEqual([]);
+  });
 });

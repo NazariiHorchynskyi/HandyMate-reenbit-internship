@@ -97,9 +97,15 @@ export function secondPhoneErrors(value: string): ValidationError.WithoutFieldTr
   return value.trim().length === 0 ? [] : phoneErrors(value);
 }
 
-/** The phone numbers to send, as 10 digits each: the first, and the second when it is not empty. */
-export function phonesToSend(model: Pick<CompanyProfileModel, 'phone1' | 'phone2'>): string[] {
-  return [model.phone1, model.phone2].flatMap((phone) => {
+/**
+ * The phone numbers to send, as 10 digits each, in order. Empty entries are left out. It takes a list (the Customer
+ * form's rows) or the Company profile model, whose first phone and second phone are the list `[phone1, phone2]`.
+ */
+export function phonesToSend(
+  phones: readonly string[] | Pick<CompanyProfileModel, 'phone1' | 'phone2'>,
+): string[] {
+  const list = 'phone1' in phones ? [phones.phone1, phones.phone2] : phones;
+  return list.flatMap((phone: string) => {
     const digits = phone.trim().length > 0 ? normalizePhone(phone.trim()) : null;
     return digits === null ? [] : [digits];
   });

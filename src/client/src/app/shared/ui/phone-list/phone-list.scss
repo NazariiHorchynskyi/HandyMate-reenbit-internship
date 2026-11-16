@@ -1,0 +1,42 @@
+@use 'fields' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
+.field {
+  min-width: 0;
+}
+
+.label {
+  @include field-label;
+}
+
+.input {
+  @include field-input;
+}
+
+.row {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+
+  .input {
+    flex: 1;
+  }
+}
+
+.text {
+  @include text-action;
+
+  &:disabled {
+    color: var(--color-ink-disabled);
+    cursor: default;
+  }
+}
+
+.add-phone {
+  align-self: flex-start;
+}

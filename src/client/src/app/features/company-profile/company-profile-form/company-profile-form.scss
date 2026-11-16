@@ -96,16 +96,6 @@
   @include field-input;
 }
 
-.phone-row {
-  display: flex;
-  gap: var(--spacing-2);
-  align-items: center;
-
-  .input {
-    flex: 1;
-  }
-}
-
 .text {
   @include text-action;
 
@@ -113,10 +103,6 @@
     color: var(--color-ink-disabled);
     cursor: default;
   }
-}
-
-.add-phone {
-  align-self: flex-start;
 }
 
 .danger {
