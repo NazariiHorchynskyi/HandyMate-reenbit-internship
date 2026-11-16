@@ -1,0 +1,73 @@
+﻿using Microsoft.EntityFrameworkCore;
+
+using ServiceProvider.Application.Customers;
+using ServiceProvider.Domain.Customers;
+
+namespace ServiceProvider.Infrastructure.Persistence;
+
+/// <summary>
+/// Adds, loads and saves Customers through <see cref="AppDbContext"/>. No explicit check of the current Provider here:
+/// the <see cref="AppDbContext.ProviderIsolationFilter"/> query filter limits the load, and
+/// <see cref="ProviderIsolationSaveChangesInterceptor"/> guards the save. The conflict handling is the same as in
+/// <see cref="ProviderRepository"/>.
+/// </summary>
+internal sealed class CustomerRepository(AppDbContext dbContext) : ICustomerRepository
+{
+    public void Add(Customer customer) => dbContext.Customers.Add(customer);
+
+    public Task<Customer?> FindAsync(Guid customerId, CancellationToken cancellationToken) =>
+        dbContext.Customers.SingleOrDefaultAsync(c => c.Id == customerId, cancellationToken);
+
+    public async Task<bool> SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The UPDATE matched no row: the Version (a concurrency token) changed after the load.
+            ForgetLoaded();
+            return false;
+        }
+        catch (DbUpdateException) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The same race can fail another command first: two saves that both add a phone or an Address at a Position
+            // the loaded Customer did not have yet both INSERT the same (CustomerId, Position) key, and the second one
+            // breaks the primary key before its Customer UPDATE runs. Nothing is saved (the save is one transaction); it
+            // is a conflict only when another save did change the Customer.
+            if (!await IsChangedElsewhereAsync(cancellationToken))
+            {
+                throw;
+            }
+
+            ForgetLoaded();
+            return false;
+        }
+    }
+
+    private async Task<bool> IsChangedElsewhereAsync(CancellationToken cancellationToken)
+    {
+        foreach (var entry in dbContext.ChangeTracker.Entries<Customer>().Where(e => e.State == EntityState.Modified))
+        {
+            var loadedVersion = entry.Property(c => c.Version).OriginalValue;
+            var savedVersion = await dbContext.Customers
+                .AsNoTracking()
+                .Where(c => c.Id == entry.Entity.Id)
+                .Select(c => (int?)c.Version)
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (savedVersion != loadedVersion)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // The tracked Customer is out of date: forget it, so the next load reads the row as it is now instead of returning
+    // the tracked copy.
+    private void ForgetLoaded() => dbContext.ChangeTracker.Clear();
+}
