@@ -1,0 +1,208 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+@use 'functions' as *;
+@use 'tab-page' as *;
+
+// The room the toast needs under the last block (Design Note 1.7-T2, decision 6.A): one toast (its 12 px padding above
+// and below and up to three lines of body text: 360 px wide, or 200 % zoom) and its gap above the bar. From 1024 px
+// the toast sits 24 px above the bottom of the screen (`toast-outlet.scss`), so the gap is 24 px there. The toast
+// block is in `toast-outlet.scss`: keep the two together. The preview reads the same value for its scroll margin.
+:host {
+  --company-profile-toast-height: calc(
+    2 * var(--spacing-3) + 3 * var(--typography-body-font-size) * var(--typography-body-line-height)
+  );
+  --company-profile-end-space: calc(var(--company-profile-toast-height) + var(--spacing-4));
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+
+  @include desktop-up {
+    --company-profile-end-space: calc(var(--company-profile-toast-height) + var(--spacing-5));
+  }
+}
+
+// Below 1024 px: the cards, the room for the toast, then the sticky action bar (it sticks above the tab bar).
+// From 1024 px: the cards, Save at the end of the column, then the room for the toast.
+.form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.column {
+  @include tab-page-column;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-block: var(--spacing-4) 0;
+  order: 1;
+
+  // The column is 640 px wide, at the left as the banners are.
+  @include desktop-up {
+    max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-desktop));
+    margin-inline: 0;
+    padding-block-start: var(--spacing-5);
+  }
+}
+
+.end-space {
+  flex: none;
+  height: var(--company-profile-end-space);
+  order: 2;
+}
+
+.bar {
+  order: 3;
+
+  @include desktop-up {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-desktop));
+    margin-block-start: var(--spacing-3);
+    padding-inline: var(--spacing-margin-desktop);
+    order: 2;
+  }
+}
+
+@include desktop-up {
+  .end-space {
+    order: 3;
+  }
+}
+
+// A white card with one field, 16 px padding, on the grey page (the canvas "Company profile, option B").
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.field {
+  min-width: 0;
+}
+
+.label {
+  @include field-label;
+}
+
+.input {
+  @include field-input;
+}
+
+.phone-row {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+
+  .input {
+    flex: 1;
+  }
+}
+
+.text {
+  @include text-action;
+
+  &:disabled {
+    color: var(--color-ink-disabled);
+    cursor: default;
+  }
+}
+
+.add-phone {
+  align-self: flex-start;
+}
+
+.danger {
+  color: var(--color-danger);
+
+  &:active {
+    color: var(--color-danger);
+    background-color: var(--color-danger-tint);
+  }
+}
+
+.primary {
+  @include button-primary;
+}
+
+// No logo: a dashed 88 px button with the hint inside it.
+.upload {
+  @include typography('button');
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: rem(88px);
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-subtle);
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.upload-label {
+  color: var(--color-primary);
+}
+
+.upload-hint {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}
+
+// A logo: a 56 px tile and the two text buttons.
+.logo-row {
+  display: flex;
+  gap: var(--spacing-4);
+  align-items: center;
+}
+
+.logo-tile {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-control-height);
+  height: var(--spacing-control-height);
+  overflow: hidden;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-md);
+  background-color: var(--color-neutral-tint);
+}
+
+.logo-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.initials {
+  @include typography('label');
+
+  color: var(--color-ink-secondary);
+}
+
+.logo-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}

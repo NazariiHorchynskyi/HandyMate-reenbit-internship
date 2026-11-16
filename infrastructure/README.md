@@ -102,7 +102,7 @@ This needs the role assignments: deploy with `createRoleAssignments=true` (the d
 
 3. Deploy again as in "Check and deploy" (`staging.bicepparam` has the registry on), with the images set to GitHub Container Registry images, for example `export SP_API_IMAGE=ghcr.io/reenbit/camp-2026-mmartsinko/api:<tag>`.
 
-   The `web` image (Angular on nginx) is built from the client Dockerfile's `web` target and pushed by CI next to `api` and `migrator`. The web app reads `API_URL` (set by Bicep to the API address), `BLOB_ORIGIN` (set by Bicep to the origin of the file storage account, without the trailing `/`; allowed in the `img-src` of the Content-Security-Policy, because the Company logo is an image on that host) and `HSTS_MAX_AGE` (`webHstsMaxAge`, 300 seconds on staging) when it starts. The container refuses to start without a valid `API_URL` and `BLOB_ORIGIN`.
+   The `web` image (Angular on nginx) is built from the client Dockerfile's `web` target and pushed by CI next to `api` and `migrator`. The web app reads `API_URL` (set by Bicep to the API address), `BLOB_ORIGIN` (set by Bicep to the origin of the file storage account, without the trailing `/`; allowed in the `img-src` of the Content-Security-Policy, because the Company logo is an image on that host; `img-src` also has `blob:` on purpose, for the logo chosen on the Company profile screen before it is saved) and `HSTS_MAX_AGE` (`webHstsMaxAge`, 300 seconds on staging) when it starts. The container refuses to start without a valid `API_URL` and `BLOB_ORIGIN`.
 
    Every deployment sets the images to the parameter values again. CI changes only the images (`az containerapp update`), not the rest, so read the current images from Azure before each Bicep deployment ("Check and deploy").
 
