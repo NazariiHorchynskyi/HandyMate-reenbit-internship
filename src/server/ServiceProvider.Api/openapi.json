@@ -316,6 +316,98 @@
         }
       }
     },
+    "/api/auth/change-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Changes the password of the signed-in user and gives this device a new session (Story 1.9).",
+        "description": "Unlike the other actions here it needs an access token: the user and the Provider come from the token, the body carries no id; without a valid token, or for a user that no longer exists, it returns `401 auth.unauthorized`. On success returns a new session (`Cache-Control: no-store`): every refresh token of the user stops working, so other devices are signed out at their next refresh; every open reset and confirmation link stops working; the \"Your password was changed\" email is sent to the account's address. Every field error at once as `validation.failed`: `auth.current_password_wrong` on `currentPassword` (empty or wrong; never `401`), `auth.password_too_weak` or `auth.password_unchanged` (equal to the current one) on `newPassword`. Limit: `RateLimiting:ChangePassword`.",
+        "operationId": "ChangePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/confirm-email": {
       "post": {
         "tags": [
@@ -1386,7 +1478,9 @@
               "profile.tax_name_required",
               "profile.tax_name_invalid",
               "profile.time_zone_invalid",
-              "auth.reset_link_invalid"
+              "auth.reset_link_invalid",
+              "auth.current_password_wrong",
+              "auth.password_unchanged"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -1446,7 +1540,9 @@
               "profile.tax_name_required",
               "profile.tax_name_invalid",
               "profile.time_zone_invalid",
-              "auth.reset_link_invalid"
+              "auth.reset_link_invalid",
+              "auth.current_password_wrong",
+              "auth.password_unchanged"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -1491,6 +1587,26 @@
           }
         },
         "description": "The user is signed in: returned by sign-up, sign-in and refresh."
+      },
+      "ChangePasswordRequest": {
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "The password the user signs in with now.",
+            "nullable": true
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "At least 8 characters, with a capital letter and a digit (D2), and not the current one.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/change-password`."
       },
       "ConfirmEmailRequest": {
         "required": [

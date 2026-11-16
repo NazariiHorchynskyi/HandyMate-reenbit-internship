@@ -108,6 +108,12 @@ internal static class ErrorCodes
     /// <summary>The password reset link is wrong, changed, expired or already used; the client offers to request a new one.</summary>
     public const string ResetLinkInvalid = AuthErrorCodes.ResetLinkInvalid;
 
+    /// <summary>Password change: the current password is wrong or empty (field error on <c>currentPassword</c>).</summary>
+    public const string CurrentPasswordWrong = AuthErrorCodes.CurrentPasswordWrong;
+
+    /// <summary>Password change: the new password equals the current one (field error on <c>newPassword</c>).</summary>
+    public const string PasswordUnchanged = AuthErrorCodes.PasswordUnchanged;
+
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

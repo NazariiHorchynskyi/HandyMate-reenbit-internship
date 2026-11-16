@@ -66,6 +66,11 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Profile_time_zone_invalid]: 'Pick a US time zone from the list.',
   // Story 1.4: one code for a wrong, changed, expired or already used reset link.
   [ApiProblemDetailsCode.Auth_reset_link_invalid]: 'This link has expired. Request a new one.',
+  // Change password on P-26 (Story 1.9). The texts are the ones in EXPERIENCE.md P-26. The current password code also
+  // covers an empty one.
+  [ApiProblemDetailsCode.Auth_current_password_wrong]: 'Wrong current password.',
+  [ApiProblemDetailsCode.Auth_password_unchanged]:
+    'The new password must be different from the current one.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

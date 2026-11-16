@@ -42,6 +42,18 @@ describe('sign-up texts', () => {
   });
 });
 
+describe('change password texts (P-26)', () => {
+  it.each([
+    [ApiProblemDetailsCode.Auth_current_password_wrong, 'Wrong current password.'],
+    [
+      ApiProblemDetailsCode.Auth_password_unchanged,
+      'The new password must be different from the current one.',
+    ],
+  ])('uses the EXPERIENCE.md text for %s', (code, text) => {
+    expect(ERROR_MESSAGES[code]).toBe(text);
+  });
+});
+
 describe('Company profile texts', () => {
   it.each([
     [ApiProblemDetailsCode.Profile_business_name_required, 'Add your business name'],

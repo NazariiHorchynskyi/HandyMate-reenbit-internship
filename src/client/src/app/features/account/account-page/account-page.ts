@@ -1,20 +1,26 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../auth/auth.service';
+import { CurrentUserService } from '../../../auth/current-user.service';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
+import { ChangePasswordForm } from '../change-password-form/change-password-form';
 
 /**
- * P-26 Account. For now only Sign out; Email and Change password come with Story 1.9.
- * The title and Back are in the shell's screen header.
+ * P-26 Account (account_360): the sign-in email, read-only (changing it is out of the MVP, M30 D8), the Change password
+ * card (Story 1.9) and Sign out. The title and Back are in the shell's screen header.
  */
 @Component({
   selector: 'app-account-page',
-  imports: [Spinner],
+  imports: [ChangePasswordForm, Spinner],
   templateUrl: './account-page.html',
   styleUrl: './account-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AccountPage {
   private readonly auth = inject(AuthService);
+  private readonly currentUser = inject(CurrentUserService);
+
+  /** The sign-in email from `GET /api/me` (loaded by the shell); empty while it loads or when it could not be loaded. */
+  protected readonly email = computed(() => this.currentUser.user()?.email ?? '');
 
   private readonly signingOutState = signal(false);
 
