@@ -105,7 +105,7 @@ The first Provider-owned business entity. A Customer has a name, an email, up to
 - The notes have their own too-long code because 2.1-T1 gives them their own text. The other too-long cases share one code, as on the profile: the form limits their length, so their text is a server guard that is rarely seen.
 - `too_many_*`, `address_required` and `address_label_required` are server guards too. 2.1-T1 caps the rows at 3, ignores empty rows and always selects a label (Home by default).
 - An empty Email has its own code, so the agreed text can later change in the client only.
-- The Company profile's `profile.phone_invalid` text is not changed.
+- The Company profile's `profile.phone_invalid` text is now "Enter 10 digits." too, the same as `customer.phone_invalid` (answer to question 1 in section 7).
 - Over 3 phones or Addresses, the entries are not checked one by one, as on the profile.
 - An unknown label string (not one of the four) fails JSON binding with a plain `validation.failed`. Only a broken client can send it.
 
@@ -173,7 +173,7 @@ Only what the project already uses: .NET 10 and ASP.NET Core 10, EF Core 10 (`Ow
 
 ## 7. Questions for the BA/QA intern
 1. **Phone error text.** The card wants "Enter 10 digits." for Customers, and the Company profile says "Enter a 10-digit US phone number, like (555) 234-5678." The two screens will show different texts for the same rule. Also, the same rule refuses an area code or exchange starting with 0 or 1, so `(055) 234-5678` has 10 digits but still gets "Enter 10 digits." Should both screens use one text, and which one? Until answered, Customers use the card's text, and the Company profile is unchanged.  
-   **Answered (Nazarii, 2026-11-16):** keep the US phone rule, so a number whose area code or exchange starts with 0 or 1 is invalid (`customer.phone_invalid`). Customers keep "Enter 10 digits."; the Company profile text stays as it is.
+   **Answered (Nazarii, 2026-11-16):** keep the US phone rule, so a number whose area code or exchange starts with 0 or 1 is invalid (`customer.phone_invalid`). The Company profile and Customers now use one text, "Enter 10 digits." (`profile.phone_invalid` changed in `error-messages.ts`; the onboarding Design Note keeps the old text as a historical record).
 2. **Business customers.** The card says the Name is "letters including accents". Landlords and property managers (the "Rental" label) often have names like `Oak Street Rentals, LLC`, `Smith & Sons` or `3M Property`. Should the Name also allow digits, `&` and `,`? Until answered, they are refused with `customer.name_invalid`. Is its proposed text "Use letters, spaces, hyphens, apostrophes or periods." fine?
 
 ## 8. Estimate

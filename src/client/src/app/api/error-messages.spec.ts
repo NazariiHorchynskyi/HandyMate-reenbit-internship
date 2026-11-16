@@ -150,9 +150,10 @@ describe('Customer card texts (Story 2.1)', () => {
     expect(ERROR_MESSAGES[code]).toBe(text);
   });
 
-  it('keeps the Company profile phone text as it is', () => {
+  it('uses one phone text on the Company profile and the Customer card', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid]).toBe('Enter 10 digits.');
     expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid]).toBe(
-      'Enter a 10-digit US phone number, like (555) 234-5678.',
+      ERROR_MESSAGES[ApiProblemDetailsCode.Customer_phone_invalid],
     );
   });
 });
