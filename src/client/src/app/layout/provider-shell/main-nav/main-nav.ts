@@ -3,7 +3,10 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { ProviderTabLink } from '../provider-routes';
 
-/** The main navigation: a bottom tab bar, or a left rail from 1024 px. */
+/**
+ * The main navigation: a bottom tab bar, or a left rail from 1024 px. The active tab is blue, with a light-blue oval
+ * behind its icon; its label keeps the normal weight.
+ */
 @Component({
   selector: 'app-main-nav',
   imports: [Icon, RouterLink, RouterLinkActive],
@@ -16,7 +19,7 @@ import { ProviderTabLink } from '../provider-routes';
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
         >
-          <app-icon [name]="tab.icon" />
+          <span class="indicator"><app-icon [name]="tab.icon" /></span>
           <span class="label">{{ tab.label }}</span>
         </a>
       }

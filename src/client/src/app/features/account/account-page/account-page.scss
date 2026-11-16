@@ -1,0 +1,22 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+:host {
+  display: block;
+}
+
+.page {
+  @include page-column;
+
+  padding-block: var(--spacing-4) var(--spacing-5);
+
+  // On desktop `page-column` has no side padding.
+  @include desktop-up {
+    padding-inline: var(--spacing-margin-desktop);
+  }
+}
+
+// Red outlined, full width of the page column (account_360).
+.sign-out {
+  @include button-danger;
+}

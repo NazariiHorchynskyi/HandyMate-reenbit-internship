@@ -150,7 +150,7 @@ describe('SignUpPage', () => {
     );
     expect(query('#sign-up-password-error')).toBeNull();
     expect(submitButton().textContent?.trim()).toBe('Create account');
-    expect(query('a[aria-label="Back"]')).toBeNull();
+    expect(query('[aria-label="Back"]')).toBeNull();
     expect(query('.step')).toBeNull();
   });
 

@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -8,6 +9,7 @@ import { API_BASE_URL } from '../../api/generated/api-client';
 import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { AuthService, WEB_LOCKS } from '../../auth/auth.service';
+import { StickyActionBar } from '../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { ProviderShell } from './provider-shell';
 
@@ -40,6 +42,28 @@ async function settle(): Promise<void> {
   }
 }
 
+/**
+ * Waits for the browser (jsdom traverses history in a task of its own), up to about a second; throws `what` when
+ * it has still not happened.
+ */
+async function waitFor(done: () => boolean, what: string): Promise<void> {
+  for (let i = 0; i < 100 && !done(); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  if (!done()) {
+    throw new Error(`Timed out after about 1 s waiting for: ${what}`);
+  }
+}
+
+/** A window `width` px wide for `matchMedia('(min-width: N px)')`; undo with `vi.unstubAllGlobals()`. */
+function stubWindowWidth(width: number): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: width >= Number(/min-width:\s*(\d+)px/.exec(query)?.[1]),
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
 describe('ProviderShell', () => {
   let harness: RouterTestingHarness;
   let backend: HttpTestingController;
@@ -65,8 +89,8 @@ describe('ProviderShell', () => {
     localStorage.clear();
   });
 
-  function query(selector: string): Element | null {
-    return harness.routeNativeElement?.querySelector(selector) ?? null;
+  function query<T extends Element = Element>(selector: string): T | null {
+    return harness.routeNativeElement?.querySelector<T>(selector) ?? null;
   }
 
   function url(): string {
@@ -121,11 +145,117 @@ describe('ProviderShell', () => {
     expect(query('nav')).toBeNull();
   });
 
-  it('puts the navigation first in the DOM, so the focus order follows desktop reading order', async () => {
-    await openMore();
+  describe('the navigation follows the reading order', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
 
-    const children = [...(harness.routeNativeElement?.children ?? [])].map((c) => c.localName);
-    expect(children).toEqual(['app-main-nav', 'main']);
+    function order(): string[] {
+      return [...(harness.routeNativeElement?.children ?? [])].map((c) => c.localName);
+    }
+
+    it('below 1024 px (1023 px), the tab bar is after <main>, so it is reached last', async () => {
+      stubWindowWidth(1023);
+      await openMore();
+
+      expect(order()).toEqual(['main', 'app-main-nav']);
+    });
+
+    it('from 1024 px, the rail is before <main>, so it is reached first', async () => {
+      stubWindowWidth(1024);
+      await openMore();
+
+      expect(order()).toEqual(['app-main-nav', 'main']);
+    });
+
+    it('without matchMedia (jsdom), in the phone order', async () => {
+      await openMore();
+
+      expect(order()).toEqual(['main', 'app-main-nav']);
+    });
+  });
+
+  describe('the screen header', () => {
+    it('is first in <main>, before the banners, and holds the only heading: More, in title size, with no Back', async () => {
+      await openMore();
+
+      expect(query('main')?.firstElementChild?.localName).toBe('app-screen-header');
+      const headings = harness.routeNativeElement?.querySelectorAll('h1') ?? [];
+      expect(headings.length).toBe(1);
+      expect(headings[0].textContent?.trim()).toBe('More');
+      expect(headings[0].closest('app-screen-header')).not.toBeNull();
+      expect([...headings[0].classList]).toEqual(['title']);
+      expect(query('app-screen-header button[aria-label="Back"]')).toBeNull();
+    });
+
+    it('on /jobs holds the only heading, Jobs, in the same title size, with no Back', async () => {
+      await harness.navigateByUrl('/jobs');
+      await answerMe({ email: 'a@example.com', emailVerified: true });
+
+      const headings = harness.routeNativeElement?.querySelectorAll('h1') ?? [];
+      expect(headings.length).toBe(1);
+      expect(headings[0].textContent?.trim()).toBe('Jobs');
+      expect(headings[0].closest('app-screen-header')).not.toBeNull();
+      expect([...headings[0].classList]).toEqual(['title']);
+      expect(query('app-screen-header button[aria-label="Back"]')).toBeNull();
+    });
+
+    it('on /more/account says Account, with Back, and keeps the More tab active', async () => {
+      await harness.navigateByUrl('/more/account');
+      await answerMe({ email: 'a@example.com', emailVerified: true });
+
+      const headings = harness.routeNativeElement?.querySelectorAll('h1') ?? [];
+      expect(headings.length).toBe(1);
+      expect(headings[0].textContent?.trim()).toBe('Account');
+      expect(query('app-screen-header button[aria-label="Back"]')).not.toBeNull();
+      expect(query('app-main-nav a[href="/more"]')?.getAttribute('aria-current')).toBe('page');
+    });
+
+    it('Back on /more/account opened directly goes to /more in place of the entry', async () => {
+      await harness.navigateByUrl('/more/account');
+      await answerMe({ email: 'a@example.com', emailVerified: true });
+      const location = TestBed.inject(Location);
+      const historyBack = vi.spyOn(location, 'back');
+      const historyLength = history.length;
+
+      query<HTMLButtonElement>('app-screen-header button[aria-label="Back"]')!.click();
+      await settle();
+      harness.detectChanges();
+
+      expect(historyBack).not.toHaveBeenCalled();
+      expect(url()).toBe('/more');
+      expect(history.length).toBe(historyLength);
+      expect(query('h1')?.textContent?.trim()).toBe('More');
+    });
+
+    it('Back after More → Account goes back in the browser history to More', async () => {
+      // The app does this in its initial navigation, which the harness skips: the router follows browser Back.
+      TestBed.inject(Router).setUpLocationChangeListener();
+      await openMore();
+      query<HTMLAnchorElement>('a[href="/more/account"]')!.click();
+      await settle();
+      harness.detectChanges();
+      expect(url()).toBe('/more/account');
+      const historyBack = vi.spyOn(TestBed.inject(Location), 'back');
+
+      query<HTMLButtonElement>('app-screen-header button[aria-label="Back"]')!.click();
+      await waitFor(() => url() === '/more', 'the router to reach /more');
+      harness.detectChanges();
+
+      expect(historyBack).toHaveBeenCalledOnce();
+      expect(url()).toBe('/more');
+      expect(query('h1')?.textContent?.trim()).toBe('More');
+    });
+
+    it('the bell is a Notifications button that shows the toast "Coming soon"', async () => {
+      await openMore();
+
+      query<HTMLButtonElement>('app-screen-header button[aria-label="Notifications"]')!.click();
+      harness.detectChanges();
+
+      expect(query('app-toast-outlet')?.textContent).toContain('Coming soon');
+      expect(url()).toBe('/more');
+    });
   });
 
   describe('the signed-in user and the email banner', () => {
@@ -157,7 +287,8 @@ describe('ProviderShell', () => {
       await openMore({ email: 'a@example.com', emailVerified: false });
 
       const content = query('main')?.children;
-      expect([...(content ?? [])].map((c) => c.localName).slice(0, 3)).toEqual([
+      expect([...(content ?? [])].map((c) => c.localName).slice(0, 4)).toEqual([
+        'app-screen-header',
         'app-banner-outlet',
         'app-toast-outlet',
         'router-outlet',
@@ -233,6 +364,17 @@ class ScreenOne {}
 })
 class ScreenTwo {}
 
+@Component({
+  selector: 'app-screen-with-bar',
+  imports: [StickyActionBar],
+  template: `
+    <p class="screen">With a bar</p>
+    <app-sticky-action-bar><button type="button">Save</button></app-sticky-action-bar>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ScreenWithBar {}
+
 describe('ProviderShell toast', () => {
   let harness: RouterTestingHarness;
   let backend: HttpTestingController;
@@ -247,6 +389,7 @@ describe('ProviderShell toast', () => {
             children: [
               { path: 'one', component: ScreenOne },
               { path: 'two', component: ScreenTwo },
+              { path: 'bar', component: ScreenWithBar },
             ],
           },
         ]),
@@ -295,11 +438,23 @@ describe('ProviderShell toast', () => {
     );
 
     expect(names).toEqual([
+      'app-screen-header',
       'app-banner-outlet',
       'app-toast-outlet',
       'router-outlet',
       'app-screen-one',
     ]);
+  });
+
+  it('puts a screen with a sticky action bar last in <main>, with the bar last in the screen, before the tab bar', async () => {
+    await harness.navigateByUrl('/bar');
+    harness.detectChanges();
+
+    const shell = harness.routeNativeElement!;
+    expect([...shell.children].map((child) => child.localName)).toEqual(['main', 'app-main-nav']);
+    const screen = shell.querySelector('main')!.lastElementChild!;
+    expect(screen.localName).toBe('app-screen-with-bar');
+    expect(screen.lastElementChild?.localName).toBe('app-sticky-action-bar');
   });
 
   it('is not provided in root: outside the shell there is no ToastService', () => {

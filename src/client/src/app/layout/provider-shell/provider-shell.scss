@@ -1,8 +1,10 @@
 @use 'breakpoints' as *;
 
+// Below 1024 px: `<main>`, then the tab bar (last in the DOM, sticky at the bottom).
+// From 1024 px: the rail (first in the DOM, sticky on the left), then `<main>`.
 :host {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -13,10 +15,32 @@ app-main-nav {
   z-index: 1;
 }
 
+// A column that fills the height left by the tab bar: header, banners, toast live region (fixed, out of the flow),
+// then the screen, which takes the rest so its last child, the sticky action bar, sits at the bottom.
+// The app background is Subtle grey; content sits on it in white cards (DESIGN.md › Colors, Elevation & Depth).
+// Below 1024 px the action bar sticks above the tab bar (`--sticky-action-bar-offset`, read by
+// `sticky-action-bar.scss`); outside the shell (the signed-out pages) it sticks to the bottom edge.
 .content {
+  --sticky-action-bar-offset: var(--spacing-tab-bar-height);
+
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
-  background-color: var(--color-surface-base);
+  background-color: var(--color-surface-subtle);
+
+  @include desktop-up {
+    --sticky-action-bar-offset: 0px;
+  }
+}
+
+// The routed screen is the element after `<router-outlet>`; it is not in this template, so `::ng-deep` reaches it,
+// only inside this shell's `<main>`.
+.content > ::ng-deep router-outlet + * {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
 }
 
 app-banner-outlet {

@@ -1,8 +1,12 @@
 <div class="page">
-  <h1 class="title">Jobs</h1>
-
-  @if (greeting(); as greeting) {
-    <p class="greeting">{{ greeting }}</p>
-    <p class="text">Start with your first Estimate.</p>
-  }
+  <app-screen-state [state]="state()" (retry)="retry()">
+    <ng-template appScreenSkeleton>
+      <app-skeleton class="line greeting-line" />
+      <app-skeleton class="line text-line" />
+    </ng-template>
+    <ng-template appScreenContent>
+      <p class="greeting">{{ greeting() }}</p>
+      <p class="text">Start with your first Estimate.</p>
+    </ng-template>
+  </app-screen-state>
 </div>

@@ -4,6 +4,8 @@
 @use 'functions' as *;
 
 $tablet-min: 600px;
+// Repeated as `DESKTOP_MEDIA_QUERY` in app/layout/provider-shell/viewport.service.ts (the shell puts the navigation
+// before or after the content by it); change both together.
 $desktop-min: 1024px;
 
 // Width of the centred card that holds a signed-out form on desktop (sign up, sign in, reset).
