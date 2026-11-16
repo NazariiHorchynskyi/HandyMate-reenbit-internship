@@ -239,12 +239,12 @@ public sealed class CustomersQaTests
         await AssertValidationErrorsAsync(response, ("addresses", "customer.too_many_addresses"));
     }
 
-    // P7: the task card asks only for "exactly 10 digits, a leading +1 is removed", so a 10-digit number whose
-    // area code or exchange starts with 0 or 1 is expected to be saved as typed digits.
-    [Theory(Skip = "F1: the server uses the US phone rule (area code and exchange start with 2-9); waiting for the BA decision (2.1-T2 Design Note, question 1)")]
-    [InlineData("055 234 5678", "0552345678")]
-    [InlineData("555 134 5678", "5551345678")]
-    public async Task P7_Ten_digits_with_area_code_or_exchange_starting_with_0_or_1_follow_the_task_card(string phone, string digits)
+    // P7: the US phone rule (team decision, Nazarii, 2026-11-16, F1): 10 digits whose area code or exchange
+    // starts with 0 or 1 are invalid and get customer.phone_invalid.
+    [Theory]
+    [InlineData("055 234 5678")]
+    [InlineData("555 134 5678")]
+    public async Task P7_Ten_digits_with_area_code_or_exchange_starting_with_0_or_1_return_phone_invalid(string phone)
     {
         using var factory = await CreateFactoryAsync();
         using var client = factory.CreateClient();
@@ -254,9 +254,7 @@ public sealed class CustomersQaTests
 
         using var response = await PostAsync(client, user, body);
 
-        var answer = await response.Content.ReadAsStringAsync();
-        Assert.True(response.StatusCode == HttpStatusCode.Created, $"Expected 201 Created, got {(int)response.StatusCode}: {answer}");
-        Assert.Equal([digits], Phones(await ReadJsonAsync(response)));
+        await AssertValidationErrorsAsync(response, ("phones[0]", "customer.phone_invalid"));
     }
 
     // N1: letters with accents, spaces, - ' and . are accepted and saved as sent.
