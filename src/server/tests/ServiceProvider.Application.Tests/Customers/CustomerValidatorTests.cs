@@ -41,12 +41,25 @@ public sealed class CustomerValidatorTests
     }
 
     [Theory]
-    [InlineData("Smith & Sons")]
-    [InlineData("3M")]
+    [InlineData("John #2")]
+    [InlineData("a@b")]
     [InlineData("-")]
     public void A_name_with_other_characters_is_name_invalid(string name)
     {
         Assert.Equal([new CustomerError(CustomerErrorCodes.NameInvalid, "name")], CustomerValidator.Validate(Card() with { Name = name }));
+    }
+
+    // BA decision (Tanya, 16.11): the Name and the On-site contact's name use the Business name characters.
+    [Theory]
+    [InlineData("Smith & Sons")]
+    [InlineData("Oak Street Rentals, LLC")]
+    [InlineData("3M Property")]
+    [InlineData("José García")]
+    [InlineData("Mary-Jane O'Brien")]
+    [InlineData("Dr. John Smith")]
+    public void A_business_or_personal_name_is_fine(string name)
+    {
+        Assert.Empty(CustomerValidator.Validate(Card() with { Name = name, OnSiteContactName = name }));
     }
 
     [Fact]
@@ -167,7 +180,7 @@ public sealed class CustomerValidatorTests
                 new CustomerError(CustomerErrorCodes.NameInvalid, "onSiteContactName"),
                 new CustomerError(CustomerErrorCodes.PhoneInvalid, "onSiteContactPhone"),
             ],
-            CustomerValidator.Validate(Card() with { OnSiteContactName = "Mike, tenant", OnSiteContactPhone = "555 234" }));
+            CustomerValidator.Validate(Card() with { OnSiteContactName = "Mike #2", OnSiteContactPhone = "555 234" }));
         Assert.Equal(
             [new CustomerError(CustomerErrorCodes.TooLong, "onSiteContactName")],
             CustomerValidator.Validate(Card() with { OnSiteContactName = new string('a', 101) }));
@@ -193,7 +206,7 @@ public sealed class CustomerValidatorTests
     public void Every_field_error_comes_at_once()
     {
         var errors = CustomerValidator.Validate(new CustomerCardInput(
-            null, "abc", ["123"], [new("12 Main St", null, null)], "3M", "1", new string('n', 1001)));
+            null, "abc", ["123"], [new("12 Main St", null, null)], "a@b", "1", new string('n', 1001)));
 
         Assert.Equal(
             ["name", "email", "phones[0]", "addresses[0].label", "onSiteContactName", "onSiteContactPhone", "privateNotes"],

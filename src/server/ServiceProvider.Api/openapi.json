@@ -1818,7 +1818,7 @@
         "properties": {
           "name": {
             "type": "string",
-            "description": "First and last name in one field; required. Cleaned up like an Address, up to 100 characters, letters (accents included), the space and `- ' .`, with at least one letter.",
+            "description": "A person's first and last name in one field, or a business name; required. Cleaned up like an Address, up to 100 characters, letters (accents included), the digits 0-9, the space and `. , ' \" &amp; / ( ) ! -`, with at least one letter or digit.",
             "nullable": true
           },
           "email": {
@@ -1947,7 +1947,7 @@
           },
           "name": {
             "type": "string",
-            "description": "First and last name, in its cleaned-up form."
+            "description": "A person's first and last name, or a business name, in its cleaned-up form."
           },
           "email": {
             "type": "string",

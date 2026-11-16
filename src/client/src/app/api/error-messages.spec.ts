@@ -150,6 +150,12 @@ describe('Customer card texts (Story 2.1)', () => {
     expect(ERROR_MESSAGES[code]).toBe(text);
   });
 
+  it('lists the Business name characters for a wrong Customer name (BA decision, 16.11)', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Customer_name_invalid]).toBe(
+      'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
+    );
+  });
+
   it('uses one phone text on the Company profile and the Customer card', () => {
     expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid]).toBe('Enter 10 digits.');
     expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid]).toBe(

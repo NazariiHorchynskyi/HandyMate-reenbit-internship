@@ -291,13 +291,33 @@ public sealed class CustomersQaTests
         Assert.Equal("Pat O'Neil", card.GetProperty("name").GetString());
     }
 
-    // N3: digits, & and , (open question with BA) and a name without any letter return customer.name_invalid.
+    // N3: BA decision (Tanya, 16.11): Customer Name uses the Business name characters, so digits, & and , are
+    // accepted and saved as sent.
     [Theory]
     [InlineData("John 2")]
     [InlineData("Smith & Sons")]
     [InlineData("Oak Street Rentals, LLC")]
+    [InlineData("3M Property")]
+    public async Task N3_Business_names_with_digits_and_marks_are_saved(string name)
+    {
+        using var factory = await CreateFactoryAsync();
+        using var client = factory.CreateClient();
+        var user = await SignUpAsync(client);
+        var body = MinimalBody();
+        body["name"] = name;
+
+        var card = await CreateAsync(client, user, body);
+
+        Assert.Equal(name, card.GetProperty("name").GetString());
+    }
+
+    // N3: a sign outside the Business name characters, or no letter or digit at all, still returns
+    // customer.name_invalid.
+    [Theory]
+    [InlineData("John #2")]
+    [InlineData("a@b")]
     [InlineData("-.'")]
-    public async Task N3_Name_with_digits_or_other_marks_returns_name_invalid(string name)
+    public async Task N3_Name_with_other_marks_or_no_letter_or_digit_returns_name_invalid(string name)
     {
         using var factory = await CreateFactoryAsync();
         using var client = factory.CreateClient();
@@ -505,7 +525,8 @@ public sealed class CustomersQaTests
         Assert.Equal(phone is null ? null : ValidPhoneDigits, card.GetProperty("onSiteContactPhone").GetString());
     }
 
-    // O4: the On-site contact follows the Name and Phone rules, each error on its own field.
+    // O4: the On-site contact follows the Name and Phone rules, each error on its own field. BA decision (Tanya, 16.11):
+    // Customer Name uses the Business name characters, so digits are allowed now and the wrong name has # instead.
     [Fact]
     public async Task O4_Wrong_on_site_contact_returns_errors_on_its_fields()
     {
@@ -513,7 +534,7 @@ public sealed class CustomersQaTests
         using var client = factory.CreateClient();
         var user = await SignUpAsync(client);
         var body = MinimalBody();
-        body["onSiteContactName"] = "Maria 2";
+        body["onSiteContactName"] = "Maria #2";
         body["onSiteContactPhone"] = "abc";
 
         using var response = await PostAsync(client, user, body);

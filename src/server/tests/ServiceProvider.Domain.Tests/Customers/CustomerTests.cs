@@ -71,8 +71,8 @@ public sealed class CustomerTests
     [Theory]
     [InlineData(null)]
     [InlineData("   ")]
-    [InlineData("Smith & Sons")]
-    [InlineData("3M")]
+    [InlineData("John #2")]
+    [InlineData("-.'")]
     public void A_missing_or_invalid_name_throws(string? name)
     {
         Assert.Throws<ArgumentException>(() => Customer.Create(ProviderId, UtcNow, name!, "l@example.com", [], [], null, null, null));
@@ -88,7 +88,7 @@ public sealed class CustomerTests
     [Fact]
     public void The_On_site_contact_follows_the_Name_and_Phone_rules()
     {
-        Assert.Throws<ArgumentException>(() => Customer.Create(ProviderId, UtcNow, "Linda", "l@example.com", [], [], "Mike, tenant", null, null));
+        Assert.Throws<ArgumentException>(() => Customer.Create(ProviderId, UtcNow, "Linda", "l@example.com", [], [], "Mike #2", null, null));
         Assert.Throws<ArgumentException>(() => Customer.Create(ProviderId, UtcNow, "Linda", "l@example.com", [], [], new string('a', 101), null, null));
         Assert.Throws<ArgumentException>(() => Customer.Create(ProviderId, UtcNow, "Linda", "l@example.com", [], [], null, "555 234", null));
     }
