@@ -126,13 +126,12 @@
 
 ## 5. Risks and impact
 1. **The base branch.** The code needs `GET /api/customers` (PR #136), which is in `feature/2.2-customer-list`. This branch starts at `d0a33fc`, the merge of #136 there. `feature/2.3-archive-customer` has been rebuilt on top of `feature/2.2-customer-list`, so it contains #136 and `d0a33fc`. The PR goes into `feature/2.3-archive-customer` (Story 2.3); no merge of branches is needed.
-2. **The list response changes in PR #138** (2.3-T5, not merged yet). It adds `?archived=` and a required `archivedCount` to the list response and the generated client. When it lands, the test fixtures `{ items: [] }` (`customers-page.spec.ts`, `provider-shell.spec.ts`) need `archivedCount: 0`. Nothing is changed for it now.
-3. **Archived Customers in the list.** Archive and Restore (PR #135) are on `feature/2.3-archive-customer`, but the list query filters nothing until 2.3-T5 adds `archived`. Until then an archived Customer shows in the list. The client needs no change when T5 lands.
-4. **The existing page.** The placeholder's tests (New customer, the sheet, the saved Customer's card) must keep passing. The form gets one optional input; with no `initialName` it works as before.
-5. **Stale list.** A Customer added on another device shows only after reopening the tab, Back from a card, or a reload; on a loaded list there is no Refresh (section 7).
-6. **Large lists.** Filtering in the browser is fine for hundreds of Customers; above about 2,000 the list needs paging or a server search (the list design note).
-7. **Personal data.** The search text goes into the URL and the browser history of the Provider's own device. Nothing typed or listed is logged.
-8. **Size.** About 450 lines of code and 500 of tests; under the 1000-line limit. Built: about 430 lines of code and 380 of tests (`git diff --stat d0a33fc`, part 3 included).
+2. **The list response changes in PR #138** (2.3-T5). It added `?archived=` and a required `archivedCount` to the list response and the generated client. **Resolved** on 2026-11-18: `feature/2.3-archive-customer` with #138 is merged into this branch, and the test data of the list (`customers-page.spec.ts`, `provider-shell.spec.ts`) has `archivedCount: 0`. The page calls `listCustomers()` without `archived`, which gives the active Customers, so archived ones no longer show in the list.
+3. **The existing page.** The placeholder's tests (New customer, the sheet, the saved Customer's card) must keep passing. The form gets one optional input; with no `initialName` it works as before.
+4. **Stale list.** A Customer added on another device shows only after reopening the tab, Back from a card, or a reload; on a loaded list there is no Refresh (section 7).
+5. **Large lists.** Filtering in the browser is fine for hundreds of Customers; above about 2,000 the list needs paging or a server search (the list design note).
+6. **Personal data.** The search text goes into the URL and the browser history of the Provider's own device. Nothing typed or listed is logged.
+7. **Size.** About 450 lines of code and 500 of tests; under the 1000-line limit. Built: about 430 lines of code and 380 of tests (`git diff --stat d0a33fc`, part 3 included).
 
 **Tests** (happy path plus one or two edge cases per behaviour):
 - **Search rules:** name in any case and with accents; no match; digits anywhere in a second phone, shown in the meta line; text with letters and digits does not search phones; the meta line falls back to the first phone, the Address, nothing; the counter text, singular and plural, with and without search.

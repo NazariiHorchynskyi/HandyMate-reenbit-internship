@@ -125,7 +125,7 @@ describe('CustomersPage', () => {
   }
 
   it('lists the customers in the order of the server, each row a link to its card with the phone, else the Address', async () => {
-    create(of({ items: ITEMS }));
+    create(of({ items: ITEMS, archivedCount: 0 }));
     await settle();
 
     expect(listCustomers).toHaveBeenCalledTimes(1);
@@ -150,7 +150,7 @@ describe('CustomersPage', () => {
   });
 
   it('filters as the Provider types, shows the second phone that matched, and counts the matches', async () => {
-    create(of({ items: ITEMS }));
+    create(of({ items: ITEMS, archivedCount: 0 }));
     await settle();
 
     await search('234');
@@ -165,7 +165,7 @@ describe('CustomersPage', () => {
   });
 
   it('with no match says no one is called that, with the text trimmed', async () => {
-    create(of({ items: ITEMS }));
+    create(of({ items: ITEMS, archivedCount: 0 }));
     await settle();
 
     await search('  Greg ');
@@ -176,7 +176,7 @@ describe('CustomersPage', () => {
   });
 
   it('with no match, Add opens the form with the text as Name, and Cancel closes it without asking', async () => {
-    create(of({ items: ITEMS }));
+    create(of({ items: ITEMS, archivedCount: 0 }));
     await settle();
     await search(' Greg ');
 
@@ -193,7 +193,7 @@ describe('CustomersPage', () => {
   });
 
   it('with no customers shows the empty state and New customer', async () => {
-    create(of({ items: [] }));
+    create(of({ items: [], archivedCount: 0 }));
     await settle();
 
     expect(counter()).toBe('0 customers');
@@ -216,7 +216,7 @@ describe('CustomersPage', () => {
     fixture.detectChanges();
     expect(root().querySelectorAll('.skeleton-row')).toHaveLength(6);
 
-    answer.next({ items: ITEMS });
+    answer.next({ items: ITEMS, archivedCount: 0 });
     answer.complete();
     await vi.advanceTimersByTimeAsync(0);
     fixture.detectChanges();
@@ -228,7 +228,7 @@ describe('CustomersPage', () => {
     create(
       throwError(() => new Error('offline')),
       throwError(() => new Error('offline')),
-      of({ items: ITEMS }),
+      of({ items: ITEMS, archivedCount: 0 }),
     );
     await settle();
 
@@ -249,7 +249,7 @@ describe('CustomersPage', () => {
   });
 
   it('has New customer in the sticky action bar; it opens the form in a sheet titled "New customer", with the focus on Name, and with nothing typed closes on Esc, ✕ and the scrim, the focus returning to New customer', async () => {
-    create(of({ items: ITEMS }));
+    create(of({ items: ITEMS, archivedCount: 0 }));
     expect(query('app-sticky-action-bar')?.contains(newButton())).toBe(true);
     expect(query('app-sheet')).toBeNull();
 
@@ -277,7 +277,7 @@ describe('CustomersPage', () => {
   });
 
   it('with something typed, the scrim does nothing and Esc asks; Discard closes, returns the focus to New customer, and reopening is empty', async () => {
-    create(of({ items: [] }));
+    create(of({ items: [], archivedCount: 0 }));
     await open();
     await type('customer-name', 'Ana');
 
@@ -304,7 +304,7 @@ describe('CustomersPage', () => {
   });
 
   it('stays open and goes nowhere when a field is wrong, then goes to the saved customer and closes the sheet after Save', async () => {
-    create(of({ items: [] }));
+    create(of({ items: [], archivedCount: 0 }));
     await open();
     query<HTMLButtonElement>('button[type="submit"]')!.click();
     await settle();
@@ -339,7 +339,10 @@ describe('CustomersPage search in the URL', () => {
           { path: 'customers/:id', component: CardStub },
         ]),
         provideLocationMocks(),
-        { provide: CustomersClient, useValue: { listCustomers: () => of({ items: ITEMS }) } },
+        {
+          provide: CustomersClient,
+          useValue: { listCustomers: () => of({ items: ITEMS, archivedCount: 0 }) },
+        },
         ToastService,
       ],
     });
