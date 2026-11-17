@@ -627,7 +627,7 @@
           "Customers"
         ],
         "summary": "Replaces the whole Customer card (Story 2.1, P-10).",
-        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. If another Customer of the Provider (never this one) has one of the phone numbers, nothing is saved and the answer is `409 customer.duplicate_phone` with that Customer in `duplicate`; send the same body with `saveAnyway` true to save it anyway. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once; another Provider's Customer returns the same `404 resource.not_found` as a missing one.",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. If another Customer of the Provider (never this one) has one of the phone numbers, nothing is saved and the answer is `409 customer.duplicate_phone` with that Customer in `duplicate`; send the same body with `saveAnyway` true to save it anyway. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once; another Provider's Customer returns the same `404 resource.not_found` as a missing one. An archive or a restore raises `version` too, so a form opened before one gets `409 resource.changed_elsewhere`. An archived Customer is not refused: the client does not offer Edit for it.",
         "operationId": "UpdateCustomer",
         "parameters": [
           {
@@ -687,6 +687,172 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/customers/{id}/archive": {
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Archives a Customer (Story 2.3): it stays readable by id and cannot be edited until restored.",
+        "description": "No body and no `version`. The answer is `200` with the card (`archivedAt` set, `version` raised by 1). Archiving an archived Customer is safe: `200` with the same card and version, nothing saved. A save that lost a race returns `409 resource.changed_elsewhere`. Another Provider's Customer returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "ArchiveCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/customers/{id}/restore": {
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Restores an archived Customer (Story 2.3): it is active again and can be edited.",
+        "description": "No body and no `version`. The answer is `200` with the card (`archivedAt` null, `version` raised by 1). Restoring an active Customer is safe: `200` with the same card and version, nothing saved. A save that lost a race returns `409 resource.changed_elsewhere`. Another Provider's Customer returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "RestoreCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerResponse"
                 }
               }
             }
@@ -2200,7 +2366,8 @@
           "onSiteContactName",
           "onSiteContactPhone",
           "privateNotes",
-          "version"
+          "version",
+          "archivedAt"
         ],
         "type": "object",
         "properties": {
@@ -2248,8 +2415,14 @@
           },
           "version": {
             "type": "integer",
-            "description": "The edit-conflict version: 0 for a new card, raised by 1 on every edit; send it back with `PUT`.",
+            "description": "The edit-conflict version: 0 for a new card, raised by 1 on every edit, archive and restore; send it back with `PUT`.",
             "format": "int32"
+          },
+          "archivedAt": {
+            "type": "string",
+            "description": "When the Customer was archived (UTC); null while it is active.",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "description": "A Customer card (P-10), with the private notes. Only the Customer card endpoints return it."

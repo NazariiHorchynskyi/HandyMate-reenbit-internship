@@ -18,6 +18,7 @@ namespace ServiceProvider.Application.Customers.GetCustomer;
 /// <param name="OnSiteContactPhone">The On-site contact's phone as 10 digits; null when none.</param>
 /// <param name="PrivateNotes">The Provider's private notes; null when none. Never logged.</param>
 /// <param name="Version">The edit-conflict version; an edit sends it back.</param>
+/// <param name="ArchivedAt">When the Customer was archived (UTC); null while it is active.</param>
 public sealed record CustomerDetails(
     Guid Id,
     string Name,
@@ -27,7 +28,8 @@ public sealed record CustomerDetails(
     string? OnSiteContactName,
     string? OnSiteContactPhone,
     string? PrivateNotes,
-    int Version)
+    int Version,
+    DateTimeOffset? ArchivedAt)
 {
     /// <summary>The card of a loaded Customer.</summary>
     public static CustomerDetails From(Customer customer)
@@ -43,7 +45,8 @@ public sealed record CustomerDetails(
             customer.OnSiteContactName,
             customer.OnSiteContactPhone,
             customer.PrivateNotes,
-            customer.Version);
+            customer.Version,
+            customer.ArchivedAt);
     }
 
     // ToString() shows the id and the version only: the rest is personal data, and an accidental log must not carry it.
