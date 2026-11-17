@@ -78,6 +78,10 @@ src/client/
         │   │   └── reset-password/   # Forgot password and Set a new password: reset-password-page/, service, errors, routes
         │   ├── onboarding/           # P-02 after sign-up (business name and phone): onboarding-page/, service, validators, errors, routes
         │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts
+        │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer), customer-search.ts
+        │   │                         #   (search rules, meta line, counter), customer-page/ (the card, /customers/:id), customer-form/
+        │   │                         #   (New and Edit sheet), customer.service.ts, customer-validators.ts, customer-errors.ts,
+        │   │                         #   customer-messages.ts, customers.routes.ts
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
         │   │                         #   service, draft service (kept on ← Back), validators, errors, logo-image.ts (shrinks the logo)
         │   ├── tax-and-time-zone/    # P-23 (/more/tax-and-time-zone): tax-and-time-zone-page/, service (+ draft), tax-rules.ts,
