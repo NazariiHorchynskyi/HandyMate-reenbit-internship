@@ -21,22 +21,22 @@
 
   app-icon {
     position: absolute;
-    inset-block-start: 50%;
+    inset-block: 0;
     inset-inline-start: var(--spacing-4);
-    color: var(--color-ink-secondary);
-    transform: translateY(-50%);
+    margin-block: auto;
     pointer-events: none;
   }
+}
+
+.search app-icon,
+.row app-icon {
+  color: var(--color-ink-secondary);
 }
 
 .input {
   @include field-input;
 
   padding-inline-start: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3));
-
-  &::-webkit-search-cancel-button {
-    display: none;
-  }
 }
 
 // The counter (or Refresh) on the left; the place on the right is for the Archived link (2.3-T3).
@@ -48,10 +48,10 @@
   margin-block: var(--spacing-2);
 }
 
-.counter {
+.counter,
+.meta {
   @include typography('meta');
 
-  margin: 0;
   color: var(--color-ink-secondary);
 }
 
@@ -74,7 +74,6 @@
   display: flex;
   gap: var(--spacing-3);
   align-items: center;
-  justify-content: space-between;
   min-height: var(--spacing-row-min-height);
   padding: var(--spacing-3) var(--spacing-4);
   border: 1px solid var(--color-border-strong);
@@ -86,34 +85,19 @@
   &:active {
     background-color: var(--color-surface-sunken);
   }
-
-  app-icon {
-    color: var(--color-ink-secondary);
-  }
 }
 
+// Long names and Addresses wrap anywhere (inherited by the name and the meta line).
 .text {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .name {
   @include typography('body-strong');
-
-  overflow-wrap: anywhere;
-}
-
-.meta {
-  @include typography('meta');
-
-  color: var(--color-ink-secondary);
-  overflow-wrap: anywhere;
-}
-
-.skeleton-row + .skeleton-row {
-  margin-block-start: var(--spacing-2);
 }
 
 .line {
@@ -131,9 +115,6 @@
 
 // No match (customers_list_no_findings_360): a centred heading, then the button to add the Customer.
 .no-match {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   padding-block: var(--spacing-6);
   text-align: center;
 }
@@ -144,6 +125,27 @@
   margin: 0 0 var(--spacing-4);
   color: var(--color-ink-primary);
   overflow-wrap: anywhere;
+}
+
+// A secondary button: white with a blue border and blue text, as wide as its words.
+.add {
+  @include typography('button');
+
+  display: inline-flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  min-height: var(--spacing-tap-target);
+  padding: var(--spacing-2) var(--spacing-4);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--rounded-md);
+  color: var(--color-primary);
+  background-color: var(--color-surface-base);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &:active {
+    background-color: var(--color-primary-tint);
+  }
 }
 
 .primary {

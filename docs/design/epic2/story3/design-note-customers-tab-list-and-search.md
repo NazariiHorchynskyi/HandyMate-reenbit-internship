@@ -119,6 +119,7 @@
 | Refresh control | "A visible refresh control" | **Refresh** in the counter row in the error state, next to the banner's **Try again**; none on a loaded list (question in section 7) |
 | Back from the card | Not mentioned | The design keeps the search and the scroll; the search is kept, the scroll is cut (decision 2) |
 | Phone label in a row | Not mentioned | The search layout shows "Work (555) 010-2234", but phones have no label in the data. The row shows the phone without a label |
+| Clear button in the search field | Not mentioned | The layout has none. The browser's own × of a search field is kept: on the phone it clears the search with one tap, and the list shows every row again |
 | Debounce | Tests for debounce | Search makes no request, so nothing to debounce there. The 300 ms is on the URL write (decision 3), and the tests cover it |
 
 ## 5. Risks and impact

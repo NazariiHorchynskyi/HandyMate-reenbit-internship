@@ -21,7 +21,7 @@
     </div>
   } @else if (state() !== 'loading') {
     <div class="bar">
-      <p class="counter" role="status">{{ counter() }}</p>
+      <span class="counter" role="status">{{ counter() }}</span>
     </div>
   }
 
@@ -35,20 +35,22 @@
   >
     <ng-template appScreenSkeleton>
       <div class="bar"><app-skeleton class="line counter-line" /></div>
-      @for (row of skeletonRows; track row) {
-        <div class="row skeleton-row">
-          <span class="text">
-            <app-skeleton class="line name-line" /><app-skeleton class="line meta-line" />
-          </span>
-        </div>
-      }
+      <div class="rows">
+        @for (row of skeletonRows; track row) {
+          <div class="row skeleton-row">
+            <span class="text">
+              <app-skeleton class="line name-line" /><app-skeleton class="line meta-line" />
+            </span>
+          </div>
+        }
+      </div>
     </ng-template>
     <ng-template appScreenContent>
       @if (rows().length) {
         <ul class="rows">
           @for (row of rows(); track row.id) {
             <li>
-              <a class="row" [routerLink]="['/customers', row.id]">
+              <a class="row" [routerLink]="['/customers', row.id]" (click)="writePendingSearch()">
                 <span class="text">
                   <span class="name">{{ row.name }}</span>
                   @if (row.meta) {
@@ -63,6 +65,9 @@
       } @else {
         <div class="no-match">
           <h2 class="no-match-title">No one called '{{ search() }}'.</h2>
+          <button class="add" type="button" (click)="openForm(search())">
+            <app-icon name="plus" />Add '{{ search() }}' as a new customer
+          </button>
         </div>
       }
     </ng-template>
@@ -74,5 +79,5 @@
 </app-sticky-action-bar>
 
 @if (formOpen()) {
-  <app-customer-form (saved)="onSaved($event)" (closed)="closeForm()" />
+  <app-customer-form [initialName]="formName()" (saved)="onSaved($event)" (closed)="closeForm()" />
 }

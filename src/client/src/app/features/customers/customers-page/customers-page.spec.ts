@@ -1,5 +1,9 @@
+import { Location } from '@angular/common';
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { provideLocationMocks } from '@angular/common/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import {
@@ -9,7 +13,7 @@ import {
   CustomersClient,
 } from '../../../api/generated/api-client';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
-import { CustomersPage } from './customers-page';
+import { CustomersPage, SEARCH_URL_DELAY_MS } from './customers-page';
 
 const ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
 
@@ -170,6 +174,23 @@ describe('CustomersPage', () => {
     expect(query('.no-match-title')?.textContent?.trim()).toBe("No one called 'Greg'.");
   });
 
+  it('with no match, Add opens the form with the text as Name, and Cancel closes it without asking', async () => {
+    create(of({ items: ITEMS }));
+    await settle();
+    await search(' Greg ');
+
+    button("Add 'Greg' as a new customer")!.click();
+    await settle();
+    expect(query<HTMLInputElement>('#customer-name')!.value).toBe('Greg');
+
+    [...root().querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Cancel')!.click();
+    await settle();
+    expect(query('app-sheet')).toBeNull();
+
+    await open();
+    expect(query<HTMLInputElement>('#customer-name')!.value).toBe('');
+  });
+
   it('with no customers shows the empty state and New customer', async () => {
     create(of({ items: [] }));
     await settle();
@@ -299,5 +320,110 @@ describe('CustomersPage', () => {
     expect(navigate).toHaveBeenCalledWith(['/customers', ID]);
     expect(query('app-sheet')).toBeNull();
     expect(TestBed.inject(ToastService).toast()?.message).toBe('Saved.');
+  });
+});
+
+@Component({ template: 'card' })
+class CardStub {}
+
+describe('CustomersPage search in the URL', () => {
+  let harness: RouterTestingHarness;
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'customers', component: CustomersPage },
+          { path: 'customers/:id', component: CardStub },
+        ]),
+        provideLocationMocks(),
+        { provide: CustomersClient, useValue: { listCustomers: () => of({ items: ITEMS }) } },
+        ToastService,
+      ],
+    });
+    harness = await RouterTestingHarness.create();
+    // Listen to the browser's Back, as the app's router does from its first navigation.
+    TestBed.inject(Router).initialNavigation();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  function root(): HTMLElement {
+    return harness.routeNativeElement!;
+  }
+
+  function rowNames(): string[] {
+    return [...root().querySelectorAll('.row .name')].map((n) => n.textContent!.trim());
+  }
+
+  function field(): HTMLInputElement {
+    return root().querySelector<HTMLInputElement>('#customer-search')!;
+  }
+
+  function url(): string {
+    return TestBed.inject(Location).path();
+  }
+
+  async function wait(ms: number): Promise<void> {
+    await vi.advanceTimersByTimeAsync(ms);
+    harness.detectChanges();
+  }
+
+  async function type(value: string): Promise<void> {
+    field().value = value;
+    field().dispatchEvent(new Event('input'));
+    await wait(0);
+  }
+
+  it('filters at once and writes the trimmed text as ?q= 300 ms after the last key, replacing the entry', async () => {
+    await harness.navigateByUrl('/customers');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+
+    await type('Jo');
+    await wait(SEARCH_URL_DELAY_MS - 100);
+    await type('Jos ');
+    expect(rowNames()).toEqual(['José Ortiz']);
+
+    await wait(SEARCH_URL_DELAY_MS - 1);
+    expect(url()).toBe('/customers');
+
+    await wait(1);
+    expect(url()).toBe('/customers?q=Jos');
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(navigate.mock.calls[0][1]).toMatchObject({ replaceUrl: true });
+    expect(field().value).toBe('Jos ');
+
+    await type('');
+    await wait(SEARCH_URL_DELAY_MS);
+    expect(url()).toBe('/customers');
+  });
+
+  it('opens with the search of ?q=, and the tab bar link without q clears it', async () => {
+    await harness.navigateByUrl('/customers?q=lee');
+    await wait(0);
+    expect(field().value).toBe('lee');
+    expect(rowNames()).toEqual(['Mike Lee']);
+
+    await harness.navigateByUrl('/customers');
+    await wait(0);
+    expect(field().value).toBe('');
+    expect(rowNames()).toHaveLength(3);
+  });
+
+  it('a row tapped before the URL write keeps the search for Back from the card', async () => {
+    await harness.navigateByUrl('/customers');
+    await type('ruiz');
+
+    root().querySelector<HTMLAnchorElement>('a.row')!.click();
+    await wait(0);
+    expect(url()).toBe('/customers/id-ana');
+
+    TestBed.inject(Location).back();
+    await wait(0);
+    await wait(0);
+    expect(url()).toBe('/customers?q=ruiz');
+    expect(field().value).toBe('ruiz');
+    expect(rowNames()).toEqual(['Ana Ruiz']);
   });
 });
