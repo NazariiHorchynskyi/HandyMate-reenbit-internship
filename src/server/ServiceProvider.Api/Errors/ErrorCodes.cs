@@ -150,6 +150,9 @@ internal static class ErrorCodes
     /// <summary>A Customer name, email, Address, Other label or On-site contact name that is too long (field error).</summary>
     public const string CustomerTooLong = CustomerErrorCodes.TooLong;
 
+    /// <summary>Another Customer of the same Provider has one of the phone numbers; the answer names it, and "save anyway" saves.</summary>
+    public const string CustomerDuplicatePhone = CustomerErrorCodes.DuplicatePhone;
+
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

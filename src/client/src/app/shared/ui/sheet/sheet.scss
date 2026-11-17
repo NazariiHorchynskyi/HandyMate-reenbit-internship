@@ -1,0 +1,100 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Over everything, the tab bar (1) and the toast (2) included. It follows the visual viewport when the script
+// sets `--sheet-top` and `--sheet-height` (an on-screen keyboard shrinks it), else it fills the screen.
+:host {
+  position: fixed;
+  inset-block-start: var(--sheet-top, 0);
+  inset-inline: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: var(--sheet-height, 100vh);
+  height: var(--sheet-height, 100dvh);
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background-color: color-mix(in srgb, var(--color-scrim) 50%, transparent);
+}
+
+// A phone and a tablet: 90% of the screen high, full width, round at the top.
+.dialog {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 90%;
+  border-radius: var(--rounded-lg) var(--rounded-lg) 0 0;
+  background-color: var(--color-surface-base);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.header {
+  display: flex;
+  flex: none;
+  gap: var(--spacing-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-2) var(--spacing-2) var(--spacing-2) var(--spacing-4);
+  border-block-end: 1px solid var(--color-border-default);
+}
+
+.title {
+  @include typography('title');
+
+  margin: 0;
+  min-width: 0;
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.close {
+  @include text-action;
+
+  flex: none;
+  color: var(--color-ink-primary);
+}
+
+// The only part that scrolls.
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--spacing-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  flex: none;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-block-start: 1px solid var(--color-border-default);
+  background-color: var(--color-surface-base);
+
+  &:empty {
+    display: none;
+  }
+}
+
+// From 1024 px: a centred 560 px dialog, as high as its content up to 90% of the screen.
+@include desktop-up {
+  :host {
+    align-items: center;
+  }
+
+  .dialog {
+    width: rem(560px);
+    max-width: calc(100% - 2 * var(--spacing-margin-desktop));
+    height: auto;
+    max-height: 90%;
+    border-radius: var(--rounded-lg);
+  }
+}

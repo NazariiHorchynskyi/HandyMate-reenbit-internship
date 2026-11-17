@@ -56,3 +56,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-t1-tax-and-time-zone-endpoint.md`
   summary: Map browser-reported US time zone aliases (`America/Detroit`, `America/Indiana/Indianapolis`, `America/Kentucky/Louisville`, `America/Boise` and similar) to the 11 supported ids, at sign-up or when P-23 preselects the zone.
   evidence: Sign-up stores any valid IANA id, while `PUT /api/providers/{id}/tax-and-time-zone` accepts only the 11 ids in `TimeZoneRules`; a Provider in Michigan, Indiana, Kentucky or Idaho would see a zone that isn't on the P-23 list and must re-pick it before the save succeeds (review row B4).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-t3-build-the-customer-form.md`
+  summary: Check the Banner's second action (Open existing customer / Save anyway) at 360 px and 200% zoom on a real screen.
+  evidence: Unverified (maybe-false). `banner.scss` is unchanged and `.body` is `flex-wrap`, so the second action should wrap, but no test or browser check showed the duplicate banner; settle it with the Phase B manual check at 360 and 1024 px.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-t3-build-the-customer-form.md`
+  summary: Check `<app-sheet>` under pinch zoom and 200% zoom: `--sheet-height` follows `visualViewport.height`, which also changes when the user zooms.
+  evidence: Unverified (maybe-false). A pinch-zoomed user could get a shrunken, offset sheet; only a device check can settle it (listed as a manual check in the spec).

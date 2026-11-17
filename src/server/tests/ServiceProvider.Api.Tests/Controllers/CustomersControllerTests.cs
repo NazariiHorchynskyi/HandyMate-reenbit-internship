@@ -26,6 +26,15 @@ public sealed class CustomersControllerTests
     private static readonly string[] OneWrongPhone = ["5552345678", "555 234"];
     private static readonly string[] EditedPhones = ["+1 555 999 8888"];
     private static readonly string[] FourPhones = ["1", "2", "3", "4"];
+    private static readonly string[] SharedPhone = ["555 234 5678"];
+    private static readonly string[] SharedAndAnotherOfTheFirst = ["555 234 5678", "555 345 6789"];
+    private static readonly string[] DuplicatePhones1 = ["(555) 234-5678"];
+    private static readonly string[] DuplicatePhones2 = ["(555) 777-1212"];
+    private static readonly string[] DuplicatePhones3 = ["555 234 5678"];
+    private static readonly string[] DuplicatePhones4 = ["555 777 1212"];
+    private static readonly string[] DuplicatePhones5 = ["555-345-6789", "555-234-5678"];
+    private static readonly string[] DuplicatePhones6 = ["555-777-1212"];
+    private static readonly string[] DuplicatePhones7 = ["(555) 234-5678", "+1 555 345 6789"];
 
     [Fact]
     public async Task Create_returns_201_with_the_card_and_its_Location_and_the_read_returns_the_same_card()
@@ -253,6 +262,130 @@ public sealed class CustomersControllerTests
         Assert.Equal(HttpStatusCode.NotFound, readB.StatusCode);
     }
 
+    // The duplicate phone check (2.1-T3)
+
+    [Fact]
+    public async Task Create_with_a_phone_of_another_Customer_returns_409_naming_it_and_saves_nothing()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var existing = await CreateAsync(client, provider);
+
+        using var response = await SendAsync(client, provider, HttpMethod.Post, CustomersUrl, new { name = "Linda", email = "l@example.com", phones = DuplicatePhones1 });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        var problem = await ReadJsonAsync(response);
+        Assert.Equal(ErrorCodes.CustomerDuplicatePhone, problem.GetProperty("code").GetString());
+        Assert.Equal(existing, problem.GetProperty("duplicate").GetProperty("id").GetGuid());
+        Assert.Equal("Mary-Jane O'Brien", problem.GetProperty("duplicate").GetProperty("name").GetString());
+        // The title never carries the name.
+        Assert.DoesNotContain("Mary", problem.GetProperty("title").GetString());
+
+        // Nothing was saved: the same body without that phone saves, and the only other Customer is the existing one.
+        using var again = await SendAsync(client, provider, HttpMethod.Post, CustomersUrl, new { name = "Linda", email = "l@example.com", phones = DuplicatePhones2 });
+        Assert.Equal(HttpStatusCode.Created, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_with_save_anyway_saves_although_a_phone_is_used()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        await CreateAsync(client, provider);
+
+        using var response = await SendAsync(client, provider, HttpMethod.Post, CustomersUrl, new { name = "Linda", email = "l@example.com", phones = DuplicatePhones3, saveAnyway = true });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(["5552345678"], Strings((await ReadJsonAsync(response)).GetProperty("phones")));
+    }
+
+    [Fact]
+    public async Task The_same_number_of_another_Provider_and_the_On_site_phone_are_not_duplicates()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var providerA = await SignUpAsync(client);
+        var providerB = await SignUpAsync(client);
+        await CreateAsync(client, providerA);
+
+        using var ofAnotherProvider = await SendAsync(client, providerB, HttpMethod.Post, CustomersUrl, new { name = "Linda", email = "l@example.com", phones = DuplicatePhones3 });
+        using var onSite = await SendAsync(client, providerA, HttpMethod.Post, CustomersUrl, new { name = "Linda", email = "l@example.com", onSiteContactPhone = "555 234 5678" });
+
+        Assert.Equal(HttpStatusCode.Created, ofAnotherProvider.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, onSite.StatusCode);
+    }
+
+    [Fact]
+    public async Task Edit_keeps_the_Customers_own_numbers_and_refuses_another_Customers_unless_save_anyway()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var own = await CreateAsync(client, provider);
+        using var otherCreated = await SendAsync(client, provider, HttpMethod.Post, CustomersUrl, new { name = "Ana Ruiz", email = "a@example.com", phones = DuplicatePhones4 });
+        var other = (await ReadJsonAsync(otherCreated)).GetProperty("id").GetGuid();
+
+        // Its own numbers, in another format and order: not a duplicate.
+        using var ownNumbers = await SendAsync(client, provider, HttpMethod.Put, $"{CustomersUrl}/{own}", new { name = "Linda", email = "l@example.com", phones = DuplicatePhones5, version = 0 });
+        Assert.Equal(HttpStatusCode.OK, ownNumbers.StatusCode);
+
+        // Ana's number: refused, and the card stays as it was.
+        var withAnas = new { name = "Linda Again", email = "l@example.com", phones = DuplicatePhones6, version = 1 };
+        using var refused = await SendAsync(client, provider, HttpMethod.Put, $"{CustomersUrl}/{own}", withAnas);
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var problem = await ReadJsonAsync(refused);
+        Assert.Equal(ErrorCodes.CustomerDuplicatePhone, problem.GetProperty("code").GetString());
+        Assert.Equal(other, problem.GetProperty("duplicate").GetProperty("id").GetGuid());
+        using var unchanged = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}/{own}");
+        var unchangedCard = await ReadJsonAsync(unchanged);
+        Assert.Equal("Linda", unchangedCard.GetProperty("name").GetString());
+        Assert.Equal(1, unchangedCard.GetProperty("version").GetInt32());
+
+        // The same request with saveAnyway saves and raises the version.
+        using var anyway = await SendAsync(client, provider, HttpMethod.Put, $"{CustomersUrl}/{own}", new { name = "Linda Again", email = "l@example.com", phones = DuplicatePhones6, version = 1, saveAnyway = true });
+        Assert.Equal(HttpStatusCode.OK, anyway.StatusCode);
+        Assert.Equal(2, (await ReadJsonAsync(anyway)).GetProperty("version").GetInt32());
+    }
+
+    [Fact]
+    public async Task A_shared_number_saved_with_save_anyway_is_not_asked_about_again_on_an_edit()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        await CreateAsync(client, provider);
+        using var sharing = await SendAsync(client, provider, HttpMethod.Post, CustomersUrl, new { name = "Ana Ruiz", email = "a@example.com", phones = SharedPhone, saveAnyway = true });
+        var sharingId = (await ReadJsonAsync(sharing)).GetProperty("id").GetGuid();
+
+        // Only the email changes: the shared number is not new to this Customer.
+        using var emailOnly = await SendAsync(client, provider, HttpMethod.Put, $"{CustomersUrl}/{sharingId}", new { name = "Ana Ruiz", email = "new@example.com", phones = SharedPhone, version = 0 });
+        Assert.Equal(HttpStatusCode.OK, emailOnly.StatusCode);
+
+        // A number it does not have yet, which the first Customer has, is still a warning.
+        using var addsOne = await SendAsync(client, provider, HttpMethod.Put, $"{CustomersUrl}/{sharingId}", new { name = "Ana Ruiz", email = "new@example.com", phones = SharedAndAnotherOfTheFirst, version = 1 });
+        Assert.Equal(HttpStatusCode.Conflict, addsOne.StatusCode);
+        Assert.Equal(ErrorCodes.CustomerDuplicatePhone, (await ReadJsonAsync(addsOne)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task A_stale_edit_gets_changed_elsewhere_not_the_duplicate_warning()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var own = await CreateAsync(client, provider);
+        using var otherCreated = await SendAsync(client, provider, HttpMethod.Post, CustomersUrl, new { name = "Ana Ruiz", email = "a@example.com", phones = DuplicatePhones4 });
+        Assert.Equal(HttpStatusCode.Created, otherCreated.StatusCode);
+
+        using var response = await SendAsync(client, provider, HttpMethod.Put, $"{CustomersUrl}/{own}", new { name = "Linda", email = "l@example.com", phones = DuplicatePhones4, version = 5 });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(ErrorCodes.ChangedElsewhere, (await ReadJsonAsync(response)).GetProperty("code").GetString());
+    }
+
     [Theory]
     [InlineData("POST", CustomersUrl)]
     [InlineData("GET", "/api/customers/00000000-0000-0000-0000-000000000001")]
@@ -277,7 +410,7 @@ public sealed class CustomersControllerTests
     {
         name = "  Mary-Jane   O’Brien ",
         email = " mj@example.com ",
-        phones = new[] { "(555) 234-5678", "+1 555 345 6789" },
+        phones = DuplicatePhones7,
         addresses = new object[]
         {
             new { text = " 12  Main St, Apt #4 ", label = "Home" },

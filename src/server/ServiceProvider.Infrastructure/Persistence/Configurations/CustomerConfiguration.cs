@@ -53,6 +53,9 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
                 .HasMaxLength(CompanyProfileRules.PhoneLength)
                 .IsUnicode(false)
                 .IsRequired();
+
+            // The duplicate phone check looks a number up among the Provider's Customers (Design Note 2.1-T3).
+            phones.HasIndex(phone => phone.Number);
         });
         builder.Navigation(c => c.Phones).HasField("_phones").UsePropertyAccessMode(PropertyAccessMode.Field);
 
