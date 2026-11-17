@@ -1,7 +1,9 @@
 # Design Note: 2.3-T4. Build the Customers tab, list and search
 **Task:** [2.3-T4 Build the Customers tab, list and search](https://github.com/Reenbit/camp-2026-mmartsinko/issues/121) (Story 2.3: "Delete a Customer", which becomes Archive and Restore; the task was 2.2-T3 of Story 2.2 "Customer list and search")  
 **Author:** Roman Melnychuk  
-**Date:** 2026-11-17
+**Date:** 2026-11-17  
+**Progress:** built, with one open finding. Built: the search rules (`customer-search.ts`), the page with the list A–Z, the counter, the rows, the loading, empty and error states with **Try again** and **Refresh**, `?q=` written 300 ms after the last key and before a row tap, the tab link clearing the search, no match with **Add 'Greg'** and `initialName` in the form, the `search`, `refresh` and `plus` icons. Two files outside the list in section 1, with Roman's OK: `provider-shell.spec.ts` (the shell tests answer the list request; the routing test at 360 and 1024 px) and the comment in `customers.routes.ts`. Checks on 2026-11-18: `npm run check` (format, lint, tests, build; the only budget warning is the old one of `company-profile-form.scss`). Manual check by Roman on the local Docker stack at 360 and 1024 px: passed for the empty state, the list A–Z, the counter, a row to the card and Back, search by name and by the second phone, no match with Add and Cancel without Discard, `?q=` kept after Back, the tab link clearing it, the error state with **Try again** and **Refresh**.  
+**Open finding:** at 360 × 740 px, for a new Provider with the "Confirm your email to send documents." banner (the Provider who sees the empty state), "Add your first customer." is under the sticky **New customer** bar and needs a scroll. Most of the space is the 96 px above the icon in the shared `screen-state.scss` (`.empty`, `calc(var(--spacing-7) * 2)`); the Customers page can give back at most about 32 px. Proposed fix, to agree with the team because Jobs uses the same empty state: 96 → 48 px (`var(--spacing-7)`) in the shared component. Not changed in this task.
 
 ## 1. What this touches
 **Client only.** The temporary Customers page of 2.1-T3 (only **New customer**) becomes the real Customers tab: the list of the Provider's Customers from `GET /api/customers` (PR #136), the search in the browser, the counter, a row that opens the card, the sticky **New customer** bar, the no-match state with **Add 'Greg' as a new customer**, and the empty, loading and error states. The look is Nazarii's agreed design (2.2-T1, `layouts/customers/` on `feature/2.2-customer-list`).
@@ -123,13 +125,14 @@
 | Debounce | Tests for debounce | Search makes no request, so nothing to debounce there. The 300 ms is on the URL write (decision 3), and the tests cover it |
 
 ## 5. Risks and impact
-1. **The base branch.** `GET /api/customers` (PR #136) is merged into `feature/2.2-customer-list`; this branch comes from `feature/2.3-archive-customer`, which does not have it. Merging the two touches 7 files (`git merge-tree` today): conflicts in `CustomersController.cs`, `DependencyInjection.cs` and `CustomersControllerTests.cs`; auto-merged but to be rebuilt or checked: `openapi.json`, the generated `api-client.ts`, `AppDbContextModelSnapshot.cs` (the archive and name-index migrations) and `CustomerConfiguration.cs`. The base for the code is decided before coding. Until then the code can be written against the generated client of #136, but the PR cannot pass CI, which checks that the generated client matches `openapi.json`.
-2. **Archived Customers in the list.** Archive and Restore (PR #135) are on `feature/2.3-archive-customer`, but the list query filters nothing until 2.3-T5 adds `archived`. Until then an archived Customer shows in the list. The client needs no change when T5 lands.
-3. **The existing page.** The placeholder's tests (New customer, the sheet, the saved Customer's card) must keep passing. The form gets one optional input; with no `initialName` it works as before.
-4. **Stale list.** A Customer added on another device shows only after reopening the tab, Back from a card, or a reload; on a loaded list there is no Refresh (section 7).
-5. **Large lists.** Filtering in the browser is fine for hundreds of Customers; above about 2,000 the list needs paging or a server search (the list design note).
-6. **Personal data.** The search text goes into the URL and the browser history of the Provider's own device. Nothing typed or listed is logged.
-7. **Size.** About 450 lines of code and 500 of tests; under the 1000-line limit.
+1. **The base branch.** The code needs `GET /api/customers` (PR #136), which is in `feature/2.2-customer-list`. This branch starts at `d0a33fc`, the merge of #136 there. `feature/2.3-archive-customer` has been rebuilt on top of `feature/2.2-customer-list`, so it contains #136 and `d0a33fc`. The PR goes into `feature/2.3-archive-customer` (Story 2.3); no merge of branches is needed.
+2. **The list response changes in PR #138** (2.3-T5, not merged yet). It adds `?archived=` and a required `archivedCount` to the list response and the generated client. When it lands, the test fixtures `{ items: [] }` (`customers-page.spec.ts`, `provider-shell.spec.ts`) need `archivedCount: 0`. Nothing is changed for it now.
+3. **Archived Customers in the list.** Archive and Restore (PR #135) are on `feature/2.3-archive-customer`, but the list query filters nothing until 2.3-T5 adds `archived`. Until then an archived Customer shows in the list. The client needs no change when T5 lands.
+4. **The existing page.** The placeholder's tests (New customer, the sheet, the saved Customer's card) must keep passing. The form gets one optional input; with no `initialName` it works as before.
+5. **Stale list.** A Customer added on another device shows only after reopening the tab, Back from a card, or a reload; on a loaded list there is no Refresh (section 7).
+6. **Large lists.** Filtering in the browser is fine for hundreds of Customers; above about 2,000 the list needs paging or a server search (the list design note).
+7. **Personal data.** The search text goes into the URL and the browser history of the Provider's own device. Nothing typed or listed is logged.
+8. **Size.** About 450 lines of code and 500 of tests; under the 1000-line limit. Built: about 430 lines of code and 380 of tests (`git diff --stat d0a33fc`, part 3 included).
 
 **Tests** (happy path plus one or two edge cases per behaviour):
 - **Search rules:** name in any case and with accents; no match; digits anywhere in a second phone, shown in the meta line; text with letters and digits does not search phones; the meta line falls back to the first phone, the Address, nothing; the counter text, singular and plural, with and without search.
@@ -162,3 +165,5 @@ Proposed: **about 4 hours**, without deciding and merging the base branch (risk 
 | 2.1-T4 Customer card view | 3 h | not recorded | The same feature: `rxResource`, screen states and skeleton, `formatPhone` |
 
 This task is about one and a half times 1.8-T3: a page with the same states, plus the search rules and the URL, but no form of its own. If it slips, it will be the URL write around Back and the tab bar link, about +0.5 h.
+
+Actual: **about 1 h 35 min** (2026-11-17 22:35 – 2026-11-18 00:10): the code, the tests, the manual check and this note's progress; the Design Note itself, written before, is not counted.
