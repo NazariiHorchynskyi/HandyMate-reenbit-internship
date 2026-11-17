@@ -5,6 +5,7 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Customers.CreateCustomer;
 using ServiceProvider.Application.Customers.GetCustomer;
+using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Customers.UpdateCustomer;
 
 namespace ServiceProvider.Api.Controllers;
@@ -18,6 +19,7 @@ namespace ServiceProvider.Api.Controllers;
 public sealed class CustomersController(
     CreateCustomerCommandHandler createCustomerHandler,
     GetCustomerQueryHandler getCustomerHandler,
+    ListCustomersQueryHandler listCustomersHandler,
     UpdateCustomerCommandHandler updateCustomerHandler) : ControllerBase
 {
     private const string GetCustomerRoute = "GetCustomer";
@@ -58,6 +60,22 @@ public sealed class CustomersController(
         }
 
         return ToActionResult(result);
+    }
+
+    /// <summary>Lists the signed-in Provider's Customers, A to Z by name (Story 2.2).</summary>
+    /// <remarks>Every Customer of the signed-in Provider, in one answer: the id, the name, every phone and the first Address. The email, the On-site contact and the private notes are never included. Names are ordered ignoring case, and equal names by id. There are no search or paging parameters: the client searches these rows itself. A Provider with no Customers gets an empty <c>items</c> list.</remarks>
+    [HttpGet(Name = "ListCustomers")]
+    [ProducesResponseType<CustomerListResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<CustomerListResponse>> ListAsync(CancellationToken cancellationToken)
+    {
+        // Personal data must not be stored by browsers or proxies.
+        Response.Headers.CacheControl = "no-store";
+
+        var items = await listCustomersHandler.HandleAsync(new ListCustomersQuery(), cancellationToken);
+
+        return CustomerListResponse.From(items);
     }
 
     /// <summary>Returns a Customer card with its private notes; only the signed-in Provider's own Customers (Story 2.1).</summary>

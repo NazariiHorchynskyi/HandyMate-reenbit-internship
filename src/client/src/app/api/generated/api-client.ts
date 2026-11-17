@@ -489,6 +489,69 @@ export class CustomersClient {
     }
 
     /**
+     * Lists the signed-in Provider's Customers, A to Z by name (Story 2.2).
+     * @return OK
+     */
+    listCustomers(): Observable<CustomerListResponse> {
+        let url_ = this.baseUrl + "/api/customers";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processListCustomers(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processListCustomers(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CustomerListResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CustomerListResponse>;
+        }));
+    }
+
+    protected processListCustomers(response: HttpResponseBase): Observable<CustomerListResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CustomerListResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Returns a Customer card with its private notes; only the signed-in Provider's own Customers (Story 2.1).
      * @return OK
      */
@@ -1819,6 +1882,28 @@ export interface CustomerAddressResponse {
     label: CustomerAddressLabel;
     /** The label text with `Other`, e.g. `Lake house`; null with any other label. */
     otherLabel: string | undefined;
+
+    [key: string]: any;
+}
+
+/** One row of the Customer list. It never carries the email, the On-site contact or the private notes. */
+export interface CustomerListItemResponse {
+    /** The Customer id. */
+    id: string;
+    /** A person's first and last name, or a business name, in its cleaned-up form. */
+    name: string;
+    /** Every phone number as 10 digits, e.g. `5552345678`, in their saved order; empty when none. The client searches and formats them. */
+    phones: string[];
+    /** The text of the first Address in the saved order, e.g. `12 Main St, Apt #4`; null when there are no Addresses. */
+    firstAddress: string | undefined;
+
+    [key: string]: any;
+}
+
+/** The signed-in Provider's Customers for the Customers tab (Story 2.2), in an object so later fields do not break the contract. */
+export interface CustomerListResponse {
+    /** The rows, A to Z by name (case ignored), equal names in a stable order; empty when there are none. */
+    items: CustomerListItemResponse[];
 
     [key: string]: any;
 }

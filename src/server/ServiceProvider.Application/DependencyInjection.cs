@@ -14,6 +14,7 @@ using ServiceProvider.Application.Auth.SignOut;
 using ServiceProvider.Application.Auth.SignUp;
 using ServiceProvider.Application.Customers.CreateCustomer;
 using ServiceProvider.Application.Customers.GetCustomer;
+using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Customers.UpdateCustomer;
 using ServiceProvider.Application.Providers.CompleteOnboarding;
 using ServiceProvider.Application.Providers.GetProvider;
@@ -55,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<RemoveLogoCommandHandler>();
         services.AddScoped<CreateCustomerCommandHandler>();
         services.AddScoped<GetCustomerQueryHandler>();
+        services.AddScoped<ListCustomersQueryHandler>();
         services.AddScoped<UpdateCustomerCommandHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();

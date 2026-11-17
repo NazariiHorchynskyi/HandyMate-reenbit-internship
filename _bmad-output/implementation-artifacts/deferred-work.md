@@ -83,3 +83,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-1-t3-build-the-customer-form.md`
   summary: Check `<app-sheet>` under pinch zoom and 200% zoom: `--sheet-height` follows `visualViewport.height`, which also changes when the user zooms.
   evidence: Unverified (maybe-false). A pinch-zoomed user could get a shrunken, offset sheet; only a device check can settle it (listed as a manual check in the spec).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-2-t2-customer-list-endpoint.md`
+  summary: When archive is built, add `ArchivedAt == null` to `CustomerListReader` (and `archived` / `archivedCount` to `GET /api/customers`), so archived Customers are hidden from the list and the browser search.
+  evidence: The list endpoint returns every Customer because `ArchivedAt` does not exist yet (design note for the Customer list endpoint, risk 6). The archive design note proposes the filter and the extra fields on this endpoint.

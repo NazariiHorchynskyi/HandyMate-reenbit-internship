@@ -148,7 +148,7 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ProviderId");
+                    b.HasIndex("ProviderId", "Name");
 
                     b.ToTable("Customers", (string)null);
                 });
