@@ -27,6 +27,7 @@ function customer(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
     onSiteContactPhone: undefined,
     privateNotes: undefined,
     version: 2,
+    archivedAt: undefined,
     ...overrides,
   };
 }

@@ -6,7 +6,7 @@ namespace ServiceProvider.Domain.Customers;
 /// A customer of one Provider (Story 2.1, Design Note 2.1-T2): the Customer card with its name, email, phones,
 /// Addresses, On-site contact, private notes and the edit-conflict version. It belongs to exactly one Provider for its
 /// whole life: <see cref="ProviderId"/> is set once, by <see cref="Create"/>, and no method changes it. Customers are
-/// never deleted.
+/// never deleted; they are archived and restored (<see cref="Archive"/>, <see cref="Restore"/>).
 /// </summary>
 public sealed class Customer : IProviderOwned
 {
@@ -51,13 +51,19 @@ public sealed class Customer : IProviderOwned
     public string? PrivateNotes { get; private set; }
 
     /// <summary>
-    /// The edit-conflict version: 0 for a new Customer, raised by 1 on every edit. An edit made from an older version
-    /// is refused, so a save on one device never silently overwrites a save on another.
+    /// The edit-conflict version: 0 for a new Customer, raised by 1 on every edit, archive and restore. An edit made
+    /// from an older version is refused, so a save on one device never silently overwrites a save on another.
     /// </summary>
     public int Version { get; private set; }
 
     /// <summary>When the card was created (UTC).</summary>
     public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>When the Customer was archived (UTC); null while it is active.</summary>
+    public DateTimeOffset? ArchivedAt { get; private set; }
+
+    /// <summary>True while the Customer is archived. It can still be read by id; the client does not offer Edit for it.</summary>
+    public bool IsArchived => ArchivedAt is not null;
 
     /// <summary>Creates a Customer of <paramref name="providerId"/> with <see cref="Version"/> 0.</summary>
     /// <param name="providerId">The signed-in Provider; required.</param>
@@ -126,6 +132,47 @@ public sealed class Customer : IProviderOwned
     {
         Apply(name, email, phones, addresses, onSiteContactName, onSiteContactPhone, privateNotes);
         Version++;
+    }
+
+    /// <summary>
+    /// Archives the Customer and raises the version. Does nothing when it is already archived, so a repeat changes
+    /// neither <see cref="ArchivedAt"/> nor <see cref="Version"/>.
+    /// </summary>
+    /// <param name="utcNow">The archive time, with a zero offset.</param>
+    /// <returns>True when the Customer changed; false when it was already archived.</returns>
+    /// <exception cref="ArgumentException">The time is not UTC.</exception>
+    public bool Archive(DateTimeOffset utcNow)
+    {
+        // SQL Server datetimeoffset keeps any offset as given, so a local time would be stored silently.
+        if (utcNow.Offset != TimeSpan.Zero)
+        {
+            throw new ArgumentException("Time must be in UTC.", nameof(utcNow));
+        }
+
+        if (IsArchived)
+        {
+            return false;
+        }
+
+        ArchivedAt = utcNow;
+        Version++;
+        return true;
+    }
+
+    /// <summary>
+    /// Makes an archived Customer active again and raises the version. Does nothing when it is already active.
+    /// </summary>
+    /// <returns>True when the Customer changed; false when it was already active.</returns>
+    public bool Restore()
+    {
+        if (!IsArchived)
+        {
+            return false;
+        }
+
+        ArchivedAt = null;
+        Version++;
+        return true;
     }
 
     private void Apply(

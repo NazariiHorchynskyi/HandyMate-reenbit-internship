@@ -33,6 +33,7 @@ function customer(version = 0): CustomerResponse {
     onSiteContactPhone: undefined,
     privateNotes: undefined,
     version,
+    archivedAt: undefined,
   };
 }
 

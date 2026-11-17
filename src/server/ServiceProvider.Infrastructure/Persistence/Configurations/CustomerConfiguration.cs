@@ -23,7 +23,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.Id).ValueGeneratedNever();
 
         // Every Customer belongs to one Provider. No navigation, so the Domain entities stay independent. Cascade only
-        // matters if a Provider is ever removed (no such feature); Customers themselves are never deleted.
+        // matters if a Provider is ever removed (no such feature); Customers themselves are never deleted, only archived.
         builder.HasOne<Provider>()
             .WithMany()
             .HasForeignKey(c => c.ProviderId)
@@ -33,6 +33,10 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(c => c.Email).HasMaxLength(CustomerRules.EmailMaxLength).IsRequired();
         builder.Property(c => c.OnSiteContactName).HasMaxLength(CustomerRules.NameMaxLength);
         builder.Property(c => c.OnSiteContactPhone).HasMaxLength(CompanyProfileRules.PhoneLength).IsUnicode(false);
+
+        // Null while the Customer is active; no default, so a row that exists before the column stays active. No index
+        // yet: it depends on the list query, so it goes with the list task (Design Note 2.3-T2).
+        builder.Property(c => c.ArchivedAt);
 
         // Private: only the full Customer card reads this column (CustomerDetails).
         builder.Property(c => c.PrivateNotes).HasMaxLength(CustomerRules.NotesMaxLength);

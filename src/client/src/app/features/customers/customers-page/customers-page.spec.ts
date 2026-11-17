@@ -24,6 +24,7 @@ describe('CustomersPage', () => {
         onSiteContactPhone: undefined,
         privateNotes: undefined,
         version: 0,
+        archivedAt: undefined,
       } satisfies CustomerResponse),
     );
     TestBed.configureTestingModule({
