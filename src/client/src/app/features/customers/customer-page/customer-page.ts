@@ -1,23 +1,31 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
+  DestroyRef,
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   linkedSignal,
-  viewChild,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import {
   ApiProblemDetailsCode,
+  CustomerAddressResponse,
   CustomerResponse,
   CustomersClient,
   SwaggerException,
 } from '../../../api/generated/api-client';
+import {
+  HEADER_ACTION_ID,
+  ScreenHeaderService,
+} from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { formatPhone } from '../../../shared/formatting/phone';
+import { Icon } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -30,14 +38,14 @@ import { CustomerForm } from '../customer-form/customer-form';
 import { CUSTOMER_LOAD_ERROR_MESSAGE, CUSTOMER_NOT_FOUND_MESSAGE } from '../customer-messages';
 
 /**
- * A **temporary** Customer card at `/customers/{id}` (Design Note 2.1-T3): the name and **Edit**, so the form's Edit
- * mode, the version, `409` and the duplicate phone check on edit can be tried in the browser. 2.1-T4 replaces the
- * page with the real card (phones, Addresses, notes) and 2.2-T3 adds the way to it from the list; the route and the
- * form stay.
+ * The Customer card at `/customers/{id}` (Design Note 2.1-T4): the saved Customer read from the server, with each
+ * phone a tap-to-call link and each Address plain text. The name is the screen title and **Edit**
+ * the action, both in the screen header (`ScreenHeaderService`); **Edit** opens the form of 2.1-T3. The way to the
+ * card from a list row comes with 2.2-T3.
  */
 @Component({
   selector: 'app-customer-page',
-  imports: [CustomerForm, RouterLink, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
+  imports: [CustomerForm, Icon, RouterLink, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
   templateUrl: './customer-page.html',
   styleUrl: './customer-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,10 +54,12 @@ export class CustomerPage {
   private readonly client = inject(CustomersClient);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
-  private readonly editButton = viewChild<ElementRef<HTMLButtonElement>>('editButton');
+  private readonly document = inject(DOCUMENT);
+  private readonly header = inject(ScreenHeaderService);
 
   protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
   protected readonly notFoundText = CUSTOMER_NOT_FOUND_MESSAGE;
+  protected readonly formatPhone = formatPhone;
 
   private readonly id = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('id') ?? '')),
@@ -80,6 +90,28 @@ export class CustomerPage {
     computation: () => false,
   });
 
+  constructor() {
+    // The name and Edit go to the header once the Customer is there; until then (and on an error) it says "Customer".
+    effect(() => {
+      const customer = this.state() === 'content' ? this.customer.value() : undefined;
+      if (customer) {
+        this.header.set(customer.name, { label: 'Edit', run: () => this.edit() });
+      } else {
+        this.header.clear();
+      }
+    });
+    inject(DestroyRef).onDestroy(() => this.header.clear());
+  }
+
+  protected telHref(phone: string): string {
+    return `tel:+1${phone}`;
+  }
+
+  /** Home, Rental and Work as they are; with Other, the Customer's own text. */
+  protected addressLabel(address: CustomerAddressResponse): string {
+    return address.otherLabel || address.label;
+  }
+
   protected edit(): void {
     this.editing.set(true);
   }
@@ -93,7 +125,9 @@ export class CustomerPage {
   protected closeForm(): void {
     this.editing.set(false);
     // Some browsers do not focus a button on a click, so the sheet cannot always find its opener.
-    afterNextRender(() => this.editButton()?.nativeElement.focus(), { injector: this.injector });
+    afterNextRender(() => this.document.getElementById(HEADER_ACTION_ID)?.focus(), {
+      injector: this.injector,
+    });
   }
 }
 

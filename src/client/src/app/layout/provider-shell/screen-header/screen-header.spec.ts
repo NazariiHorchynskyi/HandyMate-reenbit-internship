@@ -9,6 +9,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { AppHistoryService } from '../app-history.service';
 import { NOTIFICATIONS_COMING_SOON, ScreenHeader } from './screen-header';
+import { ScreenHeaderService } from './screen-header.service';
 
 /** Stands in for `ProviderShell`: provides what the header uses, and creates the history in its first navigation. */
 @Component({
@@ -133,6 +134,27 @@ describe('ScreenHeader', () => {
     ]);
     expect(bar.firstElementChild).toBe(back(element));
     expect(bar.lastElementChild).toBe(bell(element));
+  });
+
+  it('shows the title and action a screen gives it instead of the route title and the bell', async () => {
+    const element = await open('/tab/inner');
+    const run = vi.fn();
+
+    TestBed.inject(ScreenHeaderService).set('Ana Ruiz', { label: 'Edit', run });
+    harness.detectChanges();
+
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Ana Ruiz');
+    expect(bell(element)).toBeNull();
+    const action = element.querySelector<HTMLButtonElement>('button.action')!;
+    expect(action.textContent?.trim()).toBe('Edit');
+    action.click();
+    expect(run).toHaveBeenCalledOnce();
+
+    TestBed.inject(ScreenHeaderService).clear();
+    harness.detectChanges();
+
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
+    expect(bell(element)).not.toBeNull();
   });
 
   it('shows no Back outside a tab', async () => {
