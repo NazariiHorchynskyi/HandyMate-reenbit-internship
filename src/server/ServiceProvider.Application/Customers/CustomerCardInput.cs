@@ -27,6 +27,15 @@ public sealed record CustomerCardInput(
     /// <summary>The phones for <see cref="Customer.Create"/> or <see cref="Customer.Update"/>; only after <see cref="CustomerValidator"/> found no error.</summary>
     internal IReadOnlyList<string> PhonesToSave() => [.. (Phones ?? []).Select(phone => phone!)];
 
+    /// <summary>
+    /// The phones as the 10 digits that are saved (and compared by the duplicate check); only after
+    /// <see cref="CustomerValidator"/> found no error.
+    /// </summary>
+    internal IReadOnlyList<string> PhoneNumbers() =>
+        [.. PhonesToSave().Select(phone => CustomerRules.TryNormalizePhone(phone, out var number)
+            ? number!
+            : throw new InvalidOperationException("A phone number reached the duplicate check without being validated."))];
+
     /// <summary>The Addresses for <see cref="Customer.Create"/> or <see cref="Customer.Update"/>; only after <see cref="CustomerValidator"/> found no error.</summary>
     internal IReadOnlyList<CustomerAddressInput> AddressesToSave() =>
         [.. (Addresses ?? []).Select(address => new CustomerAddressInput(address!.Text, address.Label!.Value, address.OtherLabel))];

@@ -31,6 +31,7 @@ import { ApiProblemDetailsCode, ProviderProfileResponse } from '../../../api/gen
 import { formatPhone } from '../../../shared/formatting/phone';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
+import { PhoneList } from '../../../shared/ui/phone-list/phone-list';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -105,7 +106,16 @@ export function modelOf(profile: ProviderProfileResponse): CompanyProfileModel {
  */
 @Component({
   selector: 'app-company-profile-form',
-  imports: [Banner, DocumentPreview, FieldError, FormField, FormRoot, Spinner, StickyActionBar],
+  imports: [
+    Banner,
+    DocumentPreview,
+    FieldError,
+    FormField,
+    FormRoot,
+    PhoneList,
+    Spinner,
+    StickyActionBar,
+  ],
   providers: [CompanyProfileService],
   templateUrl: './company-profile-form.html',
   styleUrl: './company-profile-form.scss',
@@ -130,7 +140,6 @@ export class CompanyProfileForm {
   private readonly formMessage = viewChild<Banner>('formMessage');
   private readonly logoInput = viewChild<ElementRef<HTMLInputElement>>('logoInput');
   private readonly logoButton = viewChild<ElementRef<HTMLButtonElement>>('logoButton');
-  private readonly addPhoneButton = viewChild<ElementRef<HTMLButtonElement>>('addPhoneButton');
   private readonly preview = viewChild(DocumentPreview, { read: ElementRef });
 
   protected readonly saving = this.service.saving;
@@ -139,8 +148,6 @@ export class CompanyProfileForm {
   protected readonly logoHint = LOGO_HINT;
 
   protected readonly businessNameErrorId = 'company-profile-business-name-error';
-  protected readonly phone1ErrorId = 'company-profile-phone-1-error';
-  protected readonly phone2ErrorId = 'company-profile-phone-2-error';
   protected readonly addressErrorId = 'company-profile-address-error';
   protected readonly emailErrorId = 'company-profile-email-error';
   protected readonly logoErrorId = 'company-profile-logo-error';
@@ -179,6 +186,15 @@ export class CompanyProfileForm {
 
   /** The second phone row is shown. */
   protected readonly secondPhoneShown = signal(false);
+
+  /** The phone rows of `<app-phone-list>` (shared with the Customer form): the first, and the second when shown. */
+  protected readonly phoneLabels = ['Phone', 'Second phone'];
+  protected readonly phoneFields = computed(() =>
+    this.secondPhoneShown() ? [this.form.phone1, this.form.phone2] : [this.form.phone1],
+  );
+  protected readonly phoneErrors = computed(() =>
+    this.secondPhoneShown() ? [this.phone1Errors(), this.phone2Errors()] : [this.phone1Errors()],
+  );
 
   /** The staged logo change, sent with Save. */
   protected readonly staged = signal<StagedLogo | null>(null);
@@ -253,17 +269,15 @@ export class CompanyProfileForm {
     });
   }
 
+  /** **+ Add phone**: the list focuses the new row. */
   protected addSecondPhone(): void {
     this.secondPhoneShown.set(true);
-    afterNextRender(() => this.form.phone2().focusBoundControl(), { injector: this.injector });
   }
 
+  /** **Remove** on the second row: the list brings the focus to **+ Add phone**. */
   protected removeSecondPhone(): void {
     this.form.phone2().value.set('');
     this.secondPhoneShown.set(false);
-    afterNextRender(() => this.addPhoneButton()?.nativeElement.focus(), {
-      injector: this.injector,
-    });
   }
 
   protected chooseLogo(): void {

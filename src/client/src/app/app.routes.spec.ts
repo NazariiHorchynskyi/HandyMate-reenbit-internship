@@ -135,7 +135,7 @@ describe('routes', () => {
     expect(inApp(harness)).toBe(true);
   });
 
-  it('opens / as the Jobs tab, titled "Jobs", with the tabs Jobs then More', async () => {
+  it('opens / as the Jobs tab, titled "Jobs", with the tabs Jobs, Customers, then More', async () => {
     TestBed.inject(AuthService).setSession(session('a'));
     const harness = await RouterTestingHarness.create();
 
@@ -152,7 +152,7 @@ describe('routes', () => {
     );
     expect(
       [...shell.querySelectorAll('app-main-nav a')].map((link) => link.textContent?.trim()),
-    ).toEqual(['Jobs', 'More']);
+    ).toEqual(['Jobs', 'Customers', 'More']);
   });
 
   it('sends a signed-out user from P-02 onboarding to P-01, remembering it', async () => {

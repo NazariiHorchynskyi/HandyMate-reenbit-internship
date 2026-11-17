@@ -128,13 +128,14 @@ describe('ProviderShell', () => {
     expect(harness.routeNativeElement?.localName).toBe('app-provider-shell');
   });
 
-  it('shows the navigation with the Jobs and More tabs, More active, on /more', async () => {
+  it('shows the navigation with the Jobs, Customers and More tabs, More active, on /more', async () => {
     await openMore();
 
     const links = [...(harness.routeNativeElement?.querySelectorAll('app-main-nav a') ?? [])];
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['Jobs', 'More']);
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Jobs', 'Customers', 'More']);
     expect(links[0].getAttribute('aria-current')).toBeNull();
-    expect(links[1].getAttribute('aria-current')).toBe('page');
+    expect(links[1].getAttribute('aria-current')).toBeNull();
+    expect(links[2].getAttribute('aria-current')).toBe('page');
   });
 
   it('does not show the navigation on the sign-up page', async () => {
@@ -199,6 +200,22 @@ describe('ProviderShell', () => {
       expect(headings[0].closest('app-screen-header')).not.toBeNull();
       expect([...headings[0].classList]).toEqual(['title']);
       expect(query('app-screen-header button[aria-label="Back"]')).toBeNull();
+    });
+
+    it('on /customers holds the only heading, Customers, with the third tab active and New customer in the page', async () => {
+      await harness.navigateByUrl('/customers');
+      await answerMe({ email: 'a@example.com', emailVerified: true });
+
+      const headings = harness.routeNativeElement?.querySelectorAll('h1') ?? [];
+      expect(headings.length).toBe(1);
+      expect(headings[0].textContent?.trim()).toBe('Customers');
+      expect(headings[0].closest('app-screen-header')).not.toBeNull();
+      expect(query('app-screen-header button[aria-label="Back"]')).toBeNull();
+
+      const links = [...(harness.routeNativeElement?.querySelectorAll('app-main-nav a') ?? [])];
+      expect(links[1].textContent?.trim()).toBe('Customers');
+      expect(links[1].getAttribute('aria-current')).toBe('page');
+      expect(query('app-customers-page button')?.textContent?.trim()).toBe('New customer');
     });
 
     it('on /more/account says Account, with Back, and keeps the More tab active', async () => {

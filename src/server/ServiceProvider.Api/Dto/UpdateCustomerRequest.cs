@@ -11,6 +11,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="OnSiteContactPhone">Optional.</param>
 /// <param name="PrivateNotes">Optional, up to 1,000 characters.</param>
 /// <param name="Version">The <c>version</c> of the card as last read; an older one returns <c>409 resource.changed_elsewhere</c>.</param>
+/// <param name="SaveAnyway">Optional. Save although another Customer of the Provider has one of the phone numbers (the edited Customer's own numbers never count): without it that case saves nothing and returns <c>409 customer.duplicate_phone</c> with that Customer's id and name.</param>
 public sealed record UpdateCustomerRequest(
     string? Name,
     string? Email,
@@ -19,4 +20,5 @@ public sealed record UpdateCustomerRequest(
     string? OnSiteContactName,
     string? OnSiteContactPhone,
     string? PrivateNotes,
-    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version);
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
+    bool SaveAnyway = false);

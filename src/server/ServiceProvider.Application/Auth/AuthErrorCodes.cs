@@ -37,4 +37,13 @@ public static class AuthErrorCodes
     /// The client offers to request a new link.
     /// </summary>
     public const string ResetLinkInvalid = "auth.reset_link_invalid";
+
+    /// <summary>
+    /// Password change (Story 1.9): the current password is wrong or empty (field error on <c>currentPassword</c>).
+    /// A field error, never <c>401</c>, so the client does not take it for an expired session.
+    /// </summary>
+    public const string CurrentPasswordWrong = "auth.current_password_wrong";
+
+    /// <summary>Password change (Story 1.9): the new password equals the current one (field error on <c>newPassword</c>).</summary>
+    public const string PasswordUnchanged = "auth.password_unchanged";
 }

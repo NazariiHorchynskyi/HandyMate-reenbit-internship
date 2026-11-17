@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
+using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.Customers;
@@ -165,6 +166,82 @@ public sealed class CustomerRepositoryTests
         Assert.Equal([(0, "5552345678")], await ReadPhoneRowsAsync(customer.Id));
     }
 
+    // The duplicate phone check (2.1-T3)
+
+    [Fact]
+    public async Task A_number_of_another_Customer_of_the_Provider_is_found_by_its_10_digits()
+    {
+        var provider = await SeedProviderAsync();
+        var other = await SaveNewAsync(provider.Id, phones: ["5559998888", "5553456789"], name: "Ana Ruiz");
+        await SaveNewAsync(provider.Id, phones: ["5552223333"], name: "Someone Else");
+
+        await using var dbContext = await CreateContextAsync(provider.Id);
+        var found = await new CustomerRepository(dbContext)
+            .FindOtherWithPhoneAsync(["5552345678", "5553456789"], null, CancellationToken.None);
+
+        Assert.Equal(new DuplicateCustomer(other.Id, "Ana Ruiz"), found);
+    }
+
+    [Fact]
+    public async Task No_match_and_no_numbers_find_nobody()
+    {
+        var provider = await SeedProviderAsync();
+        await SaveNewAsync(provider.Id, phones: ["5559998888"]);
+
+        await using var dbContext = await CreateContextAsync(provider.Id);
+        var repository = new CustomerRepository(dbContext);
+
+        Assert.Null(await repository.FindOtherWithPhoneAsync(["5552345678"], null, CancellationToken.None));
+        Assert.Null(await repository.FindOtherWithPhoneAsync([], null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task The_edited_Customers_own_numbers_never_match()
+    {
+        var provider = await SeedProviderAsync();
+        var own = await SaveNewAsync(provider.Id, phones: ["5552345678"]);
+        var other = await SaveNewAsync(provider.Id, phones: ["5553456789"], name: "Ana Ruiz");
+
+        await using var dbContext = await CreateContextAsync(provider.Id);
+        var repository = new CustomerRepository(dbContext);
+
+        Assert.Null(await repository.FindOtherWithPhoneAsync(["5552345678"], own.Id, CancellationToken.None));
+        Assert.Equal(
+            other.Id,
+            (await repository.FindOtherWithPhoneAsync(["5552345678", "5553456789"], own.Id, CancellationToken.None))!.Id);
+    }
+
+    [Fact]
+    public async Task Another_Providers_number_does_not_match()
+    {
+        var providerA = await SeedProviderAsync();
+        var providerB = await SeedProviderAsync();
+        await SaveNewAsync(providerB.Id, phones: ["5552345678"]);
+
+        await using var asA = await CreateContextAsync(providerA.Id);
+
+        Assert.Null(await new CustomerRepository(asA).FindOtherWithPhoneAsync(["5552345678"], null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task With_several_matches_the_earliest_number_of_the_request_wins_then_the_name()
+    {
+        var provider = await SeedProviderAsync();
+        var first = await SaveNewAsync(provider.Id, phones: ["5552345678"], name: "Zed Zane");
+        var second = await SaveNewAsync(provider.Id, phones: ["5553456789"], name: "Abe Adams");
+        var tie = await SaveNewAsync(provider.Id, phones: ["5553456789"], name: "Abe Adams");
+
+        await using var dbContext = await CreateContextAsync(provider.Id);
+        var repository = new CustomerRepository(dbContext);
+
+        // The request order decides before the name: Zed has the first number.
+        Assert.Equal(first.Id, (await repository.FindOtherWithPhoneAsync(["5552345678", "5553456789"], null, CancellationToken.None))!.Id);
+
+        // The same name: the lower id wins, so the answer is stable.
+        var lowest = new[] { second.Id, tie.Id }.Min();
+        Assert.Equal(lowest, (await repository.FindOtherWithPhoneAsync(["5553456789"], null, CancellationToken.None))!.Id);
+    }
+
     // Isolation between Providers
 
     [Fact]
@@ -257,11 +334,12 @@ public sealed class CustomerRepositoryTests
     private static Customer NewCustomer(
         Guid providerId,
         IReadOnlyList<string>? phones = null,
-        IReadOnlyList<CustomerAddressInput>? addresses = null) =>
+        IReadOnlyList<CustomerAddressInput>? addresses = null,
+        string name = "Linda Carter") =>
         Customer.Create(
             providerId,
             UtcNow,
-            "Linda Carter",
+            name,
             "linda@example.com",
             phones ?? ["5552345678"],
             addresses ?? [new CustomerAddressInput("12 Main St", CustomerAddressLabel.Home)],
@@ -269,9 +347,12 @@ public sealed class CustomerRepositoryTests
             "5554567890",
             "Dog in yard");
 
-    private static async Task<Customer> SaveNewAsync(Guid providerId, IReadOnlyList<string>? phones = null)
+    private static async Task<Customer> SaveNewAsync(
+        Guid providerId,
+        IReadOnlyList<string>? phones = null,
+        string name = "Linda Carter")
     {
-        var customer = NewCustomer(providerId, phones);
+        var customer = NewCustomer(providerId, phones, name: name);
         await using var dbContext = await CreateContextAsync(providerId);
         var repository = new CustomerRepository(dbContext);
         repository.Add(customer);

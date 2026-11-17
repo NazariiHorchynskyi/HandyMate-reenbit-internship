@@ -56,3 +56,30 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-t1-tax-and-time-zone-endpoint.md`
   summary: Map browser-reported US time zone aliases (`America/Detroit`, `America/Indiana/Indianapolis`, `America/Kentucky/Louisville`, `America/Boise` and similar) to the 11 supported ids, at sign-up or when P-23 preselects the zone.
   evidence: Sign-up stores any valid IANA id, while `PUT /api/providers/{id}/tax-and-time-zone` accepts only the 11 ids in `TimeZoneRules`; a Provider in Michigan, Indiana, Kentucky or Idaho would see a zone that isn't on the P-23 list and must re-pick it before the save succeeds (review row B4).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
+  summary: Update `.claude/rules/client.md` and `server.md` for 1.9-T1 (`shared/validation/`, the new `features/account/` files, `Auth/ChangePassword/`) and reconcile the "`shared/` holds no business logic" rule with `shared/validation/password-rules.ts`.
+  evidence: Review finding R4; the fix edits agent-context files, done in CLAUDE.md Flow step 3 after the build.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
+  summary: After a password change (as after a reset) other devices keep a working access token for up to 1 hour, because the security stamp is not checked per request.
+  evidence: Review finding E3; pre-existing behaviour shared with Story 1.4 (Design Note 1.4-T1 risk 2, Design Note 1.9-T1 risk 2).
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
+  summary: A refresh on another device that rotates its token while a password change (or reset) revokes all tokens can insert a token row the revoke does not see, so that session survives.
+  evidence: Follow-up review 2026-11-16 (adversarial and edge-case lenses); `RevokeAllAsync` is one UPDATE with no lock shared with the refresh path. Fix needs a lock or a per-user "sessions valid after" checked by refresh (Story 1.3 code).
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
+  summary: Rate-limit change-password per account (the token's `sub`) as well as per IP; users behind one carrier NAT IP share a bucket of 10.
+  evidence: Follow-up review 2026-11-16; Design Note 1.9-T1 decision 3 chose per IP, so this needs the developer's decision.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
+  summary: Clear messages when the change answer is lost after the server saved it, and when a parallel change wins (today "no connection" or "Wrong current password.").
+  evidence: Follow-up review 2026-11-16; needs message texts from the BA and a separate result for a concurrency conflict.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
+  summary: Store the "Your password was changed" notice in an outbox in the same transaction instead of the in-memory queue, so a full queue or a restart cannot drop it.
+  evidence: Follow-up review 2026-11-16; shared with the reset flow (1.4-T3 risk 1).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-t3-build-the-customer-form.md`
+  summary: Check the Banner's second action (Open existing customer / Save anyway) at 360 px and 200% zoom on a real screen.
+  evidence: Unverified (maybe-false). `banner.scss` is unchanged and `.body` is `flex-wrap`, so the second action should wrap, but no test or browser check showed the duplicate banner; settle it with the Phase B manual check at 360 and 1024 px.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-t3-build-the-customer-form.md`
+  summary: Check `<app-sheet>` under pinch zoom and 200% zoom: `--sheet-height` follows `visualViewport.height`, which also changes when the user zooms.
+  evidence: Unverified (maybe-false). A pinch-zoomed user could get a shrunken, offset sheet; only a device check can settle it (listed as a manual check in the spec).

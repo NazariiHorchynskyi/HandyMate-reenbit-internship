@@ -109,6 +109,12 @@ internal static class ErrorCodes
     /// <summary>The password reset link is wrong, changed, expired or already used; the client offers to request a new one.</summary>
     public const string ResetLinkInvalid = AuthErrorCodes.ResetLinkInvalid;
 
+    /// <summary>Password change: the current password is wrong or empty (field error on <c>currentPassword</c>).</summary>
+    public const string CurrentPasswordWrong = AuthErrorCodes.CurrentPasswordWrong;
+
+    /// <summary>Password change: the new password equals the current one (field error on <c>newPassword</c>).</summary>
+    public const string PasswordUnchanged = AuthErrorCodes.PasswordUnchanged;
+
     // Customer card codes (Story 2.1) are produced by Application handlers; the strings are defined once, in CustomerErrorCodes.
 
     /// <summary>A Customer without a name (field error).</summary>
@@ -149,6 +155,9 @@ internal static class ErrorCodes
 
     /// <summary>A Customer name, email, Address, Other label or On-site contact name that is too long (field error).</summary>
     public const string CustomerTooLong = CustomerErrorCodes.TooLong;
+
+    /// <summary>Another Customer of the same Provider has one of the phone numbers; the answer names it, and "save anyway" saves.</summary>
+    public const string CustomerDuplicatePhone = CustomerErrorCodes.DuplicatePhone;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)

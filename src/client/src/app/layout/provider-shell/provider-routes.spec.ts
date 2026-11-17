@@ -18,9 +18,11 @@ const more: ProviderRoute = {
 };
 
 describe('provider routes', () => {
-  it('has the Jobs and More tabs for now, because the other screens do not exist', () => {
-    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.label)).toEqual(['Jobs', 'More']);
-    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.icon)).toEqual(['jobs', 'more']);
+  it('has the Jobs, Customers and More tabs for now, because the Calendar does not exist', () => {
+    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.label)).toEqual(['Jobs', 'Customers', 'More']);
+    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.icon)).toEqual(['jobs', 'customers', 'more']);
+    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.order)).toEqual([1, 3, 4]);
+    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.path)).toEqual(['jobs', 'customers', 'more']);
   });
 
   it('lists the tabs in the agreed order whatever the order of the routes', () => {

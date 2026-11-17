@@ -6,7 +6,7 @@
 ## 1. What this touches
 **Design only.** No client or server code, API or database was changed; the result is this note and four mockups in `customer-card/` (canvas in `project/`, PNGs in `mockups/`): `customer_form_filled_360.png` (the form with 2 phones, 3 addresses, On-site contact, counter at 912; New is the same form empty), `customer_form_errors_360.png`, `customer_form_duplicate_360.png`, `customer_card_360.png`. Building it is 2.1-T2 to T4.
 
-In scope: the New and Edit form (a bottom sheet), the read-only card with tap-to-call and maps links, the duplicate-phone warning, the error states. Not in scope: the list and search (2.2), Archive in the Edit sheet (2.3; customers are never deleted), starting an Estimate or Invoice from the card, the Customer picker.
+In scope: the New and Edit form (a bottom sheet), the read-only card with tap-to-call links, the duplicate-phone warning, the error states. Not in scope: the list and search (2.2), Archive in the Edit sheet (2.3; customers are never deleted), starting an Estimate or Invoice from the card, the Customer picker.
 
 Sources: the deck "Next Week: Customers" (slides 5 and 6), the task list for Stories 2.1–2.3, EXPERIENCE.md, DESIGN.md, PRD FR-11 and FR-13. **Agreed with the client on 12 Nov** (`#3_Decisions_meeting_2026.11.12.md` on main): the card, the field rules and the list as presented (D7), with Email required ("optional" on slide 6 was a slide mistake), the On-site contact, and the duplicate-phone warning (D5). `epics.md` and the PRD already say this (updated 13 Nov); only OQ-3 in `#1 Additional answers.md` is out of date.
 
@@ -26,7 +26,7 @@ Sources: the deck "Next Week: Customers" (slides 5 and 6), the task list for Sto
 
 **Duplicate phone.** On Save the server compares every phone, by digits, with the provider's other customers (a customer's own numbers never count; the On-site phone is not checked). On a match nothing is saved and an amber banner under Phone says "Ana Ruiz already has this phone number." with **Open existing customer** and **Save anyway**. It is a warning, not an error, and it goes away when a phone is changed.
 
-**The card** (one column, up to 640 px): name and **Edit** in the header, then Phone rows (each a `tel:` link, 64 px), Addresses (label above; the whole row is a Google Maps link in a new tab, `noopener`), Email (plain text), On-site contact (name, phone link), Notes (a lock icon and "only you see these"). Empty blocks are hidden; everything is plain text and notes never leave this screen (FR-13).
+**The card** (one column, up to 640 px): name and **Edit** in the header, then Phone rows (each a `tel:` link, 64 px), Addresses (label above, then the address as plain text; no maps link), Email (plain text), On-site contact (name, phone link), Notes (a lock icon and "only you see these"). Empty blocks are hidden; everything is plain text and notes never leave this screen (FR-13).
 
 **States.** Card: skeleton after 300 ms; "Couldn't load. Check your signal and try again." with **Try again**; "This customer no longer exists." with **Back to Customers**. Form: field errors; danger banner "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**; conflict banner "This was changed on another device. Reload to see the latest." with **Reload**; **Save** is disabled with a spinner while saving. The sheet is a labelled `role="dialog"`; focus goes to Name and returns to the opener; Esc closes it; targets are 48 px (the label pills are 40 px, as in the deck).
 
@@ -35,7 +35,7 @@ Sources: the deck "Next Week: Customers" (slides 5 and 6), the task list for Sto
 2. **Address label:** *small radio pills (chosen)*, always one choice; a dropdown hides the options; free text gives no common labels.
 3. **Duplicate phone:** *a warning on Save with Open existing / Save anyway (chosen)*, as the client accepted; a warning while typing needs a lookup per number; blocking stops people sharing a home number; no check saves the same person twice.
 4. **Email:** *required (chosen)*, since it is the only way to send documents; optional (slide 6, a slide mistake per D7) would allow a customer no document can reach.
-5. **Maps link:** *Google Maps in a new tab (chosen)*, works everywhere; `geo:` works on some Android phones only.
+5. **Maps link:** *none (chosen)*: the address is plain text, which keeps the card simple and needs no choice of maps app.
 
 ## 4. Chosen approach and why
 A sheet with simple rules for a user around 60: only Name and Email are required, errors are words under the field, nothing typed is lost on a failed Save. The card is built for use on site: phone and address are one tap away. The duplicate warning helps without stopping work.
@@ -54,7 +54,7 @@ Nothing new for the design. The build (2.1-T3, T4) uses Angular 22 Signal Forms 
 2. Is "Ana Ruiz already has this phone number." fine, and should **Open existing customer** ask before dropping what was typed?
 3. Same number twice on one card: allowed, or an error?
 4. Cancel with changes: ask "Discard changes?" (assumed) or close without asking?
-5. Maps: Google Maps right for the client? Email on the card: plain text or `mailto:`?
+5. Email on the card: plain text or `mailto:`?
 6. Is a Customers tab with only **New customer** acceptable for the demo, or should 2.2's list go first?
 
 ## 8. Estimate

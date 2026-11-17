@@ -315,6 +315,85 @@ export class AuthClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Changes the password of the signed-in user and gives this device a new session (Story 1.9).
+     * @return OK
+     */
+    changePassword(body: ChangePasswordRequest): Observable<AuthSessionResponse> {
+        let url_ = this.baseUrl + "/api/auth/change-password";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processChangePassword(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processChangePassword(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<AuthSessionResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<AuthSessionResponse>;
+        }));
+    }
+
+    protected processChangePassword(response: HttpResponseBase): Observable<AuthSessionResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as AuthSessionResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable({
@@ -388,6 +467,12 @@ export class CustomersClient {
             let result401: any = null;
             result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
             return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
             }));
         } else if (status === 500) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -1615,6 +1700,16 @@ export class StatusClient {
     }
 }
 
+/** The other Customer that has a phone number being saved, so the form can name and open it. */
+export interface ApiDuplicateCustomer {
+    /** The other Customer's id. */
+    id: string;
+    /** The other Customer's name. Only the same Provider's Customers are ever named. */
+    name: string;
+
+    [key: string]: any;
+}
+
 /** An error of one request field. */
 export interface ApiFieldError {
     /** Request field name as sent by the client, e.g. `password`. */
@@ -1635,6 +1730,7 @@ export interface ApiProblemDetails {
     status: number;
     /** Stable machine-readable error code. */
     code: ApiProblemDetailsCode;
+    duplicate?: ApiDuplicateCustomer | undefined;
     /** Errors of single request fields, so a form can show each one under its field. Omitted when there are none. */
     errors?: ApiFieldError[] | undefined;
 
@@ -1651,6 +1747,16 @@ export interface AuthSessionResponse {
     refreshToken: string;
     /** When the refresh token expires (UTC), 7 days after it was issued (D4). */
     refreshTokenExpiresAt: string;
+
+    [key: string]: any;
+}
+
+/** Body of `POST /api/auth/change-password`. */
+export interface ChangePasswordRequest {
+    /** The password the user signs in with now. */
+    currentPassword: string | undefined;
+    /** At least 8 characters, with a capital letter and a digit (D2), and not the current one. */
+    newPassword: string | undefined;
 
     [key: string]: any;
 }
@@ -1681,6 +1787,8 @@ export interface CreateCustomerRequest {
     onSiteContactPhone: string | undefined;
     /** "Notes (only you see these)"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints. */
     privateNotes: string | undefined;
+    /** Optional. Save although another Customer of the Provider has one of the phone numbers: without it that case saves nothing and returns `409 customer.duplicate_phone` with that Customer's id and name. */
+    saveAnyway?: boolean;
 
     [key: string]: any;
 }
@@ -1889,6 +1997,8 @@ export interface UpdateCustomerRequest {
     privateNotes: string | undefined;
     /** The `version` of the card as last read; an older one returns `409 resource.changed_elsewhere`. */
     version: number;
+    /** Optional. Save although another Customer of the Provider has one of the phone numbers (the edited Customer's own numbers never count): without it that case saves nothing and returns `409 customer.duplicate_phone` with that Customer's id and name. */
+    saveAnyway?: boolean;
 
     [key: string]: any;
 }
@@ -1953,6 +2063,8 @@ export enum ApiFieldErrorCode {
     Profile_tax_name_invalid = "profile.tax_name_invalid",
     Profile_time_zone_invalid = "profile.time_zone_invalid",
     Auth_reset_link_invalid = "auth.reset_link_invalid",
+    Auth_current_password_wrong = "auth.current_password_wrong",
+    Auth_password_unchanged = "auth.password_unchanged",
     Customer_name_required = "customer.name_required",
     Customer_name_invalid = "customer.name_invalid",
     Customer_email_required = "customer.email_required",
@@ -1966,6 +2078,7 @@ export enum ApiFieldErrorCode {
     Customer_other_label_required = "customer.other_label_required",
     Customer_notes_too_long = "customer.notes_too_long",
     Customer_too_long = "customer.too_long",
+    Customer_duplicate_phone = "customer.duplicate_phone",
 }
 
 export enum ApiProblemDetailsCode {
@@ -1998,6 +2111,8 @@ export enum ApiProblemDetailsCode {
     Profile_tax_name_invalid = "profile.tax_name_invalid",
     Profile_time_zone_invalid = "profile.time_zone_invalid",
     Auth_reset_link_invalid = "auth.reset_link_invalid",
+    Auth_current_password_wrong = "auth.current_password_wrong",
+    Auth_password_unchanged = "auth.password_unchanged",
     Customer_name_required = "customer.name_required",
     Customer_name_invalid = "customer.name_invalid",
     Customer_email_required = "customer.email_required",
@@ -2011,6 +2126,7 @@ export enum ApiProblemDetailsCode {
     Customer_other_label_required = "customer.other_label_required",
     Customer_notes_too_long = "customer.notes_too_long",
     Customer_too_long = "customer.too_long",
+    Customer_duplicate_phone = "customer.duplicate_phone",
 }
 
 export interface FileParameter {

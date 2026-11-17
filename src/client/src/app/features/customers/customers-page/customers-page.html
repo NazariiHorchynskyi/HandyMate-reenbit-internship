@@ -1,0 +1,7 @@
+<div class="page">
+  <button #newButton class="primary" type="button" (click)="openForm()">New customer</button>
+</div>
+
+@if (formOpen()) {
+  <app-customer-form (saved)="onSaved($event)" (closed)="closeForm()" />
+}

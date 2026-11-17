@@ -31,6 +31,19 @@ public sealed class UpdateCustomerCommandHandler(ICustomerRepository repository)
         }
 
         var card = command.Card;
+
+        // After the version check, so a stale edit never gets a warning; before Update, which changes the loaded
+        // Customer. Only the numbers the Customer does not have yet are looked up (Design Note 2.1-T3): a number it
+        // already has, shared with another Customer and saved with "save anyway", is not asked about again on every edit.
+        var saved = customer.Phones.Select(phone => phone.Number).ToHashSet();
+        List<string> added = [.. card.PhoneNumbers().Where(number => !saved.Contains(number))];
+        if (!command.SaveAnyway
+            && added.Count > 0
+            && await repository.FindOtherWithPhoneAsync(added, customer.Id, cancellationToken) is { } duplicate)
+        {
+            return CustomerChangeResult.DuplicatePhone(duplicate);
+        }
+
         customer.Update(
             card.Name!,
             card.Email!,

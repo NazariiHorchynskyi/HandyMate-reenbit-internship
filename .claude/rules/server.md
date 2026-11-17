@@ -1,0 +1,256 @@
+---
+paths:
+  - "src/server/**"
+---
+
+# Server rules (`src/server`)
+
+## Tech Stack
+
+Versions are the ones in use today. NuGet versions come from `Directory.Packages.props` (Central Package Management). Update these tables whenever a version changes.
+
+| Technology | Version | Notes |
+| --- | --- | --- |
+| .NET SDK | 10.0.403 | `global.json`, `rollForward: latestFeature`; target framework `net10.0` |
+| C# | latest | Nullable and implicit usings on |
+| ASP.NET Core Web API | 10.0 | Controllers |
+| Microsoft.AspNetCore.OpenApi | 10.0.14 | OpenAPI 3.0 document |
+| Microsoft.Extensions.ApiDescription.Server | 10.0.14 | Writes `ServiceProvider.Api/openapi.json` on build |
+| Swashbuckle.AspNetCore.SwaggerUI | 10.2.3 | Swagger UI only |
+| Microsoft.AspNetCore.Identity.EntityFrameworkCore | 10.0.14 | Accounts, passwords, email confirmation tokens |
+| Microsoft.AspNetCore.Authentication.JwtBearer | 10.0.14 | Access token validation |
+| Microsoft.IdentityModel.JsonWebTokens | 8.19.2 | Token issuing |
+| Microsoft.EntityFrameworkCore.SqlServer | 10.0.14 | ORM |
+| Microsoft.EntityFrameworkCore.Design | 10.0.14 | Design time only |
+| dotnet-ef (local tool) | 10.0.14 | `dotnet-tools.json`; keep on the same version as EF Core |
+| Microsoft.Data.SqlClient | 6.1.8 | Pinned above EF Core's version for security fixes |
+| Microsoft.Extensions.* (Configuration, Configuration.Abstractions, DependencyInjection.Abstractions, Diagnostics.HealthChecks, Hosting.Abstractions, Logging.Abstractions, Options.ConfigurationExtensions) | 10.0.14 | |
+| Microsoft.AspNetCore.DataProtection.EntityFrameworkCore | 10.0.14 | Data Protection keys kept in SQL |
+| Azure.Extensions.AspNetCore.DataProtection.Keys | 1.6.1 | Wraps the Data Protection keys with a Key Vault key |
+| Azure.Communication.Email | 1.1.0 | Email in Azure |
+| Azure.Storage.Blobs | 12.27.0 | File storage (Company logos); Azurite locally |
+| Azure.Identity | 1.17.1 | Managed identity sign-in |
+| MailKit | 4.18.2 | Local SMTP sender (Mailpit) only |
+| .NET analyzers + `dotnet format` | `latest-recommended` | Warnings are errors |
+| Docker images | `mcr.microsoft.com/dotnet/sdk:10.0`, `mcr.microsoft.com/dotnet/aspnet:10.0` | `api` and `migrator` (EF Core migration bundle) |
+
+### Tests (`tests/`)
+
+| Technology | Version |
+| --- | --- |
+| xunit | 2.9.3 |
+| xunit.runner.visualstudio | 3.1.5 |
+| Microsoft.NET.Test.Sdk | 17.14.1 |
+| Microsoft.AspNetCore.Mvc.Testing | 10.0.14 |
+| NSubstitute | 6.2.0 |
+| Testcontainers.MsSql | 4.16.0 |
+| coverlet.collector | 6.0.4 |
+
+## Project Structure
+
+Clean Architecture. A layer may depend only on the layers above it in this list: Domain ← Application ← Infrastructure ← Api. `tests/ServiceProvider.ArchitectureTests` enforces this. Inside each project, code is grouped by feature (`Auth/`, `Providers/`, `Email/`), and in Application by use case (`Auth/SignIn/`, `Auth/SignUp/`).
+
+```
+src/server/
+├── ServiceProvider.slnx              # Solution
+├── global.json                       # Pinned .NET SDK
+├── Directory.Build.props             # Shared build settings: net10.0, analyzers, warnings as errors
+├── Directory.Packages.props          # Every NuGet version (Central Package Management)
+├── dotnet-tools.json                 # Local tools: dotnet-ef
+├── .editorconfig                     # Code style, enforced on build and by dotnet format
+├── Dockerfile                        # Stages: build, bundle → migrator (EF migration bundle), publish → api
+├── README.md                         # Running, configuration, tests, migrations
+│
+├── ServiceProvider.Domain/           # Entities and domain rules; no framework references
+│   └── Providers/
+│       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version
+│       ├── ProviderPhone.cs, CompanyProfileRules.cs   # Phones and the Company profile field rules
+│       ├── TaxSettings.cs, TaxRules.cs  # Tax name and rate (EF complex type) and their rules; rate 0 means no tax
+│       ├── TimeZoneRules.cs          # The 11 US time zones a Provider can pick
+│       └── IProviderOwned.cs         # Marks an entity that belongs to one Provider (isolation)
+│
+├── ServiceProvider.Application/      # Use cases and the ports (interfaces) the outer layers implement
+│   ├── DependencyInjection.cs        # AddApplication()
+│   ├── Auth/                         # Account use cases
+│   │   ├── SignUp/, SignIn/, SignOut/, Refresh/, ConfirmEmail/, ResendConfirmation/, GetMe/, PasswordReset/, ChangePassword/
+│   │   │                             # <Name>Command (or Query) + handler (+ result) for each use case
+│   │   ├── Sessions/                 # Issuing and refreshing sessions: SessionIssuer, RefreshTokenRedeemer, SessionPolicy
+│   │   ├── I*.cs                     # Ports: IAccountService, ITokenService, IEmailConfirmationService, IResendThrottle, ...
+│   │   ├── PasswordPolicy.cs, EmailAddressRules.cs
+│   │   └── AuthErrorCodes.cs         # Error codes the Api turns into responses
+│   ├── Providers/
+│   │   ├── ICurrentProvider.cs       # The signed-in Provider (implemented in Api)
+│   │   ├── GetProvider/              # GetProviderQuery + handler, IProviderReader port, ProviderProfile
+│   │   ├── CompleteOnboarding/, UpdateProfile/, UploadLogo/, RemoveLogo/, UpdateTaxAndTimeZone/
+│   │   │                             # Command + handler + result for each profile change
+│   │   ├── CompanyProfileValidator.cs, TaxAndTimeZoneValidator.cs  # Field errors before anything is loaded
+│   │   ├── LogoRules.cs              # Logo size and formats (JPG, PNG, up to 1 MB)
+│   │   └── ProfileErrorCodes.cs, IProviderRepository.cs, IFileStorage.cs
+│   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail
+│   ├── Persistence/IUnitOfWork.cs
+│   └── Status/                       # StatusService and its ports (app info, database status)
+│
+├── ServiceProvider.Infrastructure/   # Implements the Application ports: database, Identity, email, tokens, file storage
+│   ├── DependencyInjection.cs        # AddInfrastructure()
+│   ├── Persistence/
+│   │   ├── AppDbContext.cs           # EF Core context (Identity tables + domain)
+│   │   ├── AppDbContextFactory.cs    # Design-time factory for dotnet ef
+│   │   ├── Configurations/           # IEntityTypeConfiguration<T> for each entity
+│   │   ├── Migrations/               # EF Core migrations
+│   │   ├── ProviderIsolation.cs, ProviderIsolationSaveChangesInterceptor.cs, IProviderIsolatedContext.cs
+│   │   │                             # Global query filter and write guard for IProviderOwned entities
+│   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
+│   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
+│   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
+│   ├── Auth/                         # JwtTokenService, RefreshTokenStore, JwtSettings (+ validator)
+│   ├── Email/                        # AcsEmailSender (Azure), SmtpEmailSender (Mailpit), options, InMemoryResendThrottle,
+│   │                                 #   PasswordResetEmailQueue + PasswordResetEmailWorker (background sending)
+│   ├── Storage/                      # BlobFileStorage (IFileStorage on Azure Blob Storage / Azurite), StorageOptions (+ validator)
+│   ├── DataProtection/               # Data Protection keys in SQL, wrapped with Key Vault on staging
+│   ├── Client/                       # ClientLinkBuilder: links into the Angular app for emails
+│   └── Health/                       # DatabaseReadyHealthCheck, health check tags
+│
+├── ServiceProvider.Api/              # HTTP layer and composition root
+│   ├── Program.cs                    # Startup and middleware pipeline
+│   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
+│   ├── Controllers/                  # AuthController, EmailConfirmationController, PasswordResetController, MeController,
+│   │                                 #   ProvidersController, StatusController
+│   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
+│   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers)
+│   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims
+│   ├── Configuration/                # Settings classes: CORS, forwarded headers, rate limit for each endpoint
+│   ├── Extensions/                   # Setup moved out of DependencyInjection.cs: forwarded headers, JWT, rate limiting, health endpoints
+│   ├── Properties/launchSettings.json
+│   ├── appsettings.Development.json  # appsettings.json is git-ignored
+│   └── openapi.json                  # Generated on build; committed; the client is generated from it
+│
+└── tests/
+    ├── Directory.Build.props         # Shared test settings and packages
+    ├── Shared/                       # Linked into the test projects that need it: SqlServerTestDatabase (Testcontainers), FakeFileStorage
+    ├── ServiceProvider.Domain.Tests/
+    ├── ServiceProvider.Application.Tests/
+    ├── ServiceProvider.Infrastructure.Tests/
+    ├── ServiceProvider.Api.Tests/    # Integration tests through WebApplicationFactory; TestSupport/ has ApiFactory and fakes
+    └── ServiceProvider.ArchitectureTests/  # Layer dependency rules
+```
+
+Each test project mirrors the project it tests: a test class lives at the same relative path and namespace as the class under test, named `<Class>Tests`.
+
+
+## Naming
+
+
+## Patterns
+
+
+## Preferences
+
+- **Wrap big blocks inside the `DependencyInjection.cs` files in extension methods.** The public `Add<Layer>()` (`AddApplication`, `AddInfrastructure`, `AddPresentation`) and `UsePresentation()` methods should read like a table of contents. Anything longer than a few lines, or that configures one concern (authentication, rate limiting, email, CORS, forwarded headers, health checks), goes into its own `private static` extension method on `IServiceCollection` or `WebApplication` in the same class. The method is named `Add<Concern>` or `Map<Concern>` and returns the collection.
+
+
+
+## Validation
+
+
+## Persistence
+
+
+## Testing
+
+
+## Commands
+
+Run from `src/server` unless a `cd` is shown.
+
+**Setup**
+
+```sh
+dotnet --version                     # must be 10.0.403 or a later 10.0 feature band
+dotnet restore ServiceProvider.slnx
+dotnet tool restore                  # installs the pinned dotnet-ef, once per clone
+```
+
+**Run**
+
+```sh
+dotnet run --project ServiceProvider.Api --launch-profile http    # http://localhost:5000
+dotnet run --project ServiceProvider.Api --launch-profile https   # https://localhost:5001
+dotnet watch --project ServiceProvider.Api --launch-profile http  # restart on change
+# Swagger UI: http://localhost:5000/swagger, OpenAPI: http://localhost:5000/openapi/v1.json, health: /health/live, /health/ready
+```
+
+Outside Docker the API needs a database and a JWT key. Run `docker compose up -d sqlserver migrator` (and `mailpit` if you need email) from the repo root, stop the `api` container (`docker compose stop api`), and set user secrets once:
+
+```sh
+dotnet user-secrets set "ConnectionStrings:Default" "Server=localhost,1433;Database=serviceprovider;User Id=sa;Password=<MSSQL_SA_PASSWORD>;Encrypt=True;TrustServerCertificate=True" --project ServiceProvider.Api
+dotnet user-secrets set "Jwt:SigningKey" "<JWT_SIGNING_KEY from .env>" --project ServiceProvider.Api
+dotnet user-secrets list --project ServiceProvider.Api
+```
+
+**Build**
+
+```sh
+dotnet build ServiceProvider.slnx                 # Debug; analyzer and style warnings fail the build
+dotnet build ServiceProvider.slnx -c Release      # as in CI
+git diff --exit-code -- ServiceProvider.Api/openapi.json   # the build rewrites it; a diff means it must be committed
+```
+
+**Lint and format**
+
+```sh
+dotnet format ServiceProvider.slnx --verify-no-changes     # check, as in CI
+dotnet format ServiceProvider.slnx                         # fix
+```
+
+**Test**
+
+```sh
+dotnet test ServiceProvider.slnx                                          # all tests; Testcontainers tests need Docker running
+dotnet test ServiceProvider.slnx -c Release                               # as in CI
+dotnet test tests/ServiceProvider.Application.Tests                       # one project
+dotnet test ServiceProvider.slnx --filter "FullyQualifiedName~SignIn"     # by name
+dotnet test ServiceProvider.slnx -m:1                                     # one project at a time (less Docker memory)
+dotnet test ServiceProvider.slnx --collect:"XPlat Code Coverage"          # coverage (coverlet), results in TestResults/
+```
+
+Database tests need Docker running: they start a SQL Server container themselves (Testcontainers, `SqlServerTestDatabase`) and fail without Docker. The Mailpit test is skipped unless these are set. Start Mailpit first with `docker compose up -d mailpit`, and use `127.0.0.1`, not `localhost`:
+
+```sh
+export TEST_MAILPIT_SMTP="127.0.0.1:1025"
+export TEST_MAILPIT_URL="http://127.0.0.1:8025"
+dotnet test ServiceProvider.slnx
+```
+
+**Database and migrations**
+
+```sh
+# Add a migration (no database needed); review the files in Persistence/Migrations
+dotnet tool run dotnet-ef migrations add <MigrationName> --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure --output-dir Persistence/Migrations
+
+# List migrations / preview the SQL
+dotnet tool run dotnet-ef migrations list --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure
+dotnet tool run dotnet-ef migrations script --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure --idempotent --no-build
+
+# Remove the last, unapplied migration (connects to the database: export ConnectionStrings__Default first, see README)
+dotnet tool run dotnet-ef migrations remove --project ServiceProvider.Infrastructure --startup-project ServiceProvider.Infrastructure
+
+# Apply migrations: only through the migrator, from the repo root
+docker compose run --build --rm migrator
+```
+
+**Scan**
+
+```sh
+dotnet list ServiceProvider.slnx package --vulnerable --include-transitive   # known vulnerabilities, as in CI
+dotnet list ServiceProvider.slnx package --outdated                          # newer versions available
+dotnet list ServiceProvider.slnx package --deprecated
+```
+
+**Docker images** (from the repo root)
+
+```sh
+docker build --target api --tag serviceprovider-api src/server
+docker build --target migrator --tag serviceprovider-migrator src/server
+docker compose up --build -d api                  # api with sqlserver, migrator, mailpit
+docker compose logs -f api
+```

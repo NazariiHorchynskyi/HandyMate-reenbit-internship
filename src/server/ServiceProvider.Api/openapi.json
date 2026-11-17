@@ -316,13 +316,105 @@
         }
       }
     },
+    "/api/auth/change-password": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Changes the password of the signed-in user and gives this device a new session (Story 1.9).",
+        "description": "Unlike the other actions here it needs an access token: the user and the Provider come from the token, the body carries no id; without a valid token, or for a user that no longer exists, it returns `401 auth.unauthorized`. On success returns a new session (`Cache-Control: no-store`): every refresh token of the user stops working, so other devices are signed out at their next refresh; every open reset and confirmation link stops working; the \"Your password was changed\" email is sent to the account's address. Every field error at once as `validation.failed`: `auth.current_password_wrong` on `currentPassword` (empty or wrong; never `401`), `auth.password_too_weak` or `auth.password_unchanged` (equal to the current one) on `newPassword`. Limit: `RateLimiting:ChangePassword`.",
+        "operationId": "ChangePassword",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/customers": {
       "post": {
         "tags": [
           "Customers"
         ],
         "summary": "Creates a Customer card for the signed-in Provider (Story 2.1, P-10).",
-        "description": "Only `name` and `email` are required. The answer is `201` with the card (`version` 0) and its address in `Location`. Invalid fields return `validation.failed` with every field error at once (`customer.*` codes, each on the field it belongs to, e.g. `phones[1]` or `addresses[0].otherLabel`), and nothing is saved.",
+        "description": "Only `name` and `email` are required. The answer is `201` with the card (`version` 0) and its address in `Location`. Invalid fields return `validation.failed` with every field error at once (`customer.*` codes, each on the field it belongs to, e.g. `phones[1]` or `addresses[0].otherLabel`), and nothing is saved. If another Customer of the Provider has one of the phone numbers, nothing is saved and the answer is `409 customer.duplicate_phone` with that Customer in `duplicate` (id and name); send the same body with `saveAnyway` true to save it anyway.",
         "operationId": "CreateCustomer",
         "requestBody": {
           "content": {
@@ -377,6 +469,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -475,7 +577,7 @@
           "Customers"
         ],
         "summary": "Replaces the whole Customer card (Story 2.1, P-10).",
-        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once; another Provider's Customer returns the same `404 resource.not_found` as a missing one.",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. If another Customer of the Provider (never this one) has one of the phone numbers, nothing is saved and the answer is `409 customer.duplicate_phone` with that Customer in `duplicate`; send the same body with `saveAnyway` true to save it anyway. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once; another Provider's Customer returns the same `404 resource.not_found` as a missing one.",
         "operationId": "UpdateCustomer",
         "parameters": [
           {
@@ -1611,6 +1713,25 @@
   },
   "components": {
     "schemas": {
+      "ApiDuplicateCustomer": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The other Customer's id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The other Customer's name. Only the same Provider's Customers are ever named."
+          }
+        },
+        "description": "The other Customer that has a phone number being saved, so the form can name and open it."
+      },
       "ApiFieldError": {
         "required": [
           "field",
@@ -1653,6 +1774,8 @@
               "profile.tax_name_invalid",
               "profile.time_zone_invalid",
               "auth.reset_link_invalid",
+              "auth.current_password_wrong",
+              "auth.password_unchanged",
               "customer.name_required",
               "customer.name_invalid",
               "customer.email_required",
@@ -1665,7 +1788,8 @@
               "customer.address_label_required",
               "customer.other_label_required",
               "customer.notes_too_long",
-              "customer.too_long"
+              "customer.too_long",
+              "customer.duplicate_phone"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -1726,6 +1850,8 @@
               "profile.tax_name_invalid",
               "profile.time_zone_invalid",
               "auth.reset_link_invalid",
+              "auth.current_password_wrong",
+              "auth.password_unchanged",
               "customer.name_required",
               "customer.name_invalid",
               "customer.email_required",
@@ -1738,10 +1864,24 @@
               "customer.address_label_required",
               "customer.other_label_required",
               "customer.notes_too_long",
-              "customer.too_long"
+              "customer.too_long",
+              "customer.duplicate_phone"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
+          },
+          "duplicate": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/ApiDuplicateCustomer"
+              }
+            ]
           },
           "errors": {
             "type": "array",
@@ -1783,6 +1923,26 @@
           }
         },
         "description": "The user is signed in: returned by sign-up, sign-in and refresh."
+      },
+      "ChangePasswordRequest": {
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "The password the user signs in with now.",
+            "nullable": true
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "At least 8 characters, with a capital letter and a digit (D2), and not the current one.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/change-password`."
       },
       "ConfirmEmailRequest": {
         "required": [
@@ -1856,6 +2016,11 @@
             "type": "string",
             "description": "\"Notes (only you see these)\"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints.",
             "nullable": true
+          },
+          "saveAnyway": {
+            "type": "boolean",
+            "description": "Optional. Save although another Customer of the Provider has one of the phone numbers: without it that case saves nothing and returns `409 customer.duplicate_phone` with that Customer's id and name.",
+            "default": false
           }
         },
         "description": "Body of `POST /api/customers`: a new Customer card. Only the name and the email are required."
@@ -2331,6 +2496,11 @@
             "type": "integer",
             "description": "The `version` of the card as last read; an older one returns `409 resource.changed_elsewhere`.",
             "format": "int32"
+          },
+          "saveAnyway": {
+            "type": "boolean",
+            "description": "Optional. Save although another Customer of the Provider has one of the phone numbers (the edited Customer's own numbers never count): without it that case saves nothing and returns `409 customer.duplicate_phone` with that Customer's id and name.",
+            "default": false
           }
         },
         "description": "Body of `PUT /api/customers/{id}`: the whole Customer card, with the rules of the create body; an optional field left out is cleared, and the lists are replaced as sent."

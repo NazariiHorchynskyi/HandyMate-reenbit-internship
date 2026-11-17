@@ -66,6 +66,11 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Profile_time_zone_invalid]: 'Pick a US time zone from the list.',
   // Story 1.4: one code for a wrong, changed, expired or already used reset link.
   [ApiProblemDetailsCode.Auth_reset_link_invalid]: 'This link has expired. Request a new one.',
+  // Change password on P-26 (Story 1.9). The texts are the ones in EXPERIENCE.md P-26. The current password code also
+  // covers an empty one.
+  [ApiProblemDetailsCode.Auth_current_password_wrong]: 'Wrong current password.',
+  [ApiProblemDetailsCode.Auth_password_unchanged]:
+    'The new password must be different from the current one.',
   // Customer card (Story 2.1, P-10). The name, email, phone, Other label and notes texts are fixed by the form design
   // (2.1-T1); the others were written with the server task (2.1-T2) and are still to be checked by UX. Most of those are
   // server guards: the form caps the rows at 3, leaves empty rows out and always selects a label.
@@ -90,6 +95,10 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Customer_notes_too_long]: 'Use up to 1,000 characters.',
   // The same code for the name, email, Address, Other label and On-site contact name; the form limits the length.
   [ApiProblemDetailsCode.Customer_too_long]: 'This is too long. Please shorten it.',
+  // A warning (409), not an error: the Customer form shows "{name} already has this phone number." with the name the
+  // server sent (Story 2.1-T3), so this plain text is only the fallback.
+  [ApiProblemDetailsCode.Customer_duplicate_phone]:
+    'Another customer already has this phone number.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

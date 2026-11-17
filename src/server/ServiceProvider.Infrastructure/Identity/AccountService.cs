@@ -9,7 +9,7 @@ using ServiceProvider.Infrastructure.Persistence;
 
 namespace ServiceProvider.Infrastructure.Identity;
 
-/// <summary>Creates the Identity user and its Provider in one database transaction, checks credentials and resets passwords.</summary>
+/// <summary>Creates the Identity user and its Provider in one database transaction, checks credentials, and resets and changes passwords.</summary>
 public sealed partial class AccountService(
     AppDbContext dbContext,
     UserManager<ApplicationUser> userManager,
@@ -197,6 +197,48 @@ public sealed partial class AccountService(
 
         // Anything else is a bug, not a user error.
         throw new InvalidOperationException($"Identity rejected the password reset: {codes}.");
+    }
+
+    public async Task<ChangePasswordResult> ChangePasswordAsync(
+        Guid userId,
+        string currentPassword,
+        string newPassword,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return ChangePasswordResult.UserNotFound;
+        }
+
+        // Checks the current password, then D2, then saves the hash and a new security stamp. The update is guarded by
+        // the user's concurrency stamp: of two parallel changes, the second save fails (ConcurrencyFailure).
+        var result = await userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+        if (result.Succeeded)
+        {
+            return ChangePasswordResult.Changed;
+        }
+
+        // Nothing of this failed attempt may be saved by a later SaveChanges in the same request.
+        dbContext.Entry(user).State = EntityState.Detached;
+
+        // PasswordMismatch also starts with "Password": it is checked first.
+        if (result.Errors.Any(e => e.Code is nameof(IdentityErrorDescriber.PasswordMismatch) or nameof(IdentityErrorDescriber.ConcurrencyFailure)))
+        {
+            // A wrong current password, or a parallel change saved first: the password checked here is no longer current.
+            return ChangePasswordResult.WrongCurrentPassword;
+        }
+
+        if (result.Errors.Any(e => e.Code.StartsWith("Password", StringComparison.Ordinal)))
+        {
+            return ChangePasswordResult.PasswordRejected;
+        }
+
+        // Anything else is a bug, not a user error. Only the codes: never a password.
+        throw new InvalidOperationException(
+            $"Identity rejected the password change: {string.Join(',', result.Errors.Select(error => error.Code))}.");
     }
 
     private CreateAccountResult ToFailure(IdentityResult identityResult)

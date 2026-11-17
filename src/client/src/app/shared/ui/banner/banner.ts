@@ -20,7 +20,8 @@ const VARIANT_ICONS: Record<BannerVariant, IconName> = {
 };
 
 /**
- * A banner: a tint, an icon, one sentence and at most one action. It cannot be dismissed: the page shows it
+ * A banner: a tint, an icon, one sentence and at most two actions (the second is optional, for a choice such as
+ * "Open existing customer" or "Save anyway"). It cannot be dismissed: the page shows it
  * while its condition lasts. The sentence is the projected content; the text is always ink, so the colour is never
  * the only signal. It has no outer margin: the page places it.
  */
@@ -49,11 +50,30 @@ const VARIANT_ICONS: Record<BannerVariant, IconName> = {
           </button>
         }
       }
+      @if (secondActionLabel(); as label) {
+        @if (secondActionLink(); as link) {
+          <a class="action" [routerLink]="link">{{ label }}</a>
+        } @else {
+          <button
+            class="action"
+            type="button"
+            [disabled]="secondBusy()"
+            [attr.aria-busy]="secondBusy() ? 'true' : null"
+            (click)="onSecondAction()"
+          >
+            @if (secondBusy()) {
+              <app-spinner />
+            }
+            {{ label }}
+          </button>
+        }
+      }
     </div>
   `,
   styleUrl: './banner.scss',
   host: {
     '[class]': "'banner-' + variant()",
+    '[class.banner-actions-centered]': 'centerActions()',
     '[attr.role]': 'announce()',
     tabindex: '-1',
   },
@@ -75,8 +95,23 @@ export class Banner {
   /** `status` (default) for a banner that is there when the page opens; `alert` for one the user's last action caused. */
   readonly announce = input<BannerAnnounce>('status');
 
+  /**
+   * Opt in: the sentence takes the whole line and the actions are centred under it (the duplicate phone banner of
+   * the Customer form). Off by default, so every other banner keeps its layout.
+   */
+  readonly centerActions = input(false);
+
+  /** The words of the optional second action, shown after the first. No label, no second action. */
+  readonly secondActionLabel = input<string>();
+  /** With a second label: the second action is a link to this path instead of a button. */
+  readonly secondActionLink = input<string>();
+  /** The second button is working: a spinner, `disabled` and `aria-busy`, and taps send nothing. */
+  readonly secondBusy = input(false);
+
   /** A tap on the button action. */
   readonly action = output<void>();
+  /** A tap on the second button action. */
+  readonly secondAction = output<void>();
 
   protected readonly iconName = computed(() => this.icon() ?? VARIANT_ICONS[this.variant()]);
 
@@ -88,6 +123,12 @@ export class Banner {
   protected onAction(): void {
     if (!this.busy()) {
       this.action.emit();
+    }
+  }
+
+  protected onSecondAction(): void {
+    if (!this.secondBusy()) {
+      this.secondAction.emit();
     }
   }
 }

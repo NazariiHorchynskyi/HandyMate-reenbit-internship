@@ -27,7 +27,7 @@ import { StickyActionBar } from '../../../../shared/ui/sticky-action-bar/sticky-
 import { SIGN_IN_PATH } from '../../../../auth/auth.service';
 import { errorMessages, normalizeEmail } from '../../shared/auth-validators';
 import { SignUpService } from '../sign-up.service';
-import { PASSWORD_HINT } from '../../shared/password-rules';
+import { PASSWORD_HINT } from '../../../../shared/validation/password-rules';
 import { SIGN_UP_ERROR, SignUpModel, signUpSchema } from '../sign-up-validators';
 
 /** P-01 sign-up: "Create your account" with email and password, sent as one request. */
