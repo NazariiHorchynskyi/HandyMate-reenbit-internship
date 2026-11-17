@@ -68,8 +68,8 @@ describe('PhoneList', () => {
     return [...root().querySelectorAll<HTMLInputElement>('input')];
   }
 
-  function button(text: string): HTMLButtonElement | undefined {
-    return [...root().querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
+  function buttons(text: string): HTMLButtonElement[] {
+    return [...root().querySelectorAll('button')].filter((b) => b.textContent?.trim() === text);
   }
 
   async function settle(): Promise<void> {
@@ -107,51 +107,38 @@ describe('PhoneList', () => {
     expect(host().model().phones).toEqual(['(555) 234-5678']);
   });
 
-  it('emits add and the new row takes the focus; later rows get a labelled Remove, the first none; + Add phone goes at max', async () => {
-    expect(button('Remove')).toBeUndefined();
+  it('adds rows up to max and removes all but the first, moving the focus; Remove and + Add phone are disabled while the form is saving', async () => {
+    expect(buttons('Remove')).toHaveLength(0);
 
-    button('+ Add phone')!.click();
+    buttons('+ Add phone')[0].click();
     await settle();
     expect(host().added()).toBe(1);
     expect(inputs()).toHaveLength(2);
     expect(document.activeElement).toBe(inputs()[1]);
 
-    button('+ Add phone')!.click();
+    buttons('+ Add phone')[0].click();
     await settle();
-
-    const removes = [...root().querySelectorAll('button')].filter(
-      (b) => b.textContent?.trim() === 'Remove',
-    );
-    expect(removes.map((b) => b.getAttribute('aria-label'))).toEqual([
+    expect(buttons('Remove').map((b) => b.getAttribute('aria-label'))).toEqual([
       'Remove second phone',
       'Remove third phone',
     ]);
     expect(inputs()).toHaveLength(3);
-    expect(button('+ Add phone')).toBeUndefined();
-  });
+    expect(buttons('+ Add phone')).toHaveLength(0);
 
-  it('emits remove with the index and the focus goes to + Add phone; Remove and + Add phone are disabled while the form is saving', async () => {
-    button('+ Add phone')!.click();
+    buttons('Remove')[0].click();
     await settle();
-    button('+ Add phone')!.click();
-    await settle();
-
-    button('Remove')!.click();
-    await settle();
-
     expect(host().removed()).toEqual([1]);
     expect(inputs()).toHaveLength(2);
-    expect(document.activeElement).toBe(button('+ Add phone'));
+    expect(document.activeElement).toBe(buttons('+ Add phone')[0]);
 
     host().disabled.set(true);
     await settle();
-
-    expect(button('+ Add phone')!.disabled).toBe(true);
-    expect(button('Remove')!.disabled).toBe(true);
+    expect(buttons('+ Add phone')[0].disabled).toBe(true);
+    expect(buttons('Remove')[0].disabled).toBe(true);
   });
 
   it('shows the texts of a row under it, with aria-invalid and aria-describedby', async () => {
-    button('+ Add phone')!.click();
+    host().onAdd();
     await settle();
     host().errors.set([[], ['Enter 10 digits.']]);
     await settle();

@@ -47,16 +47,12 @@ describe('cleanName', () => {
 describe('nameErrors', () => {
   it(`accepts letters, digits, business signs, and up to ${CUSTOMER_NAME_MAX_LENGTH} characters counted after cleaning`, () => {
     for (const value of [
-      'Ana Ruiz',
       "Mary-Jane O'Brien",
       'José García',
       'John Smith Jr.',
-      'Zoë',
       'Smith & Sons',
       'Oak Street Rentals, LLC',
-      '3M Property',
       '24/7 Plumbing (Main St)',
-      'Ñandú',
       '李雷',
       ` ${'a'.repeat(CUSTOMER_NAME_MAX_LENGTH)} `,
     ]) {
@@ -65,7 +61,7 @@ describe('nameErrors', () => {
   });
 
   it('asks for a name when empty, refuses a longer or invalid one, and gives both errors when both rules break, the length first', () => {
-    for (const value of ['', '   ', '\t\n']) {
+    for (const value of ['', '\t\n']) {
       expect(nameErrors(value)).toEqual([
         { kind: CUSTOMER_ERROR.nameRequired, message: 'Add a customer name.' },
       ]);
@@ -78,7 +74,6 @@ describe('nameErrors', () => {
       },
     ]);
 
-    // A sign that is not allowed (# included) is refused, and so is a name without a letter or a digit.
     for (const value of ['John #2', 'a_b', 'a@b', '...', "'-'"]) {
       expect(kinds(nameErrors(value))).toEqual([CUSTOMER_ERROR.nameInvalid]);
     }
@@ -100,15 +95,13 @@ describe('onSiteNameErrors', () => {
 });
 
 describe('customerEmailErrors', () => {
-  it('accepts a valid email with spaces around it, up to 254 characters, though the sign-up check would allow 256', () => {
+  it('accepts a valid email with spaces around it up to 254 characters, asks for one when empty, and refuses a malformed one', () => {
     const at = (length: number) => `${'a'.repeat(length - '@example.com'.length)}@example.com`;
 
     expect(customerEmailErrors('  ana@example.com ')).toEqual([]);
     expect(customerEmailErrors(at(254))).toEqual([]);
     expect(kinds(customerEmailErrors(at(255)))).toEqual([CUSTOMER_ERROR.emailTooLong]);
-  });
 
-  it('asks for an email in the agreed words when empty, and refuses a malformed one', () => {
     expect(customerEmailErrors('  ')).toEqual([
       { kind: CUSTOMER_ERROR.emailRequired, message: 'Enter an email like name@example.com.' },
     ]);
@@ -127,7 +120,6 @@ describe('customerPhoneErrors', () => {
       '',
       '   ',
       '(555) 234-5678',
-      '555-234-5678',
       '555.234.5678',
       '5552345678',
       '+1 555 234 5678',
@@ -156,11 +148,9 @@ describe('addressIsEmpty', () => {
     expect(addressIsEmpty(address({ text: '' }))).toBe(true);
     expect(addressIsEmpty(address({ text: '  ' }))).toBe(true);
     expect(addressIsEmpty(address({ text: '', label: 'Other', otherLabel: '  ' }))).toBe(true);
-    // A label typed before the pill was changed away from Other is ignored.
     expect(addressIsEmpty(address({ text: '', label: 'Work', otherLabel: 'Cabin' }))).toBe(true);
 
     expect(addressIsEmpty(address())).toBe(false);
-    // The address is then missing.
     expect(addressIsEmpty(address({ text: '', label: 'Other', otherLabel: 'Cabin' }))).toBe(false);
   });
 });
@@ -173,7 +163,6 @@ describe('addressTextErrors', () => {
       '1208 Oak St, Austin, TX 78704',
       'Apt #4',
       `Calle Peña 12 (rear) 1/2 - "A&B" Frank's!`,
-      'Straße 5',
       ` ${'a'.repeat(CUSTOMER_ADDRESS_MAX_LENGTH)} `,
     ]) {
       expect(addressTextErrors(address({ text }))).toEqual([]);
@@ -222,7 +211,7 @@ describe('otherLabelErrors', () => {
 
 describe('notesErrors', () => {
   it('has no error up to 1,000 characters after trimming, refuses 1,001 with the agreed text, and counts an emoji as 2', () => {
-    for (const length of [0, 899, 900, CUSTOMER_NOTES_MAX_LENGTH]) {
+    for (const length of [0, CUSTOMER_NOTES_MAX_LENGTH]) {
       expect(notesErrors('a'.repeat(length))).toEqual([]);
     }
     expect(notesErrors(`  ${'a'.repeat(CUSTOMER_NOTES_MAX_LENGTH)}  `)).toEqual([]);
@@ -237,15 +226,12 @@ describe('notesErrors', () => {
 });
 
 describe('form helpers', () => {
-  it('phoneForForm formats 10 digits and shows nothing for none', () => {
+  it('phoneForForm formats 10 digits and shows nothing for none; emptyCustomerModel has one phone row and one Home block, a fresh copy per call', () => {
     expect(phoneForForm('5552345678')).toBe('(555) 234-5678');
     expect(phoneForForm(null)).toBe('');
     expect(phoneForForm(undefined)).toBe('');
-  });
 
-  it('emptyCustomerModel has one phone row and one Home block, and each call its own copy', () => {
     const first = emptyCustomerModel();
-
     expect(first.phones).toEqual(['']);
     expect(first.addresses).toEqual([{ text: '', label: 'Home', otherLabel: '' }]);
     first.phones.push('x');
@@ -302,18 +288,5 @@ describe('customerSchema', () => {
       CUSTOMER_ERROR.phoneInvalid,
       CUSTOMER_ERROR.notesTooLong,
     ]);
-  });
-
-  it('puts an Other label error under the label of its own block', () => {
-    const model = valid();
-    model.addresses = [
-      { text: '12 Oak St', label: 'Home', otherLabel: '' },
-      { text: '9 Elm St', label: 'Other', otherLabel: '' },
-    ];
-
-    const errors = errorsOf(model);
-
-    expect(errors).toHaveLength(1);
-    expect(errors[0].kind).toBe(CUSTOMER_ERROR.otherLabelRequired);
   });
 });

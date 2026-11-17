@@ -117,29 +117,21 @@ describe('Sheet', () => {
       }
     });
 
-    function sheetStyle(name: string): string {
-      return el('app-sheet').style.getPropertyValue(name);
-    }
-
-    it('sets --sheet-height and --sheet-top on open, and updates them on resize (the keyboard) and on scroll', async () => {
-      await openSheet();
-      expect(sheetStyle('--sheet-height')).toBe('500px');
-      expect(sheetStyle('--sheet-top')).toBe('40px');
-
-      viewport.height = 300;
-      viewport.dispatchEvent(new Event('resize'));
-      expect(sheetStyle('--sheet-height')).toBe('300px');
-
-      viewport.offsetTop = 120;
-      viewport.dispatchEvent(new Event('scroll'));
-      expect(sheetStyle('--sheet-top')).toBe('120px');
-    });
-
-    it('stops listening when the sheet is destroyed, removing exactly the listeners it added', async () => {
+    it('sets --sheet-height and --sheet-top on open, follows resize (the keyboard) and scroll, and when destroyed stops, removing exactly the listeners it added', async () => {
       const add = vi.spyOn(viewport, 'addEventListener');
       const remove = vi.spyOn(viewport, 'removeEventListener');
       await openSheet();
-      const host = el('app-sheet');
+      const sheet = el('app-sheet');
+      const style = (name: string) => sheet.style.getPropertyValue(name);
+      expect(style('--sheet-height')).toBe('500px');
+      expect(style('--sheet-top')).toBe('40px');
+
+      viewport.height = 300;
+      viewport.dispatchEvent(new Event('resize'));
+      expect(style('--sheet-height')).toBe('300px');
+      viewport.offsetTop = 120;
+      viewport.dispatchEvent(new Event('scroll'));
+      expect(style('--sheet-top')).toBe('120px');
 
       fixture.componentInstance.open.set(false);
       await settle();
@@ -148,8 +140,8 @@ describe('Sheet', () => {
       viewport.dispatchEvent(new Event('resize'));
       viewport.dispatchEvent(new Event('scroll'));
 
-      expect(host.style.getPropertyValue('--sheet-height')).toBe('500px');
-      expect(host.style.getPropertyValue('--sheet-top')).toBe('40px');
+      expect(style('--sheet-height')).toBe('300px');
+      expect(style('--sheet-top')).toBe('120px');
       expect(add.mock.calls.map((call) => call[0]).sort()).toEqual(['resize', 'scroll']);
       expect(remove.mock.calls.map((call) => [call[0], call[1]]).sort()).toEqual(
         add.mock.calls.map((call) => [call[0], call[1]]).sort(),
@@ -157,63 +149,50 @@ describe('Sheet', () => {
     });
   });
 
-  describe('keeping the focus inside', () => {
-    it('wraps Tab from the last control (Save) to the first (✕), and Shift+Tab from ✕ or the dialog to Save', async () => {
-      await openSheet();
-      el('#save').focus();
-      const forward = key(el('#save'), 'Tab');
-      expect(forward.defaultPrevented).toBe(true);
-      expect(document.activeElement).toBe(el('.close'));
+  it('keeps the focus inside: wraps Tab and Shift+Tab at the ends, skips disabled controls, leaves other keys alone, and pulls back a focus that lands on the page behind', async () => {
+    await openSheet();
+    el('#first').focus();
+    expect(key(el('#first'), 'Tab').defaultPrevented).toBe(false);
+    expect(key(el('#first'), 'Tab', true).defaultPrevented).toBe(false);
+    expect(key(el('#first'), 'a').defaultPrevented).toBe(false);
+    expect(fixture.componentInstance.requests).toBe(0);
 
-      const backward = key(el('.close'), 'Tab', true);
-      expect(backward.defaultPrevented).toBe(true);
-      expect(document.activeElement).toBe(el('#save'));
+    el('#save').focus();
+    expect(key(el('#save'), 'Tab').defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(el('.close'));
+    expect(key(el('.close'), 'Tab', true).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(el('#save'));
+    el('[role="dialog"]').focus();
+    key(el('[role="dialog"]'), 'Tab', true);
+    expect(document.activeElement).toBe(el('#save'));
 
-      el('[role="dialog"]').focus();
-      key(el('[role="dialog"]'), 'Tab', true);
-      expect(document.activeElement).toBe(el('#save'));
-    });
+    (el('#save') as HTMLButtonElement).disabled = true;
+    el('#cancel').focus();
+    key(el('#cancel'), 'Tab');
+    expect(document.activeElement).toBe(el('.close'));
 
-    it('leaves Tab between two controls and other keys alone, and skips disabled controls at the end', async () => {
-      await openSheet();
-      el('#first').focus();
-      expect(key(el('#first'), 'Tab').defaultPrevented).toBe(false);
-      expect(key(el('#first'), 'Tab', true).defaultPrevented).toBe(false);
-      expect(key(el('#first'), 'a').defaultPrevented).toBe(false);
-      expect(fixture.componentInstance.requests).toBe(0);
-
-      (el('#save') as HTMLButtonElement).disabled = true;
-      el('#cancel').focus();
-      key(el('#cancel'), 'Tab');
-      expect(document.activeElement).toBe(el('.close'));
-    });
-
-    it('brings the focus back when it lands on the page behind', async () => {
-      await openSheet();
-
-      el('#behind').focus();
-
-      expect(el('[role="dialog"]').contains(document.activeElement)).toBe(true);
-    });
+    el('#behind').focus();
+    expect(el('[role="dialog"]').contains(document.activeElement)).toBe(true);
   });
 
   describe('closing', () => {
-    it('asks to close on Esc, ✕ (named for screen readers) and the scrim, and closes nothing itself', async () => {
+    it('asks to close on Esc, ✕ (named for screen readers) and the scrim, closes nothing itself, and when the host closes it the page scrolls again and the opener gets the focus back', async () => {
       await openSheet();
+      expect(document.body.style.overflow).toBe('hidden');
 
-      const event = key(el('#first'), 'Escape');
-      expect(event.defaultPrevented).toBe(true);
+      expect(key(el('#first'), 'Escape').defaultPrevented).toBe(true);
       expect(fixture.componentInstance.requests).toBe(1);
-
       expect(el('.close').getAttribute('aria-label')).toBe('Close');
       el('.close').click();
-      expect(fixture.componentInstance.requests).toBe(2);
-
       el('.scrim').click();
       expect(fixture.componentInstance.requests).toBe(3);
-
       await settle();
       expect(el('app-sheet')).not.toBeNull();
+
+      fixture.componentInstance.open.set(false);
+      await settle();
+      expect(document.body.style.overflow).toBe('');
+      expect(document.activeElement).toBe(el('#opener'));
     });
 
     it('ignores the scrim when something is typed, but not Esc or ✕', async () => {
@@ -225,18 +204,6 @@ describe('Sheet', () => {
       key(el('#first'), 'Escape');
       el('.close').click();
       expect(fixture.componentInstance.requests).toBe(2);
-    });
-
-    it('lets the page scroll again and gives the focus back to the opener when it is gone', async () => {
-      await openSheet();
-      expect(document.body.style.overflow).toBe('hidden');
-      expect(document.activeElement).toBe(el('#first'));
-
-      fixture.componentInstance.open.set(false);
-      await settle();
-
-      expect(document.body.style.overflow).toBe('');
-      expect(document.activeElement).toBe(el('#opener'));
     });
   });
 });

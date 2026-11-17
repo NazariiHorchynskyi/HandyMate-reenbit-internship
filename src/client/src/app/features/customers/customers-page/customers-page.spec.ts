@@ -77,8 +77,8 @@ describe('CustomersPage', () => {
     await settle();
   }
 
-  it('has New customer and, until the list exists, nothing else; it opens the form in a sheet titled "New customer", with the focus on Name', async () => {
-    expect(newButton()).toBeDefined();
+  it('has New customer and, until the list exists, nothing else; it opens the form in a sheet titled "New customer", with the focus on Name, and with nothing typed closes on Esc, ✕ and the scrim, the focus returning to New customer', async () => {
+    expect(newButton().textContent?.trim()).toBe('New customer');
     expect(root().querySelectorAll('button')).toHaveLength(1);
     expect(root().querySelector('h1, h2')).toBeNull();
     expect(query('app-sheet')).toBeNull();
@@ -88,10 +88,7 @@ describe('CustomersPage', () => {
     expect(query('[role="dialog"]')).not.toBeNull();
     expect(query('[role="dialog"] h2')?.textContent?.trim()).toBe('New customer');
     expect(document.activeElement).toBe(query('#customer-name'));
-  });
 
-  it('closes on Esc, ✕ and the scrim with nothing typed, and the focus returns to New customer', async () => {
-    await open();
     press('Escape');
     await settle();
     expect(query('app-sheet')).toBeNull();

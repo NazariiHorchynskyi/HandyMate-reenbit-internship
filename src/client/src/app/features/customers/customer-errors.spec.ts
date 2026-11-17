@@ -10,14 +10,19 @@ function failed(errors: { field: string; code: string }[]) {
   return problem(400, 'validation.failed', { errors });
 }
 
+const RATE_LIMIT = {
+  kind: 'banner',
+  message: ERROR_MESSAGES[ApiProblemDetailsCode.Rate_limit_exceeded],
+};
+
 describe('toCustomerError', () => {
   describe('a 400 with field errors', () => {
     it('puts each text under its field, in the order the server sent them, reading the names without regard to case', () => {
       const error = failed([
         { field: 'name', code: 'customer.name_invalid' },
-        { field: 'email', code: 'customer.email_required' },
+        { field: 'Email', code: 'customer.email_required' },
         { field: 'onSiteContactName', code: 'customer.too_long' },
-        { field: 'onSiteContactPhone', code: 'customer.phone_invalid' },
+        { field: 'OnSiteContactPhone', code: 'customer.phone_invalid' },
         { field: 'privateNotes', code: 'customer.notes_too_long' },
       ]);
 
@@ -34,29 +39,18 @@ describe('toCustomerError', () => {
           { target: { field: 'notes' }, message: 'Use up to 1,000 characters.' },
         ],
       });
-
-      expect(
-        toCustomerError(
-          failed([
-            { field: 'Phones[1]', code: 'customer.phone_invalid' },
-            { field: 'OnSiteContactPhone', code: 'customer.phone_invalid' },
-          ]),
-        ),
-      ).toMatchObject({
-        kind: 'fields',
-        errors: [{ target: { field: 'phone', index: 1 } }, { target: { field: 'onSitePhone' } }],
-      });
     });
 
     it('keeps the index of phones[i], addresses[i].text and addresses[i].otherLabel, shows the list-wide guards under the first row and an address label under its text, and drops a repeated text for the same row', () => {
       const error = failed([
-        { field: 'phones[2]', code: 'customer.phone_invalid' },
+        { field: 'Phones[2]', code: 'customer.phone_invalid' },
         { field: 'addresses[1].text', code: 'customer.address_invalid' },
         { field: 'addresses[0].otherLabel', code: 'customer.other_label_required' },
         { field: 'phones', code: 'customer.too_many_phones' },
         { field: 'addresses', code: 'customer.too_many_addresses' },
         { field: 'addresses[2].label', code: 'customer.address_label_required' },
         { field: 'phones[2]', code: 'customer.phone_invalid' },
+        { field: 'phones[1]', code: 'customer.phone_invalid' },
       ]);
 
       expect(toCustomerError(error)).toEqual({
@@ -74,32 +68,21 @@ describe('toCustomerError', () => {
             target: { field: 'address', index: 2 },
             message: 'Pick a label: Home, Rental, Work or Other.',
           },
+          { target: { field: 'phone', index: 1 }, message: 'Enter 10 digits.' },
         ],
       });
-
-      // The same text for another row stays.
-      const rows = toCustomerError(
-        failed([
-          { field: 'phones[0]', code: 'customer.phone_invalid' },
-          { field: 'phones[0]', code: 'customer.phone_invalid' },
-          { field: 'phones[1]', code: 'customer.phone_invalid' },
-        ]),
-      );
-      expect(rows.kind === 'fields' && rows.errors).toHaveLength(2);
     });
 
     it('ignores unknown fields and shows the code text as a banner when none is known, and falls back to the generic text for an unknown code', () => {
+      const banner = {
+        kind: 'banner',
+        message: ERROR_MESSAGES[ApiProblemDetailsCode.Validation_failed],
+      };
+
       expect(
         toCustomerError(failed([{ field: 'nothing', code: 'customer.name_required' }])),
-      ).toEqual({
-        kind: 'banner',
-        message: ERROR_MESSAGES[ApiProblemDetailsCode.Validation_failed],
-      });
-      expect(toCustomerError(problem(400, 'validation.failed'))).toEqual({
-        kind: 'banner',
-        message: ERROR_MESSAGES[ApiProblemDetailsCode.Validation_failed],
-      });
-
+      ).toEqual(banner);
+      expect(toCustomerError(problem(400, 'validation.failed'))).toEqual(banner);
       expect(toCustomerError(failed([{ field: 'name', code: 'customer.new_one' }]))).toEqual({
         kind: 'fields',
         errors: [{ target: { field: 'name' }, message: FALLBACK_ERROR_MESSAGE }],
@@ -132,17 +115,13 @@ describe('toCustomerError', () => {
     }
   });
 
-  it('maps 409 resource.changed_elsewhere, 404, 500, 429 and any other code', () => {
+  it('maps 409 resource.changed_elsewhere, 404, 500 (like the Company profile), 429 and any other code', () => {
     expect(toCustomerError(problem(409, 'resource.changed_elsewhere'))).toEqual({
       kind: 'conflict',
     });
     expect(toCustomerError(problem(404, 'resource.not_found'))).toEqual({ kind: 'notFound' });
-    // Like the Company profile.
     expect(toCustomerError(problem(500, 'server.unexpected'))).toEqual({ kind: 'network' });
-    expect(toCustomerError(problem(429, 'rate_limit.exceeded'))).toEqual({
-      kind: 'banner',
-      message: ERROR_MESSAGES[ApiProblemDetailsCode.Rate_limit_exceeded],
-    });
+    expect(toCustomerError(problem(429, 'rate_limit.exceeded'))).toEqual(RATE_LIMIT);
     expect(toCustomerError(problem(401, 'auth.unauthorized'))).toEqual({
       kind: 'banner',
       message: ERROR_MESSAGES[ApiProblemDetailsCode.Auth_unauthorized],
@@ -157,10 +136,7 @@ describe('toCustomerError', () => {
     }
     expect(toCustomerError(swagger(404))).toEqual({ kind: 'notFound' });
     expect(toCustomerError(swagger(409))).toEqual({ kind: 'conflict' });
-    expect(toCustomerError(swagger(429))).toEqual({
-      kind: 'banner',
-      message: ERROR_MESSAGES[ApiProblemDetailsCode.Rate_limit_exceeded],
-    });
+    expect(toCustomerError(swagger(429))).toEqual(RATE_LIMIT);
 
     for (const other of [swagger(418), new Error('boom'), undefined]) {
       expect(toCustomerError(other)).toEqual({ kind: 'banner', message: FALLBACK_ERROR_MESSAGE });
