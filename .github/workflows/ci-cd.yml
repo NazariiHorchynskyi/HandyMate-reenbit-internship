@@ -105,8 +105,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Production dependencies only: the build and test tools never reach users, and an advisory with no patched
+      # version for one of them (picomatch, 2026-11-17) would block every pull request.
       - name: Audit dependencies
-        run: npm audit --audit-level=high
+        run: npm audit --omit=dev --audit-level=high
 
   # Starts the same stack as local development (sqlserver -> migrator -> api) and calls the API.
   # Building the images here also checks the server Dockerfile (api and migrator targets).
