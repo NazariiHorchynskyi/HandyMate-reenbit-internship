@@ -9,6 +9,7 @@ import {
   CustomersClient,
   SwaggerException,
 } from '../../../api/generated/api-client';
+import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { CustomerForm } from '../customer-form/customer-form';
 import { CustomerPage } from './customer-page';
@@ -30,7 +31,7 @@ function customer(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
   };
 }
 
-describe('CustomerPage (the temporary card of 2.1-T3)', () => {
+describe('CustomerPage (the Customer card of 2.1-T4)', () => {
   let fixture: ComponentFixture<CustomerPage>;
   let getCustomer: ReturnType<typeof vi.fn<(id: string) => Observable<CustomerResponse>>>;
   let params: BehaviorSubject<ParamMap>;
@@ -43,10 +44,17 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
     return root().querySelector(selector)?.textContent?.trim();
   }
 
+  function header(): ScreenHeaderService {
+    return TestBed.inject(ScreenHeaderService);
+  }
+
+  /** What the screen header shows: the name and Edit are given to it by the page. */
   function openEdit(): void {
-    root().querySelector<HTMLButtonElement>('.primary')!.click();
+    header().action()!.run();
     fixture.detectChanges();
   }
+
+  afterEach(() => vi.useRealTimers());
 
   async function create(settle = true): Promise<void> {
     TestBed.configureTestingModule({
@@ -83,7 +91,21 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
     await create(false);
 
     expect(root().querySelector('app-screen-state')?.getAttribute('aria-busy')).toBe('true');
-    expect(root().querySelector('.name')).toBeNull();
+    expect(header().title()).toBeNull();
+  });
+
+  it('shows no skeleton for the first 300 ms of a load and the skeleton after', async () => {
+    vi.useFakeTimers();
+    getCustomer.mockReturnValue(new Subject<CustomerResponse>());
+    await create(false);
+
+    vi.advanceTimersByTime(299);
+    fixture.detectChanges();
+    expect(root().querySelector('.skeleton')).toBeNull();
+
+    vi.advanceTimersByTime(1);
+    fixture.detectChanges();
+    expect(root().querySelector('.skeleton')).not.toBeNull();
   });
 
   it('says "Couldn\'t load" with Try again when the read fails, and Try again reads it again', async () => {
@@ -97,7 +119,7 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
     fixture.detectChanges();
 
     expect(getCustomer).toHaveBeenCalledTimes(2);
-    expect(text('.name')).toBe('Ana Ruiz');
+    expect(header().title()).toBe('Ana Ruiz');
   });
 
   it('says the Customer no longer exists, with a way back, on a 404', async () => {
@@ -116,16 +138,63 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
     const back = root().querySelector<HTMLAnchorElement>('.back')!;
     expect(back.textContent?.trim()).toBe('Back to Customers');
     expect(back.getAttribute('href')).toBe('/customers');
-    expect(root().querySelector('.primary')).toBeNull();
+    expect(header().action()).toBeNull();
   });
 
-  it('reads the Customer of the route and shows its name and Edit; Edit opens the form filled in, a saved Customer closes it and shows the new data, and closing without saving keeps the card', async () => {
+  it('shows every block of the card, each phone as a link, and hides an empty block', async () => {
+    getCustomer.mockReturnValue(
+      of(
+        customer({
+          phones: ['5552345678', '5559876543'],
+          addresses: [
+            { text: '12 Oak St', label: CustomerAddressLabel.Home, otherLabel: undefined },
+            { text: '9 Pine Ct', label: CustomerAddressLabel.Other, otherLabel: 'Lake house' },
+          ],
+          onSiteContactName: 'Tom',
+          onSiteContactPhone: '5558801200',
+          privateNotes: 'Gate code 4412.\nBig dog.',
+        }),
+      ),
+    );
+    await create();
+
+    const hrefs = [...root().querySelectorAll('a.row')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('tel:+15552345678');
+    expect(hrefs).toContain('tel:+15558801200');
+    expect(hrefs.length).toBe(3);
+    expect(root().textContent).toContain('12 Oak St');
+    expect(root().textContent).toContain('(555) 234-5678');
+    expect(root().textContent).toContain('Lake house');
+    expect(root().textContent).toContain('ana@example.com');
+    expect(root().textContent).toContain('Tom');
+    expect(text('.notes')).toBe('Gate code 4412.\nBig dog.');
+  });
+
+  it('hides a block that has nothing to show', async () => {
+    getCustomer.mockReturnValue(
+      of(customer({ phones: [], addresses: [], privateNotes: undefined })),
+    );
+    await create();
+
+    expect(root().querySelectorAll('.block').length).toBe(1);
+    expect(text('.block')).toContain('ana@example.com');
+  });
+
+  it('shows a note with markup as text', async () => {
+    getCustomer.mockReturnValue(of(customer({ privateNotes: '<script>x</script><b>hi</b>' })));
+    await create();
+
+    expect(text('.notes')).toBe('<script>x</script><b>hi</b>');
+    expect(root().querySelector('.notes b')).toBeNull();
+  });
+
+  it('reads the Customer of the route and gives its name and Edit to the header; Edit opens the form filled in, a saved Customer closes it and shows the new data, and closing without saving keeps the card', async () => {
     getCustomer.mockReturnValue(of(customer()));
     await create();
 
     expect(getCustomer).toHaveBeenCalledWith(ID);
-    expect(text('.name')).toBe('Ana Ruiz');
-    expect(text('.primary')).toBe('Edit');
+    expect(header().title()).toBe('Ana Ruiz');
+    expect(header().action()?.label).toBe('Edit');
     expect(root().querySelector('app-customer-form')).toBeNull();
 
     openEdit();
@@ -138,14 +207,14 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
     fixture.detectChanges();
 
     expect(root().querySelector('app-customer-form')).toBeNull();
-    expect(text('.name')).toBe('Ana Ruiz-Lopez');
+    expect(header().title()).toBe('Ana Ruiz-Lopez');
 
     openEdit();
     fixture.debugElement.query(By.directive(CustomerForm)).componentInstance.closed.emit();
     fixture.detectChanges();
 
     expect(root().querySelector('app-customer-form')).toBeNull();
-    expect(text('.name')).toBe('Ana Ruiz-Lopez');
+    expect(header().title()).toBe('Ana Ruiz-Lopez');
   });
 
   it('closes the Edit sheet when the route moves to another Customer, instead of reopening it empty', async () => {
@@ -162,6 +231,6 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
 
     expect(getCustomer).toHaveBeenLastCalledWith('other-id');
     expect(root().querySelector('app-customer-form')).toBeNull();
-    expect(text('.name')).toBe('Linda Carter');
+    expect(header().title()).toBe('Linda Carter');
   });
 });

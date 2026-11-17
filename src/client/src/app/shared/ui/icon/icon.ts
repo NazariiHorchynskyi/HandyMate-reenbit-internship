@@ -12,7 +12,10 @@ export type IconName =
   | 'jobs'
   | 'customers'
   | 'close'
-  | 'bell';
+  | 'bell'
+  | 'phone'
+  | 'map-pin'
+  | 'lock';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -80,6 +83,19 @@ export type IconName =
         @case ('bell') {
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
           <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+        }
+        @case ('phone') {
+          <path
+            d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"
+          />
+        }
+        @case ('map-pin') {
+          <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+          <circle cx="12" cy="9.5" r="2.5" />
+        }
+        @case ('lock') {
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
         }
         @case ('warning') {
           <path

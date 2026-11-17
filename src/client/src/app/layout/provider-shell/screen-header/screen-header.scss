@@ -3,7 +3,7 @@
 @use 'tab-page' as *;
 
 // A white bar with a bottom border on every screen (account_360, state_*_360): Back (below a tab), the title, then
-// the Notifications bell at the right end.
+// the Notifications bell at the right end (or the screen's own action, see `ScreenHeaderService`).
 :host {
   display: block;
 }
@@ -56,6 +56,14 @@
 
 .bell {
   margin-inline-end: calc(var(--spacing-2) * -1);
+}
+
+// A screen's one action (Edit on the Customer card) takes the bell's place.
+.action {
+  @include text-action;
+
+  flex: none;
+  margin-inline-end: calc(var(--spacing-1) * -1);
 }
 
 // The same `title` size on every screen. Takes the free width, so the bell sits at the right end.

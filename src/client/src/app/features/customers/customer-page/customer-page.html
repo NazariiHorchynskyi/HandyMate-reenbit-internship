@@ -5,11 +5,61 @@
   } @else {
     <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="customer.reload()">
       <ng-template appScreenSkeleton>
-        <app-skeleton class="line name-line" />
+        <div class="block"><app-skeleton class="line short" /><app-skeleton class="line" /></div>
+        <div class="block">
+          <app-skeleton class="line short" /><app-skeleton class="line" />
+          <app-skeleton class="line" />
+        </div>
+        <div class="block"><app-skeleton class="line short" /><app-skeleton class="line" /></div>
       </ng-template>
       <ng-template appScreenContent>
-        <h2 class="name">{{ customer.value()?.name }}</h2>
-        <button #editButton class="primary" type="button" (click)="edit()">Edit</button>
+        @if (customer.value(); as c) {
+          @if (c.phones.length) {
+            <section class="block" aria-labelledby="phone-label">
+              <h2 id="phone-label" class="label">Phone</h2>
+              @for (phone of c.phones; track $index) {
+                <a class="row" [href]="telHref(phone)">
+                  <app-icon name="phone" />{{ formatPhone(phone) }}
+                </a>
+              }
+            </section>
+          }
+          @if (c.addresses.length) {
+            <section class="block" aria-label="Addresses">
+              @for (address of c.addresses; track $index) {
+                <div class="address">
+                  <h2 class="label">{{ addressLabel(address) }}</h2>
+                  <p class="place"><app-icon name="map-pin" />{{ address.text }}</p>
+                </div>
+              }
+            </section>
+          }
+          <section class="block" aria-labelledby="email-label">
+            <h2 id="email-label" class="label">Email</h2>
+            <p class="text">{{ c.email }}</p>
+          </section>
+          @if (c.onSiteContactName || c.onSiteContactPhone) {
+            <section class="block" aria-labelledby="contact-label">
+              <h2 id="contact-label" class="label">On-site contact</h2>
+              @if (c.onSiteContactName) {
+                <p class="text strong">{{ c.onSiteContactName }}</p>
+              }
+              @if (c.onSiteContactPhone; as phone) {
+                <a class="row" [href]="telHref(phone)">
+                  <app-icon name="phone" />{{ formatPhone(phone) }}
+                </a>
+              }
+            </section>
+          }
+          @if (c.privateNotes) {
+            <section class="block" aria-labelledby="notes-label">
+              <h2 id="notes-label" class="label">
+                <app-icon class="lock" name="lock" />Notes · only you see these
+              </h2>
+              <p class="text notes">{{ c.privateNotes }}</p>
+            </section>
+          }
+        }
       </ng-template>
     </app-screen-state>
   }
