@@ -53,6 +53,17 @@ internal static class ApiProblems
         Status: StatusCodes.Status409Conflict,
         Code: ErrorCodes.ChangedElsewhere);
 
+    /// <summary>
+    /// 409 <see cref="ErrorCodes.CustomerDuplicatePhone"/>: another Customer of the same Provider has one of the phone
+    /// numbers. A warning; nothing was saved. The title carries no name, only <c>duplicate</c> does.
+    /// </summary>
+    public static ApiProblemDetails DuplicatePhone(ApiDuplicateCustomer duplicate) => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
+        Title: "Another customer already has this phone number.",
+        Status: StatusCodes.Status409Conflict,
+        Code: ErrorCodes.CustomerDuplicatePhone,
+        Duplicate: duplicate);
+
     /// <summary>429 <see cref="ErrorCodes.RateLimitExceeded"/>.</summary>
     public static ApiProblemDetails TooManyRequests() => new(
         Type: "https://datatracker.ietf.org/doc/html/rfc6585#section-4",

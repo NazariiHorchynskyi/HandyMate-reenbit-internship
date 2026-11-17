@@ -55,4 +55,10 @@ public static class CustomerErrorCodes
     /// <c>email</c>, <c>addresses[i].text</c>, <c>addresses[i].otherLabel</c> or <c>onSiteContactName</c>).
     /// </summary>
     public const string TooLong = "customer.too_long";
+
+    /// <summary>
+    /// Another Customer of the same Provider has one of the phone numbers (Design Note 2.1-T3). A warning, not a field
+    /// error: nothing was saved, the answer names that Customer, and the same request with <c>saveAnyway</c> saves.
+    /// </summary>
+    public const string DuplicatePhone = "customer.duplicate_phone";
 }

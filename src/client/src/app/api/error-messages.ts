@@ -95,6 +95,10 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Customer_notes_too_long]: 'Use up to 1,000 characters.',
   // The same code for the name, email, Address, Other label and On-site contact name; the form limits the length.
   [ApiProblemDetailsCode.Customer_too_long]: 'This is too long. Please shorten it.',
+  // A warning (409), not an error: the Customer form shows "{name} already has this phone number." with the name the
+  // server sent (Story 2.1-T3), so this plain text is only the fallback.
+  [ApiProblemDetailsCode.Customer_duplicate_phone]:
+    'Another customer already has this phone number.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

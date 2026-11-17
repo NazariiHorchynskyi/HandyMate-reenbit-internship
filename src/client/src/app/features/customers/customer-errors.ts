@@ -1,6 +1,5 @@
 import { ApiProblemDetailsCode, SwaggerException } from '../../api/generated/api-client';
 import { errorMessageFor } from '../../api/error-messages';
-import { CUSTOMER_CODE, customerMessageFor } from './customer-messages';
 
 /**
  * Where a text from the server goes. The index is the row of the list the server was sent (empty rows are not sent),
@@ -39,7 +38,7 @@ export type CustomerError =
   | { readonly kind: 'network' }
   | { readonly kind: 'banner'; readonly message: string };
 
-/** The problem body the generated client throws; the code is a plain string here (Phase A has no `customer.*` enum). */
+/** The problem body the generated client throws (it is parsed from the response, so the code is a plain string). */
 interface Problem {
   readonly code: string;
   readonly errors?: unknown;
@@ -59,10 +58,10 @@ interface Problem {
 export function toCustomerError(error: unknown): CustomerError {
   if (isProblem(error)) {
     switch (error.code) {
-      case CUSTOMER_CODE.duplicatePhone: {
+      case ApiProblemDetailsCode.Customer_duplicate_phone: {
         const duplicate = duplicateOf(error.duplicate);
         return duplicate === null
-          ? { kind: 'banner', message: customerMessageFor(error.code) }
+          ? { kind: 'banner', message: errorMessageFor(error.code) }
           : { kind: 'duplicate', ...duplicate };
       }
       case ApiProblemDetailsCode.Resource_changed_elsewhere:
@@ -74,11 +73,11 @@ export function toCustomerError(error: unknown): CustomerError {
       case ApiProblemDetailsCode.Validation_failed: {
         const errors = fieldErrorsOf(error);
         return errors.length === 0
-          ? { kind: 'banner', message: customerMessageFor(error.code) }
+          ? { kind: 'banner', message: errorMessageFor(error.code) }
           : { kind: 'fields', errors };
       }
       default:
-        return { kind: 'banner', message: customerMessageFor(error.code) };
+        return { kind: 'banner', message: errorMessageFor(error.code) };
     }
   }
 
@@ -112,7 +111,7 @@ function fieldErrorsOf(problem: Problem): CustomerFieldError[] {
     if (target === null) {
       continue;
     }
-    const message = customerMessageFor(item.code);
+    const message = errorMessageFor(item.code);
     // A repeated text for one field is shown once.
     const same = (known: CustomerFieldError) =>
       known.message === message && sameTarget(known.target, target);

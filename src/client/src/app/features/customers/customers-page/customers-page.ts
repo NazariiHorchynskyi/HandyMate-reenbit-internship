@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { CustomerForm } from '../customer-form/customer-form';
-import { CustomerResponse } from '../customers-api';
+import { CustomerResponse } from '../../../api/generated/api-client';
 
 /**
  * The Customers tab, a placeholder until the list and search (Story 2.2, Design Note 2.1-T3): **New customer**, which

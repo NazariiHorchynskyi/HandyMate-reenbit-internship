@@ -1,14 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { SwaggerException } from '../../api/generated/api-client';
-import { CustomerService } from './customer.service';
 import {
   CreateCustomerRequest,
+  CustomerAddressLabel,
   CustomerResponse,
-  CustomersApi,
-  UnavailableCustomersApi,
+  CustomersClient,
+  SwaggerException,
   UpdateCustomerRequest,
-} from './customers-api';
+} from '../../api/generated/api-client';
+import { CustomerService } from './customer.service';
 
 const ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
 
@@ -16,11 +16,24 @@ const REQUEST: CreateCustomerRequest = {
   name: 'Ana Ruiz',
   email: 'ana@example.com',
   phones: ['5552345678'],
-  addresses: [{ text: '12 Oak St', label: 'Home' }],
+  addresses: [{ text: '12 Oak St', label: CustomerAddressLabel.Home, otherLabel: undefined }],
+  onSiteContactName: undefined,
+  onSiteContactPhone: undefined,
+  privateNotes: undefined,
 };
 
 function customer(version = 0): CustomerResponse {
-  return { id: ID, ...REQUEST, version };
+  return {
+    id: ID,
+    name: 'Ana Ruiz',
+    email: 'ana@example.com',
+    phones: ['5552345678'],
+    addresses: [{ text: '12 Oak St', label: CustomerAddressLabel.Home, otherLabel: undefined }],
+    onSiteContactName: undefined,
+    onSiteContactPhone: undefined,
+    privateNotes: undefined,
+    version,
+  };
 }
 
 describe('CustomerService', () => {
@@ -40,7 +53,7 @@ describe('CustomerService', () => {
     TestBed.configureTestingModule({
       providers: [
         CustomerService,
-        { provide: CustomersApi, useValue: { createCustomer, updateCustomer, getCustomer } },
+        { provide: CustomersClient, useValue: { createCustomer, updateCustomer, getCustomer } },
       ],
     });
     service = TestBed.inject(CustomerService);
@@ -160,23 +173,5 @@ describe('CustomerService', () => {
     expect(await service.load(ID)).toEqual({ kind: 'failed', error: { kind: 'notFound' } });
     expect(await service.load(ID)).toEqual({ kind: 'failed', error: { kind: 'network' } });
     expect(service.loading()).toBe(false);
-  });
-});
-
-describe('UnavailableCustomersApi', () => {
-  it('is the default of the port in the app: every call fails as an unreachable server', async () => {
-    TestBed.configureTestingModule({});
-    const api = TestBed.inject(CustomersApi);
-    expect(api).toBeInstanceOf(UnavailableCustomersApi);
-
-    for (const call of [
-      () => api.createCustomer(REQUEST),
-      () => api.updateCustomer(ID, { ...REQUEST, version: 0 }),
-      () => api.getCustomer(ID),
-    ]) {
-      const error = await new Promise<unknown>((resolve) => call().subscribe({ error: resolve }));
-      expect(error).toBeInstanceOf(SwaggerException);
-      expect((error as SwaggerException).status).toBe(0);
-    }
   });
 });

@@ -3,14 +3,15 @@ import { provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
 import { SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
-import { SwaggerException } from '../../../api/generated/api-client';
-import { ToastService } from '../../../shared/ui/toast/toast.service';
 import {
   CreateCustomerRequest,
+  CustomerAddressLabel,
   CustomerResponse,
-  CustomersApi,
+  CustomersClient,
+  SwaggerException,
   UpdateCustomerRequest,
-} from '../customers-api';
+} from '../../../api/generated/api-client';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { CustomerForm, SAVED_MESSAGE, modelOf } from './customer-form';
 
 const ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
@@ -22,8 +23,8 @@ function saved(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
     email: 'ana@example.com',
     phones: ['5552345678', '7375550100'],
     addresses: [
-      { text: '12 Oak St', label: 'Home', otherLabel: null },
-      { text: 'Back house', label: 'Other', otherLabel: 'Cabin' },
+      { text: '12 Oak St', label: CustomerAddressLabel.Home, otherLabel: undefined },
+      { text: 'Back house', label: CustomerAddressLabel.Other, otherLabel: 'Cabin' },
     ],
     onSiteContactName: 'Mike',
     onSiteContactPhone: '5125550147',
@@ -61,7 +62,7 @@ describe('CustomerForm', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: CustomersApi, useValue: { createCustomer, updateCustomer, getCustomer } },
+        { provide: CustomersClient, useValue: { createCustomer, updateCustomer, getCustomer } },
         // As the shell provides it.
         ToastService,
       ],
@@ -231,9 +232,9 @@ describe('CustomerForm', () => {
           saved({
             phones: [],
             addresses: [],
-            onSiteContactName: null,
-            onSiteContactPhone: null,
-            privateNotes: null,
+            onSiteContactName: undefined,
+            onSiteContactPhone: undefined,
+            privateNotes: undefined,
             version: 0,
           }),
         ),
@@ -408,24 +409,26 @@ describe('CustomerForm', () => {
     });
 
     it('checks every typed field and shows its own text under it: Name, a later phone, an Address, the On-site name and phone', async () => {
-      await type(input('name'), 'Smith & Sons');
+      await type(input('name'), 'Smith @ Sons');
       await type(input('email'), 'ana@example.com');
       query<HTMLButtonElement>('app-phone-list .add-phone')!.click();
       await settle();
       await type(input('phone-2'), '555');
       await type(input('address-1'), 'a@b');
-      await type(input('on-site-name'), 'Mike 2');
+      await type(input('on-site-name'), 'Mike #2');
       await type(input('on-site-phone'), '12');
 
       await save();
 
-      expect(errorText('name')).toBe('Use letters, spaces, hyphens, apostrophes or periods.');
+      expect(errorText('name')).toBe(
+        'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
+      );
       expect(errorText('email')).toBeUndefined();
       expect(errorText('phone-1')).toBeUndefined();
       expect(errorText('phone-2')).toBe('Enter 10 digits.');
       expect(errorText('address-1')).toContain('Use only letters, numbers');
       expect(errorText('on-site-name')).toBe(
-        'Use letters, spaces, hyphens, apostrophes or periods.',
+        'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
       );
       expect(errorText('on-site-phone')).toBe('Enter 10 digits.');
       expect(createCustomer).not.toHaveBeenCalled();
@@ -660,9 +663,9 @@ describe('CustomerForm', () => {
         saved({
           phones: [],
           addresses: [],
-          onSiteContactName: null,
-          onSiteContactPhone: null,
-          privateNotes: null,
+          onSiteContactName: undefined,
+          onSiteContactPhone: undefined,
+          privateNotes: undefined,
         }),
       );
 
@@ -736,7 +739,13 @@ describe('CustomerForm', () => {
       expect(modelOf(undefined).phones).toEqual(['']);
       expect(modelOf(undefined).addresses).toHaveLength(1);
 
-      const model = modelOf(saved({ addresses: [{ text: 'x', label: 'Cottage' as 'Home' }] }));
+      const model = modelOf(
+        saved({
+          addresses: [
+            { text: 'x', label: 'Cottage' as CustomerAddressLabel, otherLabel: undefined },
+          ],
+        }),
+      );
 
       expect(model.addresses[0].label).toBe('Home');
     });
@@ -934,7 +943,9 @@ describe('CustomerForm', () => {
 
         await save();
 
-        expect(errorText('name')).toBe('Use letters, spaces, hyphens, apostrophes or periods.');
+        expect(errorText('name')).toBe(
+          'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
+        );
         expect(errorText('email')).toBe('Enter an email like name@example.com.');
         expect(document.activeElement).toBe(input('name'));
         expect(banner()).toBeNull();

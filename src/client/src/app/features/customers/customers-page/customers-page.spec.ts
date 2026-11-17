@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { CustomerResponse, CustomersApi } from '../customers-api';
+import { CustomerResponse, CustomersClient } from '../../../api/generated/api-client';
 import { CustomersPage } from './customers-page';
 
 const ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
@@ -20,13 +20,16 @@ describe('CustomersPage', () => {
         email: 'ana@example.com',
         phones: [],
         addresses: [],
+        onSiteContactName: undefined,
+        onSiteContactPhone: undefined,
+        privateNotes: undefined,
         version: 0,
       } satisfies CustomerResponse),
     );
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: CustomersApi, useValue: { createCustomer } },
+        { provide: CustomersClient, useValue: { createCustomer } },
         ToastService,
       ],
     });

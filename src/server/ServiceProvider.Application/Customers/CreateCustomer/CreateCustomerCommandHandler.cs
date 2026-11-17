@@ -28,6 +28,14 @@ public sealed class CreateCustomerCommandHandler(
             ?? throw new InvalidOperationException("A Customer can be created only by a signed-in Provider.");
 
         var card = command.Card;
+
+        // A warning, not an error: nothing is added unless the Provider said "save anyway" (Design Note 2.1-T3).
+        if (!command.SaveAnyway
+            && await repository.FindOtherWithPhoneAsync(card.PhoneNumbers(), null, cancellationToken) is { } duplicate)
+        {
+            return CustomerChangeResult.DuplicatePhone(duplicate);
+        }
+
         var customer = Customer.Create(
             providerId,
             timeProvider.GetUtcNow(),

@@ -1,0 +1,40 @@
+@use 'fields' as *;
+@use 'tab-page' as *;
+
+:host {
+  display: block;
+}
+
+.page {
+  @include tab-page-column;
+
+  // 16 px below the header bar, as on Jobs and Account.
+  padding-block-start: var(--spacing-4);
+}
+
+.name {
+  @include tab-page-title;
+
+  margin-block-end: var(--spacing-4);
+  overflow-wrap: anywhere;
+}
+
+.message {
+  @include tab-page-text;
+
+  margin-block-start: 0;
+}
+
+.primary {
+  @include button-primary;
+
+  max-width: var(--spacing-content-max);
+}
+
+.back {
+  @include text-action;
+}
+
+.name-line {
+  width: 60%;
+}

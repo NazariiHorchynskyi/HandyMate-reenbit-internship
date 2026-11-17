@@ -25,11 +25,12 @@ public sealed class CustomersController(
     // The remarks stay on one line on purpose: a line break in them reaches openapi.json as \r\n on Windows
     // and \n on Linux, so the committed file would never match the CI build.
     /// <summary>Creates a Customer card for the signed-in Provider (Story 2.1, P-10).</summary>
-    /// <remarks>Only <c>name</c> and <c>email</c> are required. The answer is <c>201</c> with the card (<c>version</c> 0) and its address in <c>Location</c>. Invalid fields return <c>validation.failed</c> with every field error at once (<c>customer.*</c> codes, each on the field it belongs to, e.g. <c>phones[1]</c> or <c>addresses[0].otherLabel</c>), and nothing is saved.</remarks>
+    /// <remarks>Only <c>name</c> and <c>email</c> are required. The answer is <c>201</c> with the card (<c>version</c> 0) and its address in <c>Location</c>. Invalid fields return <c>validation.failed</c> with every field error at once (<c>customer.*</c> codes, each on the field it belongs to, e.g. <c>phones[1]</c> or <c>addresses[0].otherLabel</c>), and nothing is saved. If another Customer of the Provider has one of the phone numbers, nothing is saved and the answer is <c>409 customer.duplicate_phone</c> with that Customer in <c>duplicate</c> (id and name); send the same body with <c>saveAnyway</c> true to save it anyway.</remarks>
     [HttpPost(Name = "CreateCustomer")]
     [ProducesResponseType<CustomerResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
     public async Task<ActionResult<CustomerResponse>> PostAsync(CreateCustomerRequest request, CancellationToken cancellationToken)
     {
@@ -46,7 +47,8 @@ public sealed class CustomersController(
                 request.Addresses,
                 request.OnSiteContactName,
                 request.OnSiteContactPhone,
-                request.PrivateNotes)),
+                request.PrivateNotes),
+                request.SaveAnyway),
             cancellationToken);
 
         if (result.Status == CustomerChangeStatus.Saved)
@@ -78,7 +80,7 @@ public sealed class CustomersController(
     }
 
     /// <summary>Replaces the whole Customer card (Story 2.1, P-10).</summary>
-    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with <c>version</c> raised by 1. Invalid fields return <c>validation.failed</c> with every field error at once; another Provider's Customer returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. If another Customer of the Provider (never this one) has one of the phone numbers, nothing is saved and the answer is <c>409 customer.duplicate_phone</c> with that Customer in <c>duplicate</c>; send the same body with <c>saveAnyway</c> true to save it anyway. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with <c>version</c> raised by 1. Invalid fields return <c>validation.failed</c> with every field error at once; another Provider's Customer returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
     [HttpPut("{id:guid}", Name = "UpdateCustomer")]
     [ProducesResponseType<CustomerResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
@@ -107,7 +109,8 @@ public sealed class CustomersController(
                     request.OnSiteContactName,
                     request.OnSiteContactPhone,
                     request.PrivateNotes),
-                request.Version),
+                request.Version,
+                request.SaveAnyway),
             cancellationToken);
 
         return ToActionResult(result);
@@ -141,6 +144,8 @@ public sealed class CustomersController(
                 [.. result.Errors.Select(error => new ApiFieldError(error.Field, error.Code))])),
             CustomerChangeStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
             CustomerChangeStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            CustomerChangeStatus.DuplicatePhone => ApiProblems.ToResult(ApiProblems.DuplicatePhone(
+                new ApiDuplicateCustomer(result.Duplicate!.Id, result.Duplicate.Name))),
             _ => throw new InvalidOperationException($"Unknown {nameof(CustomerChangeStatus)}: {result.Status}."),
         };
 }

@@ -1,0 +1,24 @@
+<div class="page">
+  @if (notFound()) {
+    <p class="message" role="alert">{{ notFoundText }}</p>
+    <a class="back" routerLink="/customers">Back to Customers</a>
+  } @else {
+    <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="customer.reload()">
+      <ng-template appScreenSkeleton>
+        <app-skeleton class="line name-line" />
+      </ng-template>
+      <ng-template appScreenContent>
+        <h2 class="name">{{ customer.value()?.name }}</h2>
+        <button #editButton class="primary" type="button" (click)="edit()">Edit</button>
+      </ng-template>
+    </app-screen-state>
+  }
+</div>
+
+@if (editing()) {
+  <app-customer-form
+    [customer]="customer.value()"
+    (saved)="onSaved($event)"
+    (closed)="closeForm()"
+  />
+}

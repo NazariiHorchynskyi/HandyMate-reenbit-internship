@@ -18,6 +18,50 @@ internal sealed class CustomerRepository(AppDbContext dbContext) : ICustomerRepo
     public Task<Customer?> FindAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Customers.SingleOrDefaultAsync(c => c.Id == customerId, cancellationToken);
 
+    public async Task<DuplicateCustomer?> FindOtherWithPhoneAsync(
+        IReadOnlyList<string> numbers,
+        Guid? exceptCustomerId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(numbers);
+
+        if (numbers.Count == 0)
+        {
+            return null;
+        }
+
+        // Through the isolation filter: only the current Provider's Customers are seen. A list the query can send as one
+        // parameter (the request has at most 3 numbers).
+        List<string> wanted = [.. numbers.Distinct()];
+        var except = exceptCustomerId ?? Guid.Empty;
+
+        var matches = await dbContext.Customers
+            .AsNoTracking()
+            .Where(c => c.Id != except && c.Phones.Any(phone => wanted.Contains(phone.Number)))
+            .Select(c => new
+            {
+                c.Id,
+                c.Name,
+                Matching = c.Phones.Where(phone => wanted.Contains(phone.Number)).Select(phone => phone.Number).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+
+        // The earliest number of the request wins, then the lowest name, then the lowest id: the same request always
+        // names the same Customer.
+        return matches
+            .Select(match => new
+            {
+                match.Id,
+                match.Name,
+                Rank = match.Matching.Min(number => wanted.IndexOf(number)),
+            })
+            .OrderBy(match => match.Rank)
+            .ThenBy(match => match.Name, StringComparer.Ordinal)
+            .ThenBy(match => match.Id)
+            .Select(match => new DuplicateCustomer(match.Id, match.Name))
+            .FirstOrDefault();
+    }
+
     public async Task<bool> SaveChangesAsync(CancellationToken cancellationToken)
     {
         try

@@ -58,7 +58,12 @@ import {
   phoneForForm,
 } from '../customer-validators';
 import { CustomerService, SaveResult } from '../customer.service';
-import { CustomerAddressDto, CustomerRequestBody, CustomerResponse } from '../customers-api';
+import {
+  CreateCustomerRequest,
+  CustomerAddressLabel,
+  CustomerAddressRequest,
+  CustomerResponse,
+} from '../../../api/generated/api-client';
 
 /** The text of the "Saved." toast. */
 export const SAVED_MESSAGE = 'Saved.';
@@ -571,7 +576,7 @@ export class CustomerForm {
   }
 
   /** The cleaned values to send (empty ones left out), and which form row each phone and Address came from. */
-  private request(): { body: CustomerRequestBody; rows: SentRows } {
+  private request(): { body: CreateCustomerRequest; rows: SentRows } {
     const model = this.model();
 
     const phones: string[] = [];
@@ -584,13 +589,13 @@ export class CustomerForm {
       }
     });
 
-    const addresses: CustomerAddressDto[] = [];
+    const addresses: CustomerAddressRequest[] = [];
     const addressRows: number[] = [];
     model.addresses.forEach((address, row) => {
       if (!addressIsEmpty(address)) {
         addresses.push({
           text: cleanAddress(address.text),
-          label: address.label,
+          label: CustomerAddressLabel[address.label],
           otherLabel: address.label === 'Other' ? cleanAddress(address.otherLabel) : undefined,
         });
         addressRows.push(row);
