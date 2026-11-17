@@ -4,8 +4,9 @@
 public interface ICustomerListReader
 {
     /// <summary>
-    /// Every Customer of the current Provider (<see cref="Providers.ICurrentProvider"/>), ordered by name and then by
-    /// id; empty when there are none. Another Provider's Customers are never included.
+    /// The active (<paramref name="archived"/> false) or the archived (true) Customers of the current Provider
+    /// (<see cref="Providers.ICurrentProvider"/>), ordered by name and then by id, with the number of the Provider's
+    /// archived Customers either way. Another Provider's Customers are never included or counted.
     /// </summary>
-    Task<IReadOnlyList<CustomerListItem>> ListAsync(CancellationToken cancellationToken);
+    Task<CustomerList> ListAsync(bool archived, CancellationToken cancellationToken);
 }

@@ -24,7 +24,7 @@ The Customer list endpoint, `GET /api/customers`, starts to provide archive. By 
 2. ASP.NET Core binds `archived`. If it is missing, it is `false`. A value that isn't a boolean (`?archived=yes`) fails binding with a plain `400 validation.failed`. Only a broken client can send that.
 3. `CustomerListReader` runs two queries through the `ProviderIsolation` filter:
    - **Rows:** `ArchivedAt == null` when `archived` is `false`, and `ArchivedAt != null` when it is `true`. The same projection, order (`Name`, then `Id`) and row shape as now: `{ id, name, phones, firstAddress }`.
-   - **Count:** `COUNT(*)` of the Provider's Customers with `ArchivedAt != null`. It doesn't depend on `archived`, so both lists carry the same number.
+   - **Count:** for the active list, `COUNT(*)` of the Provider's Customers with `ArchivedAt != null`. For the archived list, the number of its rows, which is the same number without a second query. Both lists carry the same number.
 4. The answer is `200` with `{ items: [...], archivedCount }` and `Cache-Control: no-store`.
    - The Customers tab uses `items` and `archivedCount`. No rows with `archivedCount > 0` is the "All your customers are archived." state.
    - The Archived customers screen uses `items` and ignores `archivedCount`.
@@ -96,7 +96,7 @@ The Customer list endpoint, `GET /api/customers`, starts to provide archive. By 
 1. **A. Option A: the count, the active-only default and `?archived=true` in this task.**  
    **Reason:** the count only makes sense once archived Customers leave the main list. Both archive design notes agreed the three together as one contract.
 2. **B. Option A: a separate `CountAsync`.**  
-   **Reason:** the list query stays as it is, and the count is a cheap scalar. A moment of difference between the two is harmless, because every archive and restore reloads the list.
+   **Reason:** the list query stays as it is, and the count is a cheap scalar. The archived list needs no count query: its rows are the archived Customers. A moment of difference between the rows and the count of the active list is harmless, because every archive and restore reloads the list.
 3. **C. Option A: `?archived=true` on the same endpoint.**  
    **Reason:** it is the agreed contract, and it keeps one generated client method.
 4. **D. Option A: no new index.**  
@@ -109,7 +109,7 @@ The Customer list endpoint, `GET /api/customers`, starts to provide archive. By 
 2. **A breaking change to the default list.** Archived Customers disappear from `GET /api/customers` without the parameter. The only caller is the Customers tab, which is still being built, so nothing breaks. The default matches what the tab needs.
 3. **Isolation.** Both queries go through the `ProviderIsolation` filter and never use `IgnoreQueryFilters`. Tests use two Providers: another Provider's archived Customers are never counted or listed.
 4. **Private data.** The row shape is unchanged, so the email, the On-site contact and the private notes are still never selected. The SQL projection test and `PrivateNotesTests` keep guarding this. `archivedCount` is only a number.
-5. **The count and the rows can differ for a moment** if an archive or restore happens between the two queries. The list is reloaded after every archive and restore, so a wrong number lasts until the next load at most.
+5. **The count and the rows of the active list can differ for a moment** if an archive or restore happens between the two queries. The list is reloaded after every archive and restore, so a wrong number lasts until the next load at most.
 6. **Shared files.** `CustomersController`, `CustomerListResponse`, `openapi.json` and the generated client are already shared by the list and archive endpoints on the base branch. This task only changes the list action and its response, and the contract and client are regenerated, not merged by hand.
 
 **Tests:**
