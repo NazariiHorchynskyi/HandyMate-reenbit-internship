@@ -93,7 +93,7 @@ src/server/
 │   ├── Customers/
 │   │   ├── CreateCustomer/, UpdateCustomer/  # Command + handler for each card change
 │   │   ├── GetCustomer/              # GetCustomerQuery + handler, ICustomerReader port, CustomerDetails (the only read model with PrivateNotes)
-│   │   ├── ListCustomers/            # ListCustomersQuery + handler, ICustomerListReader port, CustomerListItem (list row, no private data)
+│   │   ├── ListCustomers/            # ListCustomersQuery + handler, ICustomerListReader port, CustomerListItem (list row, no private data), CustomerList (rows + archived count)
 │   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
 │   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail

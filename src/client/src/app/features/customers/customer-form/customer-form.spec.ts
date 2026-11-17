@@ -30,6 +30,7 @@ function saved(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
     onSiteContactPhone: '5125550147',
     privateNotes: 'Dog is friendly',
     version: 4,
+    archivedAt: undefined,
     ...overrides,
   };
 }

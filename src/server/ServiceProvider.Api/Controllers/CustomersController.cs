@@ -3,16 +3,18 @@
 using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Customers;
+using ServiceProvider.Application.Customers.ArchiveCustomer;
 using ServiceProvider.Application.Customers.CreateCustomer;
 using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
+using ServiceProvider.Application.Customers.RestoreCustomer;
 using ServiceProvider.Application.Customers.UpdateCustomer;
 
 namespace ServiceProvider.Api.Controllers;
 
 /// <summary>
 /// The Customer card (Story 2.1, P-10, Design Note 2.1-T2). The owner is always the signed-in Provider, from the access
-/// token: no route or body names a Provider. There is no delete: Customers are never deleted.
+/// token: no route or body names a Provider. There is no delete: a Customer is archived and restored (Story 2.3).
 /// </summary>
 [ApiController]
 [Route("api/customers")]
@@ -20,7 +22,9 @@ public sealed class CustomersController(
     CreateCustomerCommandHandler createCustomerHandler,
     GetCustomerQueryHandler getCustomerHandler,
     ListCustomersQueryHandler listCustomersHandler,
-    UpdateCustomerCommandHandler updateCustomerHandler) : ControllerBase
+    UpdateCustomerCommandHandler updateCustomerHandler,
+    ArchiveCustomerCommandHandler archiveCustomerHandler,
+    RestoreCustomerCommandHandler restoreCustomerHandler) : ControllerBase
 {
     private const string GetCustomerRoute = "GetCustomer";
 
@@ -62,20 +66,25 @@ public sealed class CustomersController(
         return ToActionResult(result);
     }
 
-    /// <summary>Lists the signed-in Provider's Customers, A to Z by name (Story 2.2).</summary>
-    /// <remarks>Every Customer of the signed-in Provider, in one answer: the id, the name, every phone and the first Address. The email, the On-site contact and the private notes are never included. Names are ordered ignoring case, and equal names by id. There are no search or paging parameters: the client searches these rows itself. A Provider with no Customers gets an empty <c>items</c> list.</remarks>
+    /// <summary>Lists the signed-in Provider's active or archived Customers, A to Z by name, with the archived count (Stories 2.2 and 2.3).</summary>
+    /// <remarks>Without <c>archived</c>, or with <c>archived=false</c>, only the active Customers; with <c>archived=true</c>, only the archived ones. All of them in one answer: the id, the name, every phone and the first Address. The email, the On-site contact and the private notes are never included. Names are ordered ignoring case, and equal names by id. There are no search or paging parameters: the client searches these rows itself. A Provider with no matching Customers gets an empty <c>items</c> list. Every answer carries <c>archivedCount</c>, the number of the Provider's archived Customers, whatever <c>archived</c> says. A value of <c>archived</c> that is not a boolean returns <c>400 validation.failed</c>.</remarks>
+    /// <param name="archived">False (the default) for the active Customers, true for the archived ones.</param>
+    /// <param name="cancellationToken">Cancels the read when the request is aborted.</param>
     [HttpGet(Name = "ListCustomers")]
     [ProducesResponseType<CustomerListResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public async Task<ActionResult<CustomerListResponse>> ListAsync(CancellationToken cancellationToken)
+    public async Task<ActionResult<CustomerListResponse>> ListAsync(
+        [FromQuery] bool archived = false,
+        CancellationToken cancellationToken = default)
     {
         // Personal data must not be stored by browsers or proxies.
         Response.Headers.CacheControl = "no-store";
 
-        var items = await listCustomersHandler.HandleAsync(new ListCustomersQuery(), cancellationToken);
+        var list = await listCustomersHandler.HandleAsync(new ListCustomersQuery(archived), cancellationToken);
 
-        return CustomerListResponse.From(items);
+        return CustomerListResponse.From(list);
     }
 
     /// <summary>Returns a Customer card with its private notes; only the signed-in Provider's own Customers (Story 2.1).</summary>
@@ -98,7 +107,7 @@ public sealed class CustomersController(
     }
 
     /// <summary>Replaces the whole Customer card (Story 2.1, P-10).</summary>
-    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. If another Customer of the Provider (never this one) has one of the phone numbers, nothing is saved and the answer is <c>409 customer.duplicate_phone</c> with that Customer in <c>duplicate</c>; send the same body with <c>saveAnyway</c> true to save it anyway. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with <c>version</c> raised by 1. Invalid fields return <c>validation.failed</c> with every field error at once; another Provider's Customer returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. If another Customer of the Provider (never this one) has one of the phone numbers, nothing is saved and the answer is <c>409 customer.duplicate_phone</c> with that Customer in <c>duplicate</c>; send the same body with <c>saveAnyway</c> true to save it anyway. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with <c>version</c> raised by 1. Invalid fields return <c>validation.failed</c> with every field error at once; another Provider's Customer returns the same <c>404 resource.not_found</c> as a missing one. An archive or a restore raises <c>version</c> too, so a form opened before one gets <c>409 resource.changed_elsewhere</c>. An archived Customer is not refused: the client does not offer Edit for it.</remarks>
     [HttpPut("{id:guid}", Name = "UpdateCustomer")]
     [ProducesResponseType<CustomerResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
@@ -132,6 +141,38 @@ public sealed class CustomersController(
             cancellationToken);
 
         return ToActionResult(result);
+    }
+
+    /// <summary>Archives a Customer (Story 2.3): it stays readable by id and cannot be edited until restored.</summary>
+    /// <remarks>No body and no <c>version</c>. The answer is <c>200</c> with the card (<c>archivedAt</c> set, <c>version</c> raised by 1). Archiving an archived Customer is safe: <c>200</c> with the same card and version, nothing saved. A save that lost a race returns <c>409 resource.changed_elsewhere</c>. Another Provider's Customer returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    [HttpPost("{id:guid}/archive", Name = "ArchiveCustomer")]
+    [ProducesResponseType<CustomerResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<CustomerResponse>> ArchiveAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // Personal data must not be stored by browsers or proxies, on any answer.
+        Response.Headers.CacheControl = "no-store";
+
+        return ToActionResult(await archiveCustomerHandler.HandleAsync(new ArchiveCustomerCommand(id), cancellationToken));
+    }
+
+    /// <summary>Restores an archived Customer (Story 2.3): it is active again and can be edited.</summary>
+    /// <remarks>No body and no <c>version</c>. The answer is <c>200</c> with the card (<c>archivedAt</c> null, <c>version</c> raised by 1). Restoring an active Customer is safe: <c>200</c> with the same card and version, nothing saved. A save that lost a race returns <c>409 resource.changed_elsewhere</c>. Another Provider's Customer returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    [HttpPost("{id:guid}/restore", Name = "RestoreCustomer")]
+    [ProducesResponseType<CustomerResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<CustomerResponse>> RestoreAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // Personal data must not be stored by browsers or proxies, on any answer.
+        Response.Headers.CacheControl = "no-store";
+
+        return ToActionResult(await restoreCustomerHandler.HandleAsync(new RestoreCustomerCommand(id), cancellationToken));
     }
 
     private static CustomerCardInput ToCard(
