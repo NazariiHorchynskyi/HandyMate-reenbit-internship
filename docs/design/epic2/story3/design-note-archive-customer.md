@@ -7,9 +7,9 @@
 **Design only, no code.** Every state below reuses a component that DESIGN.md already describes (confirm dialog, toast, list row, banner, empty state, search field). The result is this note, three mock-ups and the proposed EXPERIENCE.md text in section 9, which goes to the BA. Building it is 2.3-T2 (server, Andriy) and 2.3-T3 (client).
 
 **Mock-ups** (360 px, made in Claude Design, group "Customers · archive"):
-- [archive_button_360.png](archive/mockups/archive_button_360.png): the Edit customer sheet scrolled to the end, with **Archive customer** under Notes;
-- [archive_confirm_360.png](archive/mockups/archive_confirm_360.png): the confirm dialog over the sheet;
-- [archived_card_360.png](archive/mockups/archived_card_360.png): the archived Customer card with the banner and **Restore**.
+- [archive_button_360.png](../../../../layouts/archive/archive_button_360.png): the Edit customer sheet scrolled to the end, with **Archive customer** under Notes;
+- [archive_confirm_360.png](../../../../layouts/archive/archive_confirm_360.png): the confirm dialog over the sheet;
+- [archived_card_360.png](../../../../layouts/archive/archived_card_360.png): the archived Customer card with the banner and **Restore**.
 
 The Customers list and the Archived customers screen are drawn by Nazarii in PR #132 (not on this branch): `customers_list_360.png` (the list with the "Archived (3)" link) and `customers_list_archived_360.png` (the Archived customers screen). This note follows those two layouts, agreed by the team.
 
