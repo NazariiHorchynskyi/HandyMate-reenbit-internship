@@ -1,9 +1,8 @@
+@use 'breakpoints' as *;
 @use 'fields' as *;
 @use 'tab-page' as *;
 
-:host {
-  display: block;
-}
+// Layouts: layouts/customers/customers_list_*_360.png (Design Note 2.2-T1).
 
 .page {
   @include tab-page-column;
@@ -12,8 +11,149 @@
   padding-block-start: var(--spacing-4);
 }
 
+.label {
+  @include field-label;
+}
+
+// The search field with the magnifier inside, on the left.
+.search {
+  position: relative;
+
+  app-icon {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: var(--spacing-4);
+    color: var(--color-ink-secondary);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+}
+
+.input {
+  @include field-input;
+
+  padding-inline-start: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3));
+
+  &::-webkit-search-cancel-button {
+    display: none;
+  }
+}
+
+// The counter (or Refresh) on the left; the place on the right is for the Archived link (2.3-T3).
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--spacing-tap-target);
+  margin-block: var(--spacing-2);
+}
+
+.counter {
+  @include typography('meta');
+
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+.refresh {
+  @include text-action;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Each row is a white card; the whole row is the link.
+.row {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--spacing-row-min-height);
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--rounded-lg);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+  text-decoration: none;
+
+  &:active {
+    background-color: var(--color-surface-sunken);
+  }
+
+  app-icon {
+    color: var(--color-ink-secondary);
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  @include typography('body-strong');
+
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+.skeleton-row + .skeleton-row {
+  margin-block-start: var(--spacing-2);
+}
+
+.line {
+  width: 60%;
+}
+
+.counter-line {
+  width: 30%;
+}
+
+.meta-line {
+  width: 40%;
+  margin-block-start: var(--spacing-2);
+}
+
+// No match (customers_list_no_findings_360): a centred heading, then the button to add the Customer.
+.no-match {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: var(--spacing-6);
+  text-align: center;
+}
+
+.no-match-title {
+  @include typography('title');
+
+  margin: 0 0 var(--spacing-4);
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
 .primary {
   @include button-primary;
+}
 
-  max-width: var(--spacing-content-max);
+// On desktop the bar is a plain block: it keeps the page's side padding.
+@include desktop-up {
+  app-sticky-action-bar {
+    padding-inline: var(--spacing-margin-desktop);
+    padding-block-end: var(--spacing-5);
+  }
 }

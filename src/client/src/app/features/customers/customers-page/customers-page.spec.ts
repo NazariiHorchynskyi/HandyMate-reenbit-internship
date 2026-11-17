@@ -1,18 +1,39 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { CustomerResponse, CustomersClient } from '../../../api/generated/api-client';
+import {
+  CustomerListItemResponse,
+  CustomerListResponse,
+  CustomerResponse,
+  CustomersClient,
+} from '../../../api/generated/api-client';
+import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
 import { CustomersPage } from './customers-page';
 
 const ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
 
+const ITEMS: CustomerListItemResponse[] = [
+  { id: 'id-ana', name: 'Ana Ruiz', phones: ['5550101111'], firstAddress: undefined },
+  {
+    id: 'id-jose',
+    name: 'José Ortiz',
+    phones: ['5550104417', '5552345678'],
+    firstAddress: '1 Elm St',
+  },
+  { id: 'id-mike', name: 'Mike Lee', phones: [], firstAddress: '12 Oak St' },
+];
+
 describe('CustomersPage', () => {
   let fixture: ComponentFixture<CustomersPage>;
   let createCustomer: ReturnType<typeof vi.fn>;
+  let listCustomers: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.spyOn>;
 
-  beforeEach(() => {
+  /** Builds the page; each call of `GET /api/customers` answers with the next of `answers` (the last one repeats). */
+  function create(...answers: Observable<CustomerListResponse>[]): void {
+    let call = 0;
+    listCustomers = vi.fn(() => answers[Math.min(call++, answers.length - 1)]);
     createCustomer = vi.fn(() =>
       of({
         id: ID,
@@ -29,14 +50,16 @@ describe('CustomersPage', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: CustomersClient, useValue: { createCustomer } },
+        { provide: CustomersClient, useValue: { createCustomer, listCustomers } },
         ToastService,
       ],
     });
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(CustomersPage);
     fixture.detectChanges();
-  });
+  }
+
+  afterEach(() => vi.useRealTimers());
 
   function root(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
@@ -77,10 +100,135 @@ describe('CustomersPage', () => {
     await settle();
   }
 
-  it('has New customer and, until the list exists, nothing else; it opens the form in a sheet titled "New customer", with the focus on Name, and with nothing typed closes on Esc, ✕ and the scrim, the focus returning to New customer', async () => {
-    expect(newButton().textContent?.trim()).toBe('New customer');
-    expect(root().querySelectorAll('button')).toHaveLength(1);
-    expect(root().querySelector('h1, h2')).toBeNull();
+  function rowNames(): string[] {
+    return [...root().querySelectorAll('.row .name')].map((n) => n.textContent!.trim());
+  }
+
+  function counter(): string | undefined {
+    return query('.counter')?.textContent?.trim();
+  }
+
+  function button(text: string): HTMLButtonElement | undefined {
+    return [...root().querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
+  }
+
+  async function search(value: string): Promise<void> {
+    const field = query<HTMLInputElement>('#customer-search')!;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    await settle();
+  }
+
+  it('lists the customers in the order of the server, each row a link to its card with the phone, else the Address', async () => {
+    create(of({ items: ITEMS }));
+    await settle();
+
+    expect(listCustomers).toHaveBeenCalledTimes(1);
+    expect(query('label[for="customer-search"]')?.textContent?.trim()).toBe('Search customers');
+    expect(query<HTMLInputElement>('#customer-search')?.placeholder).toBe('Name or phone');
+    expect(counter()).toBe('3 customers');
+    expect(query('.counter')?.getAttribute('role')).toBe('status');
+    expect(rowNames()).toEqual(['Ana Ruiz', 'José Ortiz', 'Mike Lee']);
+
+    const links = [...root().querySelectorAll<HTMLAnchorElement>('a.row')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/customers/id-ana',
+      '/customers/id-jose',
+      '/customers/id-mike',
+    ]);
+    expect(links.map((a) => a.querySelector('.meta')?.textContent?.trim())).toEqual([
+      '(555) 010-1111',
+      '(555) 010-4417',
+      '12 Oak St',
+    ]);
+    expect(button('Refresh')).toBeUndefined();
+  });
+
+  it('filters as the Provider types, shows the second phone that matched, and counts the matches', async () => {
+    create(of({ items: ITEMS }));
+    await settle();
+
+    await search('234');
+    expect(rowNames()).toEqual(['José Ortiz']);
+    expect(query('.row .meta')?.textContent?.trim()).toBe('(555) 234-5678');
+    expect(counter()).toBe('1 customer found');
+
+    await search('');
+    expect(rowNames()).toHaveLength(3);
+    expect(counter()).toBe('3 customers');
+    expect(listCustomers).toHaveBeenCalledTimes(1);
+  });
+
+  it('with no match says no one is called that, with the text trimmed', async () => {
+    create(of({ items: ITEMS }));
+    await settle();
+
+    await search('  Greg ');
+
+    expect(rowNames()).toEqual([]);
+    expect(counter()).toBe('0 customers found');
+    expect(query('.no-match-title')?.textContent?.trim()).toBe("No one called 'Greg'.");
+  });
+
+  it('with no customers shows the empty state and New customer', async () => {
+    create(of({ items: [] }));
+    await settle();
+
+    expect(counter()).toBe('0 customers');
+    expect(query('.empty-title')?.textContent?.trim()).toBe('No customers yet');
+    expect(query('.empty-text')?.textContent?.trim()).toBe('Add your first customer.');
+    expect(newButton()).toBeDefined();
+  });
+
+  it('shows nothing for 300 ms while the list loads, then the skeleton rows', async () => {
+    vi.useFakeTimers();
+    const answer = new Subject<CustomerListResponse>();
+    create(answer);
+
+    await vi.advanceTimersByTimeAsync(SKELETON_DELAY_MS - 1);
+    fixture.detectChanges();
+    expect(root().querySelectorAll('.skeleton-row')).toHaveLength(0);
+    expect(counter()).toBeUndefined();
+
+    await vi.advanceTimersByTimeAsync(1);
+    fixture.detectChanges();
+    expect(root().querySelectorAll('.skeleton-row')).toHaveLength(6);
+
+    answer.next({ items: ITEMS });
+    answer.complete();
+    await vi.advanceTimersByTimeAsync(0);
+    fixture.detectChanges();
+    expect(root().querySelectorAll('.skeleton-row')).toHaveLength(0);
+    expect(rowNames()).toHaveLength(3);
+  });
+
+  it('on a failed load shows the error with Try again and Refresh, and each loads the list again', async () => {
+    create(
+      throwError(() => new Error('offline')),
+      throwError(() => new Error('offline')),
+      of({ items: ITEMS }),
+    );
+    await settle();
+
+    expect(query('app-banner')?.textContent).toContain(
+      "Couldn't load. Check your signal and try again.",
+    );
+    expect(counter()).toBeUndefined();
+
+    button('Refresh')!.click();
+    await settle();
+    expect(listCustomers).toHaveBeenCalledTimes(2);
+    expect(query('app-banner')).not.toBeNull();
+
+    button('Try again')!.click();
+    await settle();
+    expect(listCustomers).toHaveBeenCalledTimes(3);
+    expect(rowNames()).toHaveLength(3);
+  });
+
+  it('has New customer in the sticky action bar; it opens the form in a sheet titled "New customer", with the focus on Name, and with nothing typed closes on Esc, ✕ and the scrim, the focus returning to New customer', async () => {
+    create(of({ items: ITEMS }));
+    expect(query('app-sticky-action-bar')?.contains(newButton())).toBe(true);
     expect(query('app-sheet')).toBeNull();
 
     await open();
@@ -107,6 +255,7 @@ describe('CustomersPage', () => {
   });
 
   it('with something typed, the scrim does nothing and Esc asks; Discard closes, returns the focus to New customer, and reopening is empty', async () => {
+    create(of({ items: [] }));
     await open();
     await type('customer-name', 'Ana');
 
@@ -133,6 +282,7 @@ describe('CustomersPage', () => {
   });
 
   it('stays open and goes nowhere when a field is wrong, then goes to the saved customer and closes the sheet after Save', async () => {
+    create(of({ items: [] }));
     await open();
     query<HTMLButtonElement>('button[type="submit"]')!.click();
     await settle();

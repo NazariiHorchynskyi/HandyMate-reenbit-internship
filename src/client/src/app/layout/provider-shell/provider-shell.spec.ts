@@ -205,6 +205,8 @@ describe('ProviderShell', () => {
     it('on /customers holds the only heading, Customers, with the third tab active and New customer in the page', async () => {
       await harness.navigateByUrl('/customers');
       await answerMe({ email: 'a@example.com', emailVerified: true });
+      backend.expectOne(`${API}/api/customers`).flush(asBlob({ items: [] }));
+      await settle();
 
       const headings = harness.routeNativeElement?.querySelectorAll('h1') ?? [];
       expect(headings.length).toBe(1);
