@@ -11,7 +11,7 @@ In scope:
 - The **"Archived (N)" link** on the Customers list (agreed on 17 Nov with the BA instead of the Active / Archived switch of slide 9) and the **Archived customers** screen it opens: the list, the row, the empty state.
 - **Restore**: on the archived row and on the archived card.
 - Archived Customers elsewhere: list search, the duplicate phone check, an archived card opened by its link, and the Epic 4 rule for copying an Estimate (recorded only).
-- The **server contract** for 2.3-T2, to agree with Andriy (who builds it) and Nazarii (who builds the list in 2.2).
+- The **server contract** for 2.3-T2, agreed on 2026-11-17 with Andriy (who builds it) and Nazarii (who builds the list in 2.2).
 
 **There is no Delete customer anywhere** (client decision D6 of 12 Nov: "We do not need to delete"; the issue). Customers are never deleted, as 2.1-T2 already designed (no `DELETE` endpoint).
 
@@ -51,7 +51,7 @@ Sources: `epics.md` Story 2.3 and FR15, FR26; EXPERIENCE.md (the Customers list 
 ### Epic 4 rule (recorded only)
 Copying an Estimate whose Customer is archived creates the copy with an empty Customer field, not pre-filled with the archived Customer's data (FR26; D6). The Provider picks a Customer in the picker, which lists active Customers only. The copy endpoint of Epic 4 checks `ArchivedAt`; nothing is built for it here.
 
-### Server contract for 2.3-T2 (proposal to agree with Andriy and Nazarii)
+### Server contract for 2.3-T2 (agreed with Andriy (endpoints) and Nazarii (list shape) on 2026-11-17)
 
 **Data:** migration `AddCustomerArchivedAt` adds `Customers.ArchivedAt` `datetimeoffset` null (UTC, null means active). No backfill. No new index: one Provider has hundreds of Customers at most, and 2.2-T2's `(ProviderId, Name)` index still serves the active list.
 
@@ -162,7 +162,7 @@ Copying an Estimate whose Customer is archived creates the copy with an empty Cu
 3. **C. Option A, idempotent archive and restore without `version`.**  
    **Reason:** simplest for the user (no reload for nothing) and for the server (no new error), while `version` still protects real edits. A lost race answers the existing `409 resource.changed_elsewhere` rather than retrying: it reuses the `PUT` handling in `CustomerRepository` as it is, and a retry loop would be new code for a case that almost never happens.
 4. **D. Option A, `archivedCount` in the list answer.**  
-   **Reason:** one request per screen. It must be agreed with Nazarii before 2.2-T2 fixes the list shape.
+   **Reason:** one request per screen. The list shape `{ items, archivedCount }` is agreed with Nazarii on 2026-11-17, before 2.2-T2 is built.
 5. **E. Option A, Restore on the row and on the card.**  
    **Reason:** the card banner is needed anyway, because the duplicate banner can open an archived card; the row button keeps restoring to one tap.
 6. **F. Option A, the link is hidden at 0.**  
@@ -197,7 +197,7 @@ Copying an Estimate whose Customer is archived creates the copy with an empty Cu
 
 ## 5. Risks and impact
 1. **The epics still say Delete.** `epics.md` (13 Nov) keeps Story 2.3 as "Delete a Customer" with a confirm "This can't be undone." and archive only from Epic 5. This note follows D6 and the issue (archive, no delete). Until the BA updates `epics.md` and EXPERIENCE.md (question 1), QA could test the old text.
-2. **The list shape (2.2-T2).** If 2.2-T2 ships the list as a bare array, `archivedCount` needs a second change to the list endpoint and the generated client. Agree the shape with Nazarii before 2.2-T2 is built.
+2. **The list shape (2.2-T2).** If 2.2-T2 ships the list as a bare array, `archivedCount` needs a second change to the list endpoint and the generated client. The shape `{ items, archivedCount }` is agreed with Nazarii on 2026-11-17, before 2.2-T2 is built.
 3. **Hidden archived Customers reappearing or disappearing.** A future query that lists Customers but skips the `ArchivedAt == null` condition shows archived ones; a future query that adds it by mistake hides Documents' Customers. Tests: the list hides archived, the card by id, the duplicate check and (later) Documents still find them.
 4. **Duplicate banner names an archived Customer without saying so.** The `409` of PR #131 stays as it is, so the form cannot tell that the match is archived; the Provider learns it from the card's banner after **Open existing customer**. If the BA wants it said in the form, `duplicate` would need a new field later. The check must not get an archive filter (risk 3).5. **Unsaved changes dropped by Archive.** Typed but unsaved edits are lost when the Provider archives from the sheet. This is intended and the dialog is the confirmation; QA should not file it as a bug.
 6. **Isolation.** Archive and restore load through the `ProviderIsolation` filter, so another Provider's id gives the same `404` as a missing one. API tests cover it on both endpoints.
