@@ -2,7 +2,7 @@
 **Task:** [2.1-T4](https://github.com/Reenbit/camp-2026-mmartsinko/issues/118) (Story 2.1: [Create and edit a Customer card](https://github.com/Reenbit/camp-2026-mmartsinko/issues/108))  
 **Author:** Andriy Kravchenko  
 **Date:** 2026-11-17  
-**Status:** proposed, not built yet. Built on top of 2.1-T2 (endpoints) and 2.1-T3 (form and temporary card) on `feature/2.1-customer-card`.
+**Status:** built, checked by hand in the browser. On top of 2.1-T2 (endpoints) and 2.1-T3 (form and temporary card) on `feature/2.1-customer-card`. `npm run check` passes (1,423 tests).
 
 What the card shows is in the 2.1-T1 note ("T1", mockup `customer_card_360.png`); the contract is in the 2.1-T2 note; the form and the temporary card are in the 2.1-T3 note ("T3").
 
@@ -22,7 +22,7 @@ Not here: document history (nothing is drawn, not even a heading), the list and 
 - `error`: "Couldn't load. Check your signal and try again." with **Try again**, which reloads.
 - `404`: "This customer no longer exists." with **Back to Customers**.
 
-**The header** (as in the T1 mockup): ← Back, the Customer's name as the screen's `h1`, and **Edit** at the right end, with no bell on this screen (decision of 17 Nov). The page gives the name and **Edit** to `ScreenHeaderService`; the header shows them instead of the route title and the bell, and the service is cleared when the page is left, so every other screen is unchanged. Until the Customer is loaded, and on an error or a `404`, the header says "Customer" and has no **Edit**.
+**The header** (as in the T1 mockup): ← Back, the Customer's name as the screen's `h1`, and **Edit** at the right end, with no bell while the card is shown (decision of 17 Nov). The page gives the name and **Edit** to `ScreenHeaderService`; the header shows them instead of the route title and the bell, and the service is cleared when the page is left, so every other screen is unchanged. While a Customer loads (also another one, after a route id change), and on an error or a `404`, the header says "Customer", has no **Edit** and shows the bell again. The browser tab title stays "Customer" (the route title).
 
 **The card** (one column, up to 640 px, a white bordered block each, as in the mockup). Under the header:
 1. **Phone** (hidden when none): one row per number, formatted `(555) 201-4417` (`formatPhone`), the whole 64 px row a link `tel:+1…`.
@@ -54,11 +54,12 @@ All text is interpolated, never HTML. The notes are not put in the title, the UR
 1. **The shared header changes.** Every signed-in screen uses it. The values must be cleared when the page is left, or the name would stay on the next screen; the existing header tests must pass unchanged.
 2. **Long names in the header** must not push Edit out at 360 px; the name wraps inside its own space and Edit keeps its place (checked by eye at 360 px and 200% zoom, with long addresses and notes too).
 3. **Shared files:** `icon.ts` and `screen-header.ts` may conflict with parallel work; only new entries are added.
+4. **Known and not fixed (review, 17 Nov), for now:** the header is cleared while another Customer loads (and shows the bell); the tab title is "Customer" while the `h1` shows the name; `ScreenHeaderService` is global (one screen uses it, so a clear and a set cannot cross today); `telHref` always adds `+1` (the server stores only 10-digit numbers).
 
 **Tests.** The important places only, as component tests in `customer-page.spec.ts` (T3's Edit cases stay). The icons are not tested on their own.
 - Skeleton: none before 300 ms, shown after.
 - "Couldn't load" with **Try again**; a `404` with the link back.
-- The card shows every block, each phone and each Address is a link, an empty block is hidden.
+- The card shows every block, each phone is a link (an Address is not), an empty block is hidden.
 - A name or a note with `<b>` or `<script>` is shown as text.
 - Header: with a title and an action it shows them and no bell; without them it is as before (one test in `screen-header.spec.ts`).
 - Then `npm run check` and a manual check at 360 and 1024 px.
