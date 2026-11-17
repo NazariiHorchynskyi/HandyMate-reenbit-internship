@@ -24,7 +24,7 @@ context:
 **Always:**
 - Follow the design note `design-note-customer-form-build.md` (it wins over this spec on any detail) and T1 for texts. Reuse the existing helpers named there (`normalizePhone`, `isValidEmail`, `cleanAddress`, `errorMessages`, `formatPhone`, `phonesToSend` made to take a list); write only what differs in `customer-validators.ts`.
 - Company profile form: its ids, labels, `aria` and texts stay; `company-profile-form.spec.ts` passes **unchanged** after it uses `<app-phone-list>`.
-- Phase A has no dependency on `CustomersClient` or generated `customer.*` codes: the service talks to a small `CustomersApi` port (types mirror the T2 request and response), and texts live in a local `customer-messages.ts` keyed by the T2 code strings. Phase B replaces both with generated ones; nothing else changes.
+- Phase A had no dependency on `CustomersClient` or generated `customer.*` codes: the service talked to a small `CustomersApi` port and texts lived in a local `customer-messages.ts`. Phase B replaced both with the generated client and the `error-messages.ts` entries (done; the port file is deleted and `customer-messages.ts` keeps only the three texts that are not API codes).
 - Errors show after the first Save, then follow typing; focus goes to the first error in screen order. Empty phone and address rows are ignored. Notes are typeable past 1,000, counter from 900, counted by `string.length`.
 - Client commits and server commits stay separate (Phase B).
 
@@ -61,8 +61,8 @@ Client paths are under `src/client/src/app/`.
 - `features/company-profile/company-profile-errors.ts` and `company-profile.service.ts` -- model for `customer-errors.ts` and `customer.service.ts`; `company-profile-page.ts` and `features/jobs/jobs-page/jobs-page.ts` -- `rxResource` + `screenStateOf` loading pattern.
 - `shared/ui/banner/banner.ts` (one action today; add the optional second), `shared/ui/icon/icon.ts` (add `customers`), `shared/ui/{field-error,sticky-action-bar,spinner,toast}` -- reused as is. New: `shared/ui/sheet/`, `shared/ui/phone-list/`.
 - `layout/provider-shell/provider-routes.ts` (+ `.spec.ts`, `main-nav.spec.ts`, `provider-shell.spec.ts`: tests that expect only Jobs and More) -- add the Customers tab, order 3, lazy `features/customers/customers.routes.ts`.
-- `api/error-messages.ts` and `api/generated/` -- **not touched in Phase A**; Phase B adds the `customer.*` texts and uses `CustomersClient`.
-- Server (Phase B, `src/server/`): T2 branch `origin/task/customer-model-and-endpoints-#116` (`Customer`, `CustomerRules`, handlers, `CustomersController`, `AddCustomers`); add on top, renaming nothing.
+- `api/error-messages.ts` and `api/generated/` -- Phase B: T2's `customer.*` texts are used as they are; this task adds the `customer.duplicate_phone` entry (the map is an exhaustive `Record`) and the regenerated client (`saveAnyway`, `duplicate`, the new code).
+- Server (Phase B, `src/server/`): T2 is merged (PR #128) and this branch is rebased on it (`Customer`, `CustomerRules`, handlers, `CustomersController`, `AddCustomers`); the duplicate check is added on top, renaming nothing: `Application/Customers/` (commands, handlers, `DuplicateCustomer`, `ICustomerRepository`), `Infrastructure/Persistence/` (`CustomerRepository`, `CustomerConfiguration`, migration `AddCustomerPhoneNumberIndex`), `Api/` (`ApiProblemDetails`, `ApiProblems`, `CustomersController`, requests, `openapi.json`).
 
 ## Tasks & Acceptance
 
@@ -74,15 +74,18 @@ Client paths are under `src/client/src/app/`.
 - [x] `features/customers/customer-validators.ts`, `customer-messages.ts`, `customer-errors.ts`, `customer.service.ts` -- Name, Email, Address, Other label, Notes rules and texts; mapping of 400 fields (`phones[i]`, `addresses[i].text`, …), 409, 404, 429, network/5xx and duplicate; one request at a time; against the `CustomersApi` port -- specs for every rule and mapping.
 - [x] `features/customers/customer-form/` -- `CustomerForm` in `<app-sheet>`: Name*, Email*, phones (max 3), addresses (max 3, Home/Rental/Work/Other pills, Other free label 20), On-site contact, "Notes (only you see these)" with counter, Save spinner/read-only, banners, duplicate flow (Open existing / Save anyway), Discard prompt -- spec for every rule, state and failure above.
 
-**Execution — Phase B (blocked until T2 is merged and this branch is rebased):**
-- [ ] Rebase on T2; swap the port for generated `CustomersClient` and the local texts for `error-messages.ts` entries (only new entries on conflict).
-- [ ] Server: `SaveAnyway` on both commands, `DuplicatePhone(Id, Name)`, lookup query, migration `AddCustomerPhoneNumberIndex`, `saveAnyway` on both requests, `409 customer.duplicate_phone` with `duplicate { id, name }`, `openapi.json`, regenerated client -- handler, container and API tests as in the design note.
-- [ ] Temporary `/customers/:id` card (name, **Edit**); `npm run check`, `dotnet format --verify-no-changes`, manual check at 360 and 1024 px.
+**Execution — Phase B (T2 merged, branch rebased):**
+- [x] Rebase on T2; swap the port for generated `CustomersClient` and the local texts for `error-messages.ts` entries. Done: `customers-api.ts` deleted, `customer-messages.ts` reduced, the Name rule updated to the BA decision recorded in T2.
+- [x] Server: `SaveAnyway` on both commands, `DuplicatePhone(Id, Name)`, lookup query, migration `AddCustomerPhoneNumberIndex`, `saveAnyway` on both requests, `409 customer.duplicate_phone` with `duplicate { id, name }`, `openapi.json`, regenerated client -- with handler, repository, migration and API tests.
+- [x] Temporary `/customers/:id` card (name, **Edit**) with its spec and route; the client checks (Prettier, lint, tests, build) and `dotnet format --verify-no-changes`.
+- [ ] Manual check in the browser at 360 and 1024 px (New, Edit, `409` with two tabs, the duplicate on New and on Edit, offline, footer with the keyboard open, 200% zoom). **Not done.**
 
 **Acceptance Criteria:**
 - Given I am signed in, when I open the app, then the Customers tab shows third and its page has **New customer**.
 - Given the form is open, when I fill and save, then every matrix row above behaves as written, and the first error takes focus.
 - Given the Company profile, when I use it, then it looks and behaves as before and its spec passes unchanged.
+- Given another Customer of the Provider has one of the phones, when I save, then nothing is saved and the amber banner names that Customer with **Open existing customer** and **Save anyway**; **Save anyway** saves; changing a phone clears the banner.
+- Given I edit a Customer, when I keep its own numbers (even one it shares with another Customer after "save anyway"), then there is no warning and nothing is looked up; when a number belongs to another Customer, then the warning shows; a stale version gives "changed on another device", not the warning.
 - Given the sheet is open, when I press Tab, Esc, or tap the scrim, then focus stays inside, Esc/✕ ask to close, and focus returns to **New customer**; with a changed form the scrim does nothing.
 - Given Phase A is done, when `npm run check` runs in `src/client`, then it is green without `CustomersClient`.
 
@@ -95,7 +98,15 @@ Phase A done (client only; nothing committed, `src/server/`, `openapi.json`, `ge
 - `phonesToSend` takes a list or the Company model; `+1` paste handling is `cutPastedCountryCode` in `phone-list.ts` (also used by the On-site phone).
 - Reload, the duplicate banner and the Discard prompt live in `CustomerForm`; the host only closes the sheet (`closed`) and handles `saved`.
 
+**Phase B done (2026-11-16, server and client; nothing committed).**
+- Server: `SaveAnyway` and `DuplicatePhone` in `Application/Customers/`; the lookup in `CustomerRepository.FindOtherWithPhoneAsync` (through the isolation filter, own numbers excluded, the earliest request number then name then id wins); the check runs after the version check and before `Customer.Update`; non-unique index `IX_CustomerPhones_Number`; `409 customer.duplicate_phone` with `duplicate`; `ApiProblemDetails` got an optional `Duplicate`.
+- Client: generated `CustomersClient` and `ApiProblemDetailsCode.Customer_*` replace the port and the local codes; Name pattern is `[\p{L}\p{M}0-9 .,'"&/()!-]` with a letter or a digit, the Address pattern takes the digits 0-9 only (as the server); `customer-form.scss` was squeezed under the 5 kB component budget; temporary card `features/customers/customer-page/` and its route `:id`.
+- Checks: client 76 test files / 1,443 tests, lint, Prettier and build pass (`company-profile-form.scss` still warns at 5.50 kB; its source only got smaller here); server build with 0 warnings, `dotnet format` clean, tests pass except `ProvidersControllerTests.Each_Provider_reads_its_own_profile` (`Europe/Kyiv` on Windows), which fails the same way on the unchanged HEAD.
+
 ## Spec Change Log
+
+- 2026-11-16: Phase B is done (see Implementation Notes). The port `CustomersApi`, `UnavailableCustomersApi` and the local code texts are gone; the Name rule follows T2 after the BA decision (digits and business signs allowed). The two new Acceptance Criteria cover the duplicate check. The Intent above is unchanged.
+- 2026-11-16 (first review): an edit looks up only the numbers the Customer does not have yet (a shared number saved with "save anyway" is not asked about again); `CustomerCardInput.PhoneNumbers()` throws for an unvalidated number instead of returning the raw text; the temporary card closes the Edit sheet when the route id changes. Each has a test (handler, API, page spec).
 
 ## Review Triage Log
 
@@ -130,7 +141,7 @@ Pass 1 (Blind Hunter, Edge Case Hunter, Verification Gap). Verdict | route | evi
 
 ## Design Notes
 
-**This run implements Phase A only.** Do not start Phase B, do not touch `src/server/`, `openapi.json`, `generated/` or `error-messages.ts`, and do not commit or push.
+**Phase A was implemented first and Phase B after the rebase on T2** (the original instruction for the Phase A run was: do not start Phase B, do not touch `src/server/`, `openapi.json`, `generated/` or `error-messages.ts`, and do not commit or push; that no longer applies).
 
 The two phases are one scope so the later review sees the whole feature. The port is intentionally tiny (`createCustomer`, `updateCustomer`, `getCustomer` returning Observables of the T2 shapes), so Phase B is a type-import and `inject` swap, not a rewrite.
 
@@ -142,3 +153,6 @@ The two phases are one scope so the later review sees the whole feature. The por
 
 **Manual checks (if no CLI):**
 - Customers tab → **New customer** at 360 and 1024 px: sheet size, footer visible with the keyboard open, 200% zoom, keyboard-only focus trap, errors and focus, the paste of `+1`, the counter; Company profile unchanged. Phase B adds the Edit, `409` and duplicate flows against the running API.
+
+
+**Results (2026-11-16):** `npm run check` parts: Prettier, lint, 76 files / 1,443 tests and build pass. Server: build with 0 warnings, `dotnet format --verify-no-changes` clean, tests pass except the existing `Europe/Kyiv` test on Windows. **Manual checks in the browser are not done yet.**

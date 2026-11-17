@@ -1,7 +1,6 @@
-import { ERROR_MESSAGES, FALLBACK_ERROR_MESSAGE } from '../../api/error-messages';
+import { ERROR_MESSAGES, FALLBACK_ERROR_MESSAGE, errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode, SwaggerException } from '../../api/generated/api-client';
 import { toCustomerError } from './customer-errors';
-import { CUSTOMER_MESSAGES } from './customer-messages';
 
 function problem(status: number, code: string, extra: Record<string, unknown> = {}) {
   return { type: 't', title: 'x', status, code, ...extra };
@@ -25,7 +24,10 @@ describe('toCustomerError', () => {
       expect(toCustomerError(error)).toEqual({
         kind: 'fields',
         errors: [
-          { target: { field: 'name' }, message: CUSTOMER_MESSAGES['customer.name_invalid'] },
+          {
+            target: { field: 'name' },
+            message: errorMessageFor(ApiProblemDetailsCode.Customer_name_invalid),
+          },
           { target: { field: 'email' }, message: 'Enter an email like name@example.com.' },
           { target: { field: 'onSiteName' }, message: 'This is too long. Please shorten it.' },
           { target: { field: 'onSitePhone' }, message: 'Enter 10 digits.' },
@@ -63,7 +65,7 @@ describe('toCustomerError', () => {
           { target: { field: 'phone', index: 2 }, message: 'Enter 10 digits.' },
           {
             target: { field: 'address', index: 1 },
-            message: CUSTOMER_MESSAGES['customer.address_invalid'],
+            message: errorMessageFor(ApiProblemDetailsCode.Customer_address_invalid),
           },
           { target: { field: 'otherLabel', index: 0 }, message: 'Add a label.' },
           { target: { field: 'phone', index: 0 }, message: 'You can add up to 3 phone numbers.' },
@@ -125,7 +127,7 @@ describe('toCustomerError', () => {
     ]) {
       expect(toCustomerError(problem(409, 'customer.duplicate_phone', { duplicate }))).toEqual({
         kind: 'banner',
-        message: CUSTOMER_MESSAGES['customer.duplicate_phone'],
+        message: errorMessageFor(ApiProblemDetailsCode.Customer_duplicate_phone),
       });
     }
   });

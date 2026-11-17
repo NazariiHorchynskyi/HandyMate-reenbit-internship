@@ -6,11 +6,12 @@ import {
   schema,
   validate,
 } from '@angular/forms/signals';
+import { errorMessageFor } from '../../api/error-messages';
+import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 import { formatPhone } from '../../shared/formatting/phone';
 import { isValidEmail } from '../auth/shared/auth-validators';
 import { cleanAddress } from '../company-profile/company-profile-validators';
 import { normalizePhone } from '../onboarding/onboarding-validators';
-import { CUSTOMER_CODE, CustomerCode, customerMessageFor } from './customer-messages';
 
 /** Mirror `CustomerRules` of the server (Design Note 2.1-T2). */
 export const CUSTOMER_NAME_MAX_LENGTH = 100;
@@ -96,21 +97,22 @@ export function cleanName(value: string): string {
   return cleanAddress(value).normalize('NFC');
 }
 
-// `char.IsLetter` of .NET is the Unicode letter categories, `\p{L}`.
-const NAME_PATTERN = /^[\p{L} '.-]+$/u;
-const LETTER_PATTERN = /\p{L}/u;
-// `char.IsDigit` of .NET is `\p{Nd}`. The signs are the Company's `. , ' " & / ( ) ! -` and `#`.
-const ADDRESS_PATTERN = /^[\p{L}\p{Nd} .,'"&/()!#-]*$/u;
+// `char.IsLetter` of .NET is the Unicode letter categories, `\p{L}`; an accent that did not combine into its letter is
+// a mark, `\p{M}`. The server allows the digits 0-9 only. A Name has the Business name's signs `. , ' " & / ( ) ! -`
+// (BA decision, 16.11), an Address and an Other label also `#`.
+const NAME_PATTERN = /^[\p{L}\p{M}0-9 .,'"&/()!-]+$/u;
+const LETTER_OR_DIGIT_PATTERN = /[\p{L}0-9]/u;
+const ADDRESS_PATTERN = /^[\p{L}\p{M}0-9 .,'"&/()!#-]*$/u;
 
-function error(kind: string, code: CustomerCode): ValidationError.WithoutFieldTree {
-  return { kind, message: customerMessageFor(code) };
+function error(kind: string, code: ApiProblemDetailsCode): ValidationError.WithoutFieldTree {
+  return { kind, message: errorMessageFor(code) };
 }
 
-/** A name that must be there: required, up to 100, letters, space and `- ' .`, with at least one letter. */
+/** A name that must be there: required, up to 100, letters, digits, space and `. , ' " & / ( ) ! -`, with at least one letter or digit. */
 export function nameErrors(value: string): ValidationError.WithoutFieldTree[] {
   const name = cleanName(value);
   if (name.length === 0) {
-    return [error(CUSTOMER_ERROR.nameRequired, CUSTOMER_CODE.nameRequired)];
+    return [error(CUSTOMER_ERROR.nameRequired, ApiProblemDetailsCode.Customer_name_required)];
   }
   return nameShapeErrors(name);
 }
@@ -125,10 +127,10 @@ export function onSiteNameErrors(value: string): ValidationError.WithoutFieldTre
 function nameShapeErrors(name: string): ValidationError.WithoutFieldTree[] {
   const errors: ValidationError.WithoutFieldTree[] = [];
   if (name.length > CUSTOMER_NAME_MAX_LENGTH) {
-    errors.push(error(CUSTOMER_ERROR.nameTooLong, CUSTOMER_CODE.tooLong));
+    errors.push(error(CUSTOMER_ERROR.nameTooLong, ApiProblemDetailsCode.Customer_too_long));
   }
-  if (!NAME_PATTERN.test(name) || !LETTER_PATTERN.test(name)) {
-    errors.push(error(CUSTOMER_ERROR.nameInvalid, CUSTOMER_CODE.nameInvalid));
+  if (!NAME_PATTERN.test(name) || !LETTER_OR_DIGIT_PATTERN.test(name)) {
+    errors.push(error(CUSTOMER_ERROR.nameInvalid, ApiProblemDetailsCode.Customer_name_invalid));
   }
   return errors;
 }
@@ -137,14 +139,14 @@ function nameShapeErrors(name: string): ValidationError.WithoutFieldTree[] {
 export function customerEmailErrors(value: string): ValidationError.WithoutFieldTree[] {
   const email = value.trim();
   if (email.length === 0) {
-    return [error(CUSTOMER_ERROR.emailRequired, CUSTOMER_CODE.emailRequired)];
+    return [error(CUSTOMER_ERROR.emailRequired, ApiProblemDetailsCode.Customer_email_required)];
   }
   if (email.length > CUSTOMER_EMAIL_MAX_LENGTH) {
-    return [error(CUSTOMER_ERROR.emailTooLong, CUSTOMER_CODE.tooLong)];
+    return [error(CUSTOMER_ERROR.emailTooLong, ApiProblemDetailsCode.Customer_too_long)];
   }
   return isValidEmail(email)
     ? []
-    : [error(CUSTOMER_ERROR.emailInvalid, CUSTOMER_CODE.emailInvalid)];
+    : [error(CUSTOMER_ERROR.emailInvalid, ApiProblemDetailsCode.Customer_email_invalid)];
 }
 
 /** A phone row (and the On-site phone): an empty one is ignored, a typed one must be a valid 10-digit number. */
@@ -152,7 +154,7 @@ export function customerPhoneErrors(value: string): ValidationError.WithoutField
   const phone = value.trim();
   return phone.length === 0 || normalizePhone(phone) !== null
     ? []
-    : [error(CUSTOMER_ERROR.phoneInvalid, CUSTOMER_CODE.phoneInvalid)];
+    : [error(CUSTOMER_ERROR.phoneInvalid, ApiProblemDetailsCode.Customer_phone_invalid)];
 }
 
 /**
@@ -175,14 +177,16 @@ export function addressTextErrors(
   }
   const text = cleanAddress(address.text);
   if (text.length === 0) {
-    return [error(CUSTOMER_ERROR.addressRequired, CUSTOMER_CODE.addressRequired)];
+    return [error(CUSTOMER_ERROR.addressRequired, ApiProblemDetailsCode.Customer_address_required)];
   }
   const errors: ValidationError.WithoutFieldTree[] = [];
   if (text.length > CUSTOMER_ADDRESS_MAX_LENGTH) {
-    errors.push(error(CUSTOMER_ERROR.addressTooLong, CUSTOMER_CODE.tooLong));
+    errors.push(error(CUSTOMER_ERROR.addressTooLong, ApiProblemDetailsCode.Customer_too_long));
   }
   if (!ADDRESS_PATTERN.test(text)) {
-    errors.push(error(CUSTOMER_ERROR.addressInvalid, CUSTOMER_CODE.addressInvalid));
+    errors.push(
+      error(CUSTOMER_ERROR.addressInvalid, ApiProblemDetailsCode.Customer_address_invalid),
+    );
   }
   return errors;
 }
@@ -196,14 +200,18 @@ export function otherLabelErrors(
   }
   const label = cleanAddress(address.otherLabel);
   if (label.length === 0) {
-    return [error(CUSTOMER_ERROR.otherLabelRequired, CUSTOMER_CODE.otherLabelRequired)];
+    return [
+      error(CUSTOMER_ERROR.otherLabelRequired, ApiProblemDetailsCode.Customer_other_label_required),
+    ];
   }
   const errors: ValidationError.WithoutFieldTree[] = [];
   if (label.length > CUSTOMER_OTHER_LABEL_MAX_LENGTH) {
-    errors.push(error(CUSTOMER_ERROR.otherLabelTooLong, CUSTOMER_CODE.tooLong));
+    errors.push(error(CUSTOMER_ERROR.otherLabelTooLong, ApiProblemDetailsCode.Customer_too_long));
   }
   if (!ADDRESS_PATTERN.test(label)) {
-    errors.push(error(CUSTOMER_ERROR.otherLabelInvalid, CUSTOMER_CODE.addressInvalid));
+    errors.push(
+      error(CUSTOMER_ERROR.otherLabelInvalid, ApiProblemDetailsCode.Customer_address_invalid),
+    );
   }
   return errors;
 }
@@ -214,7 +222,7 @@ export function otherLabelErrors(
  */
 export function notesErrors(value: string): ValidationError.WithoutFieldTree[] {
   return value.trim().length > CUSTOMER_NOTES_MAX_LENGTH
-    ? [error(CUSTOMER_ERROR.notesTooLong, CUSTOMER_CODE.notesTooLong)]
+    ? [error(CUSTOMER_ERROR.notesTooLong, ApiProblemDetailsCode.Customer_notes_too_long)]
     : [];
 }
 

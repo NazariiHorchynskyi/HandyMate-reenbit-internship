@@ -15,8 +15,18 @@
   min-width: 0;
 }
 
+// A field label, the legend of a fieldset and the discard question are the same text style.
+.label,
+.legend,
+.discard {
+  @include typography('label');
+
+  color: var(--color-ink-primary);
+}
+
 .label {
-  @include field-label;
+  display: block;
+  margin-block-end: var(--spacing-2);
 }
 
 .input {
@@ -29,20 +39,25 @@
   resize: vertical;
 }
 
-.group {
+// A group of fields (a fieldset), an Address block, and the label pills: flex containers with no box of their own.
+.group,
+.address,
+.pills {
   display: flex;
+}
+
+.group,
+.address {
   flex-direction: column;
   gap: var(--spacing-3);
+}
+
+.group,
+.pills {
   min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.address {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
 }
 
 .row {
@@ -68,19 +83,24 @@
   align-self: flex-start;
 }
 
-.legend {
-  @include typography('label');
+.legend,
+.discard {
+  margin: 0;
+}
 
+.legend {
   float: left;
   width: 100%;
-  margin: 0;
   padding: 0;
-  color: var(--color-ink-primary);
+}
+
+// The hint and the counter are the same line style.
+.hint,
+.counter {
+  @include field-hint;
 }
 
 .hint {
-  @include field-hint;
-
   margin-block: 0;
 }
 
@@ -88,13 +108,8 @@
 // keys move the choice; the radio itself is hidden and its pill shows the state. Selected: blue text and border with
 // a light fill. Other: a dashed outline.
 .pills {
-  display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-2);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 
 .pill {
@@ -141,8 +156,6 @@
 }
 
 .counter {
-  @include field-hint;
-
   text-align: end;
 
   &.over {
@@ -150,17 +163,19 @@
   }
 }
 
-.footer-row {
+.footer-row,
+.buttons {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--spacing-3);
+}
+
+.footer-row {
+  flex-wrap: wrap;
   align-items: center;
 }
 
 .buttons {
-  display: flex;
   flex: 1;
-  gap: var(--spacing-3);
 
   > button {
     flex: 1;
@@ -168,36 +183,69 @@
 }
 
 .discard {
-  @include typography('label');
-
   flex: 1 0 100%;
-  margin: 0;
-  color: var(--color-ink-primary);
 }
 
-.primary {
-  @include button-primary;
-}
-
-.danger {
-  @include button-danger;
-}
-
+// The footer buttons share their shape; the colours (components.button-primary, button-danger and a plain outline) differ.
+.primary,
+.danger,
 .secondary {
   @include typography('button');
 
   box-sizing: border-box;
   display: inline-flex;
+  gap: var(--spacing-2);
   align-items: center;
   justify-content: center;
   min-height: var(--spacing-control-height);
   margin: 0;
+  padding-block: var(--spacing-2);
   padding-inline: var(--spacing-4);
-  border: 1px solid var(--color-border-strong);
   border-radius: var(--rounded-md);
+  cursor: pointer;
+
+  // A working button keeps its colour: it is busy, not unavailable.
+  &:disabled {
+    cursor: progress;
+  }
+}
+
+.primary,
+.danger {
+  width: 100%;
+}
+
+.primary {
+  border: 0;
+  color: var(--color-ink-on-primary);
+  background-color: var(--color-primary);
+
+  // The mouse gets the pressed colour too; touch screens only on tap (a :hover would stick after the tap).
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-primary-pressed);
+    }
+  }
+
+  &:active {
+    background-color: var(--color-primary-pressed);
+  }
+}
+
+.danger {
+  border: 2px solid var(--color-danger);
+  color: var(--color-danger);
+  background-color: var(--color-surface-base);
+
+  &:active {
+    background-color: var(--color-danger-tint);
+  }
+}
+
+.secondary {
+  border: 1px solid var(--color-border-strong);
   color: var(--color-ink-primary);
   background-color: var(--color-surface-base);
-  cursor: pointer;
 
   &:active {
     background-color: var(--color-neutral-tint);

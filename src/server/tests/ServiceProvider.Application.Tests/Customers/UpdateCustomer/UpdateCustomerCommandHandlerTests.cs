@@ -9,6 +9,7 @@ namespace ServiceProvider.Application.Tests.Customers.UpdateCustomer;
 public sealed class UpdateCustomerCommandHandlerTests
 {
     private static readonly DateTimeOffset UtcNow = new(2026, 11, 16, 12, 0, 0, TimeSpan.Zero);
+    private static readonly string[] AddedNumbers = ["5553456789"];
 
     private readonly ICustomerRepository _repository = Substitute.For<ICustomerRepository>();
     private readonly UpdateCustomerCommandHandler _handler;
@@ -97,6 +98,102 @@ public sealed class UpdateCustomerCommandHandlerTests
 
         Assert.Equal(CustomerChangeStatus.ChangedElsewhere, result.Status);
         Assert.Null(result.Customer);
+    }
+
+    [Fact]
+    public async Task Numbers_the_Customer_already_has_are_not_looked_up_and_the_edit_saves()
+    {
+        var customer = SavedCustomer();
+        _repository.FindAsync(customer.Id, Arg.Any<CancellationToken>()).Returns(customer);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
+        // The same number in another format, and a new email: nothing to ask about, even if another Customer shares it.
+        _repository.FindOtherWithPhoneAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            .Returns(new DuplicateCustomer(Guid.NewGuid(), "Ana Ruiz"));
+        var card = new CustomerCardInput("Linda", "new@example.com", ["(555) 234-5678"], null, null, "555 999 8888", null);
+
+        var result = await _handler.HandleAsync(new UpdateCustomerCommand(customer.Id, card, Version: 0), CancellationToken.None);
+
+        Assert.Equal(CustomerChangeStatus.Saved, result.Status);
+        await _repository.DidNotReceiveWithAnyArgs().FindOtherWithPhoneAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task Only_a_number_the_Customer_does_not_have_yet_is_looked_up_and_the_Customer_is_left_out()
+    {
+        var customer = SavedCustomer();
+        _repository.FindAsync(customer.Id, Arg.Any<CancellationToken>()).Returns(customer);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
+        var card = new CustomerCardInput("Linda", "l@example.com", ["(555) 234-5678", "555 345 6789"], null, null, null, null);
+
+        var result = await _handler.HandleAsync(new UpdateCustomerCommand(customer.Id, card, Version: 0), CancellationToken.None);
+
+        Assert.Equal(CustomerChangeStatus.Saved, result.Status);
+        await _repository.Received(1).FindOtherWithPhoneAsync(
+            Arg.Is<IReadOnlyList<string>>(numbers => numbers.SequenceEqual(AddedNumbers)),
+            customer.Id,
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_phone_of_another_Customer_changes_nothing_and_returns_that_Customer()
+    {
+        var customer = SavedCustomer();
+        var other = new DuplicateCustomer(Guid.NewGuid(), "Ana Ruiz");
+        _repository.FindAsync(customer.Id, Arg.Any<CancellationToken>()).Returns(customer);
+        _repository.FindOtherWithPhoneAsync(Arg.Any<IReadOnlyList<string>>(), customer.Id, Arg.Any<CancellationToken>()).Returns(other);
+        var card = new CustomerCardInput("Renamed", "l@example.com", ["5553456789"], null, null, null, null);
+
+        var result = await _handler.HandleAsync(new UpdateCustomerCommand(customer.Id, card, Version: 0), CancellationToken.None);
+
+        Assert.Equal(CustomerChangeStatus.DuplicatePhone, result.Status);
+        Assert.Equal(other, result.Duplicate);
+        // The loaded Customer is as it was: Update did not run.
+        Assert.Equal("Linda", customer.Name);
+        Assert.Equal(0, customer.Version);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task Save_anyway_skips_the_check_and_saves()
+    {
+        var customer = SavedCustomer();
+        _repository.FindAsync(customer.Id, Arg.Any<CancellationToken>()).Returns(customer);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(true);
+        var card = new CustomerCardInput("Linda", "l@example.com", ["5553456789"], null, null, null, null);
+
+        var result = await _handler.HandleAsync(
+            new UpdateCustomerCommand(customer.Id, card, Version: 0, SaveAnyway: true),
+            CancellationToken.None);
+
+        Assert.Equal(CustomerChangeStatus.Saved, result.Status);
+        Assert.Equal(1, result.Customer!.Version);
+        await _repository.DidNotReceiveWithAnyArgs().FindOtherWithPhoneAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task An_older_version_is_changed_elsewhere_before_any_phone_is_looked_up()
+    {
+        var customer = SavedCustomer();
+        customer.Update("Linda", "l@example.com", [], [], null, null, null); // version 1
+        _repository.FindAsync(customer.Id, Arg.Any<CancellationToken>()).Returns(customer);
+        _repository.FindOtherWithPhoneAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            .Returns(new DuplicateCustomer(Guid.NewGuid(), "Ana Ruiz"));
+        var card = new CustomerCardInput("Linda", "l@example.com", ["5553456789"], null, null, null, null);
+
+        var result = await _handler.HandleAsync(new UpdateCustomerCommand(customer.Id, card, Version: 0), CancellationToken.None);
+
+        Assert.Equal(CustomerChangeStatus.ChangedElsewhere, result.Status);
+        await _repository.DidNotReceiveWithAnyArgs().FindOtherWithPhoneAsync(default!, default, default);
+    }
+
+    [Fact]
+    public async Task Invalid_input_is_refused_before_the_phones_are_looked_up()
+    {
+        await _handler.HandleAsync(
+            new UpdateCustomerCommand(Guid.NewGuid(), new CustomerCardInput("Linda", "abc", ["5553456789"], null, null, null, null), 0),
+            CancellationToken.None);
+
+        await _repository.DidNotReceiveWithAnyArgs().FindOtherWithPhoneAsync(default!, default, default);
     }
 
     private static CustomerCardInput ValidCard() => new("Mary-Jane O'Brien", "mj@example.com", null, null, null, null, null);

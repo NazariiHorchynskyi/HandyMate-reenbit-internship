@@ -389,6 +389,12 @@ export class CustomersClient {
             result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
             return throwException("Unauthorized", status, _responseText, _headers, result401);
             }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
         } else if (status === 500) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
             let result500: any = null;
@@ -1615,6 +1621,16 @@ export class StatusClient {
     }
 }
 
+/** The other Customer that has a phone number being saved, so the form can name and open it. */
+export interface ApiDuplicateCustomer {
+    /** The other Customer's id. */
+    id: string;
+    /** The other Customer's name. Only the same Provider's Customers are ever named. */
+    name: string;
+
+    [key: string]: any;
+}
+
 /** An error of one request field. */
 export interface ApiFieldError {
     /** Request field name as sent by the client, e.g. `password`. */
@@ -1635,6 +1651,7 @@ export interface ApiProblemDetails {
     status: number;
     /** Stable machine-readable error code. */
     code: ApiProblemDetailsCode;
+    duplicate?: ApiDuplicateCustomer | undefined;
     /** Errors of single request fields, so a form can show each one under its field. Omitted when there are none. */
     errors?: ApiFieldError[] | undefined;
 
@@ -1681,6 +1698,8 @@ export interface CreateCustomerRequest {
     onSiteContactPhone: string | undefined;
     /** "Notes (only you see these)"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints. */
     privateNotes: string | undefined;
+    /** Optional. Save although another Customer of the Provider has one of the phone numbers: without it that case saves nothing and returns `409 customer.duplicate_phone` with that Customer's id and name. */
+    saveAnyway?: boolean;
 
     [key: string]: any;
 }
@@ -1889,6 +1908,8 @@ export interface UpdateCustomerRequest {
     privateNotes: string | undefined;
     /** The `version` of the card as last read; an older one returns `409 resource.changed_elsewhere`. */
     version: number;
+    /** Optional. Save although another Customer of the Provider has one of the phone numbers (the edited Customer's own numbers never count): without it that case saves nothing and returns `409 customer.duplicate_phone` with that Customer's id and name. */
+    saveAnyway?: boolean;
 
     [key: string]: any;
 }
@@ -1966,6 +1987,7 @@ export enum ApiFieldErrorCode {
     Customer_other_label_required = "customer.other_label_required",
     Customer_notes_too_long = "customer.notes_too_long",
     Customer_too_long = "customer.too_long",
+    Customer_duplicate_phone = "customer.duplicate_phone",
 }
 
 export enum ApiProblemDetailsCode {
@@ -2011,6 +2033,7 @@ export enum ApiProblemDetailsCode {
     Customer_other_label_required = "customer.other_label_required",
     Customer_notes_too_long = "customer.notes_too_long",
     Customer_too_long = "customer.too_long",
+    Customer_duplicate_phone = "customer.duplicate_phone",
 }
 
 export interface FileParameter {

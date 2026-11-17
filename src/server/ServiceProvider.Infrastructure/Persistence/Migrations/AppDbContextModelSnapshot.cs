@@ -408,6 +408,8 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("CustomerId", "Position");
 
+                            b1.HasIndex("Number");
+
                             b1.ToTable("CustomerPhones", (string)null);
 
                             b1.WithOwner()

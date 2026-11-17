@@ -1,12 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { CustomerError, toCustomerError } from './customer-errors';
+import { Observable, firstValueFrom } from 'rxjs';
 import {
   CreateCustomerRequest,
   CustomerResponse,
-  CustomersApi,
+  CustomersClient,
   UpdateCustomerRequest,
-} from './customers-api';
+} from '../../api/generated/api-client';
+import { CustomerError, toCustomerError } from './customer-errors';
 
 export type SaveResult =
   | { readonly kind: 'saved'; readonly customer: CustomerResponse }
@@ -28,7 +28,7 @@ export type LoadResult =
  */
 @Injectable()
 export class CustomerService {
-  private readonly api = inject(CustomersApi);
+  private readonly api = inject(CustomersClient);
 
   private readonly sending = signal(false);
   private readonly reading = signal(false);
@@ -65,9 +65,7 @@ export class CustomerService {
     }
   }
 
-  private async save(
-    request: () => ReturnType<CustomersApi['createCustomer']>,
-  ): Promise<SaveResult> {
+  private async save(request: () => Observable<CustomerResponse>): Promise<SaveResult> {
     if (this.working()) {
       return { kind: 'busy' };
     }

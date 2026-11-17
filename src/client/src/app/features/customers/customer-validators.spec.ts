@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { form } from '@angular/forms/signals';
 import { signal } from '@angular/core';
-import { CUSTOMER_MESSAGES, CUSTOMER_CODE } from './customer-messages';
+import { errorMessageFor } from '../../api/error-messages';
+import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 import {
   CUSTOMER_ADDRESS_MAX_LENGTH,
   CUSTOMER_ERROR,
@@ -44,13 +45,17 @@ describe('cleanName', () => {
 });
 
 describe('nameErrors', () => {
-  it(`accepts letters, hyphens, apostrophes and periods, and up to ${CUSTOMER_NAME_MAX_LENGTH} characters counted after cleaning`, () => {
+  it(`accepts letters, digits, business signs, and up to ${CUSTOMER_NAME_MAX_LENGTH} characters counted after cleaning`, () => {
     for (const value of [
       'Ana Ruiz',
       "Mary-Jane O'Brien",
       'José García',
       'John Smith Jr.',
       'Zoë',
+      'Smith & Sons',
+      'Oak Street Rentals, LLC',
+      '3M Property',
+      '24/7 Plumbing (Main St)',
       'Ñandú',
       '李雷',
       ` ${'a'.repeat(CUSTOMER_NAME_MAX_LENGTH)} `,
@@ -67,23 +72,18 @@ describe('nameErrors', () => {
     }
 
     expect(nameErrors('a'.repeat(CUSTOMER_NAME_MAX_LENGTH + 1))).toEqual([
-      { kind: CUSTOMER_ERROR.nameTooLong, message: CUSTOMER_MESSAGES[CUSTOMER_CODE.tooLong] },
+      {
+        kind: CUSTOMER_ERROR.nameTooLong,
+        message: errorMessageFor(ApiProblemDetailsCode.Customer_too_long),
+      },
     ]);
 
-    // Digits, & and , are refused, and so is a name without a letter.
-    for (const value of [
-      'Smith & Sons',
-      'Oak Street Rentals, LLC',
-      '3M',
-      'a_b',
-      'a@b',
-      '...',
-      "'-'",
-    ]) {
+    // A sign that is not allowed (# included) is refused, and so is a name without a letter or a digit.
+    for (const value of ['John #2', 'a_b', 'a@b', '...', "'-'"]) {
       expect(kinds(nameErrors(value))).toEqual([CUSTOMER_ERROR.nameInvalid]);
     }
 
-    expect(kinds(nameErrors('1'.repeat(CUSTOMER_NAME_MAX_LENGTH + 1)))).toEqual([
+    expect(kinds(nameErrors('#'.repeat(CUSTOMER_NAME_MAX_LENGTH + 1)))).toEqual([
       CUSTOMER_ERROR.nameTooLong,
       CUSTOMER_ERROR.nameInvalid,
     ]);
@@ -94,7 +94,8 @@ describe('onSiteNameErrors', () => {
   it('ignores an empty name and follows the rules of a Name for a typed one', () => {
     expect(onSiteNameErrors('  ')).toEqual([]);
     expect(onSiteNameErrors('Mike')).toEqual([]);
-    expect(kinds(onSiteNameErrors('Mike 2'))).toEqual([CUSTOMER_ERROR.nameInvalid]);
+    expect(onSiteNameErrors('3M Crew')).toEqual([]);
+    expect(kinds(onSiteNameErrors('Mike #2'))).toEqual([CUSTOMER_ERROR.nameInvalid]);
   });
 });
 
@@ -191,7 +192,7 @@ describe('addressTextErrors', () => {
     expect(addressTextErrors(address({ text: '', label: 'Other', otherLabel: 'Cabin' }))).toEqual([
       {
         kind: CUSTOMER_ERROR.addressRequired,
-        message: CUSTOMER_MESSAGES[CUSTOMER_CODE.addressRequired],
+        message: errorMessageFor(ApiProblemDetailsCode.Customer_address_required),
       },
     ]);
   });
@@ -285,7 +286,7 @@ describe('customerSchema', () => {
         { text: '', label: 'Other', otherLabel: 'Cabin' },
         { text: 'ok', label: 'Other', otherLabel: '' },
       ],
-      onSiteName: '1',
+      onSiteName: '#',
       onSitePhone: '3',
       notes: 'a'.repeat(1001),
     };

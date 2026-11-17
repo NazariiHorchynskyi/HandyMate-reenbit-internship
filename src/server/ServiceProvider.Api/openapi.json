@@ -322,7 +322,7 @@
           "Customers"
         ],
         "summary": "Creates a Customer card for the signed-in Provider (Story 2.1, P-10).",
-        "description": "Only `name` and `email` are required. The answer is `201` with the card (`version` 0) and its address in `Location`. Invalid fields return `validation.failed` with every field error at once (`customer.*` codes, each on the field it belongs to, e.g. `phones[1]` or `addresses[0].otherLabel`), and nothing is saved.",
+        "description": "Only `name` and `email` are required. The answer is `201` with the card (`version` 0) and its address in `Location`. Invalid fields return `validation.failed` with every field error at once (`customer.*` codes, each on the field it belongs to, e.g. `phones[1]` or `addresses[0].otherLabel`), and nothing is saved. If another Customer of the Provider has one of the phone numbers, nothing is saved and the answer is `409 customer.duplicate_phone` with that Customer in `duplicate` (id and name); send the same body with `saveAnyway` true to save it anyway.",
         "operationId": "CreateCustomer",
         "requestBody": {
           "content": {
@@ -377,6 +377,16 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -475,7 +485,7 @@
           "Customers"
         ],
         "summary": "Replaces the whole Customer card (Story 2.1, P-10).",
-        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once; another Provider's Customer returns the same `404 resource.not_found` as a missing one.",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. If another Customer of the Provider (never this one) has one of the phone numbers, nothing is saved and the answer is `409 customer.duplicate_phone` with that Customer in `duplicate`; send the same body with `saveAnyway` true to save it anyway. The phone and Address lists are replaced in the order sent, and an optional field left out is cleared. The answer is the card with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once; another Provider's Customer returns the same `404 resource.not_found` as a missing one.",
         "operationId": "UpdateCustomer",
         "parameters": [
           {
@@ -1611,6 +1621,25 @@
   },
   "components": {
     "schemas": {
+      "ApiDuplicateCustomer": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The other Customer's id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The other Customer's name. Only the same Provider's Customers are ever named."
+          }
+        },
+        "description": "The other Customer that has a phone number being saved, so the form can name and open it."
+      },
       "ApiFieldError": {
         "required": [
           "field",
@@ -1665,7 +1694,8 @@
               "customer.address_label_required",
               "customer.other_label_required",
               "customer.notes_too_long",
-              "customer.too_long"
+              "customer.too_long",
+              "customer.duplicate_phone"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -1738,10 +1768,24 @@
               "customer.address_label_required",
               "customer.other_label_required",
               "customer.notes_too_long",
-              "customer.too_long"
+              "customer.too_long",
+              "customer.duplicate_phone"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
+          },
+          "duplicate": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/ApiDuplicateCustomer"
+              }
+            ]
           },
           "errors": {
             "type": "array",
@@ -1856,6 +1900,11 @@
             "type": "string",
             "description": "\"Notes (only you see these)\"; optional, trimmed, up to 1,000 characters (`customer.notes_too_long`). Returned only on the Customer card endpoints.",
             "nullable": true
+          },
+          "saveAnyway": {
+            "type": "boolean",
+            "description": "Optional. Save although another Customer of the Provider has one of the phone numbers: without it that case saves nothing and returns `409 customer.duplicate_phone` with that Customer's id and name.",
+            "default": false
           }
         },
         "description": "Body of `POST /api/customers`: a new Customer card. Only the name and the email are required."
@@ -2331,6 +2380,11 @@
             "type": "integer",
             "description": "The `version` of the card as last read; an older one returns `409 resource.changed_elsewhere`.",
             "format": "int32"
+          },
+          "saveAnyway": {
+            "type": "boolean",
+            "description": "Optional. Save although another Customer of the Provider has one of the phone numbers (the edited Customer's own numbers never count): without it that case saves nothing and returns `409 customer.duplicate_phone` with that Customer's id and name.",
+            "default": false
           }
         },
         "description": "Body of `PUT /api/customers/{id}`: the whole Customer card, with the rules of the create body; an optional field left out is cleared, and the lists are replaced as sent."
