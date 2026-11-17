@@ -4,11 +4,18 @@
 **Date:** 2026-11-17
 
 ## 1. What this touches
-**Design only.** No code and no mock-up: every state below reuses a component that DESIGN.md already describes (confirm dialog, toast, list row, banner, empty state), so words are enough. The result is this note and the proposed EXPERIENCE.md text in section 9, which goes to the BA. Building it is 2.3-T2 (server, Andriy) and 2.3-T3 (client).
+**Design only, no code.** Every state below reuses a component that DESIGN.md already describes (confirm dialog, toast, list row, banner, empty state, search field). The result is this note, three mock-ups and the proposed EXPERIENCE.md text in section 9, which goes to the BA. Building it is 2.3-T2 (server, Andriy) and 2.3-T3 (client).
+
+**Mock-ups** (360 px, made in Claude Design, group "Customers · archive"):
+- [archive_button_360.png](archive/mockups/archive_button_360.png): the Edit customer sheet scrolled to the end, with **Archive customer** under Notes;
+- [archive_confirm_360.png](archive/mockups/archive_confirm_360.png): the confirm dialog over the sheet;
+- [archived_card_360.png](archive/mockups/archived_card_360.png): the archived Customer card with the banner and **Restore**.
+
+The Customers list and the Archived customers screen are drawn by Nazarii in PR #132 (not on this branch): `customers_list_360.png` (the list with the "Archived (3)" link) and `customers_list_archived_360.png` (the Archived customers screen). This note follows those two layouts, agreed by the team.
 
 In scope:
 - **Archive customer** in the Edit customer sheet, its confirm dialog, where the Provider lands and the toast.
-- The **"Archived (N)" link** on the Customers list (agreed on 17 Nov with the BA instead of the Active / Archived switch of slide 9) and the **Archived customers** screen it opens: the list, the row, the empty state.
+- The **"Archived (N)" link** on the Customers list (agreed on 17 Nov with the BA instead of the Active / Archived switch of slide 9) and the **Archived customers** screen it opens: the search, the counter, the list, the row, the note under the list, the empty state.
 - **Restore**: on the archived row and on the archived card.
 - Archived Customers elsewhere: list search, the duplicate phone check, an archived card opened by its link, and the Epic 4 rule for copying an Estimate (recorded only).
 - The **server contract** for 2.3-T2, agreed on 2026-11-17 with Andriy (who builds it) and Nazarii (who builds the list in 2.2).
@@ -32,9 +39,12 @@ Sources: `epics.md` Story 2.3 and FR15, FR26; EXPERIENCE.md (the Customers list 
 
 ### The "Archived (N)" link and the Archived customers screen
 1. The Customers list (2.2) shows the count on the left ("9 customers", active Customers only) and on the right a text link with the archive icon, **"Archived (3)"**, with a 48 px tap target. The number comes from `archivedCount` in the list answer. With no archived Customers the link is hidden.
-2. The link opens **Archived customers** (`/customers/archived`): the header has **Back** (to the Customers list) and the title "Archived customers". No bell, no search, no sticky action bar.
-3. The list is every archived Customer, A–Z by name, from `GET /api/customers?archived=true`. Each row is the normal list row (at least 64 px, name in body-strong, meta line with the first phone or, without a phone, the first Address), but instead of the chevron it has a secondary button **Restore** on the right (48 px target, its own tap area). Tapping the rest of the row opens the archived card.
-4. States: skeleton rows after 300 ms; "Couldn't load. Check your signal and try again." with **Try again**; empty: **"No archived customers."** and under it "When you archive a customer, they show up here. You can restore them anytime." with no button.
+2. The link opens **Archived customers** (`/customers/archived`; layout `customers_list_archived_360.png` of PR #132): the header has **Back** (to the Customers list) and the title "Archived customers". No bell, no sticky action bar.
+3. Under the header, the search field **"Search archived customers"**: the same search as the main list on the phone (filters as you type), over archived Customers only, through `GET /api/customers?search=…&archived=true`.
+4. Above the list, the counter, which works like the main list's: **"3 archived customers"** (singular "1 archived customer"), and while searching the number of matches, **"2 customers found"** (singular "1 customer found"). It counts the rows of the answer, not `archivedCount`. After a Restore it goes down by one.
+5. The list is every archived Customer, A–Z by name, from `GET /api/customers?archived=true`. Each row is the normal list row (at least 64 px, name in body-strong, meta line with the first phone or, without a phone, the first Address), but instead of the chevron it has a secondary button **Restore** on the right (48 px target, its own tap area). Tapping the rest of the row opens the archived card.
+6. Under the list, a note with the archive icon: **"Archived customers stay on their past jobs and invoices. Restore one to use it on new estimates again."**
+7. States: skeleton rows after 300 ms; "Couldn't load. Check your signal and try again." with **Try again**; empty: **"No archived customers."** and under it "When you archive a customer, they show up here. You can restore them anytime." with no button; no match for the search: **"No archived customer called 'Lin'."** with no Add button (a new Customer is added from the main list).
 
 ### Restore
 1. **On the Archived screen:** **Restore** on a row shows a spinner on that button and sends `POST /api/customers/{id}/restore`. Success: the row disappears, the toast says **"Linda Carter restored."**, and the Provider stays on the Archived screen (they may restore several). Restoring the last one shows the empty state. Failure: the row stays and the danger banner "Couldn't save. Check your signal and try again." with **Try again** shows at the top of the screen. `409 resource.changed_elsewhere` reloads the Archived list.
@@ -45,7 +55,7 @@ Sources: `epics.md` Story 2.3 and FR15, FR26; EXPERIENCE.md (the Customers list 
 - **List and search (2.2):** the Customers list and its search show active Customers only. "No one called 'Lin'. Add 'Lin' as a new customer?" can therefore appear while an archived Lin exists; the duplicate phone check below catches the usual case.
 - **All Customers archived:** the list has no rows but the link shows "Archived (N)". The 2.2 empty text "No customers yet. Add your first customer." would be wrong, so the list shows **"All your customers are archived."** with **New customer** in the sticky bar.
 - **Duplicate phone check (2.1-T3):** it looks at **every** Customer of the Provider, archived included, so re-adding an archived Customer is caught. The `409 customer.duplicate_phone` answer and the banner of PR #131 stay exactly as they are ("Linda Carter already has this phone number." with **Open existing customer** and **Save anyway**). **Open existing customer** opens the archived card, whose banner "This customer is archived." with **Restore** tells the Provider the rest.
-- **Archived card, opened by its link** (`/customers/{id}` from the duplicate banner, browser history, and later from a Document): the card loads as usual (the read endpoint returns archived Customers too). It is read-only: no **Edit**, and no sticky action bar (no New Estimate or Invoice later either). Under the header, a neutral banner says **"This customer is archived."** with one action, **Restore**. Phone links and maps links still work: the Provider may still need to call them.
+- **Archived card, opened by its link** (`/customers/{id}` from the duplicate banner, browser history, and later from a Document): the card loads as usual (the read endpoint returns archived Customers too). It is read-only: no **Edit**, and no sticky action bar (no New Estimate or Invoice later either). Under the header, a neutral banner with the archive icon says **"This customer is archived."** with one action, **Restore**. Phone links and maps links still work: the Provider may still need to call them.
 - **Customer picker (Epic 4 and 5):** uses the active list, so archived Customers can't be picked. Restore first.
 
 ### Epic 4 rule (recorded only)
@@ -179,16 +189,20 @@ Copying an Estimate whose Customer is archived creates the copy with an empty Cu
 | Toast after archive | "Linda Carter archived." |
 | Link on the Customers list | "Archived (3)" |
 | Archived screen title | "Archived customers" |
+| Archived screen search | "Search archived customers" |
+| Archived screen counter | "3 archived customers" / "1 archived customer" |
+| Archived screen counter while searching | "2 customers found" / "1 customer found" |
+| Archived screen, no match for the search | "No archived customer called 'Lin'." (no Add button) |
 | Row button | **Restore** |
+| Note under the Archived list | "Archived customers stay on their past jobs and invoices. Restore one to use it on new estimates again." |
 | Archived empty state | "No archived customers." / "When you archive a customer, they show up here. You can restore them anytime." |
-| Archived card banner | "This customer is archived." with **Restore** |
+| Archived card banner | Archive icon, "This customer is archived." with **Restore** |
 | Toast after restore | "Linda Carter restored." |
 | Customers list, all archived | "All your customers are archived." |
 
 **MVP: left out on purpose.**
 - **Delete customer**, in any form: the client chose archive (D6).
 - **Undo in the toast:** EXPERIENCE.md says a toast never carries an action; Restore is one tap away on the Archived screen.
-- **Search on the Archived screen:** the list is short; add it if Providers archive many.
 - **Archived matches in the main search** (for example a greyed "Lin (archived)" row): the duplicate phone check covers the common case of re-adding someone.
 - **Editing an archived Customer:** restore first. The server does not block `PUT`, so this can be opened later with a client change only.
 - **The archive date on screen:** stored as `ArchivedAt`, not shown.
@@ -199,7 +213,8 @@ Copying an Estimate whose Customer is archived creates the copy with an empty Cu
 1. **The epics still say Delete.** `epics.md` (13 Nov) keeps Story 2.3 as "Delete a Customer" with a confirm "This can't be undone." and archive only from Epic 5. This note follows D6 and the issue (archive, no delete). Until the BA updates `epics.md` and EXPERIENCE.md (question 1), QA could test the old text.
 2. **The list shape (2.2-T2).** If 2.2-T2 ships the list as a bare array, `archivedCount` needs a second change to the list endpoint and the generated client. The shape `{ items, archivedCount }` is agreed with Nazarii on 2026-11-17, before 2.2-T2 is built.
 3. **Hidden archived Customers reappearing or disappearing.** A future query that lists Customers but skips the `ArchivedAt == null` condition shows archived ones; a future query that adds it by mistake hides Documents' Customers. Tests: the list hides archived, the card by id, the duplicate check and (later) Documents still find them.
-4. **Duplicate banner names an archived Customer without saying so.** The `409` of PR #131 stays as it is, so the form cannot tell that the match is archived; the Provider learns it from the card's banner after **Open existing customer**. If the BA wants it said in the form, `duplicate` would need a new field later. The check must not get an archive filter (risk 3).5. **Unsaved changes dropped by Archive.** Typed but unsaved edits are lost when the Provider archives from the sheet. This is intended and the dialog is the confirmation; QA should not file it as a bug.
+4. **Duplicate banner names an archived Customer without saying so.** The `409` of PR #131 stays as it is, so the form cannot tell that the match is archived; the Provider learns it from the card's banner after **Open existing customer**. If the BA wants it said in the form, `duplicate` would need a new field later. The check must not get an archive filter (risk 3).
+5. **Unsaved changes dropped by Archive.** Typed but unsaved edits are lost when the Provider archives from the sheet. This is intended and the dialog is the confirmation; QA should not file it as a bug.
 6. **Isolation.** Archive and restore load through the `ProviderIsolation` filter, so another Provider's id gives the same `404` as a missing one. API tests cover it on both endpoints.
 7. **Count drift.** `archivedCount` is read on every list load, and the client refreshes the list after archive and restore, so the link never shows a stale number for long.
 8. **Personal data.** The toasts name the Customer on the Provider's own screen only; the handlers log ids only, as in 2.1-T2.
@@ -231,7 +246,7 @@ Not edited in EXPERIENCE.md; the BA decides the final wording and the id of the 
 
 **Information Architecture, surfaces table, new row after the Customer card:**
 
-| (new id) | Archived customers | "Archived (N)" link on the Customers list | Archived Customers A–Z with **Restore**; a row opens the read-only card | FR-15 |
+| (new id) | Archived customers | "Archived (N)" link on the Customers list | Search, the count, archived Customers A–Z with **Restore**; a row opens the read-only card | FR-15 |
 
 **State Patterns, the Customers list row, replace the content cell and add to the empty cell:**
 - Empty: … and, when every Customer is archived: "All your customers are archived." with **New customer**.
@@ -239,9 +254,9 @@ Not edited in EXPERIENCE.md; the BA decides the final wording and the id of the 
 
 **State Patterns, new row for Archived customers:**
 
-| Archived customers | "No archived customers." / "When you archive a customer, they show up here. You can restore them anytime." | Skeleton rows | "Couldn't load. Check your signal and try again." and **Try again** | Header with Back and "Archived customers". A–Z by name; each row is a list row with **Restore** instead of the chevron. **Restore** brings the Customer back at once, without a confirm: the row disappears and the toast says "Linda Carter restored." (FR-15; M12 D6) |
+| Archived customers | "No archived customers." / "When you archive a customer, they show up here. You can restore them anytime." | Skeleton rows | "Couldn't load. Check your signal and try again." and **Try again** | Header with Back and "Archived customers". The search field "Search archived customers" (the same search as the Customers list, archived Customers only) and the count "3 archived customers" ("1 archived customer"), while searching "2 customers found" ("1 customer found"); no match: "No archived customer called 'Lin'." with no Add button. A–Z by name; each row is a list row with **Restore** instead of the chevron. **Restore** brings the Customer back at once, without a confirm: the row disappears, the count goes down by one and the toast says "Linda Carter restored." Under the list, with the archive icon: "Archived customers stay on their past jobs and invoices. Restore one to use it on new estimates again." (FR-15; M12 D6) |
 
 **State Patterns, the Customer card row, replace the content cell:**
-- Saved. In the card's edit mode, **Archive customer** asks "Archive Linda Carter?" / "They'll be hidden from your customer list and search. You can restore them anytime from Archived customers." with **Archive customer** and **Keep it**. After it, the Customers list opens and the toast says "Linda Carter archived." There is no Delete customer (M12 D6). An archived card opened by its link is read-only, with no Edit and no action bar, and the banner "This customer is archived." with **Restore**; Restore keeps the Provider on the card and shows "Linda Carter restored." The duplicate phone warning also finds archived Customers, with the same text; **Open existing customer** then opens the archived card with its banner. (FR-11, FR-15; M12 D5, D6)
+- Saved. In the card's edit mode, **Archive customer** asks "Archive Linda Carter?" / "They'll be hidden from your customer list and search. You can restore them anytime from Archived customers." with **Archive customer** and **Keep it**. After it, the Customers list opens and the toast says "Linda Carter archived." There is no Delete customer (M12 D6). An archived card opened by its link is read-only, with no Edit and no action bar, and the banner with the archive icon "This customer is archived." with **Restore**; Restore keeps the Provider on the card and shows "Linda Carter restored." The duplicate phone warning also finds archived Customers, with the same text; **Open existing customer** then opens the archived card with its banner. (FR-11, FR-15; M12 D5, D6)
 
 **Key Flows or rules for Epic 4 (FR-26), one line:** copying an Estimate whose Customer is archived leaves the copy's Customer empty; the Customer picker lists active Customers only (M12 D6).
