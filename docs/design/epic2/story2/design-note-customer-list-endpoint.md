@@ -9,7 +9,7 @@ One read endpoint for the Customers tab, `GET /api/customers`. It returns all of
 - **Application** (`Application/Customers/ListCustomers/`): `ListCustomersQuery`, `ListCustomersQueryHandler`, the row type `CustomerListItem` and the port `ICustomerListReader`.
 - **Infrastructure:** `CustomerListReader` (one SQL query with a projection), the index `(ProviderId, Name)` in `CustomerConfiguration`, and the migration `AddCustomerNameIndex`.
 - **Api:** `GET` in `CustomersController`, plus `CustomerListResponse` and `CustomerListItemResponse`.
-- **Contract and client:** `openapi.json` and the generated client (a new `list` method on `CustomersClient`).
+- **Contract and client:** `openapi.json` and the generated client (a new `listCustomers` method on `CustomersClient`).
 
 ## 2. Data flow
 1. The client calls `GET /api/customers` when the Customers tab opens, and again on **Try again** or **Refresh**. JwtBearer checks the token. Without a valid one the answer is `401 auth.unauthorized`.
@@ -75,14 +75,14 @@ One read endpoint for the Customers tab, `GET /api/customers`. It returns all of
 
 #### Option A: add it now
 - **Pros:**
-  - The list becomes one ordered index range for the Provider, with no sort. The Customer model note and the list design note both planned it here.
+  - The list reads one index range for the Provider, with the names already in order. The phones join can still add a sort step in SQL Server, but over one Provider's rows only. The Customer model note and the list design note both planned it here.
   - It replaces `IX_Customers_ProviderId`, because EF Core drops the foreign key index when another index starts with the same column. So there is still one index.
 - **Cons:**
   - One more migration that touches the model snapshot, which the duplicate-phone and archive branches also touch.
 
 #### Option B: no index
 - **Cons:**
-  - A sort on every list load. That is cheap at hundreds of rows, but it goes against what both earlier notes planned.
+  - A scan of the foreign key index and a sort by name on every list load. That is cheap at hundreds of rows, but it goes against what both earlier notes planned.
 
 ## 4. Chosen approach and why
 1. **A. Option B, search in the browser.**  
