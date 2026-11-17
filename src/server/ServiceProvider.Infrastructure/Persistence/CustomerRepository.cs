@@ -30,8 +30,7 @@ internal sealed class CustomerRepository(AppDbContext dbContext) : ICustomerRepo
             return null;
         }
 
-        // Through the isolation filter: only the current Provider's Customers are seen. A list the query can send as one
-        // parameter (the request has at most 3 numbers).
+        // Through the isolation filter: only the current Provider's Customers are seen.
         List<string> wanted = [.. numbers.Distinct()];
         var except = exceptCustomerId ?? Guid.Empty;
 

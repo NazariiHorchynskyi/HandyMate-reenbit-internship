@@ -13,8 +13,8 @@ import { CustomerForm } from '../customer-form/customer-form';
 import { CustomerResponse } from '../../../api/generated/api-client';
 
 /**
- * The Customers tab, a placeholder until the list and search (Story 2.2, Design Note 2.1-T3): **New customer**, which
- * opens the form in a sheet. The title "Customers" is in the shell's screen header (1.6-T2).
+ * The Customers tab, a temporary placeholder for testing (Design Note 2.1-T3): **New customer**, which opens the form
+ * in a sheet, and no list yet (the list is 2.2-T3). The title "Customers" is in the shell's screen header.
  *
  * A saved Customer closes the sheet and opens its card at `/customers/{id}`. Closing the sheet any other way gives
  * the focus back to **New customer**.

@@ -43,6 +43,11 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
     return root().querySelector(selector)?.textContent?.trim();
   }
 
+  function openEdit(): void {
+    root().querySelector<HTMLButtonElement>('.primary')!.click();
+    fixture.detectChanges();
+  }
+
   async function create(settle = true): Promise<void> {
     TestBed.configureTestingModule({
       providers: [
@@ -70,17 +75,6 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
   beforeEach(() => {
     getCustomer = vi.fn();
     params = new BehaviorSubject(convertToParamMap({ id: ID }));
-  });
-
-  it('reads the Customer of the route and shows its name and Edit', async () => {
-    getCustomer.mockReturnValue(of(customer()));
-
-    await create();
-
-    expect(getCustomer).toHaveBeenCalledWith(ID);
-    expect(text('.name')).toBe('Ana Ruiz');
-    expect(text('.primary')).toBe('Edit');
-    expect(root().querySelector('app-customer-form')).toBeNull();
   });
 
   it('is busy while the Customer loads', async () => {
@@ -125,20 +119,29 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
     expect(root().querySelector('.primary')).toBeNull();
   });
 
-  it('opens the form filled in for Edit, and a saved Customer closes it and shows the new data', async () => {
+  it('reads the Customer of the route and shows its name and Edit; Edit opens the form filled in, a saved Customer closes it and shows the new data, and closing without saving keeps the card', async () => {
     getCustomer.mockReturnValue(of(customer()));
     await create();
 
-    root().querySelector<HTMLButtonElement>('.primary')!.click();
-    fixture.detectChanges();
+    expect(getCustomer).toHaveBeenCalledWith(ID);
+    expect(text('.name')).toBe('Ana Ruiz');
+    expect(text('.primary')).toBe('Edit');
+    expect(root().querySelector('app-customer-form')).toBeNull();
 
+    openEdit();
     const form = fixture.debugElement.query(By.directive(CustomerForm));
-    expect(form).not.toBeNull();
     expect((form.componentInstance as CustomerForm).customer()?.version).toBe(2);
 
     (form.componentInstance as CustomerForm).saved.emit(
       customer({ name: 'Ana Ruiz-Lopez', version: 3 }),
     );
+    fixture.detectChanges();
+
+    expect(root().querySelector('app-customer-form')).toBeNull();
+    expect(text('.name')).toBe('Ana Ruiz-Lopez');
+
+    openEdit();
+    fixture.debugElement.query(By.directive(CustomerForm)).componentInstance.closed.emit();
     fixture.detectChanges();
 
     expect(root().querySelector('app-customer-form')).toBeNull();
@@ -149,11 +152,9 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
     const other = customer({ id: 'other-id', name: 'Linda Carter', version: 0 });
     getCustomer.mockImplementation((id: string) => of(id === ID ? customer() : other));
     await create();
-    root().querySelector<HTMLButtonElement>('.primary')!.click();
-    fixture.detectChanges();
+    openEdit();
     expect(root().querySelector('app-customer-form')).not.toBeNull();
 
-    // "Open existing customer" in the sheet is a link to the other Customer's card: the same page, a new id.
     params.next(convertToParamMap({ id: 'other-id' }));
     fixture.detectChanges();
     await fixture.whenStable();
@@ -162,18 +163,5 @@ describe('CustomerPage (the temporary card of 2.1-T3)', () => {
     expect(getCustomer).toHaveBeenLastCalledWith('other-id');
     expect(root().querySelector('app-customer-form')).toBeNull();
     expect(text('.name')).toBe('Linda Carter');
-  });
-
-  it('closes the form without saving when it asks to close', async () => {
-    getCustomer.mockReturnValue(of(customer()));
-    await create();
-    root().querySelector<HTMLButtonElement>('.primary')!.click();
-    fixture.detectChanges();
-
-    fixture.debugElement.query(By.directive(CustomerForm)).componentInstance.closed.emit();
-    fixture.detectChanges();
-
-    expect(root().querySelector('app-customer-form')).toBeNull();
-    expect(text('.name')).toBe('Ana Ruiz');
   });
 });

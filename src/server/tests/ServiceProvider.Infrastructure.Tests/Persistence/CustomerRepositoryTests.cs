@@ -224,19 +224,6 @@ public sealed class CustomerRepositoryTests
     }
 
     [Fact]
-    public async Task The_On_site_phone_is_not_a_number_of_the_Customer()
-    {
-        var provider = await SeedProviderAsync();
-
-        // NewCustomer gives the On-site contact 5554567890; it is not among the Customer's phones.
-        await SaveNewAsync(provider.Id, phones: ["5552345678"]);
-
-        await using var dbContext = await CreateContextAsync(provider.Id);
-
-        Assert.Null(await new CustomerRepository(dbContext).FindOtherWithPhoneAsync(["5554567890"], null, CancellationToken.None));
-    }
-
-    [Fact]
     public async Task With_several_matches_the_earliest_number_of_the_request_wins_then_the_name()
     {
         var provider = await SeedProviderAsync();

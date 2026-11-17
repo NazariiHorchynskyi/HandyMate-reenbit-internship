@@ -227,9 +227,9 @@ export class CustomerForm {
     this.phoneFields().map((field) => this.visible(field)),
   );
 
-  /** The notes counter: "912 / 1,000" from 900 characters, counted by `string.length` as the server does. */
+  /** The notes counter: "912 / 1,000" from 900 characters. */
   protected readonly notesCounter = computed(() => {
-    // The trimmed length, the one the error and the server use, so the counter never disagrees with them.
+    // `string.length` of the trimmed text, as the error and the server count, so the counter never disagrees.
     const length = this.model().notes.trim().length;
     return length >= CUSTOMER_NOTES_COUNTER_FROM
       ? `${NUMBER_FORMAT.format(length)} / ${NUMBER_FORMAT.format(CUSTOMER_NOTES_MAX_LENGTH)}`

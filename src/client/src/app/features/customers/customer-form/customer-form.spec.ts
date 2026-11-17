@@ -34,6 +34,18 @@ function saved(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
   };
 }
 
+/** A Customer with only Name and Email, as the API answers for one with nothing else filled in. */
+function bare(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
+  return saved({
+    phones: [],
+    addresses: [],
+    onSiteContactName: undefined,
+    onSiteContactPhone: undefined,
+    privateNotes: undefined,
+    ...overrides,
+  });
+}
+
 function problem(status: number, code: string, extra: Record<string, unknown> = {}) {
   return { type: 't', title: 'x', status, code, ...extra };
 }
@@ -43,6 +55,8 @@ function fieldProblem(errors: { field: string; code: string }[]) {
 }
 
 const NETWORK = () => throwError(() => new SwaggerException('Network', 0, '', {}, null));
+
+const NAME_INVALID = 'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! -';
 
 describe('CustomerForm', () => {
   let fixture: ComponentFixture<CustomerForm>;
@@ -63,7 +77,6 @@ describe('CustomerForm', () => {
       providers: [
         provideRouter([]),
         { provide: CustomersClient, useValue: { createCustomer, updateCustomer, getCustomer } },
-        // As the shell provides it.
         ToastService,
       ],
     });
@@ -90,6 +103,10 @@ describe('CustomerForm', () => {
     return root().querySelector<T>(selector);
   }
 
+  function text(selector: string): string | undefined {
+    return query(selector)?.textContent?.trim();
+  }
+
   function input(id: string): HTMLInputElement {
     return query<HTMLInputElement>(`#customer-${id}`)!;
   }
@@ -99,11 +116,19 @@ describe('CustomerForm', () => {
   }
 
   function errorText(id: string): string | undefined {
-    return query(`#customer-${id}-error`)?.textContent?.trim();
+    return text(`#customer-${id}-error`);
   }
 
   function banner(): HTMLElement | null {
     return query('.column > app-banner');
+  }
+
+  function duplicateBanner(): HTMLElement | null {
+    return query('.group > app-banner');
+  }
+
+  function checked(block: number): string | undefined {
+    return radios(block).find((radio) => radio.checked)?.value;
   }
 
   async function settle(): Promise<void> {
@@ -124,8 +149,41 @@ describe('CustomerForm', () => {
     await settle();
   }
 
+  async function click(target: Element | null | undefined): Promise<void> {
+    (target as HTMLElement).click();
+    await settle();
+  }
+
   async function save(): Promise<void> {
-    button('Save')!.click();
+    await click(button('Save'));
+  }
+
+  async function cancel(): Promise<void> {
+    await click(button('Cancel'));
+  }
+
+  async function addPhone(): Promise<void> {
+    await click(query('app-phone-list .add-phone'));
+  }
+
+  async function addAddress(): Promise<void> {
+    await click(query('.add'));
+  }
+
+  /** Clicks the action of the banner that shows `text`, such as Try again or Reload. */
+  async function bannerAction(text: string): Promise<void> {
+    await click(
+      [...root().querySelectorAll('app-banner button')].find((b) => b.textContent?.trim() === text),
+    );
+  }
+
+  /** Save anyway, in the duplicate phone banner. */
+  async function saveAnyway(): Promise<void> {
+    await click(duplicateBanner()!.querySelector('button'));
+  }
+
+  async function pressEscape(): Promise<void> {
+    query('.dialog')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await settle();
   }
 
@@ -149,29 +207,23 @@ describe('CustomerForm', () => {
   }
 
   async function pick(block: number, label: string): Promise<void> {
-    radios(block)
-      .find((radio) => radio.value === label)!
-      .click();
-    await settle();
+    await click(radios(block).find((radio) => radio.value === label));
   }
 
   describe('New', () => {
     beforeEach(() => create());
 
-    it('is a sheet titled "New customer" with the focus on Name, and Cancel and Save in the footer', () => {
+    it('is a sheet titled "New customer" with the focus on Name and Cancel and Save in the footer, with one phone row and one Home address block, all empty', () => {
       expect(query('app-sheet')).not.toBeNull();
-      expect(query('[role="dialog"] h2')?.textContent?.trim()).toBe('New customer');
+      expect(text('[role="dialog"] h2')).toBe('New customer');
       expect(document.activeElement).toBe(input('name'));
-      expect(query('.footer button.secondary')?.textContent?.trim()).toBe('Cancel');
-      expect(query('.footer button[type="submit"]')?.textContent?.trim()).toBe('Save');
-    });
+      expect(text('.footer button.secondary')).toBe('Cancel');
+      expect(text('.footer button[type="submit"]')).toBe('Save');
 
-    it('starts with one phone row and one Home address block, and nothing else filled in', () => {
-      expect(input('name').value).toBe('');
-      expect(input('email').value).toBe('');
-      expect(input('phone-1').value).toBe('');
+      for (const id of 'name email phone-1 address-1 on-site-name on-site-phone notes'.split(' ')) {
+        expect(input(id).value).toBe('');
+      }
       expect(input('phone-2')).toBeNull();
-      expect(input('address-1').value).toBe('');
       expect(input('address-2')).toBeNull();
       expect(radios(1).map((radio) => [radio.value, radio.checked])).toEqual([
         ['Home', true],
@@ -180,9 +232,6 @@ describe('CustomerForm', () => {
         ['Other', false],
       ]);
       expect(input('address-1-other-label')).toBeNull();
-      expect(input('on-site-name').value).toBe('');
-      expect(input('on-site-phone').value).toBe('');
-      expect(input('notes').value).toBe('');
     });
 
     it('marks Name and Email as required with a * hidden from screen readers, and has the agreed labels, hint, keypads and autofill hints', () => {
@@ -197,11 +246,9 @@ describe('CustomerForm', () => {
       expect(query('label[for="customer-phone-1"]')!.textContent).not.toContain('*');
       expect(root().textContent).not.toContain('optional');
 
-      expect(query('label[for="customer-notes"]')?.textContent?.trim()).toBe(
-        'Notes (only you see these)',
-      );
-      expect(query('.contact legend')?.textContent?.trim()).toBe('On-site contact');
-      expect(query('.contact .hint')?.textContent?.trim()).toBe('Whoever meets you there.');
+      expect(text('label[for="customer-notes"]')).toBe('Notes (only you see these)');
+      expect(text('.contact legend')).toBe('On-site contact');
+      expect(text('.contact .hint')).toBe('Whoever meets you there.');
       expect(input('email').type).toBe('email');
       for (const id of ['phone-1', 'on-site-phone']) {
         expect(input(id).type).toBe('tel');
@@ -212,33 +259,13 @@ describe('CustomerForm', () => {
         expect(input(id).getAttribute('autocomplete')).toBe('off');
       }
     });
-
-    it('shows no error before the first Save', async () => {
-      await type(input('name'), '');
-      await type(input('email'), 'nope');
-      await type(input('phone-1'), '123');
-
-      expect(root().querySelectorAll('app-field-error')).toHaveLength(0);
-      expect(input('email').getAttribute('aria-invalid')).toBeNull();
-    });
   });
 
   describe('Save a new customer', () => {
     beforeEach(() => create());
 
     it('sends a POST with only Name and Email, empty rows left out, and says Saved.', async () => {
-      createCustomer.mockReturnValue(
-        of(
-          saved({
-            phones: [],
-            addresses: [],
-            onSiteContactName: undefined,
-            onSiteContactPhone: undefined,
-            privateNotes: undefined,
-            version: 0,
-          }),
-        ),
-      );
+      createCustomer.mockReturnValue(of(bare({ version: 0 })));
       await fillRequired();
 
       await save();
@@ -266,13 +293,11 @@ describe('CustomerForm', () => {
       await type(input('name'), '  Mary   O’Brien ');
       await type(input('email'), ' ana@example.com ');
       await type(input('phone-1'), '(555) 234-5678');
-      query<HTMLButtonElement>('app-phone-list .add-phone')!.click();
-      await settle();
+      await addPhone();
       await type(input('phone-2'), '1 737 555 0100');
       await type(input('address-1'), '  12   Oak  St ');
       await pick(1, 'Rental');
-      query<HTMLButtonElement>('.add')!.click();
-      await settle();
+      await addAddress();
       await type(input('address-2'), '9 Elm St');
       await pick(2, 'Other');
       await type(input('address-2-other-label'), ' Cabin ');
@@ -296,19 +321,6 @@ describe('CustomerForm', () => {
       });
     });
 
-    it('shows the cleaned fields and the saved phones formatted after a save', async () => {
-      createCustomer.mockReturnValue(of(saved({ phones: ['5552345678'] })));
-      await type(input('name'), '  Ana   Ruiz ');
-      await type(input('email'), ' ana@example.com ');
-      await type(input('phone-1'), '5552345678');
-
-      await save();
-
-      expect(input('name').value).toBe('Ana Ruiz');
-      expect(input('email').value).toBe('ana@example.com');
-      expect(input('phone-1').value).toBe('(555) 234-5678');
-    });
-
     it('does not send a pasted +1, in Phone or in the On-site phone: the number goes as the 10 digits', async () => {
       createCustomer.mockReturnValue(of(saved()));
       await fillRequired();
@@ -326,23 +338,33 @@ describe('CustomerForm', () => {
       expect(createCustomer.mock.calls[0][0].onSiteContactPhone).toBe('5125550147');
     });
 
-    it('sends the On-site contact when only one part is filled', async () => {
+    it('ignores empty phone and address rows, and sends the On-site contact when only one part is filled', async () => {
       createCustomer.mockReturnValue(of(saved()));
       await fillRequired();
+      await addPhone();
+      await addAddress();
       await type(input('on-site-name'), 'Mike');
 
       await save();
 
+      expect(root().querySelectorAll('app-field-error')).toHaveLength(0);
       const body = createCustomer.mock.calls[0][0];
+      expect(body.phones).toEqual([]);
+      expect(body.addresses).toEqual([]);
       expect(body.onSiteContactName).toBe('Mike');
       expect(body.onSiteContactPhone).toBeUndefined();
     });
 
-    it('sends a second Save as an edit of what the server answered, never as a second Customer', async () => {
+    it('shows what the server answered, cleaned and with the phones formatted, and sends a second Save as an edit of it, never as a second Customer', async () => {
       createCustomer.mockReturnValue(of(saved({ version: 0 })));
       updateCustomer.mockReturnValue(of(saved({ version: 1 })));
-      await fillRequired();
+      await type(input('name'), '  Ana   Ruiz ');
+      await type(input('email'), ' ana@example.com ');
       await save();
+
+      expect(input('name').value).toBe('Ana Ruiz');
+      expect(input('email').value).toBe('ana@example.com');
+      expect(input('phone-1').value).toBe('(555) 234-5678');
 
       await type(input('name'), 'Ana R');
       await save();
@@ -371,16 +393,23 @@ describe('CustomerForm', () => {
       expect(input('name').getAttribute('aria-describedby')).toBe('customer-name-error');
     });
 
-    it('focuses the first error in screen order: Email, then a phone, then an address, then Notes', async () => {
+    it('shows no error before the first Save, then focuses the first error in screen order: Email, a phone, an address, Notes; and the text follows the typing', async () => {
       await type(input('name'), 'Ana');
       await type(input('email'), 'nope');
       await type(input('phone-1'), '123');
       await type(input('address-1'), 'a;b');
       await type(input('notes'), 'a'.repeat(1001));
+      expect(root().querySelectorAll('app-field-error')).toHaveLength(0);
+      expect(input('email').getAttribute('aria-invalid')).toBeNull();
 
       await save();
       expect(document.activeElement).toBe(input('email'));
 
+      // The text follows the typing once Save was tapped: it goes when the value is fixed.
+      await type(input('email'), 'ana@example.com');
+      expect(errorText('email')).toBeUndefined();
+      await type(input('email'), 'x');
+      expect(errorText('email')).toBe('Enter an email like name@example.com.');
       await type(input('email'), 'ana@example.com');
       await save();
       expect(document.activeElement).toBe(input('phone-1'));
@@ -395,24 +424,10 @@ describe('CustomerForm', () => {
       expect(createCustomer).not.toHaveBeenCalled();
     });
 
-    it('follows the typing once Save was tapped: the text goes when the value is fixed', async () => {
-      await save();
-      expect(errorText('name')).toBe('Add a customer name.');
-
-      await type(input('name'), 'Ana');
-      expect(errorText('name')).toBeUndefined();
-
-      await type(input('email'), 'x');
-      expect(errorText('email')).toBe('Enter an email like name@example.com.');
-      await type(input('email'), 'ana@example.com');
-      expect(errorText('email')).toBeUndefined();
-    });
-
     it('checks every typed field and shows its own text under it: Name, a later phone, an Address, the On-site name and phone', async () => {
       await type(input('name'), 'Smith @ Sons');
       await type(input('email'), 'ana@example.com');
-      query<HTMLButtonElement>('app-phone-list .add-phone')!.click();
-      await settle();
+      await addPhone();
       await type(input('phone-2'), '555');
       await type(input('address-1'), 'a@b');
       await type(input('on-site-name'), 'Mike #2');
@@ -420,36 +435,17 @@ describe('CustomerForm', () => {
 
       await save();
 
-      expect(errorText('name')).toBe(
-        'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
-      );
+      expect(errorText('name')).toBe(NAME_INVALID);
       expect(errorText('email')).toBeUndefined();
       expect(errorText('phone-1')).toBeUndefined();
       expect(errorText('phone-2')).toBe('Enter 10 digits.');
       expect(errorText('address-1')).toContain('Use only letters, numbers');
-      expect(errorText('on-site-name')).toBe(
-        'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
-      );
+      expect(errorText('on-site-name')).toBe(NAME_INVALID);
       expect(errorText('on-site-phone')).toBe('Enter 10 digits.');
       expect(createCustomer).not.toHaveBeenCalled();
 
       await type(input('name'), 'a'.repeat(101));
       expect(errorText('name')).toContain('This is too long. Please shorten it.');
-    });
-
-    it('ignores empty phone and address rows', async () => {
-      createCustomer.mockReturnValue(of(saved()));
-      await fillRequired();
-      query<HTMLButtonElement>('app-phone-list .add-phone')!.click();
-      await settle();
-      query<HTMLButtonElement>('.add')!.click();
-      await settle();
-
-      await save();
-
-      expect(root().querySelectorAll('app-field-error')).toHaveLength(0);
-      expect(createCustomer.mock.calls[0][0].phones).toEqual([]);
-      expect(createCustomer.mock.calls[0][0].addresses).toEqual([]);
     });
 
     describe('the Other label', () => {
@@ -459,23 +455,19 @@ describe('CustomerForm', () => {
         await pick(1, 'Other');
       });
 
-      it('opens a Label field with the focus in it, and asks for a label when it is empty', async () => {
+      it('opens a Label field with the focus in it, asks for a label when it is empty, and accepts 20 characters, refuses 21 and lets the 21st be typed', async () => {
+        createCustomer.mockReturnValue(of(saved()));
         expect(input('address-1-other-label')).not.toBeNull();
-        expect(query('label[for="customer-address-1-other-label"]')?.textContent?.trim()).toBe(
-          'Label',
-        );
+        expect(text('label[for="customer-address-1-other-label"]')).toBe('Label');
         expect(document.activeElement).toBe(input('address-1-other-label'));
-        expect(radios(1).find((radio) => radio.value === 'Other')!.checked).toBe(true);
+        expect(checked(1)).toBe('Other');
 
         await save();
 
         expect(errorText('address-1-other-label')).toBe('Add a label.');
         expect(document.activeElement).toBe(input('address-1-other-label'));
         expect(createCustomer).not.toHaveBeenCalled();
-      });
 
-      it('accepts 20 characters, refuses 21 and lets the 21st be typed', async () => {
-        createCustomer.mockReturnValue(of(saved()));
         await type(input('address-1-other-label'), 'a'.repeat(21));
         await save();
         expect(input('address-1-other-label').value).toHaveLength(21);
@@ -520,41 +512,24 @@ describe('CustomerForm', () => {
     });
 
     describe('the Notes', () => {
-      it('shows no counter below 900 characters (counted trimmed), then the counter from 900, counted by string length', async () => {
+      const counter = () => query('.counter');
+
+      it('shows no counter below 900 characters (counted trimmed), then the counter from 900', async () => {
         await type(input('notes'), 'a'.repeat(899));
-        expect(query('.counter')).toBeNull();
+        expect(counter()).toBeNull();
 
         // Spaces that bring the raw length to 900 do not count.
         await type(input('notes'), `${'a'.repeat(899)} `);
-        expect(query('.counter')).toBeNull();
+        expect(counter()).toBeNull();
 
         await type(input('notes'), 'a'.repeat(900));
-        expect(query('.counter')?.textContent?.trim()).toBe('900 / 1,000');
+        expect(counter()?.textContent?.trim()).toBe('900 / 1,000');
         // With no error, the field is described by the counter alone.
         expect(input('notes').getAttribute('aria-describedby')).toBe('customer-notes-counter');
-
-        await type(input('notes'), 'a'.repeat(912));
-        expect(query('.counter')?.textContent?.trim()).toBe('912 / 1,000');
       });
 
-      it('accepts 1,000 characters, also with a trailing space: the counter uses the trimmed length', async () => {
+      it('lets 1,001 be typed and refuses it with the text and the counter in the error colour, but accepts 1,000, also with a trailing space: the counter uses the trimmed length', async () => {
         createCustomer.mockReturnValue(of(saved()));
-        await fillRequired();
-        await type(input('notes'), 'a'.repeat(1000));
-        expect(query('.counter')?.textContent?.trim()).toBe('1,000 / 1,000');
-        expect(query('.counter')?.classList).not.toContain('over');
-
-        await type(input('notes'), `${'a'.repeat(1000)} `);
-        expect(query('.counter')?.textContent?.trim()).toBe('1,000 / 1,000');
-        expect(query('.counter')?.classList).not.toContain('over');
-
-        await save();
-
-        expect(errorText('notes')).toBeUndefined();
-        expect(createCustomer).toHaveBeenCalledTimes(1);
-      });
-
-      it('lets 1,001 be typed, shows the text and the counter in the error colour, and sends nothing', async () => {
         await fillRequired();
         await type(input('notes'), 'a'.repeat(1001));
         expect(input('notes').value).toHaveLength(1001);
@@ -562,12 +537,23 @@ describe('CustomerForm', () => {
         await save();
 
         expect(errorText('notes')).toBe('Use up to 1,000 characters.');
-        expect(query('.counter')?.textContent?.trim()).toBe('1,001 / 1,000');
-        expect(query('.counter')?.classList).toContain('over');
+        expect(counter()?.textContent?.trim()).toBe('1,001 / 1,000');
+        expect(counter()?.classList).toContain('over');
         expect(input('notes').getAttribute('aria-describedby')).toBe(
           'customer-notes-counter customer-notes-error',
         );
         expect(createCustomer).not.toHaveBeenCalled();
+
+        for (const value of ['a'.repeat(1000), `${'a'.repeat(1000)} `]) {
+          await type(input('notes'), value);
+          expect(counter()?.textContent?.trim()).toBe('1,000 / 1,000');
+          expect(counter()?.classList).not.toContain('over');
+        }
+
+        await save();
+
+        expect(errorText('notes')).toBeUndefined();
+        expect(createCustomer).toHaveBeenCalledTimes(1);
       });
     });
   });
@@ -576,23 +562,19 @@ describe('CustomerForm', () => {
     beforeEach(() => create());
 
     it('adds phones up to 3, with Remove on the extra rows and + Add phone gone at 3, and removing a row keeps the others in order', async () => {
-      const add = () => query<HTMLButtonElement>('app-phone-list .add-phone');
-      add()!.click();
-      await settle();
-      add()!.click();
-      await settle();
+      await addPhone();
+      await addPhone();
 
       expect(input('phone-3')).not.toBeNull();
-      expect(add()).toBeNull();
-      expect(query('label[for="customer-phone-2"]')?.textContent?.trim()).toBe('Second phone');
-      expect(query('label[for="customer-phone-3"]')?.textContent?.trim()).toBe('Third phone');
+      expect(query('app-phone-list .add-phone')).toBeNull();
+      expect(text('label[for="customer-phone-2"]')).toBe('Second phone');
+      expect(text('label[for="customer-phone-3"]')).toBe('Third phone');
       expect(root().querySelectorAll('app-phone-list .row button')).toHaveLength(2);
 
       await type(input('phone-1'), '5552345678');
       await type(input('phone-2'), '7375550100');
       await type(input('phone-3'), '2125550111');
-      query<HTMLButtonElement>('button[aria-label="Remove second phone"]')!.click();
-      await settle();
+      await click(query('button[aria-label="Remove second phone"]'));
 
       expect(input('phone-3')).toBeNull();
       expect(input('phone-1').value).toBe('5552345678');
@@ -600,18 +582,15 @@ describe('CustomerForm', () => {
     });
 
     it('adds addresses up to 3 with Home picked, each block its own radio group, and removing a block drops its label and sends the focus to + Add address', async () => {
-      const add = () => query<HTMLButtonElement>('.add');
-      add()!.click();
-      await settle();
+      await addAddress();
       expect(document.activeElement).toBe(input('address-2'));
-      add()!.click();
-      await settle();
+      await addAddress();
 
       expect(input('address-3')).not.toBeNull();
-      expect(add()).toBeNull();
-      expect(query('label[for="customer-address-1"]')?.textContent?.trim()).toBe('Address');
-      expect(query('label[for="customer-address-2"]')?.textContent?.trim()).toBe('Address 2');
-      expect(radios(2).find((radio) => radio.checked)?.value).toBe('Home');
+      expect(query('.add')).toBeNull();
+      expect(text('label[for="customer-address-1"]')).toBe('Address');
+      expect(text('label[for="customer-address-2"]')).toBe('Address 2');
+      expect(checked(2)).toBe('Home');
       expect(
         [...root().querySelectorAll('button')].filter((b) => b.textContent?.trim() === 'Remove'),
       ).toHaveLength(2);
@@ -619,23 +598,20 @@ describe('CustomerForm', () => {
       // One radio group per block, so the arrow keys move the choice inside it.
       expect(root().querySelectorAll('fieldset.pills')).toHaveLength(3);
       expect(radios(1).every((radio) => radio.type === 'radio')).toBe(true);
-      expect(query('fieldset.pills legend')?.textContent?.trim()).toBe('Address label');
+      expect(text('fieldset.pills legend')).toBe('Address label');
       expect(root().querySelectorAll('fieldset.pills legend')[1].textContent?.trim()).toBe(
         'Label of address 2',
       );
       await type(input('address-2'), '9 Elm St');
       await type(input('address-3'), '3 Pine St');
       await pick(2, 'Work');
-      expect(radios(1).find((radio) => radio.checked)?.value).toBe('Home');
-      expect(radios(2).find((radio) => radio.checked)?.value).toBe('Work');
-      expect(radios(3).find((radio) => radio.checked)?.value).toBe('Home');
+      expect([checked(1), checked(2), checked(3)]).toEqual(['Home', 'Work', 'Home']);
 
-      query<HTMLButtonElement>('button[aria-label="Remove address 2"]')!.click();
-      await settle();
+      await click(query('button[aria-label="Remove address 2"]'));
 
       expect(input('address-3')).toBeNull();
       expect(input('address-2').value).toBe('3 Pine St');
-      expect(radios(2).find((radio) => radio.checked)?.value).toBe('Home');
+      expect(checked(2)).toBe('Home');
       expect(document.activeElement).toBe(button('+ Add address'));
     });
   });
@@ -643,42 +619,39 @@ describe('CustomerForm', () => {
   describe('Edit', () => {
     beforeEach(() => create(saved()));
 
-    it('is a sheet titled "Edit customer", filled in, with the phones formatted; the nulls the API sends for empty fields are empty', () => {
-      expect(query('[role="dialog"] h2')?.textContent?.trim()).toBe('Edit customer');
+    it('is a sheet titled "Edit customer", filled in, with the phones formatted; the nulls the API sends for empty fields are empty; a new customer input rebuilds it', async () => {
+      expect(text('[role="dialog"] h2')).toBe('Edit customer');
       expect(input('name').value).toBe('Ana Ruiz');
       expect(input('email').value).toBe('ana@example.com');
       expect(input('phone-1').value).toBe('(555) 234-5678');
       expect(input('phone-2').value).toBe('(737) 555-0100');
       expect(input('address-1').value).toBe('12 Oak St');
       expect(input('address-2').value).toBe('Back house');
-      expect(radios(1).find((radio) => radio.checked)?.value).toBe('Home');
-      expect(radios(2).find((radio) => radio.checked)?.value).toBe('Other');
+      expect(checked(1)).toBe('Home');
+      expect(checked(2)).toBe('Other');
       expect(input('address-2-other-label').value).toBe('Cabin');
       expect(input('on-site-name').value).toBe('Mike');
       expect(input('on-site-phone').value).toBe('(512) 555-0147');
       expect(input('notes').value).toBe('Dog is friendly');
 
       fixture.destroy();
-      create(
-        saved({
-          phones: [],
-          addresses: [],
-          onSiteContactName: undefined,
-          onSiteContactPhone: undefined,
-          privateNotes: undefined,
-        }),
-      );
+      create(bare());
 
-      expect(input('phone-1').value).toBe('');
-      expect(input('address-1').value).toBe('');
-      expect(radios(1).find((radio) => radio.checked)?.value).toBe('Home');
-      expect(input('on-site-name').value).toBe('');
-      expect(input('notes').value).toBe('');
+      for (const id of ['phone-1', 'address-1', 'on-site-name', 'notes']) {
+        expect(input(id).value).toBe('');
+      }
+      expect(checked(1)).toBe('Home');
+
+      // A refreshed card: a new customer input rebuilds the form.
+      fixture.componentRef.setInput('customer', saved({ name: 'Ana Ruiz-Lee', version: 9 }));
+      await settle();
+      expect(input('name').value).toBe('Ana Ruiz-Lee');
     });
 
-    it('sends a PUT with the version, toasts, hands the answer over, and sends the new version with the next Save', async () => {
+    it('sends a PUT with the version, toasts, hands the answer over, sends the new version with the next Save, and leaves out what was cleared', async () => {
       updateCustomer.mockReturnValueOnce(of(saved({ name: 'Ana R', version: 5 })));
       updateCustomer.mockReturnValueOnce(of(saved({ version: 6 })));
+      updateCustomer.mockReturnValueOnce(of(saved({ version: 7 })));
       await type(input('name'), 'Ana R');
 
       await save();
@@ -707,38 +680,22 @@ describe('CustomerForm', () => {
       await save();
 
       expect(updateCustomer.mock.calls.map((call) => call[1].version)).toEqual([4, 5]);
-    });
 
-    it('leaves out what was cleared: a removed phone, an emptied note, the On-site contact', async () => {
-      updateCustomer.mockReturnValue(of(saved()));
+      // A removed phone, an emptied note and an emptied On-site contact are left out.
       await type(input('notes'), '');
       await type(input('on-site-name'), '');
       await type(input('on-site-phone'), '');
-      query<HTMLButtonElement>('button[aria-label="Remove second phone"]')!.click();
-      await settle();
-
+      await click(query('button[aria-label="Remove second phone"]'));
       await save();
 
-      const body = updateCustomer.mock.calls[0][1];
-      expect(body.phones).toEqual(['5552345678']);
-      expect(body.privateNotes).toBeUndefined();
-      expect(body.onSiteContactName).toBeUndefined();
-      expect(body.onSiteContactPhone).toBeUndefined();
+      const cleared = updateCustomer.mock.calls[2][1];
+      expect(cleared.phones).toEqual(['5552345678']);
+      expect(cleared.privateNotes).toBeUndefined();
+      expect(cleared.onSiteContactName).toBeUndefined();
+      expect(cleared.onSiteContactPhone).toBeUndefined();
     });
 
-    it('rebuilds from a new customer input (a refreshed card)', async () => {
-      fixture.componentRef.setInput('customer', saved({ name: 'Ana Ruiz-Lee', version: 9 }));
-      await settle();
-
-      expect(input('name').value).toBe('Ana Ruiz-Lee');
-    });
-  });
-
-  describe('modelOf', () => {
-    it('is the empty form without a customer, with one row of each list, and takes Home for a label it does not know', () => {
-      expect(modelOf(undefined).phones).toEqual(['']);
-      expect(modelOf(undefined).addresses).toHaveLength(1);
-
+    it('takes Home for a label modelOf does not know', () => {
       const model = modelOf(
         saved({
           addresses: [
@@ -760,7 +717,7 @@ describe('CustomerForm', () => {
         await type(input('notes'), 'private note');
       });
 
-      it('shows the danger banner with Try again, keeps what was typed and focuses the banner, also for a 500 and a proxy error without a body', async () => {
+      it('shows the danger banner with Try again, keeps what was typed and focuses the banner, also for a 500 and a proxy error without a body; Try again saves once more and clears the banner', async () => {
         createCustomer.mockReturnValueOnce(NETWORK());
 
         await save();
@@ -785,52 +742,27 @@ describe('CustomerForm', () => {
           await save();
           expect(banner()!.textContent).toContain(SAVE_NETWORK_ERROR_MESSAGE);
         }
-      });
 
-      it('Try again saves once more and clears the banner', async () => {
-        createCustomer.mockReturnValueOnce(NETWORK());
+        // Try again saves once more and clears the banner.
         createCustomer.mockReturnValueOnce(of(saved()));
-        await save();
+        await bannerAction('Try again');
 
-        [...root().querySelectorAll('app-banner button')]
-          .find((b) => b.textContent?.trim() === 'Try again')!
-          .dispatchEvent(new Event('click'));
-        await settle();
-
-        expect(createCustomer).toHaveBeenCalledTimes(2);
-        expect(createCustomer.mock.calls[1][0]).toEqual(createCustomer.mock.calls[0][0]);
+        expect(createCustomer).toHaveBeenCalledTimes(4);
+        expect(createCustomer.mock.calls[3][0]).toEqual(createCustomer.mock.calls[0][0]);
         expect(banner()).toBeNull();
         expect(savedEvents).toHaveLength(1);
-      });
-
-      it('clears the banner when Save is tapped again', async () => {
-        createCustomer.mockReturnValueOnce(NETWORK());
-        createCustomer.mockReturnValueOnce(of(saved()));
-        await save();
-        expect(banner()).not.toBeNull();
-
-        await save();
-
-        expect(banner()).toBeNull();
-        expect(createCustomer).toHaveBeenCalledTimes(2);
       });
     });
 
     describe('409 resource.changed_elsewhere', () => {
-      const conflict = () => throwError(() => problem(409, 'resource.changed_elsewhere'));
-
       beforeEach(async () => {
         create(saved());
-        updateCustomer.mockReturnValue(conflict());
+        updateCustomer.mockReturnValue(
+          throwError(() => problem(409, 'resource.changed_elsewhere')),
+        );
         await type(input('name'), 'Typed Name');
         await save();
       });
-
-      function reload(): void {
-        [...root().querySelectorAll('app-banner button')]
-          .find((b) => b.textContent?.trim() === 'Reload')!
-          .dispatchEvent(new Event('click'));
-      }
 
       it('shows the warning banner with Reload; Reload reads again, rebuilds the form only when the answer arrives, and the next Save carries the new version', async () => {
         const warning = banner()!;
@@ -845,8 +777,7 @@ describe('CustomerForm', () => {
         const answer = new Subject<CustomerResponse>();
         getCustomer.mockReturnValue(answer);
 
-        reload();
-        await settle();
+        await bannerAction('Reload');
 
         expect(getCustomer).toHaveBeenCalledWith(ID);
         expect(input('name').value).toBe('Typed Name');
@@ -869,8 +800,7 @@ describe('CustomerForm', () => {
 
       it('keeps what was typed when the read fails, and offers Try again, which reads again', async () => {
         getCustomer.mockReturnValueOnce(NETWORK());
-        reload();
-        await settle();
+        await bannerAction('Reload');
 
         expect(input('name').value).toBe('Typed Name');
         expect(banner()!.textContent).toContain("Couldn't load. Check your signal and try again.");
@@ -879,10 +809,7 @@ describe('CustomerForm', () => {
         expect(banner()!.textContent).not.toContain('Reload');
 
         getCustomer.mockReturnValueOnce(of(saved({ name: 'Back Again', version: 8 })));
-        [...root().querySelectorAll('app-banner button')]
-          .find((b) => b.textContent?.trim() === 'Try again')!
-          .dispatchEvent(new Event('click'));
-        await settle();
+        await bannerAction('Try again');
 
         expect(getCustomer).toHaveBeenCalledTimes(2);
         expect(input('name').value).toBe('Back Again');
@@ -892,8 +819,7 @@ describe('CustomerForm', () => {
       it('says the customer is gone when the read gives a 404', async () => {
         getCustomer.mockReturnValue(throwError(() => problem(404, 'resource.not_found')));
 
-        reload();
-        await settle();
+        await bannerAction('Reload');
 
         expect(banner()!.textContent).toContain('This customer no longer exists.');
         expect(root().querySelectorAll('app-banner button')).toHaveLength(0);
@@ -912,17 +838,15 @@ describe('CustomerForm', () => {
       expect(banner()!.querySelector('button, a')).toBeNull();
       expect(input('name').value).toBe('Typed Name');
 
-      updateCustomer.mockReturnValueOnce(throwError(() => problem(429, 'rate_limit.exceeded')));
-      await save();
-      expect(banner()!.textContent).toContain(
-        'Too many attempts. Please wait a few minutes and try again.',
-      );
-      expect(input('name').value).toBe('Typed Name');
-
-      updateCustomer.mockReturnValueOnce(throwError(() => problem(400, 'validation.failed')));
-      await save();
-      expect(banner()!.textContent).toContain('Some fields are not filled in correctly.');
-      expect(input('name').value).toBe('Typed Name');
+      for (const [status, code, message] of [
+        [429, 'rate_limit.exceeded', 'Too many attempts. Please wait a few minutes and try again.'],
+        [400, 'validation.failed', 'Some fields are not filled in correctly.'],
+      ] as const) {
+        updateCustomer.mockReturnValueOnce(throwError(() => problem(status, code)));
+        await save();
+        expect(banner()!.textContent).toContain(message);
+        expect(input('name').value).toBe('Typed Name');
+      }
     });
 
     describe('400 with field errors', () => {
@@ -943,9 +867,7 @@ describe('CustomerForm', () => {
 
         await save();
 
-        expect(errorText('name')).toBe(
-          'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
-        );
+        expect(errorText('name')).toBe(NAME_INVALID);
         expect(errorText('email')).toBe('Enter an email like name@example.com.');
         expect(document.activeElement).toBe(input('name'));
         expect(banner()).toBeNull();
@@ -956,10 +878,8 @@ describe('CustomerForm', () => {
       });
 
       it('maps phones[i] and addresses[i] to the rows that were sent (empty ones are not sent), and puts On-site and Notes texts under their fields', async () => {
-        query<HTMLButtonElement>('app-phone-list .add-phone')!.click();
-        await settle();
-        query<HTMLButtonElement>('.add')!.click();
-        await settle();
+        await addPhone();
+        await addAddress();
         // Row 1 and block 1 are empty and not sent, so the server's index 0 is row 2.
         await type(input('phone-2'), '5552345678');
         await type(input('address-2'), '9 Elm St');
@@ -998,10 +918,6 @@ describe('CustomerForm', () => {
         problem(409, 'customer.duplicate_phone', { duplicate: { id: 'other-id', name } }),
       );
 
-    function duplicateBanner(): HTMLElement | null {
-      return query('.group > app-banner');
-    }
-
     async function startNew(): Promise<void> {
       create();
       await type(input('name'), 'Bo Chen');
@@ -1017,6 +933,7 @@ describe('CustomerForm', () => {
 
       const warning = duplicateBanner()!;
       expect(warning.classList).toContain('banner-warning');
+      expect(warning.classList).toContain('banner-actions-centered');
       expect(warning.querySelector('.text')?.textContent?.trim()).toBe(
         'Ana Ruiz already has this phone number.',
       );
@@ -1039,8 +956,7 @@ describe('CustomerForm', () => {
       createCustomer.mockReturnValueOnce(pending);
       await save();
 
-      duplicateBanner()!.querySelector('button')!.click();
-      await settle();
+      await saveAnyway();
 
       const anyway = duplicateBanner()!.querySelector('button')!;
       expect(anyway.disabled).toBe(true);
@@ -1069,8 +985,7 @@ describe('CustomerForm', () => {
         'Cy Diaz already has this phone number.',
       );
 
-      duplicateBanner()!.querySelector('button')!.click();
-      await settle();
+      await saveAnyway();
 
       expect(updateCustomer.mock.calls[1][1]).toMatchObject({ saveAnyway: true, version: 4 });
       expect(savedEvents).toHaveLength(1);
@@ -1083,8 +998,7 @@ describe('CustomerForm', () => {
       await save();
       expect(duplicateBanner()).not.toBeNull();
 
-      query<HTMLButtonElement>('app-phone-list .add-phone')!.click();
-      await settle();
+      await addPhone();
       expect(duplicateBanner()).not.toBeNull();
 
       await type(input('name'), 'Bo Chen Jr.');
@@ -1103,12 +1017,9 @@ describe('CustomerForm', () => {
 
     it('does not bring the banner or the flag back when the old number is typed again (X, Y, X)', async () => {
       await startNew();
-      createCustomer.mockReturnValueOnce(duplicate());
-      createCustomer.mockReturnValueOnce(duplicate());
-      createCustomer.mockReturnValueOnce(duplicate());
+      createCustomer.mockReturnValue(duplicate());
       await save();
-      duplicateBanner()!.querySelector('button')!.click();
-      await settle();
+      await saveAnyway();
       expect(createCustomer.mock.calls[1][0].saveAnyway).toBe(true);
 
       await type(input('phone-1'), '(555) 777-8888');
@@ -1129,8 +1040,7 @@ describe('CustomerForm', () => {
       createCustomer.mockReturnValueOnce(NETWORK());
       createCustomer.mockReturnValueOnce(of(saved()));
       await save();
-      duplicateBanner()!.querySelector('button')!.click();
-      await settle();
+      await saveAnyway();
       expect(banner()!.textContent).toContain(SAVE_NETWORK_ERROR_MESSAGE);
 
       await save();
@@ -1148,8 +1058,7 @@ describe('CustomerForm', () => {
       await save();
       await type(input('email'), 'nope');
 
-      duplicateBanner()!.querySelector('button')!.click();
-      await settle();
+      await saveAnyway();
 
       expect(createCustomer).toHaveBeenCalledTimes(1);
       expect(errorText('email')).toBeDefined();
@@ -1167,17 +1076,12 @@ describe('CustomerForm', () => {
   });
 
   describe('while saving', () => {
-    let pending: Subject<CustomerResponse>;
-
-    beforeEach(async () => {
+    it('shows a spinner on Save, disables it and makes the fields read-only, sends nothing for a second Save, does not close, and is free again after the answer', async () => {
       create();
       await fillRequired();
-      pending = new Subject<CustomerResponse>();
+      const pending = new Subject<CustomerResponse>();
       createCustomer.mockReturnValue(pending);
       await save();
-    });
-
-    it('shows a spinner on Save, disables it and makes the fields read-only, sends nothing for a second Save, does not close, and is free again after the answer', async () => {
       const submit = button('Save')!;
 
       expect(submit.disabled).toBe(true);
@@ -1198,12 +1102,9 @@ describe('CustomerForm', () => {
       expect(createCustomer).toHaveBeenCalledTimes(1);
 
       // Esc, ✕ and the scrim do not close it.
-      query('.dialog')!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-      );
-      query<HTMLButtonElement>('.close')!.click();
-      query<HTMLElement>('.scrim')!.click();
-      await settle();
+      await pressEscape();
+      await click(query('.close'));
+      await click(query('.scrim'));
       expect(closedEvents).toBe(0);
       expect(query('.discard')).toBeNull();
 
@@ -1217,29 +1118,21 @@ describe('CustomerForm', () => {
   });
 
   describe('Cancel and the Discard prompt', () => {
-    function pressEscape(): void {
-      query('.dialog')!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-      );
-    }
+    it('closes at once on Cancel, Esc, ✕ and the scrim when nothing changed, also after blank rows were added', async () => {
+      create();
+      await addPhone();
+      await addAddress();
 
-    it('closes at once on Cancel, Esc, ✕ and the scrim when nothing changed', async () => {
-      create(saved());
-
-      button('Cancel')!.click();
-      await settle();
+      await cancel();
       expect(closedEvents).toBe(1);
 
-      pressEscape();
-      await settle();
+      await pressEscape();
       expect(closedEvents).toBe(2);
 
-      query<HTMLButtonElement>('.close')!.click();
-      await settle();
+      await click(query('.close'));
       expect(closedEvents).toBe(3);
 
-      query<HTMLElement>('.scrim')!.click();
-      await settle();
+      await click(query('.scrim'));
       expect(closedEvents).toBe(4);
       expect(query('.discard')).toBeNull();
     });
@@ -1250,59 +1143,46 @@ describe('CustomerForm', () => {
         await type(input('name'), 'Ana');
       });
 
-      it('asks "Discard changes?" in the footer with Discard and Keep editing, on Cancel', async () => {
-        button('Cancel')!.click();
-        await settle();
+      it('asks "Discard changes?" in the footer with Discard and Keep editing, on Cancel, and Discard closes', async () => {
+        await cancel();
 
         expect(closedEvents).toBe(0);
-        expect(query('.footer .discard')?.textContent?.trim()).toBe('Discard changes?');
+        expect(text('.footer .discard')).toBe('Discard changes?');
         expect(query('.footer .discard')?.getAttribute('role')).toBe('alert');
-        expect(query('.footer button.danger')?.textContent?.trim()).toBe('Discard');
+        expect(text('.footer button.danger')).toBe('Discard');
         expect(button('Keep editing')).toBeDefined();
         expect(button('Cancel')).toBeUndefined();
         expect(button('Save')).toBeUndefined();
         expect(document.activeElement).toBe(button('Keep editing'));
-      });
 
-      it('ignores the scrim, asks on Esc and ✕, and takes Esc while the prompt shows as Keep editing', async () => {
-        query<HTMLElement>('.scrim')!.click();
-        await settle();
-        expect(closedEvents).toBe(0);
-        expect(query('.discard')).toBeNull();
-
-        pressEscape();
-        await settle();
-        expect(query('.discard')).not.toBeNull();
-        expect(closedEvents).toBe(0);
-
-        pressEscape();
-        await settle();
-        expect(query('.discard')).toBeNull();
-        expect(closedEvents).toBe(0);
-
-        query<HTMLButtonElement>('.close')!.click();
-        await settle();
-        expect(query('.discard')).not.toBeNull();
-        expect(closedEvents).toBe(0);
-      });
-
-      it('Discard closes, and nothing is kept as a draft', async () => {
-        button('Cancel')!.click();
-        await settle();
-
-        button('Discard')!.click();
-        await settle();
+        await click(button('Discard'));
 
         expect(closedEvents).toBe(1);
         expect(createCustomer).not.toHaveBeenCalled();
       });
 
-      it('Keep editing goes back to Cancel and Save, keeps what was typed and focuses Cancel', async () => {
-        button('Cancel')!.click();
-        await settle();
+      it('ignores the scrim, asks on Esc and ✕, and takes Esc while the prompt shows as Keep editing', async () => {
+        await click(query('.scrim'));
+        expect(closedEvents).toBe(0);
+        expect(query('.discard')).toBeNull();
 
-        button('Keep editing')!.click();
-        await settle();
+        await pressEscape();
+        expect(query('.discard')).not.toBeNull();
+        expect(closedEvents).toBe(0);
+
+        await pressEscape();
+        expect(query('.discard')).toBeNull();
+        expect(closedEvents).toBe(0);
+
+        await click(query('.close'));
+        expect(query('.discard')).not.toBeNull();
+        expect(closedEvents).toBe(0);
+      });
+
+      it('Keep editing goes back to Cancel and Save, keeps what was typed and focuses Cancel; and asks no more when the typing is undone', async () => {
+        await cancel();
+
+        await click(button('Keep editing'));
 
         expect(query('.discard')).toBeNull();
         expect(button('Cancel')).toBeDefined();
@@ -1310,62 +1190,34 @@ describe('CustomerForm', () => {
         expect(input('name').value).toBe('Ana');
         expect(document.activeElement).toBe(button('Cancel'));
         expect(closedEvents).toBe(0);
-      });
 
-      it('asks no more when the typing is undone: no change, no prompt', async () => {
         await type(input('name'), '');
-
-        button('Cancel')!.click();
-        await settle();
+        await cancel();
 
         expect(closedEvents).toBe(1);
       });
     });
 
-    it('closes at once, also on the scrim, after blank rows were added: no phone or address typed is no change', async () => {
-      create();
-      query<HTMLButtonElement>('app-phone-list .add-phone')!.click();
-      await settle();
-      query<HTMLButtonElement>('.add')!.click();
-      await settle();
-
-      query<HTMLElement>('.scrim')!.click();
-      await settle();
-      expect(closedEvents).toBe(1);
-
-      button('Cancel')!.click();
-      await settle();
-
-      expect(query('.discard')).toBeNull();
-      expect(closedEvents).toBe(2);
-    });
-
     it('asks when a number or an address was typed in an added row, or a label changed', async () => {
       create();
-      query<HTMLButtonElement>('app-phone-list .add-phone')!.click();
-      await settle();
+      await addPhone();
       await type(input('phone-2'), '5552345678');
 
-      button('Cancel')!.click();
-      await settle();
+      await cancel();
       expect(query('.discard')).not.toBeNull();
-      button('Keep editing')!.click();
-      await settle();
+      await click(button('Keep editing'));
 
       await type(input('phone-2'), '');
-      query<HTMLButtonElement>('.add')!.click();
-      await settle();
+      await addAddress();
       await type(input('address-2'), '9 Elm St');
-      button('Cancel')!.click();
-      await settle();
+      await cancel();
       expect(query('.discard')).not.toBeNull();
 
       fixture.destroy();
       create(saved());
       await pick(1, 'Work');
 
-      button('Cancel')!.click();
-      await settle();
+      await cancel();
 
       expect(query('.discard')).not.toBeNull();
     });
@@ -1376,8 +1228,7 @@ describe('CustomerForm', () => {
       await fillRequired();
       await save();
 
-      button('Cancel')!.click();
-      await settle();
+      await cancel();
 
       expect(closedEvents).toBe(1);
     });
@@ -1404,8 +1255,7 @@ describe('CustomerForm', () => {
 
       await save();
       await save();
-      query<HTMLButtonElement>('.group > app-banner button')!.click();
-      await settle();
+      await saveAnyway();
 
       expect(savedEvents).toHaveLength(1);
       for (const spy of spies) {

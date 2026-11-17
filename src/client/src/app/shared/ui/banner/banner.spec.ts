@@ -20,6 +20,7 @@ import { Banner } from './banner';
       [secondActionLink]="secondActionLink()"
       [secondBusy]="secondBusy()"
       [announce]="announce()"
+      [centerActions]="centerActions()"
       (action)="actions = actions + 1"
       (secondAction)="secondActions = secondActions + 1"
     >
@@ -39,6 +40,7 @@ class Host {
   readonly secondActionLink = signal<string | undefined>(undefined);
   readonly secondBusy = signal(false);
   readonly announce = signal<BannerAnnounce>('status');
+  readonly centerActions = signal(false);
   actions = 0;
   secondActions = 0;
 }
@@ -92,6 +94,15 @@ describe('Banner', () => {
     expect(banner().classList).toContain('placed');
     expect(banner().classList).toContain('banner-danger');
     expect(banner().classList).not.toContain('banner-info');
+  });
+
+  it('keeps its layout unless the page opts in to centred actions', () => {
+    expect(banner().classList).not.toContain('banner-actions-centered');
+
+    host().centerActions.set(true);
+    render();
+    expect(banner().classList).toContain('banner-actions-centered');
+    expect(banner().classList).toContain('banner-info');
   });
 
   it('replaces the icon but keeps the variant colour', () => {

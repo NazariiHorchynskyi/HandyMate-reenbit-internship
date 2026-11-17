@@ -36,6 +36,10 @@ function customer(version = 0): CustomerResponse {
   };
 }
 
+function problem(status: number, code: string, extra: Record<string, unknown> = {}) {
+  return { type: 't', title: 'x', status, code, ...extra };
+}
+
 describe('CustomerService', () => {
   let createCustomer: ReturnType<
     typeof vi.fn<(body: CreateCustomerRequest) => Observable<CustomerResponse>>
@@ -78,28 +82,16 @@ describe('CustomerService', () => {
   });
 
   it('maps a failure to what the screen shows, is free again, and can be used again', async () => {
-    createCustomer.mockReturnValueOnce(
-      throwError(() => ({
-        type: 't',
-        title: 'x',
-        status: 409,
-        code: 'customer.duplicate_phone',
-        duplicate: { id: 'e1', name: 'Bo' },
-      })),
-    );
-    createCustomer.mockReturnValueOnce(
-      throwError(() => new SwaggerException('x', 0, '', {}, null)),
-    );
-    createCustomer.mockReturnValueOnce(throwError(() => new Error('x')));
-    createCustomer.mockReturnValueOnce(of(customer()));
-    updateCustomer.mockReturnValue(
-      throwError(() => ({
-        type: 't',
-        title: 'x',
-        status: 409,
-        code: 'resource.changed_elsewhere',
-      })),
-    );
+    createCustomer
+      .mockReturnValueOnce(
+        throwError(() =>
+          problem(409, 'customer.duplicate_phone', { duplicate: { id: 'e1', name: 'Bo' } }),
+        ),
+      )
+      .mockReturnValueOnce(throwError(() => new SwaggerException('x', 0, '', {}, null)))
+      .mockReturnValueOnce(throwError(() => new Error('x')))
+      .mockReturnValueOnce(of(customer()));
+    updateCustomer.mockReturnValue(throwError(() => problem(409, 'resource.changed_elsewhere')));
 
     expect(await service.create(REQUEST)).toEqual({
       kind: 'failed',
@@ -163,10 +155,9 @@ describe('CustomerService', () => {
 
   it('load reads the Customer by id, and maps a failed read, a 404 included', async () => {
     getCustomer.mockReturnValueOnce(of(customer(7)));
-    getCustomer.mockReturnValueOnce(
-      throwError(() => ({ type: 't', title: 'x', status: 404, code: 'resource.not_found' })),
-    );
-    getCustomer.mockReturnValueOnce(throwError(() => new SwaggerException('x', 503, '', {}, null)));
+    getCustomer
+      .mockReturnValueOnce(throwError(() => problem(404, 'resource.not_found')))
+      .mockReturnValueOnce(throwError(() => new SwaggerException('x', 503, '', {}, null)));
 
     expect(await service.load(ID)).toEqual({ kind: 'loaded', customer: customer(7) });
     expect(getCustomer).toHaveBeenCalledWith(ID);

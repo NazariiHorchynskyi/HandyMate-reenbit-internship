@@ -32,9 +32,8 @@ import { CUSTOMER_LOAD_ERROR_MESSAGE, CUSTOMER_NOT_FOUND_MESSAGE } from '../cust
 /**
  * A **temporary** Customer card at `/customers/{id}` (Design Note 2.1-T3): the name and **Edit**, so the form's Edit
  * mode, the version, `409` and the duplicate phone check on edit can be tried in the browser. 2.1-T4 replaces the
- * page with the real card (phones, Addresses, notes); the route and the form stay.
- *
- * The title "Customer" is in the shell's screen header, with Back to the Customers tab.
+ * page with the real card (phones, Addresses, notes) and 2.2-T3 adds the way to it from the list; the route and the
+ * form stay.
  */
 @Component({
   selector: 'app-customer-page',
