@@ -1,19 +1,23 @@
 ﻿using System.Text;
+using System.Text.Json.Serialization;
 
 using ServiceProvider.Application.Customers.ListCustomers;
 
 namespace ServiceProvider.Api.Dto;
 
 // The summary stays on one line on purpose: a line break reaches openapi.json as \r\n on Windows and \n on Linux.
-/// <summary>The signed-in Provider's Customers for the Customers tab (Story 2.2), in an object so later fields do not break the contract.</summary>
+/// <summary>The signed-in Provider's active or archived Customers for the Customers tab and the Archived customers screen (Stories 2.2 and 2.3), in an object so later fields do not break the contract.</summary>
 /// <param name="Items">The rows, A to Z by name (case ignored), equal names in a stable order; empty when there are none.</param>
-public sealed record CustomerListResponse(IReadOnlyList<CustomerListItemResponse> Items)
+/// <param name="ArchivedCount">How many of the Provider's Customers are archived, the same number for both lists; 0 when none.</param>
+public sealed record CustomerListResponse(
+    IReadOnlyList<CustomerListItemResponse> Items,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int ArchivedCount)
 {
-    public static CustomerListResponse From(IReadOnlyList<CustomerListItem> items)
+    public static CustomerListResponse From(CustomerList list)
     {
-        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(list);
 
-        return new CustomerListResponse([.. items.Select(CustomerListItemResponse.From)]);
+        return new CustomerListResponse([.. list.Items.Select(CustomerListItemResponse.From)], list.ArchivedCount);
     }
 }
 

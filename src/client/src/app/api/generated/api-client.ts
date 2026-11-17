@@ -489,11 +489,16 @@ export class CustomersClient {
     }
 
     /**
-     * Lists the signed-in Provider's Customers, A to Z by name (Story 2.2).
+     * Lists the signed-in Provider's active or archived Customers, A to Z by name, with the archived count (Stories 2.2 and 2.3).
+     * @param archived (optional) False (the default) for the active Customers, true for the archived ones.
      * @return OK
      */
-    listCustomers(): Observable<CustomerListResponse> {
-        let url_ = this.baseUrl + "/api/customers";
+    listCustomers(archived?: boolean | undefined): Observable<CustomerListResponse> {
+        let url_ = this.baseUrl + "/api/customers?";
+        if (archived === null)
+            throw new globalThis.Error("The parameter 'archived' cannot be null.");
+        else if (archived !== undefined)
+            url_ += "archived=" + encodeURIComponent("" + archived) + "&";
         url_ = url_.replace(/[?&]$/, "");
 
         let options_ : any = {
@@ -530,6 +535,12 @@ export class CustomersClient {
             let result200: any = null;
             result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CustomerListResponse;
             return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
             }));
         } else if (status === 401) {
             return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
@@ -2056,10 +2067,12 @@ export interface CustomerListItemResponse {
     [key: string]: any;
 }
 
-/** The signed-in Provider's Customers for the Customers tab (Story 2.2), in an object so later fields do not break the contract. */
+/** The signed-in Provider's active or archived Customers for the Customers tab and the Archived customers screen (Stories 2.2 and 2.3), in an object so later fields do not break the contract. */
 export interface CustomerListResponse {
     /** The rows, A to Z by name (case ignored), equal names in a stable order; empty when there are none. */
     items: CustomerListItemResponse[];
+    /** How many of the Provider's Customers are archived, the same number for both lists; 0 when none. */
+    archivedCount: number;
 
     [key: string]: any;
 }

@@ -8,27 +8,37 @@ public sealed class ListCustomersQueryHandlerTests
 {
     private readonly ICustomerListReader _reader = Substitute.For<ICustomerListReader>();
 
-    [Fact]
-    public async Task Returns_the_rows_the_reader_gives()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Passes_archived_to_the_reader_and_returns_its_list(bool archived)
     {
-        IReadOnlyList<CustomerListItem> rows =
-        [
-            new CustomerListItem(Guid.NewGuid(), "Anna", ["5552345678"], "12 Main St"),
-            new CustomerListItem(Guid.NewGuid(), "bob", [], null),
-        ];
-        _reader.ListAsync(Arg.Any<CancellationToken>()).Returns(rows);
+        var list = new CustomerList(
+            [
+                new CustomerListItem(Guid.NewGuid(), "Anna", ["5552345678"], "12 Main St"),
+                new CustomerListItem(Guid.NewGuid(), "bob", [], null),
+            ],
+            ArchivedCount: 3);
+        _reader.ListAsync(archived, Arg.Any<CancellationToken>()).Returns(list);
         var handler = new ListCustomersQueryHandler(_reader);
 
-        Assert.Same(rows, await handler.HandleAsync(new ListCustomersQuery(), CancellationToken.None));
+        Assert.Same(list, await handler.HandleAsync(new ListCustomersQuery(archived), CancellationToken.None));
+        await _reader.Received(1).ListAsync(archived, Arg.Any<CancellationToken>());
     }
 
-    [Fact]
-    public async Task Returns_an_empty_list_when_the_reader_finds_no_Customers()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Returns_an_empty_list_when_the_reader_finds_no_Customers(bool archived)
     {
-        _reader.ListAsync(Arg.Any<CancellationToken>()).Returns([]);
+        _reader.ListAsync(archived, Arg.Any<CancellationToken>()).Returns(new CustomerList([], 0));
         var handler = new ListCustomersQueryHandler(_reader);
 
-        Assert.Empty(await handler.HandleAsync(new ListCustomersQuery(), CancellationToken.None));
+        var list = await handler.HandleAsync(new ListCustomersQuery(archived), CancellationToken.None);
+
+        Assert.NotNull(list);
+        Assert.Empty(list.Items);
+        Assert.Equal(0, list.ArchivedCount);
     }
 
     [Fact]
