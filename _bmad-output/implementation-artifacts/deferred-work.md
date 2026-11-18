@@ -84,6 +84,6 @@
   summary: Check `<app-sheet>` under pinch zoom and 200% zoom: `--sheet-height` follows `visualViewport.height`, which also changes when the user zooms.
   evidence: Unverified (maybe-false). A pinch-zoomed user could get a shrunken, offset sheet; only a device check can settle it (listed as a manual check in the spec).
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-2-2-t2-customer-list-endpoint.md`
-  summary: When archive is built, add `ArchivedAt == null` to `CustomerListReader` (and `archived` / `archivedCount` to `GET /api/customers`), so archived Customers are hidden from the list and the browser search.
-  evidence: The list endpoint returns every Customer because `ArchivedAt` does not exist yet (design note for the Customer list endpoint, risk 6). The archive design note proposes the filter and the extra fields on this endpoint.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-t5-archived-count-in-customer-list.md`
+  summary: Replace the real person's name used as sample Customer data in the older tests (server Customer tests and `customer-page.spec.ts`) with an invented name.
+  evidence: CLAUDE.md forbids real people's names in the project; `rg` for the sample name in `src` lists about a dozen test files written before this task.

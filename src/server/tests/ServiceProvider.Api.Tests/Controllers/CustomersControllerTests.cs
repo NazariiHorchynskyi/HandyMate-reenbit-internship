@@ -14,8 +14,11 @@ using ServiceProvider.Tests.Shared;
 namespace ServiceProvider.Api.Tests.Controllers;
 
 /// <summary>
-/// <c>POST /api/customers</c>, <c>GET</c> and <c>PUT /api/customers/{id}</c> (Story 2.1, Design Note 2.1-T2) and the list
-/// <c>GET /api/customers</c> (Story 2.2, Design Note 2.2-T2), with the isolation between Providers. The database tests run on the test SQL Server container (<see cref="SqlServerTestDatabase"/>).
+/// <c>POST /api/customers</c>, <c>GET</c> and <c>PUT /api/customers/{id}</c> (Story 2.1, Design Note 2.1-T2), the list
+/// <c>GET /api/customers</c> (Story 2.2, Design Note 2.2-T2) with <c>?archived</c> and <c>archivedCount</c> (Design Note
+/// 2.3-T5), and <c>POST /api/customers/{id}/archive</c> and <c>/restore</c>
+/// (Story 2.3, Design Note 2.3-T2), with the isolation between Providers. The database tests run on the test SQL Server
+/// container (<see cref="SqlServerTestDatabase"/>).
 /// </summary>
 public sealed class CustomersControllerTests
 {
@@ -70,13 +73,14 @@ public sealed class CustomersControllerTests
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var card = await ReadJsonAsync(created);
         Assert.Equal(
-            ["addresses", "email", "id", "name", "onSiteContactName", "onSiteContactPhone", "phones", "privateNotes", "version"],
+            ["addresses", "archivedAt", "email", "id", "name", "onSiteContactName", "onSiteContactPhone", "phones", "privateNotes", "version"],
             card.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Assert.Empty(card.GetProperty("phones").EnumerateArray());
         Assert.Empty(card.GetProperty("addresses").EnumerateArray());
         Assert.Equal(JsonValueKind.Null, card.GetProperty("onSiteContactName").ValueKind);
         Assert.Equal(JsonValueKind.Null, card.GetProperty("onSiteContactPhone").ValueKind);
         Assert.Equal(JsonValueKind.Null, card.GetProperty("privateNotes").ValueKind);
+        Assert.Equal(JsonValueKind.Null, card.GetProperty("archivedAt").ValueKind);
     }
 
     [Fact]
@@ -263,6 +267,49 @@ public sealed class CustomersControllerTests
         Assert.Equal(HttpStatusCode.NotFound, readB.StatusCode);
     }
 
+    // Archive and restore (2.3-T2)
+
+    [Fact]
+    public async Task Archive_and_restore_flow_raises_the_version_only_on_a_real_change()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var other = await SignUpAsync(client);
+        var url = $"{CustomersUrl}/{await CreateAsync(client, provider)}";
+
+        using var archived = await SendAsync(client, provider, HttpMethod.Post, $"{url}/archive");
+        var archivedCard = await AssertOkNoStoreAsync(archived);
+        Assert.Equal(1, archivedCard.GetProperty("version").GetInt32());
+        Assert.NotEqual(JsonValueKind.Null, archivedCard.GetProperty("archivedAt").ValueKind);
+
+        // A repeat and a read answer with the same card.
+        using var repeated = await SendAsync(client, provider, HttpMethod.Post, $"{url}/archive");
+        Assert.Equal(archivedCard.ToString(), (await AssertOkNoStoreAsync(repeated)).ToString());
+        using var read = await SendAsync(client, provider, HttpMethod.Get, url);
+        Assert.Equal(archivedCard.ToString(), (await AssertOkNoStoreAsync(read)).ToString());
+
+        // The raised version stops a form that was open during the archive.
+        using var stale = await SendAsync(client, provider, HttpMethod.Put, url, new { name = "Linda Carter", email = "l@example.com", version = 0 });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        Assert.Equal(ErrorCodes.ChangedElsewhere, (await ReadJsonAsync(stale)).GetProperty("code").GetString());
+
+        using var restored = await SendAsync(client, provider, HttpMethod.Post, $"{url}/restore");
+        var restoredCard = await AssertOkNoStoreAsync(restored);
+        Assert.Equal(2, restoredCard.GetProperty("version").GetInt32());
+        Assert.Equal(JsonValueKind.Null, restoredCard.GetProperty("archivedAt").ValueKind);
+        using var repeatedRestore = await SendAsync(client, provider, HttpMethod.Post, $"{url}/restore");
+        Assert.Equal(restoredCard.ToString(), (await AssertOkNoStoreAsync(repeatedRestore)).ToString());
+
+        using var edited = await SendAsync(client, provider, HttpMethod.Put, url, new { name = "Linda Carter", email = "l@example.com", version = 2 });
+        Assert.Equal(3, (await AssertOkNoStoreAsync(edited)).GetProperty("version").GetInt32());
+
+        // Another Provider's Customer is the same 404 as a missing one, on both endpoints.
+        using var foreignArchive = await SendAsync(client, other, HttpMethod.Post, $"{url}/archive");
+        using var foreignRestore = await SendAsync(client, other, HttpMethod.Post, $"{url}/restore");
+        Assert.Equal(await AssertNotFoundProblemAsync(foreignArchive), await AssertNotFoundProblemAsync(foreignRestore));
+    }
+
     // The duplicate phone check (2.1-T3)
 
     [Fact]
@@ -410,7 +457,8 @@ public sealed class CustomersControllerTests
         using var response = await SendAsync(client, provider, HttpMethod.Get, CustomersUrl);
 
         var list = await AssertOkNoStoreAsync(response);
-        Assert.Equal(["items"], list.EnumerateObject().Select(property => property.Name));
+        Assert.Equal(["archivedCount", "items"], list.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(0, list.GetProperty("archivedCount").GetInt32());
         var items = list.GetProperty("items").EnumerateArray().ToArray();
         Assert.Equal([anna, bob, mary], items.Select(item => item.GetProperty("id").GetGuid()));
         foreach (var item in items)
@@ -458,7 +506,114 @@ public sealed class CustomersControllerTests
 
         using var response = await SendAsync(client, provider, HttpMethod.Get, CustomersUrl);
 
-        Assert.Empty((await AssertOkNoStoreAsync(response)).GetProperty("items").EnumerateArray());
+        var list = await AssertOkNoStoreAsync(response);
+        Assert.Empty(list.GetProperty("items").EnumerateArray());
+        Assert.Equal(0, list.GetProperty("archivedCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task List_has_active_Customers_by_default_and_archived_ones_with_archived_true_with_the_same_archived_count()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var bob = await CreateAsync(client, provider, new { name = "Bob", email = "bob@example.com" });
+        var anna = await CreateAsync(client, provider, new { name = "Anna", email = "anna@example.com" });
+        var carl = await CreateAsync(client, provider, new { name = "Carl", email = "carl@example.com" });
+        using (var archive = await SendAsync(client, provider, HttpMethod.Post, $"{CustomersUrl}/{carl}/archive"))
+        {
+            await AssertOkNoStoreAsync(archive);
+        }
+
+        using var byDefault = await SendAsync(client, provider, HttpMethod.Get, CustomersUrl);
+        using var explicitFalse = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}?archived=false");
+        using var archivedList = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}?archived=true");
+
+        var active = await AssertOkNoStoreAsync(byDefault);
+        Assert.Equal([anna, bob], Ids(active));
+        Assert.Equal(1, active.GetProperty("archivedCount").GetInt32());
+        var explicitFalseList = await AssertOkNoStoreAsync(explicitFalse);
+        Assert.Equal([anna, bob], Ids(explicitFalseList));
+        Assert.Equal(1, explicitFalseList.GetProperty("archivedCount").GetInt32());
+        var archived = await AssertOkNoStoreAsync(archivedList);
+        Assert.Equal([carl], Ids(archived));
+        Assert.Equal(1, archived.GetProperty("archivedCount").GetInt32());
+
+        // An archived Customer is still read by id.
+        using var card = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}/{carl}");
+        Assert.NotEqual(JsonValueKind.Null, (await AssertOkNoStoreAsync(card)).GetProperty("archivedAt").ValueKind);
+
+        // A restore brings it back to the default list.
+        using (var restore = await SendAsync(client, provider, HttpMethod.Post, $"{CustomersUrl}/{carl}/restore"))
+        {
+            await AssertOkNoStoreAsync(restore);
+        }
+
+        using var afterRestore = await SendAsync(client, provider, HttpMethod.Get, CustomersUrl);
+        var restored = await AssertOkNoStoreAsync(afterRestore);
+        Assert.Equal([anna, bob, carl], Ids(restored));
+        Assert.Equal(0, restored.GetProperty("archivedCount").GetInt32());
+        using var emptyArchived = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}?archived=true");
+        Assert.Empty(Ids(await AssertOkNoStoreAsync(emptyArchived)));
+    }
+
+    [Fact]
+    public async Task List_with_every_Customer_archived_is_empty_by_default_and_still_counts_them()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var anna = await CreateAsync(client, provider, new { name = "Anna", email = "anna@example.com" });
+        using (var archive = await SendAsync(client, provider, HttpMethod.Post, $"{CustomersUrl}/{anna}/archive"))
+        {
+            await AssertOkNoStoreAsync(archive);
+        }
+
+        using var response = await SendAsync(client, provider, HttpMethod.Get, CustomersUrl);
+
+        var list = await AssertOkNoStoreAsync(response);
+        Assert.Empty(Ids(list));
+        Assert.Equal(1, list.GetProperty("archivedCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task List_never_lists_or_counts_another_Providers_archived_Customers()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var other = await SignUpAsync(client);
+        var own = await CreateAsync(client, provider, new { name = "Anna", email = "anna@example.com" });
+        var foreign = await CreateAsync(client, other, new { name = "Anna", email = "anna@example.com" });
+        using (var archive = await SendAsync(client, other, HttpMethod.Post, $"{CustomersUrl}/{foreign}/archive"))
+        {
+            await AssertOkNoStoreAsync(archive);
+        }
+
+        using var activeResponse = await SendAsync(client, provider, HttpMethod.Get, CustomersUrl);
+        using var archivedResponse = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}?archived=true");
+
+        var active = await AssertOkNoStoreAsync(activeResponse);
+        Assert.Equal([own], Ids(active));
+        Assert.Equal(0, active.GetProperty("archivedCount").GetInt32());
+        var archived = await AssertOkNoStoreAsync(archivedResponse);
+        Assert.Empty(Ids(archived));
+        Assert.Equal(0, archived.GetProperty("archivedCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task List_with_an_unreadable_archived_value_returns_validation_failed()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+
+        using var response = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}?archived=yes");
+
+        // The binding fails before the action runs; no rows are read, so there is nothing personal to keep out of caches.
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(ApiProblems.ContentType, response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(ErrorCodes.ValidationFailed, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
     [Theory]
@@ -466,6 +621,8 @@ public sealed class CustomersControllerTests
     [InlineData("GET", CustomersUrl)]
     [InlineData("GET", "/api/customers/00000000-0000-0000-0000-000000000001")]
     [InlineData("PUT", "/api/customers/00000000-0000-0000-0000-000000000001")]
+    [InlineData("POST", "/api/customers/00000000-0000-0000-0000-000000000001/archive")]
+    [InlineData("POST", "/api/customers/00000000-0000-0000-0000-000000000001/restore")]
     public async Task No_token_returns_401(string method, string path)
     {
         using var factory = new ApiFactory();
@@ -577,6 +734,8 @@ public sealed class CustomersControllerTests
         Assert.Equal(ErrorCodes.NotFound, problem.RootElement.GetProperty("code").GetString());
         return body;
     }
+
+    private static Guid[] Ids(JsonElement list) => [.. list.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid())];
 
     private static string[] Strings(JsonElement array) => [.. array.EnumerateArray().Select(item => item.GetString()!)];
 

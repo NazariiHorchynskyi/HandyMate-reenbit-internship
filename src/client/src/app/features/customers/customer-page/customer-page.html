@@ -14,6 +14,29 @@
       </ng-template>
       <ng-template appScreenContent>
         @if (customer.value(); as c) {
+          @if (restoreFailure(); as failure) {
+            <app-banner
+              #restoreMessage
+              class="notice"
+              variant="danger"
+              announce="alert"
+              actionLabel="Try again"
+              [busy]="restoring()"
+              (action)="restore()"
+              >{{ failure }}</app-banner
+            >
+          }
+          @if (c.archivedAt) {
+            <app-banner
+              class="notice"
+              variant="neutral"
+              icon="archive"
+              actionLabel="Restore"
+              [busy]="restoring()"
+              (action)="restore()"
+              >{{ archivedText }}</app-banner
+            >
+          }
           @if (c.phones.length) {
             <section class="block" aria-labelledby="phone-label">
               <h2 id="phone-label" class="label">Phone</h2>
@@ -70,5 +93,6 @@
     [customer]="customer.value()"
     (saved)="onSaved($event)"
     (closed)="closeForm()"
+    (archived)="onArchived($event)"
   />
 }

@@ -1,4 +1,4 @@
-// Form controls from DESIGN.md components (input, button-primary, button-danger, button-text).
+// Form controls from DESIGN.md components (input, button-primary, button-secondary, button-danger, button-text).
 // Mixins, so each component includes only what it uses. Values come from the tokens as var().
 // The font family is inherited: styles.scss sets it on body and makes buttons and inputs inherit it.
 @use 'sass:map';
@@ -126,6 +126,40 @@
   // A working button keeps its colour: it is busy, not unavailable.
   &:disabled {
     cursor: progress;
+  }
+}
+
+// Secondary button: white, 2 px blue border, blue text, 56 px, full width of its container. Used by "Keep it" in
+// confirm dialogs and by Archive customer at the end of the Edit customer sheet.
+@mixin button-secondary {
+  @include typography('button');
+
+  box-sizing: border-box;
+  display: inline-flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--spacing-control-height);
+  margin: 0;
+  padding-block: var(--spacing-2);
+  padding-inline: var(--spacing-4);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--rounded-md);
+  color: var(--color-primary);
+  background-color: var(--color-surface-base);
+  cursor: pointer;
+
+  &:active {
+    background-color: var(--color-primary-tint);
+  }
+
+  &:disabled,
+  &[aria-disabled='true'] {
+    border-color: var(--color-border-strong);
+    color: var(--color-ink-disabled);
+    background-color: var(--color-surface-base);
+    cursor: default;
   }
 }
 

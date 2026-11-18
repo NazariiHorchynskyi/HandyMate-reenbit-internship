@@ -30,6 +30,7 @@ function saved(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
     onSiteContactPhone: '5125550147',
     privateNotes: 'Dog is friendly',
     version: 4,
+    archivedAt: undefined,
     ...overrides,
   };
 }
@@ -65,24 +66,31 @@ describe('CustomerForm', () => {
     (id: string, body: UpdateCustomerRequest) => Observable<CustomerResponse>
   >;
   let getCustomer: Mock<(id: string) => Observable<CustomerResponse>>;
+  let archiveCustomer: Mock<(id: string) => Observable<CustomerResponse>>;
   let toast: ToastService;
   let savedEvents: CustomerResponse[];
   let closedEvents: number;
+  let archivedEvents: CustomerResponse[];
 
   beforeEach(() => {
     createCustomer = vi.fn();
     updateCustomer = vi.fn();
     getCustomer = vi.fn();
+    archiveCustomer = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: CustomersClient, useValue: { createCustomer, updateCustomer, getCustomer } },
+        {
+          provide: CustomersClient,
+          useValue: { createCustomer, updateCustomer, getCustomer, archiveCustomer },
+        },
         ToastService,
       ],
     });
     toast = TestBed.inject(ToastService);
     savedEvents = [];
     closedEvents = 0;
+    archivedEvents = [];
   });
 
   function create(customer?: CustomerResponse): void {
@@ -92,6 +100,7 @@ describe('CustomerForm', () => {
     }
     fixture.componentInstance.saved.subscribe((value) => savedEvents.push(value));
     fixture.componentInstance.closed.subscribe(() => closedEvents++);
+    fixture.componentInstance.archived.subscribe((value) => archivedEvents.push(value));
     fixture.detectChanges();
   }
 
@@ -1231,6 +1240,227 @@ describe('CustomerForm', () => {
       await cancel();
 
       expect(closedEvents).toBe(1);
+    });
+  });
+
+  describe('Archive customer', () => {
+    const ARCHIVED = saved({ version: 5, archivedAt: '2026-11-18T10:00:00Z' });
+
+    function archiveButton(): HTMLButtonElement | null {
+      return query<HTMLButtonElement>('.archive-button');
+    }
+
+    function dialog(): HTMLElement | null {
+      return query('[role="alertdialog"]');
+    }
+
+    function dialogButton(text: string): HTMLButtonElement {
+      return [...dialog()!.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
+    }
+
+    async function askArchive(): Promise<void> {
+      archiveButton()!.focus();
+      await click(archiveButton());
+    }
+
+    it('is not in the New customer sheet', () => {
+      create();
+
+      expect(archiveButton()).toBeNull();
+    });
+
+    it('is a secondary button with the archive icon at the end of the Edit sheet body, under a line, not in the footer', () => {
+      create(saved());
+
+      const archive = archiveButton()!;
+      expect(archive.textContent?.trim()).toBe('Archive customer');
+      expect(archive.querySelector('app-icon')).not.toBeNull();
+      expect(archive.closest('.body')).not.toBeNull();
+      expect(archive.closest('.footer')).toBeNull();
+      expect(archive.closest('app-archive-customer-button')).not.toBeNull();
+      expect(query('#customer-notes')!.compareDocumentPosition(archive)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(dialog()).toBeNull();
+    });
+
+    it('asks first, naming the saved Customer, with the focus on Keep it; Keep it, Esc and the scrim close the dialog, keep what was typed and give the focus back', async () => {
+      create(saved());
+      await type(input('name'), 'Typed Name');
+
+      await askArchive();
+
+      expect(dialog()!.querySelector('h2')?.textContent?.trim()).toBe('Archive Ana Ruiz?');
+      // Name was changed, so the sentence also says the change will be lost.
+      expect(dialog()!.querySelector('p')?.textContent?.trim()).toBe(
+        "They'll be hidden from your customer list and search. You can restore them anytime from Archived customers. Changes you haven't saved will be lost.",
+      );
+      expect([...dialog()!.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
+        'Archive customer',
+        'Keep it',
+      ]);
+      expect(document.activeElement).toBe(dialogButton('Keep it'));
+      expect(dialog()!.closest('app-sheet')).not.toBeNull();
+
+      await click(dialogButton('Keep it'));
+      expect(dialog()).toBeNull();
+      expect(document.activeElement).toBe(archiveButton());
+      expect(input('name').value).toBe('Typed Name');
+
+      // Esc closes the dialog only: the sheet does not ask "Discard changes?" and stays open.
+      await askArchive();
+      dialogButton('Keep it').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      await settle();
+      expect(dialog()).toBeNull();
+      expect(query('.discard')).toBeNull();
+      expect(closedEvents).toBe(0);
+
+      await askArchive();
+      await click(query('app-confirm-dialog .scrim'));
+      expect(dialog()).toBeNull();
+      expect(input('name').value).toBe('Typed Name');
+      expect(archiveCustomer).not.toHaveBeenCalled();
+    });
+
+    it('sends the archive with a spinner and the fields read-only, sends one request only, and hands the answer over without a toast', async () => {
+      create(saved());
+      const answer = new Subject<CustomerResponse>();
+      archiveCustomer.mockReturnValue(answer);
+      await askArchive();
+      expect(dialog()!.querySelector('p')?.textContent?.trim()).toBe(
+        "They'll be hidden from your customer list and search. You can restore them anytime from Archived customers.",
+      );
+
+      await click(dialogButton('Archive customer'));
+
+      expect(archiveCustomer).toHaveBeenCalledExactlyOnceWith(ID);
+      expect(dialogButton('Archive customer').querySelector('app-spinner')).not.toBeNull();
+      expect(dialogButton('Archive customer').getAttribute('aria-busy')).toBe('true');
+      expect(input('name').readOnly).toBe(true);
+      expect(button('Save')!.disabled).toBe(true);
+      expect(button('Save')!.querySelector('app-spinner')).toBeNull();
+      expect(archiveButton()!.disabled).toBe(true);
+      expect(text('p.visually-hidden[role="status"]')).toBe('Archiving the customer…');
+
+      await click(dialogButton('Archive customer'));
+      expect(archiveCustomer).toHaveBeenCalledTimes(1);
+
+      answer.next(ARCHIVED);
+      answer.complete();
+      await flush();
+
+      expect(archivedEvents).toEqual([ARCHIVED]);
+      expect(savedEvents).toHaveLength(0);
+      expect(closedEvents).toBe(0);
+      expect(toast.toast()).toBeNull();
+      // The sheet stays locked until the host takes it away.
+      expect(input('name').readOnly).toBe(true);
+      expect(button('Save')!.disabled).toBe(true);
+    });
+
+    it('on no connection or a 5xx closes the dialog, keeps what was typed and shows the danger banner; Try again archives again with no second question', async () => {
+      create(saved());
+      await type(input('notes'), 'typed note');
+      archiveCustomer
+        .mockReturnValueOnce(NETWORK())
+        .mockReturnValueOnce(throwError(() => problem(500, 'server.unexpected')))
+        .mockReturnValueOnce(of(ARCHIVED));
+      await askArchive();
+
+      await click(dialogButton('Archive customer'));
+
+      expect(dialog()).toBeNull();
+      const failure = banner()!;
+      expect(failure.classList).toContain('banner-danger');
+      expect(failure.textContent).toContain(SAVE_NETWORK_ERROR_MESSAGE);
+      expect(failure.textContent).toContain('Try again');
+      expect(document.activeElement).toBe(failure);
+      expect(input('notes').value).toBe('typed note');
+      expect(query('app-sheet')).not.toBeNull();
+      expect(archivedEvents).toHaveLength(0);
+
+      await bannerAction('Try again');
+      expect(banner()!.textContent).toContain(SAVE_NETWORK_ERROR_MESSAGE);
+      expect(dialog()).toBeNull();
+
+      await bannerAction('Try again');
+      expect(archiveCustomer).toHaveBeenCalledTimes(3);
+      expect(updateCustomer).not.toHaveBeenCalled();
+      expect(archivedEvents).toEqual([ARCHIVED]);
+    });
+
+    it('on a lost race shows the warning with Reload, which reads the Customer again', async () => {
+      create(saved());
+      archiveCustomer.mockReturnValue(throwError(() => problem(409, 'resource.changed_elsewhere')));
+      getCustomer.mockReturnValue(of(saved({ version: 6 })));
+      await askArchive();
+
+      await click(dialogButton('Archive customer'));
+
+      expect(banner()!.classList).toContain('banner-warning');
+      expect(banner()!.textContent).toContain(
+        'This was changed on another device. Reload to see the latest.',
+      );
+      await bannerAction('Reload');
+      expect(getCustomer).toHaveBeenCalledWith(ID);
+      expect(banner()).toBeNull();
+    });
+
+    it('on a 404 says the customer no longer exists, with no action', async () => {
+      create(saved());
+      archiveCustomer.mockReturnValue(throwError(() => problem(404, 'resource.not_found')));
+      await askArchive();
+
+      await click(dialogButton('Archive customer'));
+
+      expect(banner()!.textContent).toContain('This customer no longer exists.');
+      expect(banner()!.querySelector('button')).toBeNull();
+      expect(archivedEvents).toHaveLength(0);
+    });
+
+    it('gives the focus back to Archive customer after Keep it, also when the tap did not focus the button', async () => {
+      create(saved());
+      (document.activeElement as HTMLElement | null)?.blur();
+
+      await click(archiveButton());
+      expect(document.activeElement).toBe(dialogButton('Keep it'));
+      await click(dialogButton('Keep it'));
+
+      expect(dialog()).toBeNull();
+      expect(document.activeElement).toBe(archiveButton());
+    });
+
+    it('on a 429 shows the text of the code with Try again, which archives again and does not save', async () => {
+      create(saved());
+      archiveCustomer
+        .mockReturnValueOnce(throwError(() => problem(429, 'rate_limit.exceeded')))
+        .mockReturnValueOnce(of(ARCHIVED));
+      await askArchive();
+
+      await click(dialogButton('Archive customer'));
+
+      expect(dialog()).toBeNull();
+      expect(banner()!.classList).toContain('banner-danger');
+      expect(banner()!.textContent).toContain(
+        'Too many attempts. Please wait a few minutes and try again.',
+      );
+      await bannerAction('Try again');
+      expect(archiveCustomer).toHaveBeenCalledTimes(2);
+      expect(updateCustomer).not.toHaveBeenCalled();
+      expect(archivedEvents).toEqual([ARCHIVED]);
+    });
+
+    it('cannot be tapped while Save is on its way', async () => {
+      create(saved());
+      updateCustomer.mockReturnValue(new Subject<CustomerResponse>());
+      await save();
+
+      expect(archiveButton()!.disabled).toBe(true);
+      await click(archiveButton());
+      expect(dialog()).toBeNull();
+      expect(archiveCustomer).not.toHaveBeenCalled();
     });
   });
 

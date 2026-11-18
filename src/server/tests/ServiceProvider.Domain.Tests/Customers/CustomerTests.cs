@@ -221,6 +221,32 @@ public sealed class CustomerTests
         Assert.Equal(2, customer.Version);
     }
 
+    [Fact]
+    public void Archive_and_Restore_raise_the_version_only_on_a_real_change()
+    {
+        var customer = Minimal();
+
+        Assert.False(customer.Restore());
+        Assert.True(customer.Archive(UtcNow));
+        Assert.False(customer.Archive(UtcNow.AddHours(1)));
+        Assert.Equal(UtcNow, customer.ArchivedAt);
+        Assert.Equal(1, customer.Version);
+
+        Assert.True(customer.Restore());
+        Assert.False(customer.Restore());
+        Assert.Null(customer.ArchivedAt);
+        Assert.Equal(2, customer.Version);
+    }
+
+    [Fact]
+    public void Archive_requires_a_UTC_time()
+    {
+        var customer = Minimal();
+
+        Assert.Throws<ArgumentException>(() => customer.Archive(new DateTimeOffset(2026, 11, 17, 12, 0, 0, TimeSpan.FromHours(2))));
+        Assert.Equal(0, customer.Version);
+    }
+
     private static Customer Minimal() => Customer.Create(ProviderId, UtcNow, "Linda", "l@example.com", [], [], null, null, null);
 
     private static Customer Create(CustomerAddressInput[] addresses) =>

@@ -104,6 +104,7 @@ public sealed class AddCustomersMigrationTests
                 new ColumnRow("CustomerPhones", "CustomerId", "uniqueidentifier", null, "NO", null),
                 new ColumnRow("CustomerPhones", "Number", "varchar", 10, "NO", null),
                 new ColumnRow("CustomerPhones", "Position", "int", null, "NO", null),
+                new ColumnRow("Customers", "ArchivedAt", "datetimeoffset", null, "YES", null),
                 new ColumnRow("Customers", "CreatedAt", "datetimeoffset", null, "NO", null),
                 new ColumnRow("Customers", "Email", "nvarchar", 254, "NO", null),
                 new ColumnRow("Customers", "Id", "uniqueidentifier", null, "NO", null),

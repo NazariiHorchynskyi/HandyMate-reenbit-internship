@@ -1,9 +1,10 @@
+@use 'breakpoints' as *;
 @use 'fields' as *;
 @use 'tab-page' as *;
+@use '../customer-list';
 
-:host {
-  display: block;
-}
+// Layouts: layouts/customers/customers_list_*_360.png (Design Note 2.2-T1). The search, the counter row and the rows
+// come from _customer-list.scss.
 
 .page {
   @include tab-page-column;
@@ -12,8 +13,59 @@
   padding-block-start: var(--spacing-4);
 }
 
+// The whole row is the link.
+.row:active {
+  background-color: var(--color-surface-sunken);
+}
+
+// Refresh on the left and "Archived (3)" on the right of the counter row (customers_list_360).
+.action {
+  @include text-action;
+}
+
+// No match (customers_list_no_findings_360): a centred heading, then the button to add the Customer.
+.no-match {
+  padding-block: var(--spacing-6);
+  text-align: center;
+}
+
+.no-match-title {
+  @include typography('title');
+
+  margin: 0 0 var(--spacing-4);
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+// A secondary button: white with a blue border and blue text, as wide as its words.
+.add {
+  @include typography('button');
+
+  display: inline-flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  min-height: var(--spacing-tap-target);
+  padding: var(--spacing-2) var(--spacing-4);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--rounded-md);
+  color: var(--color-primary);
+  background-color: var(--color-surface-base);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+
+  &:active {
+    background-color: var(--color-primary-tint);
+  }
+}
+
 .primary {
   @include button-primary;
+}
 
-  max-width: var(--spacing-content-max);
+// On desktop the bar is a plain block: it keeps the page's side padding.
+@include desktop-up {
+  app-sticky-action-bar {
+    padding-inline: var(--spacing-margin-desktop);
+    padding-block-end: var(--spacing-5);
+  }
 }

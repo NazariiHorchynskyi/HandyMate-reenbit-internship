@@ -28,6 +28,7 @@ import {
 import { SAVE_NETWORK_ERROR_MESSAGE, errorMessageFor } from '../../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
 import { Banner } from '../../../shared/ui/banner/banner';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { PhoneList, cutPastedCountryCode } from '../../../shared/ui/phone-list/phone-list';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
@@ -38,8 +39,12 @@ import { cleanAddress, phonesToSend } from '../../company-profile/company-profil
 import { normalizePhone } from '../../onboarding/onboarding-validators';
 import { CustomerError, CustomerFieldError } from '../customer-errors';
 import {
+  ARCHIVE_CUSTOMER_LABEL,
+  ARCHIVE_EXPLANATION,
+  ARCHIVE_UNSAVED_WARNING,
   CUSTOMER_LOAD_ERROR_MESSAGE,
   CUSTOMER_NOT_FOUND_MESSAGE,
+  archiveQuestion,
   duplicatePhoneMessage,
 } from '../customer-messages';
 import {
@@ -58,6 +63,7 @@ import {
   phoneForForm,
 } from '../customer-validators';
 import { CustomerService, SaveResult } from '../customer.service';
+import { ArchiveCustomerButton } from './archive-customer-button';
 import {
   CreateCustomerRequest,
   CustomerAddressLabel,
@@ -72,8 +78,11 @@ export const SAVED_MESSAGE = 'Saved.';
 interface FormBanner {
   readonly variant: 'warning' | 'danger';
   readonly text: string;
-  /** `reload`: Reload (a conflict); `reload-again`: Try again after Reload failed; `retry`: Try again, Save once more. */
-  readonly action: 'reload' | 'reload-again' | 'retry' | null;
+  /**
+   * `reload`: Reload (a conflict); `reload-again`: Try again after Reload failed; `retry`: Try again, Save once more;
+   * `archive`: Try again, Archive once more.
+   */
+  readonly action: 'reload' | 'reload-again' | 'retry' | 'archive' | null;
 }
 
 /** The amber banner under Phone: another Customer has one of the numbers. */
@@ -138,12 +147,26 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
  *   and **Save anyway** (the same save with `saveAnyway: true`). A changed phone clears it.
  * - Cancel, Esc and ✕ with changes ask "Discard changes?" in the footer; the scrim does nothing then.
  * - `saved` carries the answer of the server after the toast; `closed` asks the host to take the sheet away.
+ * - Edit only: **Archive customer** at the end of the body asks in a confirm dialog (Design Note 2.3-T3), then sends
+ *   the archive (one request at a time, the fields read-only). `archived` carries the answer and the form stays busy:
+ *   the host leaves the card. A failure closes the dialog, keeps what was typed and shows the top banner; Try again
+ *   on it repeats the archive.
  *
  * Nothing typed (names, emails, phones, Addresses, notes) is logged.
  */
 @Component({
   selector: 'app-customer-form',
-  imports: [Banner, FieldError, FormField, FormRoot, PhoneList, Sheet, Spinner],
+  imports: [
+    ArchiveCustomerButton,
+    Banner,
+    ConfirmDialog,
+    FieldError,
+    FormField,
+    FormRoot,
+    PhoneList,
+    Sheet,
+    Spinner,
+  ],
   providers: [CustomerService],
   templateUrl: './customer-form.html',
   styleUrl: './customer-form.scss',
@@ -152,11 +175,15 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
 export class CustomerForm {
   /** The loaded Customer for Edit; none is New. A new one (after Reload, or a refreshed card) rebuilds the form. */
   readonly customer = input<CustomerResponse>();
+  /** New only: the Name to start with ("Add 'Greg' as a new customer", 2.3-T4). It counts as unchanged. */
+  readonly initialName = input('');
 
   /** The Customer was saved (after the toast): New opens the card, Edit refreshes it. */
   readonly saved = output<CustomerResponse>();
   /** The sheet is to close: Cancel with nothing to lose, Discard, or ✕ and Esc with nothing to lose. */
   readonly closed = output<void>();
+  /** Edit only: the Customer was archived; the answer of the server. Anything typed and not saved is dropped. */
+  readonly archived = output<CustomerResponse>();
 
   private readonly service = inject(CustomerService);
   private readonly toast = inject(ToastService);
@@ -169,12 +196,28 @@ export class CustomerForm {
   private readonly keepEditingButton =
     viewChild<ElementRef<HTMLButtonElement>>('keepEditingButton');
   private readonly addAddressButton = viewChild<ElementRef<HTMLButtonElement>>('addAddressButton');
+  private readonly archiveButton = viewChild(ArchiveCustomerButton);
 
-  protected readonly saving = this.service.saving;
-  /** Save or Reload is on its way: nothing else can be sent. */
-  protected readonly busy = computed(() => this.service.saving() || this.service.loading());
+  /** Archive is on its way (and stays so after it succeeded, until the host takes the form away). */
+  protected readonly archiving = signal(false);
+  /** Save is on its way (Archive goes through the same one-request rule, but is not a Save). */
+  protected readonly saving = computed(() => this.service.saving() && !this.archiving());
+  /** Save, Archive or Reload is on its way: nothing else can be sent. */
+  protected readonly busy = computed(
+    () => this.service.saving() || this.service.loading() || this.archiving(),
+  );
 
   protected readonly heading = computed(() => (this.customer() ? 'Edit customer' : 'New customer'));
+
+  protected readonly archiveLabel = ARCHIVE_CUSTOMER_LABEL;
+  /** The dialog's sentence; with unsaved changes it also says they will be lost. */
+  protected readonly archiveText = computed(() =>
+    this.dirty() ? `${ARCHIVE_EXPLANATION} ${ARCHIVE_UNSAVED_WARNING}` : ARCHIVE_EXPLANATION,
+  );
+  /** The dialog names the Customer as saved, not as typed. */
+  protected readonly archiveHeading = computed(() => archiveQuestion(this.baseline()?.name ?? ''));
+  /** The confirm dialog "Archive Linda Carter?" is open. */
+  protected readonly confirmingArchive = signal(false);
 
   protected readonly addressLabels = ADDRESS_LABELS;
   protected readonly maxPhones = CUSTOMER_MAX_PHONES;
@@ -254,6 +297,7 @@ export class CustomerForm {
         return 'Reload';
       case 'reload-again':
       case 'retry':
+      case 'archive':
         return 'Try again';
       default:
         return undefined;
@@ -291,7 +335,7 @@ export class CustomerForm {
   protected readonly dirty = computed(
     () =>
       JSON.stringify(withoutEmptyRows(this.model())) !==
-      JSON.stringify(withoutEmptyRows(modelOf(this.baseline()))),
+      JSON.stringify(withoutEmptyRows(this.startModel())),
   );
 
   constructor() {
@@ -393,13 +437,91 @@ export class CustomerForm {
     afterNextRender(() => this.cancelButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
-  /** The action of the top banner: Reload on the conflict, Try again on a failed save (Save) or a failed Reload (Reload). */
+  /**
+   * The action of the top banner: Reload on the conflict, Try again on a failed save (Save), a failed Reload (Reload)
+   * or a failed archive (Archive, with no second question: the Provider has already confirmed it).
+   */
   protected runBannerAction(): void {
     const action = this.banner()?.action;
     if (action === 'reload' || action === 'reload-again') {
       void this.reload();
+    } else if (action === 'archive') {
+      void this.archive();
     } else {
       void submit(this.form);
+    }
+  }
+
+  /** **Archive customer**: asks first. */
+  protected askArchive(): void {
+    if (this.busy()) {
+      return;
+    }
+    this.confirmingDiscard.set(false);
+    this.confirmingArchive.set(true);
+  }
+
+  /**
+   * **Keep it**, Esc or the scrim: the dialog closes and nothing is lost. The focus goes back to Archive customer here,
+   * not only through the dialog: a browser that does not focus a tapped button (Safari) gives the dialog no opener.
+   */
+  protected keepCustomer(): void {
+    this.confirmingArchive.set(false);
+    afterNextRender(() => this.archiveButton()?.focus(), { injector: this.injector });
+  }
+
+  /** **Archive customer** in the dialog. */
+  protected confirmArchive(): void {
+    this.banner.set(null);
+    void this.archive();
+  }
+
+  /**
+   * Sends the archive. Success hands the answer to the host and stays busy (the host leaves the card); a failure closes
+   * the dialog and shows the top banner, keeping everything typed.
+   */
+  private async archive(): Promise<void> {
+    const id = this.baseline()?.id;
+    if (id === undefined || this.busy()) {
+      return;
+    }
+    this.archiving.set(true);
+    const result = await this.service.archive(id);
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    if (result.kind === 'saved') {
+      this.archived.emit(result.customer);
+      return;
+    }
+    this.archiving.set(false);
+    if (result.kind === 'failed') {
+      this.confirmingArchive.set(false);
+      this.onArchiveFailed(result.error);
+    }
+  }
+
+  /** A failed archive: Reload on a lost race, the gone text on a `404`, else Try again (which archives again). */
+  private onArchiveFailed(error: CustomerError): void {
+    switch (error.kind) {
+      case 'conflict':
+        this.showBanner({
+          variant: 'warning',
+          text: errorMessageFor(ApiProblemDetailsCode.Resource_changed_elsewhere),
+          action: 'reload',
+        });
+        return;
+      case 'notFound':
+        this.showBanner({ variant: 'danger', text: CUSTOMER_NOT_FOUND_MESSAGE, action: null });
+        return;
+      case 'network':
+        this.showBanner({ variant: 'danger', text: SAVE_NETWORK_ERROR_MESSAGE, action: 'archive' });
+        return;
+      case 'banner':
+        this.showBanner({ variant: 'danger', text: error.message, action: 'archive' });
+        return;
+      default:
+        this.showBanner({ variant: 'danger', text: errorMessageFor(undefined), action: 'archive' });
     }
   }
 
@@ -624,12 +746,19 @@ export class CustomerForm {
   /** Builds the form from a Customer (or an empty one): the typed values, banners and the duplicate warning are given up. */
   private rebuild(customer: CustomerResponse | undefined): void {
     this.baseline.set(customer);
-    this.model.set(modelOf(customer));
+    this.model.set(this.startModel());
     this.submitted.set(false);
     this.banner.set(null);
     this.confirmingDiscard.set(false);
+    this.confirmingArchive.set(false);
     this.foundDuplicate.set(null);
     this.confirmedAnyway.set(null);
+  }
+
+  /** What the form starts from: the saved Customer, or a new one with `initialName`. */
+  private startModel(): CustomerModel {
+    const customer = this.baseline();
+    return customer ? modelOf(customer) : { ...emptyCustomerModel(), name: this.initialName() };
   }
 
   private visible(field: FieldTree<string>): string[] {

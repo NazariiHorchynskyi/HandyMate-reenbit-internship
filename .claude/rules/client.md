@@ -78,6 +78,11 @@ src/client/
         │   │   └── reset-password/   # Forgot password and Set a new password: reset-password-page/, service, errors, routes
         │   ├── onboarding/           # P-02 after sign-up (business name and phone): onboarding-page/, service, validators, errors, routes
         │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts
+        │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
+        │   │                         #   archived-customers-page/ (/customers/archived, Restore), _customer-list.scss (search and row styles
+        │   │                         #   of both lists), customer-search.ts (search rules, meta line, counter), customer-page/ (the card,
+        │   │                         #   /customers/:id, archived banner with Restore), customer-form/ (New and Edit sheet, Archive customer),
+        │   │                         #   customer.service.ts, customer-validators.ts, customer-errors.ts, customer-messages.ts, customers.routes.ts
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
         │   │                         #   service, draft service (kept on ← Back), validators, errors, logo-image.ts (shrinks the logo)
         │   ├── tax-and-time-zone/    # P-23 (/more/tax-and-time-zone): tax-and-time-zone-page/, service (+ draft), tax-rules.ts,
@@ -91,8 +96,8 @@ src/client/
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages)
-            └── ui/                   # Reusable components: banner (+ outlet), field-error, icon, password-field, screen-state (loading, empty, error,
-                                      #   content), skeleton, spinner, sticky-action-bar, toast
+            └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog, field-error, icon, password-field, phone-list,
+                                      #   screen-state (loading, empty, error, content), sheet, skeleton, spinner, sticky-action-bar, toast
 ```
 
 ## Feature-Based Architecture

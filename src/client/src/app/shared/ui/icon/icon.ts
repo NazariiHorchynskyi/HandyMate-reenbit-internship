@@ -15,7 +15,11 @@ export type IconName =
   | 'bell'
   | 'phone'
   | 'map-pin'
-  | 'lock';
+  | 'lock'
+  | 'search'
+  | 'refresh'
+  | 'plus'
+  | 'archive';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -96,6 +100,23 @@ export type IconName =
         @case ('lock') {
           <rect x="5" y="11" width="14" height="10" rx="2" />
           <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        }
+        @case ('search') {
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-4-4" />
+        }
+        @case ('refresh') {
+          <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+          <path d="M20 4v5h-5" />
+        }
+        @case ('plus') {
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        }
+        @case ('archive') {
+          <rect x="3" y="4" width="18" height="5" rx="1" />
+          <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" />
+          <path d="M10 13h4" />
         }
         @case ('warning') {
           <path

@@ -22,6 +22,11 @@
   background-color: var(--color-surface-base);
 }
 
+// The archived banner and a failed restore, above the blocks (archived_card_360).
+.notice {
+  margin-block-end: var(--spacing-3);
+}
+
 .label {
   @include typography('meta');
 

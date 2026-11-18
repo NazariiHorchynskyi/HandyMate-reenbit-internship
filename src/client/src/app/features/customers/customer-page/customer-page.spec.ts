@@ -1,6 +1,15 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@angular/router';
+import {
+  ActivatedRoute,
+  ParamMap,
+  Router,
+  RouterOutlet,
+  convertToParamMap,
+  provideRouter,
+} from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
 import {
   ApiProblemDetailsCode,
@@ -9,7 +18,12 @@ import {
   CustomersClient,
   SwaggerException,
 } from '../../../api/generated/api-client';
-import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
+import {
+  HEADER_ACTION_ID,
+  ScreenHeaderService,
+} from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { CustomerForm } from '../customer-form/customer-form';
 import { CustomerPage } from './customer-page';
@@ -27,6 +41,7 @@ function customer(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
     onSiteContactPhone: undefined,
     privateNotes: undefined,
     version: 2,
+    archivedAt: undefined,
     ...overrides,
   };
 }
@@ -34,6 +49,7 @@ function customer(overrides: Partial<CustomerResponse> = {}): CustomerResponse {
 describe('CustomerPage (the Customer card of 2.1-T4)', () => {
   let fixture: ComponentFixture<CustomerPage>;
   let getCustomer: ReturnType<typeof vi.fn<(id: string) => Observable<CustomerResponse>>>;
+  let restoreCustomer: ReturnType<typeof vi.fn<(id: string) => Observable<CustomerResponse>>>;
   let params: BehaviorSubject<ParamMap>;
 
   function root(): HTMLElement {
@@ -60,7 +76,10 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: CustomersClient, useValue: { getCustomer, updateCustomer: vi.fn() } },
+        {
+          provide: CustomersClient,
+          useValue: { getCustomer, restoreCustomer, updateCustomer: vi.fn() },
+        },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -82,6 +101,7 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
 
   beforeEach(() => {
     getCustomer = vi.fn();
+    restoreCustomer = vi.fn();
     params = new BehaviorSubject(convertToParamMap({ id: ID }));
   });
 
@@ -232,5 +252,258 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
     expect(getCustomer).toHaveBeenLastCalledWith('other-id');
     expect(root().querySelector('app-customer-form')).toBeNull();
     expect(header().title()).toBe('Linda Carter');
+  });
+
+  describe('Archive and Restore', () => {
+    const ARCHIVED_AT = '2026-11-18T10:00:00Z';
+
+    function neutralBanner(): HTMLElement | null {
+      return root().querySelector('app-banner.banner-neutral');
+    }
+
+    function dangerBanner(): HTMLElement | null {
+      return root().querySelector('app-banner.banner-danger');
+    }
+
+    async function settle(): Promise<void> {
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    async function tap(button: HTMLButtonElement | null | undefined): Promise<void> {
+      button!.click();
+      await settle();
+    }
+
+    it('after an archive, shows the toast and opens the Customers list in place of the card', async () => {
+      getCustomer.mockReturnValue(of(customer()));
+      await create();
+      const navigateByUrl = vi
+        .spyOn(TestBed.inject(Router), 'navigateByUrl')
+        .mockResolvedValue(true);
+      openEdit();
+
+      (
+        fixture.debugElement.query(By.directive(CustomerForm)).componentInstance as CustomerForm
+      ).archived.emit(customer({ archivedAt: ARCHIVED_AT, version: 3 }));
+
+      expect(TestBed.inject(ToastService).toast()?.message).toBe('Ana Ruiz archived.');
+      expect(navigateByUrl).toHaveBeenCalledExactlyOnceWith('/customers', { replaceUrl: true });
+    });
+
+    it('shows an archived Customer read-only: no Edit (the bell instead), the neutral banner with the archive icon and Restore, and the phones still to call', async () => {
+      getCustomer.mockReturnValue(of(customer({ archivedAt: ARCHIVED_AT })));
+      await create();
+
+      expect(header().title()).toBe('Ana Ruiz');
+      expect(header().action()).toBeNull();
+      const banner = neutralBanner()!;
+      expect(banner.querySelector('.text')?.textContent?.trim()).toBe('This customer is archived.');
+      expect(banner.querySelector('button')?.textContent?.trim()).toBe('Restore');
+      expect(banner.getAttribute('role')).toBe('status');
+      expect(banner.compareDocumentPosition(root().querySelector('.block')!)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(root().querySelector('a.row')?.getAttribute('href')).toBe('tel:+15552345678');
+    });
+
+    it('an active Customer has no archived banner', async () => {
+      getCustomer.mockReturnValue(of(customer()));
+      await create();
+
+      expect(neutralBanner()).toBeNull();
+      expect(header().action()?.label).toBe('Edit');
+    });
+
+    it('Restore shows a spinner while on its way, sends nothing more, then takes the answer: the banner goes, Edit comes back, and the toast names the Customer', async () => {
+      getCustomer.mockReturnValue(of(customer({ archivedAt: ARCHIVED_AT })));
+      await create();
+      const answer = new Subject<CustomerResponse>();
+      restoreCustomer.mockReturnValue(answer);
+
+      await tap(neutralBanner()!.querySelector('button'));
+
+      const restore = neutralBanner()!.querySelector('button')!;
+      expect(restoreCustomer).toHaveBeenCalledExactlyOnceWith(ID);
+      expect(restore.getAttribute('aria-busy')).toBe('true');
+      expect(restore.querySelector('app-spinner')).not.toBeNull();
+      restore.click();
+      expect(restoreCustomer).toHaveBeenCalledTimes(1);
+
+      answer.next(customer({ version: 4 }));
+      answer.complete();
+      await settle();
+
+      expect(neutralBanner()).toBeNull();
+      expect(header().action()?.label).toBe('Edit');
+      expect(TestBed.inject(ToastService).toast()?.message).toBe('Ana Ruiz restored.');
+      expect(getCustomer).toHaveBeenCalledTimes(1);
+    });
+
+    it('on no connection keeps the card archived and shows the danger banner above with Try again, which restores again', async () => {
+      getCustomer.mockReturnValue(of(customer({ archivedAt: ARCHIVED_AT })));
+      await create();
+      restoreCustomer
+        .mockReturnValueOnce(throwError(() => new SwaggerException('x', 0, '', {}, null)))
+        .mockReturnValueOnce(of(customer({ version: 4 })));
+
+      await tap(neutralBanner()!.querySelector('button'));
+
+      const failure = dangerBanner()!;
+      expect(failure.querySelector('.text')?.textContent?.trim()).toBe(
+        "Couldn't save. Check your signal and try again.",
+      );
+      expect(failure.getAttribute('role')).toBe('alert');
+      expect(document.activeElement).toBe(failure);
+      expect(failure.compareDocumentPosition(neutralBanner()!)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(header().action()).toBeNull();
+      expect(TestBed.inject(ToastService).toast()).toBeNull();
+
+      await tap(failure.querySelector('button'));
+
+      expect(restoreCustomer).toHaveBeenCalledTimes(2);
+      expect(dangerBanner()).toBeNull();
+      expect(neutralBanner()).toBeNull();
+      expect(header().action()?.label).toBe('Edit');
+    });
+
+    it('on a 429 shows the text of the code with Try again, which restores again', async () => {
+      getCustomer.mockReturnValue(of(customer({ archivedAt: ARCHIVED_AT })));
+      await create();
+      restoreCustomer
+        .mockReturnValueOnce(
+          throwError(() => ({ type: 't', title: 'x', status: 429, code: 'rate_limit.exceeded' })),
+        )
+        .mockReturnValueOnce(of(customer({ version: 4 })));
+
+      await tap(neutralBanner()!.querySelector('button'));
+
+      const failure = dangerBanner()!;
+      expect(failure.querySelector('.text')?.textContent?.trim()).toBe(
+        'Too many attempts. Please wait a few minutes and try again.',
+      );
+      await tap(failure.querySelector('button'));
+
+      expect(restoreCustomer).toHaveBeenCalledTimes(2);
+      expect(dangerBanner()).toBeNull();
+      expect(header().action()?.label).toBe('Edit');
+    });
+
+    it('on a 409 reads the card again', async () => {
+      getCustomer
+        .mockReturnValueOnce(of(customer({ archivedAt: ARCHIVED_AT })))
+        .mockReturnValueOnce(of(customer({ version: 5 })));
+      await create();
+      restoreCustomer.mockReturnValue(
+        throwError(() => ({
+          type: 't',
+          title: 'x',
+          status: 409,
+          code: 'resource.changed_elsewhere',
+        })),
+      );
+
+      await tap(neutralBanner()!.querySelector('button'));
+
+      expect(getCustomer).toHaveBeenCalledTimes(2);
+      expect(dangerBanner()).toBeNull();
+      expect(neutralBanner()).toBeNull();
+    });
+
+    it('drops a restore answer that arrives after the route moved to another Customer', async () => {
+      const other = customer({ id: 'other-id', name: 'Linda Carter', version: 0 });
+      getCustomer.mockImplementation((id: string) =>
+        of(id === ID ? customer({ archivedAt: ARCHIVED_AT }) : other),
+      );
+      await create();
+      const answer = new Subject<CustomerResponse>();
+      restoreCustomer.mockReturnValue(answer);
+
+      await tap(neutralBanner()!.querySelector('button'));
+      params.next(convertToParamMap({ id: 'other-id' }));
+      await settle();
+
+      answer.next(customer({ version: 4 }));
+      answer.complete();
+      await settle();
+
+      expect(header().title()).toBe('Linda Carter');
+      expect(TestBed.inject(ToastService).toast()).toBeNull();
+      expect(dangerBanner()).toBeNull();
+    });
+
+    it('on a 404 shows that the Customer no longer exists', async () => {
+      getCustomer.mockReturnValue(of(customer({ archivedAt: ARCHIVED_AT })));
+      await create();
+      restoreCustomer.mockReturnValue(
+        throwError(() => ({ type: 't', title: 'x', status: 404, code: 'resource.not_found' })),
+      );
+
+      await tap(neutralBanner()!.querySelector('button'));
+
+      expect(text('.message')).toBe('This customer no longer exists.');
+      expect(header().action()).toBeNull();
+      expect(header().title()).toBeNull();
+    });
+  });
+});
+
+/** Stands in for `ProviderShell`: the screen header over the screen. */
+@Component({
+  selector: 'app-host',
+  imports: [RouterOutlet, ScreenHeader],
+  providers: [AppHistoryService, ToastService],
+  template: '<app-screen-header /><router-outlet />',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Host {}
+
+describe('CustomerPage with the screen header', () => {
+  it('after a successful restore moves the focus to Edit in the header', async () => {
+    const restoreCustomer = vi.fn(() => of(customer({ version: 4 })));
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          {
+            path: '',
+            component: Host,
+            children: [
+              {
+                path: 'customers',
+                data: { tab: { label: 'Customers', icon: 'customers', order: 3 } },
+                children: [{ path: ':id', title: 'Customer', component: CustomerPage }],
+              },
+            ],
+          },
+        ]),
+        {
+          provide: CustomersClient,
+          useValue: {
+            getCustomer: () => of(customer({ archivedAt: '2026-11-18T10:00:00Z' })),
+            restoreCustomer,
+          },
+        },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(`/customers/${ID}`);
+    harness.detectChanges();
+    const root = harness.routeNativeElement!;
+    expect(document.getElementById(HEADER_ACTION_ID)).toBeNull();
+
+    root.querySelector<HTMLButtonElement>('app-banner.banner-neutral button')!.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(restoreCustomer).toHaveBeenCalledWith(ID);
+    const edit = document.getElementById(HEADER_ACTION_ID);
+    expect(edit?.textContent?.trim()).toBe('Edit');
+    expect(document.activeElement).toBe(edit);
   });
 });

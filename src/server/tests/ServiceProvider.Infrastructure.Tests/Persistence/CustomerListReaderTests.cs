@@ -15,7 +15,8 @@ namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
 /// <summary>
 /// <see cref="CustomerListReader"/> on the test SQL Server container (<see cref="SqlServerTestDatabase"/>), Design Note
-/// 2.2-T2: the order, the row content and the isolation between Providers.
+/// 2.2-T2: the order, the row content and the isolation between Providers; and Design Note 2.3-T5: the active and the
+/// archived lists and the archived count.
 /// </summary>
 /// <remarks>Every test seeds Providers of its own, so tests share the database.</remarks>
 public sealed class CustomerListReaderTests
@@ -123,11 +124,18 @@ public sealed class CustomerListReaderTests
         Assert.Equal(customerOfB.Id, Assert.Single(await ListAsync(providerB.Id)).Id);
     }
 
-    [Fact]
-    public async Task The_query_never_selects_the_email_the_On_site_contact_or_the_private_notes()
+    [Theory]
+    [InlineData(false, "[ArchivedAt] IS NULL")]
+    [InlineData(true, "[ArchivedAt] IS NOT NULL")]
+    public async Task The_queries_never_select_the_email_the_On_site_contact_or_the_private_notes(bool archived, string condition)
     {
         var provider = await SeedProviderAsync();
-        await SaveNewAsync(provider.Id, "Linda Carter");
+        var customer = await SaveNewAsync(provider.Id, "Zorvan Pellicott");
+        if (archived)
+        {
+            await SetArchivedAsync(customer, archived: true);
+        }
+
         var commands = new List<string>();
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlServer(await SqlServerTestDatabase.GetConnectionStringAsync())
@@ -135,28 +143,138 @@ public sealed class CustomerListReaderTests
             .Options;
         await using var dbContext = new AppDbContext(options, new FixedCurrentProvider(provider.Id));
 
-        Assert.Single(await new CustomerListReader(dbContext).ListAsync(CancellationToken.None));
+        Assert.Single((await new CustomerListReader(dbContext).ListAsync(archived, CancellationToken.None)).Items);
 
         var sql = string.Join(Environment.NewLine, commands);
         Assert.Contains("[Name]", sql, StringComparison.Ordinal);
+        Assert.Contains(condition, sql, StringComparison.Ordinal);
+
+        // The active list counts the archived Customers in a second query; the archived list counts its own rows.
+        Assert.Equal(!archived, sql.Contains("COUNT(*)", StringComparison.Ordinal));
         Assert.DoesNotContain("[Email]", sql, StringComparison.Ordinal);
         Assert.DoesNotContain("[OnSiteContact", sql, StringComparison.Ordinal);
         Assert.DoesNotContain("[PrivateNotes]", sql, StringComparison.Ordinal);
     }
 
     [Fact]
+    public async Task The_default_list_has_active_Customers_only_and_the_archived_list_archived_ones_only_both_A_to_Z_with_the_same_count()
+    {
+        var provider = await SeedProviderAsync();
+        var bob = await SaveNewAsync(provider.Id, "bob");
+        var anna = await SaveNewAsync(provider.Id, "Anna");
+        var dana = await SaveNewAsync(provider.Id, "Dana");
+        var carl = await SaveNewAsync(provider.Id, "Carl");
+        await SetArchivedAsync(dana, archived: true);
+        await SetArchivedAsync(carl, archived: true);
+
+        var active = await ReadAsync(provider.Id, archived: false);
+        var archived = await ReadAsync(provider.Id, archived: true);
+
+        Assert.Equal([anna.Id, bob.Id], active.Items.Select(row => row.Id));
+        Assert.Equal([carl.Id, dana.Id], archived.Items.Select(row => row.Id));
+        Assert.Equal(2, active.ArchivedCount);
+        Assert.Equal(2, archived.ArchivedCount);
+    }
+
+    [Fact]
+    public async Task With_nothing_archived_the_count_is_0_and_the_archived_list_is_empty()
+    {
+        var provider = await SeedProviderAsync();
+        var anna = await SaveNewAsync(provider.Id, "Anna");
+
+        var active = await ReadAsync(provider.Id, archived: false);
+        var archived = await ReadAsync(provider.Id, archived: true);
+
+        Assert.Equal(anna.Id, Assert.Single(active.Items).Id);
+        Assert.Equal(0, active.ArchivedCount);
+        Assert.Empty(archived.Items);
+        Assert.Equal(0, archived.ArchivedCount);
+    }
+
+    [Fact]
+    public async Task With_every_Customer_archived_the_default_list_is_empty_and_the_count_is_not()
+    {
+        var provider = await SeedProviderAsync();
+        var anna = await SaveNewAsync(provider.Id, "Anna");
+        await SetArchivedAsync(anna, archived: true);
+
+        var active = await ReadAsync(provider.Id, archived: false);
+
+        Assert.Empty(active.Items);
+        Assert.Equal(1, active.ArchivedCount);
+    }
+
+    [Fact]
+    public async Task Archive_and_restore_move_a_Customer_between_the_lists()
+    {
+        var provider = await SeedProviderAsync();
+        var anna = await SaveNewAsync(provider.Id, "Anna");
+        var bob = await SaveNewAsync(provider.Id, "Bob");
+
+        await SetArchivedAsync(bob, archived: true);
+        Assert.Equal(anna.Id, Assert.Single(await ListAsync(provider.Id)).Id);
+        Assert.Equal(bob.Id, Assert.Single((await ReadAsync(provider.Id, archived: true)).Items).Id);
+
+        await SetArchivedAsync(bob, archived: false);
+        var active = await ReadAsync(provider.Id, archived: false);
+        Assert.Equal([anna.Id, bob.Id], active.Items.Select(row => row.Id));
+        Assert.Equal(0, active.ArchivedCount);
+        Assert.Empty((await ReadAsync(provider.Id, archived: true)).Items);
+    }
+
+    [Fact]
+    public async Task Another_Providers_archived_Customers_are_never_listed_or_counted()
+    {
+        var providerA = await SeedProviderAsync();
+        var providerB = await SeedProviderAsync();
+        var archivedOfA = await SaveNewAsync(providerA.Id, "Anna");
+        var archivedOfB = await SaveNewAsync(providerB.Id, "Anna");
+        var secondArchivedOfB = await SaveNewAsync(providerB.Id, "Bob");
+        await SetArchivedAsync(archivedOfA, archived: true);
+        await SetArchivedAsync(archivedOfB, archived: true);
+        await SetArchivedAsync(secondArchivedOfB, archived: true);
+
+        var archivedA = await ReadAsync(providerA.Id, archived: true);
+        var activeA = await ReadAsync(providerA.Id, archived: false);
+
+        Assert.Equal(archivedOfA.Id, Assert.Single(archivedA.Items).Id);
+        Assert.Equal(1, archivedA.ArchivedCount);
+        Assert.Empty(activeA.Items);
+        Assert.Equal(1, activeA.ArchivedCount);
+        Assert.Equal(2, (await ReadAsync(providerB.Id, archived: false)).ArchivedCount);
+    }
+
+    [Fact]
     public async Task Nobody_signed_in_gets_an_empty_list()
     {
         var provider = await SeedProviderAsync();
-        await SaveNewAsync(provider.Id, "Linda Carter");
+        await SaveNewAsync(provider.Id, "Zorvan Pellicott");
+        await SetArchivedAsync(await SaveNewAsync(provider.Id, "Anna"), archived: true);
 
         Assert.Empty(await ListAsync(currentProviderId: null));
+        var archived = await ReadAsync(currentProviderId: null, archived: true);
+        Assert.Empty(archived.Items);
+        Assert.Equal(0, archived.ArchivedCount);
     }
 
-    private static async Task<IReadOnlyList<CustomerListItem>> ListAsync(Guid? currentProviderId)
+    /// <summary>The active rows only, as the Customers tab reads them.</summary>
+    private static async Task<IReadOnlyList<CustomerListItem>> ListAsync(Guid? currentProviderId) =>
+        (await ReadAsync(currentProviderId, archived: false)).Items;
+
+    private static async Task<CustomerList> ReadAsync(Guid? currentProviderId, bool archived)
     {
         await using var dbContext = await CreateContextAsync(currentProviderId);
-        return await new CustomerListReader(dbContext).ListAsync(CancellationToken.None);
+        return await new CustomerListReader(dbContext).ListAsync(archived, CancellationToken.None);
+    }
+
+    /// <summary>Archives (or restores) a saved Customer through the repository, as the archive endpoints do.</summary>
+    private static async Task SetArchivedAsync(Customer customer, bool archived)
+    {
+        await using var dbContext = await CreateContextAsync(customer.ProviderId);
+        var repository = new CustomerRepository(dbContext);
+        var loaded = Assert.IsType<Customer>(await repository.FindAsync(customer.Id, CancellationToken.None));
+        Assert.True(archived ? loaded.Archive(UtcNow) : loaded.Restore());
+        Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
     }
 
     private static async Task<Customer> SaveNewAsync(

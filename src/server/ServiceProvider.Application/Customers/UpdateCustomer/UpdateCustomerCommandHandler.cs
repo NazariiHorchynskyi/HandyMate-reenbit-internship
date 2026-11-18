@@ -4,7 +4,8 @@ namespace ServiceProvider.Application.Customers.UpdateCustomer;
 
 /// <summary>
 /// Replaces the whole Customer card (Story 2.1, P-10). An edit made from an older version is refused, so a save on one
-/// device never silently overwrites a save on another, as on the Company profile (Design Note 2.1-T2).
+/// device never silently overwrites a save on another, as on the Company profile (Design Note 2.1-T2). An archive or a
+/// restore raises the version too, so a form that was open during one gets the same conflict (Design Note 2.3-T2).
 /// </summary>
 public sealed class UpdateCustomerCommandHandler(ICustomerRepository repository)
 {

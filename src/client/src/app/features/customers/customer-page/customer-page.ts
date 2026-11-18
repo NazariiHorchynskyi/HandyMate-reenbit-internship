@@ -9,9 +9,10 @@ import {
   effect,
   inject,
   linkedSignal,
+  viewChild,
 } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import {
   ApiProblemDetailsCode,
@@ -24,7 +25,9 @@ import {
   HEADER_ACTION_ID,
   ScreenHeaderService,
 } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { errorMessageFor } from '../../../api/error-messages';
 import { formatPhone } from '../../../shared/formatting/phone';
+import { Banner } from '../../../shared/ui/banner/banner';
 import { Icon } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,
@@ -34,18 +37,46 @@ import {
   screenStateOf,
 } from '../../../shared/ui/screen-state/screen-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { CustomerError } from '../customer-errors';
 import { CustomerForm } from '../customer-form/customer-form';
-import { CUSTOMER_LOAD_ERROR_MESSAGE, CUSTOMER_NOT_FOUND_MESSAGE } from '../customer-messages';
+import {
+  ARCHIVED_CARD_MESSAGE,
+  CUSTOMER_LOAD_ERROR_MESSAGE,
+  CUSTOMER_NOT_FOUND_MESSAGE,
+  RESTORE_ERROR_MESSAGE,
+  archivedMessage,
+  restoredMessage,
+} from '../customer-messages';
+import { CustomerService } from '../customer.service';
 
 /**
  * The Customer card at `/customers/{id}` (Design Note 2.1-T4): the saved Customer read from the server, with each
  * phone a tap-to-call link and each Address plain text. The name is the screen title and **Edit**
  * the action, both in the screen header (`ScreenHeaderService`); **Edit** opens the form of 2.1-T3. The way to the
  * card from a list row comes with 2.2-T3.
+ *
+ * Archive and Restore (Design Note 2.3-T3):
+ * - An archive from the Edit sheet shows the toast "Linda Carter archived." and opens the Customers list in place of
+ *   the card, so browser Back does not come back to it.
+ * - An archived card (`archivedAt`) is read-only: no **Edit** (the header shows the bell), and the neutral banner
+ *   "This customer is archived." with **Restore**. Restore (one request at a time) takes the answer, so the banner
+ *   goes and **Edit** comes back, with the toast "Linda Carter restored.". No connection or a `5xx` shows a danger
+ *   banner above it with **Try again**; a `409` reads the card again; a `404` shows the gone state.
  */
 @Component({
   selector: 'app-customer-page',
-  imports: [CustomerForm, Icon, RouterLink, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
+  imports: [
+    Banner,
+    CustomerForm,
+    Icon,
+    RouterLink,
+    ScreenContent,
+    ScreenSkeleton,
+    ScreenState,
+    Skeleton,
+  ],
+  providers: [CustomerService],
   templateUrl: './customer-page.html',
   styleUrl: './customer-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,9 +87,17 @@ export class CustomerPage {
   private readonly injector = inject(Injector);
   private readonly document = inject(DOCUMENT);
   private readonly header = inject(ScreenHeaderService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly service = inject(CustomerService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly restoreMessage = viewChild<Banner>('restoreMessage');
 
   protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
   protected readonly notFoundText = CUSTOMER_NOT_FOUND_MESSAGE;
+  protected readonly archivedText = ARCHIVED_CARD_MESSAGE;
+  /** Restore is on its way. */
+  protected readonly restoring = this.service.saving;
   protected readonly formatPhone = formatPhone;
 
   private readonly id = toSignal(
@@ -73,9 +112,23 @@ export class CustomerPage {
     stream: ({ params }) => this.client.getCustomer(params),
   });
 
+  /** A restore answered `404`: the Customer is gone. It belongs to this Customer, like the Edit sheet. */
+  private readonly restoreGone = linkedSignal<string, boolean>({
+    source: this.id,
+    computation: () => false,
+  });
+
+  /** The danger banner of a failed restore, with Try again; none when there is no failure to show. */
+  protected readonly restoreFailure = linkedSignal<string, string | null>({
+    source: this.id,
+    computation: () => null,
+  });
+
   /** The Customer is gone, or never was this Provider's (the API tells the two apart from nobody). */
   protected readonly notFound = computed(
-    () => this.customer.status() === 'error' && isNotFound(this.customer.error()),
+    () =>
+      this.restoreGone() ||
+      (this.customer.status() === 'error' && isNotFound(this.customer.error())),
   );
 
   protected readonly state = computed<ScreenLoadState>(() => screenStateOf(this.customer));
@@ -92,10 +145,15 @@ export class CustomerPage {
 
   constructor() {
     // The name and Edit go to the header once the Customer is there; until then (and on an error) it says "Customer".
+    // An archived Customer has no Edit, so the header shows the bell.
     effect(() => {
-      const customer = this.state() === 'content' ? this.customer.value() : undefined;
+      const customer =
+        this.state() === 'content' && !this.notFound() ? this.customer.value() : undefined;
       if (customer) {
-        this.header.set(customer.name, { label: 'Edit', run: () => this.edit() });
+        this.header.set(
+          customer.name,
+          customer.archivedAt ? null : { label: 'Edit', run: () => this.edit() },
+        );
       } else {
         this.header.clear();
       }
@@ -124,6 +182,68 @@ export class CustomerPage {
 
   protected closeForm(): void {
     this.editing.set(false);
+    this.focusHeaderAction();
+  }
+
+  /** The form archived the Customer: the list opens in place of the card, which Back would only show archived. */
+  protected onArchived(customer: CustomerResponse): void {
+    this.toast.show(archivedMessage(customer.name));
+    void this.router.navigateByUrl('/customers', { replaceUrl: true });
+  }
+
+  /** **Restore** in the archived banner, and **Try again** after a failed restore. */
+  protected async restore(): Promise<void> {
+    const id = this.id();
+    if (this.customer.value()?.id !== id || this.service.saving()) {
+      return;
+    }
+    const result = await this.service.restore(id);
+    // Another card opened meanwhile (this page is reused): the answer is not about it.
+    if (this.destroyRef.destroyed || this.id() !== id) {
+      return;
+    }
+    switch (result.kind) {
+      case 'saved':
+        this.restoreFailure.set(null);
+        this.customer.set(result.customer);
+        this.toast.show(restoredMessage(result.customer.name));
+        // The Restore button is gone; Edit is back in its place in the header.
+        this.focusHeaderAction();
+        return;
+      case 'failed':
+        this.onRestoreFailed(result.error);
+        return;
+      case 'busy':
+        return;
+    }
+  }
+
+  private onRestoreFailed(error: CustomerError): void {
+    switch (error.kind) {
+      case 'conflict':
+        this.restoreFailure.set(null);
+        this.customer.reload();
+        return;
+      case 'notFound':
+        this.restoreGone.set(true);
+        return;
+      case 'network':
+        this.showRestoreFailure(RESTORE_ERROR_MESSAGE);
+        return;
+      case 'banner':
+        this.showRestoreFailure(error.message);
+        return;
+      default:
+        this.showRestoreFailure(errorMessageFor(undefined));
+    }
+  }
+
+  private showRestoreFailure(text: string): void {
+    this.restoreFailure.set(text);
+    afterNextRender(() => this.restoreMessage()?.focus(), { injector: this.injector });
+  }
+
+  private focusHeaderAction(): void {
     // Some browsers do not focus a button on a click, so the sheet cannot always find its opener.
     afterNextRender(() => this.document.getElementById(HEADER_ACTION_ID)?.focus(), {
       injector: this.injector,
