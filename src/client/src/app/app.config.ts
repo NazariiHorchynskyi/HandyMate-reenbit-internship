@@ -1,8 +1,15 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { ApplicationConfig, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  isDevMode,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { API_BASE_URL } from './api/generated/api-client';
+import { AppUpdateService } from './app-update/app-update.service';
 import { routes } from './app.routes';
 import { authInterceptor } from './auth/auth.interceptor';
 import { RuntimeConfig } from './config/runtime-config';
@@ -20,6 +27,11 @@ export function buildAppConfig(config: RuntimeConfig): ApplicationConfig {
       provideServiceWorker('ngsw-worker.js', {
         enabled: !isDevMode(),
         registrationStrategy: 'registerWhenStable:30000',
+      }),
+      // Starts watching for a new version at once, so one found on a signed-out screen is not missed; the signed-in
+      // shell shows the banner.
+      provideAppInitializer(() => {
+        inject(AppUpdateService);
       }),
     ],
   };
