@@ -14,8 +14,8 @@ using ServiceProvider.Tests.Shared;
 namespace ServiceProvider.Api.Tests.Controllers;
 
 /// <summary>
-/// <c>POST /api/customers</c>, <c>GET</c> and <c>PUT /api/customers/{id}</c> (Story 2.1, Design Note 2.1-T2), with the
-/// isolation between Providers. The database tests run on the test SQL Server container (<see cref="SqlServerTestDatabase"/>).
+/// <c>POST /api/customers</c>, <c>GET</c> and <c>PUT /api/customers/{id}</c> (Story 2.1, Design Note 2.1-T2) and the list
+/// <c>GET /api/customers</c> (Story 2.2, Design Note 2.2-T2), with the isolation between Providers. The database tests run on the test SQL Server container (<see cref="SqlServerTestDatabase"/>).
 /// </summary>
 public sealed class CustomersControllerTests
 {
@@ -35,6 +35,7 @@ public sealed class CustomersControllerTests
     private static readonly string[] DuplicatePhones5 = ["555-345-6789", "555-234-5678"];
     private static readonly string[] DuplicatePhones6 = ["555-777-1212"];
     private static readonly string[] DuplicatePhones7 = ["(555) 234-5678", "+1 555 345 6789"];
+    private static readonly string[] UnsortedPhones = ["555 999 8888", "(555) 777-1212"];
 
     [Fact]
     public async Task Create_returns_201_with_the_card_and_its_Location_and_the_read_returns_the_same_card()
@@ -53,7 +54,7 @@ public sealed class CustomersControllerTests
         AssertFullCard(card, expectedVersion: 0);
 
         using var read = await SendAsync(client, provider, HttpMethod.Get, created.Headers.Location!.AbsolutePath);
-        var readCard = await AssertCardAsync(read);
+        var readCard = await AssertOkNoStoreAsync(read);
         Assert.Equal(card.ToString(), readCard.ToString());
     }
 
@@ -143,7 +144,7 @@ public sealed class CustomersControllerTests
             version = 0,
         });
 
-        var card = await AssertCardAsync(response);
+        var card = await AssertOkNoStoreAsync(response);
         Assert.Equal("Linda Carter", card.GetProperty("name").GetString());
         Assert.Equal(["5559998888"], Strings(card.GetProperty("phones")));
         var address = Assert.Single(card.GetProperty("addresses").EnumerateArray());
@@ -154,7 +155,7 @@ public sealed class CustomersControllerTests
         Assert.Equal(1, card.GetProperty("version").GetInt32());
 
         using var read = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}/{id}");
-        Assert.Equal(card.ToString(), (await AssertCardAsync(read)).ToString());
+        Assert.Equal(card.ToString(), (await AssertOkNoStoreAsync(read)).ToString());
     }
 
     [Fact]
@@ -177,7 +178,7 @@ public sealed class CustomersControllerTests
             [("email", ErrorCodes.CustomerEmailRequired), ("phones", ErrorCodes.CustomerTooManyPhones)],
             await AssertValidationFailedAsync(response));
         using var read = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}/{id}");
-        AssertFullCard(await AssertCardAsync(read), expectedVersion: 0);
+        AssertFullCard(await AssertOkNoStoreAsync(read), expectedVersion: 0);
     }
 
     [Fact]
@@ -202,7 +203,7 @@ public sealed class CustomersControllerTests
         Assert.Equal(ErrorCodes.ChangedElsewhere, problem.RootElement.GetProperty("code").GetString());
 
         using var read = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}/{id}");
-        var card = await AssertCardAsync(read);
+        var card = await AssertOkNoStoreAsync(read);
         Assert.Equal("First", card.GetProperty("name").GetString());
         Assert.Equal(1, card.GetProperty("version").GetInt32());
     }
@@ -241,7 +242,7 @@ public sealed class CustomersControllerTests
         Assert.Equal(missingBody, await AssertNotFoundProblemAsync(missingEdit));
 
         using var readB = await SendAsync(client, providerB, HttpMethod.Get, $"{CustomersUrl}/{customerOfB}");
-        AssertFullCard(await AssertCardAsync(readB), expectedVersion: 0);
+        AssertFullCard(await AssertOkNoStoreAsync(readB), expectedVersion: 0);
     }
 
     [Fact]
@@ -386,8 +387,83 @@ public sealed class CustomersControllerTests
         Assert.Equal(ErrorCodes.ChangedElsewhere, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }
 
+    [Fact]
+    public async Task List_returns_the_Providers_Customers_A_to_Z_with_their_phones_and_first_Address_only()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var bob = await CreateAsync(client, provider, new { name = "bob", email = "bob@example.com" });
+        var mary = await CreateAsync(client, provider);
+        var anna = await CreateAsync(client, provider, new
+        {
+            name = "Anna",
+            email = "anna@example.com",
+            phones = UnsortedPhones,
+            addresses = new object[]
+            {
+                new { text = "7 Oak Ave", label = "Rental" },
+                new { text = "12 Main St", label = "Home" },
+            },
+        });
+
+        using var response = await SendAsync(client, provider, HttpMethod.Get, CustomersUrl);
+
+        var list = await AssertOkNoStoreAsync(response);
+        Assert.Equal(["items"], list.EnumerateObject().Select(property => property.Name));
+        var items = list.GetProperty("items").EnumerateArray().ToArray();
+        Assert.Equal([anna, bob, mary], items.Select(item => item.GetProperty("id").GetGuid()));
+        foreach (var item in items)
+        {
+            // Never the email, the On-site contact or the private notes.
+            Assert.Equal(
+                ["firstAddress", "id", "name", "phones"],
+                item.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        }
+
+        Assert.Equal("Anna", items[0].GetProperty("name").GetString());
+        Assert.Equal(["5559998888", "5557771212"], Strings(items[0].GetProperty("phones")));
+        Assert.Equal("7 Oak Ave", items[0].GetProperty("firstAddress").GetString());
+        Assert.Equal("bob", items[1].GetProperty("name").GetString());
+        Assert.Empty(items[1].GetProperty("phones").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, items[1].GetProperty("firstAddress").ValueKind);
+        Assert.Equal("Mary-Jane O'Brien", items[2].GetProperty("name").GetString());
+        Assert.Equal(["5552345678", "5553456789"], Strings(items[2].GetProperty("phones")));
+        Assert.Equal("12 Main St, Apt #4", items[2].GetProperty("firstAddress").GetString());
+    }
+
+    [Fact]
+    public async Task List_never_includes_another_Providers_Customers_with_the_same_name_and_phone()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var providerA = await SignUpAsync(client);
+        var providerB = await SignUpAsync(client);
+        var customerOfA = await CreateAsync(client, providerA);
+        var customerOfB = await CreateAsync(client, providerB);
+
+        using var listA = await SendAsync(client, providerA, HttpMethod.Get, CustomersUrl);
+        using var listB = await SendAsync(client, providerB, HttpMethod.Get, CustomersUrl);
+
+        Assert.Equal(customerOfA, Assert.Single((await AssertOkNoStoreAsync(listA)).GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+        Assert.Equal(customerOfB, Assert.Single((await AssertOkNoStoreAsync(listB)).GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task List_for_a_Provider_with_no_Customers_is_empty()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+
+        using var response = await SendAsync(client, provider, HttpMethod.Get, CustomersUrl);
+
+        Assert.Empty((await AssertOkNoStoreAsync(response)).GetProperty("items").EnumerateArray());
+    }
+
     [Theory]
     [InlineData("POST", CustomersUrl)]
+    [InlineData("GET", CustomersUrl)]
     [InlineData("GET", "/api/customers/00000000-0000-0000-0000-000000000001")]
     [InlineData("PUT", "/api/customers/00000000-0000-0000-0000-000000000001")]
     public async Task No_token_returns_401(string method, string path)
@@ -439,9 +515,9 @@ public sealed class CustomersControllerTests
         Assert.Equal(expectedVersion, card.GetProperty("version").GetInt32());
     }
 
-    private static async Task<Guid> CreateAsync(HttpClient client, SignedUpProvider provider)
+    private static async Task<Guid> CreateAsync(HttpClient client, SignedUpProvider provider, object? card = null)
     {
-        using var created = await SendAsync(client, provider, HttpMethod.Post, CustomersUrl, FullCard());
+        using var created = await SendAsync(client, provider, HttpMethod.Post, CustomersUrl, card ?? FullCard());
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         return (await ReadJsonAsync(created)).GetProperty("id").GetGuid();
     }
@@ -467,8 +543,8 @@ public sealed class CustomersControllerTests
         return json.RootElement.Clone();
     }
 
-    /// <summary>Checks a 200 card answer with <c>no-store</c> and returns its body.</summary>
-    private static async Task<JsonElement> AssertCardAsync(HttpResponseMessage response)
+    /// <summary>Checks a 200 answer with <c>no-store</c> and returns its body.</summary>
+    private static async Task<JsonElement> AssertOkNoStoreAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);

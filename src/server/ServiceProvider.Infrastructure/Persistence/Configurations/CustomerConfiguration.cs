@@ -29,6 +29,10 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
             .HasForeignKey(c => c.ProviderId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        // Serves the Customer list (Design Note 2.2-T2): a seek on the Provider's rows, already in name order (the phones
+        // join may still add a sort step). It also covers the foreign key, so EF Core drops the separate ProviderId index.
+        builder.HasIndex(c => new { c.ProviderId, c.Name });
+
         builder.Property(c => c.Name).HasMaxLength(CustomerRules.NameMaxLength).IsRequired();
         builder.Property(c => c.Email).HasMaxLength(CustomerRules.EmailMaxLength).IsRequired();
         builder.Property(c => c.OnSiteContactName).HasMaxLength(CustomerRules.NameMaxLength);
