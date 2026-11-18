@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dark theme mock-ups (1.1-T11)</title>
+<!-- 1.1-T11: dark palette and static mock-ups of the screens built so far, for the client review (OQ-43). Design note: ../design-note-dark-theme.md. No scripts, no external links. -->
+<style>
+  body{margin:0;padding:32px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#14171C;background:#F4F5F7}
+  h1{margin:0 0 4px;font-size:28px} h2{margin:40px 0 12px;font-size:22px} p{margin:0 0 16px;color:#4A5361;max-width:70ch}
+  table{border-collapse:collapse;background:#fff;border:1px solid #C3C9D2;border-radius:10px;overflow:hidden}
+  th,td{padding:8px 14px;text-align:left;font-size:15px;border-bottom:1px solid #E4E7EB;white-space:nowrap}
+  th{background:#E9ECF0} code{font-size:14px} .sw{display:inline-block;width:20px;height:20px;border-radius:5px;border:1px solid #8A929E;vertical-align:middle;margin-right:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:24px;align-items:start}
+  .wide{grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}
+  figure{margin:0} figure a{display:block;border:1px solid #C3C9D2;border-radius:12px;overflow:hidden;background:#0E1116}
+  figure img{display:block;width:100%;height:auto} figcaption{margin-top:8px;font-size:15px;font-weight:600}
+</style>
+</head>
+<body>
+<h1>Dark theme mock-ups</h1>
+<p>Task 1.1-T11 (OQ-43). The dark palette and one example of each kind of screen (signed-out form, app shell, form with cards, status banners), drawn from the real light mock-ups with colours changed only. Click a picture to open the HTML mock-up. Rationale and contrast checks: <a href="../design-note-dark-theme.md">design-note-dark-theme.md</a>.</p>
+
+<h2>Palette</h2>
+<table>
+<tr><th>Token</th><th>Light</th><th>Dark</th><th>Role</th></tr>
+<tr><td><code>surface-subtle</code></td><td><span class="sw" style="background:#F4F5F7"></span><code>#F4F5F7</code></td><td><span class="sw" style="background:#0E1116"></span><code>#0E1116</code></td><td>App background</td></tr>
+<tr><td><code>surface-base</code></td><td><span class="sw" style="background:#FFFFFF"></span><code>#FFFFFF</code></td><td><span class="sw" style="background:#171B21"></span><code>#171B21</code></td><td>Cards, inputs, bars</td></tr>
+<tr><td><code>surface-sunken</code></td><td><span class="sw" style="background:#E9ECF0"></span><code>#E9ECF0</code></td><td><span class="sw" style="background:#262C35"></span><code>#262C35</code></td><td>Disabled, track, skeleton</td></tr>
+<tr><td><code>ink-primary</code></td><td><span class="sw" style="background:#14171C"></span><code>#14171C</code></td><td><span class="sw" style="background:#E8EAEE"></span><code>#E8EAEE</code></td><td>Body text</td></tr>
+<tr><td><code>ink-secondary</code></td><td><span class="sw" style="background:#4A5361"></span><code>#4A5361</code></td><td><span class="sw" style="background:#AAB2BF"></span><code>#AAB2BF</code></td><td>Supporting text</td></tr>
+<tr><td><code>ink-disabled</code></td><td><span class="sw" style="background:#8A929E"></span><code>#8A929E</code></td><td><span class="sw" style="background:#6B7380"></span><code>#6B7380</code></td><td>Disabled controls</td></tr>
+<tr><td><code>ink-on-primary</code></td><td><span class="sw" style="background:#FFFFFF"></span><code>#FFFFFF</code></td><td><span class="sw" style="background:#0B1220"></span><code>#0B1220</code></td><td>Text on primary button</td></tr>
+<tr><td><code>border-default</code></td><td><span class="sw" style="background:#C3C9D2"></span><code>#C3C9D2</code></td><td><span class="sw" style="background:#333A45"></span><code>#333A45</code></td><td>Card and divider lines</td></tr>
+<tr><td><code>border-strong</code></td><td><span class="sw" style="background:#6B7480"></span><code>#6B7480</code></td><td><span class="sw" style="background:#7B8594"></span><code>#7B8594</code></td><td>Input border</td></tr>
+<tr><td><code>primary</code></td><td><span class="sw" style="background:#1F5FBF"></span><code>#1F5FBF</code></td><td><span class="sw" style="background:#7AAAF7"></span><code>#7AAAF7</code></td><td>Buttons, links</td></tr>
+<tr><td><code>primary-pressed</code></td><td><span class="sw" style="background:#174A94"></span><code>#174A94</code></td><td><span class="sw" style="background:#5B91EC"></span><code>#5B91EC</code></td><td>Pressed button</td></tr>
+<tr><td><code>primary-tint</code></td><td><span class="sw" style="background:#E8F0FC"></span><code>#E8F0FC</code></td><td><span class="sw" style="background:#16253F"></span><code>#16253F</code></td><td>Info chip and banner</td></tr>
+<tr><td><code>success</code></td><td><span class="sw" style="background:#1E7A3C"></span><code>#1E7A3C</code></td><td><span class="sw" style="background:#6FD39A"></span><code>#6FD39A</code></td><td>Success text</td></tr>
+<tr><td><code>success-tint</code></td><td><span class="sw" style="background:#E6F4EA"></span><code>#E6F4EA</code></td><td><span class="sw" style="background:#10291A"></span><code>#10291A</code></td><td>Success background</td></tr>
+<tr><td><code>warning</code></td><td><span class="sw" style="background:#8A5A00"></span><code>#8A5A00</code></td><td><span class="sw" style="background:#F0B84A"></span><code>#F0B84A</code></td><td>Warning text</td></tr>
+<tr><td><code>warning-tint</code></td><td><span class="sw" style="background:#FFF4D6"></span><code>#FFF4D6</code></td><td><span class="sw" style="background:#2E2410"></span><code>#2E2410</code></td><td>Warning background</td></tr>
+<tr><td><code>danger</code></td><td><span class="sw" style="background:#B42318"></span><code>#B42318</code></td><td><span class="sw" style="background:#FF8F85"></span><code>#FF8F85</code></td><td>Danger text</td></tr>
+<tr><td><code>danger-tint</code></td><td><span class="sw" style="background:#FDECEA"></span><code>#FDECEA</code></td><td><span class="sw" style="background:#341714"></span><code>#341714</code></td><td>Danger background</td></tr>
+<tr><td><code>neutral-chip</code></td><td><span class="sw" style="background:#5B6472"></span><code>#5B6472</code></td><td><span class="sw" style="background:#B4BCC8"></span><code>#B4BCC8</code></td><td>Neutral text</td></tr>
+<tr><td><code>neutral-tint</code></td><td><span class="sw" style="background:#EEF0F3"></span><code>#EEF0F3</code></td><td><span class="sw" style="background:#262C35"></span><code>#262C35</code></td><td>Neutral background</td></tr>
+<tr><td><code>focus-ring</code></td><td><span class="sw" style="background:#14171C"></span><code>#14171C</code></td><td><span class="sw" style="background:#E8EAEE"></span><code>#E8EAEE</code></td><td>Focus ring</td></tr>
+<tr><td><code>focus-ring-offset</code></td><td><span class="sw" style="background:#FFFFFF"></span><code>#FFFFFF</code></td><td><span class="sw" style="background:#171B21"></span><code>#171B21</code></td><td>Gap inside the ring</td></tr>
+<tr><td><code>scrim</code></td><td><span class="sw" style="background:#14171C"></span><code>#14171C</code></td><td><span class="sw" style="background:#000000"></span><code>#000000</code></td><td>Under sheets (45% light, 60% dark)</td></tr>
+</table>
+
+<h2>Phone screens</h2>
+<div class="grid">
+<figure><a href="sign-up-phone.html"><img src="sign-up-phone.png" alt="Sign up · phone" loading="lazy"></a><figcaption>Sign up · phone</figcaption></figure>
+<figure><a href="sign-in-phone.html"><img src="sign-in-phone.png" alt="Sign in · phone" loading="lazy"></a><figcaption>Sign in · phone</figcaption></figure>
+<figure><a href="jobs-phone.html"><img src="jobs-phone.png" alt="Jobs (app shell) · phone" loading="lazy"></a><figcaption>Jobs (app shell) · phone</figcaption></figure>
+<figure><a href="more-appearance-phone.html"><img src="more-appearance-phone.png" alt="More with the Appearance switch · phone" loading="lazy"></a><figcaption>More with the Appearance switch · phone</figcaption></figure>
+<figure><a href="company-profile-phone.html"><img src="company-profile-phone.png" alt="Company profile · phone" loading="lazy"></a><figcaption>Company profile · phone</figcaption></figure>
+<figure><a href="banners-phone.html"><img src="banners-phone.png" alt="Banners · phone" loading="lazy"></a><figcaption>Banners · phone</figcaption></figure>
+</div>
+
+<h2>Desktop screens</h2>
+<div class="grid wide">
+<figure><a href="company-profile-desktop.html"><img src="company-profile-desktop.png" alt="Company profile · desktop" loading="lazy"></a><figcaption>Company profile · desktop</figcaption></figure>
+</div>
+</body>
+</html>
