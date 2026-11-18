@@ -89,7 +89,9 @@ export class ScreenContent {
           @if (emptyTitle()) {
             <h2 class="empty-title">{{ emptyTitle() }}</h2>
           }
-          <p class="empty-text">{{ emptyText() }}</p>
+          @if (emptyText()) {
+            <p class="empty-text">{{ emptyText() }}</p>
+          }
           <ng-content select="[appEmptyAction]" />
         </div>
       }
@@ -121,7 +123,7 @@ export class ScreenState {
   readonly emptyIcon = input<IconName>();
   /** The bold line of the `empty` state, such as "No open jobs yet"; none by default. */
   readonly emptyTitle = input('');
-  /** The one sentence of the `empty` state. */
+  /** The one sentence of the `empty` state; none when empty. */
   readonly emptyText = input('');
   /** The message in the `error` banner. */
   readonly errorText = input(DEFAULT_ERROR_TEXT);

@@ -223,6 +223,13 @@ describe('ScreenState', () => {
       expect(host().querySelector('.empty-icon')).toBeNull();
       expect(host().querySelector('h2')).toBeNull();
     });
+
+    it('has no sentence when the screen gives an empty one', () => {
+      fixture.componentInstance.emptyText = '';
+      set('empty');
+
+      expect(host().querySelector('.empty-text')).toBeNull();
+    });
   });
 
   describe("with the screen's own texts", () => {

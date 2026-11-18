@@ -34,10 +34,30 @@ export function searchCustomers(
   return rows;
 }
 
-/** The counter above the list: "9 customers" without a search, "2 customers found" while searching. */
-export function counterText(count: number, searching: boolean): string {
-  const noun = count === 1 ? 'customer' : 'customers';
-  return searching ? `${count} ${noun} found` : `${count} ${noun}`;
+/** The words the counter uses for one and for several (or no) Customers. */
+export interface CounterNoun {
+  readonly one: string;
+  readonly many: string;
+}
+
+/** The Customers list: "9 customers". */
+export const CUSTOMER_NOUN: CounterNoun = { one: 'customer', many: 'customers' };
+
+/** The Archived customers screen (2.3-T3): "3 archived customers". */
+export const ARCHIVED_CUSTOMER_NOUN: CounterNoun = {
+  one: 'archived customer',
+  many: 'archived customers',
+};
+
+/**
+ * The counter above the list: "9 customers" without a search, "2 customers found" while searching. `noun` names the
+ * Customers without a search; the search text always says "customers found", on the Archived screen too (2.3-T1).
+ */
+export function counterText(count: number, searching: boolean, noun = CUSTOMER_NOUN): string {
+  if (searching) {
+    return `${count} ${count === 1 ? CUSTOMER_NOUN.one : CUSTOMER_NOUN.many} found`;
+  }
+  return `${count} ${count === 1 ? noun.one : noun.many}`;
 }
 
 function metaLine(

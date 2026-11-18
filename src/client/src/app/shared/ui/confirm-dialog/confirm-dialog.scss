@@ -1,0 +1,71 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// DESIGN.md "Confirm dialog" (layouts/archive/archive_confirm_360.png): a centred white panel on the scrim, over
+// everything, an open sheet included (it is placed inside the sheet, above the sheet's own scrim and panel).
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-4);
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background-color: color-mix(in srgb, var(--color-scrim) 50%, transparent);
+}
+
+.dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: rem(440px);
+  max-height: 100%;
+  padding: var(--spacing-5);
+  border-radius: var(--rounded-lg);
+  overflow-y: auto;
+  background-color: var(--color-surface-base);
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.title {
+  @include typography('title');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.text {
+  @include typography('body');
+
+  margin: 0 0 var(--spacing-5);
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+// Two full-width buttons, stacked: the action on top, Keep it under it.
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.primary {
+  @include button-primary;
+
+  &[aria-disabled='true'] {
+    cursor: progress;
+  }
+}
+
+.secondary {
+  @include button-secondary;
+}

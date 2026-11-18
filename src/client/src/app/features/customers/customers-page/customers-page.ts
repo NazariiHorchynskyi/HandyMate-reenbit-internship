@@ -15,7 +15,7 @@ import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CustomerForm } from '../customer-form/customer-form';
 import { CustomerResponse, CustomersClient } from '../../../api/generated/api-client';
-import { CUSTOMER_LOAD_ERROR_MESSAGE } from '../customer-messages';
+import { ALL_ARCHIVED_MESSAGE, CUSTOMER_LOAD_ERROR_MESSAGE } from '../customer-messages';
 import { counterText, searchCustomers } from '../customer-search';
 import { Icon } from '../../../shared/ui/icon/icon';
 import {
@@ -43,6 +43,11 @@ export const SEARCH_URL_DELAY_MS = 300;
  * each key at once; the URL is written `SEARCH_URL_DELAY_MS` after the last key, replacing the entry. A row tapped
  * before that writes the text first. The tab bar opens `/customers` with no `q`, which clears the search.
  * With no match, **Add 'Greg' as a new customer** opens the form with Name filled in.
+ *
+ * The counter row has the link **Archived (3)** to `/customers/archived` on the right, from `archivedCount` of the same
+ * answer: "Archived (0)" when none is, and a plain "Archived" when the list failed to load (the count is unknown). With
+ * no active Customer left the empty state says "All your customers are archived." (Design Note 2.3-T3). There is no
+ * link while the list loads.
  */
 @Component({
   selector: 'app-customers-page',
@@ -87,7 +92,30 @@ export class CustomersPage {
   );
 
   protected readonly counter = computed(() =>
-    counterText(this.state() === 'empty' ? 0 : this.rows().length, this.search() !== ''),
+    this.state() === 'empty'
+      ? counterText(0, false)
+      : counterText(this.rows().length, this.search() !== ''),
+  );
+
+  /** How many Customers are archived; 0 while the list loads or failed to load. */
+  protected readonly archivedCount = computed(() => {
+    const state = this.state();
+    return state === 'content' || state === 'empty'
+      ? (this.customers.value()?.archivedCount ?? 0)
+      : 0;
+  });
+
+  /** The words of the link: "Archived (3)", or "Archived" with no count when the list failed to load. */
+  protected readonly archivedLabel = computed(() =>
+    this.state() === 'error' ? 'Archived' : `Archived (${this.archivedCount()})`,
+  );
+
+  /** The empty state: "No customers yet" with a line under it, or, when every Customer is archived, one title. */
+  protected readonly emptyTitle = computed(() =>
+    this.archivedCount() > 0 ? ALL_ARCHIVED_MESSAGE : 'No customers yet',
+  );
+  protected readonly emptyText = computed(() =>
+    this.archivedCount() > 0 ? '' : 'Add your first customer.',
   );
 
   protected readonly formOpen = signal(false);

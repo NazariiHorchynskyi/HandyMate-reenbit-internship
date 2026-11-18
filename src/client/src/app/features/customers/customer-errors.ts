@@ -46,7 +46,8 @@ interface Problem {
 }
 
 /**
- * Maps anything `createCustomer`, `updateCustomer` or `getCustomer` throws to what the screen shows.
+ * Maps anything `createCustomer`, `updateCustomer`, `archiveCustomer`, `restoreCustomer` or `getCustomer` throws to
+ * what the screen shows.
  * - `customer.duplicate_phone` (`409`) with `duplicate { id, name }`: `duplicate`;
  * - `resource.changed_elsewhere` (`409`): `conflict`;
  * - `resource.not_found` (`404`): `notFound`;

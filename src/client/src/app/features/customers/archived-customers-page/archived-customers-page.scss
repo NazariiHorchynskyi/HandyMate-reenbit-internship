@@ -1,0 +1,90 @@
+@use 'fields' as *;
+@use 'functions' as *;
+@use 'tab-page' as *;
+@use '../customer-list';
+
+// Layout: layouts/customers/customers_list_archived_360.png. The search, the counter row and the rows come from
+// _customer-list.scss.
+
+.page {
+  @include tab-page-column;
+
+  // 16 px below the header bar, as on the Customers list.
+  padding-block-start: var(--spacing-4);
+}
+
+.failure {
+  margin-block-end: var(--spacing-4);
+}
+
+// A failed load has no counter row, so the error banner keeps its own gap below the search field.
+.load-error {
+  margin-block-start: var(--spacing-4);
+}
+
+// A row has two tap areas: the link to the card (most of it) and Restore in place of the chevron.
+.archived-row {
+  gap: 0;
+  padding: 0;
+}
+
+.link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--rounded-lg) 0 0 var(--rounded-lg);
+  color: inherit;
+  text-decoration: none;
+
+  &:active {
+    background-color: var(--color-surface-sunken);
+  }
+}
+
+.restore {
+  @include text-action;
+
+  flex: none;
+  margin-inline-end: var(--spacing-3);
+
+  &:disabled {
+    color: var(--color-ink-disabled);
+    cursor: default;
+  }
+
+  &[aria-busy='true'] {
+    cursor: progress;
+  }
+}
+
+// The note under the list, with the archive icon.
+.note {
+  @include typography('meta');
+
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+  margin: var(--spacing-4) 0 0;
+  color: var(--color-ink-secondary);
+
+  app-icon {
+    --spacing-icon: #{rem(20px)};
+  }
+}
+
+// No match: a centred heading, with no Add button (a new Customer is added from the Customers list).
+.no-match {
+  padding-block: var(--spacing-6);
+  text-align: center;
+}
+
+.no-match-title {
+  @include typography('title');
+
+  margin: 0;
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}

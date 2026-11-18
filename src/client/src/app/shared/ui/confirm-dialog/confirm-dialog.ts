@@ -1,0 +1,177 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
+import { Spinner } from '../spinner/spinner';
+
+let nextId = 1;
+
+/**
+ * The confirm dialog (DESIGN.md "Confirm dialog", Design Note 2.3-T3): a centred panel over a scrim with a title, one
+ * sentence, the action on top and **Keep it** under it. A labelled and described `role="alertdialog"`, built like
+ * `Sheet` rather than with the native `<dialog>`. It knows nothing about what it confirms: the parent removes it.
+ *
+ * - **Focus** goes to **Keep it** when it opens (the safe choice), wraps at both ends with Tab, is brought back when it
+ *   lands outside, and returns to the element that had it before the dialog opened when the dialog is destroyed.
+ * - **Everything else is `inert`** while it is open (each sibling on the way up to `<body>`), so a screen reader's
+ *   cursor or a tap cannot reach the fields behind it; only the elements it made inert are freed again.
+ * - **Keep it**, **Esc** and the **scrim** emit `cancelled`; the action emits `confirmed`.
+ * - It can open inside an open `Sheet`: it stays in the sheet's element (so the sheet's focus guard leaves it alone)
+ *   and stops its own Esc and Tab, so Esc never reaches the sheet and Tab never leaves the dialog.
+ * - `busy`: a spinner on the action, `aria-busy`, and nothing can be tapped or closed. The buttons stay focusable
+ *   (`aria-disabled`), so the focus never falls out of the dialog.
+ */
+@Component({
+  selector: 'app-confirm-dialog',
+  imports: [Spinner],
+  template: `
+    <div class="scrim" aria-hidden="true" (click)="cancel()"></div>
+    <div
+      #dialog
+      class="dialog"
+      role="alertdialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-labelledby]="titleId"
+      [attr.aria-describedby]="textId"
+    >
+      <h2 class="title" [id]="titleId">{{ heading() }}</h2>
+      <p class="text" [id]="textId">{{ text() }}</p>
+      <div class="buttons">
+        <button
+          class="primary"
+          type="button"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          [attr.aria-busy]="busy() ? 'true' : null"
+          (click)="confirm()"
+        >
+          @if (busy()) {
+            <app-spinner />
+          }
+          {{ actionLabel() }}
+        </button>
+        <button
+          #keepButton
+          class="secondary"
+          type="button"
+          [attr.aria-disabled]="busy() ? 'true' : null"
+          (click)="cancel()"
+        >
+          Keep it
+        </button>
+      </div>
+    </div>
+  `,
+  styleUrl: './confirm-dialog.scss',
+  host: { '(keydown)': 'onKeydown($event)', '(document:focusin)': 'onFocusIn($event)' },
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ConfirmDialog {
+  /** The question, such as "Archive Linda Carter?": it labels the dialog. */
+  readonly heading = input.required<string>();
+  /** The one sentence that says what will happen: it describes the dialog. */
+  readonly text = input.required<string>();
+  /** The verb on the action button, such as "Archive customer". */
+  readonly actionLabel = input.required<string>();
+  /** The action is on its way: a spinner, and nothing can be tapped or closed. */
+  readonly busy = input(false);
+
+  /** The action was tapped. */
+  readonly confirmed = output<void>();
+  /** Keep it, Esc or the scrim: the parent closes the dialog. */
+  readonly cancelled = output<void>();
+
+  protected readonly titleId = `app-confirm-dialog-title-${nextId}`;
+  protected readonly textId = `app-confirm-dialog-text-${nextId++}`;
+
+  private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
+  private readonly keepButton = viewChild.required<ElementRef<HTMLButtonElement>>('keepButton');
+  private readonly opener = document.activeElement;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  /** The elements this dialog made inert, and only those (one that was inert already stays so). */
+  private readonly madeInert: HTMLElement[] = [];
+
+  constructor() {
+    afterNextRender(() => {
+      this.makeOutsideInert();
+      this.keepButton().nativeElement.focus();
+    });
+
+    inject(DestroyRef).onDestroy(() => {
+      for (const element of this.madeInert) {
+        element.removeAttribute('inert');
+      }
+      const opener = this.opener;
+      if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
+        opener.focus();
+      }
+    });
+  }
+
+  protected confirm(): void {
+    if (!this.busy()) {
+      this.confirmed.emit();
+    }
+  }
+
+  protected cancel(): void {
+    if (!this.busy()) {
+      this.cancelled.emit();
+    }
+  }
+
+  /** Focus that lands outside the dialog (a script, a click that got through) is brought back to Keep it. */
+  protected onFocusIn(event: FocusEvent): void {
+    const target = event.target;
+    if (target instanceof Node && !this.host.contains(target)) {
+      this.keepButton().nativeElement.focus();
+    }
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.cancel();
+      return;
+    }
+    if (event.key !== 'Tab') {
+      return;
+    }
+
+    event.stopPropagation();
+    const dialog = this.dialog().nativeElement;
+    const items = [...dialog.querySelectorAll<HTMLElement>('button')];
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !dialog.contains(active) || active === dialog)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private makeOutsideInert(): void {
+    for (let node: HTMLElement = this.host; node.parentElement; node = node.parentElement) {
+      if (node === document.body) {
+        return;
+      }
+      for (const sibling of Array.from(node.parentElement.children)) {
+        if (sibling !== node && sibling instanceof HTMLElement && !sibling.hasAttribute('inert')) {
+          sibling.setAttribute('inert', '');
+          this.madeInert.push(sibling);
+        }
+      }
+    }
+  }
+}
