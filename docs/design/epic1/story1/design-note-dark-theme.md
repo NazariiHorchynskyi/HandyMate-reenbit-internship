@@ -5,20 +5,21 @@
 
 ## 1. What this touches
 
-The client asked for a dark theme that follows the phone's system setting (decision D9 of the 12 Nov meeting; open question OQ-43). This task only **designs** it and agrees the look with the client. Nothing is built, and `DESIGN.md` is not changed until the client approves.
+The client asked for a dark theme that follows the phone's system setting (decision D9 of the 12 Nov meeting; open question OQ-43). This task only **designs** it, including a small Light / Dark / System switch on the More screen, and agrees the look with the client. Nothing is built, and `DESIGN.md` is not changed until the client approves.
 
 It produces:
 - A dark palette for the 23 colour tokens of `DESIGN.md`, with contrast checked (section 4).
-- Mock-ups of the screens built so far in dark. Sign up (phone, phone with errors, desktop) is already on the design canvas ("Dark · sign up" boards). Sign in, the app shell and Company profile follow.
+- Mock-ups in dark, in [`dark-theme/`](dark-theme/index.html): Sign up, Sign in, Jobs (app shell), More with the new Appearance switch, Company profile (phone and desktop) and the status banners. One example of each kind of screen, not every state. They are static HTML pages with PNG pictures, made from the light mock-ups with colours changed only. The design canvas has more screens and states ("Dark theme" rows).
 - A short proposal of the build and its timing for the next client meeting.
 
-Why the build is small: every colour in the client comes from `src/client/src/styles/_tokens.scss`, and no component stylesheet has a hex colour. The build needs a dark token set plus a few fixes: `color-scheme: light` in `styles.scss`, the select chevron in `_fields.scss` (its colour is inside an inline SVG), company logo tiles, and `theme-color` in `index.html`.
+Why the build is small: every colour in the client comes from `src/client/src/styles/_tokens.scss`, and no component stylesheet has a hex colour. The build needs a dark token set plus a few fixes: `color-scheme: light` in `styles.scss`, the select chevron in `_fields.scss` (its colour is inside an inline SVG), company logo tiles, and `theme-color` in `index.html`. The switch is a new section in the More page, which already groups rows under headings.
 
 ## 2. Data flow
 
 1. The phone switches between light and dark; the browser reports it as `prefers-color-scheme`.
 2. `:root` keeps the light tokens. A `@media (prefers-color-scheme: dark)` block overrides only the `--color-…` properties; typography, spacing and radii stay.
 3. Components already use `var(--color-…)`, so every screen repaints live with no component changes. `color-scheme: light dark` makes native controls (select list, scrollbar, autofill) follow.
+4. The Provider can override the phone in More › Appearance (System, Light or Dark). The choice is kept on the device, and sets a `data-theme` attribute on `<html>` that the same tokens react to. **System** is the default and removes the override.
 
 The look is agreed first: palette from each token's role, mock-ups drawn from the real light mock-ups with colours changed only, then shown to the client with the timing.
 
@@ -46,22 +47,42 @@ The look is agreed first: palette from each token's role, mock-ups drawn from th
 #### Option A: CSS only, follows the system
 
 - **Pros:** exactly the request; no state, storage or settings screen.
-- **Cons:** the Provider cannot pick a theme different from the phone's.
+- **Cons:** the Provider cannot pick a theme different from the phone's, for example light outdoors in the sun.
 
-#### Option B: Add a Light / Dark / System switch in Account
+#### Option B: Follows the system by default, with a Light / Dark / System switch
 
-- **Pros:** lets a Provider use light in the sun whatever the phone says.
-- **Cons:** the client did not ask for it; a new setting, storage and a control; the theme must be set before first paint, and the server's `script-src 'self'` blocks an inline script, so it needs a separate small file.
+- **Pros:** lets a Provider use light in the sun whatever the phone says; the default still is the phone's setting.
+- **Cons:** the client did not ask for it; a setting stored on the device and a control; the theme must be set before first paint, and the server's `script-src 'self'` blocks an inline script, so it needs a separate small file.
+
+### Where the switch lives
+
+#### Option A: A section "Appearance" on the More screen
+
+- **Pros:** one tap, and the result is visible at once; More already groups rows under headings; the segmented control is already in `DESIGN.md` (sunken track, 48 px); no new route.
+- **Cons:** More shows a control among rows that open screens.
+
+#### Option B: A row "Appearance" in More that opens its own page
+
+- **Pros:** the same pattern as the other rows; room for more display settings later.
+- **Cons:** a whole page for one setting; three taps instead of one; a new route and screen.
+
+#### Option C: A section on the Account screen
+
+- **Pros:** no new section on More.
+- **Cons:** Account is about the sign-in (email, password, sign out), so a Provider will not look for the look of the app there.
 
 ## 4. Chosen approach and why
 
 1. **Look: Option A, soft dark.**  
    **Reason:** it answers the actual complaint and keeps the structure of the light theme. Text never uses pure white.
 
-2. **Application: Option A, follows the system.**  
-   **Reason:** it is the whole request. The switch is asked of the client as a question (section 7); if they want it, it is part of the same build.
+2. **Application: Option B, follows the system by default, with a switch.**  
+   **Reason:** the default is exactly the request, and the switch removes the sunlight risk of `DESIGN.md` (a dark phone outdoors) at a small cost.
 
-3. **The dark palette.** Each token keeps its role: surfaces get lighter as they rise, the action and status colours are lightened to read on dark, tints become dark tints, and the focus ring is inverted.
+3. **Where the switch lives: Option A, a section "Appearance" on More.**  
+   **Reason:** for a user who is not comfortable with technology the fewest steps win, and one setting does not need its own page. If more display settings appear, the section can become a row that opens a page. The mock-up is `dark-theme/more-appearance-phone`: three segments **System** (default), **Light**, **Dark**, and the line "System follows your phone's light or dark setting." The selected segment has a check mark, a border and the primary colour, not only a lighter fill, because on a dark track a fill alone is too weak (1.2:1) and colour must not be the only signal.
+
+4. **The dark palette.** Each token keeps its role: surfaces get lighter as they rise, the action and status colours are lightened to read on dark, tints become dark tints, and the focus ring is inverted.
 
    | Token | Light | Dark |
    |---|---|---|
@@ -86,23 +107,24 @@ The look is agreed first: palette from each token's role, mock-ups drawn from th
 
 ## 5. Risks and impact
 
-1. **Sunlight:** `DESIGN.md` chose light-only for direct sun. The theme follows the phone, so without a switch a Provider outdoors on a dark phone gets the dark theme.
-2. **Logos:** a dark logo on a transparent background vanishes on a dark tile. Planned fix: keep logo tiles light in both themes.
-3. **Light blocks on a dark screen:** the Document preview in Company profile, and later Documents and Customer pages, show what the customer sees, so they stay light. It must look deliberate (border, no glow).
-4. **Native controls:** `color-scheme` changes from `light` to `light dark`; the select list, autofill and scrollbar must be checked on a real iPhone and Android phone.
-5. **Tests:** Vitest in jsdom does not evaluate media queries. Dark colours are covered by a test that every token has a dark value and by a manual check with emulated `prefers-color-scheme: dark`.
-6. **Future screens:** a raw hex in one component breaks it in dark. The tokens-only rule already exists; a lint rule for raw colours is worth a small task.
-7. No effect on the server, data, security or deployment.
+1. **Sunlight:** `DESIGN.md` chose light-only for direct sun. The theme follows the phone, so a Provider outdoors on a dark phone gets the dark theme. The switch in More lets them pick Light, but they have to know it is there.
+2. **No flash on load:** the stored choice must be applied before the first paint, or a Provider who chose Dark sees a light flash. The server's `script-src 'self'` blocks an inline script, so this needs a separate small script file.
+3. **Logos:** a dark logo on a transparent background vanishes on a dark tile. Planned fix: keep logo tiles light in both themes.
+4. **Light blocks on a dark screen:** the Document preview in Company profile, and later Documents and Customer pages, show what the customer sees, so they stay light. It must look deliberate (border, no glow).
+5. **Native controls:** `color-scheme` changes from `light` to `light dark`; the select list, autofill and scrollbar must be checked on a real iPhone and Android phone.
+6. **Tests:** Vitest in jsdom does not evaluate media queries. Dark colours are covered by a test that every token has a dark value and by a manual check with emulated `prefers-color-scheme: dark`.
+7. **Future screens:** a raw hex in one component breaks it in dark. The tokens-only rule already exists; a lint rule for raw colours is worth a small task.
+8. No effect on the server, data, security or deployment. The choice stays on the device (it does not follow the Provider to another phone).
 
 ## 6. Technologies
 
-- CSS custom properties, `prefers-color-scheme`, `color-scheme`, `theme-color` meta; SCSS in Angular 22.2.4 (for the build).
+- CSS custom properties, `prefers-color-scheme`, `color-scheme`, `theme-color` meta, `localStorage` for the choice; SCSS in Angular 22.2.4 (for the build).
 - The shared design canvas for the mock-ups.
 - WCAG contrast ratio calculated with a Node script (not committed); browser DevTools emulation of `prefers-color-scheme`.
 
 ## 7. Questions for the BA/QA intern
 
-- **Requirements:** Does the client want a manual Light / Dark / System switch in Account, or only the phone's setting?
+- **Requirements:** The client asked only for the phone's setting. Is the Light / Dark / System switch in More › Appearance welcome, and should the choice stay on the device only, not follow the Provider to another phone?
 - **Requirements:** Should Customer pages, PDFs and emails follow dark mode? Proposed: no, they stay light.
 - **Acceptance criteria:** Is it acceptable that the Document preview and logo tiles stay light inside a dark screen?
 - **Future considerations:** Should every new story have "looks right in dark" in its acceptance criteria?
@@ -112,7 +134,7 @@ The look is agreed first: palette from each token's role, mock-ups drawn from th
 1 hour for this design task.
 
 - Palette, contrast check and Sign up in dark - 0.25 hours (done);
-- Sign in, app shell and Company profile in dark - 0.5 hours;
+- The other screens in dark, and the Appearance section in More - 0.5 hours (done);
 - Short proposal for the client meeting - 0.25 hours.
 
-The build after approval is a separate task of about 3 hours.
+The build after approval is a separate task of about 3 hours, including the switch (theme service and stored choice, the section in More, no flash on load, tests).
