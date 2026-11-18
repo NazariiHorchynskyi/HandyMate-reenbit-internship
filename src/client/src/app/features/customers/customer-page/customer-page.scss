@@ -1,0 +1,107 @@
+@use 'fields' as *;
+@use 'tab-page' as *;
+
+:host {
+  display: block;
+}
+
+.page {
+  @include tab-page-column;
+
+  // 16 px below the header bar, as on Jobs and Account.
+  padding-block-start: var(--spacing-4);
+}
+
+// One white bordered card per block (customer_card_360). The blocks are siblings inside the screen state's content.
+.block {
+  display: block;
+  margin-block-end: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.label {
+  @include typography('meta');
+
+  display: flex;
+  gap: var(--spacing-1);
+  align-items: center;
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+.lock {
+  --spacing-icon: 16px;
+}
+
+.text {
+  @include typography('body');
+
+  margin: 0;
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.strong {
+  font-weight: 600;
+}
+
+// Line breaks of the notes are kept.
+.notes {
+  white-space: pre-wrap;
+}
+
+// A tap-to-call or maps row: icon and text in blue, as high as a tap target needs.
+.row {
+  @include text-action;
+
+  display: flex;
+  gap: var(--spacing-3);
+  justify-content: flex-start;
+  min-height: var(--spacing-row-min-height);
+  padding: 0;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+// An Address: a pin and the text, not a link.
+.place {
+  @include typography('body');
+
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: flex-start;
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+// Addresses in one card, a line between them.
+.address + .address {
+  margin-block-start: var(--spacing-1);
+  padding-block-start: var(--spacing-3);
+  border-block-start: 1px solid var(--color-border-default);
+}
+
+.message {
+  @include tab-page-text;
+
+  margin-block-start: 0;
+}
+
+.back {
+  @include text-action;
+}
+
+.line {
+  display: block;
+  width: 100%;
+  margin-block-start: var(--spacing-3);
+
+  &.short {
+    width: 30%;
+    margin-block-start: 0;
+  }
+}

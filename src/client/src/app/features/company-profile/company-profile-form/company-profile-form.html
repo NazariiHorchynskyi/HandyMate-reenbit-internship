@@ -33,66 +33,17 @@
     </section>
 
     <section class="card">
-      <div class="field">
-        <label class="label" for="company-profile-phone-1">
-          Phone <span aria-hidden="true">*</span>
-        </label>
-        <input
-          id="company-profile-phone-1"
-          class="input"
-          type="tel"
-          [formField]="form.phone1"
-          autocomplete="tel-national"
-          inputmode="tel"
-          placeholder="(555) 234-5678"
-          [attr.aria-invalid]="phone1Errors().length > 0 ? 'true' : null"
-          [attr.aria-describedby]="phone1Errors().length > 0 ? phone1ErrorId : null"
-        />
-        @if (phone1Errors().length > 0) {
-          <app-field-error [errorId]="phone1ErrorId" [messages]="phone1Errors()" />
-        }
-      </div>
-
-      @if (secondPhoneShown()) {
-        <div class="field">
-          <label class="label" for="company-profile-phone-2">Second phone</label>
-          <div class="phone-row">
-            <input
-              id="company-profile-phone-2"
-              class="input"
-              type="tel"
-              [formField]="form.phone2"
-              autocomplete="tel-national"
-              inputmode="tel"
-              placeholder="(555) 234-5678"
-              [attr.aria-invalid]="phone2Errors().length > 0 ? 'true' : null"
-              [attr.aria-describedby]="phone2Errors().length > 0 ? phone2ErrorId : null"
-            />
-            <button
-              class="text"
-              type="button"
-              aria-label="Remove second phone"
-              [disabled]="saving()"
-              (click)="removeSecondPhone()"
-            >
-              Remove
-            </button>
-          </div>
-          @if (phone2Errors().length > 0) {
-            <app-field-error [errorId]="phone2ErrorId" [messages]="phone2Errors()" />
-          }
-        </div>
-      } @else {
-        <button
-          #addPhoneButton
-          class="text add-phone"
-          type="button"
-          [disabled]="saving()"
-          (click)="addSecondPhone()"
-        >
-          + Add phone
-        </button>
-      }
+      <app-phone-list
+        [fields]="phoneFields()"
+        [errors]="phoneErrors()"
+        [max]="2"
+        [requiredFirst]="true"
+        [labels]="phoneLabels"
+        idPrefix="company-profile-phone"
+        [disabled]="saving()"
+        (add)="addSecondPhone()"
+        (remove)="removeSecondPhone()"
+      />
     </section>
 
     <section class="card">
