@@ -518,6 +518,71 @@
         }
       }
     },
+    "/api/auth/resend-confirmation-by-link": {
+      "post": {
+        "tags": [
+          "EmailConfirmation"
+        ],
+        "summary": "Sends a new confirmation link to the user from a confirmation link that does not work, without a sign-in (Story 1.2).",
+        "description": "Anonymous: the page that link opens is often used on another device. Takes only the `userId` from the link and sends to the address stored on that account, never to an address from the request. Always `202`, whether or not an email was sent (a missing, malformed or unknown user, a confirmed email, or a request inside the one-email-per-minute limit, sends nothing), so the client must not promise that an email was sent. An empty or unreadable body is the only `400`: it is rejected before this runs.",
+        "operationId": "ResendConfirmationByLink",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendConfirmationByLinkRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendConfirmationByLinkRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResendConfirmationByLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me": {
       "get": {
         "tags": [
@@ -1779,6 +1844,20 @@
           }
         },
         "description": "Body of `POST /api/auth/refresh`."
+      },
+      "ResendConfirmationByLinkRequest": {
+        "required": [
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The `userId` from the link.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/auth/resend-confirmation-by-link`: the user from the confirmation link."
       },
       "ResetLinkRequest": {
         "required": [

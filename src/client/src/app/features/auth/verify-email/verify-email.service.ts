@@ -15,7 +15,14 @@ export type ConfirmEmailResult =
   /** Anything else (too many attempts, no connection, a server error): the link may still be good, so try again. */
   | { readonly kind: 'failed'; readonly message: string };
 
-/** Checks the link of the confirmation email (Story 1.2). It needs no signed-in user. */
+/** What the verify-email page shows after a new link was asked for. */
+export type ResendLinkResult =
+  /** `202`: the server accepted the request. It answers the same when nothing was sent, so this is no promise of an email. */
+  | { readonly kind: 'accepted' }
+  /** Anything else (too many attempts, no connection, a server error). */
+  | { readonly kind: 'failed'; readonly message: string };
+
+/** Checks the link of the confirmation email and asks for a new one (Story 1.2). It needs no signed-in user. */
 @Injectable({ providedIn: 'root' })
 export class VerifyEmailService {
   private readonly client = inject(EmailConfirmationClient);
@@ -29,6 +36,16 @@ export class VerifyEmailService {
       return isLinkInvalid(error)
         ? { kind: 'invalid' }
         : { kind: 'failed', message: errorToMessage(error) };
+    }
+  }
+
+  /** Sends `POST /api/auth/resend-confirmation-by-link` with the `userId` of the link, for a link that does not work. */
+  async resend(userId: string): Promise<ResendLinkResult> {
+    try {
+      await firstValueFrom(this.client.resendConfirmationByLink({ userId }));
+      return { kind: 'accepted' };
+    } catch (error) {
+      return { kind: 'failed', message: errorToMessage(error) };
     }
   }
 }

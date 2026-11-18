@@ -179,6 +179,7 @@ public sealed class AuthenticationTests
                 "api/auth/confirm-email",
                 "api/auth/forgot-password",
                 "api/auth/refresh",
+                "api/auth/resend-confirmation-by-link",
                 "api/auth/reset-password",
                 "api/auth/reset-password/check",
                 "api/auth/sign-in",

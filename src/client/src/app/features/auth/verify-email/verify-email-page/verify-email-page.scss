@@ -17,3 +17,9 @@
 
   text-decoration: none;
 }
+
+.secondary {
+  @include text-action;
+
+  margin-top: var(--spacing-3);
+}

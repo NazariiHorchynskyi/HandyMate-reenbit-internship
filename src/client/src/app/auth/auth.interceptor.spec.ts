@@ -120,6 +120,7 @@ describe('authInterceptor', () => {
     `${API}/api/auth/sign-out`,
     // The page a confirmation link opens, often without a session.
     `${API}/api/auth/confirm-email`,
+    `${API}/api/auth/resend-confirmation-by-link`,
   ])('does not add the token to %s', async (url) => {
     auth.setSession(session('a'));
 

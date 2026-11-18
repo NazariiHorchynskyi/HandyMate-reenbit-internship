@@ -9,6 +9,7 @@ import {
   ApiProblemDetailsCode,
   ConfirmEmailRequest,
   EmailConfirmationClient,
+  ResendConfirmationByLinkRequest,
   SwaggerException,
 } from '../../../../api/generated/api-client';
 import { routes } from '../../../../app.routes';
@@ -23,17 +24,27 @@ describe('VerifyEmailPage', () => {
   let harness: RouterTestingHarness;
   let confirmEmail: Mock<(request: ConfirmEmailRequest) => Observable<void>>;
   let call: Subject<void>;
+  let resendConfirmationByLink: Mock<
+    (request: ResendConfirmationByLinkRequest) => Observable<void>
+  >;
+  let resendCall: Subject<void>;
 
   beforeEach(() => {
     confirmEmail = vi.fn<(request: ConfirmEmailRequest) => Observable<void>>(() => {
       call = new Subject<void>();
       return call;
     });
+    resendConfirmationByLink = vi.fn<
+      (request: ResendConfirmationByLinkRequest) => Observable<void>
+    >(() => {
+      resendCall = new Subject<void>();
+      return resendCall;
+    });
     TestBed.configureTestingModule({
       // The app's own routes, so the lazy /verify-email route is covered too.
       providers: [
         provideRouter(routes),
-        { provide: EmailConfirmationClient, useValue: { confirmEmail } },
+        { provide: EmailConfirmationClient, useValue: { confirmEmail, resendConfirmationByLink } },
       ],
     });
   });
@@ -133,14 +144,53 @@ describe('VerifyEmailPage', () => {
       expect(text('a.primary')).toBe('Continue');
     });
 
-    it('has no resend and no email field: a new link is requested in the app', async () => {
+    it('offers Resend confirmation, with no email field, when the link has a userId', async () => {
       await open();
       await fails(LINK_INVALID);
 
-      expect(query('form')).toBeNull();
+      expect(text('button.secondary')).toBe('Resend confirmation');
       expect(query('input')).toBeNull();
-      expect(root().textContent).not.toMatch(/resend confirmation\s*$/i);
+      expect(query('a.primary')).not.toBeNull();
+    });
+
+    it('asks for a new link for the userId of the link and says nothing is promised', async () => {
+      await open();
+      await fails(LINK_INVALID);
+
+      query<HTMLButtonElement>('button.secondary')!.click();
+      await stable();
+      expect(resendConfirmationByLink).toHaveBeenCalledExactlyOnceWith({ userId: '0192f3a4' });
+      expect(query<HTMLButtonElement>('button.secondary')?.disabled).toBe(true);
+
+      resendCall.next();
+      resendCall.complete();
+      await stable();
+      expect(text('app-banner.banner-info')).toBe(
+        "If your email needs confirming, we've sent a new link.",
+      );
+      expect(query('a.primary')).not.toBeNull();
+    });
+
+    it('shows why a new link could not be asked for and lets the user try again', async () => {
+      await open();
+      await fails(LINK_INVALID);
+
+      query<HTMLButtonElement>('button.secondary')!.click();
+      await stable();
+      resendCall.error(problem(429, ApiProblemDetailsCode.Rate_limit_exceeded));
+      await stable();
+
+      expect(text('app-banner.banner-danger[role="alert"]')).toBe(
+        ERROR_MESSAGES[ApiProblemDetailsCode.Rate_limit_exceeded],
+      );
+      expect(query<HTMLButtonElement>('button.secondary')?.disabled).toBe(false);
+    });
+
+    it('offers no resend for a link without a userId, only Continue', async () => {
+      await open('?token=abc');
+
       expect(query('button')).toBeNull();
+      expect(text('a.primary')).toBe('Continue');
     });
 
     it.each([
