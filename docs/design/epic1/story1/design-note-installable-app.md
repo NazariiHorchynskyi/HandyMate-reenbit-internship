@@ -293,3 +293,5 @@ The code is small (one service, one banner source, config files, safe-area lines
 - nginx locations - 0.25 h;
 - Manual check with the production build (install, offline, new version, sign-out) and `curl -I` on the web image - 0.75 h;
 - Project checks, Tech Stack and Project Structure update - 0.25 h.
+
+**Actual:** about 1 h 20 min (2026-11-18, 20:40 – 22:00), from the start of the implementation to the docs update, including the manual check in desktop Chrome (steps 1–6 passed) and `curl -I` on the web image. The Design Note itself was written before 20:40 and is not included. Differences from the plan: `ng add @angular/pwa` stopped at once ("Cannot statically analyze bootstrapApplication call in src/main.ts", because the app starts with `buildAppConfig(config)`), so its steps were done by hand; the rail's left inset was dropped, since `body` already pads the sides; `AppUpdateService` is started with `provideAppInitializer`. The checks on a real Android phone and iPhone remain for staging.
