@@ -18,7 +18,8 @@ export type IconName =
   | 'lock'
   | 'search'
   | 'refresh'
-  | 'plus';
+  | 'plus'
+  | 'archive';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -111,6 +112,11 @@ export type IconName =
         @case ('plus') {
           <path d="M12 5v14" />
           <path d="M5 12h14" />
+        }
+        @case ('archive') {
+          <rect x="3" y="4" width="18" height="5" rx="1" />
+          <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" />
+          <path d="M10 13h4" />
         }
         @case ('warning') {
           <path

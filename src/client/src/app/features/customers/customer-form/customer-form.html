@@ -235,9 +235,30 @@
         }
       </div>
 
+      @if (customer()) {
+        <app-archive-customer-button
+          [disabled]="busy()"
+          [busy]="archiving()"
+          (pressed)="askArchive()"
+        />
+      }
+
+      @if (confirmingArchive()) {
+        <app-confirm-dialog
+          [heading]="archiveHeading()"
+          [text]="archiveText()"
+          [actionLabel]="archiveLabel"
+          [busy]="archiving()"
+          (confirmed)="confirmArchive()"
+          (cancelled)="keepCustomer()"
+        />
+      }
+
       <p class="visually-hidden" role="status">
         @if (saving()) {
           Saving the customer…
+        } @else if (archiving()) {
+          Archiving the customer…
         }
       </p>
     </div>

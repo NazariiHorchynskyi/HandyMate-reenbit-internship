@@ -20,11 +20,13 @@ export type LoadResult =
   | { readonly kind: 'busy' };
 
 /**
- * Saves and reads a Customer for the form (Design Note 2.1-T3). Provided by the form, so there is one per visit.
+ * Saves, reads, archives and restores a Customer (Design Notes 2.1-T3, 2.3-T3). Provided by the component that uses
+ * it (the form, the card, the Archived customers page), so there is one per visit.
  *
- * One request at a time: while Save or Reload is on its way, another one is answered `busy` and sends nothing, so a
- * double tap never makes two Customers. A failure is mapped to what the screen shows (`toCustomerError`); nothing
- * about the Customer (name, phone, email, Address, notes) is logged here or in the mapping.
+ * One request at a time: while Save, Archive, Restore or Reload is on its way, another one is answered `busy` and
+ * sends nothing, so a double tap never makes two Customers or sends a second archive. A failure is mapped to what the
+ * screen shows (`toCustomerError`); nothing about the Customer (name, phone, email, Address, notes) is logged here
+ * or in the mapping.
  */
 @Injectable()
 export class CustomerService {
@@ -33,7 +35,7 @@ export class CustomerService {
   private readonly sending = signal(false);
   private readonly reading = signal(false);
 
-  /** True while Save is on its way. */
+  /** True while Save, Archive or Restore is on its way. */
   readonly saving = this.sending.asReadonly();
   /** True while Reload is on its way. */
   readonly loading = this.reading.asReadonly();
@@ -48,6 +50,16 @@ export class CustomerService {
   /** `PUT /api/customers/{id}`; `body.version` is the one the form last saw. */
   update(id: string, body: UpdateCustomerRequest): Promise<SaveResult> {
     return this.save(() => this.api.updateCustomer(id, body));
+  }
+
+  /** `POST /api/customers/{id}/archive`: the answer is the archived Customer. */
+  archive(id: string): Promise<SaveResult> {
+    return this.save(() => this.api.archiveCustomer(id));
+  }
+
+  /** `POST /api/customers/{id}/restore`: the answer is the active Customer. */
+  restore(id: string): Promise<SaveResult> {
+    return this.save(() => this.api.restoreCustomer(id));
   }
 
   /** `GET /api/customers/{id}`: the latest Customer, for Reload after a conflict. */

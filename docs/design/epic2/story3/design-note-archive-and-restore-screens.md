@@ -21,7 +21,7 @@
 
 ### Archive (Edit sheet)
 1. The Provider opens a Customer card and taps **Edit**. At the end of the sheet's body, under Notes and a divider, there is a secondary button with the `archive` icon: **Archive customer** (`archive_button_360.png`). It shows only in Edit, never in New.
-2. A tap opens the confirm dialog inside the sheet (`archive_confirm_360.png`): "Archive Linda Carter?", "They'll be hidden from your customer list and search. You can restore them anytime from Archived customers.", **Archive customer** (primary) and **Keep it** (secondary). Focus goes to **Keep it**.
+2. A tap opens the confirm dialog inside the sheet (`archive_confirm_360.png`): "Archive Linda Carter?", "They'll be hidden from your customer list and search. You can restore them anytime from Archived customers.", **Archive customer** (primary) and **Keep it** (secondary). When the sheet has unsaved changes, the sentence ends with "Changes you haven't saved will be lost." (agreed with the developer on 2026-11-18). Focus goes to **Keep it**, and everything behind the dialog is inert while it is open.
 3. **Keep it**, Esc or a tap on the scrim closes the dialog. Focus returns to **Archive customer**, and nothing typed is lost.
 4. **Archive customer** shows a spinner and sends `archiveCustomer(id)` through `CustomerService` (one request at a time, as Save works). The form's fields are read-only while it runs.
 5. **Success:** the form emits `archived` with the answer. The card shows the toast **"Linda Carter archived."** and navigates to `/customers` with `replaceUrl`, so browser Back doesn't come back to the card. The list loads again, without the Customer, and the link shows N + 1. Anything typed and not saved is dropped on purpose.
@@ -31,7 +31,7 @@
    - `404`: "This customer no longer exists."
 
 ### The "Archived (N)" link and the all-archived state (Customers list)
-1. `archivedCount` comes from the list answer the page already loads. When it is above 0, the counter row shows a link on the right with the `archive` icon, **"Archived (3)"**, which opens `/customers/archived`. Its tap target is at least 48 px. When the count is 0, or while the list loads or fails, there is no link.
+1. `archivedCount` comes from the list answer the page already loads. Once the list has loaded, the counter row shows a link on the right with the `archive` icon, **"Archived (3)"**, which opens `/customers/archived`. Its tap target is at least 48 px. With no archived Customers the link still shows, as **"Archived (0)"**, and opens the empty Archived screen (agreed with the developer on 2026-11-18, instead of 2.3-T1's "hidden at 0"). When the list fails to load, the link shows a plain **"Archived"** with no count next to **Refresh**, because the count is unknown (agreed with the developer on 2026-11-18). While the list loads, there is no link.
 2. No active Customers with `archivedCount > 0`: the empty state says **"All your customers are archived."**, with no second line. The counter row shows "0 customers" and the link, and **New customer** stays in the sticky bar. With both counts at 0, the page shows the existing "No customers yet" state.
 
 ### Archived customers screen (`/customers/archived`)
@@ -163,7 +163,7 @@
 - **Confirm dialog:** the title and text, the action and **Keep it**, focus on open and on close, Esc and the scrim, the Tab trap, and the busy action.
 - **Form:** **Archive customer** only in Edit; the dialog opens and **Keep it** keeps what was typed; archive emits `archived`; the network failure banner with **Try again** repeats the archive; the `409` and `404` banners; the button is disabled while Save runs.
 - **Card:** after an archive, the toast and `/customers` with `replaceUrl`. An archived card has the banner and no **Edit**. Restore success brings **Edit** back and shows the toast. Restore failure shows the banner with **Try again**.
-- **List:** the link with its count, no link at 0, and the all-archived state.
+- **List:** the link with its count, "Archived (0)" at 0, a plain "Archived" on a failed load, no link while loading, and the all-archived state.
 - **Archived page:** the rows from `listCustomers(true)`, search and the counter texts, a row link to the card, a Restore that removes the row and shows the toast, a failure banner with **Try again**, a `404` that reloads, the empty, no-match, loading and error states, and the note under the list.
 - **Routing:** `/customers/archived` opens the Archived page with ← Back.
 

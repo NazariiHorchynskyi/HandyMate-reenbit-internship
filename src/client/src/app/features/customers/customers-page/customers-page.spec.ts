@@ -202,6 +202,53 @@ describe('CustomersPage', () => {
     expect(newButton()).toBeDefined();
   });
 
+  describe('archived customers', () => {
+    function archivedLink(): HTMLAnchorElement | null {
+      return query<HTMLAnchorElement>('.bar a.archived');
+    }
+
+    it('shows the link "Archived (3)" with the archive icon on the right of the counter row, to the Archived customers screen', async () => {
+      create(of({ items: ITEMS, archivedCount: 3 }));
+      await settle();
+
+      const link = archivedLink()!;
+      expect(link.textContent?.trim()).toBe('Archived (3)');
+      expect(link.getAttribute('href')).toBe('/customers/archived');
+      expect(link.hasAttribute('aria-label')).toBe(false);
+      expect(link.querySelector('app-icon')).not.toBeNull();
+      expect(link.previousElementSibling).toBe(query('.counter'));
+    });
+
+    it('shows "Archived (0)" with nothing archived, a plain "Archived" next to Refresh when the list fails to load, and no link while it loads', async () => {
+      create(of({ items: ITEMS, archivedCount: 0 }));
+      await settle();
+      expect(archivedLink()?.textContent?.trim()).toBe('Archived (0)');
+      expect(archivedLink()?.getAttribute('href')).toBe('/customers/archived');
+
+      TestBed.resetTestingModule();
+      create(new Subject<CustomerListResponse>());
+      expect(archivedLink()).toBeNull();
+
+      TestBed.resetTestingModule();
+      create(throwError(() => new Error('offline')));
+      await settle();
+      expect(archivedLink()?.textContent?.trim()).toBe('Archived');
+      expect(archivedLink()?.getAttribute('href')).toBe('/customers/archived');
+      expect(archivedLink()?.previousElementSibling?.textContent?.trim()).toBe('Refresh');
+    });
+
+    it('with every customer archived says so, with no second line, "0 customers", the link and New customer', async () => {
+      create(of({ items: [], archivedCount: 2 }));
+      await settle();
+
+      expect(query('.empty-title')?.textContent?.trim()).toBe('All your customers are archived.');
+      expect(query('.empty-text')).toBeNull();
+      expect(counter()).toBe('0 customers');
+      expect(archivedLink()?.textContent?.trim()).toBe('Archived (2)');
+      expect(newButton()).toBeDefined();
+    });
+  });
+
   it('shows nothing for 300 ms while the list loads, then the skeleton rows', async () => {
     vi.useFakeTimers();
     const answer = new Subject<CustomerListResponse>();

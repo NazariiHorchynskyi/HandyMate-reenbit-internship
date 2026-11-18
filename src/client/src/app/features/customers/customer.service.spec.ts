@@ -49,16 +49,29 @@ describe('CustomerService', () => {
     typeof vi.fn<(id: string, body: UpdateCustomerRequest) => Observable<CustomerResponse>>
   >;
   let getCustomer: ReturnType<typeof vi.fn<(id: string) => Observable<CustomerResponse>>>;
+  let archiveCustomer: ReturnType<typeof vi.fn<(id: string) => Observable<CustomerResponse>>>;
+  let restoreCustomer: ReturnType<typeof vi.fn<(id: string) => Observable<CustomerResponse>>>;
   let service: CustomerService;
 
   beforeEach(() => {
     createCustomer = vi.fn();
     updateCustomer = vi.fn();
     getCustomer = vi.fn();
+    archiveCustomer = vi.fn();
+    restoreCustomer = vi.fn();
     TestBed.configureTestingModule({
       providers: [
         CustomerService,
-        { provide: CustomersClient, useValue: { createCustomer, updateCustomer, getCustomer } },
+        {
+          provide: CustomersClient,
+          useValue: {
+            createCustomer,
+            updateCustomer,
+            getCustomer,
+            archiveCustomer,
+            restoreCustomer,
+          },
+        },
       ],
     });
     service = TestBed.inject(CustomerService);
@@ -151,6 +164,50 @@ describe('CustomerService', () => {
       reading.complete();
       await loading;
       expect(service.loading()).toBe(false);
+    });
+  });
+
+  describe('archive and restore', () => {
+    it('send the id and return the answer', async () => {
+      const archived = { ...customer(5), archivedAt: '2026-11-18T10:00:00Z' };
+      archiveCustomer.mockReturnValue(of(archived));
+      restoreCustomer.mockReturnValue(of(customer(6)));
+
+      expect(await service.archive(ID)).toEqual({ kind: 'saved', customer: archived });
+      expect(archiveCustomer).toHaveBeenCalledWith(ID);
+      expect(await service.restore(ID)).toEqual({ kind: 'saved', customer: customer(6) });
+      expect(restoreCustomer).toHaveBeenCalledWith(ID);
+      expect(service.saving()).toBe(false);
+    });
+
+    it('map a failure: no connection, a 409 lost race and a 404', async () => {
+      archiveCustomer
+        .mockReturnValueOnce(throwError(() => new SwaggerException('x', 0, '', {}, null)))
+        .mockReturnValueOnce(throwError(() => problem(409, 'resource.changed_elsewhere')));
+      restoreCustomer.mockReturnValue(throwError(() => problem(404, 'resource.not_found')));
+
+      expect(await service.archive(ID)).toEqual({ kind: 'failed', error: { kind: 'network' } });
+      expect(await service.archive(ID)).toEqual({ kind: 'failed', error: { kind: 'conflict' } });
+      expect(await service.restore(ID)).toEqual({ kind: 'failed', error: { kind: 'notFound' } });
+    });
+
+    it('send one request at a time, with Save and with each other', async () => {
+      const pending = new Subject<CustomerResponse>();
+      archiveCustomer.mockReturnValue(pending);
+
+      const first = service.archive(ID);
+      expect(service.saving()).toBe(true);
+      expect(await service.archive(ID)).toEqual({ kind: 'busy' });
+      expect(await service.restore(ID)).toEqual({ kind: 'busy' });
+      expect(await service.update(ID, { ...REQUEST, version: 0 })).toEqual({ kind: 'busy' });
+      expect(archiveCustomer).toHaveBeenCalledTimes(1);
+      expect(restoreCustomer).not.toHaveBeenCalled();
+      expect(updateCustomer).not.toHaveBeenCalled();
+
+      pending.next(customer());
+      pending.complete();
+      expect((await first).kind).toBe('saved');
+      expect(service.saving()).toBe(false);
     });
   });
 

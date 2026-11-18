@@ -13,23 +13,26 @@
     />
   </div>
 
-  @if (state() === 'error') {
+  @if (state() !== 'loading') {
     <div class="bar">
-      <button class="refresh" type="button" (click)="reload()">
-        <app-icon name="refresh" />Refresh
-      </button>
-    </div>
-  } @else if (state() !== 'loading') {
-    <div class="bar">
-      <span class="counter" role="status">{{ counter() }}</span>
+      @if (state() === 'error') {
+        <button class="action" type="button" (click)="reload()">
+          <app-icon name="refresh" />Refresh
+        </button>
+      } @else {
+        <span class="counter" role="status">{{ counter() }}</span>
+      }
+      <a class="action archived" routerLink="/customers/archived">
+        <app-icon name="archive" />{{ archivedLabel() }}
+      </a>
     </div>
   }
 
   <app-screen-state
     [state]="state()"
     emptyIcon="customers"
-    emptyTitle="No customers yet"
-    emptyText="Add your first customer."
+    [emptyTitle]="emptyTitle()"
+    [emptyText]="emptyText()"
     [errorText]="loadErrorText"
     (retry)="reload()"
   >

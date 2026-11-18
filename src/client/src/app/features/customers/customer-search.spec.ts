@@ -1,5 +1,5 @@
 import { CustomerListItemResponse } from '../../api/generated/api-client';
-import { counterText, searchCustomers } from './customer-search';
+import { ARCHIVED_CUSTOMER_NOUN, counterText, searchCustomers } from './customer-search';
 
 function item(
   name: string,
@@ -63,5 +63,14 @@ describe('counterText', () => {
     expect(counterText(2, true)).toBe('2 customers found');
     expect(counterText(1, true)).toBe('1 customer found');
     expect(counterText(0, true)).toBe('0 customers found');
+  });
+
+  it('names archived customers without a search, and still says customers found while searching', () => {
+    expect(counterText(3, false, ARCHIVED_CUSTOMER_NOUN)).toBe('3 archived customers');
+    expect(counterText(1, false, ARCHIVED_CUSTOMER_NOUN)).toBe('1 archived customer');
+    expect(counterText(0, false, ARCHIVED_CUSTOMER_NOUN)).toBe('0 archived customers');
+    expect(counterText(2, true, ARCHIVED_CUSTOMER_NOUN)).toBe('2 customers found');
+    expect(counterText(1, true, ARCHIVED_CUSTOMER_NOUN)).toBe('1 customer found');
+    expect(counterText(2, false, { one: 'person', many: 'people' })).toBe('2 people');
   });
 });
