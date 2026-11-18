@@ -1,7 +1,83 @@
 <div class="page">
-  <button #newButton class="primary" type="button" (click)="openForm()">New customer</button>
+  <label class="label" for="customer-search">Search customers</label>
+  <div class="search">
+    <app-icon name="search" />
+    <input
+      id="customer-search"
+      class="input"
+      type="search"
+      placeholder="Name or phone"
+      autocomplete="off"
+      [value]="text()"
+      (input)="onInput($event)"
+    />
+  </div>
+
+  @if (state() === 'error') {
+    <div class="bar">
+      <button class="refresh" type="button" (click)="reload()">
+        <app-icon name="refresh" />Refresh
+      </button>
+    </div>
+  } @else if (state() !== 'loading') {
+    <div class="bar">
+      <span class="counter" role="status">{{ counter() }}</span>
+    </div>
+  }
+
+  <app-screen-state
+    [state]="state()"
+    emptyIcon="customers"
+    emptyTitle="No customers yet"
+    emptyText="Add your first customer."
+    [errorText]="loadErrorText"
+    (retry)="reload()"
+  >
+    <ng-template appScreenSkeleton>
+      <div class="bar"><app-skeleton class="line counter-line" /></div>
+      <div class="rows">
+        @for (row of skeletonRows; track row) {
+          <div class="row skeleton-row">
+            <span class="text">
+              <app-skeleton class="line name-line" /><app-skeleton class="line meta-line" />
+            </span>
+          </div>
+        }
+      </div>
+    </ng-template>
+    <ng-template appScreenContent>
+      @if (rows().length) {
+        <ul class="rows">
+          @for (row of rows(); track row.id) {
+            <li>
+              <a class="row" [routerLink]="['/customers', row.id]" (click)="writePendingSearch()">
+                <span class="text">
+                  <span class="name">{{ row.name }}</span>
+                  @if (row.meta) {
+                    <span class="meta">{{ row.meta }}</span>
+                  }
+                </span>
+                <app-icon name="chevron-right" />
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="no-match">
+          <h2 class="no-match-title">No one called '{{ search() }}'.</h2>
+          <button class="add" type="button" (click)="openForm(search())">
+            <app-icon name="plus" />Add '{{ search() }}' as a new customer
+          </button>
+        </div>
+      }
+    </ng-template>
+  </app-screen-state>
 </div>
 
+<app-sticky-action-bar>
+  <button #newButton class="primary" type="button" (click)="openForm()">New customer</button>
+</app-sticky-action-bar>
+
 @if (formOpen()) {
-  <app-customer-form (saved)="onSaved($event)" (closed)="closeForm()" />
+  <app-customer-form [initialName]="formName()" (saved)="onSaved($event)" (closed)="closeForm()" />
 }

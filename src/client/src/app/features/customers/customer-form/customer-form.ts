@@ -152,6 +152,8 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
 export class CustomerForm {
   /** The loaded Customer for Edit; none is New. A new one (after Reload, or a refreshed card) rebuilds the form. */
   readonly customer = input<CustomerResponse>();
+  /** New only: the Name to start with ("Add 'Greg' as a new customer", 2.3-T4). It counts as unchanged. */
+  readonly initialName = input('');
 
   /** The Customer was saved (after the toast): New opens the card, Edit refreshes it. */
   readonly saved = output<CustomerResponse>();
@@ -291,7 +293,7 @@ export class CustomerForm {
   protected readonly dirty = computed(
     () =>
       JSON.stringify(withoutEmptyRows(this.model())) !==
-      JSON.stringify(withoutEmptyRows(modelOf(this.baseline()))),
+      JSON.stringify(withoutEmptyRows(this.startModel())),
   );
 
   constructor() {
@@ -624,12 +626,18 @@ export class CustomerForm {
   /** Builds the form from a Customer (or an empty one): the typed values, banners and the duplicate warning are given up. */
   private rebuild(customer: CustomerResponse | undefined): void {
     this.baseline.set(customer);
-    this.model.set(modelOf(customer));
+    this.model.set(this.startModel());
     this.submitted.set(false);
     this.banner.set(null);
     this.confirmingDiscard.set(false);
     this.foundDuplicate.set(null);
     this.confirmedAnyway.set(null);
+  }
+
+  /** What the form starts from: the saved Customer, or a new one with `initialName`. */
+  private startModel(): CustomerModel {
+    const customer = this.baseline();
+    return customer ? modelOf(customer) : { ...emptyCustomerModel(), name: this.initialName() };
   }
 
   private visible(field: FieldTree<string>): string[] {

@@ -170,6 +170,26 @@ describe('ProviderShell', () => {
       expect(order()).toEqual(['app-main-nav', 'main']);
     });
 
+    it.each([
+      [360, ['main', 'app-main-nav']],
+      [1024, ['app-main-nav', 'main']],
+    ])(
+      'on /customers at %i px, New customer is the last thing in <main>',
+      async (width, expected) => {
+        stubWindowWidth(width);
+        await harness.navigateByUrl('/customers');
+        await answerMe({ email: 'a@example.com', emailVerified: true });
+        backend.expectOne(`${API}/api/customers`).flush(asBlob({ items: [], archivedCount: 0 }));
+        await settle();
+
+        expect(order()).toEqual(expected);
+        const screen = query('main')!.lastElementChild!;
+        expect(screen.localName).toBe('app-customers-page');
+        expect(screen.lastElementChild?.localName).toBe('app-sticky-action-bar');
+        expect(screen.lastElementChild?.textContent?.trim()).toBe('New customer');
+      },
+    );
+
     it('without matchMedia (jsdom), in the phone order', async () => {
       await openMore();
 
@@ -205,6 +225,8 @@ describe('ProviderShell', () => {
     it('on /customers holds the only heading, Customers, with the third tab active and New customer in the page', async () => {
       await harness.navigateByUrl('/customers');
       await answerMe({ email: 'a@example.com', emailVerified: true });
+      backend.expectOne(`${API}/api/customers`).flush(asBlob({ items: [], archivedCount: 0 }));
+      await settle();
 
       const headings = harness.routeNativeElement?.querySelectorAll('h1') ?? [];
       expect(headings.length).toBe(1);
