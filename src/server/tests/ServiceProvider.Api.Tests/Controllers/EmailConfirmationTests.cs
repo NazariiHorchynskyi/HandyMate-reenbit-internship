@@ -22,13 +22,15 @@ using ServiceProvider.Tests.Shared;
 namespace ServiceProvider.Api.Tests.Controllers;
 
 /// <summary>
-/// <c>POST /api/auth/confirm-email</c> (anonymous) and <c>POST /api/auth/resend-confirmation</c> (signed in, no body) (Story 1.2, 1.3-T8).
+/// <c>POST /api/auth/confirm-email</c> (anonymous), <c>POST /api/auth/resend-confirmation</c> (signed in, no body) and
+/// <c>POST /api/auth/resend-confirmation-by-link</c> (anonymous, the <c>userId</c> from the link) (Story 1.2, 1.3-T8, 1.2-T8).
 /// </summary>
 public sealed partial class EmailConfirmationTests
 {
     private const string SignUpUrl = "/api/auth/sign-up";
     private const string ConfirmUrl = "/api/auth/confirm-email";
     private const string ResendUrl = "/api/auth/resend-confirmation";
+    private const string ResendByLinkUrl = "/api/auth/resend-confirmation-by-link";
     private const string StrongPassword = "Password1";
 
     // A short interval between emails to one address, so a test can resend without waiting a minute.
@@ -193,7 +195,7 @@ public sealed partial class EmailConfirmationTests
     }
 
     [Fact]
-    public async Task Both_endpoints_are_in_the_openapi_document()
+    public async Task The_endpoints_are_in_the_openapi_document()
     {
         using var factory = new ApiFactory("Development");
         using var client = factory.CreateClient();
@@ -202,6 +204,7 @@ public sealed partial class EmailConfirmationTests
 
         Assert.Contains("\"/api/auth/confirm-email\"", document, StringComparison.Ordinal);
         Assert.Contains("\"/api/auth/resend-confirmation\"", document, StringComparison.Ordinal);
+        Assert.Contains("\"/api/auth/resend-confirmation-by-link\"", document, StringComparison.Ordinal);
         Assert.Contains(ErrorCodes.ConfirmationLinkInvalid, document, StringComparison.Ordinal);
     }
 
@@ -488,6 +491,67 @@ public sealed partial class EmailConfirmationTests
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         Assert.DoesNotContain("10.0.0.5", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Resend_by_link_needs_no_token_and_sends_only_to_the_address_stored_on_the_account()
+    {
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
+        using var signUpClient = factory.CreateClient();
+        var (first, _) = await SignUpAsync(signUpClient);
+        var (second, _) = await SignUpAsync(signUpClient);
+        var (secondUserId, _) = ReadLink(sender.Sent[1]);
+        await Task.Delay(ShortResendDelay);
+        using var anonymous = factory.CreateClient();
+
+        using var response = await anonymous.PostAsJsonAsync(ResendByLinkUrl, new { userId = secondUserId });
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        // Both sign-ups sent one email each; the resend added one more, to the user of the link only.
+        Assert.Equal([first, second, second], sender.Sent.Select(message => message.To));
+        var (userId, token) = ReadLink(sender.Sent[2]);
+        using var confirm = await anonymous.PostAsJsonAsync(ConfirmUrl, new { userId, token });
+        Assert.Equal(HttpStatusCode.NoContent, confirm.StatusCode);
+        Assert.True(await IsConfirmedAsync(factory, second));
+        Assert.False(await IsConfirmedAsync(factory, first));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("not-a-guid")]
+    public async Task Resend_by_link_with_a_value_that_is_not_a_user_returns_202_and_sends_nothing(string? userId)
+    {
+        // The same answer as for a real user (D6); no database is needed because nothing is looked up.
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(emailSender: sender);
+        using var client = factory.CreateClient();
+
+        using var response = await client.PostAsJsonAsync(ResendByLinkUrl, new { userId });
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        Assert.Empty(sender.Sent);
+    }
+
+    [Fact]
+    public async Task Resend_by_link_for_an_unknown_user_or_a_confirmed_email_returns_202_and_sends_nothing()
+    {
+        var sender = new RecordingEmailSender();
+        using var factory = new ApiFactory(connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(), emailSender: sender, settings: ShortResendInterval);
+        using var client = factory.CreateClient();
+        var (email, _) = await SignUpAsync(client);
+        var (userId, _) = ReadLink(Assert.Single(sender.Sent));
+        await ConfirmDirectlyAsync(factory, email);
+        await Task.Delay(ShortResendDelay);
+
+        using var unknown = await client.PostAsJsonAsync(ResendByLinkUrl, new { userId = Guid.NewGuid().ToString() });
+        using var confirmed = await client.PostAsJsonAsync(ResendByLinkUrl, new { userId });
+
+        Assert.Equal(HttpStatusCode.Accepted, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.Accepted, confirmed.StatusCode);
+        // Only the email sent by sign-up.
+        Assert.Single(sender.Sent);
     }
 
     private static HttpClient SignedInClient(ApiFactory factory)

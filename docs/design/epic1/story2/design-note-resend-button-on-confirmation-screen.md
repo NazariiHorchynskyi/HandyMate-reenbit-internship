@@ -8,7 +8,7 @@ The `/verify-email` page shows only **Continue** when a link has expired or does
 - Api: new anonymous `POST /api/auth/resend-confirmation-by-link` with `{ userId }`, `openapi.json`. The signed-in `resend-confirmation` (banner) stays.
 - Application: no new handler; `ResendConfirmationCommandHandler` already works from a user id.
 - Client: regenerated client, a method in `VerifyEmailService`, the button, the new path in the interceptor's `SESSION_PATHS`.
-- Docs: the 1.2-T3 note and the code comment of `VerifyEmailPage`, which say there is no Resend here.
+- Code comments: the one of `VerifyEmailPage`, which says there is no Resend here, and the one in the interceptor.
 
 ## 2. Data flow
 1. `confirm-email` answers `400 auth.confirmation_link_invalid`; the page shows "This link doesn't work".
@@ -58,10 +58,9 @@ The `/verify-email` page shows only **Continue** when a link has expired or does
 - **Testing:** only the critical cases are automated: the mail goes only to the stored address; an unknown, malformed or confirmed account gives the same `202` and no mail; the new path is in `SESSION_PATHS`; the button is shown only for a link with a `userId`. The rest is checked by hand: an expired link opened in another browser gets a new mail.
 
 ## 8. Estimate
-2.25 hours.
+1.75 hours.
 
 - Api – 0.5;
 - Server tests (critical cases only) – 0.5;
 - Client – 0.5;
-- Client test (critical case only) – 0.25;
-- Docs – 0.5.
+- Client test (critical case only) – 0.25.
