@@ -1,9 +1,9 @@
 ---
-name: Solo Service Provider App (working title)
+name: HandyMate
 description: A sturdy, plain, high-contrast work tool for solo service providers, mostly used on a phone outdoors by people around 60. The Provider's own brand leads on everything a Customer sees.
 status: draft
 created: '2026-10-27'
-updated: '2026-11-13'
+updated: '2026-11-19'
 sources:
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 3, FR-1..FR-65, NFR-1..NFR-25; copy at docs/discovery/27-10-26/prd.md
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
@@ -11,6 +11,7 @@ sources:
   - docs/tnovik-module-4/DESIGN.md # module-4 team spec; reference for the screens and flows kept (see EXPERIENCE.md)
   - docs/discovery/27-10-26/raw notes.docx # 26 Oct 2026 discovery call
   - _bmad-output/planning-artifacts/#3_Decisions_meeting_2026.11.12.md # 12 Nov 2026 client meeting; cited as "M12 D-n"
+  - _bmad-output/planning-artifacts/stories/My Items_Stories_2026.11.19.md # Stories 2.4–2.5 and mockups approved by the client 2026-11-19; cited as "MI19"
 colors:
   surface-base: '#FFFFFF'
   surface-subtle: '#F4F5F7'
@@ -447,7 +448,7 @@ Visual specs only. Behaviour, including where each component appears and when, i
 - **Tab bar** (phone and tablet): 64 px, white, top border. **Four items: Jobs, Calendar, Customers, More.** Each is a 24 px icon above a 16 px label. The active tab is blue, both icon and label; inactive tabs use ink-secondary.
 - **Nav rail** (desktop): the same four items stacked in a 96 px left rail, icon above label. The active item is blue on a blue tint.
 - **Header:** the screen title on the left (`{typography.headline}` on the Jobs home and Profit & payments, `{typography.title}` elsewhere). On the right, the Notifications bell (24 px icon in a 48 px target) with a **count badge**: white number on blue, at least 24 px wide, at the bell's top-right. "9+" above nine.
-- **More menu:** a plain list of `list-row`s with an icon, a word and a chevron, in two groups with `{typography.label}` headings: **Lists** (Estimates, Invoices, Profit & payments) and **Settings** (Company profile, My prices, Tax and time zone, Get paid by card, Subscription, Account).
+- **More menu:** a plain list of `list-row`s with an icon, a word and a chevron, in two groups with `{typography.label}` headings: **Lists** (Estimates, Invoices, Profit & payments) and **Settings** (Company profile, My Items, Tax and time zone, Get paid by card, Subscription, Account).
 - **Segmented control:** a sunken track with a white selected segment, 48 px tall. Used for This week / This month and Profit / Payments on Profit & payments, and for the Jobs filter.
 
 ### Lists and cards
@@ -504,7 +505,15 @@ The payment method isn't a chip. It's meta text after the Paid chip: "Paid · Ca
   - `banner-danger`: couldn't save.
   - `banner-neutral`: Read-only mode, an older Version, a cancelled Job.
 - **Toast:** a dark ink block with white 18 px text, at the bottom above the sticky action bar, `{rounded.md}`. Text only, never a button.
-- **Confirm dialog:** a centred white panel on the scrim, `{rounded.lg}`. A title in `{typography.title}`, one sentence in body, then two full-width stacked buttons: the action (primary, or **danger** when destructive) on top, and "Keep it" or "Not yet" (secondary) under it.
+- **Confirm dialog:** a centred white panel on a 35 % `{colors.scrim}`, radius 18 px. A bold 17 px title, one line of body text 13.5 px in `{colors.ink-secondary}`, then two buttons.
+  - *Destructive actions (delete, cancel):* the two buttons sit side by side, equal width, 46 px tall, radius 12 px: the keep button on the left, filled `{colors.primary}` with white bold text (for example "Keep item"), and the action on the right, white with a 2 px `{colors.danger}` border and bold `{colors.danger}` text (for example "Delete") (MI19 mockups).
+  - *Other confirmations:* the action (primary) on top and "Not yet" (secondary) under it.
+- **Type badge:** a 34 px circle in `{colors.primary-tint}` with a bold 15 px letter in `{colors.primary}`: **S** for Service, **M** for Material. It sits on the left of My Items and Item picker rows; on a highlighted or selected row the circle turns white (MI19 mockups).
+- **Row menu (three-dot button):** three vertical dots in `{colors.ink-secondary}` on the right of a My Items row, a 48 px target with an accessible name. While its menu is open, the dots sit on a 34 px `{colors.primary-tint}` circle and the row gets a 2 px `{colors.primary}` border. The menu is a white bottom sheet, radius 22 px, with a grab handle, the item name as a bold 18 px title and full-width 52 px buttons, radius 12 px: **Edit** filled `{colors.primary}`, **Delete item** white with a 2 px `{colors.danger}` border and `{colors.danger}` text (MI19 mockups).
+- **Pressed or selected row:** fill `{colors.primary-tint}` and a 2 px `{colors.primary}` border (MI19 mockups).
+- **Selection mark (Item picker):** a 24 px circle on the right of the row: empty with a 2 px `{colors.border-default}` ring when not selected; filled `{colors.primary}` with a white check mark when selected (MI19 mockups).
+- **Helper text:** grey 12.5 px text in `{colors.ink-secondary}` directly under the field card (MI19 mockups).
+- **Delete item button (Edit item form):** full width, 52 px, white with a 2 px `{colors.danger}` border and `{colors.danger}` text, above the sticky Save bar (MI19 mockups).
 - **Send confirmation sheet:** a bottom sheet with:
   - the title "Send Estimate E-0001?" or "Send Invoice I-0001?";
   - the recipient's email in `{typography.body-strong}`;

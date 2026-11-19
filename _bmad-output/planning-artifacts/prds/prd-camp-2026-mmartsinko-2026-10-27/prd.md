@@ -1,9 +1,9 @@
 ---
-title: 'PRD: Solo Service Provider App (working title)'
+title: 'PRD: HandyMate'
 status: draft
 created: '2026-10-27'
-updated: '2026-11-13'
-version: 7
+updated: '2026-11-19'
+version: 8
 inputDocuments:
   - 'docs/tnovik-module-4/PRD.md' # module-4 team PRD from the same 26 Oct 2026 workshop; cited as "TN Q-n"
   - '_bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md'
@@ -21,10 +21,11 @@ inputDocuments:
   - '_bmad-output/planning-artifacts/#3_Client Meeting Pres_2026.11.12.pdf' # slides shown on 12 Nov 2026; cited as "M12 slide n"
   - '_bmad-output/planning-artifacts/#3_Client Meeting Notes_2026.11.12.md' # 12 Nov 2026 transcript; cited as "M12 hh:mm:ss"
   - '_bmad-output/planning-artifacts/Updated error messages_2026.11.13.md' # QA findings on Story 1.2; cited as "EM13 §n"
+  - '_bmad-output/planning-artifacts/stories/My Items_Stories_2026.11.19.md' # Stories 2.4–2.5 approved by the client 2026-11-19 (PDF My Items_2026.11.19.pdf); cited as "MI19 2.x §n"
 ---
 
-# PRD: Solo Service Provider App
-*Working title. The client hasn't named the product yet (OQ-23).*
+# PRD: HandyMate
+*Product name HandyMate, agreed with the client on 2026-11-18 (OQ-23).*
 
 ## 0. Document purpose
 
@@ -181,8 +182,8 @@ Many providers are older and not comfortable with technology, so the design targ
 - **Address** — A place linked to a Customer card. A Customer can have several (T 1:10:10).
 - **Private note** — Free text on a Customer card, visible only to the Provider.
 - **Company profile** — The Provider's business details printed on Documents, plus account settings: tax settings and time zone.
-- **Catalog** — The Provider's single list of Catalog items (T 41:04).
-- **Catalog item** — A reusable service, material or part with a default unit price.
+- **Catalog** — The Provider's single list of Catalog items (T 41:04). In the app it is called My Items (MI19 2.4).
+- **Catalog item** — A reusable service or material with an Item name, a Unit price, a Type (Service / Material) and a Tax status (MI19 2.4 §1).
 - **Line item** — One row on a Document: description, quantity, unit price, amount, and a taxable / not taxable mark (TAX-2). It may come from a Catalog item.
 - **Tax settings** — The Provider's tax name and rate, which pre-fill every new Document (TN Q-27). Tax is added on top of prices (TAX-1).
 - **Document** — An Estimate or an Invoice.
@@ -298,7 +299,7 @@ Realises UJ-1.
 - **Out of scope:** importing phone contacts (T 49:25).
 
 #### FR-12: Find a Customer
-A Provider can list Customers, sorted A–Z by name, and search them by part of a name or phone number as they type. A row shows the phone number, or the Address if there is no phone; if a second phone matches the search, the row shows that phone (M12 slide 7).
+A Provider can list Customers, sorted A–Z by name, and search them by part of a name or phone number as they type. A row shows the phone number, or the Address if there is no phone; if a second phone matches the search, the row shows that phone (M12 slide 7). Search starts from the first character; this rule is the same for search everywhere in the app (MI19 2.4 §2.2).
 
 #### FR-13: Private notes stay private
 Private notes never appear on a Document, a Version, an email or a Customer link `[ASSUMPTION — follows from "private"]`.
@@ -313,15 +314,16 @@ A Provider can delete a Customer card after a confirmation ("Delete Linda Carter
 
 ### 4.4 Catalog
 
-**Description:** a single Catalog of the Provider's services, materials and parts, each with a default price. It starts empty (T 42:33) and grows while the Provider works (T 41:04).
+**Description:** a single Catalog of the Provider's services and materials, shown in the app as My Items; each item has a price, a Type (Service / Material) and a Tax status (MI19 2.4 §1). It starts empty (T 42:33) and grows while the Provider works (T 41:04).
 
 #### FR-16: Manage Catalog items
-A Provider can create, edit and delete Catalog items, each with a name and a default unit price.
-- Editing or deleting a Catalog item doesn't change existing Line items `[ASSUMPTION]`.
+A Provider can create, edit and delete Catalog items in My Items, each with an Item name, a Unit price, a Type (Service / Material) and a Tax status (Taxable / Not taxable) (MI19 2.4 §1).
+- Editing or deleting a Catalog item doesn't change Line items in Estimates and Invoices already created (MI19 2.4 §1, §5).
+- Item names don't have to be unique (MI19 2.4 §1).
 - **Out of scope:** preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21). The Provider sets each item's price (T 41:04, T 42:33); what they spend on parts is logged as Expenses (FR-57). OQ-24 withdrawn: not applicable.
 
 #### FR-17: Save a new item while writing a Document
-While adding a Line item, a Provider can type a new name and price and save it to the Catalog in the same step (T 41:04). Realises UJ-1.
+While adding Line items, a Provider can select one or several Catalog items at once, or add a new item and save it to My Items in the same step (T 41:04; MI19 2.5 §1). Realises UJ-1.
 
 ### 4.5 Jobs and Visits
 
@@ -842,7 +844,7 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | OQ-20 | **Closed:** full WCAG compliance is not required; only an enlarged text size (M30 D9). | Later | Legal | NFR-18 | — |
 | OQ-21 | **Closed:** tax added on top; each Line item taxable or not, one rate; same on Estimates; rate changeable per Document (TAX-1–TAX-4). No "deducted" option (team decision). | Data model | Client | FR-3, FR-27, BR-12 | 8 |
 | OQ-22 | What must an Invoice show: number format, due date or payment terms, notes? | Config | Client | FR-40 | 10 |
-| OQ-23 | Product name. Needed before the pilot launch. *Closed part:* stack and hosting are chosen by the developers. | Later | Client + Team | — | — |
+| OQ-23 | **Closed:** product name HandyMate, agreed with the client on 2026-11-18; stack and hosting are chosen by the developers. | Later | Client + Team | — | — |
 | OQ-24 | **Withdrawn: not applicable.** The Provider sets each Catalog item's price (T 41:04, T 42:33); parts costs are Expenses (FR-57). | Data model | Client | FR-16, FR-58 | — |
 | OQ-25 | May Providers pass Payment fees to the Customer? Some states ban surcharges. | Later | Client + Legal | BR-5 | — |
 | OQ-26 | Should there be reminders for unanswered Estimates and unpaid Invoices? | Later | Client | FR-28, FR-41 | — |
@@ -878,7 +880,6 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | FR-9 | Read-only Providers can subscribe and change password and billing; Customer links keep working |
 | FR-13, NFR-11 | Private notes never appear on Customer-facing output |
 | FR-25 | Delete rules for Jobs (OQ-42) |
-| FR-16 | Catalog changes don't alter existing Line items |
 | FR-19, Glossary "Job" | Automatic Job creation and the "Add to open Job?" prompt; at most one Estimate and one Invoice per Job |
 | FR-20, §6.2 Job | Cancelled Job status |
 | FR-22 | Overlapping Visits allowed with a warning |

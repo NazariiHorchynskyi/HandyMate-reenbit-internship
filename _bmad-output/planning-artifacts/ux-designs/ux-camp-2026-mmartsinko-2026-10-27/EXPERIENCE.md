@@ -1,8 +1,8 @@
 ---
-name: Solo Service Provider App (working title)
+name: HandyMate
 status: draft
 created: '2026-10-27'
-updated: '2026-11-13'
+updated: '2026-11-19'
 sources:
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 7, FR-1..FR-65, NFR-1..NFR-26, UJ-1..UJ-7; the copy at docs/discovery/27-10-26/prd.md is version 3
   - _bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md # 30 Oct 2026 client meeting
@@ -15,13 +15,14 @@ sources:
   - _bmad-output/planning-artifacts/#3_Client Meeting Pres_2026.11.12.pdf # slides shown on 12 Nov 2026; cited as "M12 slide n"
   - _bmad-output/planning-artifacts/#3_Client Meeting Notes_2026.11.12.md # 12 Nov 2026 transcript; cited as "M12 hh:mm:ss"
   - _bmad-output/planning-artifacts/Updated error messages_2026.11.13.md # QA findings on Story 1.2; cited as "EM13 §n"
+  - _bmad-output/planning-artifacts/stories/My Items_Stories_2026.11.19.md # Stories 2.4–2.5 approved by the client 2026-11-19; cited as "MI19 2.x §n"
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
   - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
   - docs/tnovik-module-4/EXPERIENCE.md # module-4 team spec; screens and flows kept are listed under Foundation
   - docs/discovery/27-10-26/raw notes.docx # 26 Oct 2026 discovery call
 ---
 
-# Solo Service Provider App: experience spine
+# HandyMate: experience spine
 
 > How the product works: surfaces, flows, states, interactions and accessibility. How it looks lives in [DESIGN.md](DESIGN.md), and this file refers to its tokens as `{path.to.token}`. Product scope and rules live in the PRD. This file adds behaviour only and cites PRD IDs (FR, NFR, BR, UJ, OQ).
 >
@@ -57,7 +58,7 @@ sources:
 
 **UI system:** none named. The developers choose the front-end technology (T 39:18). `DESIGN.md` defines the tokens, and any component library must be restyled to match them `[ASSUMPTION]`.
 
-**Taken from the module-4 spec** (`docs/tnovik-module-4/EXPERIENCE.md`), by the user's decision on 10/28/2026. The rest of that spec wasn't adopted. Its terms are mapped to our PRD Glossary: Operator → Provider, Inspection → Estimate visit, Catalog → My prices on screen.
+**Taken from the module-4 spec** (`docs/tnovik-module-4/EXPERIENCE.md`), by the user's decision on 10/28/2026. The rest of that spec wasn't adopted. Its terms are mapped to our PRD Glossary: Operator → Provider, Inspection → Estimate visit, Catalog → My Items on screen (MI19 2.4).
 
 | Module-4 item | Here | Note |
 |---|---|---|
@@ -106,7 +107,7 @@ sources:
 | P-10 | Customer card | A Customer row; Customer picker → "New customer" | Details, Addresses, On-site contact, Private notes; start an Estimate, Invoice or Job | FR-11, FR-13–FR-15 |
 | P-11 | **Estimate editor** | "New Estimate" (Jobs home, Customer card, Estimates list, Job detail); Edit; Copy | Customer, items, tax, totals; **Send to {Customer}** | FR-26, FR-27, FR-34, FR-40 |
 | P-12 | **Invoice editor** | "Create Invoice" (Job detail, Approved Estimate); "New Invoice" (Customer card, Invoices list, Job detail); Edit; Copy | Customer, items, tax, totals, Photos; **Send Invoice to {Customer}** | FR-37–FR-40, FR-42, FR-44 |
-| P-13 | Item picker sheet | Editor → "Add item" | Pick from My prices, or type a new item and save it | FR-17 |
+| P-13 | Item picker sheet | Editor → "Add item" | Select one or several items from My Items, or add a new item and save it to My Items (MI19 2.5) | FR-17 |
 | P-14 | **Document view** | After sending; from lists, Job detail, Notifications | What the Customer sees, plus the status timeline, Versions and the actions for its status | FR-28–FR-36, FR-41–FR-46, FR-53, FR-54 |
 | P-16 | Expense sheet | Job detail → "Add expense" | Description, amount, date, Visit | FR-57 |
 | P-17 | **More** | More tab | Two groups of rows: Lists and Settings | — |
@@ -114,7 +115,7 @@ sources:
 | P-19 | Invoices list | More → Invoices | Every Invoice: number, Customer, total, date, status; **New Invoice** | FR-45 |
 | P-20 | **Profit & payments** | More → Profit & payments | **Profit:** This week / This month overview. **Payments:** the Payments log | FR-55, FR-59 |
 | P-21 | Company profile | More | Business name, phones (one or two), address, email, logo (M05 slide 7, D3) | FR-3, FR-4 |
-| P-22 | My prices (Catalog) | More; Item picker → "Edit my prices" | Catalog items | FR-16 |
+| P-22 | My Items (Catalog) | More | Catalog items; the Item picker has no link to My Items (MI19 2.5 §9) | FR-16 |
 | P-23 | Tax and time zone | More | Tax settings and time zone | FR-3 |
 | P-24 | Get paid by card | More; the note before sending an Invoice | Connect the Payout account | FR-50 |
 | P-25 | Subscription | More; trial and Read-only banners; "Subscribe to continue" | Plan, subscribe, card, cancel | FR-5–FR-10 |
@@ -181,7 +182,7 @@ The product's brand voice lives in DESIGN.md (Brand & Style). This section cover
 | Glossary (PRD §3) | On screen |
 |---|---|
 | Line item | Item |
-| Catalog | My prices |
+| Catalog | My Items |
 | Customer link | link (for example, "Open the link") |
 | Version | "Version 2" in the timeline, and on the button "Send version 2" |
 | Payout account | "Get paid by card" in More; "payment account" in sentences |
@@ -213,7 +214,7 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | **Customer picker** | Top of P-11, P-12 | A search field with the Customer list under it. The first row is "New customer", which opens P-10 and returns with that Customer picked. Already filled in when the editor starts from a Customer card or a Job. |
 | **"Add to open Job?" sheet** | After picking a Customer in a new Document outside a Job (FR-19) | Shown only when the Customer has an open Job with no Document of that type. "Add to the open Job 'Lawn – October'?" with **Add to this Job** (primary) and **Start a new Job** (secondary). For an Invoice, a Job whose Estimate is Sent isn't offered. With no match, a new Job is created silently, titled "{Customer name} – {date}" and editable on P-07 `[ASSUMPTION]`. |
 | **Item row** | P-11, P-12 | Name, quantity with a −/+ stepper, unit price with a numeric keypad, and the amount. Tap the row to edit; a "Remove" text button is inside the row editor. **No swipe-to-delete.** Quantity must be more than 0, and the unit price $0 or more (BR-13). |
-| **Item picker** | P-13 | A search field on top, then My prices. If the search matches nothing, the first row offers "Add 'Gutter cleaning' as a new item" with a price field and a "Save to My prices" checkbox, ticked by default (FR-17). |
+| **Item picker** | P-13 | A search field on top, then the My Items list. Rows look like My Items rows, with a round selection mark instead of the three-dot button. A tap selects or unselects an item; several items can be selected, and the selection is kept across searches. The bottom button is **Add N items** while anything is selected, otherwise **Add new item**, which opens an empty form with a "Save to My Items" checkbox, ticked by default (FR-17; MI19 2.5 §2–§5). |
 | **Tax control** | P-11, P-12, above the totals | One line: "Sales tax 8.25% · Change". **Change** opens a sheet with the tax name and rate (0–100%, up to 3 decimal places; M05 slide 9) for this Document only. It's pre-filled from P-23 (FR-27). Each Line item row has a taxable / not taxable switch; tax is calculated on taxable items only and added on top. Which state a new Line item starts in is open (OQ-39). |
 | **Totals block** | P-11, P-12, P-14, C-01, C-02 | Subtotal, tax (with its name and %), and the **Total**. Recalculated live as the Provider types. |
 | **Photo slots** | P-12 | Two labelled slots, "Before" and "After", then "Add more", up to 10 in total (FR-39). Each slot offers **Take photo** (camera) and **Choose from phone**. An upload shows a progress ring and keeps going while the Provider edits. A failed upload shows "Didn't upload" and **Try again**. |
@@ -272,15 +273,17 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | P-06 Day sheet | "No visits on Thu, 11/06/2026." | Skeleton cards | Try again | Visit cards; past Jobs greyed out |
 | P-07 Job detail | Sections with nothing yet show a one-line prompt: "No visits yet: Add visit", "No expenses yet: Add expense" | Skeleton | Try again | All sections filled in; actions by state (below) |
 | P-08 Visit sheet | New Visit: today's date, Address preset to the Customer's first Address | — | End before start: "End time must be after the start." (FR-22) | Saved, back on P-07. An overlap shows a warning that doesn't block saving |
-| P-09 Customers | "No customers yet. Add your first customer." Search with no match: "No one called 'Lin'. Add 'Lin' as a new customer?" | Skeleton rows | "Couldn't load. Check your signal and try again." and **Try again** (M12 slide 7) | List sorted A–Z by name; each row shows the phone, or the Address if there is no phone; search filters as you type, and a matching second phone is shown in the row (FR-12; M12 slide 7) |
+| P-09 Customers | "No customers yet. Add your first customer." Search with no match: "No one called 'Lin'. Add 'Lin' as a new customer?" | Skeleton rows | "Couldn't load. Check your signal and try again." and **Try again** (M12 slide 7) | List sorted A–Z by name; each row shows the phone, or the Address if there is no phone; search filters as you type from the first character (the same rule as everywhere in the app, MI19 2.4 §2.2), and a matching second phone is shown in the row (FR-12; M12 slide 7) |
 | P-10 Customer card | New card: Name and Email are required and marked with an asterisk; phones (up to 3), Addresses (up to 3, labelled Home, Rental, Work or Other), On-site contact and Notes are optional (FR-11; M12 slides 5–6, D7) | Skeleton | "Add a customer name." / "Enter an email like name@example.com." / "Enter 10 digits." (M12 slide 6). A phone that already belongs to another Customer shows a short warning with options to open that Customer or save anyway (M12 D5) | Saved. **Delete customer** (in the card's edit mode) asks "Delete Linda Carter? This can't be undone." (M12 slide 8). From Epic 5, a Customer with a sent Estimate or Invoice can't be deleted: "Linda Carter has received an Estimate or Invoice and can't be deleted. You can archive instead." and **Archive customer**; archived Customers are hidden from the list and search and can be restored (FR-15; M12 D6, slide 9) |
 | P-11 Estimate editor | Empty item list with a large **Add item** button | — | Field errors under each field, in words | "Saved" in the header |
 | P-12 Invoice editor | The same, plus empty Before and After slots | Photo progress rings | Field errors; a failed Photo shows Try again | "Saved" in the header |
+| P-13 Item picker | My Items is empty: "No items yet. Add your first item." with **Add new item**. Search with no match: "No items found." | — | The new item's form: save errors as on P-22 (MI19 2.5 §4, §5) | Selected rows are light blue with a check mark; **Add N items** adds them to the Estimate or Invoice, each as a new Line item (MI19 2.5 §2.1, §6) |
 | P-14 Document view | — | Skeleton | Try again | Timeline and actions by status (below) |
 | P-16 Expense sheet | Date: today | — | Amount must be more than $0 (FR-57) | Saved; Profit recalculated |
 | P-18 Estimates, P-19 Invoices | "No Estimates yet." with **New Estimate** (or "No Invoices yet." with **New Invoice**) | Skeleton rows | Try again | Rows: number, Customer, total, date, status chip. Newest first |
 | P-20 Profit & payments | Profit: "No completed Jobs this week yet. Completed Jobs and their profit will show here." Payments: "No payments yet." | Skeleton figures | Try again | Profit: the overview and Job list. Payments: the log, newest first |
 | P-21 Company profile | New account: the email is pre-filled with the sign-up email (M05 D3); without a logo, the business initials are shown (M05 slide 7); the logo is a JPG or PNG of up to 1 MB (M12 D8) | Skeleton | "Add a business name." / "Add at least one phone number." (M05 slide 8) | "Saved." and a preview of the Document header (FR-4; M05 slide 8) |
+| P-22 My Items | "No items yet. Add your first item." Search with no match: "No items found." | — | Errors in words under each invalid field; "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**; "This was changed on another device. Reload to see the latest." with **Reload** (MI19 2.4 §3.2, §7) | List sorted A–Z with S / M badges; a saved item appears in its alphabetical position, no success notification (MI19 2.4 §2.1, §3.2) |
 | P-23 Tax and time zone | No tax saved: no tax is applied to new Documents. Time zone detected from the phone settings; outside the U.S.: "Eastern Time is set by default. Please select the correct Time zone in Settings." (M05 slides 9–10) | Skeleton | None for the rate: the field doesn't accept letters, a value above 100% or a fourth decimal place (M05 slide 9) | "Saved." Choosing 0% clears the tax name (M05 slide 9) |
 | P-24 Get paid by card | Not connected: an explanation and **Connect** | "Checking with the payment company…" | "The payment company needs more information." with **Continue** | "Connected. Customers can pay you by card." Restricted: `banner-warning` "Card payments are paused. The payment company needs something from you." with **Fix** |
 | P-25 Subscription | (see the table above) | — | Card declined at the gateway: "The payment didn't go through. Try another card." | "Subscribed. Thank you." |
@@ -388,7 +391,7 @@ Every state keeps the Provider's Document header and the support footer (FR-65).
 - **Phone numbers and addresses are links:** tapping a phone number calls it; tapping an Address opens the phone's maps app `[ASSUMPTION]`.
 - **Banned:**
   - hamburger menus;
-  - icon-only buttons;
+  - icon-only buttons (except the three-dot button on My Items rows, MI19 2.4 §2.1);
   - swipe-only actions;
   - carousels;
   - charts in Profit & payments (plain numbers only) `[ASSUMPTION]`;
@@ -455,7 +458,7 @@ Protagonists and stories mirror the PRD's user journeys (PRD §2.4). Screen IDs 
 2. **P-02**: "Your business name" and "Your phone". **Continue** (or **Skip for now**, to fill them in later in the Company profile). His time zone is detected from his phone settings, and tax is left at 0% (FR-3; M05 slide 10).
 3. **P-03 Jobs home** (first run): "Welcome, Frank. Start with your first Estimate." He taps **Customers**, then **New customer**.
 4. **P-10**: Linda's name, email and home address. In "Notes (only you see these)" he types "Dog in yard, side gate". **Save**, then **New Estimate** in her card's sticky bar.
-5. **P-11**: Linda is already filled in, and a new Job is created for her (FR-19). **Add item** opens **P-13**. He types "Filter housing", $90, with "Save to My prices" ticked. He adds "Labor", $90. The Total reads **$180.00**.
+5. **P-11**: Linda is already filled in, and a new Job is created for her (FR-19). **Add item** opens **P-13**. He types "Filter housing", $90, with "Save to My Items" ticked. He adds "Labor", $90. The Total reads **$180.00**.
 6. He taps **Send to Linda**. The sheet asks "Send Estimate E-0001?", showing linda@example.com and $180.00. He taps **Send**.
 7. **Climax:** **P-14** shows the chip **Sent**, and the toast reads "Estimate E-0001 sent to linda@example.com, $180.00." Frank puts the phone in his pocket.
 
@@ -497,7 +500,7 @@ Taps from the Approved Estimate to the sent Invoice: 3, not counting Photos. Tha
 ### Flow 5: A regular Customer pays by link (Rosa, 61, lawn care; Mr. Doyle, 74; UJ-5)
 
 1. On Mr. Doyle's Customer card (**P-10**), Rosa taps **New Invoice**, without an Estimate. The sheet asks "Add to the open Job 'Lawn – October'?" She taps **Add to this Job**.
-2. **P-12**: **Add item**, then "Mowing, $45" from My prices. **Send Invoice to Mr. Doyle** → **Send**.
+2. **P-12**: **Add item**, then "Mowing, $45" from My Items. **Send Invoice to Mr. Doyle** → **Send**.
 3. Mr. Doyle opens the email, and on **C-02** taps **Pay $45.00** and pays by card (FR-47, FR-48; T 57:49).
 4. **Climax:** the chip reads **Paid**, followed by "Card · 11/05/2026". The Job is **Completed**, and $45.00 shows in Payments and Profit.
 
@@ -511,7 +514,7 @@ Taps from the Approved Estimate to the sent Invoice: 3, not counting Photos. Tha
 4. He sees "**This week you made $920.20**", then "6 Jobs completed · Invoiced $1,240.00 · Expenses $310.00 · Payment fees $9.80". Below that is a separate line: "Costs on unbilled Jobs: $22.00 (not included above)".
 5. He scrolls the Job list, each with its Profit.
 6. **Climax:** "Gutter cleaning – Pine St: $8.00". That Job made him $8.
-7. **Resolution:** **More** → **My prices**, where he finds "Gutter cleaning" and raises the price.
+7. **Resolution:** **More** → **My Items**, where he finds "Gutter cleaning" and raises the price.
 
 **Edge:** a Job with Expenses but no Invoice shows "Costs so far: $22.00" on its Job detail. It isn't in the Job list; it counts only in the unbilled line (FR-58, FR-59).
 

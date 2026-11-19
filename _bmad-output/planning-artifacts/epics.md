@@ -16,6 +16,7 @@ inputDocuments:
   - '_bmad-output/planning-artifacts/#3_Client Meeting Pres_2026.11.12.pdf' # slides; cited as "M12 slide n"
   - '_bmad-output/planning-artifacts/#3_Client Meeting Notes_2026.11.12.md' # transcript; cited as "M12 hh:mm:ss"
   - '_bmad-output/planning-artifacts/Updated error messages_2026.11.13.md' # QA findings on Story 1.2; cited as "EM13 §n"
+  - '_bmad-output/planning-artifacts/stories/My Items_Stories_2026.11.19.md' # Stories 2.4–2.5 approved by the client 2026-11-19 (PDF My Items_2026.11.19.pdf); cited as "MI19 2.x §n"
 notes:
   - 'No architecture document exists. Agreed with the user on 10/28/2026 to proceed without it; stories that need a technical decision are tagged [NEEDS-ARCH].'
   - 'Inline [OQ-n] tags come from PRD §11 and mark requirements built on unconfirmed client answers.'
@@ -24,13 +25,14 @@ notes:
   - 'Updated 2026-11-06 per the client meeting of 5 Nov 2026 (#2_Decisions_meeting_2026.11.05.md, slides #2_Client Meeting_2026.11.05.pdf, transcript #2_Client meeting notes_2026.11.05.md): Epic 1 field rules, Company profile email, required-field asterisks, password show/hide, bell placeholder, tax 0–100%, time zone detection, refresh token revocation.'
   - 'Updated 2026-11-06 per the 26 Oct 2026 call (T 27:03, T 48:16, T 57:49, T 51:40): cash and check recording removed (FR51, FR52; Stories 5.5 and 5.6 removed, Payments log moved to Story 8.8, Epic 5 Stories renumbered), OQ-1 and OQ-28 withdrawn, OQ-42 added.'
   - 'Updated 2026-11-13 per the client meeting of 12 Nov 2026 (#3_Decisions_meeting_2026.11.12.md, slides #3_Client Meeting Pres_2026.11.12.pdf, transcript #3_Client Meeting Notes_2026.11.12.md) and Updated error messages_2026.11.13.md: Confirm password on sign-up and reset, sign-in and reset messages, account-not-found rule, sign-out and after-reset behaviour, logo up to 1 MB, Customer field rules with On-site contact, duplicate phone warning, Customer list rules, archive instead of delete, dark theme request (OQ-43), Story 1.2 AC2 and AC3 texts.'
+  - 'Updated 2026-11-19 per the client-approved My Items stories (stories/My Items_Stories_2026.11.19.md, PDF My Items_2026.11.19.pdf): My prices renamed My Items; Type (Service / Material) with an S / M badge; three-dot menu; multi-select Item picker; destructive confirm dialog with side-by-side buttons; search from the first character app-wide (FR12, FR16, FR17, UX-DR8, UX-DR15, UX-DR20, UX-DR45, UX-DR46; Stories 2.2, 2.4, 2.5). Product name HandyMate agreed with the client on 2026-11-18.'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
 
 ## Overview
 
-This document provides the complete epic and story breakdown for camp-2026-mmartsinko (Solo Service Provider App, working title), decomposing the requirements from the PRD, UX Design if it exists, and Architecture requirements into implementable stories.
+This document provides the complete epic and story breakdown for camp-2026-mmartsinko (HandyMate; name agreed with the client on 2026-11-18), decomposing the requirements from the PRD, UX Design if it exists, and Architecture requirements into implementable stories.
 
 ## Requirements Inventory
 
@@ -104,7 +106,7 @@ FR11: A Provider can create and edit a Customer card (T 1:10:10) with:
 - Open: Customer history and call or message actions on the card (OQ-38).
 - Out of scope: importing phone contacts (T 49:25).
 
-FR12: A Provider can list Customers, sorted A–Z by name, and search them by part of a name or phone number as they type (M12 slide 7).
+FR12: A Provider can list Customers, sorted A–Z by name, and search them by part of a name or phone number as they type (M12 slide 7). Search starts from the first character; this rule is the same for search everywhere in the app (MI19 2.4 §2.2).
 
 FR13: Private notes never appear on a Document, Version, email or Customer link `[ASSUMPTION — follows from "private"]`.
 
@@ -114,11 +116,12 @@ FR15: A Provider can delete a Customer card after a confirmation; this also dele
 
 **4.4 Catalog** (T 41:04, T 42:33)
 
-FR16: A Provider can create, edit and delete Catalog items, each with a name and a default unit price. The Catalog starts empty (T 42:33).
-- Editing or deleting a Catalog item doesn't change existing Line items `[ASSUMPTION]`.
+FR16: A Provider can create, edit and delete Catalog items in My Items, each with an Item name, a Unit price, a Type (Service / Material) and a Tax status (Taxable / Not taxable). The Catalog starts empty (T 42:33; MI19 2.4 §1).
+- Editing or deleting a Catalog item doesn't change Line items in Estimates and Invoices already created (MI19 2.4 §1, §5).
+- Item names don't have to be unique (MI19 2.4 §1).
 - Out of scope: preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21). The Provider sets each item's price; parts costs are logged as Expenses (FR57). OQ-24 withdrawn: not applicable (T 41:04, T 42:33).
 
-FR17: While adding a Line item, a Provider can type a new name and price and save it to the Catalog in the same step (T 41:04).
+FR17: While adding Line items, a Provider can select one or several Catalog items at once, or add a new item and save it to My Items in the same step (T 41:04; MI19 2.5 §1).
 
 **4.5 Jobs and Visits** (T 1:57:01, T 1:58:34; UJ-1, UJ-3, UJ-5, UJ-6)
 
@@ -373,19 +376,19 @@ UX-DR5: Two-tone focus indicator on every focusable element (2 px white gap + 3 
 
 UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue"). Every button has a pressed state: it changes colour while tapped (M05 00:18:44).
 UX-DR7: Navigation — bottom tab bar (< 1024 px) and left nav rail (≥ 1024 px) with four labelled items: Jobs, Calendar, Customers, More. The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with title (+ Back below a tab) and Notifications bell with count badge ("9+" above nine); until notifications ship, tapping the bell shows "Coming soon" (M05 D2). No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
-UX-DR8: More menu (P-17) — list rows in two groups: Lists (Estimates, Invoices, Profit & payments) and Settings (Company profile, My prices, Tax and time zone, Get paid by card, Subscription, Account).
+UX-DR8: More menu (P-17) — list rows in two groups: Lists (Estimates, Invoices, Profit & payments) and Settings (Company profile, My Items, Tax and time zone, Get paid by card, Subscription, Account).
 UX-DR9: Sticky action bar — pinned bottom bar with at most one primary and one secondary; other actions behind a "More actions" bottom sheet whose items depend on status.
 UX-DR10: List row, Job row and Payments log row layouts (64 px min; name in body-strong, meta line, amount + chip + chevron on the right; refunds in ink with "−" and the word "Refund", never red).
 UX-DR11: Status chip — word + one of five colour families, per the mapping table for Estimate, Invoice, Job, Version marker, Paid-Invoice flags and the "Expected" label; marker/flag shown as a second chip after the status. Payment method shown as meta text, not a chip.
 UX-DR12: Attention card ("Needs you") on Jobs home — one per actionable FR56 event, newest first, 4 px left edge in the event's family colour, one sentence and one text button (Schedule the work / Revise / Fix email / Open / Fix). Disappears once acted on or opened; section hidden when empty.
 UX-DR13: Banners — info, warning, danger, neutral variants; one sentence + at most one button; not dismissible while the problem lasts (trial countdown, email not verified, payment failed, Payout restricted, couldn't save, Read-only, older Version, cancelled Job).
 UX-DR14: Toast — dark ink block, 18 px white text, above the action bar, 6 s, never carries an action, announced politely to screen readers.
-UX-DR15: Confirm dialog — title + one sentence + two stacked full-width verb buttons (action on top, "Keep it"/"Not yet" below); used only for irreversible or Customer-visible actions.
+UX-DR15: Confirm dialog — title + one sentence + two verb buttons; used only for irreversible or Customer-visible actions. For destructive actions (delete, cancel) the two buttons sit side by side: the keep button on the left (filled blue, for example "Keep item") and the action on the right (white, red text and red border, for example "Delete") (MI19 2.4 §5, mockups). Other confirmations: action on top, "Not yet" below.
 UX-DR16: Send confirmation sheet — on every Send and Resend: "Send Estimate E-0001?" / "Send again?", recipient email in body-strong, Total in amount-large, Send + Not yet.
 UX-DR17: Bottom sheet — for forms of ≤ 4 fields; never stacked; becomes a centred dialog on desktop; sheets and dialogs trap and return focus.
 UX-DR18: Customer picker — search with list; first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
 UX-DR19: "Add to open Job?" sheet (FR19) — Add to this Job / Start a new Job; silent new Job titled "{Customer name} – {date}" when no match.
-UX-DR20: Item row and item picker — row with name, −/+ quantity stepper, unit price with decimal keypad and "$" prefix, amount; tap to edit, Remove inside the row editor, no swipe-to-delete. Picker: search + My prices; no match offers "Add '{text}' as a new item" with price and "Save to My prices" ticked by default.
+UX-DR20: Item row and item picker — row with name, −/+ quantity stepper, unit price with decimal keypad and "$" prefix, amount; tap to edit, Remove inside the row editor, no swipe-to-delete. Picker: search + My Items list; rows look like My Items rows with a round selection mark instead of the three-dot button; a tap selects or unselects, several items at once; the bottom button is "Add N items" while anything is selected, otherwise "Add new item", which opens an empty form with "Save to My Items" ticked by default (MI19 2.5 §2–§5).
 UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate (0–100%, M05 slide 9) for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4).
 UX-DR22: Totals block — subtle panel with subtotal, tax (name and %), Total in amount-large, recalculated live.
 UX-DR23: Photo slots — Before and After 120 px dashed slots, "Add more" 3-column grid with "n of 10" counter, Take photo (camera capture) and Choose from phone; progress ring; "Didn't upload" + Try again; Replace/Remove when filled; uploads continue while editing; "Photo no longer available" placeholder.
@@ -413,11 +416,11 @@ UX-DR41: Document view actions by status — Estimate and Invoice primary/second
 UX-DR42: Sending states — email not verified banner, business name or phone missing (disabled + link to P-21), Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card; once-per-Provider "Send anyway / Set up card payments" note for Invoices without a Payout account; below-gateway-minimum line.
 UX-DR43: Customer page states for C-01/C-02/C-04 — normal, loading, reject comment box (counter from 900), after action, rejected, superseded, withdrawn, cancelled/void, Invoice issued, Provider blocked, Payout restricted, payment failed, Photo unavailable, link not found; all keep the Provider header and support footer.
 UX-DR44: Trial, Subscription and Read-only presentation — nothing on days 1–10; info banner from day 11; P-25 states for Active, Active-cancelled ("Keep my subscription"), Past due warning banner on every screen, Expired neutral banner with blocked buttons, "Welcome back" toast on return.
-UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary → on-screen word mapping (Item, My prices, link, Get paid by card, "Notes (only you see these)", etc.); Customer pages speak in the Provider business's voice.
+UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary → on-screen word mapping (Item, My Items, link, Get paid by card, "Notes (only you see these)", etc.); Customer pages speak in the Provider business's voice.
 
 **Interaction, accessibility and responsive**
 
-UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers; Visit time quick picks (Morning 8–12, Afternoon 12–4, All day 8–5, Custom); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back and bell with accessible names), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
+UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers; Visit time quick picks (Morning 8–12, Afternoon 12–4, All day 8–5, Custom); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back, bell and the three-dot button on My Items rows, with accessible names; MI19 2.4 §2.1), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
 UX-DR47: Accessibility floor — 18 px body, works at 200% zoom and large text without truncation or horizontal scroll; 48 × 48 px targets with 8 px gaps; visible labels above every field; required fields marked with an asterisk (*), no "(optional)" labels (M05 D4); every password field has a show/hide toggle (M05 D6); errors in words + icon + colour with focus on the first error; semantic HTML; logical focus order; motion ≤ 200 ms and none with reduced motion; no time limits.
 UX-DR48: Responsive layouts — phone 360–599 single column; tablet 600–1023 same, centred max 640; desktop ≥ 1024 nav rail, P-11/P-12 form + live Customer preview, P-07 two columns, comparison side by side, sheets as centred dialogs; Customer pages single column max 640 at any width and working in Gmail/Outlook in-app browsers.
 UX-DR49: Customer page above-the-fold rule — on a 360 px phone, Document header, Total and the main button are visible together without scrolling for up to 3 Line items; longer Documents keep the main button in the sticky bar.
@@ -440,8 +443,8 @@ FR12: Epic 2 - List and search Customers
 FR13: Epic 2 - Private notes never customer-facing (re-verified in Epics 4 and 5)
 FR14: Epic 3 - "New Job" on the Customer card; Epic 4 - "New Estimate"; Epic 5 - "New Invoice" (Customer card itself in Epic 2)
 FR15: Epic 2 - Delete a Customer (guard rules completed as Documents and Payments arrive)
-FR16: Epic 2 - Manage My prices (Catalog items)
-FR17: Epic 2 - Save a new item while writing a Document (item picker used by Epics 4 and 5)
+FR16: Epic 2 - Manage My Items (Catalog items)
+FR17: Epic 2 - Select items or add a new item while writing a Document (Item picker used by Epics 4 and 5)
 FR18: Epic 3 - Create and edit a Job
 FR19: Epic 4 - Jobs created with Documents and "Add to open Job?" (Invoice case in Epic 5)
 FR20: Epic 3 - Change Job status by hand
@@ -522,7 +525,7 @@ Delivery follows PRD §8.1: Epics 1–6 are the walking skeleton (UJ-1, UJ-2; th
 A Provider can sign up on their phone, verify their email, enter just a business name and phone, and manage their Company profile, Tax settings and time zone, inside an app shell with the four-tab navigation and the DESIGN.md visual system. Story 1 sets up the project skeleton `[NEEDS-ARCH]`.
 **FRs covered:** FR1, FR2, FR3, FR4
 
-### Epic 2: Customers and My prices
+### Epic 2: Customers and My Items
 A Provider can keep every Customer (email, phones, Addresses, On-site contact, private notes), find them quickly, and build their own price list while working.
 **FRs covered:** FR11, FR12, FR13, FR14, FR15, FR16, FR17
 
@@ -921,7 +924,7 @@ So that I keep control of my account.
 **When** it is shown
 **Then** there is no option to change the sign-in email: it is out of the MVP (FR1, M30 D8)
 
-## Epic 2: Customers and My prices
+## Epic 2: Customers and My Items
 
 A Provider can keep every Customer (email, phones, Addresses, On-site contact, private notes), find them quickly, and build their own price list while working.
 
@@ -994,6 +997,7 @@ So that I can open the right card in seconds on site.
 **Given** I type in the search field
 **When** the text matches part of a name or a phone number
 **Then** the list filters to matching Customers as I type, and if a second phone matches, the row shows that phone (FR12; M12 slide 7)
+**And** search starts from the first character, the same rule as everywhere in the app (FR12; MI19 2.4 §2.2)
 
 **Given** my search matches no one, for example "Lin"
 **When** the list is empty
@@ -1026,69 +1030,149 @@ So that my list stays clean without losing anything I've already sent.
 **And** an archived Customer is hidden from the list and search, their Documents, Payments and links keep working, and **Restore** brings them back (FR15; M12 D6, slide 9)
 **And** the guard is implemented as one check that later epics extend as Documents and Payments are added; the exact archive flow is agreed when Invoices are planned (M12 D6)
 
-### Story 2.4: My prices: manage Catalog items
+### Story 2.4: My Items: manage catalog items
 
 As a Provider,
-I want a single list of my services, materials and parts with default prices,
-So that I don't retype prices on every Estimate and Invoice.
+I want to manage a list of my services, materials and parts with their unit prices and tax statuses,
+So that I don't have to re-enter item details every time I create an Estimate or Invoice.
 
 **Acceptance Criteria:**
 
-**Given** I open More → My prices (P-22)
+**Given** I open More → My Items (P-22)
 **When** I have no items
-**Then** the list is empty with "No prices yet. Add your first item." and no preloaded items (FR16; T 42:33)
-**And** the More menu now shows "My prices" under Settings (UX-DR8)
+**Then** I see "No items yet. Add your first item." and no preloaded items (FR16; T 42:33; MI19 2.4 §2.3)
+**And** the More menu now shows "My Items" under Settings (UX-DR8; MI19 2.4 §2)
 
-**Given** I tap **Add item**
-**When** I enter a name and a default unit price and save
-**Then** the item appears in the list; the price field uses the decimal keypad with a "$" prefix (FR16; UX-DR46)
-**And** a unit price below $0 is refused in words (BR-13 `[ASSUMPTION]`)
+**Given** I have items
+**When** the My Items screen loads
+**Then** I see a Search field at the top, the list of my items below it, and an **Add new item** button (FR16; MI19 2.4 §2.1–§2.2)
+**And** each row shows, from left to right: a round Type badge (**S** for Service, **M** for Material), the Item name, the Unit price, the Tax status, and a three-dot button (⋮) on the right (MI19 2.4 §2.1)
+**And** items are sorted A–Z by Item name, case-insensitive; names that start with a digit or a symbol (for example "3/4" pipe" or "#2 filter") are listed after Z, at the end of the list (MI19 2.4 §2.1)
 
-**Given** an existing item
-**When** I edit or delete it
-**Then** the change applies to the Catalog only; existing Line items on Documents never change (FR16 `[ASSUMPTION]`)
-**And** delete asks for confirmation first (UX-DR15)
+**Given** I type in the Search field
+**When** the text matches an Item name
+**Then** the list filters as I type, starting from the first character; the match is by Item name, partial, case-insensitive, and several words can match the name in any order (FR12; MI19 2.4 §2.2)
+**And** if nothing matches, I see "No items found." and **Add new item** stays available; clearing the Search field shows the full list again (MI19 2.4 §2.2)
 
-**Given** the Catalog
+**Given** I tap **Add new item**
+**When** the Add new item form opens
+**Then** it has four required fields, all empty with nothing selected: Item name, Unit price, Type (Service / Material) and Tax status (Taxable / Not taxable); Type is between Unit price and Tax status (FR16; MI19 2.4 §3.1)
+**And** Item name is single-line text up to 100 characters, any characters allowed, Enter doesn't start a new line, leading and trailing spaces are trimmed, and an empty or spaces-only name is not allowed (MI19 2.4 §3.1)
+**And** item names don't have to be unique: the catalog can contain several items with the same name (FR16; MI19 2.4 §1)
+**And** Unit price is in USD with a "$" prefix and the decimal keypad, from 0 to 999,999.99 with up to 2 decimal places; zero is allowed, an empty value is not (UX-DR46; MI19 2.4 §3.1)
+**And** the Unit price field accepts digits and one decimal point only; a keystroke that would make the value invalid (a letter, a minus sign, a third decimal place, or a value above 999,999.99) is ignored, so no error message is needed (MI19 2.4 §3.1)
+**And** while I type, the thousands separator is added automatically (1234.5 is shown as 1,234.5); when I leave the field, the value is completed to 2 decimal places (1,234.50); amounts are always displayed like $1,234.56, for example 80 → $80.00, 0 → $0.00 (NFR6, UX-DR4; MI19 2.4 §3.1)
+**And** Type and Tax status are radio buttons; I must explicitly select one option of each before saving (MI19 2.4 §3.1)
+**And** grey helper texts are shown under the fields in the Add new item form only: "The name of your service or material." under Item name and "The price your customer pays." under Unit price (MI19 2.4 §3.1)
+
+**Given** the Add new item or Edit item form
+**When** I tap **Save**, which is always active
+**Then** if a field is empty or invalid, the item is not saved, an error is shown in words under each invalid field, and focus moves to the first field with an error (MI19 2.4 §3.2)
+**And** if all fields are valid, the item is saved, the form closes, I stay on the My Items screen, the item appears in its alphabetical position, and no success notification is shown (MI19 2.4 §3.2, §4)
+
+**Given** an item in the list
+**When** I tap its row
+**Then** the row is highlighted while I press it, and the Edit item form opens (MI19 2.4 §2.1, §4)
+
+**Given** an item in the list
+**When** I tap its three-dot button
+**Then** the item menu opens as a bottom sheet with the item name at the top, **Edit** (filled blue, white text) and **Delete item** (white background, red text and red border), and no other buttons (MI19 2.4 §2.4)
+**And** **Edit** opens the Edit item form, **Delete item** starts deletion with confirmation, and tapping outside the menu or swiping it down closes it without changes (MI19 2.4 §2.4)
+
+**Given** the Edit item form opens
+**When** I look at it
+**Then** the current Item name, Unit price, Type and Tax status are pre-filled and I can change any of them; the same field rules and save behaviour apply as when adding an item (FR16; MI19 2.4 §4)
+**And** instead of the helper text, a grey hint is shown under Unit price: "Changes in My Items are not transferred to estimates and invoices already created." (MI19 2.4 §3.1, §4)
+**And** a **Delete item** button (white background, red text and red border) is at the bottom of the form (MI19 2.4 §5)
+
+**Given** I tap **Delete item** in the item menu or in the Edit item form
+**When** the confirm dialog opens
+**Then** it asks, for example, "Delete AC repair?" with the line "Documents already created keep this line." and two buttons: **Keep item** (filled blue, white text) and **Delete** (white background, red text and red border) (UX-DR15; MI19 2.4 §5)
+**And** **Delete** removes the item from My Items and returns me to the My Items screen; **Keep item** leaves the item unchanged; no success notification is shown (MI19 2.4 §5)
+
+**Given** an item is already used as a Line item in Estimates or Invoices
+**When** I edit or delete it in My Items
+**Then** all documents already created keep the Line item with the old name, price and tax status, for example Estimate E-0007 still shows "AC repair, $150.00" after "AC repair" is deleted (FR16; MI19 2.4 §1, §5)
+**And** a deleted item disappears from the My Items list and from the Item picker, so it can't be added to new documents (MI19 2.4 §5)
+
+**Given** I changed something in the Add new item or Edit item form
+**When** I try to close the form without saving
+**Then** a "Discard changes?" dialog shows with **Discard** (close the form and lose the changes) and **Keep editing** (return to the form); if I changed nothing, the form closes without confirmation (MI19 2.4 §6)
+
+**Given** the catalog
 **When** it is built
-**Then** there is exactly one Catalog per Provider, with no templates and no multiple catalogs; each item has a name and the price the Provider sets, and parts costs are logged as Expenses (FR16 out of scope; T 41:04, T 42:33, T 47:21; FR57)
+**Then** there is exactly one My Items catalog per Provider, empty by default, with no templates and no multiple catalogs; the Provider creates and manages their own items, and parts purchase costs are logged as Expenses (FR16 out of scope; T 41:04, T 42:33, T 47:21; FR57; MI19 2.4 §1, 2.5 §9)
 
-**Given** saving fails or the record changed on another device since I opened it
+**Given** saving fails or the item changed on another device since I opened it
 **When** I save
-**Then** what I typed stays on screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**, or saving is refused with "This was changed on another device. Reload to see the latest." and **Reload** (NFR16, T 1:06:34; NFR21 `[ASSUMPTION]`; UX-DR38)
+**Then** what I typed stays on screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**, or saving is refused with "This was changed on another device. Reload to see the latest." and **Reload** (NFR16, T 1:06:34; NFR21; UX-DR38; MI19 2.4 §7)
 
-**Given** another Provider's Catalog item id
+**Given** another Provider's catalog item id
 **When** it is requested
-**Then** it returns not-found (NFR8 `[ASSUMPTION]`)
+**Then** it returns not-found (NFR8; MI19 2.4 §7)
 
-### Story 2.5: Item picker with "save as new item"
+### Story 2.5: Item picker
 
 As a Provider,
-I want to pick an item from My prices or type a new one and save it in the same step,
-So that my price list grows while I work.
+I want to select existing items from My Items or add a new item while creating or editing an Estimate or Invoice,
+So that I can quickly add services, materials and parts to my documents.
 
 **Acceptance Criteria:**
 
-**Given** a caller opens the Item picker sheet (P-13)
+**Given** an Estimate or Invoice (new or being edited) opens the Item picker sheet (P-13)
 **When** it opens
-**Then** it shows a search field on top and My prices below (UX-DR20)
+**Then** it shows a Search field at the top, my My Items list below it, and one button at the bottom (FR17; UX-DR20; MI19 2.5 §2)
+**And** the rows are sorted and look the same as on the My Items screen (S/M badge, Item name, Unit price, Tax status), but instead of the three-dot button each row has a round selection mark on the right; with an empty Search field, all items are shown (MI19 2.5 §2)
 
-**Given** I tap an item
-**When** the sheet closes
-**Then** it returns the item's name and default unit price to the caller (FR17)
+**Given** My Items is empty
+**When** the Item picker opens
+**Then** it shows "No items yet. Add your first item." and **Add new item** (MI19 2.5 §3)
 
-**Given** my search matches nothing, for example "Gutter cleaning"
-**When** I look at the list
-**Then** the first row offers "Add 'Gutter cleaning' as a new item" with a price field and a "Save to My prices" checkbox ticked by default (FR17, T 41:04; UX-DR20)
-**And** confirming returns the new item to the caller and, if ticked, saves it to My prices in the same step
+**Given** I type in the Search field
+**When** the text matches an Item name
+**Then** the same search rules as on the My Items screen apply: by Item name, partial, case-insensitive, several words in any order, updated as I type, starting from the first character (FR12; MI19 2.5 §3)
+**And** if nothing matches, I see "No items found."; while no item is selected, **Add new item** is shown whether the Search field is empty or not and whether items are found or not (MI19 2.5 §3)
 
-**Given** I tap "Edit my prices"
-**When** the link is used
-**Then** P-22 opens (EXPERIENCE.md P-22 entry)
+**Given** the Item picker list
+**When** I tap a row
+**Then** the item is selected: the row turns light blue with a blue border and the round mark shows a check mark; another tap unselects it (FR17; MI19 2.5 §2.1)
+**And** I can select several items at once, and items selected before a new search stay selected, even when they are not shown in the current results (MI19 2.5 §2.1)
+**And** while at least one item is selected, the button at the bottom is **Add N items** (filled blue), for example "Add 1 item", "Add 3 items", and **Add new item** is not shown; while no item is selected, the button is **Add new item** (outlined), also after I unselect all items (MI19 2.5 §2.1)
 
-**Given** this story ships before any Document editor
-**When** it is verified
-**Then** the sheet is covered by component tests with a stub caller; its first real caller is the Estimate editor in Epic 4 (test approach, not a business rule; EXPERIENCE.md P-13)
+**Given** I tap **Add N items**, or successfully add a new item
+**When** the Item picker closes
+**Then** I return to the Estimate or Invoice, and each item appears there as a separate new Line item with its Item name, Unit price, Type and Tax status, and the same round S/M Type badge on the left as in My Items (FR17; MI19 2.5 §6)
+**And** selected items are added in the order I selected them (MI19 2.5 §6)
+**And** an item that is already in the Estimate or Invoice can be selected again and is added as another Line item (MI19 2.5 §6)
+
+**Given** no item is selected
+**When** I tap **Add new item**, including when My Items is empty or similar items are found
+**Then** an empty form opens with Item name, Unit price, Type (Service / Material), Tax status (Taxable / Not taxable) and a **Save to My Items** checkbox, ticked by default, that I can untick (FR17, T 41:04; UX-DR20; MI19 2.5 §4)
+**And** Item name and Unit price follow the same field rules as in My Items, with the helper texts "The name of your service or material." and "The price your customer pays." under them; Type and Tax status have no option selected by default and I must select one of each (MI19 2.5 §4)
+**And** the same save behaviour as in My Items applies: if a field is empty or invalid, nothing is saved, an error is shown in words under each invalid field, and focus moves to the first field with an error (MI19 2.5 §4)
+**And** the "Discard changes?" rule from Story 2.4 applies to this form (MI19 2.5 §4)
+**And** to add selected items and a new item, I first tap **Add N items**, then open the Item picker again from the Estimate or Invoice and tap **Add new item** (MI19 2.5 §4)
+
+**Given** I save the new item
+**When** **Save to My Items** is ticked
+**Then** the item is saved to My Items and also added to the current Estimate or Invoice as a Line item; it stays in My Items even if I later remove this Line item or delete the Estimate or Invoice (FR17; MI19 2.5 §5)
+**And** if saving to My Items fails or the data changed on another device, the save-error rules from Story 2.4 apply (NFR16, NFR21; MI19 2.5 §5)
+
+**Given** I save the new item
+**When** **Save to My Items** is unticked
+**Then** the item is added only to the current Estimate or Invoice as a Line item and is not saved to My Items (FR17; MI19 2.5 §5)
+
+**Given** the Item picker is open, with or without selected items
+**When** I close it with ✕
+**Then** I return to the Estimate or Invoice, nothing is added or changed, and the selection is not kept (MI19 2.5 §7)
+
+**Given** a catalog item and a Line item made from it
+**When** either one is changed
+**Then** the other doesn't change automatically (FR16, FR17; MI19 2.5 §8)
+
+**Given** the Item picker
+**When** it is built
+**Then** catalog items can't be edited in the picker and there is no link to open My Items from it; My Items is managed from More → My Items (MI19 2.5 §9)
 
 ## Epic 3: Jobs: one place for each piece of work
 
