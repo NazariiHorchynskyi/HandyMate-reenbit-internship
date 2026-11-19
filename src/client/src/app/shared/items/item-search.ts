@@ -27,12 +27,31 @@ export function searchItems<T extends NamedItem>(items: readonly T[], text: stri
 
 /**
  * Compares two items for the My Items order: A–Z by Item name, case ignored; names that start with a symbol, then names
- * that start with a digit, after Z; names equal when case is ignored are ordered by id (Story 2.4 §2.1; Design Note 2.4-T2a).
+ * that start with a digit, after Z; names equal when case is ignored are ordered by id (Story 2.4 §2.1; Design Notes
+ * 2.4-T2a and 2.4-T2b).
  *
- * Stub for 2.4-T2a: every pair is equal. 2.4-T2b writes the rule.
+ * Accents are ignored too: "Éclair" sorts with E, and "Émile" and "Emile" are the same name. Names compare by character
+ * code after folding, not by the device's locale, so the order is the same in every browser.
  */
 export function compareItemNames(a: NamedItem, b: NamedItem): number {
-  void a;
-  void b;
-  return 0;
+  const nameA = fold(a.name);
+  const nameB = fold(b.name);
+  return (
+    nameGroup(nameA) - nameGroup(nameB) || compareCodes(nameA, nameB) || compareCodes(a.id, b.id)
+  );
+}
+
+/** Letters first, then names that start with a symbol, then names that start with a digit. */
+function nameGroup(foldedName: string): number {
+  if (/^\p{L}/u.test(foldedName)) {
+    return 0;
+  }
+  return /^[0-9]/.test(foldedName) ? 2 : 1;
+}
+
+function compareCodes(a: string, b: string): number {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
 }
