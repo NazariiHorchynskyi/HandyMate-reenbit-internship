@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Observable, of } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
 import { CatalogItem, CatalogItemType, TaxStatus } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
 import { MyItemsPage } from './my-items-page';
@@ -101,6 +102,22 @@ describe('MyItemsPage', () => {
   /** The row of the item called `name`. */
   function row(name: string): HTMLLIElement {
     return rows().find((r) => r.querySelector('.name')?.textContent?.trim() === name)!;
+  }
+
+  function button(text: string): HTMLButtonElement | undefined {
+    return [...root().querySelectorAll('button')].find((b) => b.textContent?.trim() === text);
+  }
+
+  function addButton(): HTMLButtonElement | undefined {
+    return button('Add new item');
+  }
+
+  /** Types into the search field and renders once, with no timer advanced. */
+  function search(value: string): void {
+    const field = query<HTMLInputElement>('#item-search')!;
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
   }
 
   async function openMenu(name: string): Promise<void> {
@@ -206,5 +223,88 @@ describe('MyItemsPage', () => {
       expect(actions?.getAttribute('aria-label')).toBe(`Actions for ${name}`);
       expect(actions?.closest('button.main')).toBeNull();
     }
+  });
+
+  describe('states', () => {
+    it('shows nothing for 300 ms while the list loads, then six skeleton rows, then the rows', async () => {
+      vi.useFakeTimers();
+      const answer = new Subject<CatalogItem[]>();
+      create(answer);
+
+      await vi.advanceTimersByTimeAsync(SKELETON_DELAY_MS - 1);
+      fixture.detectChanges();
+      expect(root().querySelectorAll('.skeleton-row')).toHaveLength(0);
+      expect(rows()).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(1);
+      fixture.detectChanges();
+      expect(root().querySelectorAll('.skeleton-row')).toHaveLength(6);
+
+      answer.next(ITEMS);
+      answer.complete();
+      await vi.advanceTimersByTimeAsync(0);
+      fixture.detectChanges();
+      expect(root().querySelectorAll('.skeleton-row')).toHaveLength(0);
+      expect(rows()).toHaveLength(ITEMS.length);
+    });
+
+    it('on a failed load shows the error with Try again, which loads the list again and shows the rows', async () => {
+      create(
+        throwError(() => new Error('offline')),
+        of(ITEMS),
+      );
+      await settle();
+
+      expect(query('app-banner')?.textContent).toContain(
+        "Couldn't load. Check your signal and try again.",
+      );
+      expect(rows()).toHaveLength(0);
+
+      button('Try again')!.click();
+      await settle();
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(query('app-banner')).toBeNull();
+      expect(rows()).toHaveLength(ITEMS.length);
+    });
+
+    it('with no items shows "No items yet", "Add your first item." and Add new item in the sticky action bar', async () => {
+      create(of([]));
+      await settle();
+
+      expect(query('.empty-title')?.textContent?.trim()).toBe('No items yet');
+      expect(query('.empty-text')?.textContent?.trim()).toBe('Add your first item.');
+      expect(rows()).toHaveLength(0);
+      expect(addButton()).toBeDefined();
+      expect(query('app-sticky-action-bar')?.contains(addButton()!)).toBe(true);
+    });
+  });
+
+  describe('search', () => {
+    it('filters the rows from the first character at once, with no timer advanced, in My Items order', async () => {
+      create(of(ITEMS));
+      await settle();
+      vi.useFakeTimers();
+
+      search('a');
+
+      expect(rowNames()).toEqual(['AC repair', 'gutter cleaning', 'Paint touch-up']);
+    });
+
+    it('with no match says "No items found." with no rows and Add new item; clearing shows every item without a new load', async () => {
+      create(of(ITEMS));
+      await settle();
+
+      search('roofing');
+      await settle();
+      expect(rows()).toHaveLength(0);
+      expect(query('.no-match')?.textContent?.trim()).toBe('No items found.');
+      expect(query('app-sticky-action-bar')?.contains(addButton() ?? null)).toBe(true);
+
+      search('');
+      await settle();
+      expect(query('.no-match')).toBeNull();
+      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+      expect(list).toHaveBeenCalledTimes(1);
+    });
   });
 });
