@@ -111,4 +111,23 @@ describe('compareItemNames', () => {
     expect(sorted(upperFirst).map((item) => item.id)).toEqual(['a', 'b']);
     expect(sorted(lowerFirst).map((item) => item.id)).toEqual(['a', 'b']);
   });
+
+  // Design Note 2.4-T2b, decision 3: the accent is folded away before the group is chosen.
+  it('sorts a name that starts with an accented letter with its base letter', () => {
+    expect(sortedNames(['Fan repair', 'Éclair', '#2 filter', 'Drain cleaning'])).toEqual([
+      'Drain cleaning',
+      'Éclair',
+      'Fan repair',
+      '#2 filter',
+    ]);
+  });
+
+  it('treats names that differ only in accents as the same name, ordered by id', () => {
+    const items = [
+      // A plain character order would put "Emile" first; the ids prove the names are compared as equal.
+      { id: 'b', name: 'Emile' },
+      { id: 'a', name: 'Émile' },
+    ];
+    expect(sorted(items).map((item) => item.id)).toEqual(['a', 'b']);
+  });
 });
