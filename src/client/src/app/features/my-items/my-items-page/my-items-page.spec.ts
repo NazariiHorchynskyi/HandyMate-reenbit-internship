@@ -120,6 +120,21 @@ describe('MyItemsPage', () => {
     fixture.detectChanges();
   }
 
+  function menu(): HTMLElement | null {
+    return query<HTMLElement>('app-item-menu');
+  }
+
+  /** The menu's action buttons, without the sheet's ✕ (`.close`). */
+  function menuActions(): HTMLButtonElement[] {
+    return [
+      ...(menu()?.querySelectorAll<HTMLButtonElement>('[role="dialog"] button') ?? []),
+    ].filter((b) => !b.classList.contains('close'));
+  }
+
+  function menuAction(text: string): HTMLButtonElement {
+    return menuActions().find((b) => b.textContent?.trim() === text)!;
+  }
+
   async function openMenu(name: string): Promise<void> {
     row(name).querySelector<HTMLButtonElement>('button.actions')!.click();
     await settle();
@@ -303,6 +318,60 @@ describe('MyItemsPage', () => {
       search('');
       await settle();
       expect(query('.no-match')).toBeNull();
+      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+      expect(list).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('item menu', () => {
+    it('is titled with the Item name and has exactly the actions Edit and Delete item', async () => {
+      create(of(ITEMS));
+      await settle();
+
+      await openMenu('AC repair');
+
+      expect(menu()?.querySelector('[role="dialog"] h2')?.textContent?.trim()).toBe('AC repair');
+      expect(menuActions().map((b) => b.textContent?.trim())).toEqual(['Edit', 'Delete item']);
+    });
+
+    it('Edit closes the menu and opens the item for editing', async () => {
+      create(of(ITEMS));
+      await settle();
+      await openMenu('AC repair');
+
+      menuAction('Edit').click();
+      await settle();
+
+      expect(menu()).toBeNull();
+      expect(fixture.componentInstance.editing()).toEqual(AC_REPAIR);
+      expect(fixture.componentInstance.deleting()).toBeNull();
+    });
+
+    it('Delete item closes the menu and starts the delete flow for the item', async () => {
+      create(of(ITEMS));
+      await settle();
+      await openMenu('AC repair');
+
+      menuAction('Delete item').click();
+      await settle();
+
+      expect(menu()).toBeNull();
+      expect(fixture.componentInstance.deleting()).toEqual(AC_REPAIR);
+      expect(fixture.componentInstance.editing()).toBeNull();
+    });
+
+    it('a tap on the scrim closes the menu with no change and no new load', async () => {
+      create(of(ITEMS));
+      await settle();
+      await openMenu('AC repair');
+      expect(menu()).not.toBeNull();
+
+      menu()!.querySelector<HTMLElement>('.scrim')!.click();
+      await settle();
+
+      expect(menu()).toBeNull();
+      expect(fixture.componentInstance.editing()).toBeNull();
+      expect(fixture.componentInstance.deleting()).toBeNull();
       expect(rowNames()).toEqual(MY_ITEMS_ORDER);
       expect(list).toHaveBeenCalledTimes(1);
     });
