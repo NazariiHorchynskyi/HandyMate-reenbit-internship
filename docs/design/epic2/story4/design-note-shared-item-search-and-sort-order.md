@@ -226,3 +226,10 @@ None new. The open questions are in section 7 of the 2.4-T2a part. This task ans
 - `compareItemNames` – 0.25 h;
 - BMAD spec, review loop and fixes – 0.5 h;
 - `npm run check`, `npm audit` – 0.25 h.
+
+## 9. Progress
+### 2.4-T2b
+- **2026-11-19, done** as in section 4, on `task/item-search-#154` → `feature/2.4-my-items`: this note (`4055f83`); `fold` moved to `shared/formatting/fold.ts` with its spec, the Customer search imports it (`4d844c8`); `searchItems` (`b6416b1`); `compareItemNames` (`a5210ef`); the review fixes (`9c9c389`). Built with `bmad-build` (spec `_bmad-output/implementation-artifacts/spec-2-4-t2b-item-search-and-sort.md`, oneshot route).
+- **Review (Blind Hunter, 9 findings):** two tests added to `item-search.spec.ts` with the developer's OK (an accented first letter sorts with its base letter; names that differ only in accents are ordered by id), the 12 existing tests unchanged; the comments on `fold` and `searchItems` narrowed; two entries deferred (`fold` keeps ø, ł, æ, ß; the Customer search's single-substring rule); the rest rejected, reasons in the spec.
+- **Tests:** all 14 tests in `item-search.spec.ts` pass (12 from 2.4-T2a, 2 new); `fold.spec.ts` 2 new; the 7 Customer search tests pass unchanged. `npm run check`: 88 files, 1,582 tests pass, lint and format clean, the build's only warning is the existing `company-profile-form.scss` budget (not touched here). `npm audit --omit=dev`: 0 vulnerabilities.
+- **Actual:** about 25 min (2026-11-19, 21:06–21:30), including this note; estimate 1.5 h.
