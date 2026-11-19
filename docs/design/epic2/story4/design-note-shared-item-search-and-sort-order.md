@@ -116,6 +116,8 @@ The story says only that they go "after Z". It doesn't say whether "#2 filter" c
 ## 7. Questions for the BA/QA intern
 - **Requirements:** the tests put names that start with a symbol before names that start with a digit ("#2 filter" before "3/4\" pipe"). Please confirm this order with the client; the story says only "after Z".
 - **Requirements:** does a name that starts with an accented letter ("Éclair") sort with E, or with the symbols at the end?
+- **Requirements:** inside the digit group, do numbers sort by value ("2 ft hose" before "10 ft hose") or as text ("10 ft hose" before "2 ft hose")? The tests don't fix this order yet.
+- **Requirements:** should the search treat the curly quote a phone keyboard types (3/4”) the same as the straight quote in a saved name (3/4" pipe)? The tests don't cover it yet.
 - **Future considerations:** the story says the search rule "is the same for search everywhere in the app", but the Customer search matches the whole text as one substring. Should the Customer search move to the multi-word rule in a separate task (already noted as open in #154)?
 
 ## 8. Estimate
