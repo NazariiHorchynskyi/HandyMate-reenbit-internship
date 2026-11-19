@@ -62,6 +62,10 @@ src/server/
 ├── README.md                         # Running, configuration, tests, migrations
 │
 ├── ServiceProvider.Domain/           # Entities and domain rules; no framework references
+│   ├── CatalogItems/
+│   │   ├── CatalogItem.cs            # An item of a Provider's My Items (IProviderOwned): name, unit price, type, tax status, Version
+│   │   ├── CatalogItemType.cs, TaxStatus.cs  # Service / Material; Taxable / NotTaxable
+│   │   └── CatalogItemRules.cs       # Name and Unit price rules
 │   ├── Customers/
 │   │   ├── Customer.cs               # A Customer of one Provider (IProviderOwned): name, email, phones, Addresses, On-site contact, private notes, Version
 │   │   ├── CustomerPhone.cs, CustomerAddress.cs, CustomerAddressLabel.cs, CustomerAddressInput.cs  # Owned rows and their input
@@ -90,6 +94,11 @@ src/server/
 │   │   ├── CompanyProfileValidator.cs, TaxAndTimeZoneValidator.cs  # Field errors before anything is loaded
 │   │   ├── LogoRules.cs              # Logo size and formats (JPG, PNG, up to 1 MB)
 │   │   └── ProfileErrorCodes.cs, IProviderRepository.cs, IFileStorage.cs
+│   ├── CatalogItems/
+│   │   ├── CreateCatalogItem/, UpdateCatalogItem/, GetCatalogItem/, ListCatalogItems/, DeleteCatalogItem/
+│   │   │                             # Command (or Query) + handler for each use case
+│   │   ├── CatalogItemValidator.cs   # Field errors before anything is loaded
+│   │   └── CatalogItemInput.cs, CatalogItemDetails.cs, CatalogItemChangeResult.cs, CatalogItemChangeStatus.cs, CatalogItemError.cs, CatalogItemErrorCodes.cs, ICatalogItemRepository.cs
 │   ├── Customers/
 │   │   ├── CreateCustomer/, UpdateCustomer/  # Command + handler for each card change
 │   │   ├── GetCustomer/              # GetCustomerQuery + handler, ICustomerReader port, CustomerDetails (the only read model with PrivateNotes)
@@ -111,6 +120,7 @@ src/server/
 │   │   │                             # Global query filter and write guard for IProviderOwned entities
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
 │   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
+│   │   ├── CatalogItemRepository.cs  # Catalog items (a stub until 2.4-T1b)
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
 │   ├── Auth/                         # JwtTokenService, RefreshTokenStore, JwtSettings (+ validator)
@@ -125,7 +135,7 @@ src/server/
 │   ├── Program.cs                    # Startup and middleware pipeline
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # AuthController, EmailConfirmationController, PasswordResetController, MeController,
-│   │                                 #   ProvidersController, CustomersController, StatusController
+│   │                                 #   ProvidersController, CustomersController, CatalogItemsController, StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims
