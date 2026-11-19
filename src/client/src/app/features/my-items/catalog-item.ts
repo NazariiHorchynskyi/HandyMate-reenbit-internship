@@ -1,10 +1,16 @@
-/** Whether a catalog item is work the Provider does or a thing they supply. Same names and values as NSwag generates. */
+/**
+ * Whether a catalog item is work the Provider does or a thing they supply. Expected to match what NSwag generates from
+ * the server contract; checked when 2.4-T4c swaps in the generated types.
+ */
 export enum CatalogItemType {
   Service = 'Service',
   Material = 'Material',
 }
 
-/** Whether sales tax applies to a catalog item. Same names and values as NSwag generates. */
+/**
+ * Whether sales tax applies to a catalog item. Expected to match what NSwag generates from the server contract; checked
+ * when 2.4-T4c swaps in the generated types.
+ */
 export enum TaxStatus {
   Taxable = 'Taxable',
   NotTaxable = 'NotTaxable',

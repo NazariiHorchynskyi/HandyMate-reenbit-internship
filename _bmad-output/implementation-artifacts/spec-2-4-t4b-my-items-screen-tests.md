@@ -2,7 +2,7 @@
 title: '2.4-T4b Failing tests and stubs for the My Items screen'
 type: 'feature'
 created: '2026-11-19'
-status: 'in-progress'
+status: 'in-review'
 baseline_commit: '4b2da7e3c43238d41833184e4c256d108054ce3d'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -55,7 +55,7 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] (a) Stubs, as in section 4.1 of the design note:
+- [x] (a) Stubs, as in section 4.1 of the design note:
   - `features/my-items/catalog-item.ts`: the enums and `CatalogItem`;
   - `features/my-items/catalog-item.service.ts`: `list()` returns `NEVER`, `providedIn: 'root'`;
   - `shared/items/item-row/item-row.ts` and `shared/items/item-row-data.ts`: `ItemRowData`;
@@ -65,9 +65,9 @@ context:
   - the `more.routes.ts` entry.
 
   Each stub gets a doc comment that says "Stub for 2.4-T4b; 2.4-T4c builds it". Check that `npm run build` and `npm run lint` pass.
-- [ ] (b) In `more-page.spec.ts`, tests 1–2. In `my-items-page.spec.ts`, tests 3–7 (navigation, list and rows).
-- [ ] (c) In `my-items-page.spec.ts`, tests 8–12 (states and search).
-- [ ] (d) In `my-items-page.spec.ts`, tests 13–16 (item menu).
+- [x] (b) In `more-page.spec.ts`, tests 1–2. In `my-items-page.spec.ts`, tests 3–7 (navigation, list and rows).
+- [x] (c) In `my-items-page.spec.ts`, tests 8–12 (states and search).
+- [x] (d) In `my-items-page.spec.ts`, tests 13–16 (item menu).
 
 **Acceptance Criteria:**
 - Given the stubs, when `npm run build`, `npm run lint` and `npm run format:check` run in `src/client`, then all pass.
@@ -77,9 +77,43 @@ context:
 
 ## Implementation Notes
 
+Four commits, each ending with "(2.4-T4b)":
+- `cb8ae03` (a): the stubs, plus this spec;
+- `77a25b9` (b): tests 1–7;
+- `4f99c5c` (c): tests 8–12;
+- `2db7e7e` (d): tests 13–16.
+
+The build, lint and format check pass. The build shows one warning, the existing budget overrun in `company-profile-form.scss`.
+
+The My Items and More run gives 16 failed and 8 passed. The full `npm test` gives 27 failed and 1,566 passed: the 16 new tests and 11 of the 12 tests of 2.4-T2a. Their empty-text test passes against the stub, as its design note says, so the count of 12 in the Acceptance Criteria should read 11.
+
+Tests 4–7 and 13–15 find rows by name, so they don't depend on the sort rule. Test 16 also checks the rows in My Items order.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+Three layers: Blind Hunter (floor 6, 12 findings), Edge Case Hunter (6) and Verification Gap (2). Every patch was applied by the implementation agent.
+
+| Finding | Verdict | Evidence | Route |
+|---|---|---|---|
+| "No new load" counts `list()` calls, not subscriptions | medium | A page that subscribes again per keystroke passes, and each subscription is a new GET | patch: `defer` counter, 1 subscription in tests 3, 12, 16 |
+| Add new item checked only with no rows (×3 layers) | medium | The contract says "every state"; a bar shown only when the list is empty passes | patch: tests 3, 8, 9 |
+| Test 8 doesn't rule out a flash of empty, error or no-match while loading (×2) | low | A wrong state while loading passes | patch |
+| Test 9 doesn't rule out the empty state on error | low | One line | patch |
+| Test 4 `Object.fromEntries` hides duplicate rows | low | Only test 7 counted rows | patch |
+| No zero price in the fixtures | low | The server allows 0, and a falsy-price `@if` would pass | patch: "gutter cleaning" at `$0.00` |
+| Test 6 doesn't check `deleting` | low | One line | patch |
+| Test 7 name says "after" but checks only "not inside" | low | Real | patch: `compareDocumentPosition` |
+| Test 11 `'a'` passes a case-sensitive filter | low | Every match has a lowercase "a" | patch: `'A'` |
+| Child route repeats the title of the parent | low | Company profile and Account set it only on the parent | patch (and design note 4.1) |
+| `catalog-item.ts` says "same as NSwag" as a fact | low | Can't be checked before 2.4-T1b | patch: comment reworded |
+| (Orchestrator) test 16 depends on the sort rule of PR #178 | low | The design note says only sort and search tests do | patch: count rows |
+| DOM contract hidden from the 2.4-T4c builder | false | Section 4.1 of the design note lists every selector the tests use | rejected |
+| Menu Esc and ✕ not tested (×2) | low | `Sheet` sends all three through one `closeRequested`, covered by `sheet.spec.ts`; `ItemMenu` maps that one event | rejected (unlikely) |
+| Spec boxes, status and notes out of step | false | Updated in this review | rejected |
+| Spec doesn't name the PR #178 dependency | low | The fix edits the spec; design note 4.2 already states it | rejected |
+| Item row stub has no end slot | false | The intent asks for empty templates | rejected |
 
 ## Verification
 

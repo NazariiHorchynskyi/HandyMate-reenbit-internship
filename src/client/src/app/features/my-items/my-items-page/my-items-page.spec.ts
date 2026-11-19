@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { Observable, Subject, defer, of, throwError } from 'rxjs';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
 import { CatalogItem, CatalogItemType, TaxStatus } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
@@ -50,7 +50,7 @@ const ITEMS: CatalogItem[] = [
   {
     id: 'id-gutter',
     name: 'gutter cleaning',
-    unitPrice: 150,
+    unitPrice: 0,
     type: CatalogItemType.Service,
     taxStatus: TaxStatus.NotTaxable,
     version: 0,
@@ -63,11 +63,23 @@ const MY_ITEMS_ORDER = ['AC repair', 'gutter cleaning', 'Paint touch-up', '#2 fi
 describe('MyItemsPage', () => {
   let fixture: ComponentFixture<MyItemsPage>;
   let list: ReturnType<typeof vi.fn>;
+  /** How many times the answers of `list()` were subscribed to: each subscription is a new GET in the app. */
+  let subscriptions: number;
 
-  /** Builds the page; each call of `CatalogItemService.list()` answers with the next of `answers` (the last one repeats). */
+  /**
+   * Builds the page; each call of `CatalogItemService.list()` answers with the next of `answers` (the last one repeats),
+   * counting every subscription.
+   */
   function create(...answers: Observable<CatalogItem[]>[]): void {
     let call = 0;
-    list = vi.fn(() => answers[Math.min(call++, answers.length - 1)]);
+    subscriptions = 0;
+    const counted = answers.map((answer) =>
+      defer(() => {
+        subscriptions++;
+        return answer;
+      }),
+    );
+    list = vi.fn(() => counted[Math.min(call++, counted.length - 1)]);
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: CatalogItemService, useValue: { list } }],
     });
@@ -145,17 +157,20 @@ describe('MyItemsPage', () => {
     await settle();
 
     expect(list).toHaveBeenCalledTimes(1);
+    expect(subscriptions).toBe(1);
     expect(query('label[for="item-search"]')?.textContent?.trim()).toBe('Search items');
     const field = query<HTMLInputElement>('input#item-search');
     expect(field?.type).toBe('search');
     expect(field?.placeholder).toBe('Item name');
     expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+    expect(query('app-sticky-action-bar')?.contains(addButton() ?? null)).toBe(true);
   });
 
   it('shows on each row the badge S or M named for the Type, the Item name, the Unit price and the Tax status', async () => {
     create(of(ITEMS));
     await settle();
 
+    expect(rows()).toHaveLength(ITEMS.length);
     const shown = Object.fromEntries(
       rows().map((r) => {
         const badge = r.querySelector('app-item-row .badge')!;
@@ -183,7 +198,7 @@ describe('MyItemsPage', () => {
         badge: 'S',
         role: 'img',
         label: 'Service',
-        price: '$150.00',
+        price: '$0.00',
         tax: 'Not taxable',
       },
       'Paint touch-up': {
@@ -225,6 +240,7 @@ describe('MyItemsPage', () => {
     expect(query('app-item-menu')).not.toBeNull();
     expect(query('app-item-menu [role="dialog"] h2')?.textContent?.trim()).toBe('Paint touch-up');
     expect(fixture.componentInstance.editing()).toBeNull();
+    expect(fixture.componentInstance.deleting()).toBeNull();
   });
 
   it('names each ⋮ "Actions for" its Item name, after the row\'s tap target and not inside it', async () => {
@@ -237,6 +253,10 @@ describe('MyItemsPage', () => {
       const actions = r.querySelector<HTMLButtonElement>('button.actions');
       expect(actions?.getAttribute('aria-label')).toBe(`Actions for ${name}`);
       expect(actions?.closest('button.main')).toBeNull();
+      const main = r.querySelector<HTMLButtonElement>('app-item-row button.main');
+      expect(
+        main!.compareDocumentPosition(actions!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     }
   });
 
@@ -250,10 +270,14 @@ describe('MyItemsPage', () => {
       fixture.detectChanges();
       expect(root().querySelectorAll('.skeleton-row')).toHaveLength(0);
       expect(rows()).toHaveLength(0);
+      expect(query('.empty-title')).toBeNull();
+      expect(query('app-banner')).toBeNull();
+      expect(query('.no-match')).toBeNull();
 
       await vi.advanceTimersByTimeAsync(1);
       fixture.detectChanges();
       expect(root().querySelectorAll('.skeleton-row')).toHaveLength(6);
+      expect(query('app-sticky-action-bar')?.contains(addButton() ?? null)).toBe(true);
 
       answer.next(ITEMS);
       answer.complete();
@@ -274,6 +298,8 @@ describe('MyItemsPage', () => {
         "Couldn't load. Check your signal and try again.",
       );
       expect(rows()).toHaveLength(0);
+      expect(query('.empty-title')).toBeNull();
+      expect(query('app-sticky-action-bar')?.contains(addButton() ?? null)).toBe(true);
 
       button('Try again')!.click();
       await settle();
@@ -300,7 +326,7 @@ describe('MyItemsPage', () => {
       await settle();
       vi.useFakeTimers();
 
-      search('a');
+      search('A');
 
       expect(rowNames()).toEqual(['AC repair', 'gutter cleaning', 'Paint touch-up']);
     });
@@ -320,6 +346,7 @@ describe('MyItemsPage', () => {
       expect(query('.no-match')).toBeNull();
       expect(rowNames()).toEqual(MY_ITEMS_ORDER);
       expect(list).toHaveBeenCalledTimes(1);
+      expect(subscriptions).toBe(1);
     });
   });
 
@@ -372,8 +399,9 @@ describe('MyItemsPage', () => {
       expect(menu()).toBeNull();
       expect(fixture.componentInstance.editing()).toBeNull();
       expect(fixture.componentInstance.deleting()).toBeNull();
-      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+      expect(rows()).toHaveLength(ITEMS.length);
       expect(list).toHaveBeenCalledTimes(1);
+      expect(subscriptions).toBe(1);
     });
   });
 });
