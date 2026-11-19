@@ -12,6 +12,7 @@ using Microsoft.Extensions.Options;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.Auth.PasswordReset;
 using ServiceProvider.Application.Auth.Sessions;
+using ServiceProvider.Application.CatalogItems;
 using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
@@ -64,6 +65,7 @@ public static class DependencyInjection
         services.AddScoped<ICustomerReader, CustomerReader>();
         services.AddScoped<ICustomerListReader, CustomerListReader>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
+        services.AddScoped<ICatalogItemRepository, CatalogItemRepository>();
         services.AddHealthChecks()
             .AddCheck<DatabaseReadyHealthCheck>(DatabaseReadyHealthCheck.Name, tags: [HealthCheckTags.Ready]);
 
