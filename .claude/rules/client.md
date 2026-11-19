@@ -101,6 +101,7 @@ src/client/
         │
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone
+            ├── items/                # Catalog item search and sort, shared by My Items and the Item picker: item-search.ts
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages)
             └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog, field-error, icon, password-field, phone-list,
                                       #   screen-state (loading, empty, error, content), sheet, skeleton, spinner, sticky-action-bar, toast
@@ -113,7 +114,7 @@ The app is organized by feature, not by file type. Everything for one screen or 
 - **A feature is self-contained.** It has its own lazily loaded routes (`<feature>.routes.ts`, plugged in from `app.routes.ts` or `provider-routes.ts` with `loadChildren`), its page components, its service, and its validators and error mapping.
 - **Features don't import from each other.** When two features need the same code, move it to the nearest shared level. Code shared by one feature group goes in `features/<group>/shared/` (for example `features/auth/shared/`), and code shared by the whole app goes in `shared/`.
 - **Dependencies point one way:** `features/` → `shared/`, `auth/`, `api/`, `config/`. `shared/` never imports from `features/`. Only `app.routes.ts` and `layout/provider-shell/provider-routes.ts` reference a feature, and only through a lazy `loadChildren` import.
-- **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. `shared/validation/` holds pure validation rules that several features must apply the same way (the D2 password rules): the one exception, since they mirror a server policy.
+- **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. There are two exceptions, both pure rules that several features must apply the same way: `shared/validation/` (the D2 password rules, which mirror a server policy) and `shared/items/` (the catalog item search and sort order, used by My Items and the Item picker).
 - **App-wide services are singletons** (`@Injectable({ providedIn: 'root' })`). Examples are `auth/` (session, guards, interceptor) and `api/` (generated clients, error messages).
 - **Only page components and services talk to the API.** They call the generated clients in `api/generated/`, never `HttpClient` directly. Components in `shared/ui/` never call it.
 - **A new feature has this layout:**
