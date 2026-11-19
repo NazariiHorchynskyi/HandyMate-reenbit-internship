@@ -165,3 +165,21 @@ None.
 - States and search tests – 0.25 h;
 - Item menu tests – 0.25 h;
 - Review loop, `npm run lint`, `format:check`, `build`, `test` – 0.25 h.
+
+## 9. Progress
+### 2.4-T4b
+- **2026-11-19, done** as in sections 4.1–4.5. Branch `task/my-items-screen-tests-#159`, 854 lines: stubs 142, tests 422, this note 167, the BMAD spec 123.
+- **Commits:**
+  - the stubs (`cb8ae03`);
+  - the navigation, list and row tests (`77a25b9`);
+  - the states and search tests (`4f99c5c`);
+  - the item menu tests (`2db7e7e`);
+  - the review fixes (`48526ff`). They add subscription counting, **Add new item** in every state, a `$0.00` price and a search for `'A'`, and the route title is set only in `more.routes.ts`.
+- **16 new tests, all fail** against the stubs: 2 in `more-page.spec.ts`, 14 in `my-items-page.spec.ts`. Only tests 3, 11 and 12 depend on PR #178; test 16 counts the rows instead.
+- **Checks:**
+  - `npm run lint`, `format:check` and `build` pass. The build shows one warning, the existing budget overrun in `company-profile-form.scss`.
+  - `npm test`: 27 fail, 1,566 pass. The 27 are the 16 new tests and 11 of the 12 tests of 2.4-T2a, because PR #178 is not in the base. Their empty-text test passes against the stub.
+- **Actual:** about 35 min (2026-11-19), including this note, against the estimate of 1.5 h.
+
+### 2.4-T4c
+- Not started. Actual time: to be filled in.
