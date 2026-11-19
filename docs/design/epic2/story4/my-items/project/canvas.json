@@ -1,0 +1,102 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "More-MyItems-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · More with My Items under Settings (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 0
+    },
+    "MyItems-List-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · list, a row pressed (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 0
+    },
+    "MyItems-Search-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · search results while typing (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 0
+    },
+    "MyItems-Menu-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · item menu over the list (360 px)",
+      "w": 360,
+      "x": 1320,
+      "y": 0
+    },
+    "MyItems-NoFindings-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · search, no items found (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 920
+    },
+    "MyItems-Empty-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · empty (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 920
+    },
+    "MyItems-Loading-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · loading (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 920
+    },
+    "MyItems-Error-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · error (360 px)",
+      "w": 360,
+      "x": 1320,
+      "y": 920
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-19T12:00:00.000Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {},
+  "noteOrder": [
+    "myitems-title",
+    "myitems-decisions"
+  ],
+  "notes": {
+    "myitems-title": {
+      "kind": "title1",
+      "maxW": 1680,
+      "text": "My Items (P-22, Story 2.4)",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    },
+    "myitems-decisions": {
+      "x": 1760,
+      "y": 0,
+      "w": 460,
+      "size": "s",
+      "fill": "blue",
+      "text": "Decisions\n• Row: S / M badge on the left (34 px circle, blue letter, same colour for both: the letter carries the meaning). Name in 18 px bold, price below, tax chip at the right end of the price line.\n• The ⋮ button has its own 48 px column on the right, so it never overlaps the price.\n• Long name: wraps in full, never cut. A cut name hides the difference between similar items (names go up to 100 characters).\n• Add new item: sticky action bar above the tab bar, also in search and empty states.\n• Menu: bottom sheet at content height over a 45% scrim."
+    }
+  },
+  "order": [
+    "More-MyItems-Phone.dc.html",
+    "MyItems-List-Phone.dc.html",
+    "MyItems-Search-Phone.dc.html",
+    "MyItems-Menu-Phone.dc.html",
+    "MyItems-NoFindings-Phone.dc.html",
+    "MyItems-Empty-Phone.dc.html",
+    "MyItems-Loading-Phone.dc.html",
+    "MyItems-Error-Phone.dc.html"
+  ],
+  "pages": [],
+  "title": "My Items"
+}
