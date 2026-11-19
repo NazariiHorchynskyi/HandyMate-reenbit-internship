@@ -1,6 +1,4 @@
-﻿using System.Globalization;
-
-using ServiceProvider.Domain.CatalogItems;
+﻿using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Domain.Tests.CatalogItems;
@@ -54,18 +52,21 @@ public sealed class CatalogItemTests
         Assert.Equal(2, item.Version);
     }
 
-    [Theory]
-    [InlineData("", "150")]
-    [InlineData("   ", "150")]
-    [InlineData("AC\nrepair", "150")]
-    [InlineData(null, "150")] // a 101-character name
-    [InlineData("AC repair", "-0.01")]
-    [InlineData("AC repair", "1000000.00")]
-    [InlineData("AC repair", "80.255")]
-    public void A_broken_rule_throws_on_create_and_leaves_the_item_unchanged_on_update(string? name, string price)
+    public static TheoryData<string, decimal> BrokenRules => new()
     {
-        name ??= new string('a', CatalogItemRules.NameMaxLength + 1);
-        var unitPrice = decimal.Parse(price, CultureInfo.InvariantCulture);
+        { "", 150m },
+        { "   ", 150m },
+        { "AC\nrepair", 150m },
+        { new string('a', 101), 150m },
+        { "AC repair", -0.01m },
+        { "AC repair", 1_000_000.00m },
+        { "AC repair", 80.255m },
+    };
+
+    [Theory]
+    [MemberData(nameof(BrokenRules))]
+    public void A_broken_rule_throws_on_create_and_leaves_the_item_unchanged_on_update(string name, decimal unitPrice)
+    {
         var item = Saved();
 
         Assert.Throws<ArgumentException>(() =>
