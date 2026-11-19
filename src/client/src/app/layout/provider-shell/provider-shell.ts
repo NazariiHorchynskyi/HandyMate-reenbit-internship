@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { APP_UPDATE_BANNER_SOURCE } from '../../app-update/app-update-banner';
 import { CurrentUserService } from '../../auth/current-user.service';
 import { EMAIL_UNVERIFIED_BANNER_SOURCE } from '../../auth/email-unverified-banner';
 import { BannerOutlet } from '../../shared/ui/banner/banner-outlet';
@@ -33,6 +34,8 @@ import { ViewportService } from './viewport.service';
   selector: 'app-provider-shell',
   imports: [BannerOutlet, MainNav, RouterOutlet, ScreenHeader, ToastOutlet],
   providers: [
+    // "A new version is ready." with Reload; reads the root AppUpdateService (Design Note 1.1-T12).
+    APP_UPDATE_BANNER_SOURCE,
     AppHistoryService,
     CompanyProfileDraftService,
     CurrentUserService,

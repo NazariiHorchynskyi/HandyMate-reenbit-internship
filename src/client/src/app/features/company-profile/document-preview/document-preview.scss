@@ -2,11 +2,11 @@
 @use 'fields' as *;
 
 // Room under the block when it is scrolled into view: the bottom space of the form (the toast and its gap) and, below
-// 1024 px, the sticky action bar and the tab bar that lie over the bottom of the screen.
+// 1024 px, the sticky action bar and the tab bar (with the home indicator area) that lie over the bottom of the screen.
 :host {
   display: block;
   scroll-margin-block-end: calc(
-    var(--spacing-tab-bar-height) + var(--action-bar-height, 0px) +
+    var(--spacing-tab-bar-height) + var(--safe-area-bottom, 0px) + var(--action-bar-height, 0px) +
       var(--company-profile-end-space, 0px)
   );
 

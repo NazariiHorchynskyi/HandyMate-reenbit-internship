@@ -33,6 +33,27 @@ server {
         return 404;
     }
 
+    # The service worker, its manifest of files and the web app manifest keep their names between versions, so they are
+    # never cached: a cached copy would keep phones on an old version (Design Note 1.1-T12). Exact locations win over
+    # the regex below anyway; they are written first to make that plain. `expires`, not add_header (see the top).
+    location = /ngsw-worker.js {
+        expires -1;
+        try_files $uri =404;
+    }
+
+    location = /ngsw.json {
+        expires -1;
+        try_files $uri =404;
+    }
+
+    # The type is set here: older mime.types files do not map .webmanifest.
+    location = /manifest.webmanifest {
+        types { }
+        default_type application/manifest+json;
+        expires -1;
+        try_files $uri =404;
+    }
+
     # Files with a hash in the name never change.
     location ~ \.(?:js|css)$ {
         expires 1y;

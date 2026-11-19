@@ -20,8 +20,12 @@ app-main-nav {
 // The app background is Subtle grey; content sits on it in white cards (DESIGN.md › Colors, Elevation & Depth).
 // Below 1024 px the action bar sticks above the tab bar (`--sticky-action-bar-offset`, read by
 // `sticky-action-bar.scss`); outside the shell (the signed-out pages) it sticks to the bottom edge.
+// The tab bar is taller by the home indicator area (`--safe-area-bottom`), so the offset is too, and the action bar
+// adds no safe area of its own here (`--sticky-action-bar-safe-area: 0px`). Anything new pinned to the bottom of the
+// shell must include `--safe-area-bottom` the same way.
 .content {
-  --sticky-action-bar-offset: var(--spacing-tab-bar-height);
+  --sticky-action-bar-offset: calc(var(--spacing-tab-bar-height) + var(--safe-area-bottom));
+  --sticky-action-bar-safe-area: 0px;
 
   display: flex;
   flex: 1;

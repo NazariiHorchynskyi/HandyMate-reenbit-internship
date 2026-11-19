@@ -3,14 +3,15 @@
 
 // Out of the flow and untouchable: taps and clicks go through to the page below.
 // Below 1024 px it is the page column, 16 px above the action bar (which publishes its height), which is above
-// the bottom navigation. It is above both (their z-index is 1).
+// the bottom navigation (taller by the home indicator area, `--safe-area-bottom`). It is above both (their z-index is 1).
 :host {
   @include page-column;
 
   position: fixed;
   inset-inline: 0;
   inset-block-end: calc(
-    var(--spacing-tab-bar-height) + var(--action-bar-height, 0px) + var(--spacing-4)
+    var(--spacing-tab-bar-height) + var(--safe-area-bottom, 0px) + var(--action-bar-height, 0px) +
+      var(--spacing-4)
   );
   z-index: 2;
   pointer-events: none;
