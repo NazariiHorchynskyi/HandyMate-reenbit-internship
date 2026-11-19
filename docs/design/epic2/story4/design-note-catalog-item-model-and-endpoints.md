@@ -175,7 +175,12 @@ This task is only the tests half of a flat entity with 7 codes, but it writes 46
 
 ## 9. Progress
 ### 2.4-T1a
-- Not started.
+- **2026-11-19, done** as in sections 4.1–4.6, in two PRs (branches in 4.7):
+  - **PR 1** `task/catalog-item-tests-#151` → `feature/2.4-my-items` (1,052 lines: code 871, this note 181): the Domain and Application stubs (`ac486e1`); the entity tests (`faddebd`, `e973886`); the validator tests (`6fb1067`); the handler tests (`b6c15bc`).
+  - **PR 2** `task/catalog-item-api-tests-#151` → `task/catalog-item-tests-#151` (728 lines): the Api and Infrastructure stubs, the `ErrorCodes` entries and the registrations (`26d922c`); the migration schema tests (`f6edee8`); the API and error code tests (`0fe56b0`).
+- **61 new tests: 54 fail, 7 pass**, as section 4.4 says: Domain 10 fail, 1 passes (`IProviderOwned`); Application 41 fail; Infrastructure 3 fail; Api 11 fail, 7 pass (401 × 5, the unknown `type`, the published codes).
+- **Checks (on `0fe56b0`):** `dotnet format --verify-no-changes` passes; `dotnet build -c Release` with 0 warnings; `dotnet test` with Docker: every existing test passes (Domain 279, Application 432, Architecture 10, Infrastructure 303 + 1 skipped, Api 461 + 9 skipped; the skips are from before this task). `openapi.json` is not committed (2.4-T1b).
+- **Actual:** about 1 h 10 min (2026-11-19), including this note.
 
 ### 2.4-T1b
 - Not started. Actual time: to be filled in.
