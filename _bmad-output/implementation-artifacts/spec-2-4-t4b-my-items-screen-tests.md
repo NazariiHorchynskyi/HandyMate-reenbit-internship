@@ -2,7 +2,7 @@
 title: '2.4-T4b Failing tests and stubs for the My Items screen'
 type: 'feature'
 created: '2026-11-19'
-status: 'in-review'
+status: 'done'
 baseline_commit: '4b2da7e3c43238d41833184e4c256d108054ce3d'
 route: 'dispatch'
 review_loop_iteration: 0
