@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ItemRowData } from '../item-row-data';
 import { ItemPicker } from './item-picker';
 import { ItemPickerResult, PickerItem } from './item-picker-result';
 
@@ -70,6 +71,16 @@ const SHOWN: Record<string, { badge: string; price: string; tax: string }> = {
 /** A search text that no name matches. */
 const NO_MATCH = 'zebra';
 
+/** What the caller gets for an item: exactly name, unit price, type and tax status. */
+function returned(item: PickerItem): ItemRowData {
+  return {
+    name: item.name,
+    unitPrice: item.unitPrice,
+    type: item.type,
+    taxStatus: item.taxStatus,
+  };
+}
+
 /** Stands in for the Estimate editor: shows the picker, records every `done` result and removes the picker on it. */
 @Component({
   selector: 'app-picker-caller',
@@ -107,6 +118,16 @@ describe('ItemPicker', () => {
 
   function root(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
+  }
+
+  /** Every `done` result the caller got, in order. */
+  function results(): ItemPickerResult[] {
+    return fixture.componentInstance.results;
+  }
+
+  /** The caller still shows the picker. */
+  function pickerShown(): boolean {
+    return root().querySelector('app-item-picker') !== null;
   }
 
   async function settle(): Promise<void> {
@@ -369,6 +390,62 @@ describe('ItemPicker', () => {
 
       expect(rowNames()).toEqual(['AC repair', 'gutter cleaning', '#2 filter', '3/4" pipe']);
       expect(text(dialog())).not.toContain('Paint touch-up');
+    });
+  });
+
+  describe('result', () => {
+    it('returns the selected items in the order they were tapped and goes away on Add 3 items', async () => {
+      await open(ITEMS);
+      await tapRow('Paint touch-up');
+      await tapRow('AC repair');
+      await tapRow('3/4" pipe');
+
+      await tapButton('Add 3 items');
+
+      expect(results()).toEqual([
+        {
+          kind: 'added',
+          items: [
+            { name: 'Paint touch-up', unitPrice: 85, type: 'Service', taxStatus: 'Taxable' },
+            { name: 'AC repair', unitPrice: 1234.56, type: 'Service', taxStatus: 'NotTaxable' },
+            { name: '3/4" pipe', unitPrice: 12.5, type: 'Material', taxStatus: 'Taxable' },
+          ],
+        },
+      ]);
+      expect(pickerShown()).toBe(false);
+    });
+
+    it('lets an item that was already added be selected and returned again', async () => {
+      await open(ITEMS);
+      await tapRow('AC repair');
+      await tapButton('Add 1 item');
+
+      await open(ITEMS);
+      expect(isChecked('AC repair')).toBe(false);
+      await tapRow('AC repair');
+      await tapButton('Add 1 item');
+
+      expect(results()).toEqual([
+        { kind: 'added', items: [returned(AC_REPAIR)] },
+        { kind: 'added', items: [returned(AC_REPAIR)] },
+      ]);
+      expect(pickerShown()).toBe(false);
+    });
+
+    it('returns closed on ✕ with items selected, and opens again with nothing checked', async () => {
+      await open(ITEMS);
+      await tapRow('AC repair');
+      await tapRow('#2 filter');
+
+      await close();
+
+      expect(results()).toEqual([{ kind: 'closed' }]);
+      expect(pickerShown()).toBe(false);
+
+      await open(ITEMS);
+      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+      expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual([]);
+      expect(actionNames()).toEqual(['Add new item']);
     });
   });
 });
