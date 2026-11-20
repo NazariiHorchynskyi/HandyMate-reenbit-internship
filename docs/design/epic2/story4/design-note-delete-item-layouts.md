@@ -81,3 +81,12 @@ Andriy's closest tasks, 2.4-T4a and 2.4-T5a, were estimated at 1 hour each for 8
 - design note and decisions – 30 min;
 - five artboards from Andriy's copies – 40 min;
 - PNG export and review – 20 min.
+
+## 9. Progress
+### 2.4-T6a
+- **2026-11-20, done** as in section 4, on `task/delete-item-design-#164` (from `feature/2.4-my-items`):
+  - this note (`87f3082`);
+  - five artboards copied from `MyItems-Menu-Phone` and `MyItems-Form-Edit-Phone` (Andriy's files unchanged), five boards and a Decisions note added to `canvas.json`, and the PNGs (`b02a680`): `item_delete_confirm_from_menu_360`, `item_delete_confirm_from_form_360`, `item_delete_confirm_long_name_360`, `item_delete_error_360`, `item_deleted_360`, all 360×800 at 1x.
+- **Export:** Chrome headless at 360×800, scale 1; the same command gives Andriy's `my_items_menu_360.png` pixel for pixel.
+- **Left for 2.4-T6c:** the keep label and the danger variant on `confirm-dialog` (4.2). **Open:** the three BA questions in section 7.
+- **Actual:** about 50 min (2026-11-20, 14:01–14:50), including the reviews and this note; the estimate was 1.5 h.
