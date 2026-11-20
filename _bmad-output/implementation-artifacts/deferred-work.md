@@ -103,3 +103,7 @@
 - source_spec: `docs/design/epic2/story4/design-note-money-input-field.md` (code review, 2026-11-20)
   summary: Manually check the money field on Android and iOS at 360 px (design note risk 1): typing, the caret, paste, Backspace and Delete next to a comma, and the iPhone "," decimal key in a non-US region.
   evidence: No page uses `app-money-field` before 2.4-T5c, so the change has only the jsdom tests. The §7 question on the iPhone "," is still open.
+
+## Deferred from: code review of design-note-add-and-edit-item-form-tests.md (2026-11-20)
+
+- **A 404 on Edit closes the form with no message, but that is still an open BA question.** The form test "a 404 on Edit emits gone, with no banner" (`src/client/src/app/features/my-items/item-form/item-form.spec.ts`) and the page test "a 404 on Edit closes the form and loads the list again" assume the Provider sees no message. Section 7 of the 2.4-T5b design note asks the BA whether "We can't find that. It may have been deleted." should show. If the BA says yes, update both tests before or during 2.4-T5c.
