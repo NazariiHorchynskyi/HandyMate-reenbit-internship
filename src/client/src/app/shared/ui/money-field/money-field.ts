@@ -170,7 +170,10 @@ export class MoneyField implements FormValueControl<number | null> {
 
   protected leave(): void {
     const plain = stripSeparators(this.text());
-    if (plain !== '') {
+    if (plain === '.') {
+      // A lone point stands for no amount: the field is emptied, and the value stays null.
+      this.text.set('');
+    } else if (plain !== '') {
       const amount = parseMoney(plain) ?? 0;
       this.text.set(formatMoney(amount));
       this.value.set(amount);

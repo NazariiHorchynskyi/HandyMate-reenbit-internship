@@ -27,7 +27,7 @@ The tests drive the field the way a browser does: they set the input's text and 
    - The form model gets a number (`1234.5`), or `null` when the field is empty, never the formatted text.
    - Zeros after the decimal point stay while typing ("12.0", "12.05", "80.50"), and typing over a selected price replaces it.
    - When deleting a digit removes a separator ("1,2|34" Backspace → "1|34"), the caret stays next to the same digit.
-4. **Leaving the field (blur).** The text is completed to 2 decimal places: 80 → 80.00, 80.5 → 80.50, 80.25 → 80.25, 0 → 0.00, 1234.5 → 1,234.50, .5 → 0.50 (agreed with the developer on 2026-11-19), 80. → 80.00, and a lone "." → 0.00 with the value 0 (agreed with the developer on 2026-11-20). An empty field stays empty, and the form marks the field as touched.
+4. **Leaving the field (blur).** The text is completed to 2 decimal places: 80 → 80.00, 80.5 → 80.50, 80.25 → 80.25, 0 → 0.00, 1234.5 → 1,234.50, .5 → 0.50 (agreed with the developer on 2026-11-19), 80. → 80.00, and a lone "." → an empty field with the value `null` (agreed with the developer on 2026-11-20; it was 0.00 before). An empty field stays empty, and the form marks the field as touched.
 5. **What the page sees.**
    - A "$" shown before the input and hidden from screen readers; `inputmode="decimal"` for the decimal keypad; US separators whatever the app's locale.
    - A price already in the model is shown formatted ("80.00"), both when the field first renders (the Edit item form) and when the model changes after the Provider typed (a form reset).

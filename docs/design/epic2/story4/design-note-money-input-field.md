@@ -36,7 +36,7 @@
    - The caret goes back next to the same digit: the field counts the digits and points before the caret, then finds that position in the new text.
    - The form value becomes the number, or `null` for an empty text. A lone "." is `null` while the Provider is still typing.
 5. **Leaving the field (blur)**:
-   - The text is completed to 2 decimal places ("80." → "80.00", "." → "0.00" with the value 0).
+   - The text is completed to 2 decimal places ("80." → "80.00"). A lone "." is emptied instead, and the value stays `null` (agreed with the developer on 2026-11-20).
    - An empty field stays empty.
    - The form is told that the field was touched.
 6. **Accessibility**, as in `PasswordField`:

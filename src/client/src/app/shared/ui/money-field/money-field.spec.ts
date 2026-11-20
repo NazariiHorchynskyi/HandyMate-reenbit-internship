@@ -571,13 +571,13 @@ describe('MoneyField', () => {
       expect(price()).toBe(value);
     });
 
-    it('completes a lone "." to "0.00", and the value becomes 0', async () => {
+    it('empties the field when only "." was typed, and the value stays null', async () => {
       await type('.');
 
       await leave();
 
-      expect(field().value).toBe('0.00');
-      expect(price()).toBe(0);
+      expect(field().value).toBe('');
+      expect(price()).toBeNull();
     });
 
     it('leaves an empty field empty', async () => {
