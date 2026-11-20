@@ -49,4 +49,15 @@ export class CatalogItemService {
     void id;
     return NEVER;
   }
+
+  /**
+   * `DELETE /api/catalog-items/{id}` (Design Note 2.4-T6b). A failed call fails with what `CatalogItemsClient` throws (a
+   * `SwaggerException`: status 0 for no connection, 404 when the item is already gone).
+   *
+   * Stub for 2.4-T6b: never answers; 2.4-T6c calls `deleteCatalogItem`.
+   */
+  delete(id: string): Observable<void> {
+    void id;
+    return NEVER;
+  }
 }

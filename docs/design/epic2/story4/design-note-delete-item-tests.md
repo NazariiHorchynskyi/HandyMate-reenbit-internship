@@ -4,7 +4,7 @@
 **Date:** 2026-11-20
 
 ## 1. What this touches
-**Client only, tests first.** Failing Vitest component tests for 2.4-T6c ([#166](https://github.com/Reenbit/camp-2026-mmartsinko/issues/166)): deleting a catalog item from the item menu and from the Edit item form, through the shared confirm dialog. Texts and states come from the 2.4-T6a layouts and [design note](https://github.com/Reenbit/camp-2026-mmartsinko/pull/184) (PR #184, not merged; read from `task/delete-item-design-#164`).
+**Client only, tests first.** Failing Vitest component tests for 2.4-T6c ([#166](https://github.com/Reenbit/camp-2026-mmartsinko/issues/166)): deleting a catalog item from the item menu and from the Edit item form, through the shared confirm dialog. Texts and states come from the 2.4-T6a layouts and [design note](design-note-delete-item-layouts.md) (PR #184, merged into `feature/2.4-my-items`).
 
 - **Stub:** `CatalogItemService.delete(id)`, which never answers (`NEVER`), like the stubs of 2.4-T5b.
 - **Tests:** `features/my-items/my-items-page/my-items-page-delete.spec.ts` (new), page tests with the service stubbed by `useValue`, as in 2.4-T4b.
@@ -69,7 +69,7 @@ Tests find the dialog by `role="alertdialog"` and the buttons by text, errors ar
 3. **A banner under the scrim passes the test;** 2.4-T6c must put it at the top of the form, as the layout note says.
 4. **Not testable in jsdom:** wrapping, button order and colours, focus on **Keep item**; checked by hand in 2.4-T6c.
 5. **Shared dialog:** Archive customer must stay as it is; its existing tests are the guard.
-6. **PR #184 is not merged** and has open BA questions; a changed text changes the tests.
+6. **The 2.4-T6a layouts still have open BA questions;** a changed text changes the tests.
 
 ## 6. Technologies
 - Angular – 22.2; Vitest – 5.0 with jsdom 30; TypeScript – 6.0; RxJS – 7.
