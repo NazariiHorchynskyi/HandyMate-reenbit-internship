@@ -1,8 +1,21 @@
+import { Location } from '@angular/common';
+import { provideLocationMocks } from '@angular/common/testing';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, Subject, defer, of, throwError } from 'rxjs';
+import type { Mock } from 'vitest';
+import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
-import { CatalogItem, CatalogItemType, TaxStatus } from '../catalog-item';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
+import {
+  CatalogItem,
+  CatalogItemType,
+  CreateCatalogItemRequest,
+  TaxStatus,
+  UpdateCatalogItemRequest,
+} from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
 import { MyItemsPage } from './my-items-page';
 
@@ -60,11 +73,26 @@ const ITEMS: CatalogItem[] = [
 /** The names of `ITEMS` in My Items order: letters A–Z (case ignored), then symbols, then digits. */
 const MY_ITEMS_ORDER = ['AC repair', 'gutter cleaning', 'Paint touch-up', '#2 filter', '3/4" pipe'];
 
+/** An API problem, as the generated client throws it. */
+function problem(status: number, code: string) {
+  return { type: 't', title: 'x', status, code };
+}
+
 describe('MyItemsPage', () => {
   let fixture: ComponentFixture<MyItemsPage>;
   let list: ReturnType<typeof vi.fn>;
+  /** The form's calls (2.4-T5b); they never answer unless a test says so. */
+  let createItem: Mock<(body: CreateCatalogItemRequest) => Observable<CatalogItem>>;
+  let updateItem: Mock<(id: string, body: UpdateCatalogItemRequest) => Observable<CatalogItem>>;
+  let getItem: Mock<(id: string) => Observable<CatalogItem>>;
   /** How many times the answers of `list()` were subscribed to: each subscription is a new GET in the app. */
   let subscriptions: number;
+
+  beforeEach(() => {
+    createItem = vi.fn(() => new Subject<CatalogItem>());
+    updateItem = vi.fn(() => new Subject<CatalogItem>());
+    getItem = vi.fn(() => new Subject<CatalogItem>());
+  });
 
   /**
    * Builds the page; each call of `CatalogItemService.list()` answers with the next of `answers` (the last one repeats),
@@ -81,7 +109,14 @@ describe('MyItemsPage', () => {
     );
     list = vi.fn(() => counted[Math.min(call++, counted.length - 1)]);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: CatalogItemService, useValue: { list } }],
+      providers: [
+        provideRouter([]),
+        {
+          provide: CatalogItemService,
+          useValue: { list, create: createItem, update: updateItem, get: getItem },
+        },
+        ToastService,
+      ],
     });
     fixture = TestBed.createComponent(MyItemsPage);
     fixture.detectChanges();
@@ -412,6 +447,341 @@ describe('MyItemsPage', () => {
       expect(rows()).toHaveLength(ITEMS.length);
       expect(list).toHaveBeenCalledTimes(1);
       expect(subscriptions).toBe(1);
+    });
+  });
+
+  describe('Add and Edit item form', () => {
+    function form(): HTMLElement | null {
+      return query<HTMLElement>('app-item-form');
+    }
+
+    /** An element of the open form, or a failed test that names what is missing. */
+    function inForm<T extends Element>(selector: string): T {
+      const element = form()?.querySelector<T>(selector) ?? null;
+      if (element === null) {
+        throw new Error(`No ${selector} in an open item form`);
+      }
+      return element;
+    }
+
+    function formButton(label: string): HTMLButtonElement {
+      const found = [...(form()?.querySelectorAll('button') ?? [])].find(
+        (b) => b.textContent?.trim() === label,
+      );
+      if (found === undefined) {
+        throw new Error(`No ${label} button in an open item form`);
+      }
+      return found;
+    }
+
+    async function typeInto(field: HTMLInputElement, value: string): Promise<void> {
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      await settle();
+    }
+
+    async function pick(group: string, value: string): Promise<void> {
+      inForm<HTMLInputElement>(`input[type="radio"][name="${group}"][value="${value}"]`).click();
+      await settle();
+    }
+
+    /** Lets a promise chain started by an answer run to its end, then renders. */
+    async function flush(): Promise<void> {
+      await new Promise((resolve) => setTimeout(resolve));
+      await settle();
+    }
+
+    async function openRow(name: string): Promise<void> {
+      row(name).querySelector<HTMLButtonElement>('app-item-row button.main')!.click();
+      await settle();
+    }
+
+    it('Add new item opens the empty Add form, and a row opens the Edit form with its values', async () => {
+      create(of(ITEMS));
+      await settle();
+
+      addButton()!.click();
+      await settle();
+
+      expect(inForm('[role="dialog"] h2').textContent?.trim()).toBe('Add new item');
+      expect(inForm<HTMLInputElement>('input#item-name').value).toBe('');
+      expect(inForm<HTMLInputElement>('input#item-price').value).toBe('');
+
+      formButton('Cancel').click();
+      await settle();
+      expect(form()).toBeNull();
+
+      await openRow('Paint touch-up');
+
+      expect(inForm('[role="dialog"] h2').textContent?.trim()).toBe('Edit item');
+      expect(inForm<HTMLInputElement>('input#item-name').value).toBe('Paint touch-up');
+      expect(inForm<HTMLInputElement>('input#item-price').value).toBe('85.00');
+    });
+
+    it('Cancel on an unchanged Edit form closes it and clears editing, with nothing sent', async () => {
+      create(of(ITEMS));
+      await settle();
+      await openRow('Paint touch-up');
+
+      formButton('Cancel').click();
+      await settle();
+
+      expect(form()).toBeNull();
+      expect(fixture.componentInstance.editing()).toBeNull();
+      expect(updateItem).not.toHaveBeenCalled();
+      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+    });
+
+    it('a valid Add closes the form and shows the new item in its sorted place, with no new load and no toast', async () => {
+      const created: CatalogItem = {
+        id: 'id-drain',
+        name: 'Drain cleaning',
+        unitPrice: 150,
+        type: CatalogItemType.Service,
+        taxStatus: TaxStatus.Taxable,
+        version: 0,
+      };
+      createItem.mockReturnValue(of(created));
+      create(of(ITEMS));
+      await settle();
+      addButton()!.click();
+      await settle();
+
+      await typeInto(inForm<HTMLInputElement>('input#item-name'), ' Drain cleaning ');
+      await typeInto(inForm<HTMLInputElement>('input#item-price'), '150');
+      await pick('item-type', CatalogItemType.Service);
+      await pick('item-tax-status', TaxStatus.Taxable);
+      formButton('Save').click();
+      await flush();
+
+      expect(createItem).toHaveBeenCalledTimes(1);
+      expect(form()).toBeNull();
+      expect(rowNames()).toEqual([
+        'AC repair',
+        'Drain cleaning',
+        'gutter cleaning',
+        'Paint touch-up',
+        '#2 filter',
+        '3/4" pipe',
+      ]);
+      expect(row('Drain cleaning').querySelector('.price')?.textContent?.trim()).toBe('$150.00');
+      expect(list).toHaveBeenCalledTimes(1);
+      expect(subscriptions).toBe(1);
+      expect(TestBed.inject(ToastService).toast()).toBeNull();
+    });
+
+    it('a valid Edit closes the form and shows the new values in their new sorted place', async () => {
+      const renamed: CatalogItem = {
+        ...AC_REPAIR,
+        name: 'Window cleaning',
+        unitPrice: 95,
+        version: 1,
+      };
+      updateItem.mockReturnValue(of(renamed));
+      create(of(ITEMS));
+      await settle();
+      await openRow('AC repair');
+
+      await typeInto(inForm<HTMLInputElement>('input#item-name'), 'Window cleaning');
+      await typeInto(inForm<HTMLInputElement>('input#item-price'), '95');
+      formButton('Save').click();
+      await flush();
+
+      expect(updateItem).toHaveBeenCalledTimes(1);
+      expect(updateItem.mock.calls[0][0]).toBe('id-ac');
+      expect(updateItem.mock.calls[0][1].version).toBe(0);
+      expect(form()).toBeNull();
+      expect(fixture.componentInstance.editing()).toBeNull();
+      expect(rowNames()).toEqual([
+        'gutter cleaning',
+        'Paint touch-up',
+        'Window cleaning',
+        '#2 filter',
+        '3/4" pipe',
+      ]);
+      expect(row('Window cleaning').querySelector('.price')?.textContent?.trim()).toBe('$95.00');
+      expect(list).toHaveBeenCalledTimes(1);
+      expect(TestBed.inject(ToastService).toast()).toBeNull();
+    });
+
+    it('a 404 on Edit closes the form and loads the list again', async () => {
+      updateItem.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+      create(of(ITEMS), of(ITEMS.filter((item) => item.id !== AC_REPAIR.id)));
+      await settle();
+      await openRow('AC repair');
+
+      await typeInto(inForm<HTMLInputElement>('input#item-name'), 'AC repair, 2 ton');
+      formButton('Save').click();
+      await flush();
+
+      expect(form()).toBeNull();
+      expect(subscriptions).toBe(2);
+      expect(rowNames()).toEqual(['gutter cleaning', 'Paint touch-up', '#2 filter', '3/4" pipe']);
+    });
+  });
+
+  describe('Back with the form open', () => {
+    /** Stands in for More, the screen before My Items. */
+    @Component({
+      selector: 'app-more-stand-in',
+      template: '<p>More</p>',
+      changeDetection: ChangeDetectionStrategy.OnPush,
+    })
+    class MoreStandIn {}
+
+    let harness: RouterTestingHarness;
+    let router: Router;
+
+    beforeEach(async () => {
+      list = vi.fn(() => of(ITEMS));
+      TestBed.configureTestingModule({
+        providers: [
+          provideLocationMocks(),
+          provideRouter([
+            { path: 'more', component: MoreStandIn },
+            { path: 'more/my-items', component: MyItemsPage },
+          ]),
+          {
+            provide: CatalogItemService,
+            useValue: { list, create: createItem, update: updateItem, get: getItem },
+          },
+          ToastService,
+        ],
+      });
+      router = TestBed.inject(Router);
+      // The app does this in its first navigation, which the harness skips: the router follows browser Back.
+      router.setUpLocationChangeListener();
+      harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/more');
+      await harness.navigateByUrl('/more/my-items');
+      await backSettle();
+    });
+
+    function page(): HTMLElement {
+      return harness.routeNativeElement!;
+    }
+
+    function itemForm(): HTMLElement | null {
+      return page().querySelector<HTMLElement>('app-item-form');
+    }
+
+    function pageButton(label: string): HTMLButtonElement {
+      const found = [...page().querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === label,
+      );
+      if (found === undefined) {
+        throw new Error(`No ${label} button on the page`);
+      }
+      return found;
+    }
+
+    /** Lets the router handle a popstate (it reacts in a `setTimeout`), then renders. */
+    async function backSettle(): Promise<void> {
+      for (let i = 0; i < 3; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        harness.fixture.detectChanges();
+      }
+      await harness.fixture.whenStable();
+      harness.fixture.detectChanges();
+    }
+
+    function location(): Location {
+      return TestBed.inject(Location);
+    }
+
+    function myItems(): MyItemsPage {
+      return harness.routeDebugElement!.componentInstance as MyItemsPage;
+    }
+
+    /** Still on My Items: in the router and in the browser history. */
+    function expectOnMyItems(): void {
+      expect(router.url).toBe('/more/my-items');
+      expect(location().path()).toBe('/more/my-items');
+    }
+
+    /** One more Back reaches More: closing the form used exactly one step of the history. */
+    async function expectNextBackReachesMore(): Promise<void> {
+      location().back();
+      await backSettle();
+      expect(router.url).toBe('/more');
+      expect(location().path()).toBe('/more');
+    }
+
+    async function openEditForm(name: string): Promise<HTMLElement> {
+      const target = [...page().querySelectorAll('ul.rows > li')].find(
+        (r) => r.querySelector('.name')?.textContent?.trim() === name,
+      );
+      target?.querySelector<HTMLButtonElement>('app-item-row button.main')?.click();
+      await backSettle();
+      const opened = itemForm();
+      if (opened === null || opened.querySelector('input#item-name') === null) {
+        throw new Error(`The ${name} row opened no item form`);
+      }
+      return opened;
+    }
+
+    async function openAddForm(): Promise<HTMLElement> {
+      pageButton('Add new item').click();
+      await backSettle();
+      const opened = itemForm();
+      if (opened === null || opened.querySelector('input#item-name') === null) {
+        throw new Error('Add new item opened no item form');
+      }
+      return opened;
+    }
+
+    it('on a changed form asks "Discard changes?" and stays on My Items; Discard closes the form and stays', async () => {
+      const opened = await openAddForm();
+      const name = opened.querySelector<HTMLInputElement>('input#item-name')!;
+      name.value = 'AC repair';
+      name.dispatchEvent(new Event('input'));
+      await backSettle();
+
+      location().back();
+      await backSettle();
+
+      expectOnMyItems();
+      expect(itemForm()?.querySelector('.footer')?.textContent).toContain('Discard changes?');
+      expect(itemForm()?.querySelector<HTMLInputElement>('input#item-name')?.value).toBe(
+        'AC repair',
+      );
+
+      pageButton('Discard').click();
+      await backSettle();
+
+      expect(itemForm()).toBeNull();
+      expectOnMyItems();
+      expect(page().querySelectorAll('ul.rows > li')).toHaveLength(ITEMS.length);
+
+      await expectNextBackReachesMore();
+    });
+
+    it('on an unchanged form closes the form and stays on My Items', async () => {
+      await openAddForm();
+
+      location().back();
+      await backSettle();
+
+      expect(itemForm()).toBeNull();
+      expectOnMyItems();
+      expect(page().querySelectorAll('ul.rows > li')).toHaveLength(ITEMS.length);
+
+      await expectNextBackReachesMore();
+    });
+
+    it('on an unchanged Edit form closes the form, clears editing and stays on My Items', async () => {
+      await openEditForm('Paint touch-up');
+
+      location().back();
+      await backSettle();
+
+      expect(itemForm()).toBeNull();
+      expect(myItems().editing()).toBeNull();
+      expectOnMyItems();
+
+      await expectNextBackReachesMore();
     });
   });
 });

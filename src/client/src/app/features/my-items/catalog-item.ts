@@ -7,3 +7,12 @@ import { CatalogItemResponse } from '../../api/generated/api-client';
  */
 export { CatalogItemType, TaxStatus } from '../../api/generated/api-client';
 export type CatalogItem = CatalogItemResponse;
+
+/**
+ * The bodies the Add and Edit item form sends (Design Note 2.4-T5b, section 4.1): the generated request types, so the
+ * tests import item types from this file only. An update also carries the `version` the form last saw.
+ */
+export type {
+  CreateCatalogItemRequest,
+  UpdateCatalogItemRequest,
+} from '../../api/generated/api-client';
