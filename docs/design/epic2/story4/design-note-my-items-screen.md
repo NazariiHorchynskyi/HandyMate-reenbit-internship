@@ -14,7 +14,7 @@
 
 ## 2. Data flow
 1. The Provider taps **My Items** on More; the router lazy-loads `MY_ITEMS_ROUTES` at `/more/my-items` (title "My Items", ← Back in the shell header).
-2. `MyItemsPage` loads the list through `CatalogItemService.list()` (`GET /api/catalog-items` after 2.4-T1b) in an `rxResource`; `screenStateOf` turns it into loading, error, empty or content. Nothing is cached; every visit loads again.
+2. `MyItemsPage` loads the list through `CatalogItemService.list()` (`GET /api/catalog-items` after 2.4-T1b) and turns it into loading, error, empty or content (built in 2.4-T4c with a plain subscription, not `rxResource`; see the [2.4-T4c note](design-note-my-items-screen-build.md), section 9). Nothing is cached; every visit loads again.
 3. The rows are `searchItems([...items].sort(compareItemNames), text)` (2.4-T2): sorted in the browser, filtered on every key, with no delay and no `?q=` in the URL.
 4. Each row is an `<app-item-row>`: badge S/M, Item name, Unit price (`formatCurrency`), "Taxable"/"Not taxable", and the page's ⋮ button in its end slot.
 5. A tap on the row sets `editing` to that item (2.4-T5c shows the Edit form from it). A tap on ⋮ opens `<app-item-menu>`; **Edit** closes it and sets `editing`, **Delete item** closes it and sets `deleting` (2.4-T6c shows the confirm dialog from it); the scrim, Esc or ✕ close it with no change.
@@ -145,7 +145,7 @@ About 800 lines against the mentor's limit of 1,000: stubs about 150, `my-items-
 3. **The hand-copied type:** if the generated names differ from `catalog-item.ts` (for example the enum names), the swap fails to compile. Only that file and the service change; the tests don't.
 4. **The seam reads the page's state:** 2.4-T5c and 2.4-T6c must show the form and the dialog from `editing` and `deleting`, not from new state, or these tests stop describing the screen.
 5. **The menu ✕ differs from the layout** (section 4, decision 2); the client sees it at the sprint review.
-6. **Not testable in jsdom:** swipe down to close, the pressed highlight, long names that wrap (100 characters) and the chip beside `$999,999.99` at 360 px and 200% text. 2.4-T4c checks them by hand in the browser.
+6. **Not testable in jsdom:** the pressed highlight, long names that wrap (100 characters) and the chip beside `$999,999.99` at 360 px and 200% text. 2.4-T4c checks them by hand in the browser.
 7. **Existing functionality:** one existing test changes (`more-page.spec.ts`); `more.routes.ts` gets a new entry, so `/more/my-items` opens an empty page until 2.4-T4c (no row leads there yet). The shared row is reused by the Item picker, so later changes to it affect both screens.
 8. **The Item picker (2.5)** will need the item list from another feature; `CatalogItemService` and `catalog-item.ts` may then move to `shared/items/`.
 
@@ -182,4 +182,4 @@ None.
 - **Actual:** about 35 min (2026-11-19), including this note, against the estimate of 1.5 h.
 
 ### 2.4-T4c
-- Not started. Actual time: to be filled in.
+- Built on 2026-11-20; see the [2.4-T4c design note](design-note-my-items-screen-build.md), sections 3, 4 and 9. The swipe down to close was added there as an opt-in `compact` mode of the shared `Sheet`. Actual time: to be filled in.

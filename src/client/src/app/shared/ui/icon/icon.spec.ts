@@ -26,6 +26,8 @@ describe('Icon', () => {
     'refresh',
     'plus',
     'archive',
+    'more-vertical',
+    'tag',
   ])('draws the %s icon as SVG', (name) => {
     const host = render(name);
 

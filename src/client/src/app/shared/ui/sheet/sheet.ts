@@ -3,10 +3,12 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   afterNextRender,
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { Icon } from '../icon/icon';
@@ -20,6 +22,15 @@ const FOCUSABLE = [
   'textarea',
   '[tabindex]',
 ].join(',');
+
+/** The desktop layout, from 1024 px: no handle and no swipe. Keep equal to `$desktop-min` in `styles/_breakpoints.scss`. */
+const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)';
+
+/** A swipe closes the sheet from this share of its height. */
+const SWIPE_CLOSE_SHARE = 1 / 3;
+/** A flick: at least this fast (px per ms) over the whole gesture, and at least `FLICK_MIN_PX` down. */
+const FLICK_SPEED = 0.5;
+const FLICK_MIN_PX = 24;
 
 let nextId = 1;
 
@@ -35,6 +46,10 @@ let nextId = 1;
  *   the scrim does nothing, so a tap beside the sheet never loses what was typed.
  * - The page behind does not scroll while the sheet is open. With an on-screen keyboard the sheet follows the visual
  *   viewport, so the footer stays above the keyboard.
+ * - **`compact`** (Design Note 2.4-T4c, for the item menu; off by default): as high as its content, a grab handle on
+ *   top and a centred title. A touch or pen swipe down from the handle or the title bar (never from a button or the
+ *   body) drags the sheet with the finger; past a third of its height, or as a fast flick, it emits `closeRequested`,
+ *   else it slides back. From 1024 px there is no handle and no swipe. The scrim, Esc and ✕ stay.
  */
 @Component({
   selector: 'app-sheet',
@@ -48,12 +63,19 @@ let nextId = 1;
       aria-modal="true"
       tabindex="-1"
       [attr.aria-labelledby]="titleId"
+      [style.transform]="offset() > 0 ? 'translateY(' + offset() + 'px)' : null"
+      [class.dragging]="dragging()"
     >
-      <div class="header">
-        <h2 class="title" [id]="titleId">{{ heading() }}</h2>
-        <button class="close" type="button" aria-label="Close" (click)="closeRequested.emit()">
-          <app-icon name="close" />
-        </button>
+      <div class="top" (pointerdown)="onGrab($event)">
+        @if (compact()) {
+          <span class="handle" aria-hidden="true"></span>
+        }
+        <div class="header">
+          <h2 class="title" [id]="titleId">{{ heading() }}</h2>
+          <button class="close" type="button" aria-label="Close" (click)="closeRequested.emit()">
+            <app-icon name="close" />
+          </button>
+        </div>
       </div>
       <div class="body"><ng-content /></div>
       <div class="footer"><ng-content select="[appSheetFooter]" /></div>
@@ -61,6 +83,7 @@ let nextId = 1;
   `,
   styleUrl: './sheet.scss',
   host: {
+    '[class.compact]': 'compact()',
     '(keydown)': 'onKeydown($event)',
     '(document:focusin)': 'onFocusIn($event)',
   },
@@ -71,15 +94,23 @@ export class Sheet {
   readonly heading = input.required<string>();
   /** Something is typed that is not saved: the scrim does nothing. */
   readonly dirty = input(false);
+  /** The item menu's look and swipe (see above); off, the sheet is the 90% high one with no gesture. */
+  readonly compact = input(false);
 
   /** Esc, ✕ or (without `dirty`) the scrim: the parent decides whether to close. */
   readonly closeRequested = output<void>();
 
   protected readonly titleId = `app-sheet-title-${nextId++}`;
+  /** How far the finger has dragged the sheet down, in px. */
+  protected readonly offset = signal(0);
+  protected readonly dragging = signal(false);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
   private readonly opener = document.activeElement;
+  /** Ends a swipe in progress (removes its listeners). */
+  private endSwipe: (() => void) | null = null;
 
   constructor() {
     const previousOverflow = document.body.style.overflow;
@@ -99,6 +130,7 @@ export class Sheet {
     afterNextRender(() => this.focusInitial());
 
     inject(DestroyRef).onDestroy(() => {
+      this.endSwipe?.();
       viewport?.removeEventListener('resize', follow);
       viewport?.removeEventListener('scroll', follow);
       document.body.style.overflow = previousOverflow;
@@ -107,6 +139,71 @@ export class Sheet {
         opener.focus();
       }
     });
+  }
+
+  /** A touch or pen goes down on the handle or the title bar of a compact sheet: the swipe starts. */
+  protected onGrab(event: PointerEvent): void {
+    const target = event.target;
+    if (
+      !this.compact() ||
+      (event.pointerType !== 'touch' && event.pointerType !== 'pen') ||
+      (target instanceof Element && target.closest('button')) ||
+      window.matchMedia?.(DESKTOP_MEDIA_QUERY).matches
+    ) {
+      return;
+    }
+
+    // A swipe whose end never reached the document (lost pointer events) must not block the next one.
+    this.endSwipe?.();
+
+    const pointerId = event.pointerId;
+    const startY = event.clientY;
+    const startTime = Date.now();
+    const dialog = this.dialog().nativeElement;
+
+    const distanceOf = (e: PointerEvent) => Math.max(0, e.clientY - startY);
+    const stop = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', end);
+      document.removeEventListener('pointercancel', cancel);
+      this.endSwipe = null;
+      this.dragging.set(false);
+    };
+    const move = (e: PointerEvent) => {
+      if (e.pointerId === pointerId) {
+        this.offset.set(distanceOf(e));
+      }
+    };
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) {
+        return;
+      }
+      const distance = distanceOf(e);
+      const elapsed = Math.max(1, Date.now() - startTime);
+      const flick = distance >= FLICK_MIN_PX && distance / elapsed >= FLICK_SPEED;
+      stop();
+      if ((distance > 0 && distance >= dialog.offsetHeight * SWIPE_CLOSE_SHARE) || flick) {
+        this.closeRequested.emit();
+        // The parent closes the sheet in its next render, so it never springs back first. A parent that does not
+        // close it gets the slide back after that render.
+        afterNextRender(() => this.offset.set(0), { injector: this.injector });
+        return;
+      }
+      // Slides back.
+      this.offset.set(0);
+    };
+    const cancel = (e: PointerEvent) => {
+      if (e.pointerId === pointerId) {
+        stop();
+        this.offset.set(0);
+      }
+    };
+
+    this.endSwipe = stop;
+    this.dragging.set(true);
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', cancel);
   }
 
   protected onScrim(): void {

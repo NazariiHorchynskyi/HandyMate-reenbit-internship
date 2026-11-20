@@ -219,6 +219,16 @@ describe('MyItemsPage', () => {
     });
   });
 
+  it('marks the chip of a taxable item and no other', async () => {
+    create(of(ITEMS));
+    await settle();
+
+    const taxable = rows()
+      .filter((r) => r.querySelector('.tax')!.classList.contains('taxable'))
+      .map((r) => r.querySelector('.name')!.textContent!.trim());
+    expect(taxable).toEqual(['Paint touch-up', '3/4" pipe']);
+  });
+
   it('a tap on a row opens that item for editing and no menu', async () => {
     create(of(ITEMS));
     await settle();
