@@ -87,3 +87,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-t5-archived-count-in-customer-list.md`
   summary: Replace the real person's name used as sample Customer data in the older tests (server Customer tests and `customer-page.spec.ts`) with an invented name.
   evidence: CLAUDE.md forbids real people's names in the project; `rg` for the sample name in `src` lists about a dozen test files written before this task.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-4-t2b-item-search-and-sort.md`
+  summary: Decide whether `fold` should also map letters with no separate accent (ø, ł, æ, ß) so "lodz" finds "Łódź", in both the Customer and item searches.
+  evidence: `fold` (moved unchanged from the Customer search) uses NFD and removes `\p{M}` only; `fold('Łódź')` is `łodz`. Pre-existing behaviour; changing it changes the Customer search too.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-4-t2b-item-search-and-sort.md`
+  summary: Move the Customer search to the multi-word rule of `searchItems`, if the team decides (the Open question in #154).
+  evidence: `searchCustomers` matches the trimmed text as one substring, so "smith john" finds nothing, while `searchItems` matches every word in any order; the story says the rule is the same everywhere.

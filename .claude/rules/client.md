@@ -100,7 +100,7 @@ src/client/
         │                             #   provider-routes.ts (tabs), app-history.service.ts (← Back through history), viewport.service.ts (1024 px signal)
         │
         └── shared/
-            ├── formatting/           # US formats: currency, date, time, phone
+            ├── formatting/           # US formats: currency, date, time, phone; fold.ts (case and accents, shared by the searches)
             ├── items/                # Catalog item search and sort, shared by My Items and the Item picker: item-search.ts
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages)
             └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog, field-error, icon, password-field, phone-list,
