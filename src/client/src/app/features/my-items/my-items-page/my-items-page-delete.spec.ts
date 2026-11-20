@@ -2,17 +2,22 @@ import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
-import { NEVER, Observable, of, throwError } from 'rxjs';
-import { SwaggerException } from '../../../api/generated/api-client';
+import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
+import {
+  ApiProblemDetails,
+  ApiProblemDetailsCode,
+  SwaggerException,
+} from '../../../api/generated/api-client';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { CatalogItem, CatalogItemType, TaxStatus } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
+import { ItemForm } from '../item-form/item-form';
 import { MyItemsPage } from './my-items-page';
 
 /**
  * Delete an item (Design Note 2.4-T6b; layouts and note of 2.4-T6a): from the item menu and from the Edit item form,
  * through the confirm dialog. The page owns the whole flow, so the form case is a page test too: the form only emits
- * `deleteRequested` (2.4-T5b), and these tests emit it on the `app-item-form` the page shows (2.4-T5c).
+ * `deleteRequested` (2.4-T5b), and these tests emit it on the `ItemForm` the page shows (2.4-T5c).
  */
 
 const AC_REPAIR: CatalogItem = {
@@ -46,24 +51,53 @@ const LONG_ITEM: CatalogItem = {
   version: 1,
 };
 
-const ITEMS: CatalogItem[] = [AC_REPAIR, PAINT, LONG_ITEM];
+/** Deliberately not in My Items order, so a list that is not sorted can't pass by chance. */
+const ITEMS: CatalogItem[] = [PAINT, LONG_ITEM, AC_REPAIR];
+
+/** The names of `ITEMS` in My Items order (letters A–Z, case ignored). */
+const MY_ITEMS_ORDER = ['AC repair', LONG_NAME, 'Paint touch-up'];
 
 const DIALOG_TEXT = 'Documents already created keep this line.';
 const BANNER_TEXT = "Couldn't save. Check your signal and try again.";
 
 type Source = 'menu' | 'form';
 
-function noConnection(): Observable<void> {
-  return throwError(() => new SwaggerException('Unknown Error', 0, '', {}, null));
+function failWith(error: unknown): Observable<void> {
+  return throwError(() => error);
 }
 
-function serverError(): Observable<void> {
-  return throwError(() => new SwaggerException('Server Error', 500, '', {}, null));
+/** What the generated client throws when the server sends a problem body: the plain object, not a `SwaggerException`. */
+function problem(status: number, code: ApiProblemDetailsCode): ApiProblemDetails {
+  return { type: 'about:blank', title: 'x', status, code };
 }
 
-function notFound(): Observable<void> {
-  return throwError(() => new SwaggerException('Not Found', 404, '', {}, null));
-}
+/** A `404`, as the client throws it with no body and with the server's problem body. */
+const NOT_FOUND = [
+  {
+    label: 'an empty body',
+    failure: () => failWith(new SwaggerException('Not Found', 404, '', {}, null)),
+  },
+  {
+    label: 'a problem body',
+    failure: () => failWith(problem(404, ApiProblemDetailsCode.Resource_not_found)),
+  },
+];
+
+/** A failure that is not a `404`: no connection, and a server error with and without a body. */
+const SAVE_FAILURES = [
+  {
+    label: 'no connection',
+    failure: () => failWith(new SwaggerException('Unknown Error', 0, '', {}, null)),
+  },
+  {
+    label: 'a server error with an empty body',
+    failure: () => failWith(new SwaggerException('Server Error', 500, '', {}, null)),
+  },
+  {
+    label: 'a server error with a problem body',
+    failure: () => failWith(problem(500, ApiProblemDetailsCode.Server_unexpected)),
+  },
+];
 
 describe('MyItemsPage: delete an item', () => {
   let fixture: ComponentFixture<MyItemsPage>;
@@ -82,6 +116,7 @@ describe('MyItemsPage: delete an item', () => {
       providers: [
         provideRouter([]),
         { provide: CatalogItemService, useValue: { list, delete: remove } },
+        ToastService,
       ],
     });
     fixture = TestBed.createComponent(MyItemsPage);
@@ -114,19 +149,9 @@ describe('MyItemsPage: delete an item', () => {
     )!;
   }
 
-  function button(text: string): HTMLButtonElement {
-    const found = [...root().querySelectorAll('button')].find(
-      (b) => b.textContent?.trim() === text,
-    );
-    if (!found) {
-      throw new Error(`The page shows no "${text}" button.`);
-    }
-    return found;
-  }
-
   /** The Edit form the page shows, or an error: a test that needs it must fail when the page shows none. */
   function form(): DebugElement {
-    const found = fixture.debugElement.query(By.css('app-item-form'));
+    const found = fixture.debugElement.query(By.directive(ItemForm));
     if (!found) {
       throw new Error('The page shows no Edit item form.');
     }
@@ -150,23 +175,45 @@ describe('MyItemsPage: delete an item', () => {
     return query('[role="alertdialog"]') !== null;
   }
 
-  function dialogButtons(): string[] {
-    return [...dialog().querySelectorAll('button')].map((b) => b.textContent!.trim());
-  }
-
-  async function press(text: string): Promise<void> {
+  function dialogButton(text: string): HTMLButtonElement {
     const found = [...dialog().querySelectorAll('button')].find(
       (b) => b.textContent?.trim() === text,
     );
     if (!found) {
       throw new Error(`The dialog has no "${text}" button.`);
     }
-    found.click();
+    return found;
+  }
+
+  function dialogButtons(): string[] {
+    return [...dialog().querySelectorAll('button')].map((b) => b.textContent!.trim());
+  }
+
+  async function press(text: string): Promise<void> {
+    dialogButton(text).click();
     await settle();
   }
 
-  function bannerText(): string | undefined {
-    return query('app-banner .text')?.textContent?.trim();
+  /**
+   * Where the failure banner must be: in the open form when the delete started there (a banner behind the form's
+   * sheet would not be seen), else on the page.
+   */
+  function bannerScope(source: Source): HTMLElement {
+    return source === 'form' ? (form().nativeElement as HTMLElement) : root();
+  }
+
+  function bannerText(source: Source): string | undefined {
+    return bannerScope(source).querySelector('app-banner .text')?.textContent?.trim();
+  }
+
+  function retryButton(source: Source): HTMLButtonElement {
+    const found = [...bannerScope(source).querySelectorAll('app-banner button')].find(
+      (b) => b.textContent?.trim() === 'Try again',
+    );
+    if (!found) {
+      throw new Error('The failure banner has no "Try again" button.');
+    }
+    return found as HTMLButtonElement;
   }
 
   /** ⋮ → Delete item on the row, or the row's Edit form → Delete item; the dialog is meant to be open after. */
@@ -181,25 +228,18 @@ describe('MyItemsPage: delete an item', () => {
     } else {
       row(name).querySelector<HTMLButtonElement>('app-item-row button.main')!.click();
       await settle();
-      (form().componentInstance as { deleteRequested: { emit(): void } }).deleteRequested.emit();
+      (form().componentInstance as ItemForm).deleteRequested.emit();
     }
     await settle();
   }
 
-  /** What the list shows once `name` is deleted: the rest of the items, in the order they had. */
-  function namesWithout(name: string): string[] {
-    return [...ITEMS]
-      .map((item) => item.name)
-      .filter((n) => n !== name)
-      .sort((a, b) => a.localeCompare(b));
-  }
-
+  /** The item is gone, the Provider is back on My Items: the rest in My Items order, no reload, no banner, no toast. */
   function expectDeleted(name: string): void {
     expect(dialogOpen()).toBe(false);
     expect(formOpen()).toBe(false);
-    expect([...rowNames()].sort((a, b) => a.localeCompare(b))).toEqual(namesWithout(name));
+    expect(rowNames()).toEqual(MY_ITEMS_ORDER.filter((n) => n !== name));
     expect(list).toHaveBeenCalledTimes(1);
-    expect(bannerText()).toBeUndefined();
+    expect(query('app-banner')).toBeNull();
     expect(TestBed.inject(ToastService).toast()).toBeNull();
   }
 
@@ -221,6 +261,16 @@ describe('MyItemsPage: delete an item', () => {
       expect(formOpen()).toBe(source === 'form');
     });
 
+    it('puts Keep item first and the focus on it, so a stray Enter keeps the item', async () => {
+      create(of(undefined));
+      await settle();
+
+      await startDelete(source, 'AC repair');
+
+      expect(dialogButtons()).toEqual(['Keep item', 'Delete']);
+      expect(document.activeElement).toBe(dialogButton('Keep item'));
+    });
+
     it('Keep item closes the dialog, sends nothing and keeps the item (and the form)', async () => {
       create(of(undefined));
       await settle();
@@ -230,21 +280,50 @@ describe('MyItemsPage: delete an item', () => {
 
       expect(dialogOpen()).toBe(false);
       expect(remove).not.toHaveBeenCalled();
-      expect(rowNames()).toContain('AC repair');
-      expect(rowNames()).toHaveLength(ITEMS.length);
+      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
       expect(formOpen()).toBe(source === 'form');
       expect(TestBed.inject(ToastService).toast()).toBeNull();
     });
 
-    it('Delete sends DELETE for the item, and the Provider is back on My Items with the item gone, with no toast', async () => {
-      create(of(undefined));
+    it.each([AC_REPAIR, PAINT])(
+      'Delete sends DELETE for $name, and the Provider is back on My Items with that item gone, with no toast',
+      async (item) => {
+        create(of(undefined));
+        await settle();
+        await startDelete(source, item.name);
+
+        await press('Delete');
+
+        expect(remove).toHaveBeenCalledTimes(1);
+        expect(remove).toHaveBeenCalledWith(item.id);
+        expectDeleted(item.name);
+      },
+    );
+
+    it('while Delete is on its way shows a spinner, sends one DELETE and ignores a second tap and Keep item', async () => {
+      const answer = new Subject<void>();
+      create(answer);
       await settle();
       await startDelete(source, 'AC repair');
 
       await press('Delete');
 
       expect(remove).toHaveBeenCalledTimes(1);
-      expect(remove).toHaveBeenCalledWith('id-ac');
+      expect(dialogOpen()).toBe(true);
+      expect(dialogButton('Delete').getAttribute('aria-busy')).toBe('true');
+      expect(dialogButton('Delete').querySelector('app-spinner')).not.toBeNull();
+
+      await press('Delete');
+      await press('Keep item');
+
+      expect(remove).toHaveBeenCalledTimes(1);
+      expect(dialogOpen()).toBe(true);
+      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+
+      answer.next();
+      answer.complete();
+      await settle();
+
       expectDeleted('AC repair');
     });
 
@@ -262,44 +341,62 @@ describe('MyItemsPage: delete an item', () => {
       expect(style.textOverflow).not.toBe('ellipsis');
     });
 
-    it('treats a 404 as deleted: the item just disappears, with no message', async () => {
-      create(notFound());
-      await settle();
-      await startDelete(source, 'AC repair');
-
-      await press('Delete');
-
-      expect(remove).toHaveBeenCalledTimes(1);
-      expectDeleted('AC repair');
-    });
-
-    it.each([
-      { label: 'no connection', failure: noConnection },
-      { label: 'a server error', failure: serverError },
-    ])(
-      'after $label shows "Couldn\'t save…" with Try again and keeps the item; Try again sends DELETE again',
+    it.each(NOT_FOUND)(
+      'treats a 404 with $label as deleted: the item just disappears, with no message',
       async ({ failure }) => {
-        create(failure(), of(undefined));
+        create(failure());
         await settle();
         await startDelete(source, 'AC repair');
 
         await press('Delete');
 
         expect(remove).toHaveBeenCalledTimes(1);
-        expect(dialogOpen()).toBe(false);
-        expect(bannerText()).toBe(BANNER_TEXT);
-        expect(rowNames()).toContain('AC repair');
-        expect(rowNames()).toHaveLength(ITEMS.length);
-        expect(formOpen()).toBe(source === 'form');
-        expect(TestBed.inject(ToastService).toast()).toBeNull();
-
-        button('Try again').click();
-        await settle();
-
-        expect(remove).toHaveBeenCalledTimes(2);
-        expect(remove).toHaveBeenLastCalledWith('id-ac');
         expectDeleted('AC repair');
       },
     );
+
+    it.each(SAVE_FAILURES)(
+      'after $label shows "Couldn\'t save…" with Try again and keeps the item; Try again sends DELETE again',
+      async ({ failure }) => {
+        // Not the first row: Try again must remember the item once the dialog is gone, not fall back to row one.
+        create(failure(), of(undefined));
+        await settle();
+        await startDelete(source, 'Paint touch-up');
+
+        await press('Delete');
+
+        expect(remove).toHaveBeenCalledTimes(1);
+        expect(remove).toHaveBeenCalledWith('id-paint');
+        expect(dialogOpen()).toBe(false);
+        expect(bannerText(source)).toBe(BANNER_TEXT);
+        expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+        expect(formOpen()).toBe(source === 'form');
+        expect(TestBed.inject(ToastService).toast()).toBeNull();
+
+        retryButton(source).click();
+        await settle();
+
+        expect(remove).toHaveBeenCalledTimes(2);
+        expect(remove).toHaveBeenLastCalledWith('id-paint');
+        expectDeleted('Paint touch-up');
+      },
+    );
+
+    it('treats a 404 on Try again as deleted: the first DELETE may have got through and only its answer was lost', async () => {
+      const [lost] = SAVE_FAILURES;
+      const [gone] = NOT_FOUND;
+      create(lost.failure(), gone.failure());
+      await settle();
+      await startDelete(source, 'Paint touch-up');
+      await press('Delete');
+      expect(bannerText(source)).toBe(BANNER_TEXT);
+
+      retryButton(source).click();
+      await settle();
+
+      expect(remove).toHaveBeenCalledTimes(2);
+      expect(remove).toHaveBeenLastCalledWith('id-paint');
+      expectDeleted('Paint touch-up');
+    });
   });
 });

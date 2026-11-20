@@ -51,8 +51,10 @@ export class CatalogItemService {
   }
 
   /**
-   * `DELETE /api/catalog-items/{id}` (Design Note 2.4-T6b). A failed call fails with what `CatalogItemsClient` throws (a
-   * `SwaggerException`: status 0 for no connection, 404 when the item is already gone).
+   * `DELETE /api/catalog-items/{id}` (Design Note 2.4-T6b). A failed call fails with what `CatalogItemsClient` throws:
+   * the plain `ApiProblemDetails` object when the server sends a problem body (`404` `resource.not_found`, `500`
+   * `server.unexpected`), else a `SwaggerException` (status 0 for no connection, or a status with no body). Both have
+   * `status`, so the page reads `status`, never `instanceof SwaggerException`.
    *
    * Stub for 2.4-T6b: never answers; 2.4-T6c calls `deleteCatalogItem`.
    */
