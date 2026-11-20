@@ -57,6 +57,48 @@
       "w": 360,
       "x": 1320,
       "y": 920
+    },
+    "MyItems-Form-Add-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · Add new item, empty form (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 2260
+    },
+    "MyItems-Form-Errors-Phone.dc.html": {
+      "h": 880,
+      "title": "My Items · Add new item, errors on Save (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 2260
+    },
+    "MyItems-Form-Edit-Phone.dc.html": {
+      "h": 900,
+      "title": "My Items · Edit item, long name and the largest price (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 2260
+    },
+    "MyItems-Form-SaveError-Phone.dc.html": {
+      "h": 1020,
+      "title": "My Items · couldn’t save, typed values kept (360 px)",
+      "w": 360,
+      "x": 1320,
+      "y": 2260
+    },
+    "MyItems-Form-Discard-Phone.dc.html": {
+      "h": 840,
+      "title": "My Items · Discard changes? over the changed form (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 3400
+    },
+    "MyItems-Form-Conflict-Phone.dc.html": {
+      "h": 1100,
+      "title": "My Items · changed on another device (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 3400
     }
   },
   "createdOnFiles": {
@@ -67,7 +109,9 @@
   "launch": {},
   "noteOrder": [
     "myitems-title",
-    "myitems-decisions"
+    "myitems-decisions",
+    "myitems-form-title",
+    "myitems-form-decisions"
   ],
   "notes": {
     "myitems-title": {
@@ -85,6 +129,22 @@
       "size": "s",
       "fill": "blue",
       "text": "Decisions\n• Row: S / M badge on the left (34 px circle, blue letter, same colour for both: the letter carries the meaning). Name in 18 px bold, price below, tax chip at the right end of the price line.\n• The ⋮ button has its own 48 px column on the right, so it never overlaps the price.\n• Long name: wraps in full, never cut. A cut name hides the difference between similar items (names go up to 100 characters).\n• Add new item: sticky action bar above the tab bar, also in search and empty states.\n• Menu: bottom sheet at content height over a 45% scrim."
+    },
+    "myitems-form-title": {
+      "kind": "title1",
+      "maxW": 1680,
+      "text": "My Items form (Story 2.4)",
+      "w": 240,
+      "x": 0,
+      "y": 2000
+    },
+    "myitems-form-decisions": {
+      "x": 1760,
+      "y": 2260,
+      "w": 460,
+      "size": "s",
+      "fill": "blue",
+      "text": "Decisions\n• The form is a bottom sheet at 90% of the height over the dimmed list, like the Customer form: handle, title, ✕, sticky Cancel / Save.\n• Fields in the story order: Item name, Unit price (\"$\" prefix, decimal keypad), Type, Tax status. Labels above, * on required fields, 56 px inputs.\n• Type and Tax status: radio buttons in a column, one 48 px row per option (the whole row is the tap target), as in the client mockups. Selected: filled blue dot.\n• The form scrolls: the empty form fits one screen; the other states are drawn taller to show everything.\n• Helper texts sit under the field. An error replaces the helper under that field (icon, red text, in words); the first invalid field gets focus. In Edit the grey hint under Unit price stays.\n• Error texts: \"Add an item name.\", \"Enter a price.\", \"Choose Service or Material.\", \"Choose Taxable or Not taxable.\" (proposed, not yet approved).\n• Discard changes?: as in the Customer form, the footer turns into the question with Discard (red outline) and Keep editing (blue).\n• Couldn’t save: the red banner at the top of the form with Try again; the typed values stay. Changed on another device: the amber banner with Reload."
     }
   },
   "order": [
@@ -95,7 +155,13 @@
     "MyItems-NoFindings-Phone.dc.html",
     "MyItems-Empty-Phone.dc.html",
     "MyItems-Loading-Phone.dc.html",
-    "MyItems-Error-Phone.dc.html"
+    "MyItems-Error-Phone.dc.html",
+    "MyItems-Form-Add-Phone.dc.html",
+    "MyItems-Form-Errors-Phone.dc.html",
+    "MyItems-Form-Edit-Phone.dc.html",
+    "MyItems-Form-SaveError-Phone.dc.html",
+    "MyItems-Form-Discard-Phone.dc.html",
+    "MyItems-Form-Conflict-Phone.dc.html"
   ],
   "pages": [],
   "title": "My Items"

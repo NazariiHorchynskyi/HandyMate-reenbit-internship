@@ -4,7 +4,7 @@
 **Date:** 2026-11-20
 
 ## 1. What this touches
-Whole-screen 360 px layouts of the Add new item and Edit item form over the My Items list, drawn before the tests (2.4-T5b) and the build (2.4-T5c). Seven states: empty form, keypad, errors on Save, Edit, "Discard changes?", "Couldn't save", "changed on another device". Four are drawn in the Design canvas (empty form, errors, Edit, couldn't save); the rest follow after approval. Approved PNGs go to `layouts/my-items/`. The task also closes the open question of 2.4-T1b: the error texts for empty fields. No code or API changes.
+Whole-screen 360 px layouts of the Add new item and Edit item form over the My Items list, drawn before the tests (2.4-T5b) and the build (2.4-T5c). Six states: empty form, errors on Save, Edit, "Discard changes?", "Couldn't save", "changed on another device". The decimal keypad is the phone's own (`inputmode="decimal"`), so it is not drawn. Approved PNGs go to `layouts/my-items/`. The task also closes the open question of 2.4-T1b: the error texts for empty fields. No code or API changes.
 
 ## 2. Data flow
 1. Read Story 2.4, the client mockups, DESIGN.md, EXPERIENCE.md and the built screens (Customer form sheet, Company profile banners, My Items list).
@@ -70,6 +70,6 @@ Whole-screen 360 px layouts of the Add new item and Edit item form over the My I
 ## 8. Estimate
 1 Hour.
 
-- four states and the decisions – 30 min (done);
-- keypad, discard and conflict states – 15 min;
+- four states and the decisions – 30 min;
+- discard and conflict states – 15 min;
 - PNG export and review – 15 min.
