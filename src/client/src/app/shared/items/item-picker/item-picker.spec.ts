@@ -7,7 +7,7 @@ import { ItemPickerResult, PickerItem } from './item-picker-result';
 /*
  * The Item picker through a stub caller (Design Note 2.5-T1b, sections 4.1 and 4.4). The 2.5-T1a layouts don't exist
  * yet, so everything is found by role, accessible name and visible text only, never by CSS class or a child
- * component's tag.
+ * component's tag. The one exception is `app-item-picker`, to check that the caller removed the picker.
  */
 
 const AC_REPAIR: PickerItem = {
@@ -279,16 +279,27 @@ describe('ItemPicker', () => {
         nameOf(candidate).startsWith('Actions for'),
       );
       expect(menus).toEqual([]);
+      expect(text(dialog())).not.toContain('No items yet');
+      expect(text(dialog())).not.toContain('No items found.');
     });
 
-    it('checks a row on a tap and unchecks it on another tap', async () => {
+    it('checks a row on a tap and unchecks it on another tap; a row selected again goes to the end', async () => {
       await open(ITEMS);
 
       await tapRow('AC repair');
-      expect(row('AC repair').getAttribute('aria-checked')).toBe('true');
+      expect(isChecked('AC repair')).toBe(true);
+      await tapRow('Paint touch-up');
 
       await tapRow('AC repair');
       expect(row('AC repair').getAttribute('aria-checked')).toBe('false');
+
+      await tapRow('AC repair');
+      expect(isChecked('AC repair')).toBe(true);
+      await tapButton('Add 2 items');
+
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(PAINT), returned(AC_REPAIR)] },
+      ]);
     });
 
     it('checks several rows', async () => {
@@ -322,6 +333,14 @@ describe('ItemPicker', () => {
         'Paint touch-up',
         '3/4" pipe',
       ]);
+      expect(actionNames()).toEqual(['Add 3 items']);
+
+      await search('pipe');
+      await tapButton('Add 3 items');
+
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(AC_REPAIR), returned(PAINT), returned(PIPE)] },
+      ]);
     });
   });
 
@@ -332,6 +351,10 @@ describe('ItemPicker', () => {
 
       await search('gutter');
       expect(rowNames()).toEqual(['gutter cleaning']);
+      expect(actionNames()).toEqual(['Add new item']);
+
+      await search('a');
+      expect(rowNames()).toEqual(['AC repair', 'gutter cleaning', 'Paint touch-up']);
       expect(actionNames()).toEqual(['Add new item']);
 
       await search(NO_MATCH);
@@ -367,6 +390,7 @@ describe('ItemPicker', () => {
       await search(NO_MATCH);
 
       expect(text(dialog())).toContain('No items found.');
+      expect(text(dialog())).not.toContain('No items yet');
       expect(rows()).toEqual([]);
       expect(actionNames()).toEqual(['Add new item']);
     });
@@ -377,8 +401,14 @@ describe('ItemPicker', () => {
       const dialogText = text(dialog());
       expect(dialogText).toContain('No items yet');
       expect(dialogText).toContain('Add your first item.');
+      expect(dialogText).not.toContain('No items found.');
       expect(rows()).toEqual([]);
       expect(actionNames()).toEqual(['Add new item']);
+
+      await tapButton('Add new item');
+
+      expect(results()).toStrictEqual([]);
+      expect(dialog()).toBeTruthy();
     });
 
     it('shows the new list when opened again without an item that was deleted', async () => {
@@ -402,15 +432,8 @@ describe('ItemPicker', () => {
 
       await tapButton('Add 3 items');
 
-      expect(results()).toEqual([
-        {
-          kind: 'added',
-          items: [
-            { name: 'Paint touch-up', unitPrice: 85, type: 'Service', taxStatus: 'Taxable' },
-            { name: 'AC repair', unitPrice: 1234.56, type: 'Service', taxStatus: 'NotTaxable' },
-            { name: '3/4" pipe', unitPrice: 12.5, type: 'Material', taxStatus: 'Taxable' },
-          ],
-        },
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(PAINT), returned(AC_REPAIR), returned(PIPE)] },
       ]);
       expect(pickerShown()).toBe(false);
     });
@@ -425,27 +448,34 @@ describe('ItemPicker', () => {
       await tapRow('AC repair');
       await tapButton('Add 1 item');
 
-      expect(results()).toEqual([
+      expect(results()).toStrictEqual([
         { kind: 'added', items: [returned(AC_REPAIR)] },
         { kind: 'added', items: [returned(AC_REPAIR)] },
       ]);
       expect(pickerShown()).toBe(false);
     });
 
-    it('returns closed on ✕ with items selected, and opens again with nothing checked', async () => {
+    it('returns closed on ✕ and on Esc with items selected, and opens again with nothing checked', async () => {
       await open(ITEMS);
       await tapRow('AC repair');
       await tapRow('#2 filter');
 
       await close();
 
-      expect(results()).toEqual([{ kind: 'closed' }]);
+      expect(results()).toStrictEqual([{ kind: 'closed' }]);
       expect(pickerShown()).toBe(false);
 
       await open(ITEMS);
       expect(rowNames()).toEqual(MY_ITEMS_ORDER);
       expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual([]);
       expect(actionNames()).toEqual(['Add new item']);
+
+      await tapRow('gutter cleaning');
+      dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+
+      expect(results()).toStrictEqual([{ kind: 'closed' }, { kind: 'closed' }]);
+      expect(pickerShown()).toBe(false);
     });
   });
 });
