@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.CatalogItems;
 using ServiceProvider.Application.Providers;
 
 namespace ServiceProvider.Api.Tests.Errors;
@@ -37,6 +38,15 @@ public sealed partial class ErrorCodesTests
 
         Assert.NotEmpty(authCodes);
         Assert.All(authCodes, code => Assert.Contains(code, ErrorCodes.All));
+    }
+
+    [Fact]
+    public void Every_catalog_item_code_from_Application_is_published()
+    {
+        var catalogItemCodes = CodesOf(typeof(CatalogItemErrorCodes));
+
+        Assert.Equal(7, catalogItemCodes.Length);
+        Assert.All(catalogItemCodes, code => Assert.Contains(code, ErrorCodes.All));
     }
 
     [Fact]
