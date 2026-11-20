@@ -99,6 +99,41 @@
       "w": 360,
       "x": 440,
       "y": 3400
+    },
+    "MyItems-Delete-FromMenu-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · Delete AC repair? from the item menu (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 5000
+    },
+    "MyItems-Delete-FromForm-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · Delete AC repair? over the Edit item form (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 5000
+    },
+    "MyItems-Delete-LongName-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · Delete dialog, 100-character name wraps (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 5000
+    },
+    "MyItems-Delete-Error-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · couldn’t delete, item still in the list (360 px)",
+      "w": 360,
+      "x": 1320,
+      "y": 5000
+    },
+    "MyItems-Deleted-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · after Delete, item gone, no toast (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 5920
     }
   },
   "createdOnFiles": {
@@ -111,7 +146,9 @@
     "myitems-title",
     "myitems-decisions",
     "myitems-form-title",
-    "myitems-form-decisions"
+    "myitems-form-decisions",
+    "myitems-delete-title",
+    "myitems-delete-decisions"
   ],
   "notes": {
     "myitems-title": {
@@ -145,6 +182,22 @@
       "size": "s",
       "fill": "blue",
       "text": "Decisions\n• The form is a bottom sheet at 90% of the height over the dimmed list, like the Customer form: handle, title, ✕, sticky Cancel / Save.\n• Fields in the story order: Item name, Unit price (\"$\" prefix, decimal keypad), Type, Tax status. Labels above, * on required fields, 56 px inputs.\n• Type and Tax status: radio buttons in a column, one 48 px row per option (the whole row is the tap target), as in the client mockups. Selected: filled blue dot.\n• The form scrolls: the empty form fits one screen; the other states are drawn taller to show everything.\n• Helper texts sit under the field. An error replaces the helper under that field (icon, red text, in words); the first invalid field gets focus. In Edit the grey hint under Unit price stays.\n• Error texts: \"Add an item name.\", \"Enter a price.\", \"Choose Service or Material.\", \"Choose Taxable or Not taxable.\" (proposed, not yet approved).\n• Discard changes?: as in the Customer form, the footer turns into the question with Discard (red outline) and Keep editing (blue).\n• Couldn’t save: the red banner at the top of the form with Try again; the typed values stay. Changed on another device: the amber banner with Reload."
+    },
+    "myitems-delete-title": {
+      "kind": "title1",
+      "maxW": 1680,
+      "text": "Delete an item (Story 2.4)",
+      "w": 240,
+      "x": 0,
+      "y": 4740
+    },
+    "myitems-delete-decisions": {
+      "x": 1760,
+      "y": 5000,
+      "w": 460,
+      "size": "s",
+      "fill": "blue",
+      "text": "Decisions\n• The shared confirm dialog: \"Delete {Item name}?\", \"Documents already created keep this line.\", Keep item on top (filled blue, focused first), Delete under it (white, red text and border). Stacked, not side by side as in the BA mockups: a question for the BA.\n• Text from 16 px; the scrim as the code renders it (50%, over the 45% sheet scrim when opened from the form).\n• A long name wraps in the title and is never cut.\n• After Delete: back on My Items without the item, the form closed, no toast. A 404 (already deleted) is handled the same way.\n• Failed delete from the menu: the red banner \"Couldn't save. Check your signal and try again.\" with Try again above Search; the item stays. From the form: the form stays open with the same banner (not drawn).\n• 2.4-T6c: confirm-dialog gets a keep label input and a danger variant for the action; Archive customer keeps its look."
     }
   },
   "order": [
@@ -161,7 +214,12 @@
     "MyItems-Form-Edit-Phone.dc.html",
     "MyItems-Form-SaveError-Phone.dc.html",
     "MyItems-Form-Discard-Phone.dc.html",
-    "MyItems-Form-Conflict-Phone.dc.html"
+    "MyItems-Form-Conflict-Phone.dc.html",
+    "MyItems-Delete-FromMenu-Phone.dc.html",
+    "MyItems-Delete-FromForm-Phone.dc.html",
+    "MyItems-Delete-LongName-Phone.dc.html",
+    "MyItems-Delete-Error-Phone.dc.html",
+    "MyItems-Deleted-Phone.dc.html"
   ],
   "pages": [],
   "title": "My Items"
