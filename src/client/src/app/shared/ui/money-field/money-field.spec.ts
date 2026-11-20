@@ -474,7 +474,14 @@ describe('MoneyField', () => {
       expect(price()).toBe(value);
     });
 
-    it.todo('a lone "." on leaving the field: empty or "0.00" (Design Note 2.4-T3a, section 7)');
+    it('completes a lone "." to "0.00", and the value becomes 0', async () => {
+      await type('.');
+
+      await leave();
+
+      expect(field().value).toBe('0.00');
+      expect(price()).toBe(0);
+    });
 
     it('leaves an empty field empty', async () => {
       await leave();
