@@ -171,7 +171,18 @@ This task is only the tests half of a flat entity with 7 codes, but it writes 46
 - tests: 1.25 h;
 - checks and the split into two PRs: 0.25 h.
 
-**2.4-T1b:** Andriy's estimate.
+**2.4-T1b: 2 hours.** It writes the bodies behind the signatures of section 4.1 on the Customer pattern, for a flat entity with no child tables, so it is simpler than 2.1-T2.
+
+- Domain and Application bodies: 0.5 h;
+- EF Core configuration, repository and migration: 0.5 h;
+- controller, `openapi.json`, regenerated client and error texts: 0.5 h;
+- checks, the design note progress and the PR: 0.5 h.
+
+**Decisions of 2.4-T1b that section 4.1 does not fix:**
+- **No new tests.** 2.4-T1b adds no tests: it only makes the tests of 2.4-T1a pass, and no existing test changes. The repository is covered through the API tests; a test of its own for the `Version` concurrency token on a real database and for the order of the list is left to Roman to decide.
+- **Exceptions.** A broken rule in `CatalogItem.Create` and `Update` throws exactly `ArgumentException` (the tests use `Assert.Throws<ArgumentException>`, which refuses a subclass).
+- **Save conflict.** `SaveChangesAsync` handles only `DbUpdateConcurrencyException`: a flat entity has no child rows that could collide on a key first, as on Customer.
+- **PR size.** The hand-written code is about 500 lines. `openapi.json`, the `Designer.cs` of the migration, the snapshot and the generated client add more; if the PR is over 1,000 lines with them, it is split in two: Domain, Application and Infrastructure first, then Api, `openapi.json` and the client.
 
 ## 9. Progress
 ### 2.4-T1a

@@ -12,7 +12,6 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Type"><c>Service</c> or <c>Material</c>.</param>
 /// <param name="TaxStatus"><c>Taxable</c> or <c>NotTaxable</c>.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new item, raised by 1 on every edit; send it back with <c>PUT</c>.</param>
-/// <remarks>Stub (2.4-T1a): <see cref="From"/> is implemented in 2.4-T1b.</remarks>
 public sealed record CatalogItemResponse(
     Guid Id,
     string Name,
@@ -21,5 +20,10 @@ public sealed record CatalogItemResponse(
     [property: JsonConverter(typeof(JsonStringEnumConverter<TaxStatus>))] TaxStatus TaxStatus,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version)
 {
-    public static CatalogItemResponse From(CatalogItemDetails item) => throw new NotImplementedException();
+    public static CatalogItemResponse From(CatalogItemDetails item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return new CatalogItemResponse(item.Id, item.Name, item.UnitPrice, item.Type, item.TaxStatus, item.Version);
+    }
 }
