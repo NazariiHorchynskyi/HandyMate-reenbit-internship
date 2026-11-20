@@ -67,6 +67,9 @@ const SHOWN: Record<string, { badge: string; price: string; tax: string }> = {
   '3/4" pipe': { badge: 'Material', price: '$12.50', tax: 'Taxable' },
 };
 
+/** A search text that no name matches. */
+const NO_MATCH = 'zebra';
+
 /** Stands in for the Estimate editor: shows the picker, records every `done` result and removes the picker on it. */
 @Component({
   selector: 'app-picker-caller',
@@ -223,6 +226,16 @@ describe('ItemPicker', () => {
     return found;
   }
 
+  async function tapButton(name: string): Promise<void> {
+    button(name).click();
+    await settle();
+  }
+
+  /** ✕ */
+  async function close(): Promise<void> {
+    await tapButton('Close');
+  }
+
   describe('layout and selection', () => {
     it('opens as the dialog "Add item" with ✕, the search field and the rows in My Items order, none checked', async () => {
       await open(ITEMS);
@@ -288,6 +301,74 @@ describe('ItemPicker', () => {
         'Paint touch-up',
         '3/4" pipe',
       ]);
+    });
+  });
+
+  describe('button, search and empty texts', () => {
+    it('shows only Add new item with nothing selected, whatever the search', async () => {
+      await open(ITEMS);
+      expect(actionNames()).toEqual(['Add new item']);
+
+      await search('gutter');
+      expect(rowNames()).toEqual(['gutter cleaning']);
+      expect(actionNames()).toEqual(['Add new item']);
+
+      await search(NO_MATCH);
+      expect(actionNames()).toEqual(['Add new item']);
+    });
+
+    it('shows only "Add 1 item" with one row selected and only "Add 3 items" with three', async () => {
+      await open(ITEMS);
+
+      await tapRow('gutter cleaning');
+      expect(actionNames()).toEqual(['Add 1 item']);
+
+      await tapRow('#2 filter');
+      await tapRow('AC repair');
+      expect(actionNames()).toEqual(['Add 3 items']);
+    });
+
+    it('shows Add new item again when every row is unselected', async () => {
+      await open(ITEMS);
+      await tapRow('AC repair');
+      await tapRow('Paint touch-up');
+      expect(actionNames()).toEqual(['Add 2 items']);
+
+      await tapRow('AC repair');
+      await tapRow('Paint touch-up');
+
+      expect(actionNames()).toEqual(['Add new item']);
+    });
+
+    it('shows "No items found." and no rows when the search matches nothing', async () => {
+      await open(ITEMS);
+
+      await search(NO_MATCH);
+
+      expect(text(dialog())).toContain('No items found.');
+      expect(rows()).toEqual([]);
+      expect(actionNames()).toEqual(['Add new item']);
+    });
+
+    it('shows "No items yet" and "Add your first item." with Add new item for an empty list', async () => {
+      await open([]);
+
+      const dialogText = text(dialog());
+      expect(dialogText).toContain('No items yet');
+      expect(dialogText).toContain('Add your first item.');
+      expect(rows()).toEqual([]);
+      expect(actionNames()).toEqual(['Add new item']);
+    });
+
+    it('shows the new list when opened again without an item that was deleted', async () => {
+      await open(ITEMS);
+      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+      await close();
+
+      await open(ITEMS.filter((item) => item !== PAINT));
+
+      expect(rowNames()).toEqual(['AC repair', 'gutter cleaning', '#2 filter', '3/4" pipe']);
+      expect(text(dialog())).not.toContain('Paint touch-up');
     });
   });
 });
