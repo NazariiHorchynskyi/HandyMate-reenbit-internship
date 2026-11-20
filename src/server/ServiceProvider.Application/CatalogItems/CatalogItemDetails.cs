@@ -12,7 +12,6 @@ namespace ServiceProvider.Application.CatalogItems;
 /// <param name="Type">Service or Material.</param>
 /// <param name="TaxStatus">Taxable or Not taxable.</param>
 /// <param name="Version">The edit-conflict version; an edit sends it back.</param>
-/// <remarks>Stub (2.4-T1a): <see cref="From"/> is implemented in 2.4-T1b.</remarks>
 public sealed record CatalogItemDetails(
     Guid Id,
     string Name,
@@ -22,5 +21,10 @@ public sealed record CatalogItemDetails(
     int Version)
 {
     /// <summary>The details of a loaded item.</summary>
-    public static CatalogItemDetails From(CatalogItem item) => throw new NotImplementedException();
+    public static CatalogItemDetails From(CatalogItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return new CatalogItemDetails(item.Id, item.Name, item.UnitPrice, item.Type, item.TaxStatus, item.Version);
+    }
 }

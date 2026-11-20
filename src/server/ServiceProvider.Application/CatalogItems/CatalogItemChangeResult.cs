@@ -5,7 +5,6 @@
 /// id), or changed elsewhere (the version is out of date). Expected outcomes, not exceptions; the API maps each one to a
 /// response.
 /// </summary>
-/// <remarks>Stub (2.4-T1a): the factory methods are implemented in 2.4-T1b.</remarks>
 public sealed class CatalogItemChangeResult
 {
     private CatalogItemChangeResult(CatalogItemChangeStatus status, CatalogItemDetails? item, IReadOnlyList<CatalogItemError> errors)
@@ -23,11 +22,11 @@ public sealed class CatalogItemChangeResult
     /// <summary>Every field error; set only when <see cref="Status"/> is <see cref="CatalogItemChangeStatus.Invalid"/>.</summary>
     public IReadOnlyList<CatalogItemError> Errors { get; }
 
-    public static CatalogItemChangeResult Saved(CatalogItemDetails item) => throw new NotImplementedException();
+    public static CatalogItemChangeResult Saved(CatalogItemDetails item) => new(CatalogItemChangeStatus.Saved, item, []);
 
-    public static CatalogItemChangeResult Invalid(IReadOnlyList<CatalogItemError> errors) => throw new NotImplementedException();
+    public static CatalogItemChangeResult Invalid(IReadOnlyList<CatalogItemError> errors) => new(CatalogItemChangeStatus.Invalid, null, errors);
 
-    public static CatalogItemChangeResult NotFound() => throw new NotImplementedException();
+    public static CatalogItemChangeResult NotFound() => new(CatalogItemChangeStatus.NotFound, null, []);
 
-    public static CatalogItemChangeResult ChangedElsewhere() => throw new NotImplementedException();
+    public static CatalogItemChangeResult ChangedElsewhere() => new(CatalogItemChangeStatus.ChangedElsewhere, null, []);
 }

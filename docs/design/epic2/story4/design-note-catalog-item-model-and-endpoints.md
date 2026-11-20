@@ -171,7 +171,18 @@ This task is only the tests half of a flat entity with 7 codes, but it writes 46
 - tests: 1.25 h;
 - checks and the split into two PRs: 0.25 h.
 
-**2.4-T1b:** Andriy's estimate.
+**2.4-T1b: 2 hours.** It writes the bodies behind the signatures of section 4.1 on the Customer pattern, for a flat entity with no child tables, so it is simpler than 2.1-T2.
+
+- Domain and Application bodies: 0.5 h;
+- EF Core configuration, repository and migration: 0.5 h;
+- controller, `openapi.json`, regenerated client and error texts: 0.5 h;
+- checks, the design note progress and the PR: 0.5 h.
+
+**Decisions of 2.4-T1b that section 4.1 does not fix:**
+- **No new tests.** 2.4-T1b adds no tests: it only makes the tests of 2.4-T1a pass, and no existing test changes. The repository is covered through the API tests; a test of its own for the `Version` concurrency token on a real database and for the order of the list is left to Roman to decide.
+- **Exceptions.** A broken rule in `CatalogItem.Create` and `Update` throws exactly `ArgumentException` (the tests use `Assert.Throws<ArgumentException>`, which refuses a subclass).
+- **Save conflict.** `SaveChangesAsync` handles only `DbUpdateConcurrencyException`: a flat entity has no child rows that could collide on a key first, as on Customer.
+- **PR size.** The hand-written code is about 500 lines. `openapi.json`, the `Designer.cs` of the migration, the snapshot and the generated client add more; if the PR is over 1,000 lines with them, it is split in two: Domain, Application and Infrastructure first, then Api, `openapi.json` and the client.
 
 ## 9. Progress
 ### 2.4-T1a
@@ -183,4 +194,14 @@ This task is only the tests half of a flat entity with 7 codes, but it writes 46
 - **Actual:** about 1 h 10 min (2026-11-19), including this note.
 
 ### 2.4-T1b
-- Not started. Actual time: to be filled in.
+- **2026-11-20, done** as in sections 4.1–4.3 and the decisions of section 8, on the branch `task/catalog-item-model`:
+  - **Domain and Application:** `CatalogItemRules`, `CatalogItem.Create` and `Update`, the validator, the result factories, `CatalogItemDetails.From` and the five handlers.
+  - **Infrastructure:** the `CatalogItems` `DbSet`, `CatalogItemConfiguration`, the real `CatalogItemRepository` and the migration `AddCatalogItems`.
+  - **Api and client:** the five actions of `CatalogItemsController` with their response types and one-line remarks, `CatalogItemResponse.From` and `CatalogItemListResponse.From`, `openapi.json`, the regenerated client and the seven texts in `error-messages.ts`.
+- **One change that sections 4.1–4.3 do not mention:** `CatalogItem` keeps `UnitPrice` with exactly 2 decimal places (`150.5` becomes `150.50`). Without it, the `Create` answer had `150.5` and the next read had `150.50` (the `decimal(9,2)` column), and the API test that compares the two answers failed.
+- **No tests were added or changed** (section 8). Every test of 2.4-T1a passes.
+- **Checks (Release, with Docker):** `dotnet format --verify-no-changes` passes; `dotnet build` with 0 warnings; `dotnet test`: Domain 290, Application 473, Architecture 10, Infrastructure 306 (+ 1 skipped), Api 478 (+ 9 skipped) pass. One Api test fails and it is not from this task: `ProvidersControllerTests.Each_Provider_reads_its_own_profile` expects `Europe/Kyiv` and gets `America/New_York`; it fails the same way on `main` without these changes. `npm run check` and `npm audit --audit-level=high` pass; no vulnerable NuGet packages. A manual run of every endpoint against the Docker stack matched sections 2 and 4.2.
+- **Known limits, not changed:**
+  - `decimal(9,2)` holds up to 9,999,999.99, ten times `UnitPriceMax`; the limit is kept by the Domain and the validator, and the schema test of 2.4-T1a asks for `(9,2)`.
+  - An edit that loses a race with a delete (the item is deleted between the load and the save) answers `409 resource.changed_elsewhere`, not `404`, because `SaveChangesAsync` returns only `bool`. A delete that finishes before the edit already answers `404`.
+- **Actual:** to be filled in.
