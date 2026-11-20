@@ -147,3 +147,21 @@ None.
 - Button, search and empty-state tests – 0.1 h;
 - Result tests – 0.1 h;
 - Review loop, `npm run lint`, `format:check`, `build`, `test` – 0.2 h.
+
+## 9. Progress
+### 2.5-T1b
+- **2026-11-20, done** as in sections 4.1–4.6. Branch `task/item-picker-tests-#169`, about 800 lines: stubs 47, tests 481, this note about 165, the BMAD spec 103, the deferred-work entry 4.
+- **Commits:**
+  - the stubs (`fde8cfc`);
+  - the layout and selection tests (`4783415`);
+  - the button, search and empty-list tests (`d362813`);
+  - the result tests (`5934b38`);
+  - the review fixes and the BMAD spec (`86a18cb`).
+- **Review fixes** (three review layers, 9 patches): a search with several matches checks My Items order; **Add N items** while a search hides selected rows returns them all; a row selected again goes to the end of the order (A, B, A, A → B, A; agreed with the developer on 2026-11-20); Esc returns `closed`; a tap on **Add new item** returns nothing and keeps the picker open; the two empty texts never show together; results are compared with `toStrictEqual`.
+- **Deferred:** the scrim must return `closed` with rows selected (no `dirty`). It is found only by its `.scrim` class, so it is checked in the 2.5-T1c review or by hand (`_bmad-output/implementation-artifacts/deferred-work.md`).
+- **13 new tests, all fail** against the stub. All 13 pass against a temporary real picker (`Sheet` plus checkbox rows), which is not committed.
+- **Checks:**
+  - `npm run lint`, `format:check` and `build` pass. The build shows one warning, the existing budget overrun in `company-profile-form.scss`.
+  - `npm test`: 61 fail, 1,731 pass. The 61 are the 13 new tests and the 48 red tests of 2.4-T5b (40 in `item-form.spec.ts`, 8 in `my-items-page.spec.ts`, from `881fa4b`), red until 2.4-T5c is merged. No existing file changed.
+- **For 2.5-T1c:** add `selected` to `ItemRow` (section 4.2), link the "Search items" label to its input (the tests read `label.control`), keep the badge's `role="img"` inside the checkbox row, and don't set `dirty` on the sheet.
+- **Actual:** about 50 min (2026-11-20), including this note, against the estimate of 40 min.

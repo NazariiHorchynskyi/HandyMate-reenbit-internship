@@ -107,3 +107,7 @@
 ## Deferred from: code review of design-note-add-and-edit-item-form-tests.md (2026-11-20)
 
 - **A 404 on Edit closes the form with no message, but that is still an open BA question.** The form test "a 404 on Edit emits gone, with no banner" (`src/client/src/app/features/my-items/item-form/item-form.spec.ts`) and the page test "a 404 on Edit closes the form and loads the list again" assume the Provider sees no message. Section 7 of the 2.4-T5b design note asks the BA whether "We can't find that. It may have been deleted." should show. If the BA says yes, update both tests before or during 2.4-T5c.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t1b-item-picker-tests.md`
+  summary: The Item picker's scrim must emit `closed` even with rows selected (no `dirty` on the sheet); no picker test covers it.
+  evidence: Unverified (medium if true). The scrim is `aria-hidden` and found only by its `.scrim` class, which the 2.5-T1b tests may not use. Settle it in the 2.5-T1c review or by hand in the browser: select rows, tap beside the sheet, the picker closes and returns nothing.
