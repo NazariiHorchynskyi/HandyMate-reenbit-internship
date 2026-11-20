@@ -95,3 +95,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-t2b-item-search-and-sort.md`
   summary: Move the Customer search to the multi-word rule of `searchItems`, if the team decides (the Open question in #154).
   evidence: `searchCustomers` matches the trimmed text as one substring, so "smith john" finds nothing, while `searchItems` matches every word in any order; the story says the rule is the same everywhere.
+
+- source_spec: `docs/design/epic2/story4/design-note-money-input-field.md` (code review, 2026-11-20)
+  summary: Check whether the money field breaks keyboard composition on Android (input events with `isComposing` / `insertCompositionText`), and if it does, handle the text on `compositionend`.
+  evidence: `MoneyField.change()` rewrites `element.value` on every `input` event, including composition ones. Not verified: in jsdom no composition happens, and it's unknown whether Android keyboards compose on the decimal keypad. Settled by the manual check on an Android phone.
+
+- source_spec: `docs/design/epic2/story4/design-note-money-input-field.md` (code review, 2026-11-20)
+  summary: Manually check the money field on Android and iOS at 360 px (design note risk 1): typing, the caret, paste, Backspace and Delete next to a comma, and the iPhone "," decimal key in a non-US region.
+  evidence: No page uses `app-money-field` before 2.4-T5c, so the change has only the jsdom tests. The §7 question on the iPhone "," is still open.

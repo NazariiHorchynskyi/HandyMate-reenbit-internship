@@ -7,7 +7,7 @@
 **Client only.** This task builds the Unit price field and makes the 63 tests of 2.4-T3a pass (`money-field.spec.ts`, [#155](https://github.com/Reenbit/camp-2026-mmartsinko/issues/155)). The rules are in the 2.4-T3a design note (`design-note-money-input-field-tests.md`, section 2) and the approved story (§3.1 "Unit price"). The look follows the mockup `s-add.png`: a "$" inside the left end of a normal 56 px input.
 
 - **`shared/ui/money-field/money-field.ts`**: the stub becomes the real `MoneyField` (`app-money-field`), a Signal Forms custom control with the value `number | null`. Its inputs and outputs stay as they are.
-- **`shared/ui/money-field/money-text.ts`** (new): pure functions for the field's text, with their own small spec `money-text.spec.ts`:
+- **`shared/ui/money-field/money-text-rules.ts`** (new): pure functions for the field's text, with their own small spec `money-text-rules.spec.ts`:
   - check a text against the rules;
   - add thousands separators;
   - move the caret across the reformatted text;
@@ -25,11 +25,12 @@
    - a number → 2 decimal places with separators, for example `1234.5` → "1,234.50".
 
    When the value changes because the Provider typed, the text the Provider typed stays as it is ("12.0" stays "12.0", not "12").
-2. **Every change arrives as one `input` event**: a key, a paste, a drop, an autocorrection or a deletion. The field reads the new text, the caret and the `inputType`.
+2. **Every change arrives as one `input` event**: a key, a paste, a drop, an autocorrection or a deletion. The field reads the new text, the caret and the `inputType`. Just before it, the field records the text and the selection on `beforeinput` (without cancelling it), so it knows exactly what was selected and what went in (code review, 2026-11-20).
+   - **Backspace on a selected separator** removes only the separator, which comes back with the formatting; the digit-removal rule below is for a caret with no selection.
    - **Backspace or Delete that removed only a separator** also removes the digit before it (Backspace) or after it (Delete).
-   - **Anything inserted** (typed, pasted, dropped or autocorrected) must be digits and decimal points only, so "$", "," and letters are refused.
+   - **Anything inserted** (typed, pasted, dropped or autocorrected) must be digits and decimal points only, so "$", "," and letters are refused, also over a selection where the commas line up ("9,234" pasted over "1,234").
    - The separators are removed and the result is checked: digits and at most one point, at most 2 decimal places, at most 999,999.99. Leading zeros before another digit are dropped ("007" → "7").
-3. **A refused change** puts the previous text back and moves the caret back to where it was. The value isn't set, so the form doesn't become dirty.
+3. **A refused change** puts the previous text back with the caret or the selection where it was. The value isn't set, so the form doesn't become dirty.
 4. **An accepted change**:
    - The text gets its separators again ("1234.5" → "1,234.5").
    - The caret goes back next to the same digit: the field counts the digits and points before the caret, then finds that position in the new text.
@@ -51,7 +52,7 @@
   - A key, a paste, a drop and a phone keyboard's autocorrection all take the same path. This is the approach the 2.4-T3a tests and `RateInput` use.
   - A refused change is put back before the browser paints, so nothing flashes.
 - **Cons:**
-  - The field works out what was inserted by comparing the old and the new text.
+  - The `input` event shows only the result, so the field also records the selection on `beforeinput` (not cancelled). Without it (some autofill), it works out what was inserted by comparing the old and the new text.
 
 #### Option B: `beforeinput` with `preventDefault`, plus a `paste` handler
 - **Pros:**
@@ -77,7 +78,7 @@ The shown text is derived from the value. Its computation keeps the previous tex
 
 ### Where the text rules live
 
-#### Option A: pure functions in `money-text.ts`, next to the component
+#### Option A: pure functions in `money-text-rules.ts`, next to the component
 - **Pros:**
   - The rules can be tested without the DOM.
   - The component stays a thin layer of events and signals.
@@ -110,7 +111,7 @@ The shown text is derived from the value. Its computation keeps the previous tex
    **Reason:** a single path for every kind of input, and the 2.4-T3a tests were written for it.
 2. **Text from the model: Option A, `linkedSignal`.**  
    **Reason:** it follows the client rules and keeps what the Provider typed.
-3. **Text rules: Option A, `money-text.ts`.**  
+3. **Text rules: Option A, `money-text-rules.ts`.**  
    **Reason:** easy to test and to read.
 4. **Separators: Option A, hand-written US grouping.**  
    **Reason:** it has to work on half-typed text, always in US format.
@@ -135,7 +136,7 @@ The shown text is derived from the value. Its computation keeps the previous tex
 ## 8. Estimate
 5 hours.
 
-- `money-text.ts` and its spec – 1.5 h;
+- `money-text-rules.ts` and its spec – 1.5 h;
 - `MoneyField`: events, `linkedSignal`, caret, blur, accessibility – 2 h;
 - Styles from the mockup – 0.5 h;
 - Making the 63 tests pass and `npm run check` – 0.5 h;
