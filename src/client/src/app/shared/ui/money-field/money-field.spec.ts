@@ -116,11 +116,14 @@ describe('MoneyField', () => {
   }
 
   /**
-   * What the browser does for a key, a paste, a drop, an autocorrection or a deletion: the new text and the caret,
-   * then `input` with its `inputType`; then the page renders, as between two real events (Design Note 2.4-T3a,
-   * decision 3).
+   * What the browser does for a key, a paste, a drop, an autocorrection or a deletion: `beforeinput` while the old
+   * text and selection are still in place, then the new text and the caret, then `input` with its `inputType`; then
+   * the page renders, as between two real events (Design Note 2.4-T3a, decision 3; 2.4-T3b review).
    */
   async function change(text: string, position = text.length, inputType = 'insertText') {
+    field().dispatchEvent(
+      new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType }),
+    );
     field().value = text;
     field().setSelectionRange(position, position);
     field().dispatchEvent(new InputEvent('input', { bubbles: true, inputType }));
@@ -225,6 +228,42 @@ describe('MoneyField', () => {
 
       expect(field().value).toBe('12.00');
       expect(host.form.price().dirty()).toBe(false);
+    });
+
+    it('puts the caret back after a refused Delete: "999,999|.99"', async () => {
+      await type('999999.99');
+      moveCaret(7);
+
+      // Delete removes the point: 99,999,999 is above the maximum.
+      await change('999,99999', 7, 'deleteContentForward');
+
+      expect(field().value).toBe('999,999.99');
+      expect(caret()).toEqual([7, 7]);
+      expect(price()).toBe(999999.99);
+    });
+
+    it('refuses a deletion that makes the value too large: Backspace after the point of "100,000.5"', async () => {
+      await type('100000.5');
+      moveCaret(8);
+
+      await change('100,0005', 7, 'deleteContentBackward');
+
+      expect(field().value).toBe('100,000.5');
+      expect(caret()).toEqual([8, 8]);
+      expect(price()).toBe(100000.5);
+    });
+
+    it('puts the caret back after a refused change of several characters in the middle: "1,2|34"', async () => {
+      await type('1234');
+      moveCaret(3);
+
+      await change('1,2abc34', 6, 'insertReplacementText');
+      expect(field().value).toBe('1,234');
+      expect(caret()).toEqual([3, 3]);
+
+      await paste('abc');
+      expect(field().value).toBe('1,234');
+      expect(caret()).toEqual([3, 3]);
     });
 
     it.each([
@@ -365,6 +404,31 @@ describe('MoneyField', () => {
       },
     );
 
+    it('keeps the selection when a paste over it is refused', async () => {
+      await type('1234');
+      selectAll();
+
+      await paste('abc');
+
+      expect(field().value).toBe('1,234');
+      expect(caret()).toEqual([0, 5]);
+      expect(price()).toBe(1234);
+    });
+
+    it('ignores a formatted amount pasted over a selected price, even where the commas line up', async () => {
+      await type('1234');
+      selectAll();
+      await paste('9,234');
+      expect(field().value).toBe('1,234');
+      expect(price()).toBe(1234);
+
+      await setPrice(1234.5);
+      selectAll();
+      await paste('1,234.5');
+      expect(field().value).toBe('1,234.50');
+      expect(price()).toBe(1234.5);
+    });
+
     it.each([
       ['12', '1234567', 'above 999,999.99'],
       ['12', '.234', 'a third decimal place'],
@@ -442,6 +506,39 @@ describe('MoneyField', () => {
       expect(price()).toBe(34);
     });
 
+    it('Backspace on a selected separator deletes only the separator, which comes back', async () => {
+      await type('1234');
+      field().setSelectionRange(1, 2);
+
+      await change('1234', 1, 'deleteContentBackward');
+
+      expect(field().value).toBe('1,234');
+      expect(caret()).toEqual([1, 1]);
+      expect(price()).toBe(1234);
+    });
+
+    it('puts the caret after dropped digits, which the browser leaves selected', async () => {
+      await type('12');
+
+      field().dispatchEvent(
+        new InputEvent('beforeinput', {
+          bubbles: true,
+          cancelable: true,
+          inputType: 'insertFromDrop',
+        }),
+      );
+      field().value = '1234';
+      field().setSelectionRange(2, 4);
+      field().dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: 'insertFromDrop' }),
+      );
+      await fixture.whenStable();
+
+      expect(field().value).toBe('1,234');
+      expect(caret()).toEqual([5, 5]);
+      expect(price()).toBe(1234);
+    });
+
     it('Delete just before a separator deletes the digit after it: "1|,234" becomes "134"', async () => {
       await type('1234');
       expect(field().value).toBe('1,234');
@@ -474,13 +571,13 @@ describe('MoneyField', () => {
       expect(price()).toBe(value);
     });
 
-    it('completes a lone "." to "0.00", and the value becomes 0', async () => {
+    it('empties the field when only "." was typed, and the value stays null', async () => {
       await type('.');
 
       await leave();
 
-      expect(field().value).toBe('0.00');
-      expect(price()).toBe(0);
+      expect(field().value).toBe('');
+      expect(price()).toBeNull();
     });
 
     it('leaves an empty field empty', async () => {

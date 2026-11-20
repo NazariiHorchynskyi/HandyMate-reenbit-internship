@@ -1,0 +1,30 @@
+@use 'fields' as *;
+
+:host {
+  display: block;
+}
+
+.money {
+  position: relative;
+}
+
+// The "$" inside the left end of the field (mockup s-add.png). A tap on it goes through to the input.
+.prefix {
+  @include typography('body');
+
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--spacing-4);
+  display: flex;
+  align-items: center;
+  color: var(--color-ink-primary);
+  pointer-events: none;
+}
+
+.input {
+  @include field-input;
+
+  // Room for the "$" and a small gap after it.
+  padding-inline-start: calc(var(--spacing-4) + 1ch + var(--spacing-2));
+  font-variant-numeric: tabular-nums;
+}
