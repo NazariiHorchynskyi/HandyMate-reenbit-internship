@@ -103,8 +103,9 @@ src/client/
             ├── formatting/           # US formats: currency, date, time, phone
             ├── items/                # Catalog item search and sort, shared by My Items and the Item picker: item-search.ts
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages)
-            └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog, field-error, icon, password-field, phone-list,
-                                      #   screen-state (loading, empty, error, content), sheet, skeleton, spinner, sticky-action-bar, toast
+            └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog, field-error, icon, money-field (Unit price,
+                                      #   number | null), password-field, phone-list, screen-state (loading, empty, error, content), sheet,
+                                      #   skeleton, spinner, sticky-action-bar, toast
 ```
 
 ## Feature-Based Architecture
