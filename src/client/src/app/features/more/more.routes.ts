@@ -10,6 +10,12 @@ export const MORE_ROUTES: Routes = [
     loadChildren: () =>
       import('../company-profile/company-profile.routes').then((m) => m.COMPANY_PROFILE_ROUTES),
   },
+  // My Items (Story 2.4): the price catalog, below the More tab so the tab stays active and Back returns to More.
+  {
+    path: 'my-items',
+    title: 'My Items',
+    loadChildren: () => import('../my-items/my-items.routes').then((m) => m.MY_ITEMS_ROUTES),
+  },
   // P-23 Tax and time zone (Story 1.8): below the More tab, like Account.
   {
     path: 'tax-and-time-zone',

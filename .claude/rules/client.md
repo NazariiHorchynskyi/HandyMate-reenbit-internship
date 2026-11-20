@@ -93,6 +93,9 @@ src/client/
         │   │                         #   service, draft service (kept on ← Back), validators, errors, logo-image.ts (shrinks the logo)
         │   ├── tax-and-time-zone/    # P-23 (/more/tax-and-time-zone): tax-and-time-zone-page/, service (+ draft), tax-rules.ts,
         │   │                         #   rate-input.ts, us-time-zones.ts (keep equal to the server's TimeZoneRules), errors, routes
+        │   ├── my-items/             # My Items (/more/my-items): my-items-page/ (list, search, states, editing and deleting signals),
+        │   │                         #   item-menu/ (⋮ menu in a compact sheet), catalog-item.ts (re-exports the generated item types),
+        │   │                         #   catalog-item.service.ts (CatalogItemsClient), my-items.routes.ts
         │   └── more/                 # "More" screen (Settings card): more-page/, more.routes.ts (lazy-loads company-profile/,
         │                             #   tax-and-time-zone/ and account/)
         │
@@ -101,10 +104,13 @@ src/client/
         │
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone; fold.ts (case and accents, shared by the searches)
-            ├── items/                # Catalog item search and sort, shared by My Items and the Item picker: item-search.ts
+            ├── items/                # Catalog item search and sort, shared by My Items and the Item picker: item-search.ts,
+            │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot)
+            │                         #   and item-row-data.ts (what the row shows)
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages)
             └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog, field-error, icon, money-field (Unit price,
-                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet,
+                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
+                                      #   handle, content height, swipe down; the item menu uses it),
                                       #   skeleton, spinner, sticky-action-bar, toast
 ```
 

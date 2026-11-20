@@ -1,0 +1,78 @@
+<div class="page">
+  <label class="label" for="item-search">Search items</label>
+  <div class="search">
+    <app-icon name="search" />
+    <input
+      id="item-search"
+      class="input"
+      type="search"
+      placeholder="Item name"
+      autocomplete="off"
+      [value]="text()"
+      (input)="onInput($event)"
+    />
+  </div>
+
+  <app-screen-state
+    [state]="state()"
+    emptyIcon="tag"
+    emptyTitle="No items yet"
+    emptyText="Add your first item."
+    errorText="Couldn't load. Check your signal and try again."
+    (retry)="reload()"
+  >
+    <ng-template appScreenSkeleton>
+      <div class="rows">
+        @for (row of skeletonRows; track row) {
+          <div class="skeleton-row">
+            <app-skeleton class="circle" />
+            <span class="lines">
+              <app-skeleton class="name-line" />
+              <span class="price-line">
+                <app-skeleton class="price-block" /><app-skeleton class="chip-block" />
+              </span>
+            </span>
+            <app-skeleton class="square" />
+          </div>
+        }
+      </div>
+    </ng-template>
+    <ng-template appScreenContent>
+      @if (rows().length) {
+        <ul class="rows">
+          @for (row of rows(); track row.id) {
+            <li>
+              <app-item-row [item]="row" (pressed)="edit(row)">
+                <button
+                  appItemRowEnd
+                  class="actions"
+                  type="button"
+                  [attr.aria-label]="'Actions for ' + row.name"
+                  (click)="menuItem.set(row)"
+                >
+                  <app-icon name="more-vertical" />
+                </button>
+              </app-item-row>
+            </li>
+          }
+        </ul>
+      } @else {
+        <h2 class="no-match">No items found.</h2>
+      }
+    </ng-template>
+  </app-screen-state>
+</div>
+
+<app-sticky-action-bar>
+  <!-- Opens the Add form in 2.4-T5c. -->
+  <button class="primary" type="button">Add new item</button>
+</app-sticky-action-bar>
+
+@if (menuItem(); as item) {
+  <app-item-menu
+    [item]="item"
+    (editRequested)="edit(item)"
+    (deleteRequested)="delete(item)"
+    (closed)="menuItem.set(null)"
+  />
+}
