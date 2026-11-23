@@ -16,8 +16,13 @@ import { Banner } from './banner';
       [actionLabel]="actionLabel()"
       [actionLink]="actionLink()"
       [busy]="busy()"
+      [secondActionLabel]="secondActionLabel()"
+      [secondActionLink]="secondActionLink()"
+      [secondBusy]="secondBusy()"
       [announce]="announce()"
+      [centerActions]="centerActions()"
       (action)="actions = actions + 1"
+      (secondAction)="secondActions = secondActions + 1"
     >
       Confirm your email to <strong>send documents</strong>.
     </app-banner>
@@ -31,8 +36,13 @@ class Host {
   readonly actionLabel = signal<string | undefined>(undefined);
   readonly actionLink = signal<string | undefined>(undefined);
   readonly busy = signal(false);
+  readonly secondActionLabel = signal<string | undefined>(undefined);
+  readonly secondActionLink = signal<string | undefined>(undefined);
+  readonly secondBusy = signal(false);
   readonly announce = signal<BannerAnnounce>('status');
+  readonly centerActions = signal(false);
   actions = 0;
+  secondActions = 0;
 }
 
 describe('Banner', () => {
@@ -84,6 +94,15 @@ describe('Banner', () => {
     expect(banner().classList).toContain('placed');
     expect(banner().classList).toContain('banner-danger');
     expect(banner().classList).not.toContain('banner-info');
+  });
+
+  it('keeps its layout unless the page opts in to centred actions', () => {
+    expect(banner().classList).not.toContain('banner-actions-centered');
+
+    host().centerActions.set(true);
+    render();
+    expect(banner().classList).toContain('banner-actions-centered');
+    expect(banner().classList).toContain('banner-info');
   });
 
   it('replaces the icon but keeps the variant colour', () => {
@@ -150,6 +169,58 @@ describe('Banner', () => {
     expect(button()?.disabled).toBe(false);
     expect(button()?.getAttribute('aria-busy')).toBeNull();
     expect(button()?.querySelector('app-spinner')).toBeNull();
+  });
+
+  describe('the second action', () => {
+    function actionsShown(): string[] {
+      return [...banner().querySelectorAll('.action')].map((el) => el.textContent?.trim() ?? '');
+    }
+
+    it('is not there without a second label', () => {
+      host().actionLabel.set('Open existing customer');
+      render();
+
+      expect(actionsShown()).toEqual(['Open existing customer']);
+    });
+
+    it('shows a second button after the first action and emits its own output', () => {
+      host().actionLabel.set('Open existing customer');
+      host().actionLink.set('/customers/7');
+      host().secondActionLabel.set('Save anyway');
+      render();
+
+      expect(actionsShown()).toEqual(['Open existing customer', 'Save anyway']);
+      expect(banner().querySelector('a')?.getAttribute('href')).toBe('/customers/7');
+      button()!.click();
+      expect(host().secondActions).toBe(1);
+      expect(host().actions).toBe(0);
+    });
+
+    it('shows a link as the second action', () => {
+      host().actionLabel.set('Reload');
+      host().secondActionLabel.set('Open');
+      host().secondActionLink.set('/x');
+      render();
+
+      expect(banner().querySelector('a')?.getAttribute('href')).toBe('/x');
+      expect(banner().querySelectorAll('button')).toHaveLength(1);
+    });
+
+    it('shows a busy second button with a spinner that sends nothing, and leaves the first alone', () => {
+      host().actionLabel.set('Open existing customer');
+      host().actionLink.set('/x');
+      host().secondActionLabel.set('Save anyway');
+      host().secondBusy.set(true);
+      render();
+
+      expect(button()?.disabled).toBe(true);
+      expect(button()?.getAttribute('aria-busy')).toBe('true');
+      expect(button()?.querySelector('app-spinner')).not.toBeNull();
+      expect(banner().querySelector('a')).not.toBeNull();
+
+      fixture.debugElement.query(By.css('app-banner button')).triggerEventHandler('click');
+      expect(host().secondActions).toBe(0);
+    });
   });
 
   it('is a status by default', () => {

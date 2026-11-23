@@ -75,3 +75,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-9-t1-password-change.md`
   summary: Store the "Your password was changed" notice in an outbox in the same transaction instead of the in-memory queue, so a full queue or a restart cannot drop it.
   evidence: Follow-up review 2026-11-16; shared with the reset flow (1.4-T3 risk 1).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-t3-build-the-customer-form.md`
+  summary: Check the Banner's second action (Open existing customer / Save anyway) at 360 px and 200% zoom on a real screen.
+  evidence: Unverified (maybe-false). `banner.scss` is unchanged and `.body` is `flex-wrap`, so the second action should wrap, but no test or browser check showed the duplicate banner; settle it with the Phase B manual check at 360 and 1024 px.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-t3-build-the-customer-form.md`
+  summary: Check `<app-sheet>` under pinch zoom and 200% zoom: `--sheet-height` follows `visualViewport.height`, which also changes when the user zooms.
+  evidence: Unverified (maybe-false). A pinch-zoomed user could get a shrunken, offset sheet; only a device check can settle it (listed as a manual check in the spec).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-t5-archived-count-in-customer-list.md`
+  summary: Replace the real person's name used as sample Customer data in the older tests (server Customer tests and `customer-page.spec.ts`) with an invented name.
+  evidence: CLAUDE.md forbids real people's names in the project; `rg` for the sample name in `src` lists about a dozen test files written before this task.

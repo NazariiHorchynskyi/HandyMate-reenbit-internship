@@ -1,9 +1,9 @@
 ---
-title: 'PRD: Solo Service Provider App (working title)'
+title: 'PRD: HandyMate'
 status: draft
 created: '2026-10-27'
-updated: '2026-11-13'
-version: 7
+updated: '2026-11-23'
+version: 9
 inputDocuments:
   - 'docs/tnovik-module-4/PRD.md' # module-4 team PRD from the same 26 Oct 2026 workshop; cited as "TN Q-n"
   - '_bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md'
@@ -21,10 +21,13 @@ inputDocuments:
   - '_bmad-output/planning-artifacts/#3_Client Meeting Pres_2026.11.12.pdf' # slides shown on 12 Nov 2026; cited as "M12 slide n"
   - '_bmad-output/planning-artifacts/#3_Client Meeting Notes_2026.11.12.md' # 12 Nov 2026 transcript; cited as "M12 hh:mm:ss"
   - '_bmad-output/planning-artifacts/Updated error messages_2026.11.13.md' # QA findings on Story 1.2; cited as "EM13 §n"
+  - '_bmad-output/planning-artifacts/stories/My Items_Stories_2026.11.19.md' # Stories 2.4–2.5 approved by the client 2026-11-19 (PDF My Items_2026.11.19.pdf); cited as "MI19 2.x §n"; its "Note for Estimates and Invoices" is cited as "MI19 Note"
+  - '_bmad-output/planning-artifacts/MVP Scope_2026.11.20.md' # MVP Scope v1.1, agreed with the client on 20 Nov 2026; cited as "MVP Scope v1.1 <feature or section>"
+  - '_bmad-output/planning-artifacts/Meeting with client_MVP_2026.11.21.md' # 20 Nov 2026 client meeting transcript; cited as "M20 mm:ss"
 ---
 
-# PRD: Solo Service Provider App
-*Working title. The client hasn't named the product yet (OQ-23).*
+# PRD: HandyMate
+*Product name HandyMate, agreed with the client on 2026-11-18 (OQ-23).*
 
 ## 0. Document purpose
 
@@ -39,12 +42,14 @@ This PRD is the main input for the UX specification, the architecture and the ba
 
 **How to read it:**
 - Domain words are defined once in §3 Glossary and used exactly as defined.
-- Features (§4) hold functional requirements with **stable global IDs, FR-1 to FR-65**. The IDs were renumbered once, in version 2, after validation. From then on they don't change; new requirements get new numbers.
+- Features (§4) hold functional requirements with **stable global IDs, FR-1 to FR-68**. The IDs were renumbered once, in version 2, after validation. From then on they don't change; new requirements get new numbers.
 - Cross-cutting non-functional requirements are in §5. Business rules with the client's numbers, status tables and permissions are in §6.
 - **"T 13:20"** is a timestamp in the call transcript. It marks something the client said.
 - **"TN Q-27"** is a client answer as recorded by the module-4 team (question Q-27 in its Organized notes, cited in [its PRD](../../tnovik-module-4/PRD.md)). Version 3 added these.
 - **"M05 D3"**, **"M05 slide 7"** and **"M05 00:23:04"** come from the 5 Nov 2026 client meeting: a decision in `#2_Decisions_meeting_2026.11.05.md`, a slide in `#2_Client Meeting_2026.11.05.pdf` (the client accepted the field rules on slides 7–11, M05 D7), or a transcript timestamp in `#2_Client meeting notes_2026.11.05.md`. Version 5 added these.
 - **"M12 D4"**, **"M12 slide 6"** and **"M12 00:15:44"** come from the 12 Nov 2026 client meeting: a decision in `#3_Decisions_meeting_2026.11.12.md`, a slide in `#3_Client Meeting Pres_2026.11.12.pdf` (the client accepted the Customer slides 5–7, M12 D7), or a transcript timestamp in `#3_Client Meeting Notes_2026.11.12.md`. **"EM13 §1"** is a section of `Updated error messages_2026.11.13.md`. Version 7 added these.
+- **"M20 7:13"** is a timestamp in the 20 Nov 2026 client meeting transcript (`Meeting with client_MVP_2026.11.21.md`). **"MVP Scope v1.1 Job card"** is a feature row or section of MVP Scope v1.1 (`MVP Scope_2026.11.20.md`), agreed with the client on 20 Nov 2026. **"MI19 Note"** is the "Note for Estimates and Invoices" in `My Items_Stories_2026.11.19.md`. Version 9 added these.
+- **Release 2** marks a feature that MVP Scope v1.1 postpones; **Out of the MVP** marks a feature that MVP Scope v1.1 leaves out. Both keep their FR IDs. **`[OPEN — OQ-n]`** marks a point where MVP Scope v1.1 changed the requirement but the details are still open in §11.
 - **`[ASSUMPTION]`** marks a default written by the AI agent while drafting the documents; the client did **not** state it. Design can proceed on it, but the client or the named owner must confirm it. Every tag is indexed in §12.
 - **`[OQ-n]`** links to an open question in §11. "List #n" is its number in the team's [open-questions.md](open-questions.md).
 - Technical and US-legal context that isn't a requirement lives in [addendum.md](addendum.md).
@@ -56,8 +61,8 @@ Solo service providers (handymen, gardeners, cleaners, HVAC technicians, plumber
 This product gives them one simple, phone-first place for the paperwork the client listed (T 1:14:48, T 1:44:12):
 - customers and a price catalog;
 - Estimates the customer approves from a link;
-- Invoices with before-and-after photos;
-- payment online by link (T 57:49, T 58:30);
+- Invoices (before-and-after photos are out of the MVP, MVP Scope v1.1 Invoice card);
+- payment by link (T 57:49, T 58:30): in the MVP a simulated Payment page, with real card payments in Release 2; the Provider can also mark a cash payment (MVP Scope v1.1 Getting paid (simulated), Invoice status, Postponed Functionality);
 - **the profit of every Job after expenses.** The client calls this "revenue per job".
 
 **The thesis.** Invoice Simple shows that fast, simple invoicing appeals to solo providers (T 0:04). It doesn't calculate profit, though (T 20:32), and doesn't follow how a service job actually runs: estimate, visit, invoice, expenses. Platforms like Housecall Pro do follow it, but they're too complex for one person (T 0:04) and too big for their business (T 1:19:13). We bet that **profit per job, combined with simplicity, at a low price** is worth paying for, for someone around 60 who isn't comfortable with technology (T 1:21:49). That they will pay is the bet itself, and it's unvalidated `[ASSUMPTION]` (risk 1).
@@ -67,6 +72,8 @@ This product gives them one simple, phone-first place for the paperwork the clie
 **Market.** The whole USA from launch, not one state, with nationwide advertising (T 13:20).
 
 **Success.** The client is building this as a separate subscription business (T 15:26) and judges it by one number: **1,500 paying users within 12 months of the production launch** (T 30:55, T 34:44, T 35:09).
+
+**MVP.** From a phone, a solo Provider takes one Job from Estimate to payment and sees that Job's profit; the Customer only ever gets a link. The main flow is Customer → Estimate → Approved by link → Invoice → Paid → Expenses → Profit. The MVP runs as a free pilot with real Providers from early January 2027; charging for the app comes in Release 2 (MVP Scope v1.1 The goal, MVP Approach).
 
 ## 2. Target user
 
@@ -98,71 +105,74 @@ Many providers are older and not comfortable with technology, so the design targ
 
 *The protagonists are illustrative personas built from the client's own examples on the call. They are not interviewed users, and the client can't give us access to real providers (T 1:10:10).*
 
-**UJ-1. Frank sets up and sends his first Estimate before leaving the driveway.**
+*UJ-7 is Release 2 (MVP Scope v1.1 Postponed Functionality).*
+
+**UJ-1. Frank sets up and shares his first Estimate before leaving the driveway.**
 - **Persona and context:** Frank, 58, a solo HVAC technician with one van, his customers in his phone's contacts. He has just inspected Linda's AC and found a cracked filter housing.
 - **Entry state:** not registered, phone browser, next to his van.
 - **Path:**
-  1. Signs up and confirms his email; the Trial starts (FR-1, FR-5).
+  1. Signs up and confirms his email (FR-1). Whether a Trial starts here is open `[OPEN — OQ-55]`.
   2. Enters his business name and phone; skips the logo. His time zone is detected and his tax rate is left at 0% (FR-2, FR-3).
-  3. Adds Linda: name, email, home address, and the Private note "dog in yard, side gate" (FR-11).
-  4. From Linda's Customer card, starts an Estimate (FR-14), which creates her Job (FR-19). He types "Filter housing" at $90 and "Labor" at $90, saving both to the Catalog (FR-17, FR-27).
-  5. Taps Send (FR-28).
-- **Climax:** "Estimate #E-0001 sent to linda@…, $180.00". The Estimate shows **Sent** in his list.
-- **Resolution:** Linda's Job is in status Created and holds the Estimate.
-- **Edge case:** Frank mistyped Linda's email, and the email bounces a few minutes later. Frank gets a "Not delivered" notification (FR-56), fixes the email on the Customer card and taps **Resend** (FR-28).
+  3. Taps **Add job** and adds Linda by hand: name, home address and phone. "Save to Customers" stays ticked `[OPEN — OQ-44]`. He types a short description of the work and adds a Visit (FR-18, FR-22, FR-68; MVP Scope v1.1 Job card; M20 1:57).
+  4. On the Job, starts an Estimate. Linda's name, address and phone come from the Job (FR-26). He types "Filter housing" at $90 and "Labor" at $90, with "Save to My Items" ticked (FR-17, FR-27). Whether the Estimate can be saved with the tax rate at 0% is open `[OPEN — OQ-47]`.
+  5. Taps **Generate link** and **Copy**, and pastes the link into a text message to Linda (FR-28; MVP Scope v1.1 Send an estimate; M20 7:13) `[OPEN — OQ-62]`.
+- **Climax:** Linda has the link to Estimate E-0001, $180.00. The Estimate stays **Draft**: there's no Sent status in the MVP (MVP Scope v1.1 Postponed Functionality).
+- **Resolution:** Linda's Job is **Active** and holds the Estimate (FR-20).
+- **Edge case:** Linda doesn't open the link within 7 days, and it stops working (FR-28). What she sees, and whether Frank can generate a new link, is open `[OPEN — OQ-66]`.
 
 **UJ-2. Linda pushes back on price, and Frank revises.**
-- **Persona and context:** Linda, a homeowner who handles repairs by email on her laptop.
-- **Entry state:** Linda has Frank's email, opened in her inbox. Frank is signed in on his phone.
+- **Persona and context:** Linda, a homeowner who handles repairs on her laptop.
+- **Entry state:** Linda has Frank's text message with the link, opened on her laptop. Frank is signed in on his phone.
 - **Path:**
-  1. Opens the link and sees Frank's branded Estimate, with no login (FR-30).
-  2. Taps **Reject**, writes "Can you do $150?" and confirms (FR-31).
-  3. Frank is notified (FR-56). He opens the Estimate (Rejected, with Linda's comment), lowers the labor to $60 and sends version 2 (FR-34).
-  4. Linda's first link now says "This estimate was updated. Check your email for the latest version." She opens the new email and taps **Approve**, then confirms (FR-29, FR-31).
-- **Climax:** Frank's phone shows "Linda approved Estimate #E-0001, $150.00. Schedule the work" (FR-32, FR-56).
-- **Resolution:** the Estimate is Approved, and the approved version is stored unchanged (FR-29). Frank calls Linda and agrees Thursday 8–12 outside the app (T 1:01:54).
-- **Edge case:** Linda never responds. The Estimate stays Sent, and no reminder goes out in v1 `[ASSUMPTION — OQ-26]`.
+  1. Opens the link and sees Frank's Estimate with his business name, phone and address, with no login (FR-30) `[OPEN — OQ-57]`.
+  2. Taps **Reject**, writes "Can you do $150?" and confirms with a second tap (FR-31).
+  3. Frank gets an email with her comment (FR-32, FR-56). He opens the Estimate with Linda's comment, lowers the labor to $60, generates a new link and copies it, and sends it to Linda (FR-34; MVP Scope v1.1 Revise and resend; M20 7:13). The Estimate's status after the revision is open `[OPEN — OQ-49]`.
+  4. What Linda's first link shows now is open `[OPEN — OQ-48]`. She opens the new link and taps **Approve**, then confirms (FR-31).
+- **Climax:** Frank gets an email that Linda approved Estimate E-0001, $150.00 (FR-32, FR-56; MVP Scope v1.1 Email notifications), and the app creates a Draft Invoice on the Job with the same Line items (FR-37).
+- **Resolution:** the Estimate is Approved (MVP Scope v1.1 Estimate status). Frank calls Linda and agrees Thursday 8–12 outside the app (T 1:01:54).
+- **Edge case:** Linda never responds. The Estimate stays as it was, and no reminder goes out in v1 `[ASSUMPTION — OQ-26]`. Frank can call her.
 
-**UJ-3. Frank schedules the work and finds it on the calendar.**
+**UJ-3. Frank schedules the work and finds it on Home.**
 - **Persona and context:** Frank, after his call with Linda.
 - **Entry state:** signed in, on Linda's Job.
 - **Path:**
-  1. Adds a Work visit for Thursday, 8:00 AM–12:00 PM, at Linda's home address, and sets the Job to Scheduled (FR-22, FR-20).
-  2. On Thursday morning he opens the Calendar. Thursday has a dot. He taps it and sees Linda's Visit card: 8–12, address, Work visit, Scheduled (FR-60, FR-61).
-  3. Taps the card to open the Job (FR-62), and sets it to In progress (FR-20).
-- **Climax:** his day is planned without the notepad.
+  1. Taps **Add visit** and adds a Visit for Thursday with a time and the purpose (FR-22; MVP Scope v1.1 Job card; M20 1:57). Whether the time is a window such as 8:00 AM–12:00 PM, and whether the Visit keeps its own address, is open `[OPEN — OQ-67]`. The Job stays **Active** (FR-20).
+  2. On Thursday morning he opens the app. **Home** lists Linda's Visit among the Visits for the next 3 days (FR-66; MVP Scope v1.1 Main page; M20 20:03).
+  3. Taps the Visit to open the Job `[OPEN — OQ-67]`.
+- **Climax:** his day is planned without the notepad. The month calendar is Release 2 (FR-60 to FR-62; MVP Scope v1.1 Postponed Functionality).
 
 **UJ-4. Frank invoices from the driveway, and Linda pays from her sofa.**
-- **Persona and context:** Frank has finished the repair. Last week he connected his Payout account in settings (FR-50).
-- **Entry state:** signed in, on Linda's Job, In progress.
+- **Persona and context:** Frank has finished the repair. Photos on the Invoice are out of the MVP (FR-39), and he needs no Payout account: the Payment page is simulated (FR-47, FR-50).
+- **Entry state:** signed in, on Linda's Job, Active.
 - **Path:**
-  1. Takes a Before and an After photo with his phone.
-  2. On the Job, opens the Approved Estimate and taps **Create Invoice**. Its Line items and tax are copied in (FR-37).
-  3. Attaches both photos (FR-39) and taps Send (FR-41).
-  4. Linda opens the link and pays $150.00 by card on the Payment gateway's page. The gateway emails her a receipt (FR-47, FR-49).
-- **Climax:** the Invoice turns **Paid** and the Job turns **Completed** (FR-48, FR-21). Frank gets "Linda paid Invoice #I-0001, $150.00" (FR-56), and the Payment appears in his Payments log (FR-55).
+  1. On the Job, opens the Draft Invoice the app created when Linda approved. Its Line items and tax come from the Estimate (FR-37).
+  2. Taps **Generate link** and **Copy**, and sends the link to Linda (FR-41; MVP Scope v1.1 Send an invoice). The tap count for this step is open `[OPEN — OQ-63]`.
+  3. Linda opens the link and taps **Pay $150.00**, then **Pay** on the Payment page (FR-47; MVP Scope v1.1 Customer pays the invoice). A receipt from the Payment gateway is Release 2 (FR-49).
+- **Climax:** the Invoice turns **Paid** and the Job turns **Completed** (FR-48, FR-21). Frank gets an email that Linda paid Invoice I-0001, $150.00 (FR-56; MVP Scope v1.1 Email notifications).
 - **Resolution:** Linda's link now shows "Paid on 11/05/2026" with no pay button (FR-48).
-- **Edge case:** during the repair Frank finds a corroded pipe. He calls Linda, texts her photos from his phone, and doesn't continue without her approval (T 24:37; TN Q-12, Q-50). Until OQ-2 is answered, he copies the Approved Estimate, adds the extra work and sends the copy for approval (§4.6 Notes). How the extra work then shows on the Invoice is OQ-2.
+- **Edge case:** during the repair Frank finds a corroded pipe. He calls Linda, texts her photos from his phone, and doesn't continue without her approval (T 24:37; TN Q-12, Q-50). How that approval happens and how the extra work shows on the Invoice is OQ-2; whether he can edit the Approved Estimate is open `[OPEN — OQ-45]`. Copying an Estimate is out of the MVP (FR-26).
 
 **UJ-5. Rosa invoices a regular Customer, who pays by link.**
-- **Persona and context:** Rosa, 61, a solo lawn-care operator. Mr. Doyle, 74, has his lawn mowed every two weeks. Rosa has connected her Payout account (FR-50).
-- **Entry state:** signed in, on Mr. Doyle's Customer card.
+- **Persona and context:** Rosa, 61, a solo lawn-care operator. Mr. Doyle, 74, has his lawn mowed every two weeks.
+- **Entry state:** signed in.
 - **Path:**
-  1. Starts an Invoice from the card, without an Estimate (FR-14, FR-38). The app asks "Add to the open Job 'Lawn – October'?" and she taps Yes (FR-19).
-  2. Picks "Mowing, $45" from the Catalog and sends the Invoice (FR-41).
-  3. Mr. Doyle opens the link and pays online (FR-47, FR-48; T 57:49).
-- **Climax:** the Invoice is Paid, the Job is Completed, and the $45 shows in her Payments log and Profit (FR-21, FR-55, FR-58).
-- **Edge case:** a week later Mr. Doyle still hasn't paid. Rosa opens the Invoice and taps **Resend** (FR-41).
+  1. Taps **Add job**, picks Mr. Doyle from her Customers and saves the Job (FR-18, FR-68).
+  2. On the Job, starts an Invoice without an Estimate (FR-38). Picks "Mowing, $45" from My Items, taps **Generate link** and **Copy**, and sends the link to Mr. Doyle (FR-41).
+  3. Mr. Doyle opens the link, taps **Pay $45.00**, then **Pay** on the Payment page (FR-47, FR-48; T 57:49).
+- **Climax:** the Invoice is Paid, the Job is Completed, and the $45 counts in the Job's Profit (FR-21, FR-58). How the payment method is shown is open `[OPEN — OQ-51]`.
+- **Edge case:** Mr. Doyle pays Rosa in cash instead. She marks the Invoice as paid in cash, and it becomes Paid and the Job Completed (FR-51; MVP Scope v1.1 Invoice status, Job status) `[OPEN — OQ-51]`.
+- **Edge case:** a week later Mr. Doyle still hasn't paid, and the link has stopped working after 7 days (FR-41). Whether Rosa can share a new link is open `[OPEN — OQ-66]`.
 
-**UJ-6. Friday evening: did this week make money?**
+**UJ-6. Friday evening: did Linda's Job make money?**
 - **Persona and context:** Frank, on the sofa on Friday, phone in hand (T 36:35).
 - **Entry state:** signed in.
 - **Path:**
-  1. During the week he logged Expenses on Linda's Job: the part ($38) and fuel ($12) (FR-57).
-  2. He opens Linda's Job: invoiced $150.00, Expenses $50.00, payment fee $4.65, **Profit $95.35** (FR-58).
-  3. He opens the Profit overview for this week (Mon–Sun): 6 Completed Jobs, $1,240.00 invoiced, $310.00 Expenses, $9.80 payment fees, $920.20 Profit. One line, "Costs on unbilled Jobs: $22.00", is fuel for an Estimate visit that was rejected (FR-59).
-- **Climax:** he sees his gutter-cleaning Job made $8.
-- **Resolution:** he raises the "Gutter cleaning" Catalog price (FR-16).
+  1. During the week he logged Expenses on Linda's Job, each a title and an amount: the part ($38) and fuel ($12) (FR-57; MVP Scope v1.1 Expenses on job).
+  2. He opens Linda's Job: Invoiced $150.00, Expenses $50.00, **Profit $100.00**. Profit is the Invoice total before tax minus Expenses, with no Payment fee and no "Expected" label (FR-58; MVP Scope v1.1 Job profit; M20 11:33).
+  3. The Profit overview for this week and this month is out of the MVP (FR-59).
+- **Climax:** he opens his gutter-cleaning Job and sees it made $8.
+- **Resolution:** he raises the "Gutter cleaning" price in My Items (FR-16).
+- **Edge case:** a Job where he spent $22.00 on fuel for an Estimate visit, and the Estimate was rejected, has no Invoice. It shows "Costs so far: $22.00" instead of Profit (FR-58).
 
 **UJ-7. Frank's Trial ends, and later he cancels.**
 - **Persona and context:** Frank, two weeks after sign-up.
@@ -181,29 +191,31 @@ Many providers are older and not comfortable with technology, so the design targ
 - **Address** — A place linked to a Customer card. A Customer can have several (T 1:10:10).
 - **Private note** — Free text on a Customer card, visible only to the Provider.
 - **Company profile** — The Provider's business details printed on Documents, plus account settings: tax settings and time zone.
-- **Catalog** — The Provider's single list of Catalog items (T 41:04).
-- **Catalog item** — A reusable service, material or part with a default unit price.
+- **Catalog** — The Provider's single list of Catalog items (T 41:04). In the app it is called My Items (MI19 2.4).
+- **Catalog item** — A reusable service or material with an Item name, a Unit price, a Type (Service / Material) and a Tax status (MI19 2.4 §1).
 - **Line item** — One row on a Document: description, quantity, unit price, amount, and a taxable / not taxable mark (TAX-2). It may come from a Catalog item.
 - **Tax settings** — The Provider's tax name and rate, which pre-fill every new Document (TN Q-27). Tax is added on top of prices (TAX-1).
 - **Document** — An Estimate or an Invoice.
-- **Version** — An unchanged snapshot of a Document taken each time it's sent. It includes the Line items, tax, totals, Company profile, and the Customer's name, email and Address.
+- **Version** — An unchanged snapshot of a Document taken each time it's sent. It includes the Line items, tax, totals, Company profile, and the Customer's name, email and Address. In the MVP there's no Send: what creates a Version is open `[OPEN — OQ-48]`.
 - **Estimate** — A priced proposal sent before the work. One price option (T 1:32:28). Belongs to exactly one Job.
-- **Invoice** — A request for payment after the work, with optional Photos. Belongs to exactly one Job.
-- **Job** — The central record of one piece of work for one Customer (T 1:57:01). It links Visits, at most one Estimate that isn't Cancelled, at most one Invoice that isn't Void, and Expenses `[ASSUMPTION — OQ-4]`.
-- **Visit** — A scheduled trip on a Job: date, time window, type (Estimate visit or Work visit), Address and details.
-- **Expense** — A cost the Provider paid for a Job, for example a part, filter or fuel (T 1:16:52). Optionally tied to one Visit.
-- **Photo** — An image on an Invoice, labelled Before or After.
-- **Customer link** — A unique, unguessable URL emailed to a Customer, bound to one Version of one Document.
-- **Payment** — Money paid online against an Invoice through the Payment gateway (T 57:49, T 1:38:39).
-- **Payment gateway** — The third-party service that takes online payments, pays the Provider and sends receipts (T 58:21).
-- **Payout account** — The Provider's own account at the Payment gateway, where online Payments are paid out `[ASSUMPTION — OQ-8]`.
-- **Payment fee** — The fee the Payment gateway charges on an online Payment, paid by the Provider (T 1:09:19).
-- **Profit** — For a Job: Invoice total excluding tax, minus Expenses, minus Payment fees `[ASSUMPTION — OQ-5]`. The client calls it "revenue per job" (T 1:14:48).
-- **Notification** — A message to the Provider about an event, shown in the app's notification list and sent by email.
-- **Subscription** — The Provider's paid access to the product: one plan.
-- **Trial** — The first 14 days after sign-up, with full access (T 35:17).
-- **Read-only mode** — The account state when there's no active Trial or Subscription: everything can be viewed, nothing can be created or edited (T 52:45).
-- **Admin** — A member of the client's staff who can block Provider accounts `[ASSUMPTION — OQ-11]`.
+- **Invoice** — A request for payment after the work. Belongs to exactly one Job. Photos are out of the MVP (MVP Scope v1.1 Invoice card).
+- **Job** — The central record of one piece of work for one Customer (T 1:57:01). It is created with **Add job** and links Visits, one Estimate, one Invoice and Expenses (MVP Scope v1.1 Job card, Job actions; M20 1:57).
+- **Visit** — A scheduled trip on a Job: date, time and purpose. A Job can have several Visits (MVP Scope v1.1 Job card; M20 1:57). `[OPEN — OQ-67]`
+- **Expense** — A cost the Provider paid for a Job, for example a part, filter or fuel (T 1:16:52): a title and an amount (MVP Scope v1.1 Expenses on job).
+- **Photo** — An image on an Invoice, labelled Before or After. Out of the MVP (MVP Scope v1.1 Invoice card).
+- **Customer link** — A unique, unguessable URL that the Provider generates, copies and shares outside the app, bound to one Version of one Document; it works for 7 days (MVP Scope v1.1 Send an estimate, Non-functional requirements; M20 7:13).
+- **Payment** — Payment of an Invoice: by the Customer on the simulated Payment page, or recorded by the Provider as cash (MVP Scope v1.1 Getting paid (simulated), Invoice status). Real card payment through the Payment gateway (T 57:49, T 1:38:39) is Release 2.
+- **Payment page** — A simulated page opened from **Pay {total}** on the Invoice's Customer link, with **Pay** and **Cancel**; no real money and no payment provider (MVP Scope v1.1 Getting paid (simulated)).
+- **Payment gateway** — The third-party service that takes online payments, pays the Provider and sends receipts (T 58:21). Release 2 (MVP Scope v1.1 Postponed Functionality).
+- **Payout account** — The Provider's own account at the Payment gateway, where online Payments are paid out `[ASSUMPTION — OQ-8]`. Release 2 (MVP Scope v1.1 Postponed Functionality).
+- **Payment fee** — The fee the Payment gateway charges on an online Payment, paid by the Provider (T 1:09:19). Release 2 (MVP Scope v1.1 Postponed Functionality).
+- **Profit** — For a Job: Invoiced (before tax) minus Expenses (MVP Scope v1.1 Job profit; M20 11:33). The client calls it "revenue per job" (T 1:14:48).
+- **Notification** — A message to the Provider about an event, sent by email. An in-app list is a Could, pending the team's confirmation (MVP Scope v1.1 Notifications to the Provider). `[OPEN — OQ-59]`
+- **Home** — The first screen after opening the app: scheduled Visits for the next 3 days, today included (MVP Scope v1.1 Main page).
+- **Subscription** — The Provider's paid access to the product: one plan. Release 2 (MVP Scope v1.1 Postponed Functionality).
+- **Trial** — The first 14 days after sign-up, with full access (T 35:17). `[OPEN — OQ-55]`
+- **Read-only mode** — The account state when there's no active Trial or Subscription: everything can be viewed, nothing can be created or edited (T 52:45). Release 2 (MVP Scope v1.1 Postponed Functionality).
+- **Admin** — A member of the client's staff who can block Provider accounts `[ASSUMPTION — OQ-11]`. Release 2 (MVP Scope v1.1 Postponed Functionality).
 
 ## 4. Features
 
@@ -219,15 +231,15 @@ A Provider can create an account with an email address and password, verify the 
 - A password reset link expires after 60 minutes. Password reset is in the guaranteed week 1 scope (M30 D3). If an account exists for the entered email, the "Check your email" screen opens and the reset email is sent; if not, only "We couldn't find an account with that email." and a **Create an account** link are shown, and no email is sent (M12 D4).
 - Sign in: if no account exists for the email, "We couldn't find an account with that email." and the password isn't checked; if the account exists but the password is wrong, "Email or password is incorrect.", without saying which part is wrong (M12 D3, D4; NFR-26).
 - Sign-up with an email that already has an account: "We couldn't create an account. If this is your email, sign in or reset your password." (EM13 §2).
-- Sign out ends the session on this device and in all its browser tabs; other devices stay signed in; all refresh tokens of this sign-in are revoked. After a password reset, other sessions end, the Provider is signed in on this device, the email is marked verified and a "password changed" email is sent (M12 slide 2).
+- Sign out ends the session on this device and in all its browser tabs; other devices stay signed in; all refresh tokens of this sign-in are revoked (M20 1:17–1:40). After a password change or reset, all other devices are signed out immediately (MVP Scope v1.1 Sign in, sign out and staying signed in; M20 0:51–1:09). After a reset, the Provider is signed in on this device, the email is marked verified and a "password changed" email is sent (M12 slide 2). Whether this email is also sent after a change under More › Account is open `[OPEN — OQ-58]`.
 - Every password field has a show/hide toggle (M05 D6).
-- To change the password, the Provider enters the current password, the new password and the new password again. The new password must be different from the current one. After the change the Provider stays signed in (M05 slide 11).
-- A Document can't be sent until the account email is verified `[ASSUMPTION]`.
-- **Out of scope:** changing the account email (M30 D8).
+- To change the password, the Provider enters the current password, the new password and the new password again. The new password must be different from the current one. After the change the Provider stays signed in on this device (M05 slide 11).
+- A Document can't be sent until the account email is verified `[ASSUMPTION]`. In the MVP Documents are shared by link (FR-28), so what this blocks is open `[OPEN — OQ-56]`.
+- **Out of scope:** changing the account email (M30 D8); Release 2 (MVP Scope v1.1 Postponed Functionality).
 
 #### FR-2: Minimal onboarding
 After sign-up, the Provider is asked only for a **business or brand name** and **at least one current phone number**. Everything else can be added later `[ASSUMPTION about the onboarding order]`. The phone is required (T 1:28:27, T 1:44:12). Realises UJ-1.
-- No Document can be sent until both are filled in.
+- No Document can be sent until both are filled in `[OPEN — OQ-56]`.
 - Onboarding can be skipped; the business name and phone can be filled in later in the Company profile (M30 D7).
 
 #### FR-3: Edit the Company profile and settings
@@ -248,8 +260,11 @@ Rules:
 
 #### FR-4: Company profile on Documents
 Every Document shows the business name, the logo if set (otherwise the business initials), phone numbers, the address if set and the email if set (M05 slide 7, D3). Until the Company profile is filled in, the Provider can still create Documents, but their header is empty (M05 slide 8).
+- MVP Scope v1.1 Estimate card and Invoice card list the header as "provider name, phone number, address", without the logo and email; which details stay in the header is open `[OPEN — OQ-57]`.
 
 ### 4.2 Trial, Subscription and access
+
+**Release 2:** Subscription and Read-only mode are postponed; the MVP is a free pilot (MVP Scope v1.1 Postponed Functionality, The goal; M20 11:19). FR-6 to FR-10 are Release 2. Whether the Trial (FR-5) is also Release 2 is open `[OPEN — OQ-55]`.
 
 **Description:** the product is fully paid. After a 14-day Trial, the Provider subscribes to the single plan, or the account switches to Read-only mode (T 35:17, T 1:36:34). The Subscription states are in §6.2. Realises UJ-7.
 
@@ -284,7 +299,7 @@ When a Provider in Read-only mode subscribes, full access returns at once with a
 #### FR-11: Create and edit a Customer card
 A Provider can create and edit a Customer card with:
 - name, required: one field for first and last name, up to 100 characters, any letters including accents (M12 slide 6);
-- email, required: Documents are sent only by email, and a Provider doesn't add Customers without email (team decision, OQ-3; M12 D7);
+- email, required (M12 D7; MVP Scope v1.1 Customer card);
 - up to 3 phone numbers, optional: exactly 10 digits without +1; a pasted +1 is removed (M12 slide 6);
 - up to 3 Addresses, optional: up to 250 characters, # allowed, each with a label Home, Rental, Work or Other; Other is up to 20 characters (M12 slide 6);
 - On-site contact, optional: whoever meets the Provider on site, for example a spouse or a company's manager, with a name and a phone that follow the name and phone rules (M12 slides 5–6, D7);
@@ -293,77 +308,83 @@ A Provider can create and edit a Customer card with:
 Realises UJ-1.
 - Required fields are marked with an asterisk. Field errors: "Add a customer name.", "Enter an email like name@example.com.", "Enter 10 digits." (M12 slides 5–6).
 - If a phone number already belongs to another Customer, a short warning lets the Provider open the existing Customer or save anyway (M12 D5).
-- Documents are emailed to the Customer's email (T 1:27:33, M30 00:03:33).
-- **Open:** whether the card shows the Customer's history of Estimates, Invoices and Payments, and offers call and message actions (OQ-38).
+- Documents are shared by a link the Provider copies and sends outside the app; sending by email is out of the MVP (MVP Scope v1.1 Send an estimate; M20 7:13).
+- The Customer's history of Documents on the card is Release 2; the Jobs list shows it (MVP Scope v1.1 Customer card, Postponed Functionality). **Open:** call and message actions (OQ-38).
 - **Out of scope:** importing phone contacts (T 49:25).
 
 #### FR-12: Find a Customer
-A Provider can list Customers, sorted A–Z by name, and search them by part of a name or phone number as they type. A row shows the phone number, or the Address if there is no phone; if a second phone matches the search, the row shows that phone (M12 slide 7).
+A Provider can list Customers, sorted A–Z by name, and search them by part of a name or phone number as they type. A row shows the phone number, or the Address if there is no phone; if a second phone matches the search, the row shows that phone (M12 slide 7). Search starts from the first character; this rule is the same for search everywhere in the app (MI19 2.4 §2.2).
 
 #### FR-13: Private notes stay private
 Private notes never appear on a Document, a Version, an email or a Customer link `[ASSUMPTION — follows from "private"]`.
 
-#### FR-14: Start work from a Customer card
-From a Customer card, a Provider can start a new Job, Estimate or Invoice with the Customer's details filled in (T 50:02, T 50:29). Realises UJ-1 and UJ-5.
+#### FR-14: Start work from a Customer card (removed)
+**Removed (v9).** A Job is created only with **Add job**, and Estimates and Invoices are created inside a Job (MVP Scope v1.1 App navigation, Job actions; M20 1:57, 6:12). The ID stays reserved.
 
-#### FR-15: Delete a Customer
-A Provider can delete a Customer card after a confirmation ("Delete Linda Carter? This can't be undone."); this also deletes their remaining Jobs, Visits, draft Documents and Expenses (M12 slide 8).
-- A Customer with a sent Estimate or Invoice can't be deleted. The Provider can archive them instead: an archived Customer is hidden from the list and search, their Documents, Payments and links keep working, and the Provider can restore them (M12 D6, slide 9).
-- The exact archive flow is agreed when Invoices are planned (M12 D6).
+#### FR-15: Delete or archive a Customer
+A Provider can delete a Customer card after a confirmation ("Delete Linda Carter? This can't be undone.") only if the Customer has no linked and shared Documents; this also deletes their remaining Jobs, Visits, draft Documents and Expenses (M12 slide 8; MVP Scope v1.1 Delete or archive a customer). What counts as "shared" without a Sent status is open `[OPEN — OQ-50]`.
+- From the Customer card, the Provider can archive a Customer after a confirmation. A Customer with sent Documents can only be archived. An archived Customer is hidden from the list and search, their Documents, Payments and links keep working, and they are shown under a separate **Archived** tab, where the Provider can restore them (M12 D6, slide 9; MVP Scope v1.1 Customers management, Delete or archive a customer).
 
 ### 4.4 Catalog
 
-**Description:** a single Catalog of the Provider's services, materials and parts, each with a default price. It starts empty (T 42:33) and grows while the Provider works (T 41:04).
+**Description:** a single Catalog of the Provider's services and materials, shown in the app as My Items; each item has a price, a Type (Service / Material) and a Tax status (MI19 2.4 §1). It starts empty (T 42:33) and grows while the Provider works (T 41:04).
 
 #### FR-16: Manage Catalog items
-A Provider can create, edit and delete Catalog items, each with a name and a default unit price.
-- Editing or deleting a Catalog item doesn't change existing Line items `[ASSUMPTION]`.
+A Provider can create, edit and delete Catalog items in My Items, each with an Item name, a Unit price, a Type (Service / Material) and a Tax status (Taxable / Not taxable) (MI19 2.4 §1).
+- Editing or deleting a Catalog item doesn't change Line items in Estimates and Invoices already created (MI19 2.4 §1, §5).
+- Item names don't have to be unique (MI19 2.4 §1).
 - **Out of scope:** preloaded items (T 42:33), multiple catalogs (T 41:04), templates (T 47:21). The Provider sets each item's price (T 41:04, T 42:33); what they spend on parts is logged as Expenses (FR-57). OQ-24 withdrawn: not applicable.
 
 #### FR-17: Save a new item while writing a Document
-While adding a Line item, a Provider can type a new name and price and save it to the Catalog in the same step (T 41:04). Realises UJ-1.
+While adding Line items, a Provider can select one or several Catalog items at once, or add a new item and save it to My Items in the same step (T 41:04; MI19 2.5 §1). "Save to My Items" is ticked by default (MVP Scope v1.1 Add an item while creating estimate/invoice; M20 6:32). Realises UJ-1.
 
 ### 4.5 Jobs and Visits
 
-**Description:** a Job is the central record (T 1:57:01). It ties one Customer to Visits, the Estimate, the Invoice and Expenses, and shows the Job's Profit. Statuses are mostly set by hand (T 1:58:34). Realises UJ-1, UJ-3, UJ-5 and UJ-6.
+**Description:** a Job is the central record (T 1:57:01). It ties one Customer to Visits, the Estimate, the Invoice and Expenses, and shows the Job's Profit. A Job starts Active, becomes Completed automatically when its Invoice is paid, and is Canceled by hand (MVP Scope v1.1 Job status; M20 5:43). Realises UJ-1, UJ-3, UJ-5 and UJ-6.
 
 #### FR-18: Create and edit a Job
-A Provider can create a Job for a Customer, and edit its title and details.
+A Provider creates a Job only with **Add job** in the navigation (FR-68) (MVP Scope v1.1 App navigation, Job actions; M20 1:57). A Job has:
+- a short description of the work;
+- a Customer, picked from the Customer list or added by hand; "Save to Customers" is ticked by default `[OPEN — OQ-44]`;
+- the Customer's name, address and phone; the address is pre-filled with the Customer's first Address;
+- one or several Visits (FR-22);
+- one Estimate and one Invoice;
+- Expenses and Profit (FR-57, FR-58).
 
-#### FR-19: Jobs created with Documents
-Creating an Estimate or Invoice outside a Job puts it on a Job automatically `[ASSUMPTION — OQ-4]`. Realises UJ-1 and UJ-5.
-- If the Customer has an open Job (not Completed or Cancelled) that has no Document of that type, the app asks "Add to the open Job '{title}'?" first. For an Invoice, a Job whose Estimate is Sent isn't offered (FR-38). Otherwise, it creates a new Job in status Created.
+The Provider can update the visit time, the description, the address and the Expenses (MVP Scope v1.1 Job card, Job actions).
 
-#### FR-20: Change Job status
-A Provider can set a Job's status by hand: Created, Scheduled, In progress, Completed (T 1:58:34) or **Cancelled** `[ASSUMPTION — OQ-9]`. Realises UJ-3.
-- Each move to Completed records a completion date and time. Moving away from Completed clears it `[ASSUMPTION]`.
-- **Open:** the client may choose Joist-style statuses (Active / Complete) instead of these (OQ-30).
+#### FR-19: Jobs created with Documents (removed)
+**Removed (v9).** Estimates and Invoices are created inside a Job; there's no automatic Job and no "Add to the open Job?" prompt (MVP Scope v1.1 Job actions, Invoice management and actions; M20 6:12). The ID stays reserved.
+
+#### FR-20: Job status
+A Job is **Active** when created. It becomes **Completed** automatically when its Invoice is Paid (FR-21), and the Provider can set it to **Canceled** by hand. Canceling a Job cancels its Estimate and Invoice (MVP Scope v1.1 Job status, Estimate status, Invoice status; M20 5:43). Realises UJ-3.
+- **Open:** whether the Provider can set Completed by hand, reopen a Canceled Job, or cancel a Job whose Invoice is Paid, and whether the completion date is still recorded `[OPEN — OQ-52]`.
 
 #### FR-21: Job completes on payment
-When a Job's Invoice becomes Paid, the Job changes to Completed automatically (T 1:58:34). Realises UJ-4 and UJ-5.
+When a Job's Invoice becomes Paid, through the link or marked as paid in cash, the Job changes to Completed automatically (T 1:58:34; MVP Scope v1.1 Job status, Customer pays the invoice). Realises UJ-4 and UJ-5.
 - **Open:** whether the app also asks the Provider "Is the Job completed?", for example after a Work visit (OQ-33).
 
 #### FR-22: Visits
-A Provider can add, edit and delete Visits on a Job. Each Visit has:
+A Provider can add, edit and delete Visits on a Job; a Job can have several Visits (MVP Scope v1.1 Job card; M20 1:57). Each Visit has:
 - a date;
-- a start and end time on the same day, with the end after the start (T 1:02:40);
-- a type: Estimate visit or Work visit;
-- an Address from the Customer card, or a one-off address typed in;
-- optional details.
+- a time;
+- a purpose.
 
-Realises UJ-3.
+(MVP Scope v1.1 Job card; M20 1:57.) Whether the time is a single time or a window, and whether a Visit keeps its own address or uses the Job address, is open `[OPEN — OQ-67]`. Realises UJ-3.
 - Times are stored as local time in the Provider's time zone.
 - Overlapping Visits are allowed and shown with a warning `[ASSUMPTION]`.
-- **Open:** whether a Visit can exist without a Job (OQ-31), and whether the Provider can add a Visit to their phone's calendar (OQ-34).
+- Visits live only inside a Job (M20 20:03; MVP Scope v1.1 Job card). **Open:** whether the Provider can add a Visit to their phone's calendar (OQ-34).
 - **Out of scope:** calendar invites for the Customer (T 1:05:43), repeating Visits `[OQ-10]`.
 
 #### FR-23: Job overview
 The Job screen shows:
 - the Customer;
 - the Visits;
-- the Estimate and the Invoice, so the Provider can compare them (T 1:57:01);
+- the Estimate and the Invoice, with the status of each (MVP Scope v1.1 Postponed Functionality: Job status labels);
 - the Expenses;
 - Profit (FR-58).
+
+**Out of the MVP:** comparing the Estimate and the Invoice (T 1:57:01). It isn't in MVP Scope v1.1. The rules below are kept for later.
 
 Comparison rules `[ASSUMPTION — layout]`:
 - Estimate and Invoice are shown side by side.
@@ -372,23 +393,21 @@ Comparison rules `[ASSUMPTION — layout]`:
 - With only one Document, it's shown alone.
 
 #### FR-24: Job list
-A Provider can list Jobs, filtered by status. Completed and Cancelled Jobs are hidden by default `[ASSUMPTION]`.
-- Each row shows the Customer, the Job title, the status and the amount: the Invoice total, or the Estimate total if there's no Invoice yet `[ASSUMPTION]` (TN A-15).
+A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (M20 5:24–5:40; MVP Scope v1.1 Job list view). Each row shows the Job description, the Customer, the address and the visit date; up to 5 rows fit on one phone screen and the rest scroll. Jobs are grouped by visit date: Today, Tomorrow, Later this week, Next week, with the nearest dates at the top. A search field finds Jobs. There are no filters or other sorting (MVP Scope v1.1 Job list view).
+- The status of the linked Estimate and Invoice isn't shown on the Job row: Release 2 (MVP Scope v1.1 Postponed Functionality).
+- From the Job list, the Provider opens the Estimates and Invoices screen (FR-36) (MVP Scope v1.1 Job list view).
+- **Open:** where Jobs with no Visit, with only past Visits or with Visits after next week go; how the Completed and Canceled tabs are grouped; what search matches; whether "up to 5" is a layout target or a page size `[OPEN — OQ-53]`.
 
 #### FR-25: Delete a Job
-A Provider can delete a Job only if it has no sent Document and no Payment. This deletes its Visits, draft Documents and Expenses, after a confirmation `[ASSUMPTION — OQ-42]`.
+A Provider can delete a Job only if its Estimate and Invoice, if any, are Drafts (MVP Scope v1.1 Job actions; M20 5:43). This deletes its Visits, draft Documents and Expenses, after a confirmation. Whether a Draft whose link was generated still counts as a Draft here is open `[OPEN — OQ-50]`.
 
 ### 4.6 Estimates
 
-**Description:** an Estimate is built on the same form as an Invoice, without Photos, with one price option (T 44:08, T 1:32:28). The Customer approves or rejects it from a Customer link. A rejection comes back with the Customer's comment, and the Provider revises and resends (T 1:35:20). Each send creates a Version, so what the Customer saw and accepted is kept. Realises UJ-1 and UJ-2.
+**Description:** an Estimate is built on the same form as an Invoice, without Photos, with one price option (T 44:08, T 1:32:28). The Provider creates it inside the Job, generates a Customer link and shares it outside the app. The Customer approves or rejects it from that link. A rejection comes back with the Customer's comment, and the Provider revises it and shares a new link (T 1:35:20; M20 6:12–7:13). Realises UJ-1 and UJ-2.
 
 #### FR-26: Create an Estimate
-A Provider can create an Estimate (T 44:08, T 47:21, T 50:29):
-- from scratch;
-- from a Customer card;
-- by copying any earlier Estimate. If the Customer of the copied Estimate is archived, the copy's Customer field is empty (M12 D6).
-
-A copy brings the Line items and tax, but not the status, comments or Customer links. It goes onto a new Job, unless it was started inside a Job that has no Estimate or whose Estimate is Cancelled `[ASSUMPTION]`. Realises UJ-1.
+A Provider creates an Estimate inside a Job (M20 6:12; MVP Scope v1.1 Estimate management and actions). The Customer's name, address and phone are taken from the Job and can't be edited on the Estimate. Realises UJ-1.
+- **Out of the MVP:** copying an earlier Estimate (T 44:08, T 47:21). It isn't in MVP Scope v1.1.
 
 #### FR-27: Line items, tax and totals
 Each Line item is picked from the Catalog or typed in, with quantity and unit price editable on the Document. The Document's tax name and rate are pre-filled from the Tax settings (FR-3), and the Provider can change them on this Document only (T 43:06, T 43:17; TAX-4). Tax works the same on Estimates and Invoices (TAX-3). Realises UJ-1.
@@ -398,62 +417,73 @@ The Document shows subtotal, tax (with its name) and total in USD:
 - tax is calculated on the taxable Line items only and added on top of the subtotal (TAX-1);
 - **Open:** whether a new Line item is taxable or not taxable by default (OQ-39);
 - tax is rounded half-up to the cent;
-- quantity must be > 0 and unit price ≥ $0 `[ASSUMPTION]`; tax is between 0% and 100% (M05 slide 9).
+- quantity must be > 0 and unit price ≥ $0 `[ASSUMPTION]`; tax is between 0% and 100% (M05 slide 9);
+- up to 20 Line items per Estimate or Invoice (MVP Scope v1.1 Estimate management and actions; M20 6:32);
+- each Line item shows its S / M Type badge and its taxable mark, also on the Customer's view (MVP Scope v1.1 Estimate card; MI19 Note);
+- changing a Line item on a Document doesn't change the item in My Items (MI19 Note);
+- the Document can't be saved without a tax rate, and a message prompts the Provider to fill in the tax form (MVP Scope v1.1 Estimate management and actions). Earlier, Documents could be created with no tax (M05 slide 9); the details are open `[OPEN — OQ-47]`;
+- a **Preview** action shows the Document as the Customer will see it (MVP Scope v1.1 Estimate management and actions).
 
 **Out of scope:** discounts (T 1:33:00), deposits (T 48:16), several price options (T 1:31:18), Photos.
 
-#### FR-28: Send and resend an Estimate
-A Provider can send an Estimate to the Customer's email in one tap. This creates a Version, and the email carries a Customer link to it (T 1:27:33, T 1:32:28, M30 00:03:33). Realises UJ-1.
-- When the email service accepts the message, the status becomes Sent. If it refuses, the status stays Draft and the reason is shown.
-- A later bounce marks the Version **Not delivered** and sends a Notification (FR-56).
-- **Resend** emails the same Customer link again, to the Customer's current email, without creating a new Version.
+#### FR-28: Share an Estimate by link
+A Provider can generate the Estimate's Customer link and copy it, then share it outside the app in any way, for example by text message, a messenger or email (MVP Scope v1.1 Send an estimate; M20 7:13). Realises UJ-1.
+- Sending by email from the app is out of the MVP (MVP Scope v1.1 Send an estimate).
+- There's no "Sent" status in the MVP: the app can't confirm the link was sent (Release 2, MVP Scope v1.1 Postponed Functionality).
+- A link works for 7 days (MVP Scope v1.1 Revise and resend, Non-functional requirements; M20 7:13). What an expired link shows, and whether the Provider can generate a new link for the same Document, is open `[OPEN — OQ-66]`.
 - An Estimate has no work date. The date is agreed with the Customer outside the app and lives only on the Visit (T 1:01:54; TN Q-44).
-- **Open:** whether an Estimate has a validity period and a notes field (OQ-35), and whether the Provider can preview it "through the Customer's eyes" before sending (OQ-36).
+- **Open:** a notes field (OQ-35).
 
 #### FR-29: Versions
-Every send of a Document stores an unchanged **Version**. The Customer link points to that Version. When a newer Version is sent, older links show "This document was updated. Check your email for the latest version", with no prices and no action buttons `[ASSUMPTION]`.
+Every send of a Document stores an unchanged **Version**. The Customer link points to that Version. When a newer Version is sent, older links show "This document was updated. Check your email for the latest version", with no prices and no action buttons `[ASSUMPTION]`. In the MVP there's no Send and no email to the Customer: whether an edit after the link was generated creates a new Version and link, and what the old link shows, is open `[OPEN — OQ-48]`.
 - The Provider can view earlier Versions read-only `[ASSUMPTION]`.
 - Each Customer response records the Version, the date and time, the IP address, the browser and any comment.
 
 #### FR-30: Customer views an Estimate
-Through the Customer link, the Customer sees the Version (Company profile, Line items, tax and total) on any phone or computer, with no account or login (T 1:43:24). Realises UJ-2.
+Through the Customer link, the Customer sees the Version (Company profile, Line items, tax and total) on any phone or computer, with no account or login (T 1:43:24). The Customer block shows the Customer's name, address and phone (MVP Scope v1.1 Estimate card); whether the Customer's email stays on Documents is open `[OPEN — OQ-57]`. The link also opens inside messaging and email apps (MVP Scope v1.1 Non-functional requirements). Realises UJ-2.
 
 #### FR-31: Customer approves or rejects
-On the Customer link, the Customer can tap **Approve**, or **Reject** with a comment explaining what's wrong (T 21:33, T 1:35:20). Each needs a second confirmation tap. There's no signature or name entry. Realises UJ-2.
+On the Customer link, the Customer can tap **Approve**, or **Reject** with a comment explaining what's wrong (T 21:33, T 1:35:20). Each needs a second confirmation tap. There's no signature or name entry. The date and time of the answer are recorded (MVP Scope v1.1 Estimate approval). Realises UJ-2.
 - The rejection comment is required, plain text, up to 1,000 characters `[ASSUMPTION: the client said "we ask the customer to fill in the field"]`.
 - After a response, the link shows the result and no buttons.
 - The Customer can't propose a price or a Visit date: there's no counter-offer field. The rejection comment is free text only (BR-19).
 
 #### FR-32: Provider told about the response
-When a Customer approves or rejects, the Provider gets a Notification (FR-56) with the Customer, the result, the total and any comment. An approval prompts them to schedule the work (T 1:01:54). Realises UJ-2.
+When a Customer approves or rejects, the Provider gets an email (FR-56) with the Customer, the result, the total and any comment (MVP Scope v1.1 Email notifications). An approval prompts them to schedule the work (T 1:01:54). Realises UJ-2.
 
 #### FR-33: Withdraw a Sent Estimate
+**Open:** there's no Sent status in the MVP, so whether Withdraw is still needed is open `[OPEN — OQ-48]`.
+
 Before the Customer responds, a Provider can withdraw a Sent Estimate. It returns to Draft and its Customer link shows "This estimate was withdrawn" `[ASSUMPTION]`.
 
-#### FR-34: Revise and resend a Rejected Estimate
-A Provider can edit a Rejected Estimate, with the Customer's comment shown, and send it as a new Version (T 1:33:00). It becomes Sent. Realises UJ-2.
+#### FR-34: Revise a Rejected Estimate and share a new link
+A Provider can edit a Rejected Estimate, with the Customer's comment shown, and share a new link with the Customer, who answers again (T 1:33:00; M20 7:13; MVP Scope v1.1 Revise and resend). The Estimate's status after the revision, and whether "Rejected" is shown as "Not approved", is open `[OPEN — OQ-49]`. Realises UJ-2.
 
-#### FR-35: Cancel an Estimate
-A Provider can cancel a Draft, Sent, Rejected or Approved Estimate, for example when the Customer calls off the work. Its link shows "This estimate was cancelled". A cancelled Estimate can still be copied `[ASSUMPTION — OQ-9]`.
+#### FR-35: Estimate canceled with its Job
+An Estimate becomes **Canceled** automatically when its Job is canceled (MVP Scope v1.1 Estimate status). Its link shows "This estimate was canceled" `[ASSUMPTION]`.
 
-#### FR-36: Estimate list
-A Provider can list Estimates with number, Customer, total, date and status. From the list, they can copy any Estimate and delete Drafts (T 44:08).
+#### FR-36: Estimates and Invoices screen
+A Provider can open a separate screen, reached from the Job list, listing all Estimates and Invoices, shown separately and sorted by issue date (MVP Scope v1.1 Job list view; M20 1:57). Each row shows number, Customer, total, date and status. Only a Draft Estimate can be deleted (MVP Scope v1.1 Delete an estimate; M20 7:13).
+- **Out of the MVP:** copying an Estimate or Invoice from the list (T 44:08). It isn't in MVP Scope v1.1.
 
-**Notes:** when extra work is found **after** approval, the client said the Provider "must not continue without approval" (T 24:37). How that approval happens is OQ-2. Until it's answered, the Provider cancels (FR-35) or copies the Approved Estimate and sends the copy for approval.
+**Notes:** when extra work is found **after** approval, the client said the Provider "must not continue without approval" (T 24:37). How that approval happens is OQ-2. Whether the Provider can edit an Approved Estimate is open `[OPEN — OQ-45]`. The earlier workaround, canceling or copying the Approved Estimate, isn't in the MVP: copying is out, and an Estimate is canceled only with its Job.
 
 ### 4.7 Invoices
 
-**Description:** an Invoice usually comes from the Job's Approved Estimate and adds Photos. If the Provider has a Payout account, it's emailed with an online payment option. Otherwise it's sent without one (T 44:08, T 58:30, T 1:27:33). Realises UJ-4 and UJ-5.
+**Description:** an Invoice is created automatically as a Draft when the Customer approves the Estimate, or directly in the Job without an Estimate. It's shared by link like the Estimate. The Customer pays on a simulated Payment page, or the Provider marks it as paid in cash (MVP Scope v1.1 Invoices, Getting paid (simulated); M20 7:13). Realises UJ-4 and UJ-5.
 
-#### FR-37: Create an Invoice from an Approved Estimate
-From an Approved Estimate, the Provider can create the Job's Invoice in one tap. It copies the Line items and tax, and they stay editable. Realises UJ-4.
+#### FR-37: Draft Invoice created on approval
+When the Customer approves the Estimate, the app creates a Draft Invoice on the Job automatically, with the same Line items and tax; they stay editable (MVP Scope v1.1 Estimate status, Invoice management and actions; M20 7:13). Realises UJ-4.
 - Once an Invoice exists, the Estimate's Customer link shows "An invoice was issued for this estimate", with no buttons `[ASSUMPTION]`.
 
 #### FR-38: Create an Invoice without an Estimate
-A Provider can create an Invoice from scratch or from a Customer card (T 50:02) `[ASSUMPTION — OQ-4]`. Realises UJ-5.
-- An Invoice can't be created on a Job whose Estimate is Sent; the Provider must first wait for a response, withdraw it or cancel it.
+A Provider can create an Invoice directly in a Job, skipping the Estimate (MVP Scope v1.1 Invoice management and actions; M20 7:13). Realises UJ-5.
+- The Customer's name, address and phone are taken from the Job and can't be edited on the Invoice. Line items, tax and totals work as on the Estimate (FR-27) (MVP Scope v1.1 Invoice management and actions).
+- Whether an Invoice can be created directly while the Job's Estimate is a Draft or Not approved, and what happens if the Estimate is approved after an Invoice exists, is open `[OPEN — OQ-60]`.
 
 #### FR-39: Attach Photos
+**Out of the MVP** (MVP Scope v1.1 Invoice card: "Add photos – Out of scope").
+
 A Provider can attach Photos to an Invoice from the phone's camera or gallery, labelled Before or After (T 32:13, T 1:39:53). Realises UJ-4.
 - Up to 10 Photos per Invoice `[ASSUMPTION]`.
 - The Customer sees the Photos on the Invoice's Customer link.
@@ -461,59 +491,74 @@ A Provider can attach Photos to an Invoice from the phone's camera or gallery, l
 #### FR-40: Numbers and dates
 Every Document gets a sequential number per Provider: E-0001 for Estimates and I-0001 for Invoices. It also shows an issue date. Invoices say "Due on receipt" `[ASSUMPTION — OQ-22]`.
 
-#### FR-41: Send an Invoice
-A Provider can email an Invoice in one tap. This creates a Version, and the email carries a Customer link (T 57:49, T 1:27:33). Realises UJ-4.
-- If the Payout account is connected and active, the link offers **Pay online**. If not, the Invoice is still sent, and the link says "Pay {business name} directly" with the Provider's phone `[ASSUMPTION — OQ-8]`. An Invoice paid directly isn't marked Paid in the app; the Provider can complete the Job by hand (FR-20) `[ASSUMPTION — OQ-8]`.
-- Sending needs no step in the Payment gateway: the Provider taps Send, and the app sets up the online payment (TN Q-54).
-- Resend and bounce handling work as in FR-28.
-- Online payment is offered only when the total is at least the gateway's minimum charge.
+#### FR-41: Share an Invoice by link
+A Provider can generate the Invoice's Customer link, copy it and share it outside the app; sending by email is out of the MVP (MVP Scope v1.1 Send an invoice; M20 7:13). Realises UJ-4.
+- The link shows **Pay {total}**, which opens the Payment page (FR-47) (MVP Scope v1.1 Invoice (Customer's flow)).
+- **Out of the MVP:** the "Pay {business name} directly" box. Every Invoice link offers **Pay {total}** (MVP Scope v1.1 Invoice (Customer's flow)).
+- The Payout account and the gateway's minimum charge are Release 2 (MVP Scope v1.1 Postponed Functionality).
+- The link works for 7 days, as in FR-28 `[OPEN — OQ-66]`.
 
 #### FR-42: Correct a Sent Invoice
-A Provider can tap **Edit** on a Sent Invoice. It returns to Draft, any open online checkout is cancelled, and the old Customer link shows "This invoice was updated". The corrected Invoice is sent as a new Version `[ASSUMPTION]`.
+**Not in the MVP as written:** there's no Sent status (Release 2, MVP Scope v1.1 Postponed Functionality). Whether a Draft Invoice can be edited after its link was shared is open `[OPEN — OQ-48]`.
 
-#### FR-43: Void an Invoice
-A Provider can void a Draft or Sent Invoice. Any open checkout is cancelled, its link shows "This invoice was cancelled", and the Job can get a new Invoice `[ASSUMPTION]`.
+A Provider can tap **Edit** on a Sent Invoice. It returns to Draft, any open online checkout is canceled, and the old Customer link shows "This invoice was updated". The corrected Invoice is sent as a new Version `[ASSUMPTION]`.
+
+#### FR-43: Invoice canceled with its Job
+An Invoice becomes **Canceled** automatically when its Job is canceled; there's no separate Void action in the MVP (MVP Scope v1.1 Invoice status). Its link shows "This invoice was canceled" `[ASSUMPTION]`.
 
 #### FR-44: Tax on Invoices
 Tax works as on Estimates (FR-27).
 
 #### FR-45: Invoice list
-A Provider can list Invoices with number, Customer, total, date and status. From the list, they can copy any Invoice and delete Drafts (T 44:08).
+Invoices are shown on the same screen as Estimates (FR-36), with number, Customer, total, date and status. Only a Draft Invoice can be deleted (T 44:08).
+- **Out of the MVP:** copying an Invoice. It isn't in MVP Scope v1.1.
 
 #### FR-46: Paid Invoices are locked
-A Paid Invoice can't be edited, voided or deleted. Refunds come from the Payment gateway (FR-53) `[ASSUMPTION]`.
+A Paid Invoice can't be edited, canceled or deleted (MVP Scope v1.1 Invoice management and actions; M20 7:13). Refunds are Release 2 (FR-53).
 
 ### 4.8 Payments
 
-**Description:** online payments run through a third-party Payment gateway, whichever is simplest and cheapest to build, and **not PayPal** (T 58:21; TN Q-78; BR-20). The gateway handles card data, receipts and payouts. The Payments log shows every payment received (T 1:38:39). Cash and checks, today's way of paying (T 27:03, T 48:16), aren't recorded in the app. Realises UJ-4 and UJ-5.
+**Description:** in the MVP the Customer pays on a simulated Payment page: no real money and no payment provider, but the full flow works, and Stripe can replace the page later. The Provider can mark an Invoice as paid in cash. Real card payments are Release 2 and the first priority if time allows (MVP Scope v1.1 Getting paid (simulated), Postponed Functionality; M20 9:51–11:19, 21:47, 22:08). Realises UJ-4 and UJ-5.
 
-#### FR-47: Customer pays online
-From the Invoice's Customer link, the Customer can pay the full amount on the Payment gateway's hosted page by card, with no account. Card wallets are included where the gateway supports them `[ASSUMPTION — OQ-27: no bank transfer and no partial payments in v1]`. Realises UJ-4.
-- Each Invoice Version has at most one open checkout session, and it can be opened from several browser tabs without creating a second charge.
+**Release 2:** online payments run through a third-party Payment gateway, whichever is simplest and cheapest to build, and **not PayPal** (T 58:21; TN Q-78; BR-20). The gateway handles card data, receipts and payouts (FR-49, FR-50, FR-53, FR-54).
+
+#### FR-47: Customer pays on the Payment page (simulated)
+**Pay {total}** on the Invoice's Customer link opens a simple Payment page with **Pay** and **Cancel**. **Pay** marks the Invoice Paid, completes the Job and emails the Provider. **Cancel** returns to the Invoice and changes nothing. The date and time of the payment are recorded (MVP Scope v1.1 Customer pays the invoice). Realises UJ-4.
+- Real card payment on the Payment gateway's hosted page is Release 2 (MVP Scope v1.1 Postponed Functionality). No partial payments (BR-9).
 
 #### FR-48: Paid status and no second payment
-When the gateway confirms payment for the amount of the paid checkout session, the Invoice becomes Paid. Every checkout still open for it is cancelled, and its link shows "Paid on {date}" with no payment option `[ASSUMPTION]`. Realises UJ-4.
+When the Customer taps **Pay** on the Payment page, or the Provider marks a cash payment (FR-51), the Invoice becomes Paid (MVP Scope v1.1 Invoice status), and its link shows "Paid on {date}" with no payment option `[ASSUMPTION]`. Realises UJ-4.
 
 #### FR-49: Receipt
+**Release 2** (MVP Scope v1.1 Postponed Functionality: real card payments).
+
 After an online payment, the Customer gets a receipt from the Payment gateway (T 1:17:54).
 
 #### FR-50: Connect a Payout account
+**Release 2** (MVP Scope v1.1 Postponed Functionality: real card payments).
+
 A Provider can connect their own Payout account at the Payment gateway from settings, at any time. The gateway runs its own identity checks `[ASSUMPTION — OQ-8]`.
 - If the gateway later restricts the account, links stop offering Pay online and the Provider gets a Notification.
 
-#### FR-51: Record a cash or check Payment (removed)
-**Removed (6 Nov 2026).** The client described cash and check as today's offline process; the app takes payment online by link (T 27:03, T 48:16, T 57:49). The ID stays reserved.
+#### FR-51: Mark an Invoice as paid in cash
+**Restored (v9).** Removed on 6 Nov 2026 (T 27:03, T 48:16, T 57:49), now back in the MVP. A Provider can mark an Invoice as paid in cash. It becomes Paid and the Job becomes Completed (MVP Scope v1.1 System users and use cases, Invoice status, Job status). Whether this also covers checks, the payment date, a confirmation and how the method is shown is open `[OPEN — OQ-51]`.
 
 #### FR-52: Undo a manual Payment (removed)
-**Removed (6 Nov 2026)** together with FR-51 (T 27:03, T 48:16, T 57:49). The ID stays reserved.
+**Removed (6 Nov 2026)** together with FR-51 (T 27:03, T 48:16, T 57:49). The ID stays reserved. FR-51 is restored in v9; whether a cash mark can be undone, given that a Paid Invoice can't be edited or canceled (FR-46), is open `[OPEN — OQ-51]`.
 
 #### FR-53: Refunds and disputes
+**Release 2** (MVP Scope v1.1 Postponed Functionality: refunds, disputes and duplicate payments).
+
 Refunds are issued from the Payment gateway's dashboard, not in the app. When the gateway reports a refund or a dispute, the Invoice shows **Refunded**, **Partially refunded** or **Disputed**, and the Payments log adds a negative entry. Profit uses the net amount `[ASSUMPTION]`.
 
 #### FR-54: Duplicate payment
+**Release 2** (MVP Scope v1.1 Postponed Functionality: refunds, disputes and duplicate payments).
+
 If an online payment arrives on an Invoice that's already Paid or Void, it's still logged and the Invoice's status doesn't change. The Invoice is flagged **Possible duplicate payment**, and the Provider gets a Notification with a link to refund it in the gateway `[ASSUMPTION]`.
 
 #### FR-55: Payments log
+**Out of the MVP.** It isn't in MVP Scope v1.1.
+
 A Provider can see every Payment and refund in a list with date, Customer, Invoice number, amount, method (card) and Payment fee (T 1:38:39). Realises UJ-4 and UJ-5.
 - An export of online Payments is available only through the Payment gateway's own tools (T 1:38:39). The product builds no export of its own (T 1:42:34).
 
@@ -522,48 +567,45 @@ A Provider can see every Payment and refund in a list with date, Customer, Invoi
 **Description:** the Provider must learn about what happens on Customer links. The client left the channel to the team: "see what the technology allows" (T 1:01:54).
 
 #### FR-56: Provider Notifications
-The Provider gets a Notification in the app's notification list, with an unread badge, **and** by email `[ASSUMPTION — OQ-13]`, when:
-- an Estimate is approved or rejected;
-- an Invoice is paid online;
-- a refund, dispute or possible duplicate payment is reported;
-- an email to a Customer bounces;
-- the Payout account is restricted;
-- a Subscription renewal fails.
-
-Realises UJ-1, UJ-2 and UJ-4.
-- **Push notifications** are sent as well, but only when the Provider has added the app to their phone's home screen and allowed notifications. In-app and email remain the guaranteed channels, and installing as a PWA stays the developers' option (NFR-2) `[ASSUMPTION]` (TN A-12).
+The Provider gets an **email** when an Estimate is approved or rejected (with the comment) and when an Invoice is paid (MVP Scope v1.1 Email notifications; M20 13:37, 15:25–15:58). Realises UJ-1, UJ-2 and UJ-4.
+- **In-app** notifications for the same events, in the app's notification list with an unread badge, are a Could. The team confirms in 2–3 weeks, once the basic notification system is built (MVP Scope v1.1 In-app notifications; M20 14:04–15:22) `[OPEN — OQ-59]`.
+- The other triggers (refund, dispute or possible duplicate payment, Payout account restricted, Subscription renewal failed) are Release 2. The bounce trigger no longer applies: the app sends no emails to Customers (MVP Scope v1.1 Postponed Functionality, Send an estimate).
+- **Push notifications** are sent as well, but only when the Provider has added the app to their phone's home screen and allowed notifications. Email remains the guaranteed channel, and installing as a PWA stays the developers' option (NFR-2) `[ASSUMPTION]` (TN A-12). Whether push is in the MVP is open `[OPEN — OQ-61]`.
 
 ### 4.10 Expenses and Profit
 
-**Description:** this is the product's main reason to exist next to Invoice Simple (T 16:35, T 20:32, T 1:14:48). The Provider logs what a Job cost and sees its Profit, plus a weekly and monthly overview. Profit is visible only to the Provider (T 1:16:40). Realises UJ-6.
+**Description:** this is the product's main reason to exist next to Invoice Simple (T 16:35, T 20:32, T 1:14:48). The Provider logs what a Job cost and sees its Profit. The weekly and monthly overview (FR-59) is out of the MVP. Profit is visible only to the Provider (T 1:16:40; MVP Scope v1.1 Job profit). Realises UJ-6.
 
 #### FR-57: Log Expenses
-A Provider can add, edit and delete Expenses on a Job. Each has a description, an amount in USD (> $0), a date and, optionally, a Visit (T 1:16:52, T 1:57:01). Realises UJ-6.
-- **Not in v1:** receipt photos, categories, and Expenses not tied to a Job `[ASSUMPTION — OQ-15, OQ-5]`.
-- **Open:** whether Expenses are linked to the Invoice instead of the Job, as in Joist (OQ-32).
+A Provider can add, edit and delete Expenses on a Job (T 1:16:52, T 1:57:01). Each has a title and an amount in USD (> $0); a Job can have up to 20 Expenses (MVP Scope v1.1 Expenses on job; M20 11:33). Dates live in the Job, not on the Expense. Realises UJ-6.
+- **Not in v1:** receipt photos, categories, and Expenses not tied to a Job (MVP Scope v1.1 Expenses on job; M20 11:33).
+- Expenses belong to a Job (MVP Scope v1.1 Expenses on job; OQ-32 closed).
 
 #### FR-58: Job Profit
-The Job screen shows `[ASSUMPTION — OQ-5]`:
-- the Invoice total excluding tax, net of refunds;
+The Job screen shows:
+- Invoiced (the Invoice total before tax);
 - total Expenses;
-- total Payment fees;
-- **Profit**.
+- **Profit** = Invoiced − Expenses (MVP Scope v1.1 Job profit; M20 11:33).
 
-They're recalculated on every change. Realises UJ-5 and UJ-6.
+They're recalculated on every change. Profit is visible only to the Provider. There's no profit forecast (MVP Scope v1.1 Job profit). Realises UJ-5 and UJ-6.
 - **With Expenses but no Invoice**, it shows "Costs so far: ${Expenses}" instead of Profit. A Completed Job with no Invoice counts $0 invoiced, so its Profit is minus its Expenses.
-- Profit counts the Invoice whether paid or not. An unpaid Invoice's Profit is labelled "Expected" `[ASSUMPTION]`.
+- Profit counts the Invoice whether paid or not. It's always labelled "Profit", with no "Expected" label (MVP Scope v1.1 Job profit).
 
 #### FR-59: Profit overview
+**Out of the MVP.** MVP Scope v1.1 has only Job profit (FR-58).
+
 For **this week** (Monday to Sunday) and **this month**, in the Provider's time zone, the Provider can see `[ASSUMPTION — OQ-5]`:
 - Jobs **Completed** in the period, counted by their completion date, each with all its Expenses whatever their date. A Completed Job with no Invoice counts $0 invoiced;
 - the totals for those Jobs: invoiced, Expenses, Payment fees and Profit;
-- a separate line, **Costs on unbilled Jobs**, which adds up Expenses dated in the period on Jobs that are **not** counted above and are Cancelled or have no Invoice;
+- a separate line, **Costs on unbilled Jobs**, which adds up Expenses dated in the period on Jobs that are **not** counted above and are Canceled or have no Invoice;
 - the list of Jobs with their Profit.
 
 Realises UJ-6.
 - Profit and Expenses never appear on any Customer-facing page or email.
 
 ### 4.11 Calendar
+
+**Release 2.** The month calendar and the day view are postponed; upcoming Visits are shown on Home instead (FR-66) (MVP Scope v1.1 Postponed Functionality; M20 19:39–21:24). Whether tapping a Visit on Home opens the Job (as in FR-62) is open `[OPEN — OQ-67]`.
 
 **Description:** a very basic calendar of Visits, *"not like Google"* (T 1:02:40). The client's reference is the calendar in Workiz, from the team's competitor analysis (T 1:02:40). Dates are agreed with the Customer outside the app (T 1:01:54). Realises UJ-3.
 
@@ -572,19 +614,21 @@ A Provider can see a month calendar with a dot on each day that has at least one
 
 #### FR-61: Day view
 Tapping a day lists its Visit cards in time order (T 1:02:40, T 1:58:34). Each shows:
-- the time window;
+- the time window `[OPEN — OQ-67]`;
 - the Customer;
 - the Address;
 - the Visit type;
 - the Job title;
 - the Job status.
 
-Visits of Completed and Cancelled Jobs are greyed out `[ASSUMPTION]`. Realises UJ-3.
+Visits of Completed and Canceled Jobs are greyed out `[ASSUMPTION]`. Realises UJ-3.
 
 #### FR-62: Open a Job from a Visit
 Tapping a Visit card opens its Job. Realises UJ-3.
 
 ### 4.12 Administration
+
+**Release 2** (MVP Scope v1.1 Postponed Functionality: Admin tool; M20 17:42). Whether the support contact (FR-65) stays on Customer pages in the MVP is open `[OPEN — OQ-54]`.
 
 **Description:** Providers aren't verified. If someone complains, through the support email on Customer links (FR-65) or other channels, the client's staff can block the account (T 32:13, T 55:43). Only blocking was proposed by the client; the rest is `[ASSUMPTION — OQ-11]`.
 
@@ -592,7 +636,7 @@ Tapping a Visit card opens its Job. Realises UJ-3.
 An Admin can block a Provider account, with a reason (T 32:13). When an account is blocked:
 - the Provider can't sign in, and gets an email with the reason and a support contact;
 - Customer links still show the Document read-only, but online payment, approval and rejection are disabled, with "Contact {business name} directly";
-- open checkouts are cancelled;
+- open checkouts are canceled;
 - Subscription billing stops.
 
 #### FR-64: Unblock and find Providers
@@ -602,7 +646,28 @@ An Admin can find a Provider by email or business name and unblock them. Admins:
 - can't see Private notes, Expenses or Profit.
 
 #### FR-65: Support contact on Customer links
-Every Customer link and Customer email shows the product's support email, so a Customer can report a Provider. Complaints arrive there and lead to FR-63 `[ASSUMPTION — OQ-11, OQ-19]` (TN A-23).
+Every Customer link and Customer email shows the product's support email, so a Customer can report a Provider. Complaints arrive there and lead to FR-63 `[ASSUMPTION — OQ-11, OQ-19]` (TN A-23). In the MVP there are no Customer emails, and FR-63 is Release 2 `[OPEN — OQ-54]`.
+
+### 4.13 Home and navigation
+
+**Description:** Home is the first screen the Provider sees. It replaces the Calendar for the MVP: it shows the next Visits, so the Provider sees the coming days as soon as the app opens (M20 20:03; MVP Scope v1.1 Main page, App navigation).
+
+#### FR-66: Upcoming Visits on Home
+Home is the first screen after opening the app. It lists the scheduled Visits for the next 3 days, today included (MVP Scope v1.1 Main page; M20 1:57, 20:03).
+- Whether tapping a Visit on Home opens its Job is open `[OPEN — OQ-67]`.
+
+#### FR-67: Paid this month (Could)
+Home shows the sum of Invoices marked Paid this month, simulated and cash, with no validation (MVP Scope v1.1 Paid invoices total). The client meeting said "for the last months", "if they will have enough time" (M20 1:57) `[OPEN — OQ-68]`.
+
+#### FR-68: App navigation
+Large labelled tabs at the bottom on a phone, and a side bar on a computer:
+- Home, Jobs, **Add job** in the middle, Customers, More;
+- More holds My Items and Settings;
+- a Job can be created only from Add job;
+- tabs appear as their screens are delivered;
+- the bell isn't implemented until in-app notifications are confirmed (FR-56).
+
+(MVP Scope v1.1 App navigation; M20 1:57.) The look of the Add job item and other new screens isn't in the sources `[OPEN — OQ-62]`.
 
 ## 5. Non-functional requirements
 
@@ -610,29 +675,29 @@ Every Customer link and Customer email shows the product's support email, so a C
 |---|---|---|---|
 | NFR-1 | Platform | A responsive web app, designed mobile-first. Every Provider screen works from **360 px** wide and on desktop. QA tests mobile screens first. | T 39:18, T 1:41:20; 360 px `[ASSUMPTION]` |
 | NFR-2 | Platform | No native app in v1. Installing as a PWA is optional and up to the developers. | T 1:41:20 |
-| NFR-3 | Browsers | The two latest major versions of Safari on iOS, Chrome on Android, and Chrome, Edge and Safari on desktop. Customer links must also work in the Gmail and Outlook mobile in-app browsers. | `[ASSUMPTION — OQ-16]` |
-| NFR-4 | Devices | Photos can be taken with the camera or picked from the gallery from within the web app. | T 1:39:53 |
+| NFR-3 | Browsers | The two latest major versions of Safari on iOS, Chrome on Android, and Chrome, Edge and Safari on desktop. Customer links also open inside messaging and email apps. | MVP Scope v1.1 Non-functional requirements |
+| NFR-4 | Devices | Out of the MVP with Photos (FR-39). Photos can be taken with the camera or picked from the gallery from within the web app. | T 1:39:53 |
 | NFR-5 | Language | English (US) only. | T 1:26:50 |
 | NFR-6 | Market, currency, formats | Nationwide US (T 13:20). USD only. Amounts shown as $1,234.56; dates as MM/DD/YYYY; times in 12-hour format. Each Provider has a time zone (FR-3). Event times are stored in UTC and shown in the Provider's time zone, on Customer links too. | USD derived from the client's answer: US market only, all amounts in dollars (T 13:20, T 28:52); formats a team decision (OQ-17) |
 | NFR-7 | Security: accounts | HTTPS only. Passwords stored as salted hashes. Access tokens live 1 hour and are refreshed without the Provider noticing; refresh tokens live 7 days, so after 7 days without activity the Provider signs in again. The refresh token is renewed together with the access token, and earlier refresh tokens are revoked, so a stolen older token can't get a new access token. | HTTPS and hashes `[ASSUMPTION]`; session M30 D4; renewal and revocation M05 00:04:28–00:05:00 |
-| NFR-8 | Security: isolation | Every request is checked against the signed-in Provider; a Provider can never read or change another Provider's data. | `[ASSUMPTION]` |
-| NFR-9 | Security: Customer links | Tokens are random, at least 128 bits. Each link opens one Version only. Approve, Reject and Pay need a form submission (POST) after an on-page confirmation, never just opening the link, because email scanners open links automatically. Link endpoints are rate-limited. Customer comments are stored and shown as escaped plain text. | `[ASSUMPTION — OQ-18 on expiry]` |
-| NFR-10 | Security: payments | Card data never touches our servers. Payment happens only on the Payment gateway's hosted page. Gateway events are verified with the gateway's signature and processed only once. | `[ASSUMPTION]`; addendum |
+| NFR-8 | Security: isolation | Every request is checked against the signed-in Provider; a Provider can never read or change another Provider's data. Proven by an automated test. | MVP Scope v1.1 Non-functional requirements |
+| NFR-9 | Security: Customer links | Tokens are random, at least 128 bits. Each link opens one Version only. A link works for 7 days `[OPEN — OQ-66]`. Approve and Reject need a form submission (POST) after an on-page confirmation, never just opening the link, because email scanners open links automatically. Link endpoints are rate-limited. Customer comments are stored and shown as escaped plain text. | `[ASSUMPTION]`; expiry MVP Scope v1.1 Non-functional requirements |
+| NFR-10 | Security: payments | **Release 2** with real card payments. The MVP's simulated Payment page takes no card data and no money (MVP Scope v1.1 Getting paid (simulated)). Card data never touches our servers. Payment happens only on the Payment gateway's hosted page. Gateway events are verified with the gateway's signature and processed only once. | `[ASSUMPTION]`; addendum |
 | NFR-11 | Privacy | Private notes, Expenses and Profit are never exposed through any Customer link or email. | T 1:16:40 (Profit); Private notes `[ASSUMPTION]` |
-| NFR-12 | Privacy: Photos | Photos are stored privately and served only through short-lived signed URLs, issued after the Customer link or session is checked. Location and other metadata (EXIF) is stripped on the server. A Photo stops loading when its Version is superseded, voided or blocked. | `[ASSUMPTION]` |
-| NFR-13 | Performance | On 4G, Provider screens are usable within **3 s** and Customer links within **2 s**, at the 75th percentile. | `[ASSUMPTION]` |
-| NFR-14 | Performance: Photos | Photos are compressed in the browser to at most 2 MB before upload. One Photo uploads within 10 s on 4G. | `[ASSUMPTION]` |
-| NFR-15 | Availability | **99.5%** monthly uptime for Provider screens and Customer links. Maintenance happens 1–5 AM US Eastern. | Team decision (OQ-19) |
+| NFR-12 | Privacy: Photos | Out of the MVP with Photos (FR-39). Photos are stored privately and served only through short-lived signed URLs, issued after the Customer link or session is checked. Location and other metadata (EXIF) is stripped on the server. A Photo stops loading when its Version is superseded, voided or blocked. | `[ASSUMPTION]` |
+| NFR-13 | Performance | On 4G, Provider screens are usable within **3 s** and Customer links within **2 s**, at the 75th percentile. Not listed in MVP Scope v1.1 `[OPEN — OQ-64]`. | `[ASSUMPTION]` |
+| NFR-14 | Performance: Photos | Out of the MVP with Photos (FR-39). Photos are compressed in the browser to at most 2 MB before upload. One Photo uploads within 10 s on 4G. | `[ASSUMPTION]` |
+| NFR-15 | Availability | **99.5%** monthly uptime for Provider screens and Customer links. Maintenance happens 1–5 AM US Eastern. Not listed in MVP Scope v1.1 `[OPEN — OQ-64]`. | Team decision (OQ-19) |
 | NFR-16 | Connectivity | No offline mode (T 1:06:34). If saving fails, what the Provider typed stays on screen with "Couldn't save, try again". | message `[ASSUMPTION]` |
-| NFR-17 | Usability | Customer actions feel "as easy as texting": one link, one tap, no login (client brief). The Provider is someone around 60 who isn't comfortable with technology, so steps are kept to a minimum (T 1:21:49). Approved Estimate → sent Invoice takes **at most 3 taps**, not counting Photos. | 3 taps `[ASSUMPTION]` |
-| NFR-18 | Accessibility | No special accessibility features and no voice features such as reading aloud: the Provider drives a car (T 1:21:49; TN Q-89). Layouts stay usable at 200% browser zoom and with the phone's large-text setting. Tap targets are at least 44 × 44 px. Full WCAG compliance is not required; only an enlarged text size. | Large text: Diana Lukashchuk (T 1:23:00), confirmed M30 D9; 200% zoom and 44 px `[ASSUMPTION]`; WCAG M30 D9 (OQ-20) |
+| NFR-17 | Usability | Customer actions feel "as easy as texting": one link, one tap, no login (client brief). The Provider is someone around 60 who isn't comfortable with technology, so steps are kept to a minimum (T 1:21:49). Approved Estimate → sent Invoice takes **at most 3 taps**, not counting Photos. The Invoice is now created automatically (FR-37) `[OPEN — OQ-63]`. | 3 taps `[ASSUMPTION]` |
+| NFR-18 | Accessibility | No special accessibility features and no voice features such as reading aloud: the Provider drives a car (T 1:21:49; TN Q-89). Layouts stay usable at 200% browser zoom and with the phone's large-text setting. Buttons and tap targets are at least 48 px. Full WCAG compliance is not required; only an enlarged text size. | Large text: Diana Lukashchuk (T 1:23:00), confirmed M30 D9; 48 px and 200% zoom MVP Scope v1.1 Non-functional requirements; WCAG M30 D9 (OQ-20) |
 | NFR-19 | Data retention | Documents, Payments and Customers stay accessible for **at least 2 years**, including in Read-only mode. Nothing is deleted automatically in v1. | T 51:40 `[ASSUMPTION about "at least"]`; OQ-12 |
-| NFR-20 | Email | Emails with a Customer link are handed to the email service within **1 minute** of the tap. They're sent from a verified domain with the Provider's business name as the sender name. Bounces are tracked (FR-28). | `[ASSUMPTION]` |
-| NFR-21 | Concurrency | If a record changed on another device since it was opened, saving is refused with "This was changed elsewhere, reload". | `[ASSUMPTION]` |
+| NFR-20 | Email | System emails (email confirmation, password reset, notifications to the Provider) are sent from the product's own verified domain. The MVP sends no emails to Customers. | MVP Scope v1.1 Non-functional requirements, Send an estimate |
+| NFR-21 | Concurrency | If a record changed on another device since it was opened, saving is refused with "This was changed elsewhere, reload". Not listed in MVP Scope v1.1 `[OPEN — OQ-64]`. | `[ASSUMPTION]` |
 | NFR-22 | Maintainability | The architecture is planned up front for the agreed scope, so later features don't need a rewrite. v1 stays single-user; a product for bigger businesses would be separate, and is considered only after the 1,500-paying-user goal (BR-15) is reached. | T 1:24:42, T 36:35; TN Q-84 |
 | NFR-23 | Legal | Legal and regulatory compliance is owned by the client's legal department. The topics for its review are in the addendum. | T 57:09 |
-| NFR-24 | Scalability | Plan the load for at least **1,500 paying Providers** in the first year after launch. The client's figure is a business goal, used here as the load target. | TN Q-84; load target `[ASSUMPTION]` (TN A-33) |
-| NFR-25 | Abuse limits | Only the FR-1 rule applies: no Document is sent before the email is verified. Whether new or Trial accounts also get sending limits, for example Invoices per day, is open. | `[OQ-37]` |
+| NFR-24 | Scalability | Plan the load for at least **1,500 paying Providers** in the first year after launch. The client's figure is a business goal, used here as the load target. Not listed in MVP Scope v1.1 `[OPEN — OQ-64]`. | TN Q-84; load target `[ASSUMPTION]` (TN A-33) |
+| NFR-25 | Abuse limits | Only the FR-1 rule applies: no Document is sent before the email is verified. What this blocks now that Documents are shared by link is open `[OPEN — OQ-56]`. Whether new or Trial accounts also get sending limits, for example Invoices per day, is open. | `[OQ-37]` |
 | NFR-26 | Error messages | No error message reveals system details. The one exception: Sign in and Forgot password say when no account exists for the entered email (FR-1). Each message still tells the user what to do next. The back end returns business error codes, and the front end maps them to message texts. | M30 D6; M12 D4 |
 
 ## 6. Business rules
@@ -642,10 +707,10 @@ Every Customer link and Customer email shows the product's support email, so a C
 | ID | Rule | Value | Source |
 |---|---|---|---|
 | BR-1 | Market | **The whole USA** from launch, not one state | T 13:20 |
-| BR-2 | Trial | **14 days**, full access | T 35:17 |
-| BR-3 | Subscription | **One plan**, no tiers, no free features. **Price unclear:** the transcript reads "три-три долара на місяць" ("three-three dollars a month"), which could be $3, $3.30 or $33. Billing period unknown. | T 1:36:34, T 1:37:19, T 1:52:32; `[OQ-6]` |
-| BR-4 | Our fee per Payment | **$0** | T 1:07:40 |
-| BR-5 | Payment fees | **Paid by the Provider**, at the gateway's rates. Whether a Provider can pass them on to the Customer depends on the gateway (T 1:08:25). It's not offered in v1 `[ASSUMPTION — OQ-25]`. | T 1:08:25, T 1:09:19 |
+| BR-2 | Trial | **14 days**, full access. Release 2 or not is open `[OPEN — OQ-55]`. | T 35:17 |
+| BR-3 | Subscription | **One plan**, no tiers, no free features. **Price unclear:** the transcript reads "три-три долара на місяць" ("three-three dollars a month"), which could be $3, $3.30 or $33. Billing period unknown. Release 2 (MVP Scope v1.1 Postponed Functionality). | T 1:36:34, T 1:37:19, T 1:52:32; `[OQ-6]` |
+| BR-4 | Our fee per Payment | **$0**. Release 2 (MVP Scope v1.1 Postponed Functionality). | T 1:07:40 |
+| BR-5 | Payment fees | **Paid by the Provider**, at the gateway's rates. Whether a Provider can pass them on to the Customer depends on the gateway (T 1:08:25). It's not offered in v1 `[ASSUMPTION — OQ-25]`. Release 2 (MVP Scope v1.1 Postponed Functionality). | T 1:08:25, T 1:09:19 |
 | BR-6 | Typical job | **Up to about $500**, done in **less than a day** | T 24:37, T 48:16 |
 | BR-7 | How customers pay today | **99.9%** of target jobs are paid in cash or by check on completion | T 48:16 |
 | BR-8 | Deposits or prepayment | **None** | T 48:16 |
@@ -653,55 +718,60 @@ Every Customer link and Customer email shows the product's support email, so a C
 | BR-10 | Price options per Estimate | **1** | T 1:32:28 |
 | BR-11 | Discounts | **None.** The price changes only by editing Line items. | T 1:33:00 |
 | BR-12 | Tax | **Set by the Provider:** tax name and rate in settings pre-fill each Document and can be changed there (FR-3, TAX-4). Tax is added on top (TAX-1). Each Line item is taxable or not (TAX-2). Estimates and Invoices work the same (TAX-3). No "deducted" option. The Provider is responsible for tax; the product doesn't check the rate. | T 29:34, T 43:06, T 43:17; TN Q-27; TAX-1–TAX-4 |
-| BR-13 | Amount limits | Quantity > 0; unit price ≥ $0; tax 0–100% with up to 3 decimal places (M05 slide 9); tax rounded half-up to the cent; online payment only above the gateway's minimum. | Tax range M05 slide 9; the rest `[ASSUMPTION]` |
+| BR-13 | Amount limits | Quantity > 0; unit price ≥ $0; tax 0–100% with up to 3 decimal places (M05 slide 9); tax rounded half-up to the cent. | Tax range M05 slide 9; the rest `[ASSUMPTION]` |
 | BR-14 | Data retention | **At least 2 years** accessible. The client prefers no deletion. | T 51:40; OQ-12 |
 | BR-15 | Success target | **1,500 paying users** within **12 months** of the production launch. Trial users don't count. | T 30:55, T 34:44, T 35:09, T 35:17 |
 | BR-16 | Budget | **Tens of thousands.** The client didn't state a currency; USD is assumed `[ASSUMPTION]`. | T 1:00:37 |
 | BR-17 | Launch date | **No deadline.** The launch must not fall on a major holiday such as Christmas or New Year. Services run all year round, so there's **no seasonality** to plan around. | T 13:20; TN Q-17 |
-| BR-18 | Renewal grace period | **7 days** after a failed renewal | `[ASSUMPTION]` |
+| BR-18 | Renewal grace period | **7 days** after a failed renewal. Release 2 (MVP Scope v1.1 Postponed Functionality). | `[ASSUMPTION]` |
 | BR-19 | Who changes prices and dates | **Only the Provider** changes prices and Visit dates. The Customer only approves or rejects an Estimate and pays an Invoice; there's no counter-offer. | T 1:33:00, T 1:01:54; TN Q-22, Q-36, Q-39, Q-44 |
-| BR-20 | Payment gateway | **Third-party, not PayPal.** The simplest and cheapest to integrate; the technical team chooses. | T 58:21; TN Q-54, Q-78 |
+| BR-20 | Payment gateway | **Third-party, not PayPal.** The simplest and cheapest to integrate; the technical team chooses. Release 2 (MVP Scope v1.1 Postponed Functionality). | T 58:21; TN Q-54, Q-78 |
+| BR-21 | Line items per Document | **At most 20** | MVP Scope v1.1 Estimate management and actions, Invoice management and actions; M20 6:32 |
+| BR-22 | Expenses per Job | **At most 20** | MVP Scope v1.1 Expenses on job; M20 11:33 |
+| BR-23 | Customer link lifetime | **7 days** | MVP Scope v1.1 Revise and resend, Non-functional requirements; M20 7:13 |
+| BR-24 | Estimates and Invoices per Job | **One Estimate and one Invoice only.** An Invoice can be created without an Estimate (FR-38). | MVP Scope v1.1 Job card; M20 1:57 |
 
 ### 6.2 Statuses and transitions
 
-**Estimate.** Approved and Rejected were named by the client (T 21:33, T 1:32:28, T 1:33:00). Draft, Sent, Cancelled and the transitions are `[ASSUMPTION — OQ-9]`.
+**Estimate.** Draft, Approved, Not approved and Canceled (MVP Scope v1.1 Estimate status; M20 7:13). The PRD calls Not approved "Rejected"; which word is shown is open `[OPEN — OQ-49]`. There's no Sent status in the MVP: Release 2 (MVP Scope v1.1 Postponed Functionality).
 
 | From | To | Triggered by |
 |---|---|---|
-| Draft | Sent | The Provider sends it (FR-28) |
-| Sent | Approved | The Customer approves (FR-31) |
-| Sent | Rejected | The Customer rejects with a comment (FR-31) |
-| Sent | Draft | The Provider withdraws it (FR-33) |
-| Rejected | Sent | The Provider revises and sends a new Version (FR-34) |
-| Draft, Sent, Rejected or Approved | Cancelled | The Provider cancels it (FR-35) |
+| Draft | Approved | The Customer approves (FR-31) |
+| Draft | Rejected (Not approved) | The Customer rejects with a comment (FR-31) |
+| Rejected (Not approved) | open `[OPEN — OQ-49]` | The Provider revises it and shares a new link (FR-34) |
+| Any | Canceled | The Job is canceled (FR-35) |
 
-- An Approved Estimate can't be edited. It can only become an Invoice (FR-37), be copied, or be cancelled.
+- An Approved Estimate creates a Draft Invoice automatically (FR-37).
+- An Approved Estimate can't be edited `[ASSUMPTION]`. MVP Scope v1.1 Estimate status says it "becomes Draft after it was edited by provider (TBD)" `[OPEN — OQ-45]`.
 
-**Invoice** `[ASSUMPTION — OQ-9]`
+**Invoice.** Draft, Paid and Canceled (MVP Scope v1.1 Invoice status; M20 7:13).
 
 | From | To | Triggered by |
 |---|---|---|
-| Draft | Sent | The Provider sends it (FR-41) |
-| Sent | Draft | The Provider taps Edit (FR-42) |
-| Draft or Sent | Paid | Online payment confirmed (FR-48) |
-| Draft or Sent | Void | The Provider voids it (FR-43) |
+| Draft | Paid | The Customer pays on the Payment page (FR-47), or the Provider marks a cash payment (FR-51) |
+| Draft | Canceled | The Job is canceled (FR-43) |
 
-- **Flags on a Paid Invoice:** Refunded, Partially refunded, Disputed, Possible duplicate payment (FR-53, FR-54).
+- A Paid Invoice can't be edited or canceled (FR-46).
+- **Flags on a Paid Invoice:** Refunded, Partially refunded, Disputed, Possible duplicate payment (FR-53, FR-54). Release 2.
 - Invoices have no Overdue status in v1 (OQ-9).
 
-**Job.** Created, Scheduled, In progress and Completed come from the client (T 1:58:34). Cancelled is `[ASSUMPTION — OQ-9]`.
+**Job.** Active, Completed and Canceled (MVP Scope v1.1 Job status; M20 5:24–5:43).
 
 | Change | By |
 |---|---|
-| Any status → any status | The Provider, by hand (FR-20) |
-| Any → Completed | The system, when the Invoice becomes Paid (FR-21) |
+| New Job → Active | The system, when the Job is created (FR-18) |
+| Active → Completed | The system, when the Invoice becomes Paid (FR-21) |
+| Active → Canceled | The Provider, by hand (FR-20) |
 
-**Subscription** `[ASSUMPTION]`
+- Manual Completed, reopening a Canceled Job and canceling a Job with a Paid Invoice are open `[OPEN — OQ-52]`.
+
+**Subscription** `[ASSUMPTION]`. Release 2 (MVP Scope v1.1 Postponed Functionality).
 
 | State | Meaning | Next |
 |---|---|---|
 | Trialing | First 14 × 24 hours | → Active (subscribed) or → Expired (Trial ends, FR-5) |
-| Active | Paid period running | → Past due (renewal failed) or → Expired (cancelled, at the end of the paid period) |
+| Active | Paid period running | → Past due (renewal failed) or → Expired (canceled, at the end of the paid period) |
 | Past due | 7-day grace period, full access | → Active (card fixed) or → Expired |
 | Expired | Read-only mode | → Active (subscribes) |
 
@@ -709,15 +779,18 @@ Every Customer link and Customer email shows the product's support email, so a C
 
 | Action | Provider | Customer | Admin | System |
 |---|---|---|---|---|
-| Manage Company profile, Customers, Catalog, Jobs, Visits, Expenses | ✅ not in Read-only mode | — | — | — |
-| Create, send, edit, withdraw, cancel, void or delete Documents | ✅ not in Read-only mode | — | — | — |
+| Manage Company profile, Customers, Catalog, Jobs, Visits, Expenses | ✅ not in Read-only mode (Release 2) | — | — | — |
+| Create, edit, share by link or delete Documents | ✅ not in Read-only mode (Release 2) | — | — | — |
 | View one Version; approve or reject an Estimate | — | ✅ via its link | — | — |
-| Pay an Invoice online | — | ✅ via its link | — | — |
-| Mark an Invoice Paid after online payment; set refund and dispute flags | — | — | — | ✅ from gateway events |
-| Set a Job to Completed | ✅ | — | — | ✅ when the Invoice is Paid |
+| Pay an Invoice on the simulated Payment page | — | ✅ via its link | — | — |
+| Mark an Invoice paid in cash | ✅ | — | — | — |
+| Mark an Invoice Paid after the Payment page | — | — | — | ✅ |
+| Set refund and dispute flags (Release 2) | — | — | — | ✅ from gateway events |
+| Cancel a Job | ✅ | — | — | — |
+| Set a Job to Completed | `[OPEN — OQ-52]` | — | — | ✅ when the Invoice is Paid |
 | See Profit, Expenses and Private notes | ✅ | ❌ never | ❌ never `[ASSUMPTION]` | — |
-| Block, unblock or find a Provider | — | — | ✅ | — |
-| Switch an account to Read-only mode | — | — | — | ✅ (§6.2 Subscription) |
+| Block, unblock or find a Provider (Release 2) | — | — | ✅ | — |
+| Switch an account to Read-only mode (Release 2) | — | — | — | ✅ (§6.2 Subscription) |
 
 ## 7. Non-goals
 
@@ -735,36 +808,44 @@ The client ruled these out:
 
 ### 8.1 In scope
 
-FR-1 to FR-65 (features 4.1 to 4.12).
+The MVP is defined by MVP Scope v1.1, agreed with the client on 20 Nov 2026. MVP Scope v1.1 marks Account, Company profile and Customers as done, and the rest as planned.
 
-**Suggested delivery order** `[ASSUMPTION — for the epics workflow]`:
-
-1. **Walking skeleton (UJ-1, UJ-2), FR-1–FR-4, FR-11–FR-20, FR-23–FR-40, FR-43–FR-46, FR-56–FR-58:**
-   - account and Company profile;
-   - Customers list and card + additional notes abot customer;
-   - Jobs; item\catalog
-   - Estimates with Versions, approve and reject;
-   - Invoices;
-   - Job Profit.
-
-   The Trial (FR-5) is treated as always on.
-2. **The thesis (UJ-3, UJ-6), FR-22, FR-59–FR-62:** Visits, Calendar and the Profit overview.
-3. **Getting paid online (UJ-4, UJ-5), FR-21, FR-41, FR-42, FR-47–FR-50, FR-53–FR-55:** Payout account, online payment, Payments log, refunds and duplicates.
-4. **Running the business (UJ-7), FR-5–FR-10, FR-63–FR-65:** Subscription, Read-only mode, Admin, support contact.
+- **In the MVP:** FR-1–FR-4, FR-11–FR-13, FR-15–FR-18, FR-20–FR-22, FR-23 (without the comparison), FR-24–FR-32, FR-34–FR-38, FR-40, FR-41, FR-43–FR-48, FR-51, FR-56 (email), FR-57, FR-58, FR-66, FR-68.
+- **Could:** FR-56 in-app notifications, FR-67.
+- **Open (§11):** FR-5 (OQ-55), FR-33 and FR-42 (OQ-48), FR-52 (OQ-51), FR-65 (OQ-54).
+- **Release 2:** FR-6–FR-10, FR-49, FR-50, FR-53, FR-54, FR-60–FR-64.
+- **Out of the MVP:** FR-23 comparison, FR-39, FR-55, FR-59, and copying Estimates and Invoices (FR-26, FR-36, FR-45).
+- **Removed:** FR-14, FR-19.
 
 ### 8.2 Out of scope for MVP
 
 | Item | Status | Reason |
 |---|---|---|
-| Templates of saved Line items | Deferred | Copying is enough for now (T 47:21) |
+| Templates of saved Line items | Deferred | Copying is enough for now (T 47:21); copying is out of the MVP too (MVP Scope v1.1) |
 | Good / better / best options | Deferred | Backlog; could be added during development if there's time (T 1:31:18, T 1:32:03) |
 | Customer name or e-signature on approval | Deferred | "Too much for the first release" (T 21:33) |
 | Reminders to book the next service | Deferred | Unknown frequency, could feel like spam (T 1:13:09) |
 | Review requests | Deferred | Needs a third-party integration (T 1:14:12) |
 | Filling in Estimates by voice | Deferred | A "future feature" (T 1:24:30) |
 | Installable app (PWA) | Deferred; developers' option | T 1:41:20 |
-| Sending by text message | Not needed | The client chose email (T 1:27:33); Customers without email aren't added (OQ-3). |
-| Changing the account email | Out of MVP | Rarely used (M30 D8) |
+| Sending from the app (email or text) | Out of the MVP | The Provider copies the link and shares it in any app (MVP Scope v1.1 Send an estimate; M20 7:13) |
+| Changing the account email | Release 2 | Rarely used (M30 D8; MVP Scope v1.1 Postponed Functionality) |
+| Real card payments (Stripe) | Release 2 | Simulated Payment page in the MVP; first priority if time allows (MVP Scope v1.1 Postponed Functionality; M20 21:47, 22:08) |
+| Subscription; Read-only mode | Release 2 | MVP Scope v1.1 Postponed Functionality; M20 11:19. Trial: `[OPEN — OQ-55]` |
+| Admin tool | Release 2 | MVP Scope v1.1 Postponed Functionality; M20 17:42 |
+| Refunds, disputes, duplicate payments | Release 2 | MVP Scope v1.1 Postponed Functionality |
+| Month calendar and day view | Release 2 | Replaced by Upcoming Visits on Home (MVP Scope v1.1 Postponed Functionality; M20 20:03) |
+| Dark theme | Release 2 | MVP Scope v1.1 Postponed Functionality; M20 17:42 |
+| Customer history on the Customer card | Release 2 | The Jobs list shows it (MVP Scope v1.1 Postponed Functionality) |
+| Estimate and Invoice status labels on the Job row | Release 2 | MVP Scope v1.1 Postponed Functionality |
+| "Sent" status | Release 2 | MVP Scope v1.1 Postponed Functionality |
+| Photos on Invoices | Out of the MVP | MVP Scope v1.1 Invoice card |
+| Weekly and monthly Profit overview | Out of the MVP | MVP Scope v1.1 has only Job profit |
+| Copying Estimates and Invoices | Out of the MVP | Not in MVP Scope v1.1 |
+| Payments log | Out of the MVP | Not in MVP Scope v1.1 |
+| Estimate against Invoice comparison | Out of the MVP | Not in MVP Scope v1.1 |
+| "Pay {business name} directly" box | Out of the MVP | Every Invoice link offers Pay {total} (MVP Scope v1.1 Invoice (Customer's flow)) |
+| Profit forecast ("Expected") | Out of the MVP | MVP Scope v1.1 Job profit |
 | Reminders for unanswered Estimates and unpaid Invoices | Not in v1 | `[ASSUMPTION — OQ-26]` |
 | Partial payments, bank transfers | Not in v1 | `[ASSUMPTION — OQ-27]` |
 | Deposits, discounts | Rejected | Small jobs paid on completion (T 48:16, T 1:33:00) |
@@ -775,9 +856,20 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 | Voice features such as reading aloud; a version for visually impaired users | Rejected | The Provider drives a car (TN Q-89) |
 | PayPal | Rejected | TN Q-78 |
 
+**Release 2 order.** If the team has time after the MVP, card payments come first, at least studying the Stripe integration (M20 21:47, 22:08; MVP Scope v1.1 Postponed Functionality). The order of the rest is ranked by the team `[OPEN — OQ-65]`.
+
 `[NOTE FOR PM]` FR-29 keeps each sent Version for integrity and as approval evidence. This is **not** the customer-facing negotiation history from the research; the Customer only ever sees the latest Version. If OQ-2 lands on "re-approve after extra work", Versions already support it.
 
 ## 9. Success metrics
+
+**Pilot signals (MVP)** (MVP Scope v1.1 The goal)
+- time from sign-up to the first Estimate link (aim: under 15 minutes);
+- the share of shared Estimates the Customer approves or rejects;
+- the share of Completed Jobs with at least one Expense.
+
+MVP Scope v1.1 also lists "share of Invoices paid by card through the link" and "how often Providers open the weekly and monthly Profit", but card payments are Release 2 and the Profit overview is out of the MVP `[OPEN — OQ-46]`.
+
+SM-1, SM-2 and SM-C1 depend on the Subscription and can be measured only from Release 2. SM-5 and SM-7 depend on the Profit overview and on online payments, which aren't in the MVP.
 
 **Primary**
 - **SM-1: Paying Providers.** Accounts in Subscription state Active or Past due with at least one successful Subscription charge, counted monthly. **Target: 1,500 within 12 months of the production launch** (BR-15). Validates the product as a whole and FR-5 to FR-10.
@@ -787,21 +879,21 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 - **SM-3: Time to first sent Estimate.** Median time from sign-up to the first Estimate sent. Target ≤ 15 minutes. Validates FR-2, FR-11, FR-17, FR-26 and FR-28.
 - **SM-4: Jobs with cost data.** The share of Completed Jobs with at least one Expense. Target ≥ 50%. Validates FR-57 to FR-59.
 - **SM-5: Profit drives retention (thesis test).** 90-day paid retention for Providers who opened the Profit overview at least twice in their first month, compared with those who didn't. Target: at least **10 percentage points higher**. Validates FR-58 and FR-59, and the thesis in §1.
-- **SM-6: Estimate response rate.** The share of Sent Estimates approved or rejected within 7 days. Target ≥ 70%. Validates FR-28 to FR-32, and tests email-only delivery (OQ-3).
+- **SM-6: Estimate response rate.** The share of shared Estimates approved or rejected within 7 days. Target ≥ 70%. Validates FR-28 to FR-32, and tests sharing by link (OQ-3).
 - **SM-7: Invoices paid online.** The share of Paid Invoices paid online by link, out of all Paid Invoices. No target yet: the first 3 months set the baseline (TN A-35). Validates FR-41 and FR-47 to FR-50.
 - **SM-8: Time to payment.** Median time from Estimate sent to Invoice Paid, and from Invoice sent to Invoice Paid. No target yet: the first 3 months set the baseline (TN A-35). Validates the core flow from FR-28 to FR-48.
 
 **Counter-metrics (do not optimise; act when they cross the alert level)**
 - **SM-C1: Monthly churn of paying Providers.** Alert above 8% a month. Counterbalances SM-1, which could otherwise be reached through heavy trial volume.
-- **SM-C3: Emails per Customer per Job.** Alert above 4. Counterbalances SM-6: more emails risk the spam folder.
-- **SM-C4: Taps from Approved Estimate to sent Invoice.** Alert above 3 (NFR-17). Guards simplicity against feature growth.
+- **SM-C3: Emails per Customer per Job.** Alert above 4. Counterbalances SM-6: more emails risk the spam folder. Not applicable in the MVP: the app sends no emails to Customers (NFR-20).
+- **SM-C4: Taps from Approved Estimate to sent Invoice.** Alert above 3 (NFR-17; OQ-63). Guards simplicity against feature growth.
 - **SM-C5: Features per screen.** The number of actions and fields on each Provider screen, reviewed at every release. It should not grow; any increase needs a reason. Simplicity is the product's main promise (T 1:21:49; TN A-36).
 
 ## 10. Risks
 
 1. **Demand isn't validated.** No real Provider has been interviewed (T 1:10:10). Free invoicing apps exist (T 1:19:13).
-2. **Payment outside the app.** Today most jobs are paid in cash or by check (BR-7; T 27:03, T 48:16). If Customers keep paying that way, their Invoices stay unpaid in the app, and Profit counts them as Expected. Watch SM-8.
-3. **Email only vs "as easy as texting".** The client's original bar was texting-level ease, but Documents are sent by email only (T 1:27:33). A Customer the Provider can't email isn't added to the app, so that work and its Profit aren't tracked (OQ-3).
+2. **Payment outside the app.** Today most jobs are paid in cash or by check (BR-7; T 27:03, T 48:16). If Customers keep paying that way, their Invoices stay unpaid in the app. In the MVP the Provider can mark a cash payment (FR-51), so such Invoices can be Paid in the app. Watch SM-8.
+3. **Sharing by link vs "as easy as texting".** The client's original bar was texting-level ease, and in the MVP the Provider shares each link in any app, such as text or a messenger (MVP Scope v1.1 Send an estimate). Customer email is still required (MVP Scope v1.1 Customer card).
 4. **The differentiator is narrow.** Competitors already offer jobs and calendars, at higher prices. Our edge is profit per job, simplicity and a low price (OQ-6), and a competitor could add profit per job.
 5. **Price unclear.** At $3 a month, 1,500 users bring in about $4,500 a month, against a build budget in the tens of thousands (OQ-6).
 6. **US legal exposure.** License-number rules, accessibility claims, card-surcharge bans, privacy and deletion requests, and auto-renewal rules. All are owned by the client's legal department and not yet checked (NFR-23, addendum).
@@ -820,49 +912,77 @@ FR-1 to FR-65 (features 4.1 to 4.12).
 
 | ID | Question | Type | Owner | Affects | List # |
 |---|---|---|---|---|---|
-| OQ-1 | **Withdrawn: not applicable.** The app takes payment online by link; recording cash or check isn't in scope (T 27:03, T 48:16, T 57:49). | Data model | Client | FR-51, FR-52 | 1 |
-| OQ-2 | When extra work is found after approval: edit and re-approve, a new Estimate, or add it to the Invoice? Should Estimates allow photos of the problem? | Flow | Client | FR-34 to FR-37 | 4 |
-| OQ-3 | **Closed:** Estimates and Invoices are emailed (T 1:27:33, T 1:32:28, M30 00:03:33); Customer email is required and Customers without email aren't added (team decision); an On-site contact field holds whoever meets the Provider on site (M12 slides 5–6, D7; this replaces the earlier rule that such a person goes into the Private notes, T 1:10:10). | Flow | Client | FR-11, FR-28, FR-41 | 7 |
-| OQ-4 | Is a Job created first, or with the Document? Can an Invoice exist without an Estimate? At most one Estimate and one Invoice per Job? | Data model | Client | FR-19, FR-38, Glossary | 3 |
-| OQ-5 | Profit: invoiced or paid amount? Before or after tax? Are Payment fees included? Track Expenses not tied to a Job? Which periods? | Data model | Client | FR-57 to FR-59 | 5 |
-| OQ-6 | What is the final price and billing period? | Config | Client | BR-3, FR-6 | 6 |
-| OQ-7 | Does the Trial need a card? | Flow | Client | FR-5 | 6 |
-| OQ-8 | Each Provider has their own Payout account, connected at any time: confirm. Who covers chargebacks? Without cash or check recording, an Invoice paid directly ("Pay {business name} directly") is never Paid in the app: is that acceptable, or should Invoices be sent only with online payment? | Flow | Client + Team | FR-41, FR-50 | 2 |
-| OQ-9 | Confirm Draft, Sent, Cancelled and Void, and the Job status Cancelled. Do Estimates expire (for example after 30 days)? Is an Overdue status needed for Invoices? | Data model | Client | §6.2 | 13 |
+| OQ-1 | Earlier withdrawn as not applicable: the app took payment online by link (T 27:03, T 48:16, T 57:49). **Closed on 2026-11-23** (MVP Scope v1.1 Invoice status, System users and use cases): the Provider marks an Invoice as paid in cash (FR-51). Checks and the other details: OQ-51. | Data model | Client | FR-51, FR-52 | 1 |
+| OQ-2 | When extra work is found after approval: edit and re-approve, a new Estimate, or add it to the Invoice? Should Estimates allow photos of the problem? Editing an Approved Estimate is OQ-45. | Flow | Client | FR-34 to FR-37 | 4 |
+| OQ-3 | **Closed on 2026-11-23** (MVP Scope v1.1 Send an estimate, Customer card; M20 7:13): Documents are shared by a link the Provider copies and sends in any app; sending by email is out of the MVP. Customer email is still required (M12 D7). An On-site contact field holds whoever meets the Provider on site (M12 slides 5–6, D7; this replaces the earlier rule that such a person goes into the Private notes, T 1:10:10). | Flow | Client | FR-11, FR-28, FR-41 | 7 |
+| OQ-4 | **Closed on 2026-11-23** (MVP Scope v1.1 Job card, Job actions, Invoice management and actions; M20 1:57, 7:13): a Job is created first, with Add job; an Invoice can be created directly in the Job without an Estimate; one Estimate and one Invoice per Job. | Data model | Client | FR-18, FR-19, FR-38, Glossary | 3 |
+| OQ-5 | **Closed on 2026-11-23** (MVP Scope v1.1 Job profit, Expenses on job; M20 11:33): Profit = Invoiced (before tax) − Expenses; no Payment fees in the MVP; Expenses only on a Job; the weekly and monthly overview (FR-59) is out of the MVP. | Data model | Client | FR-57 to FR-59 | 5 |
+| OQ-6 | What is the final price and billing period? **Changed on 2026-11-23** (MVP Scope v1.1 Postponed Functionality; M20 11:19): Subscription is Release 2. | Config | Client | BR-3, FR-6 | 6 |
+| OQ-7 | Does the Trial need a card? **Changed on 2026-11-23** (MVP Scope v1.1 Postponed Functionality): Subscription is Release 2; whether the Trial is too is OQ-55. | Flow | Client | FR-5 | 6 |
+| OQ-8 | Each Provider has their own Payout account, connected at any time: confirm. Who covers chargebacks? **Changed on 2026-11-23** (MVP Scope v1.1 Invoice status, Postponed Functionality): the Payout account and chargebacks are Release 2; an Invoice paid in cash is marked Paid by the Provider (FR-51), and the "Pay {business name} directly" box is out of the MVP. | Flow | Client + Team | FR-41, FR-50 | 2 |
+| OQ-9 | Confirm Draft, Sent, Canceled and Void, and the Job status Canceled. Do Estimates expire (for example after 30 days)? Is an Overdue status needed for Invoices? **Changed on 2026-11-23** (MVP Scope v1.1 Estimate status, Invoice status, Job status, Revise and resend; M20 7:13): Estimate Draft / Approved / Not approved / Canceled; Invoice Draft / Paid / Canceled, no Void; Job Active / Completed / Canceled; no Sent status in the MVP; links work 7 days. Still open: Overdue. | Data model | Client | §6.2 | 13 |
 | OQ-10 | Are repeating Visits needed for regular Customers (weekly mowing, quarterly filters)? | Flow | Client | FR-22 | 9 |
-| OQ-11 | Who handles complaints? Is an Admin screen needed in the MVP, or will a script with an audit log do? | Flow | Client | FR-63, FR-64 | 11 |
-| OQ-12 | Is "2 years" a minimum retention or a visible window in lists? How long is data kept after Read-only mode starts? Do links keep working in Read-only mode? | Later | Client | FR-9, NFR-19 | 12 |
-| OQ-13 | Notification channel. The client left the channel to the team (T 1:01:54); in-app plus email was written by the AI agent while drafting the documents. Confirm with the developers. | Config | Team | FR-56 | 7 |
+| OQ-11 | Who handles complaints? Is an Admin screen needed in the MVP, or will a script with an audit log do? **Changed on 2026-11-23** (MVP Scope v1.1 Postponed Functionality; M20 17:42): the Admin tool is Release 2. | Flow | Client | FR-63, FR-64 | 11 |
+| OQ-12 | Is "2 years" a minimum retention or a visible window in lists? How long is data kept after Read-only mode starts? Do links keep working in Read-only mode? **Changed on 2026-11-23** (MVP Scope v1.1 Postponed Functionality): the Read-only part is Release 2. | Later | Client | FR-9, NFR-19 | 12 |
+| OQ-13 | Notification channel. The client left the channel to the team (T 1:01:54); in-app plus email was written by the AI agent while drafting the documents. Confirm with the developers. **Changed on 2026-11-23** (MVP Scope v1.1 Email notifications, In-app notifications; M20 13:37, 15:58): email is confirmed. In-app is a Could: OQ-59. | Config | Team | FR-56 | 7 |
 | OQ-14 | **Closed:** email and password only (M30 D12). | Flow | Client + Team | FR-1 | — |
-| OQ-15 | Should Expenses have receipt photos or categories? The client mentioned receipts (T 16:35) but didn't decide. | Later | Client | FR-57 | — |
-| OQ-16 | Which browsers and phones must be supported? | Config | Team | NFR-3 | — |
+| OQ-15 | Should Expenses have receipt photos or categories? The client mentioned receipts (T 16:35) but didn't decide. **Closed on 2026-11-23** (MVP Scope v1.1 Expenses on job; M20 11:33): no categories and no receipt photos in the MVP. | Later | Client | FR-57 | — |
+| OQ-16 | Which browsers and phones must be supported? **Closed on 2026-11-23** (MVP Scope v1.1 Non-functional requirements): the two latest versions of Safari on iPhone, Chrome on Android, and Chrome, Edge and Safari on computers; Customer links also open inside messaging and email apps. | Config | Team | NFR-3 | — |
 | OQ-17 | **Closed:** USD only, derived from the client's answer (T 13:20, T 28:52); US formats a team decision. | Config | Client | NFR-6 | — |
-| OQ-18 | Should Customer links expire, for example becoming read-only 90 days after Paid? | Later | Team + Legal | NFR-9 | — |
+| OQ-18 | Should Customer links expire, for example becoming read-only 90 days after Paid? **Closed on 2026-11-23** (MVP Scope v1.1 Revise and resend, Non-functional requirements; M20 7:13): a link works for 7 days. The details are OQ-66. | Later | Team + Legal | NFR-9 | — |
 | OQ-19 | What is the support channel for Providers? *Closed part:* 99.5% uptime is a team decision. | Later | Client | NFR-15, FR-63 | — |
 | OQ-20 | **Closed:** full WCAG compliance is not required; only an enlarged text size (M30 D9). | Later | Legal | NFR-18 | — |
 | OQ-21 | **Closed:** tax added on top; each Line item taxable or not, one rate; same on Estimates; rate changeable per Document (TAX-1–TAX-4). No "deducted" option (team decision). | Data model | Client | FR-3, FR-27, BR-12 | 8 |
 | OQ-22 | What must an Invoice show: number format, due date or payment terms, notes? | Config | Client | FR-40 | 10 |
-| OQ-23 | Product name. Needed before the pilot launch. *Closed part:* stack and hosting are chosen by the developers. | Later | Client + Team | — | — |
+| OQ-23 | **Closed:** product name HandyMate, agreed with the client on 2026-11-18; stack and hosting are chosen by the developers. | Later | Client + Team | — | — |
 | OQ-24 | **Withdrawn: not applicable.** The Provider sets each Catalog item's price (T 41:04, T 42:33); parts costs are Expenses (FR-57). | Data model | Client | FR-16, FR-58 | — |
-| OQ-25 | May Providers pass Payment fees to the Customer? Some states ban surcharges. | Later | Client + Legal | BR-5 | — |
+| OQ-25 | May Providers pass Payment fees to the Customer? Some states ban surcharges. **Changed on 2026-11-23** (MVP Scope v1.1 Postponed Functionality): Release 2, with real card payments. | Later | Client + Legal | BR-5 | — |
 | OQ-26 | Should there be reminders for unanswered Estimates and unpaid Invoices? | Later | Client | FR-28, FR-41 | — |
 | OQ-27 | Partial payments, and bank transfers (which can fail days later)? | Later | Client | FR-47, BR-9 | — |
 | OQ-28 | **Withdrawn: not applicable.** The client's "don't delete" is about the system keeping documents for 2 years (T 50:55–51:40), not about deletion by the Provider. Privacy requests are for the client's legal department (NFR-23, T 57:09). | Later | Legal | NFR-19 | — |
 | OQ-29 | **Closed:** no license number on Documents, licenses aren't verified; legal questions are owned by the client (T 1:28:27, T 55:43, T 57:09). | Later | Legal | FR-3 | — |
-| OQ-30 | Job statuses: keep Created, Scheduled, In progress, Completed, or use Joist-style Active / Complete instead? (TN OQ-08 point 6) | Data model | Client | FR-20, FR-21, FR-59, §6.2 | — |
-| OQ-31 | Can a Visit exist without a Job, for example a first Estimate visit? (TN OQ-08 point 5) | Data model | Client | FR-22, FR-60 to FR-62 | — |
-| OQ-32 | Are Expenses linked to the Invoice instead of the Job, as in Joist? (TN OQ-08 point 7) | Data model | Client | FR-57 to FR-59 | — |
-| OQ-33 | Should the app ask the Provider "Is the Job completed?", for example after a Visit? (TN OQ-16) | Flow | Client | FR-20, FR-21 | — |
+| OQ-30 | Job statuses: keep Created, Scheduled, In progress, Completed, or use Joist-style Active / Complete instead? (TN OQ-08 point 6) **Closed on 2026-11-23** (MVP Scope v1.1 Job status; M20 5:24–5:43): Active / Completed / Canceled. The details are OQ-52. | Data model | Client | FR-20, FR-21, FR-59, §6.2 | — |
+| OQ-31 | Can a Visit exist without a Job, for example a first Estimate visit? (TN OQ-08 point 5) **Closed on 2026-11-23** (M20 20:03; MVP Scope v1.1 Job card): Visits live inside a Job. | Data model | Client | FR-22, FR-60 to FR-62 | — |
+| OQ-32 | Are Expenses linked to the Invoice instead of the Job, as in Joist? (TN OQ-08 point 7) **Closed on 2026-11-23** (MVP Scope v1.1 Expenses on job; M20 11:33): Expenses belong to a Job. | Data model | Client | FR-57 to FR-59 | — |
+| OQ-33 | Should the app ask the Provider "Is the Job completed?", for example after a Visit? (TN OQ-16) See also OQ-52. | Flow | Client | FR-20, FR-21 | — |
 | OQ-34 | Can the Provider add a Visit to their phone's calendar? (TN OQ-15) | Flow | Client | FR-22 | — |
-| OQ-35 | Does an Estimate have a validity period ("valid until") and a notes field? (TN OQ-13; expiry behaviour is in OQ-9) | Flow | Client | FR-26, FR-28, FR-30 | — |
-| OQ-36 | Does the Provider preview the Estimate "through the Customer's eyes" before sending? (TN OQ-14) | Flow | Client | FR-28 | — |
+| OQ-35 | Does an Estimate have a validity period ("valid until") and a notes field? (TN OQ-13; expiry behaviour is in OQ-9) **Changed on 2026-11-23** (MVP Scope v1.1 Revise and resend): the link works 7 days. Still open: a "valid until" date on the Estimate and a notes field. | Flow | Client | FR-26, FR-28, FR-30 | — |
+| OQ-36 | Does the Provider preview the Estimate "through the Customer's eyes" before sending? (TN OQ-14) **Closed on 2026-11-23** (MVP Scope v1.1 Estimate management and actions, Invoice management and actions): a Preview action on Estimates and Invoices. | Flow | Client | FR-27, FR-28 | — |
 | OQ-37 | Should new or Trial accounts have limits against abuse beyond a verified email, for example a daily limit on sent Invoices, or do we rely only on blocking after a complaint? (TN OQ-37) | Flow | Client | FR-1, FR-63, NFR-25 | — |
-| OQ-38 | Does the Customer card show the history of Estimates, Invoices and Payments? Can the Provider call or message the Customer from the card? (TN OQ-17) | Flow | Client | FR-11 | — |
+| OQ-38 | Does the Customer card show the history of Estimates, Invoices and Payments? Can the Provider call or message the Customer from the card? (TN OQ-17) **Changed on 2026-11-23** (MVP Scope v1.1 Customer card, Postponed Functionality; M20 17:42): the Customer's history on the card is Release 2. Still open: call or message actions. | Flow | Client | FR-11 | — |
 | OQ-39 | When the Provider adds a new Line item to a Document, is it taxable or not taxable by default? | Flow | Client | FR-27 | — |
 | OQ-40 | Who owns the accounts for hosting, the domain and the email service: the client's company, or the team until launch? | Later | Client | NFR-23 | — |
 | OQ-41 | **Closed:** the logo limit is 1 MB (M12 D8). | Data model | Client | FR-3 | — |
-| OQ-42 | What can the Provider delete himself: unsent draft Estimates and Invoices; sent Estimates and Invoices; a Customer card with sent Documents or Payments; a Job with sent Documents or Payments? The client said only that the system doesn't delete documents for 2 years (T 51:40). *Answered part:* a Customer with sent Documents is archived, not deleted (M12 D6). | Data model | Client | FR-15, FR-25, FR-36, FR-45 | — |
-| OQ-43 | When is the dark theme delivered, and what does it cover? The client asked that the app follow the phone's light or dark setting (M12 D9); the team proposes the scope and timing. | Later | Team | DESIGN.md, EXPERIENCE.md | — |
+| OQ-42 | What can the Provider delete himself: unsent draft Estimates and Invoices; sent Estimates and Invoices; a Customer card with sent Documents or Payments; a Job with sent Documents or Payments? The client said only that the system doesn't delete documents for 2 years (T 51:40). *Answered part:* a Customer with sent Documents is archived, not deleted (M12 D6). **Changed on 2026-11-23** (MVP Scope v1.1 Job actions, Delete an estimate, Delete or archive a customer; M20 5:43, 7:13): a Job can be deleted only if its Documents are Drafts; only a Draft Estimate can be deleted; only a Customer without linked and shared Documents can be deleted. What "shared" means without a Sent status is OQ-50. | Data model | Client | FR-15, FR-25, FR-36, FR-45 | — |
+| OQ-43 | When is the dark theme delivered, and what does it cover? The client asked that the app follow the phone's light or dark setting (M12 D9); the team proposes the scope and timing. **Closed on 2026-11-23** (MVP Scope v1.1 Postponed Functionality; M20 17:42): Release 2. | Later | Team | DESIGN.md, EXPERIENCE.md | — |
+| OQ-44 | **Open.** A Customer added by hand on a Job: which fields are required? MVP Scope v1.1 Job card has name, address and phone; the Customer card rules need name and email (FR-11). Options: (a) the same rules as the Customer card; (b) only name, address and phone, and if "Save to Customers" is unticked the Customer exists only on the Job, with no email. Does the duplicate-phone warning apply? | Data model | Client | FR-18, FR-11 | — |
+| OQ-45 | **Open.** Editing an Approved Estimate. MVP Scope v1.1 Estimate status: "Approved estimate becomes Draft after it was edited by provider (TBD)"; the PRD says an Approved Estimate can't be edited. Options: (a) Approved can't be edited (extra work per OQ-2); (b) editing returns it to Draft. If (b): what happens to the Draft Invoice created on approval, and to the Customer's old link? Related to OQ-2. | Flow | Client | §6.2 Estimate, FR-34, FR-37 | — |
+| OQ-46 | **Open.** Pilot signals. MVP Scope v1.1 lists "share of Invoices paid by card through the link" and "how often Providers open the weekly and monthly Profit", but card payments are Release 2 and the Profit overview is out of the MVP. Options: (a) replace them with the share of Invoices paid through the link (simulated) against cash; (b) drop both; (c) keep them and ask the client. Are SM-1 to SM-8 kept for the product, or replaced for the MVP? | Later | Client + Team | §9 | — |
+| OQ-47 | **Open.** Tax required to save a Document. MVP Scope v1.1: "cannot be saved without a tax rate. A notification prompts the user to fill in the tax form"; earlier, Documents could be created with no tax (M05 slide 9). Is 0% a valid rate? Is the "tax form" the Tax settings or the Document's tax? What is the prompt text? | Flow | Client | FR-27, FR-3 | — |
+| OQ-48 | **Open.** Editing and Versions without a "Sent" status. Can a Draft whose link was generated still be edited? Does an edit create a new link and Version, and what does the old link show? Is Withdraw (FR-33) still needed? Can an Invoice be edited after its link was shared (FR-42)? Does the timeline say "Version n sent" or "link generated"? What creates a Version? | Data model | Client + Team | Glossary "Version", FR-29, FR-33, FR-42 | — |
+| OQ-49 | **Open.** Estimate status word and status after a revision. MVP Scope v1.1 says "Not approved"; the Customer's button is Reject; the PRD says "Rejected". Options: (a) show "Not approved"; (b) keep "Rejected". After the Provider revises the Estimate and shares a new link, does it go back to Draft? | Flow | Client | §6.2 Estimate, FR-31, FR-34 | — |
+| OQ-50 | **Open.** "Linked and shared documents" without a Sent status. Is a Draft whose link was generated "shared"? Can such a Job or Customer still be deleted? Can a Customer with no Documents be archived? | Data model | Client | FR-15, FR-25 | — |
+| OQ-51 | **Open.** Cash payment details. Does "cash" also cover checks? Can a cash mark be undone (FR-52), given that a Paid Invoice can't be edited or canceled? Is the payment date entered, or is it the moment of the tap? Is there a confirmation? How is the method shown? | Flow | Client | FR-51, FR-52, FR-46 | — |
+| OQ-52 | **Open.** Job status details. Can the Provider set Completed by hand, for example for a Job with no Invoice (see OQ-33)? Can a Canceled Job be reopened? Can a Job with a Paid Invoice be canceled? Is the completion date still recorded? | Flow | Client | FR-20, FR-21, §6.2 Job, §6.3 | — |
+| OQ-53 | **Open.** Job list gaps. Where do Jobs with no Visit, with only past Visits, or with Visits after next week go? How are the Completed and Canceled tabs grouped? What does search match (description, Customer, address, phone)? Is "Up to 5 jobs are shown on one screen" a layout target or a page size? | Flow | Client | FR-24 | — |
+| OQ-54 | **Open.** Support contact on Customer pages (FR-65) while the Admin tool is Release 2 and there are no Customer emails. Options: (a) keep the support contact on Customer pages; (b) Release 2 with Admin. | Flow | Client | FR-65 | — |
+| OQ-55 | **Open.** Trial. The pilot is free, and Subscription and Read-only mode are Release 2. Is the Trial (FR-5) also Release 2? Is the Trial start still stored at sign-up? | Data model | Client | FR-5, BR-2, Glossary "Trial" | — |
+| OQ-56 | **Open.** What is blocked before the email is verified, and before the business name and phone are set? The rule was "can't send", and there's no Send now. Options: (a) block Generate link; (b) block nothing and show the banner only. | Flow | Client | FR-1, FR-2, NFR-25 | — |
+| OQ-57 | **Open.** Customer block and header on Documents. MVP Scope v1.1: Customer info "name, address, phone" and header "provider name, phone number, address". The PRD has the Customer's email, and the Provider's logo and email. Is the Customer's email dropped from Documents? Do the Provider's logo and email stay in the header? | Flow | Client | FR-4, FR-30, Glossary "Version" | — |
+| OQ-58 | **Open.** Is the "Your password was changed" email also sent after a change under More › Account, or only after a reset? | Config | Client + Team | FR-1 | — |
+| OQ-59 | **Open.** In-app notifications are a Could; the team answers in 2–3 weeks (M20 14:04–15:22). Until then, are the notification list, badge and bell kept as a separate Could item? | Flow | Team | FR-56, FR-68 | — |
+| OQ-60 | **Open.** Invoice created directly in a Job against the Draft Invoice created on approval (one Invoice per Job). Can the Provider create an Invoice directly while the Estimate is a Draft or Not approved? If an Invoice already exists and the Estimate is approved later, what happens? | Data model | Client | FR-37, FR-38 | — |
+| OQ-61 | **Open.** PWA install hint and push. The hint was shown "after the first sent Estimate", and there's no Sent now. Options: (a) after the first generated link; (b) drop the hint. Is push in the MVP at all? | Later | Team | FR-56, NFR-2 | — |
+| OQ-62 | **Open.** New visual specs and texts that aren't in the sources: the Add job item in the bar, the Home Visit list, the Job group headings, the Generate link and Copy link control and its "link copied" message, the Payment page, Mark as paid in cash, the Home first-run and empty texts, the tax-missing prompt, the expired-link page, the Job cancel confirmation. Options: (a) the team proposes them and the client approves; (b) leave them as TBD. | Config | Client + Team | FR-66 to FR-68, FR-27, FR-28, FR-47, FR-51 | — |
+| OQ-63 | **Open.** NFR-17's 3-tap rule ("Approved Estimate → sent Invoice"), now that the Invoice is created automatically. Options: (a) reword it, for example to "Approved Estimate → Invoice link copied"; (b) drop it. | Config | Team | NFR-17, SM-C4 | — |
+| OQ-64 | **Open.** Non-functional requirements that MVP Scope v1.1 doesn't list: performance (NFR-13), uptime (NFR-15), concurrency (NFR-21), load (NFR-24). Options: (a) keep them; (b) mark them not required for the pilot. | Later | Client + Team | NFR-13, NFR-15, NFR-21, NFR-24 | — |
+| OQ-65 | **Open.** Release 2 order. Card payments come first if there's time (M20 21:47, 22:08). In what order does the team rank the rest? | Later | Team | §8.2 | — |
+| OQ-66 | **Open.** Link expiry after 7 days, for Estimate and Invoice links alike. What does an expired link show? Can the Provider generate a new link for the same Document? Does an unpaid Invoice need a new link after 7 days? | Flow | Client + Team | FR-28, FR-41, NFR-9, BR-23 | — |
+| OQ-67 | **Open.** Visit details. Is the Visit time a single time or a window? Does a Visit keep its own address, or use the Job address ("Job can be updated: … address")? Does tapping a Visit on Home open its Job? | Data model | Client | FR-22, FR-66, FR-62, Glossary "Visit" | — |
+| OQ-68 | **Open.** Paid invoices total on Home (Could). The meeting said "for the last months" (M20 1:57); MVP Scope v1.1 says "this month". Confirm "this month". Is it a separate Could story or part of the Home story? | Config | Client | FR-67 | — |
+| OQ-69 | **Open.** Colour of the Job status chip "Active". The sources don't say; DESIGN.md uses the Info blue family until decided. | Design | Team | MVP Scope v1.1 Job status | — |
+| OQ-70 | **Open.** Label of the navigation button: "Add job" (MVP Scope v1.1 App navigation) or "Add Job" (the rule that Job, Estimate and Invoice always start with a capital letter on the Provider's screens). | Design | Team | FR-68 | — |
+| OQ-71 | **Open.** The Confirm dialog example "Cancel this Estimate? …": an Estimate is now canceled only together with its Job (MVP Scope v1.1 Estimate status). Which example text to use? | Design | Team | MVP Scope v1.1 Estimate status | — |
 
 ## 12. Assumptions index
 
@@ -873,54 +993,42 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | §1 thesis | Providers will pay for profit plus simplicity |
 | FR-1 | Email verification before the first send; reset link expires after 60 minutes |
 | FR-2 | Onboarding asks only for name and phone |
-| FR-5, FR-6 | No card for the Trial; countdown from day 11; subscribing during the Trial doesn't shorten it |
-| FR-7, FR-8, BR-18, §6.2 Subscription | Cancel in 3 taps, effective at end of period; 7-day grace period; Subscription states |
-| FR-9 | Read-only Providers can subscribe and change password and billing; Customer links keep working |
+| FR-5, FR-6 | No card for the Trial; countdown from day 11; subscribing during the Trial doesn't shorten it (FR-6 Release 2; FR-5 OQ-55) |
+| FR-7, FR-8, BR-18, §6.2 Subscription | Cancel in 3 taps, effective at end of period; 7-day grace period; Subscription states (Release 2) |
+| FR-9 | Read-only Providers can subscribe and change password and billing; Customer links keep working (Release 2) |
 | FR-13, NFR-11 | Private notes never appear on Customer-facing output |
-| FR-25 | Delete rules for Jobs (OQ-42) |
-| FR-16 | Catalog changes don't alter existing Line items |
-| FR-19, Glossary "Job" | Automatic Job creation and the "Add to open Job?" prompt; at most one Estimate and one Invoice per Job |
-| FR-20, §6.2 Job | Cancelled Job status |
 | FR-22 | Overlapping Visits allowed with a warning |
-| FR-23 | Side-by-side comparison with Added, Removed and Changed |
+| FR-23 | Side-by-side comparison with Added, Removed and Changed (out of the MVP) |
 | FR-27, BR-13 | Amount limits and rounding |
-| FR-24 | Job list rows show the amount (Invoice total, else Estimate total) |
-| FR-56 | Push notifications when the app is on the home screen |
-| FR-65 | Support email on Customer links and emails |
+| FR-56 | Push notifications when the app is on the home screen (OQ-61) |
+| FR-65 | Support email on Customer links and emails (OQ-54) |
 | NFR-24 | 1,500 paying Providers used as the load target |
-| SM-7, SM-8 | Online-payment share and time-to-payment metrics; baseline before targets |
+| SM-7, SM-8 | Online-payment share and time-to-payment metrics; baseline before targets (SM-7 needs Release 2) |
 | SM-C5 | Features per screen should not grow |
-| FR-29 | Version snapshot; superseded-link message; Provider can view old Versions |
+| FR-29 | Version snapshot; superseded-link message; Provider can view old Versions (OQ-48) |
 | FR-31 | Rejection comment required, up to 1,000 characters |
-| FR-33, FR-35, §6.2 Estimate | Withdraw and Cancel; Draft, Sent and Cancelled statuses |
-| FR-38 | An Invoice can be created without an Estimate |
-| FR-39 | Up to 10 Photos per Invoice |
+| FR-33, FR-35, §6.2 Estimate | Withdraw (OQ-48); the canceled-link message; an Approved Estimate can't be edited (OQ-45) |
+| FR-39 | Up to 10 Photos per Invoice (out of the MVP) |
 | FR-40 | Numbering E-0001 and I-0001; "Due on receipt" |
-| FR-41, FR-50, Glossary "Payout account" | Own Payout account, optional; Invoice sent without pay online when not connected |
-| FR-42, FR-43, FR-46, §6.2 Invoice | Edit returns a Sent Invoice to Draft; Void; Paid locked; Invoice statuses |
-| FR-47, BR-9 | Cards and wallets only; no partial payments or bank transfers |
-| FR-53, FR-54 | Refund and dispute flags; duplicate-payment flag |
-| FR-56 | In-app plus email Notifications (OQ-13) |
-| FR-57 | No receipt photos, categories or general Expenses in v1 |
-| FR-58, FR-59, Glossary "Profit" | Profit formula including Payment fees; "Expected" label; "Costs so far"; Monday-to-Sunday weeks; attribution by completion date; costs on unbilled Jobs |
-| FR-63, FR-64, Glossary "Admin", §6.3 | Block side effects; unblock and search; separate sign-in with two-factor authentication; audit log; Admin can't see Private notes or Profit |
-| BR-5 | Fee pass-through not offered in v1 |
+| FR-50, Glossary "Payout account" | Own Payout account, optional (Release 2) |
+| FR-42, FR-43 | Edit returns a Sent Invoice to Draft (OQ-48); the canceled-link message |
+| BR-9 | No partial payments or bank transfers |
+| FR-53, FR-54 | Refund and dispute flags; duplicate-payment flag (Release 2) |
+| FR-59 | Monday-to-Sunday weeks; attribution by completion date; costs on unbilled Jobs (out of the MVP) |
+| FR-63, FR-64, Glossary "Admin", §6.3 | Block side effects; unblock and search; separate sign-in with two-factor authentication; audit log; Admin can't see Private notes or Profit (Release 2) |
+| BR-5 | Fee pass-through not offered in v1 (Release 2) |
 | BR-16 | Budget currency is USD |
 | NFR-1 | 360 px minimum width |
-| NFR-3 | Browser list |
 | NFR-6 | UTC storage |
-| NFR-7, NFR-8 | Account security and data isolation baseline |
-| NFR-9, NFR-10 | Customer-link and payment security |
-| NFR-12 | Private Photo storage and metadata stripping |
-| NFR-13, NFR-14 | Performance targets; 2 MB Photo compression |
+| NFR-7 | Account security baseline |
+| NFR-9, NFR-10 | Customer-link and payment security (NFR-10 Release 2) |
+| NFR-12 | Private Photo storage and metadata stripping (out of the MVP) |
+| NFR-13, NFR-14 | Performance targets (OQ-64); 2 MB Photo compression (out of the MVP) |
 | NFR-16 | "Couldn't save" message |
-| NFR-17 | 3-tap target |
-| NFR-18 | Zoom, large-text and tap-target rules |
+| NFR-17 | 3-tap target (OQ-63) |
 | NFR-19 | "At least" 2 years |
-| NFR-20 | Email timing and sender |
-| NFR-21 | Concurrency check |
-| FR-20, FR-24, FR-26, FR-37, FR-48, FR-61 | Completion date recorded and cleared; Completed and Cancelled Jobs hidden by default; where a copied Estimate goes; superseded-by-Invoice message; "Paid on" link state; greyed-out Visits |
-| §8.1 | Delivery order |
+| NFR-21 | Concurrency check (OQ-64) |
+| FR-37, FR-48, FR-61 | Superseded-by-Invoice message; "Paid on" link state; greyed-out Visits (FR-61 Release 2) |
 | §11 | Due before the UX spec is signed off |
 | UJ-2, §8.2 | No reminders for unanswered Estimates |
 | SM-2 to SM-6 | Secondary metric targets |

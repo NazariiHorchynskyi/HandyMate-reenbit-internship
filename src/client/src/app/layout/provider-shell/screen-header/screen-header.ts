@@ -5,6 +5,7 @@ import { filter, map } from 'rxjs';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { AppHistoryService } from '../app-history.service';
+import { HEADER_ACTION_ID, ScreenHeaderService } from './screen-header.service';
 
 /** What the bell says until notifications ship (Epic 4). */
 export const NOTIFICATIONS_COMING_SOON = 'Coming soon';
@@ -35,15 +36,21 @@ interface HeaderState {
             <app-icon name="chevron-left" />
           </button>
         }
-        <h1 class="title">{{ state().title }}</h1>
-        <button
-          type="button"
-          class="icon-button bell"
-          aria-label="Notifications"
-          (click)="showNotifications()"
-        >
-          <app-icon name="bell" />
-        </button>
+        <h1 class="title">{{ override.title() ?? state().title }}</h1>
+        @if (override.action(); as action) {
+          <button [id]="actionId" type="button" class="action" (click)="action.run()">
+            {{ action.label }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="icon-button bell"
+            aria-label="Notifications"
+            (click)="showNotifications()"
+          >
+            <app-icon name="bell" />
+          </button>
+        }
       </div>
     </header>
   `,
@@ -55,6 +62,9 @@ export class ScreenHeader {
   private readonly titleStrategy = inject(TitleStrategy);
   private readonly history = inject(AppHistoryService);
   private readonly toast = inject(ToastService);
+
+  protected readonly override = inject(ScreenHeaderService);
+  protected readonly actionId = HEADER_ACTION_ID;
 
   protected readonly state = toSignal(
     this.router.events.pipe(

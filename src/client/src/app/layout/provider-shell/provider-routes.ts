@@ -25,6 +25,12 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
     loadChildren: () => import('../../features/jobs/jobs.routes').then((m) => m.JOBS_ROUTES),
   },
   {
+    path: 'customers',
+    data: { tab: { label: 'Customers', icon: 'customers', order: 3 } },
+    loadChildren: () =>
+      import('../../features/customers/customers.routes').then((m) => m.CUSTOMERS_ROUTES),
+  },
+  {
     path: 'more',
     data: { tab: { label: 'More', icon: 'more', order: 4 } },
     loadChildren: () => import('../../features/more/more.routes').then((m) => m.MORE_ROUTES),

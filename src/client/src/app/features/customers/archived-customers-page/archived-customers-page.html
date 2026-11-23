@@ -1,0 +1,96 @@
+<div class="page">
+  @if (failure(); as message) {
+    <app-banner
+      #failureMessage
+      class="failure"
+      variant="danger"
+      announce="alert"
+      actionLabel="Try again"
+      [busy]="restoring() !== null"
+      (action)="retry()"
+      >{{ message.text }}</app-banner
+    >
+  }
+
+  <label class="label" for="archived-search">Search archived customers</label>
+  <div class="search">
+    <app-icon name="search" />
+    <input
+      #searchField
+      id="archived-search"
+      class="input"
+      type="search"
+      placeholder="Name or phone"
+      autocomplete="off"
+      [value]="text()"
+      (input)="onInput($event)"
+    />
+  </div>
+
+  @if (state() === 'content' || state() === 'empty') {
+    <div class="bar">
+      <span class="counter" role="status">{{ counter() }}</span>
+    </div>
+  }
+
+  <app-screen-state
+    [class.load-error]="state() === 'error'"
+    [state]="state()"
+    emptyIcon="archive"
+    [emptyTitle]="emptyTitle"
+    [emptyText]="emptyText"
+    [errorText]="loadErrorText"
+    (retry)="reload()"
+  >
+    <ng-template appScreenSkeleton>
+      <div class="bar"><app-skeleton class="line counter-line" /></div>
+      <div class="rows">
+        @for (row of skeletonRows; track row) {
+          <div class="row skeleton-row">
+            <span class="text">
+              <app-skeleton class="line name-line" /><app-skeleton class="line meta-line" />
+            </span>
+          </div>
+        }
+      </div>
+    </ng-template>
+    <ng-template appScreenContent>
+      @if (rows().length) {
+        <ul class="rows">
+          @for (row of rows(); track row.id) {
+            <li class="row archived-row">
+              <a class="link" [routerLink]="['/customers', row.id]">
+                <span class="text">
+                  <span class="name">{{ row.name }}</span>
+                  @if (row.meta) {
+                    <span class="meta">{{ row.meta }}</span>
+                  }
+                </span>
+              </a>
+              <button
+                #restoreButton
+                class="restore"
+                type="button"
+                [attr.aria-label]="'Restore ' + row.name"
+                [disabled]="restoring() !== null && restoring() !== row.id"
+                [attr.aria-disabled]="restoring() === row.id ? 'true' : null"
+                [attr.aria-busy]="restoring() === row.id ? 'true' : null"
+                (click)="restore(row)"
+              >
+                @if (restoring() === row.id) {
+                  <app-spinner />
+                }
+                Restore
+              </button>
+            </li>
+          }
+        </ul>
+        <p class="note"><app-icon name="archive" />{{ note }}</p>
+      } @else {
+        <div class="no-match">
+          <h2 class="no-match-title">{{ noMatch() }}</h2>
+        </div>
+      }
+    </ng-template>
+  </app-screen-state>
+</div>

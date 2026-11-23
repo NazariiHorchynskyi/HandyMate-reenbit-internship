@@ -10,7 +10,16 @@ export type IconName =
   | 'chevron-right'
   | 'chevron-left'
   | 'jobs'
-  | 'bell';
+  | 'customers'
+  | 'close'
+  | 'bell'
+  | 'phone'
+  | 'map-pin'
+  | 'lock'
+  | 'search'
+  | 'refresh'
+  | 'plus'
+  | 'archive';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -65,9 +74,49 @@ export type IconName =
           <path d="M8.5 7V5a1 1 0 0 1 1-1h5a1 1 0 0 1 1 1v2" />
           <path d="M3 13h18" />
         }
+        @case ('customers') {
+          <circle cx="9" cy="8" r="3.5" />
+          <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+          <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8" />
+          <path d="M18.5 14.2a6.5 6.5 0 0 1 3 5.8" />
+        }
+        @case ('close') {
+          <path d="M6 6l12 12" />
+          <path d="M18 6L6 18" />
+        }
         @case ('bell') {
           <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
           <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+        }
+        @case ('phone') {
+          <path
+            d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"
+          />
+        }
+        @case ('map-pin') {
+          <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+          <circle cx="12" cy="9.5" r="2.5" />
+        }
+        @case ('lock') {
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        }
+        @case ('search') {
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-4-4" />
+        }
+        @case ('refresh') {
+          <path d="M20 12a8 8 0 1 1-2.3-5.7" />
+          <path d="M20 4v5h-5" />
+        }
+        @case ('plus') {
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        }
+        @case ('archive') {
+          <rect x="3" y="4" width="18" height="5" rx="1" />
+          <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" />
+          <path d="M10 13h4" />
         }
         @case ('warning') {
           <path

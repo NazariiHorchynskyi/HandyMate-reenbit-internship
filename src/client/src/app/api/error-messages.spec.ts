@@ -149,6 +149,33 @@ describe('password reset texts', () => {
   });
 });
 
+describe('Customer card texts (Story 2.1)', () => {
+  it.each([
+    [ApiProblemDetailsCode.Customer_name_required, 'Add a customer name.'],
+    [ApiProblemDetailsCode.Customer_email_invalid, 'Enter an email like name@example.com.'],
+    // Not agreed yet: the wrong-email text until then.
+    [ApiProblemDetailsCode.Customer_email_required, 'Enter an email like name@example.com.'],
+    [ApiProblemDetailsCode.Customer_phone_invalid, 'Enter 10 digits.'],
+    [ApiProblemDetailsCode.Customer_other_label_required, 'Add a label.'],
+    [ApiProblemDetailsCode.Customer_notes_too_long, 'Use up to 1,000 characters.'],
+  ])('uses the form design text (2.1-T1) for %s', (code, text) => {
+    expect(ERROR_MESSAGES[code]).toBe(text);
+  });
+
+  it('lists the Business name characters for a wrong Customer name (BA decision, 16.11)', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Customer_name_invalid]).toBe(
+      'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! -',
+    );
+  });
+
+  it('uses one phone text on the Company profile and the Customer card', () => {
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid]).toBe('Enter 10 digits.');
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid]).toBe(
+      ERROR_MESSAGES[ApiProblemDetailsCode.Customer_phone_invalid],
+    );
+  });
+});
+
 describe('errorMessageFor', () => {
   it.each(Object.entries(ERROR_MESSAGES))('returns the text for %s', (code, text) => {
     expect(errorMessageFor(code)).toBe(text);

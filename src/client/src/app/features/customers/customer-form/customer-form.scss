@@ -1,0 +1,258 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+:host {
+  display: contents;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+
+.field {
+  min-width: 0;
+}
+
+// A field label, the legend of a fieldset and the discard question are the same text style.
+.label,
+.legend,
+.discard {
+  @include typography('label');
+
+  color: var(--color-ink-primary);
+}
+
+.label {
+  display: block;
+  margin-block-end: var(--spacing-2);
+}
+
+.input {
+  @include field-input;
+}
+
+.notes {
+  min-height: rem(112px);
+  font-family: inherit;
+  resize: vertical;
+}
+
+// A group of fields (a fieldset), an Address block, and the label pills: flex containers with no box of their own.
+.group,
+.address,
+.pills {
+  display: flex;
+}
+
+.group,
+.address {
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+
+.group,
+.pills {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.row {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+
+  .input {
+    flex: 1;
+  }
+}
+
+.text {
+  @include text-action;
+
+  &:disabled {
+    color: var(--color-ink-disabled);
+    cursor: default;
+  }
+}
+
+.add {
+  align-self: flex-start;
+}
+
+.legend,
+.discard {
+  margin: 0;
+}
+
+.legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+
+// The hint and the counter are the same line style.
+.hint,
+.counter {
+  @include field-hint;
+}
+
+.hint {
+  margin-block: 0;
+}
+
+// Address label pills (2.1-T1): one row, 40 px tall, always one selected. A native radio group inside, so the arrow
+// keys move the choice; the radio itself is hidden and its pill shows the state. Selected: blue text and border with
+// a light fill. Other: a dashed outline.
+.pills {
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+
+.pill {
+  @include typography('label');
+
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--spacing-tap-target);
+  min-height: rem(40px);
+  padding-inline: var(--spacing-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--rounded-full);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+  cursor: pointer;
+
+  &.other {
+    border-style: dashed;
+  }
+
+  &:has(.pill-input:checked) {
+    border-style: solid;
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+    background-color: var(--color-primary-tint);
+  }
+
+  &:has(.pill-input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset-width);
+    box-shadow: 0 0 0 var(--focus-ring-offset-width) var(--focus-ring-offset-color);
+  }
+
+  &:has(.pill-input:disabled) {
+    cursor: default;
+  }
+}
+
+.pill-input {
+  @include visually-hidden;
+}
+
+.counter {
+  text-align: end;
+
+  &.over {
+    color: var(--color-danger);
+  }
+}
+
+.footer-row,
+.buttons {
+  display: flex;
+  gap: var(--spacing-3);
+}
+
+.footer-row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.buttons {
+  flex: 1;
+
+  > button {
+    flex: 1;
+  }
+}
+
+.discard {
+  flex: 1 0 100%;
+}
+
+// The footer buttons share their shape; the colours (components.button-primary, button-danger and a plain outline) differ.
+.primary,
+.danger,
+.secondary {
+  @include typography('button');
+
+  box-sizing: border-box;
+  display: inline-flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--spacing-control-height);
+  margin: 0;
+  padding-block: var(--spacing-2);
+  padding-inline: var(--spacing-4);
+  border-radius: var(--rounded-md);
+  cursor: pointer;
+
+  // A working button keeps its colour: it is busy, not unavailable.
+  &:disabled {
+    cursor: progress;
+  }
+}
+
+.primary,
+.danger {
+  width: 100%;
+}
+
+.primary {
+  border: 0;
+  color: var(--color-ink-on-primary);
+  background-color: var(--color-primary);
+
+  // The mouse gets the pressed colour too; touch screens only on tap (a :hover would stick after the tap).
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-primary-pressed);
+    }
+  }
+
+  &:active {
+    background-color: var(--color-primary-pressed);
+  }
+}
+
+.danger {
+  border: 2px solid var(--color-danger);
+  color: var(--color-danger);
+  background-color: var(--color-surface-base);
+
+  &:active {
+    background-color: var(--color-danger-tint);
+  }
+}
+
+.secondary {
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+
+  &:active {
+    background-color: var(--color-neutral-tint);
+  }
+
+  &:disabled {
+    color: var(--color-ink-disabled);
+    cursor: default;
+  }
+}

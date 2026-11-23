@@ -61,4 +61,27 @@ public sealed class EmailConfirmationController(
 
         return Accepted();
     }
+
+    /// <summary>Sends a new confirmation link to the user from a confirmation link that does not work, without a sign-in (Story 1.2).</summary>
+    /// <remarks>Anonymous: the page that link opens is often used on another device. Takes only the <c>userId</c> from the link and sends to the address stored on that account, never to an address from the request. Always <c>202</c>, whether or not an email was sent (a missing, malformed or unknown user, a confirmed email, or a request inside the one-email-per-minute limit, sends nothing), so the client must not promise that an email was sent. An empty or unreadable body is the only <c>400</c>: it is rejected before this runs.</remarks>
+    [HttpPost("resend-confirmation-by-link", Name = "ResendConfirmationByLink")]
+    // Called by the page an email link opens, often by someone who is not signed in.
+    [AllowAnonymous]
+    [EnableRateLimiting(ResendConfirmationRateLimitSettings.PolicyName)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status429TooManyRequests, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<IActionResult> ResendConfirmationByLinkAsync(ResendConfirmationByLinkRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // A value that is not a user id sends nothing and gets the same answer as a real one (D6).
+        if (Guid.TryParse(request.UserId, out var userId))
+        {
+            await resendConfirmationHandler.HandleAsync(new ResendConfirmationCommand(userId), cancellationToken);
+        }
+
+        return Accepted();
+    }
 }

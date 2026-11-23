@@ -7,10 +7,17 @@
   color-scheme: light;
 
   @include tokens.custom-properties;
+
+  // The height of the iPhone home indicator area; 0 elsewhere (Design Note 1.1-T12). Needs viewport-fit=cover in
+  // index.html. Everything pinned to the bottom edge adds it: the tab bar, the offsets above it, and the sticky action
+  // bar outside the shell.
+  --safe-area-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 body {
   margin: 0;
+  // The notch sides of an iPhone in landscape; 0 elsewhere.
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   font-family: var(--font-family-system);
   font-size: var(--typography-body-font-size);
   font-weight: var(--typography-body-font-weight);

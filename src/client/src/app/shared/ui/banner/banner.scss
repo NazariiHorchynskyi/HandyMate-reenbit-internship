@@ -51,6 +51,21 @@ $line: calc(var(--typography-body-font-size) * var(--typography-body-line-height
   min-width: 0;
 }
 
+// Opt-in (centerActions): the sentence has the whole line and the actions are centred under it.
+:host(.banner-actions-centered) {
+  .body {
+    justify-content: center;
+  }
+
+  .text {
+    flex-basis: 100%;
+  }
+
+  .action {
+    margin-inline-start: 0;
+  }
+}
+
 .text {
   flex: 1 1 auto;
   min-width: 0;

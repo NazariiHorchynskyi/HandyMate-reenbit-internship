@@ -62,6 +62,10 @@ src/server/
 ├── README.md                         # Running, configuration, tests, migrations
 │
 ├── ServiceProvider.Domain/           # Entities and domain rules; no framework references
+│   ├── Customers/
+│   │   ├── Customer.cs               # A Customer of one Provider (IProviderOwned): name, email, phones, Addresses, On-site contact, private notes, Version
+│   │   ├── CustomerPhone.cs, CustomerAddress.cs, CustomerAddressLabel.cs, CustomerAddressInput.cs  # Owned rows and their input
+│   │   └── CustomerRules.cs          # Customer card field rules (reuses the Company profile phone rule)
 │   └── Providers/
 │       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version
 │       ├── ProviderPhone.cs, CompanyProfileRules.cs   # Phones and the Company profile field rules
@@ -86,6 +90,12 @@ src/server/
 │   │   ├── CompanyProfileValidator.cs, TaxAndTimeZoneValidator.cs  # Field errors before anything is loaded
 │   │   ├── LogoRules.cs              # Logo size and formats (JPG, PNG, up to 1 MB)
 │   │   └── ProfileErrorCodes.cs, IProviderRepository.cs, IFileStorage.cs
+│   ├── Customers/
+│   │   ├── CreateCustomer/, UpdateCustomer/  # Command + handler for each card change
+│   │   ├── GetCustomer/              # GetCustomerQuery + handler, ICustomerReader port, CustomerDetails (the only read model with PrivateNotes)
+│   │   ├── ListCustomers/            # ListCustomersQuery + handler, ICustomerListReader port, CustomerListItem (list row, no private data), CustomerList (rows + archived count)
+│   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
+│   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail
 │   ├── Persistence/IUnitOfWork.cs
 │   └── Status/                       # StatusService and its ports (app info, database status)
@@ -100,6 +110,7 @@ src/server/
 │   │   ├── ProviderIsolation.cs, ProviderIsolationSaveChangesInterceptor.cs, IProviderIsolatedContext.cs
 │   │   │                             # Global query filter and write guard for IProviderOwned entities
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
+│   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
 │   ├── Auth/                         # JwtTokenService, RefreshTokenStore, JwtSettings (+ validator)
@@ -114,7 +125,7 @@ src/server/
 │   ├── Program.cs                    # Startup and middleware pipeline
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # AuthController, EmailConfirmationController, PasswordResetController, MeController,
-│   │                                 #   ProvidersController, StatusController
+│   │                                 #   ProvidersController, CustomersController, StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims

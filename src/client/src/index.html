@@ -2,12 +2,21 @@
 <html lang="en-US">
   <head>
     <meta charset="utf-8" />
-    <title>Client</title>
+    <title>HandyMate</title>
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover: the page reaches the iPhone home indicator; the CSS keeps content clear with env(safe-area-inset-*). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- Global on purpose: the token in a reset link must not leave in a Referer header. -->
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <!-- Installed app (Design Note 1.1-T12). The status bar is --color-surface-base, the colour of the screen header;
+         the same value is theme_color in manifest.webmanifest. -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="HandyMate" />
+    <!-- default: an opaque status bar, so nothing is drawn under it. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   </head>
   <body>
     <app-root></app-root>

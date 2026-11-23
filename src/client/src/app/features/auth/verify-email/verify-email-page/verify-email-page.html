@@ -26,6 +26,32 @@
           <div class="panel">
             <h1 class="title">This link doesn't work</h1>
             <app-banner variant="danger">{{ invalidMessage }}</app-banner>
+            @if (canResend()) {
+              @switch (resendState()) {
+                @case ('sent') {
+                  <app-banner variant="info" announce="alert">
+                    If your email needs confirming, we've sent a new link.
+                  </app-banner>
+                }
+                @case ('failed') {
+                  <app-banner variant="danger" announce="alert">{{
+                    resendFailureMessage()
+                  }}</app-banner>
+                }
+              }
+              <button
+                class="secondary"
+                type="button"
+                [disabled]="resendState() === 'sending'"
+                [attr.aria-busy]="resendState() === 'sending' ? 'true' : null"
+                (click)="resend()"
+              >
+                @if (resendState() === 'sending') {
+                  <app-spinner />
+                }
+                Resend confirmation
+              </button>
+            }
           </div>
           <app-sticky-action-bar>
             <a class="primary" [routerLink]="homePath">Continue</a>
