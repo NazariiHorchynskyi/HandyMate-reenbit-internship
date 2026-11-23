@@ -404,6 +404,19 @@ describe('ItemForm', () => {
       }
     });
 
+    it('on Add, the errors replace the helper texts under Item name and Unit price, also for screen readers', async () => {
+      await create();
+
+      await save();
+
+      expect(errorText('name')).toBe(NAME_REQUIRED);
+      expect(errorText('price')).toBe(PRICE_REQUIRED);
+      expect(query('#item-name-helper')).toBeNull();
+      expect(query('#item-price-helper')).toBeNull();
+      expect(describedBy(nameInput())).not.toContain('item-name-helper');
+      expect(describedBy(priceInput())).not.toContain('item-price-helper');
+    });
+
     it('with only the name filled shows errors under the other three fields and focuses Unit price', async () => {
       await create();
       await type(nameInput(), 'AC repair');
@@ -552,6 +565,16 @@ describe('ItemForm', () => {
 
       expect(closedEvents).toBe(0);
       expect(text('.footer')).toContain('Discard changes?');
+    });
+
+    it('only spaces typed in Item name on Add are no change: Cancel closes at once', async () => {
+      await create();
+      await type(nameInput(), '   ');
+
+      await click(mustButton('Cancel'));
+
+      expect(closedEvents).toBe(1);
+      expect(root().textContent).not.toContain('Discard changes?');
     });
 
     it('the scrim on a changed form does nothing: no question, no close, and what was typed stays', async () => {
@@ -727,6 +750,26 @@ describe('ItemForm', () => {
       expect(savedEvents).toHaveLength(0);
     });
 
+    it('a 404 on Add shows the not-found text as a banner with no action, and keeps what was typed', async () => {
+      createItem.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+      await create();
+      await fillValid();
+
+      await save();
+      await flush();
+
+      expect(banner()?.textContent).toContain(
+        ERROR_MESSAGES[ApiProblemDetailsCode.Resource_not_found],
+      );
+      expect(banner()?.querySelectorAll('button')).toHaveLength(0);
+      expect(goneEvents).toBe(0);
+      expect(closedEvents).toBe(0);
+      expect(savedEvents).toHaveLength(0);
+      expect(nameInput().value).toBe('Drain cleaning');
+    });
+
     it('a 400 with field codes shows their texts under the fields and focuses the first', async () => {
       createItem.mockReturnValue(
         throwError(() =>
@@ -795,6 +838,70 @@ describe('ItemForm', () => {
       expect(updateItem).toHaveBeenCalledTimes(3);
       expect(savedEvents).toHaveLength(0);
       expect(goneEvents).toBe(0);
+      expect(closedEvents).toBe(0);
+    });
+
+    it('a 400 focuses the first field on screen with an error, whatever order the server sent them in', async () => {
+      createItem.mockReturnValue(
+        throwError(() =>
+          problem(400, ApiProblemDetailsCode.Validation_failed, {
+            errors: [
+              { field: 'unitPrice', code: ApiProblemDetailsCode.Catalog_item_price_out_of_range },
+              { field: 'name', code: ApiProblemDetailsCode.Catalog_item_name_invalid },
+            ],
+          }),
+        ),
+      );
+      await create();
+      await fillValid();
+
+      await save();
+      await flush();
+
+      expect(errorText('price')).toBe(PRICE_OUT_OF_RANGE);
+      expect(errorText('name')).toBe(NAME_INVALID);
+      expect(document.activeElement).toBe(nameInput());
+    });
+
+    it('with "Discard changes?" showing, Try again on the save banner takes the question away and brings Cancel and Save back', async () => {
+      createItem.mockReturnValueOnce(NETWORK()).mockReturnValueOnce(new Subject<CatalogItem>());
+      await create();
+      await fillValid();
+      await save();
+      await flush();
+      await click(mustButton('Cancel'));
+      expect(text('.footer')).toContain('Discard changes?');
+
+      await click(bannerButton('Try again'));
+
+      expect(createItem).toHaveBeenCalledTimes(2);
+      expect(query('.footer .discard')).toBeNull();
+      expect(button('Discard')).toBeUndefined();
+      expect(mustButton('Cancel')).toBeDefined();
+      expect(mustButton('Save')).toBeDefined();
+      expect(closedEvents).toBe(0);
+    });
+
+    it('with "Discard changes?" showing after a 409, Reload takes the question away and brings Cancel and Save back while it reads', async () => {
+      updateItem.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      getItem.mockReturnValue(new Subject<CatalogItem>());
+      await create(ITEM);
+      await type(nameInput(), 'Typed name');
+      await save();
+      await flush();
+      await click(mustButton('Cancel'));
+      expect(text('.footer')).toContain('Discard changes?');
+
+      await click(bannerButton('Reload'));
+
+      expect(getItem).toHaveBeenCalledTimes(1);
+      expect(query('.footer .discard')).toBeNull();
+      expect(button('Discard')).toBeUndefined();
+      expect(mustButton('Cancel')).toBeDefined();
+      expect(mustButton('Save')).toBeDefined();
+      expect(nameInput().value).toBe('Typed name');
       expect(closedEvents).toBe(0);
     });
 
