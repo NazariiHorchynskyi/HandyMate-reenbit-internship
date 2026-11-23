@@ -115,7 +115,7 @@ describe('customerEmailErrors', () => {
 });
 
 describe('customerPhoneErrors', () => {
-  it('ignores an empty row, accepts 10 digits in any format, and refuses the rest with "Enter 10 digits."', () => {
+  it('ignores an empty row, accepts 10 digits in any format, and refuses the rest with "Enter a valid US phone number."', () => {
     for (const value of [
       '',
       '   ',
@@ -135,9 +135,12 @@ describe('customerPhoneErrors', () => {
       '(055) 234-5678',
       '555 134 5678',
       '555-234-5678 x1',
+      // Bug #190: 10 digits that are not a US number get the same text, not "Enter 10 digits."
+      '1111111111',
+      '0123456789',
     ]) {
       expect(customerPhoneErrors(value)).toEqual([
-        { kind: CUSTOMER_ERROR.phoneInvalid, message: 'Enter 10 digits.' },
+        { kind: CUSTOMER_ERROR.phoneInvalid, message: 'Enter a valid US phone number.' },
       ]);
     }
   });

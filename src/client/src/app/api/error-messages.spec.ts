@@ -155,7 +155,7 @@ describe('Customer card texts (Story 2.1)', () => {
     [ApiProblemDetailsCode.Customer_email_invalid, 'Enter an email like name@example.com.'],
     // Not agreed yet: the wrong-email text until then.
     [ApiProblemDetailsCode.Customer_email_required, 'Enter an email like name@example.com.'],
-    [ApiProblemDetailsCode.Customer_phone_invalid, 'Enter 10 digits.'],
+    [ApiProblemDetailsCode.Customer_phone_invalid, 'Enter a valid US phone number.'],
     [ApiProblemDetailsCode.Customer_other_label_required, 'Add a label.'],
     [ApiProblemDetailsCode.Customer_notes_too_long, 'Use up to 1,000 characters.'],
   ])('uses the form design text (2.1-T1) for %s', (code, text) => {
@@ -169,7 +169,9 @@ describe('Customer card texts (Story 2.1)', () => {
   });
 
   it('uses one phone text on the Company profile and the Customer card', () => {
-    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid]).toBe('Enter 10 digits.');
+    expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid]).toBe(
+      'Enter a valid US phone number.',
+    );
     expect(ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid]).toBe(
       ERROR_MESSAGES[ApiProblemDetailsCode.Customer_phone_invalid],
     );
