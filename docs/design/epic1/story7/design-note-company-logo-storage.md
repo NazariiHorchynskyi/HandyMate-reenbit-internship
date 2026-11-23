@@ -2,12 +2,12 @@
 **Story:** [1.7-T1 Company logo storage](https://github.com/Reenbit/camp-2026-mmartsinko/issues/37)  
 **Author:** Andriy Kravchenko  
 **Date:** 2026-11-12  
-**Updated:** 2026-11-13, decisions after the code review (sections 2, 4 and 5)
+**Updated:** 2026-11-13, decisions after the code review (sections 2, 4 and 5); 2026-11-23, the Blob host is also allowed in `connect-src` because of the service worker (sections 1, 3 and 5)
 
 ## 1. What this touches
 The Provider can have one logo, stored privately in Azure Blob Storage and returned as a short-lived link in the Company profile. Server, local stack and Azure setup only; the P-21 screen (upload, downscaling, initials, preview) is a separate task.
 
-- **Infrastructure:** `storage.bicep` gets a private `logos` container; `container-apps.bicep` gets a web env variable (the Blob host); `nginx/default.conf.template` allows that host in `img-src`.
+- **Infrastructure:** `storage.bicep` gets a private `logos` container; `container-apps.bicep` gets a web env variable (the Blob host); `nginx/default.conf.template` allows that host in `img-src` and in `connect-src` (the second one because the service worker fetches the logo itself, see section 5, point 5).
 - **Local stack:** `docker-compose.yml` gets Azurite (with a volume, on `127.0.0.1`) and a one-off `storage-init` service that creates the containers; `.env.example` gets the local settings.
 - **Domain and Application:** `Provider.LogoBlobName` with `SetLogo` / `RemoveLogo` (both raise `Version`), the port `IFileStorage`, the upload and remove handlers, the codes `profile.logo_type_invalid` and `profile.logo_too_large`.
 - **Infrastructure code:** `BlobFileStorage`, `StorageOptions` with a validator, the EF mapping, the migration `AddProviderLogo`, `ProviderReader`.
@@ -36,12 +36,12 @@ The Provider can have one logo, stored privately in Azure Blob Storage and retur
 
 ### A. How the file reaches Blob Storage
 #### Option A: Through the API (multipart)
-- **Pros:** the file is checked before it is stored and the reason comes back in the same answer; same isolation and rate limits; no CORS or `connect-src` change.
+- **Pros:** the file is checked before it is stored and the reason comes back in the same answer; same isolation and rate limits; no CORS, and the browser never uploads to the storage host (the read link still needs the host in the CSP, see section 5, point 5).
 - **Cons:** the file passes through the API (at most 2 MB); a size limit and timeout must be set.
 
 #### Option B: Straight to Blob with an upload link (SAS)
 - **Pros:** the file never loads the API.
-- **Cons:** a link cannot limit size or content, so a bad file is found only after it is stored; needs CORS, a wider `connect-src`, a cleanup of unconfirmed files, and two client calls.
+- **Cons:** a link cannot limit size or content, so a bad file is found only after it is stored; needs CORS, upload calls from the browser to the storage host, a cleanup of unconfirmed files, and two client calls.
 
 ### B. Where the logo lives
 #### Option A: A new container `logos`
@@ -70,14 +70,14 @@ Decisions after the code review (2026-11-13):
 2. **Container names can drift** between `storage.bicep` and `storage-init`: a missing one works locally and fails on staging.
 3. **The Azure signing path does not run locally** (Azurite uses the account key; its user delegation support is not checked), so a mistake shows on staging.
 4. **The role may be missing:** `createRoleAssignments = false` skips *Storage Blob Data Contributor* and every upload fails with `500`.
-5. **The CSP blocks the image** without the Blob host in `img-src`; it does not run locally (`ng serve`). The `envsubst` variable filter of the web image is not checked.
+5. **The CSP blocks the image** without the Blob host in `img-src` **and** in `connect-src`. In production the Angular service worker intercepts every request of the page, the logo `<img>` included, and fetches it itself; a worker's `fetch()` is checked against `connect-src`, not `img-src`. Missing there, the browser blocks the request and the worker answers `504` (found on staging: the logo vanished after Save, issue #191). None of this runs locally (`ng serve`, no worker). CI checks the host in both directives for the page and for `ngsw-worker.js`, whose own headers set the worker's policy. Accepted: scripts of the web app may fetch from the whole storage account; it is private and a read needs a signed link. An already installed worker keeps the old policy until it updates, so a staging check needs a fresh profile or "Update on reload". The `envsubst` variable filter of the web image is not checked.
 6. **Azurite quirks:** a newer SDK may ask for an API version Azurite lacks; port 10000 may be taken; WSL2 clock drift.
 7. **A link works until it expires** (15 minutes). Accepted: a logo is shown to customers anyway.
 8. **Orphans and weak checks:** a failed delete, or a save that threw (the new blob is kept), leaves a small file (logged for a failed delete; nothing sweeps it); the header check does not prove the image opens; metadata stays on direct API calls. All accepted.
 9. **A signing failure is quiet:** profile answers carry `logoUrl` `null` and only a warning is logged, so a broken delegation key or a missing role on a Provider that already has a logo shows as missing logos, not as errors. The one real upload on staging, and an alert on the warning, are the signals.
 10. **Contract and shared files:** `logoUrl` and the new codes break `error-messages.ts` until texts exist; merge conflicts are possible in `ProvidersController`, `ErrorCodes`, `openapi.json`, the client and the snapshot. The Blob package version must match `Azure.Identity 1.17.1` (`Azure.Core`).
 
-**Verification:** unit tests (fake `IFileStorage`), integration tests (isolation, validation, `409`), a manual check with Docker Compose, and one real upload on staging.
+**Verification:** unit tests (fake `IFileStorage`), integration tests (isolation, validation, `409`), a manual check with Docker Compose, and one real upload on staging, with the logo checked under an active service worker (reload twice, no Content Security Policy violation for the storage host).
 
 ## 6. Technologies
 Already in use: .NET 10, EF Core 10, SQL Server, `Azure.Identity`, NSwag, xUnit, NSubstitute, Docker Compose; Blob Storage itself is in `storage.bicep`.
