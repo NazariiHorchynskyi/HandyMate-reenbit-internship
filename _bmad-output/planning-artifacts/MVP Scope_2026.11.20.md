@@ -1,4 +1,4 @@
-# Solo Service Provider App: MVP Scope
+# HandyMate: Solo Service Provider App — MVP Scope
 
 | | |
 |---|---|
@@ -73,7 +73,7 @@ The table lists every feature of the MVP, grouped by the area.
 | **Sign in, sign out and staying signed in**<br>`DONE` | • Clear messages for an unknown email and a wrong password<br>• Stays signed in for up to 7 days without activity<br>• Sign out on this device only<br>• After a password change or reset, all other devices are signed out immediately |  | Must |
 | **Forgotten and changed password**<br>`DONE` | • Reset by an email link (valid 60 minutes)<br>• Change password under More › Account<br>• "Your password was changed" email |  | Must |
 | **Short onboarding**<br>`DONE` | • One screen: business name and phone<br>• Can be skipped and finished later | Everything else is optional, so a new Provider can send an Estimate in the first session. | Must |
-| **Company profile**<br>`DONE` | • Business name (mandatory), one or two phones, address, email (mandatory)<br>• Logo (JPG or PNG, up to 1 MB), or initials when there is none<br>• Preview of the header Customers will see | No license number. | Must |
+| **Company profile**<br>`DONE` | • Business name (mandatory), one or two phones, address, email<br>• Logo (JPG or PNG, up to 1 MB), or initials when there is none<br>• Preview of the header Customers will see | No license number. | Must |
 | **Tax and time zone**<br>`DONE` | • Tax name and rate (0–100%) that pre-fill every new document<br>• Time zone detected from the phone and editable |  | Must |
 | **App navigation**<br>`PLANNED` | • Large, labelled tabs at the bottom on a phone, a side bar on a computer<br>• Bottom bar with Home, Jobs, Add job, Customers and More<br>• Job can be created only from Add job<br>• More menu for The Items and Settings<br>• Bell icon | Tabs appear as their screens are delivered.<br>Bell icon: not implemented until in-app notifications are confirmed | Must |
 
@@ -103,7 +103,7 @@ The table lists every feature of the MVP, grouped by the area.
 | **Job card**<br>`PLANNED` | • Job description<br>• Customer: name, address, phone. Address field is prepopulated with main client’s address that was entered first<br>• Customer can be chosen from Customer list or added by hand if it’s a new one. "Save to Customers" is ticked by default<br>• Scheduled visit: date, time, purpose<br>• Several visits can be scheduled in 1 job.<br>• Linked financial documents: 1 estimate and 1 invoice only<br>• Expenses to add manually<br>• Profit calculated automatically |  | Must |
 | **Job list view**<br>`PLANNED` | • List of jobs with information: job description, customer, address, visit date<br>• Up to 5 jobs are shown on one screen; the rest are seen by scrolling<br>• Active/Completed/Canceled<br>• The list of jobs is grouped by visit date: Today, Tomorrow, Later this week, Next week (hardcoded)<br>• Groups are sorted by date, with the nearest dates at the top (hardcoded)<br>• Search<br>• Provider can view the total list of all existing estimates/invoices (separated and sorted by issued date) on additional screen | Nearest scheduled visit are reflected on Home page<br>Filter and sorting are not planned for MVP | Must |
 | **Job actions**<br>`PLANNED` | • A job can be created from the navigation menu using Add job<br>• Job can be updated: visit time, job description, address, expenses<br>• Job can be deleted if it contains only draft estimate/invoice |  | Must |
-| **Job status**<br>`PLANNED` | • Active/Completed/Canceled<br>• Job is created with status “Active”<br>• “Completed” automatically when the Invoice is paid<br>• Cancelled status is set up manually |  | Must |
+| **Job status**<br>`PLANNED` | • Active/Completed/Canceled<br>• Job is created with status “Active”<br>• “Completed” automatically when the Invoice is paid<br>• Canceled status is set up manually |  | Must |
 
 ### Estimates
 
@@ -111,7 +111,7 @@ The table lists every feature of the MVP, grouped by the area.
 |---|---|---|---|
 | **Estimate card (view for Customer)**<br>`PLANNED` | • Header: provider name, phone number, address<br>• Number E-0001 and issue date (generated automatically)<br>• Customer info: name, address, phone<br>• Item is taxable/not taxable<br>• Item is marked by S/M<br>• Subtotal<br>• Tax name and rate %<br>• Total |  | Must |
 | **Estimate management and actions**<br>`PLANNED` | • Customer info: name, address, phone are taken automatically from job. Not editable.<br>• Items with prices can be added from The Items. Editable.<br>• New items with prices can be added by hand – "Save to My Items" is ticked by default<br>• Items with prices - up to 20 lines per estimate<br>• Tax rate is pre-filled from settings and changeable<br>• The estimate cannot be saved without a tax rate. A notification prompts the user to fill in the tax form.<br>• Subtotal, tax, and total calculated automatically.<br>• Preview action<br>• Generate link action | One price option, no discounts and no deposits | Must |
-| **Estimate status**<br>`PLANNED` | • Draft - automatically when invoice is created<br>• Approved<br>• Approved estimate becomes Draft after it was edited by provider (TBD)<br>• Approved estimate automatically creates Draft invoice<br>• Not approved<br>• Canceled – when Job is moved manually to Canceled tab |  | Must |
+| **Estimate status**<br>`PLANNED` | • Draft - automatically when estimate is created<br>• Approved<br>• Approved estimate becomes Draft after it was edited by provider (TBD)<br>• Approved estimate automatically creates Draft invoice<br>• Not approved<br>• Canceled – when Job is moved manually to Canceled tab |  | Must |
 | **Send an estimate**<br>`PLANNED` | • The user should be able to generate the shared link and copy it.<br>• The link is to be shared outside the app | Sending to email - Out of scope | Must |
 | **Estimate approval (Customer’s flow)**<br>`PLANNED` | • One link, no account, no sign-in<br>• Approve action, or Reject action with a field for comment<br>• A second tap is followed by Confirm action, so a link cannot be approved by accident<br>• Date and time of the answer recorded in system |  | Must |
 | **Revise and resend**<br>`PLANNED` | • After rejection updated estimate can be shared with customer for re-approval<br>• The link is alive for 7 days |  | Must |
@@ -161,16 +161,16 @@ The table lists every feature of the MVP, grouped by the area.
 
 These features are agreed to the product requirements but move out of the first release. None of them blocks the main flow, and the system is designed so they can be added later without reworking it.
 
-| Feature | Why it can wait / what covers it now | When |
-|---|---|---|
-| **Real card payments for Invoices** | A big scope of work, mostly around the payment provider's requirements. In the MVP a simulated Payment page covers the full flow. If the team has time, this is the first priority: at least to study the Stripe integration. | Release 2 |
-| **Subscription and paying for the app** | The MVP focuses on checking whether Providers need the product and whether its main features are easy to use. Subscription management is postponed to a later stage to keep the first version simpler and avoid additional work on payment processing, subscription renewals, cancellations, and failed payments | Release 2 |
-| **Read-only mode after the trial** | Depends on the Subscription | Release 2 |
-| **Admin tool: find, block and unblock Providers** | Rare in a small pilot | Release 2 |
-| **Refunds, disputes and duplicate payments shown in the app** | Handled in the payment provider's dashboard. These are rare for small, same-day jobs | Release 2 |
-| **Month calendar** | Replaced by the simpler Upcoming visits list on main page | Release 2 |
-| **Dark theme** | Visual only; doesn't affect the core flow | Release 2 |
-| **Customer history on the Customer card** | Open question; the Jobs list shows the history | Release 2 |
-| **Changing the account email** | Rarely used | Release 2 |
-| **Job status labels (the status of the linked Estimate and Invoice on the Job card)** | The Job card shows the main information; the status of each Estimate and Invoice is visible inside the Job | Release 2 |
-| **"Sent" status for Estimates and Invoices** | Documents are shared by a link outside the app, so the app can't confirm they were sent. The Provider sees Draft, Approved, Paid and other statuses | Release 2 |
+| # | Feature | Why it can wait / what covers it now | Priority | Why this priority | When |
+|---|---|---|---|---|---|
+| 1 | **Real card payments for Invoices** | A big scope of work, mostly around the payment provider's requirements. In the MVP a simulated Payment page covers the full flow. If the team has time, this is the first priority: at least to study the Stripe integration. | High | “Paid by card” ends the main flow; the pilot can’t measure card payments on a simulated page. | Release 2 |
+| 2 | **Subscription and paying for the app** | The MVP focuses on checking whether Providers need the product and whether its main features are easy to use. Subscription management is postponed to a later stage to keep the first version simpler and avoid additional work on payment processing, subscription renewals, cancellations, and failed payments | High | Needed to start charging after the pilot. | Release 2 |
+| 3 | **Read-only mode after the trial** | Depends on the Subscription | High | Depends on the Subscription. | Release 2 |
+| 4 | **Dark theme** | Visual only; doesn't affect the core flow | Medium | Easier to use outdoors and in a dark van; the app already uses design tokens, so it is a limited amount of work. | Release 2 |
+| 5 | **Month calendar** | Replaced by the simpler Upcoming visits list on main page | Medium | The Upcoming visits list already shows what is next. | Release 2 |
+| 6 | **Job status labels (the status of the linked Estimate and Invoice on the Job card)** | The Job card shows the main information; the status of each Estimate and Invoice is visible inside the Job | Medium | Small change that gives an overview of all jobs at a glance. | Release 2 |
+| 7 | **Customer history on the Customer card** | Open question; the Jobs list shows the history | Low | The Jobs list already shows it; the need is not confirmed. | Release 2 |
+| 8 | **"Sent" status for Estimates and Invoices** | Documents are shared by a link outside the app, so the app can't confirm they were sent. The Provider sees Draft, Approved, Paid and other statuses | Low | The app can’t know a link was sent without sending from the app. | Release 2 |
+| 9 | **Refunds, disputes and duplicate payments shown in the app** | Handled in the payment provider's dashboard. These are rare for small, same-day jobs | Low | Depends on real card payments; the provider’s dashboard covers it until then. | Release 2 |
+| 10 | **Admin tool: find, block and unblock Providers** | Rare in a small pilot | Low | Not needed in a small pilot. | Release 2 |
+| 11 | **Changing the account email** | Rarely used | Low | Rarely used. | Release 2 |
