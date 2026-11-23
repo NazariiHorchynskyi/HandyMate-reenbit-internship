@@ -1,0 +1,86 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "ItemPicker-List-Phone.dc.html": {
+      "h": 800,
+      "title": "Item picker · nothing selected (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 0
+    },
+    "ItemPicker-Selected-Phone.dc.html": {
+      "h": 800,
+      "title": "Item picker · two items selected (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 0
+    },
+    "ItemPicker-SearchKept-Phone.dc.html": {
+      "h": 800,
+      "title": "Item picker · new search, earlier selections kept (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 0
+    },
+    "ItemPicker-NoFindings-Phone.dc.html": {
+      "h": 800,
+      "title": "Item picker · search, no items found (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 920
+    },
+    "ItemPicker-Empty-Phone.dc.html": {
+      "h": 800,
+      "title": "Item picker · My Items is empty (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 920
+    },
+    "ItemPicker-Added-Phone.dc.html": {
+      "h": 800,
+      "title": "Estimate · after Add 3 items, three new Line items (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 920
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-23T12:00:00.000Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {},
+  "noteOrder": [
+    "picker-title",
+    "picker-decisions"
+  ],
+  "notes": {
+    "picker-title": {
+      "kind": "title1",
+      "maxW": 1240,
+      "text": "Item picker (P-13, Story 2.5)",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    },
+    "picker-decisions": {
+      "x": 1320,
+      "y": 0,
+      "w": 460,
+      "size": "s",
+      "fill": "blue",
+      "text": "Decisions (Design Note 2.5-T1a)\n• The default shared sheet at 90% over a 50% scrim: \"Add item\" on the left, ✕, no handle; the height never changes while searching.\n• Search: the visible label \"Search items\", placeholder \"Item name\", as on My Items.\n• Rows: the shared My Items row; the ⋮ column holds the selection mark instead (48 px column, 24 px circle).\n• Mark: empty = white with a 2 px #6B7480 ring (4.7:1, not #C3C9D2 as in DESIGN.md: 1.7:1); selected = #1F5FBF with a white check (6:1).\n• Badge (team decision): S blue (#1F5FBF on #E8F0FC), M orange (#8A5A00 on #FFF4D6; on a selected row #B54708 on white, a new colour not in DESIGN.md); the letter still carries the meaning.\n• Selected row: #E8F0FC fill, 2 px #1F5FBF border, the badge circle turns white (S keeps #1F5FBF, M gets #B54708). The check carries the meaning, not the colour.\n• One footer button, 56 px: Add new item (white, 2 px blue border) with nothing selected, Add N items (filled blue) otherwise. Both have the 2 px border, so nothing moves.\n• The selection is kept across searches: the button counts hidden selected items.\n• Placeholder Estimate (no editor yet): New estimate, a Customer card, Line items with Add item; Jobs is the active tab. After Add 3 items: three Line items in selection order (reference for Epic 4)."
+    }
+  },
+  "order": [
+    "ItemPicker-List-Phone.dc.html",
+    "ItemPicker-Selected-Phone.dc.html",
+    "ItemPicker-SearchKept-Phone.dc.html",
+    "ItemPicker-NoFindings-Phone.dc.html",
+    "ItemPicker-Empty-Phone.dc.html",
+    "ItemPicker-Added-Phone.dc.html"
+  ],
+  "pages": [],
+  "title": "Item picker"
+}
