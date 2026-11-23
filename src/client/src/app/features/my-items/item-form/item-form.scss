@@ -1,0 +1,118 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Layouts: layouts/my-items/add_item_360, add_item_errors_360, edit_item_360, item_discard_360, item_save_error_360 and
+// item_conflict_360 (Design Note 2.4-T5a). The footer is the shared `app-form-footer`.
+
+:host {
+  display: contents;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+
+.label {
+  @include field-label;
+}
+
+.input {
+  @include field-input;
+}
+
+.hint {
+  @include field-hint;
+}
+
+// Type and Tax status: a fieldset with no box of its own, its legend styled as a field label.
+.choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  @include typography('label');
+
+  margin-block-end: var(--spacing-1);
+  padding: 0;
+  color: var(--color-ink-primary);
+
+  // The required mark, as on the labels; hidden from screen readers.
+  &::after {
+    content: ' *' / '';
+  }
+}
+
+// A radio row (2.4-T5a): the whole 48 px row is the tap target, a round mark and the words.
+.choice {
+  @include typography('body');
+
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  min-height: var(--spacing-tap-target);
+  color: var(--color-ink-primary);
+  cursor: pointer;
+
+  &:has(.radio:disabled) {
+    cursor: default;
+  }
+}
+
+.radio {
+  display: grid;
+  flex: none;
+  place-content: center;
+  box-sizing: border-box;
+  width: rem(24px);
+  height: rem(24px);
+  margin: 0;
+  border: 2px solid var(--color-ink-secondary);
+  border-radius: var(--rounded-full);
+  background-color: var(--color-surface-base);
+  appearance: none;
+  cursor: inherit;
+
+  &::before {
+    width: rem(12px);
+    height: rem(12px);
+    border-radius: var(--rounded-full);
+    content: '';
+  }
+
+  &:checked {
+    border-color: var(--color-primary);
+
+    &::before {
+      background-color: var(--color-primary);
+    }
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset-width);
+  }
+
+  // High contrast: the browser's own radio.
+  @media (forced-colors: active) {
+    appearance: auto;
+  }
+}
+
+// Delete item at the end of the Edit body, under a line (edit_item_360).
+.delete {
+  padding-block-start: var(--spacing-5);
+  border-block-start: 1px solid var(--color-border-default);
+}
+
+.delete-button {
+  @include button-danger;
+}

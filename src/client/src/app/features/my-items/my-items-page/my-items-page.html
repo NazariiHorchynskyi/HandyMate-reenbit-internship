@@ -18,7 +18,7 @@
     emptyIcon="tag"
     emptyTitle="No items yet"
     emptyText="Add your first item."
-    errorText="Couldn't load. Check your signal and try again."
+    [errorText]="loadErrorText"
     (retry)="reload()"
   >
     <ng-template appScreenSkeleton>
@@ -64,8 +64,7 @@
 </div>
 
 <app-sticky-action-bar>
-  <!-- Opens the Add form in 2.4-T5c. -->
-  <button class="primary" type="button">Add new item</button>
+  <button class="primary" type="button" (click)="add()">Add new item</button>
 </app-sticky-action-bar>
 
 @if (menuItem(); as item) {
@@ -74,5 +73,14 @@
     (editRequested)="edit(item)"
     (deleteRequested)="delete(item)"
     (closed)="menuItem.set(null)"
+  />
+}
+
+@if (formOpen()) {
+  <app-item-form
+    [item]="editing() ?? undefined"
+    (saved)="onSaved($event)"
+    (closed)="closeForm()"
+    (gone)="onGone()"
   />
 }

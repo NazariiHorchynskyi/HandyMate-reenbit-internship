@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,8 +6,10 @@ import {
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
+import { HISTORY_POSITION_KEY } from '../../../layout/provider-shell/app-history.service';
 import { compareItemNames, searchItems } from '../../../shared/items/item-search';
 import { ItemRow } from '../../../shared/items/item-row/item-row';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -20,7 +23,29 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { CatalogItem } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
+import { ITEM_LOAD_ERROR_MESSAGE } from '../item-errors';
+import { ItemForm } from '../item-form/item-form';
 import { ItemMenu } from '../item-menu/item-menu';
+
+/** The key the page adds to `history.state` on the history entry of an open item form. */
+const FORM_ENTRY_KEY = 'myItemsForm';
+
+function isFormEntry(state: unknown): boolean {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    (state as Record<string, unknown>)[FORM_ENTRY_KEY] === true
+  );
+}
+
+/** The position `AppHistoryService` keeps in `history.state`; `undefined` when there is none. */
+function positionOf(state: unknown): number | undefined {
+  const position =
+    typeof state === 'object' && state !== null
+      ? (state as Record<string, unknown>)[HISTORY_POSITION_KEY]
+      : undefined;
+  return typeof position === 'number' ? position : undefined;
+}
 
 /**
  * My Items (More → My Items, Design Notes 2.4-T4b and 2.4-T4c): the Provider's catalog items in My Items order, the
@@ -34,12 +59,24 @@ import { ItemMenu } from '../item-menu/item-menu';
  * (loading, error, empty, no match).
  *
  * A tap on a row sets `editing`; ⋮ opens the item menu, whose **Edit** sets `editing` and **Delete item** sets
- * `deleting`. The Edit form (2.4-T5c) and the delete dialog (2.4-T6c) show from these two signals.
+ * `deleting`. **Add new item** opens the Add form, `editing` the Edit form (2.4-T5c); the delete dialog (2.4-T6c)
+ * shows from `deleting`. A saved item goes into the loaded list (no new load, no toast); a `404` loads the list again.
+ *
+ * **Back with the form open** (Design Note 2.4-T5c, decision 1): opening the form adds a history entry with the same
+ * URL, marked in `history.state`. Back pops it and the page asks the form to close, as Esc does; when the form stays
+ * open (changed, or a save on its way) the entry is added again. When the form closes another way, the page goes back
+ * over its own entry and ignores that `popstate`. A marked entry with no form open is stepped over in the direction of
+ * travel, so the next Back reaches More and Forward still reaches what came after it: back when the page starts on one
+ * (a reload, a restored tab, a return to My Items left with the form open) or reaches it by Back, forward when it is
+ * reached by Forward (told by the shell's history position; back when that is unknown, or when the entry is the one
+ * this page left last, which has nothing after it). A history move to another URL while the form is open (Back over
+ * several entries) only forgets the form's entry: the router leaves the page. Leaving My Items never writes history.
  */
 @Component({
   selector: 'app-my-items-page',
   imports: [
     Icon,
+    ItemForm,
     ItemMenu,
     ItemRow,
     ScreenContent,
@@ -54,8 +91,11 @@ import { ItemMenu } from '../item-menu/item-menu';
 })
 export class MyItemsPage {
   private readonly service = inject(CatalogItemService);
+  private readonly location = inject(Location);
+  private readonly itemForm = viewChild(ItemForm);
 
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];
+  protected readonly loadErrorText = ITEM_LOAD_ERROR_MESSAGE;
 
   /** The loaded items; `null` until they arrive (or after a failure). */
   private readonly items = signal<CatalogItem[] | null>(null);
@@ -79,6 +119,7 @@ export class MyItemsPage {
   private readonly sorted = computed(() => [...(this.items() ?? [])].sort(compareItemNames));
   protected readonly rows = computed(() => searchItems(this.sorted(), this.text()));
 
+  private readonly adding = signal(false);
   private readonly editingItem = signal<CatalogItem | null>(null);
   private readonly deletingItem = signal<CatalogItem | null>(null);
   /** The item whose ⋮ menu is open. */
@@ -89,9 +130,32 @@ export class MyItemsPage {
   /** The item whose delete flow has started (2.4-T6c shows the confirm dialog from it), or `null`. */
   readonly deleting = this.deletingItem.asReadonly();
 
+  /** The Add or Edit form is open. */
+  protected readonly formOpen = computed(() => this.adding() || this.editingItem() !== null);
+
+  /** The form's history entry is the current one. */
+  private formEntry = false;
+  /** The URL of the form's history entry. */
+  private formEntryUrl = '';
+  /** This page's last form entry is right after the current one, with nothing after it (the page left it). */
+  private trailingFormEntry = false;
+  /** The shell's history position of the current entry, when known. */
+  private position: number | undefined;
+  /** The next `popstate` is the page's own `back()` or `forward()`. */
+  private ownMove = false;
+
   constructor() {
     this.load();
-    inject(DestroyRef).onDestroy(() => this.subscription?.unsubscribe());
+    this.position = positionOf(this.location.getState());
+    const history = this.location.subscribe((event) => this.onPopState(event.state));
+    // The page starts on a form's entry (a reload with the form open): no form, so it steps over it.
+    if (isFormEntry(this.location.getState())) {
+      this.stepBack();
+    }
+    inject(DestroyRef).onDestroy(() => {
+      this.subscription?.unsubscribe();
+      history.unsubscribe();
+    });
   }
 
   protected onInput(event: Event): void {
@@ -102,14 +166,130 @@ export class MyItemsPage {
     this.load();
   }
 
+  protected add(): void {
+    if (!this.formOpen()) {
+      this.adding.set(true);
+      this.pushFormEntry();
+    }
+  }
+
   protected edit(item: CatalogItem): void {
     this.menuItem.set(null);
-    this.editingItem.set(item);
+    if (!this.formOpen()) {
+      this.editingItem.set(item);
+      this.pushFormEntry();
+    }
+  }
+
+  /**
+   * The form saved: the server's item replaces the loaded one (Edit) or joins the list (Add), in My Items order. With no
+   * list yet (still loading, or failed), the list is loaded again. A search that would hide the item is cleared.
+   */
+  protected onSaved(item: CatalogItem): void {
+    const items = this.items();
+    this.closeForm();
+    // An item the search would hide: the search is cleared, so the Provider sees what was saved.
+    if (searchItems([item], this.text()).length === 0) {
+      this.text.set('');
+    }
+    if (items === null) {
+      // The list has not arrived (or failed): only a new load can show the saved item.
+      this.load();
+      return;
+    }
+    this.items.set(
+      items.some((known) => known.id === item.id)
+        ? items.map((known) => (known.id === item.id ? item : known))
+        : [...items, item],
+    );
+  }
+
+  /** The item of the Edit form no longer exists: the form closes and the list is loaded again. */
+  protected onGone(): void {
+    this.closeForm();
+    this.load();
+  }
+
+  /** The form closed (Cancel, ✕, Esc, Discard, or after a save): its history entry is taken away. */
+  protected closeForm(): void {
+    this.adding.set(false);
+    this.editingItem.set(null);
+    if (this.formEntry) {
+      this.formEntry = false;
+      this.trailingFormEntry = true;
+      this.stepBack();
+    }
   }
 
   protected delete(item: CatalogItem): void {
     this.menuItem.set(null);
     this.deletingItem.set(item);
+  }
+
+  /** A history entry for the open form: the same URL, the router's state kept, the marker added. */
+  private pushFormEntry(): void {
+    const state = this.location.getState();
+    this.position = positionOf(state);
+    this.formEntryUrl = this.location.path(true);
+    this.location.go(this.location.path(), '', {
+      ...(typeof state === 'object' && state !== null ? state : {}),
+      [FORM_ENTRY_KEY]: true,
+    });
+    this.formEntry = true;
+    // The new entry has replaced any entries after the current one.
+    this.trailingFormEntry = false;
+  }
+
+  private stepBack(): void {
+    this.ownMove = true;
+    this.location.back();
+  }
+
+  private stepForward(): void {
+    this.ownMove = true;
+    this.location.forward();
+  }
+
+  private onPopState(state: unknown): void {
+    const from = this.position;
+    this.position = positionOf(state);
+    if (this.ownMove) {
+      this.ownMove = false;
+      return;
+    }
+    if (this.formEntry && this.location.path(true) !== this.formEntryUrl) {
+      // A move to another URL (Back over several entries): the router leaves the page; nothing to write.
+      this.formEntry = false;
+      return;
+    }
+    const marked = isFormEntry(state);
+    if (this.formEntry && !marked) {
+      // Back from the form's entry: as Esc. A form that stays open gets its entry back.
+      this.formEntry = false;
+      const form = this.itemForm();
+      if (form) {
+        form.requestClose();
+      } else {
+        this.closeForm();
+      }
+      if (this.formOpen()) {
+        this.pushFormEntry();
+      } else {
+        this.trailingFormEntry = true;
+      }
+    } else if (!this.formEntry && marked) {
+      // A form's entry with no form open: nothing to show there, so on in the direction of travel. The marked entry
+      // has the position of the entry before it, so Forward arrives from the same or a lower position.
+      const forward =
+        !this.trailingFormEntry && from !== undefined && this.position !== undefined
+          ? from <= this.position
+          : false;
+      if (forward) {
+        this.stepForward();
+      } else {
+        this.stepBack();
+      }
+    }
   }
 
   private load(): void {

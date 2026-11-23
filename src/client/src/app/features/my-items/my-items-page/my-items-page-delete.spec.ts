@@ -1,3 +1,4 @@
+import { provideLocationMocks } from '@angular/common/testing';
 import { DebugElement } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -114,6 +115,7 @@ describe('MyItemsPage: delete an item', () => {
     remove = vi.fn(() => (answers.length ? answers[Math.min(call++, answers.length - 1)] : NEVER));
     TestBed.configureTestingModule({
       providers: [
+        provideLocationMocks(),
         provideRouter([]),
         { provide: CatalogItemService, useValue: { list, delete: remove } },
         ToastService,

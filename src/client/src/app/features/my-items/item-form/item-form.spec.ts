@@ -1,7 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
-import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
+import {
+  ERROR_MESSAGES,
+  FALLBACK_ERROR_MESSAGE,
+  SAVE_NETWORK_ERROR_MESSAGE,
+} from '../../../api/error-messages';
 import { ApiProblemDetailsCode, SwaggerException } from '../../../api/generated/api-client';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import {
@@ -342,6 +346,25 @@ describe('ItemForm', () => {
       ).toBeTruthy();
     });
 
+    it.each([
+      ['a Type radio', 'item-type', CatalogItemType.Service],
+      ['a Tax status radio', 'item-tax-status', TaxStatus.Taxable],
+    ])('Enter on %s does nothing, also on a filled form', async (_, group, value) => {
+      await create();
+      await fillValid();
+      const target = radio(group, value);
+      target.focus();
+
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      target.dispatchEvent(enter);
+      await flush();
+
+      expect(enter.defaultPrevented).toBe(true);
+      expect(createItem).not.toHaveBeenCalled();
+      expect(savedEvents).toHaveLength(0);
+      expect(closedEvents).toBe(0);
+    });
+
     it('Edit: Delete item emits deleteRequested, sends nothing and does not close', async () => {
       await create(ITEM);
 
@@ -402,6 +425,19 @@ describe('ItemForm', () => {
       for (const group of ['item-type', 'item-tax-status']) {
         expect(radios(group).map((r) => r.getAttribute('aria-invalid'))).toEqual(['true', 'true']);
       }
+    });
+
+    it('on Add, the errors replace the helper texts under Item name and Unit price, also for screen readers', async () => {
+      await create();
+
+      await save();
+
+      expect(errorText('name')).toBe(NAME_REQUIRED);
+      expect(errorText('price')).toBe(PRICE_REQUIRED);
+      expect(query('#item-name-helper')).toBeNull();
+      expect(query('#item-price-helper')).toBeNull();
+      expect(describedBy(nameInput())).not.toContain('item-name-helper');
+      expect(describedBy(priceInput())).not.toContain('item-price-helper');
     });
 
     it('with only the name filled shows errors under the other three fields and focuses Unit price', async () => {
@@ -552,6 +588,16 @@ describe('ItemForm', () => {
 
       expect(closedEvents).toBe(0);
       expect(text('.footer')).toContain('Discard changes?');
+    });
+
+    it('only spaces typed in Item name on Add are no change: Cancel closes at once', async () => {
+      await create();
+      await type(nameInput(), '   ');
+
+      await click(mustButton('Cancel'));
+
+      expect(closedEvents).toBe(1);
+      expect(root().textContent).not.toContain('Discard changes?');
     });
 
     it('the scrim on a changed form does nothing: no question, no close, and what was typed stays', async () => {
@@ -727,6 +773,26 @@ describe('ItemForm', () => {
       expect(savedEvents).toHaveLength(0);
     });
 
+    it('a 404 on Add shows the not-found text as a banner with no action, and keeps what was typed', async () => {
+      createItem.mockReturnValue(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+      await create();
+      await fillValid();
+
+      await save();
+      await flush();
+
+      expect(banner()?.textContent).toContain(
+        ERROR_MESSAGES[ApiProblemDetailsCode.Resource_not_found],
+      );
+      expect(banner()?.querySelectorAll('button')).toHaveLength(0);
+      expect(goneEvents).toBe(0);
+      expect(closedEvents).toBe(0);
+      expect(savedEvents).toHaveLength(0);
+      expect(nameInput().value).toBe('Drain cleaning');
+    });
+
     it('a 400 with field codes shows their texts under the fields and focuses the first', async () => {
       createItem.mockReturnValue(
         throwError(() =>
@@ -798,6 +864,70 @@ describe('ItemForm', () => {
       expect(closedEvents).toBe(0);
     });
 
+    it('a 400 focuses the first field on screen with an error, whatever order the server sent them in', async () => {
+      createItem.mockReturnValue(
+        throwError(() =>
+          problem(400, ApiProblemDetailsCode.Validation_failed, {
+            errors: [
+              { field: 'unitPrice', code: ApiProblemDetailsCode.Catalog_item_price_out_of_range },
+              { field: 'name', code: ApiProblemDetailsCode.Catalog_item_name_invalid },
+            ],
+          }),
+        ),
+      );
+      await create();
+      await fillValid();
+
+      await save();
+      await flush();
+
+      expect(errorText('price')).toBe(PRICE_OUT_OF_RANGE);
+      expect(errorText('name')).toBe(NAME_INVALID);
+      expect(document.activeElement).toBe(nameInput());
+    });
+
+    it('with "Discard changes?" showing, Try again on the save banner takes the question away and brings Cancel and Save back', async () => {
+      createItem.mockReturnValueOnce(NETWORK()).mockReturnValueOnce(new Subject<CatalogItem>());
+      await create();
+      await fillValid();
+      await save();
+      await flush();
+      await click(mustButton('Cancel'));
+      expect(text('.footer')).toContain('Discard changes?');
+
+      await click(bannerButton('Try again'));
+
+      expect(createItem).toHaveBeenCalledTimes(2);
+      expect(query('.footer .discard')).toBeNull();
+      expect(button('Discard')).toBeUndefined();
+      expect(mustButton('Cancel')).toBeDefined();
+      expect(mustButton('Save')).toBeDefined();
+      expect(closedEvents).toBe(0);
+    });
+
+    it('with "Discard changes?" showing after a 409, Reload takes the question away and brings Cancel and Save back while it reads', async () => {
+      updateItem.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      getItem.mockReturnValue(new Subject<CatalogItem>());
+      await create(ITEM);
+      await type(nameInput(), 'Typed name');
+      await save();
+      await flush();
+      await click(mustButton('Cancel'));
+      expect(text('.footer')).toContain('Discard changes?');
+
+      await click(bannerButton('Reload'));
+
+      expect(getItem).toHaveBeenCalledTimes(1);
+      expect(query('.footer .discard')).toBeNull();
+      expect(button('Discard')).toBeUndefined();
+      expect(mustButton('Cancel')).toBeDefined();
+      expect(mustButton('Save')).toBeDefined();
+      expect(nameInput().value).toBe('Typed name');
+      expect(closedEvents).toBe(0);
+    });
+
     describe('Reload after a 409', () => {
       beforeEach(async () => {
         updateItem.mockReturnValueOnce(
@@ -841,6 +971,32 @@ describe('ItemForm', () => {
         expect(goneEvents).toBe(1);
         expect(savedEvents).toHaveLength(0);
       });
+    });
+
+    it('a 409 on Add shows "Something went wrong…" with Try again, which sends the same create again', async () => {
+      createItem
+        .mockReturnValueOnce(
+          throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+        )
+        .mockReturnValueOnce(of(CREATED));
+      await create();
+      await fillValid();
+
+      await save();
+      await flush();
+
+      expect(banner()?.textContent).toContain(FALLBACK_ERROR_MESSAGE);
+      expect(banner()?.textContent).not.toContain('Reload');
+      expect(nameInput().value.trim()).toBe('Drain cleaning');
+
+      await click(bannerButton('Try again'));
+      await flush();
+
+      expect(getItem).not.toHaveBeenCalled();
+      expect(createItem).toHaveBeenCalledTimes(2);
+      expect(createItem.mock.calls[1][0]).toEqual(createItem.mock.calls[0][0]);
+      expect(banner()).toBeNull();
+      expect(savedEvents).toEqual([CREATED]);
     });
   });
 });

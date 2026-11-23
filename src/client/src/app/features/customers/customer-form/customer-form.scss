@@ -15,10 +15,9 @@
   min-width: 0;
 }
 
-// A field label, the legend of a fieldset and the discard question are the same text style.
+// A field label and the legend of a fieldset are the same text style.
 .label,
-.legend,
-.discard {
+.legend {
   @include typography('label');
 
   color: var(--color-ink-primary);
@@ -83,8 +82,7 @@
   align-self: flex-start;
 }
 
-.legend,
-.discard {
+.legend {
   margin: 0;
 }
 
@@ -160,99 +158,5 @@
 
   &.over {
     color: var(--color-danger);
-  }
-}
-
-.footer-row,
-.buttons {
-  display: flex;
-  gap: var(--spacing-3);
-}
-
-.footer-row {
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.buttons {
-  flex: 1;
-
-  > button {
-    flex: 1;
-  }
-}
-
-.discard {
-  flex: 1 0 100%;
-}
-
-// The footer buttons share their shape; the colours (components.button-primary, button-danger and a plain outline) differ.
-.primary,
-.danger,
-.secondary {
-  @include typography('button');
-
-  box-sizing: border-box;
-  display: inline-flex;
-  gap: var(--spacing-2);
-  align-items: center;
-  justify-content: center;
-  min-height: var(--spacing-control-height);
-  margin: 0;
-  padding-block: var(--spacing-2);
-  padding-inline: var(--spacing-4);
-  border-radius: var(--rounded-md);
-  cursor: pointer;
-
-  // A working button keeps its colour: it is busy, not unavailable.
-  &:disabled {
-    cursor: progress;
-  }
-}
-
-.primary,
-.danger {
-  width: 100%;
-}
-
-.primary {
-  border: 0;
-  color: var(--color-ink-on-primary);
-  background-color: var(--color-primary);
-
-  // The mouse gets the pressed colour too; touch screens only on tap (a :hover would stick after the tap).
-  @media (hover: hover) {
-    &:hover {
-      background-color: var(--color-primary-pressed);
-    }
-  }
-
-  &:active {
-    background-color: var(--color-primary-pressed);
-  }
-}
-
-.danger {
-  border: 2px solid var(--color-danger);
-  color: var(--color-danger);
-  background-color: var(--color-surface-base);
-
-  &:active {
-    background-color: var(--color-danger-tint);
-  }
-}
-
-.secondary {
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-ink-primary);
-  background-color: var(--color-surface-base);
-
-  &:active {
-    background-color: var(--color-neutral-tint);
-  }
-
-  &:disabled {
-    color: var(--color-ink-disabled);
-    cursor: default;
   }
 }
