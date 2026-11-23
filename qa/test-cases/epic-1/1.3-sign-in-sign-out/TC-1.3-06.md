@@ -7,7 +7,7 @@
 | **User story** | #17 · 1.3 Sign in, sign out and session handling |
 | **Covers** | AC3 |
 | **Priority** | High |
-| **Pre-conditions** | Signed in as `mmartsinko@camp.reenbit.com`, on **Jobs**. Don't reload or close the tab |
+| **Pre-conditions** | Signed in as `qa+1@[domain]`, on **Jobs**. Don't reload or close the tab |
 | **Test data** | — (no input) |
 
 **Steps**
@@ -23,7 +23,7 @@
 
 | Field | Value |
 |---|---|
-| **Environment** | Staging · build `dcf8aa76db09c2aff6721d1366568fd433b1774d` · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
+| **Environment** | Staging · build [ ] · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
 | **Status** | Not run |
 | **Bug ID** | — |
-| **Tested by · Date** | Marta (iPhone) · Marta (Android) · 2026-11-16 |
+| **Tested by · Date** | [Name] (iPhone) · [Name] (Android) · [YYYY-MM-DD] |

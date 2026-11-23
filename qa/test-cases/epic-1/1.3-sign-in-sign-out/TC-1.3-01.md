@@ -7,8 +7,8 @@
 | **User story** | #18 · 1.3 Sign in, sign out and session handling |
 | **Covers** | AC1 |
 | **Priority** | High |
-| **Pre-conditions** | Signed out. Account `mmartsinko@camp.reenbit.com` exists, email confirmed, onboarding done |
-| **Test data** | Email `mmartsinko@camp.reenbit.com`; password `Marta2202` |
+| **Pre-conditions** | Signed out. Account `qa+1@[domain]` exists, email confirmed, onboarding done |
+| **Test data** | Email `qa+1@[domain]`; password `Plumber2026` |
 
 **Steps**
 
@@ -23,7 +23,7 @@
 
 | Field | Value |
 |---|---|
-| **Environment** | Staging · build `dcf8aa76db09c2aff6721d1366568fd433b1774d` · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
+| **Environment** | Staging · build [ ] · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
 | **Status** | Not run |
 | **Bug ID** | — |
-| **Tested by · Date** | Marta (iPhone) · Marta (Android) · 2026-11-16 |
+| **Tested by · Date** | [Name] (iPhone) · [Name] (Android) · [YYYY-MM-DD] |

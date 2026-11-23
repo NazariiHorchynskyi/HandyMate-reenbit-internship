@@ -1,6 +1,6 @@
 # Test cases
 
-Test cases for the MVP, one folder per epic. What each epic covers is listed in [the test plan](../templates/test-plan-simple.md), section 2.1.
+Test cases for the MVP, one folder per epic. Bugs found while running them are in [../bugs/](../bugs/). What each epic covers is listed in [the test plan](../templates/test-plan-simple.md), section 2.1.
 
 | Folder | Epic |
 |---|---|

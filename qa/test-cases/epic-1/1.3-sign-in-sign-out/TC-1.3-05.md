@@ -8,7 +8,7 @@
 | **Covers** | AC1 (form rules from 1.3-T3) |
 | **Priority** | Medium |
 | **Pre-conditions** | Signed out, on **Sign in** |
-| **Test data** | Email `mmartsinko@` (no domain); password `Marta2202` (valid, so only the email is wrong) |
+| **Test data** | Email `qa+1@` (no domain); password `Plumber2026` (valid, so only the email is wrong) |
 
 **Steps**
 
@@ -22,7 +22,7 @@
 
 | Field | Value |
 |---|---|
-| **Environment** | Staging · build `dcf8aa76db09c2aff6721d1366568fd433b1774d` · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
+| **Environment** | Staging · build [ ] · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
 | **Status** | Not run |
 | **Bug ID** | — |
-| **Tested by · Date** | Marta (iPhone) · Marta (Android) · 2026-11-16 |
+| **Tested by · Date** | [Name] (iPhone) · [Name] (Android) · [YYYY-MM-DD] |

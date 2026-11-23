@@ -194,7 +194,7 @@ Both phones are tested in parallel: one QA on the iPhone, the other on Android, 
 | # | Risk | Mitigation |
 |---|---|---|
 | **R1** | **Unauthorized access to an account** | A wrong password is refused with "Email or password is incorrect.", which doesn't say which part is wrong. An unknown email shows "We couldn't find an account with that email." (agreed with the client on 2026-11-12). A reset link works only once and for 60 minutes. The old password stops working after a change, and other devices are signed out. After sign out, **Back** shows nothing |
-| **R2** | **User B sees user A's data** | Sign in as A and copy the links to the Company profile, a Customer, a Job, an Estimate and an Invoice. Sign in as B on the other phone and open them → "not found" |
+| **R2** | **User B sees user A's data** | Sign in as A and copy the links to a Customer, a Job, an Estimate and an Invoice. Sign in as B on the other phone and open them → "not found", and none of A's data shows |
 | **R3** | **Emails don't arrive, or their links don't open** | Sign up, reset the password and trigger each Provider notification with Gmail, Outlook and iCloud inboxes. The email arrives within 1 minute, not in spam. Open the link from the email app on both phones |
 | **R4** | **Data is saved wrongly or lost** | Save → reopen → the same values, on both phones. The last company phone can't be removed. The tax rate is saved exactly as typed. Airplane mode while saving → the typed text stays |
 | **R5** | **The Customer sees private data or the wrong document** | On every Customer link, check that private notes, Expenses and Profit are not shown. A changed link address doesn't open another document. Each link opens only its own version and stops working after 7 days |
