@@ -1,0 +1,101 @@
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { Icon } from '../../ui/icon/icon';
+import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
+import { Sheet } from '../../ui/sheet/sheet';
+import { ItemRow } from '../item-row/item-row';
+import { compareItemNames, searchItems } from '../item-search';
+import { ItemPickerResult, PickerItem } from './item-picker-result';
+
+/**
+ * The Item picker sheet (Design Note 2.5-T1b, sections 4.1 and 4.7; Story 2.5; layouts `layouts/item-picker/`): the
+ * shared sheet "Add item" where the Provider selects one or several items from My Items and adds them to an estimate or
+ * an invoice.
+ *
+ * - The field "Search items" filters the rows with `searchItems`; the rows come in My Items order (`compareItemNames`).
+ *   The field does not take the focus on open, so the phone keyboard stays closed and the rows stay in view (E2).
+ * - Each row is a checkbox (`aria-checked`); a tap on the row or on its mark selects or unselects it. The selection
+ *   keeps its tap order (a row selected again goes to the end) and survives a search.
+ * - The footer button reads **Add new item** with nothing selected, **Add 1 item** or **Add N items** otherwise.
+ * - **Add N items** emits `done` with `added`; ✕, Esc and the scrim emit `closed`. The caller removes the picker on
+ *   either, so the next open starts with nothing selected.
+ * - "No items found." for a search with no match; "No items yet" and "Add your first item." for an empty list.
+ */
+@Component({
+  selector: 'app-item-picker',
+  imports: [Icon, ItemRow, ScreenContent, ScreenState, Sheet],
+  templateUrl: './item-picker.html',
+  styleUrl: './item-picker.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ItemPicker {
+  /** The Provider's items, in any order; the caller loads them. */
+  readonly items = input.required<readonly PickerItem[]>();
+
+  /** The selected items were added, or the picker was closed. The caller removes the picker on either. */
+  readonly done = output<ItemPickerResult>();
+
+  /** What is in the search field, as typed. */
+  private readonly text = signal('');
+  /** The ids of the selected items, in the order they were tapped. */
+  private readonly selection = signal<readonly string[]>([]);
+
+  protected readonly state = computed<ScreenLoadState>(() =>
+    this.items().length ? 'content' : 'empty',
+  );
+
+  private readonly sorted = computed(() => [...this.items()].sort(compareItemNames));
+  private readonly selected = computed(() => new Set(this.selection()));
+
+  /** The rows the search shows, in My Items order, each with whether it is selected. */
+  protected readonly rows = computed(() =>
+    searchItems(this.sorted(), this.text()).map((item) => ({
+      item,
+      selected: this.selected().has(item.id),
+    })),
+  );
+
+  protected readonly count = computed(() => this.selection().length);
+
+  protected readonly buttonText = computed(() => {
+    const count = this.count();
+    if (count === 0) {
+      return 'Add new item';
+    }
+    return count === 1 ? 'Add 1 item' : `Add ${count} items`;
+  });
+
+  protected onInput(event: Event): void {
+    this.text.set((event.target as HTMLInputElement).value);
+  }
+
+  /** A tap on a row: selects it (at the end of the order) or unselects it. */
+  protected toggle(id: string): void {
+    this.selection.update((ids) =>
+      ids.includes(id) ? ids.filter((selectedId) => selectedId !== id) : [...ids, id],
+    );
+  }
+
+  /** The footer button: **Add N items** returns the selection, **Add new item** opens the form (2.5-T2c). */
+  protected onAction(): void {
+    if (this.count() === 0) {
+      this.addNew();
+      return;
+    }
+    const byId = new Map(this.items().map((item) => [item.id, item]));
+    const items = this.selection()
+      .map((id) => byId.get(id))
+      .filter((item): item is PickerItem => item !== undefined)
+      .map(({ name, unitPrice, type, taxStatus }) => ({ name, unitPrice, type, taxStatus }));
+    this.done.emit({ kind: 'added', items });
+  }
+
+  /** ✕, Esc or the scrim. */
+  protected close(): void {
+    this.done.emit({ kind: 'closed' });
+  }
+
+  /** Add new item: 2.5-T2c opens the item form here. Until then it does nothing and the picker stays open. */
+  private addNew(): void {
+    // Filled in 2.5-T2c.
+  }
+}
