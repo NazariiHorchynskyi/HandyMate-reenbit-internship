@@ -10,7 +10,7 @@
 - **Forms:** the change is in the footer, so the Add new item / Edit item form and the Customer form get it; their templates only pass the sheet's close reason on (`footer.requestClose($event)`).
 - **`Sheet`:** `closeRequested` says what asked (`'escape' | 'close' | 'scrim' | 'swipe'`), so the footer can tell Esc from a tap.
 - **`ConfirmDialog`:** the `keepLabel` input the issue asks for was already added by 2.4-T6c (Delete item), together with `actionVariant="danger"`. It now reads the element to give the focus back to at its first render, not when it is created (found in review, see section 4, point 6).
-- **`MyItemsPage`:** Back while the Delete item dialog shows over the form is Keep item (found in review).
+- **`MyItemsPage`:** Back while the Delete item dialog shows over the form is Keep item (found in review). The ⋮ menu and the Delete item dialog opened from it get the same history entry as the form, so Back closes them and stays on My Items instead of going to More (asked for during this task; it changes the Back behaviour of 2.4-T6c).
 - **Tests:** the expectations that look for the question in the footer (`.footer .discard`, Discard inside `.footer`, `role="alert"`) look for it in the dialog (`role="alertdialog"`), keeping every behaviour they check: `form-footer.spec.ts`, `item-form.spec.ts`, `customer-form.spec.ts`, `customers-page.spec.ts`, `my-items-page.spec.ts` (Back).
 
 **Not in this task:** the server, the Item picker's form (2.5, it reuses the footer later), and the other dialogs.
@@ -23,6 +23,7 @@
 5. **Discard:** the dialog goes away first; after that render the footer emits `closed` and the form closes as today (the My Items page removes the form's history entry), so nothing is `inert` when the sheet gives the focus back to its opener.
 6. **A request starts while the dialog is open** (`busy`, for example Try again or Reload called from code) or **another action takes over** (`reset()`, Archive customer): `confirming` is cleared and the dialog goes away, as the footer question does now. If the focus is left on nothing, Cancel takes it, or the sheet while Cancel is disabled.
 7. **Back while the Delete item dialog shows over a changed Edit form:** the page closes the Delete dialog (Keep item) and the form stays; the next Back asks "Discard changes?".
+8. **The ⋮ menu and its Delete item dialog:** opening the menu adds one history entry, as the form does. **Edit** and **Delete item** in the menu keep that entry for the form or the dialog. Back closes the menu, or is Keep item in the dialog (nothing while its `DELETE` is on its way), and stays on My Items. When the last thing over the list closes another way (scrim, Keep item, a finished delete, Cancel), the page goes back over the entry, so the next Back reaches More.
 
 ## 3. Alternatives
 
@@ -78,12 +79,15 @@
    **Reason:** the tests of 2.4-T5b and 2.1-T3 check these behaviours and must keep passing.
 6. **Review fixes in shared code:** `ConfirmDialog` reads its opener at the first render and ignores focus before it, so a dialog that replaces another in one render returns the focus to an element that still exists; the My Items page treats Back over the Delete item dialog as Keep item, so two dialogs never stack.  
    **Reason:** without them the focus is lost, or both dialogs are `inert` and cannot be tapped.
+7. **Back over the ⋮ menu and its dialog closes them,** with one history entry for whatever is open over the list (the form's entry of 2.4-T5c, extended; the `history.state` key is unchanged).  
+   **Reason:** Back left My Items while the menu or its dialog was open, unlike the form, and the Provider expects Back to close what is on top (asked for during this task).
 
 ## 5. Risks and impact
 1. **Shared footer:** both forms change at once. Their test suites guard the close rules; only the selectors change, not what is checked.
 2. **Esc handling:** the dialog stops Esc itself, so the sheet's Esc never reaches `requestClose()` while the dialog shows. Today the same Esc meant Keep editing through `requestClose()`; the result is the same, but the path differs.
 3. **Two dialogs at once:** Archive customer, Try again and Reload cannot be tapped while the Discard dialog shows (everything behind it is `inert`); the tests now check that they are `inert`. `reset()` and `busy` still close the dialog and are tested in `form-footer.spec.ts`. jsdom does not enforce `inert`, so a test of focus after Discard refuses focus under `inert` itself.
-4. **Not testable in jsdom:** colours, the dialog above the sheet on a real screen, and the focus after Back. Checked by hand at 360 px and with the keyboard.
+4. **Back behaviour of 2.4-T6c changes:** Back with the ⋮ menu or its Delete item dialog open no longer leaves My Items. The history code is shared with the form's entry, so the form's Back tests (2.4-T5c) guard it, and new tests cover the menu, the dialog, a `DELETE` on its way and each way of closing.
+5. **Not testable in jsdom:** colours, the dialog above the sheet on a real screen, and the focus after Back. Checked by hand at 360 px and with the keyboard.
 
 ## 6. Technologies
 - Angular – 22.2; TypeScript – 6.0; Vitest – 5.0 with jsdom 30; SCSS.
