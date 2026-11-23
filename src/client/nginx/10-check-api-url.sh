@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs before nginx starts (the image runs /docker-entrypoint.d/*.sh in order).
-# API_URL goes into nginx.conf and into /config.json, and BLOB_ORIGIN into nginx.conf (the img-src of the CSP), so only a
+# API_URL goes into nginx.conf and into /config.json, and BLOB_ORIGIN into nginx.conf (the img-src and connect-src of the CSP), so only a
 # bare origin is accepted: no quote, space, path or query that could break the config or the JSON.
 # The image does not filter which variables it replaces: an unset one would stay a literal ${...} in the config, hence the checks.
 set -eu

@@ -210,10 +210,17 @@ jobs:
           echo "$headers"
           echo "$headers" | grep -qi '^strict-transport-security: max-age=300'
           echo "$headers" | grep -qi '^x-content-type-options: nosniff'
-          echo "$headers" | grep -qi "^content-security-policy:.*connect-src 'self' https://api.example.com"
-          # The Company logo is an <img> on the Blob Storage host; a variable left unreplaced would show as a literal ${BLOB_ORIGIN}.
-          echo "$headers" | grep -qi "^content-security-policy:.*img-src 'self' data: blob: https://files.example.com;"
+          # csp_allows <headers> <directive> <source>: the directive lists the source, whatever the order of its sources.
+          csp_allows() { echo "$1" | grep -i '^content-security-policy:' | tr ';' '\n' | grep -E "(^|[: ])$2 " | grep -qF " $3"; }
+          csp_allows "$headers" connect-src https://api.example.com
+          # The Company logo is an <img> on the Blob Storage host, and the service worker fetches it under connect-src (hence both);
+          # a variable left unreplaced would show as a literal ${BLOB_ORIGIN}.
+          csp_allows "$headers" connect-src https://files.example.com
+          csp_allows "$headers" img-src https://files.example.com
           if echo "$headers" | grep -q 'BLOB_ORIGIN'; then echo "::error::BLOB_ORIGIN was not replaced in the CSP"; exit 1; fi
+          # A service worker gets its CSP from the headers of its own script, so the script must carry the storage host too.
+          worker_headers=$(curl --silent --head "$base/ngsw-worker.js")
+          csp_allows "$worker_headers" connect-src https://files.example.com
 
           test "$(code "$base/api/status")" = 404
           test "$(code "$base/missing.js")" = 404

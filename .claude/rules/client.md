@@ -46,7 +46,7 @@ src/client/
 ├── ngsw-config.json                  # Service worker: the app's own files only, no data groups (never /config.json or API answers)
 ├── .nvmrc                            # Node version
 ├── Dockerfile                        # Stages: dev (ng serve), build, web (nginx)
-├── nginx/                            # Production server: default.conf.template (CSP img-src gets BLOB_ORIGIN; ngsw-worker.js, ngsw.json and
+├── nginx/                            # Production server: default.conf.template (CSP img-src and connect-src get BLOB_ORIGIN; ngsw-worker.js, ngsw.json and
 │                                     #   manifest.webmanifest never cached), check that API_URL and BLOB_ORIGIN are set
 ├── public/                           # Static files copied as is: favicon, manifest.webmanifest (HandyMate), icons/ (placeholder app icons)
 ├── README.md

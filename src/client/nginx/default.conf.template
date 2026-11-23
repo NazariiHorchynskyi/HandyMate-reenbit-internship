@@ -20,7 +20,10 @@ server {
     # style-src allows inline styles: Angular adds component styles as <style> elements.
     # img-src allows the private Blob Storage account: the Company logo is an <img> with a short-lived read link on that host (Story 1.7),
     # and blob: shows the logo chosen on the Company profile screen before it is saved (1.7-T2).
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${BLOB_ORIGIN}; connect-src 'self' ${API_URL}; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    # connect-src allows the same Blob Storage host too: in production the Angular service worker intercepts every request of the page,
+    # including that <img>, and fetches it itself; a worker's fetch is checked against connect-src, not img-src. Without it the logo is
+    # blocked and the worker answers 504. Accepted: scripts may now fetch from that account too; it is private, so a read needs a signed link.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${BLOB_ORIGIN}; connect-src 'self' ${API_URL} ${BLOB_ORIGIN}; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 
     location = /config.json {
         default_type application/json;
