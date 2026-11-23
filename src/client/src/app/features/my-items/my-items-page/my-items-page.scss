@@ -13,6 +13,11 @@
   padding-block-start: var(--spacing-4);
 }
 
+// The failed delete (item_delete_error_360): the danger banner at the top, above Search.
+.failure {
+  margin-block-end: var(--spacing-4);
+}
+
 .label {
   @include field-label;
 }

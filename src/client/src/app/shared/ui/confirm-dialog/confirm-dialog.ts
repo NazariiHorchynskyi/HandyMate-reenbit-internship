@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  computed,
   inject,
   input,
   output,
@@ -15,7 +16,8 @@ let nextId = 1;
 
 /**
  * The confirm dialog (DESIGN.md "Confirm dialog", Design Note 2.3-T3): a centred panel over a scrim with a title, one
- * sentence, the action on top and **Keep it** under it. A labelled and described `role="alertdialog"`, built like
+ * sentence, the action on top and **Keep it** under it (with `actionVariant="danger"` the other way round, Keep first,
+ * and the label can change with `keepLabel`). A labelled and described `role="alertdialog"`, built like
  * `Sheet` rather than with the native `<dialog>`. It knows nothing about what it confirms: the parent removes it.
  *
  * - **Focus** goes to **Keep it** when it opens (the safe choice), wraps at both ends with Tab, is brought back when it
@@ -45,27 +47,32 @@ let nextId = 1;
       <h2 class="title" [id]="titleId">{{ heading() }}</h2>
       <p class="text" [id]="textId">{{ text() }}</p>
       <div class="buttons">
-        <button
-          class="primary"
-          type="button"
-          [attr.aria-disabled]="busy() ? 'true' : null"
-          [attr.aria-busy]="busy() ? 'true' : null"
-          (click)="confirm()"
-        >
-          @if (busy()) {
-            <app-spinner />
+        @for (kind of order(); track kind) {
+          @if (kind === 'action') {
+            <button
+              [class]="danger() ? 'danger' : 'primary'"
+              type="button"
+              [attr.aria-disabled]="busy() ? 'true' : null"
+              [attr.aria-busy]="busy() ? 'true' : null"
+              (click)="confirm()"
+            >
+              @if (busy()) {
+                <app-spinner />
+              }
+              {{ actionLabel() }}
+            </button>
+          } @else {
+            <button
+              #keepButton
+              [class]="danger() ? 'primary' : 'secondary'"
+              type="button"
+              [attr.aria-disabled]="busy() ? 'true' : null"
+              (click)="cancel()"
+            >
+              {{ keepLabel() }}
+            </button>
           }
-          {{ actionLabel() }}
-        </button>
-        <button
-          #keepButton
-          class="secondary"
-          type="button"
-          [attr.aria-disabled]="busy() ? 'true' : null"
-          (click)="cancel()"
-        >
-          Keep it
-        </button>
+        }
       </div>
     </div>
   `,
@@ -80,6 +87,14 @@ export class ConfirmDialog {
   readonly text = input.required<string>();
   /** The verb on the action button, such as "Archive customer". */
   readonly actionLabel = input.required<string>();
+  /** The words on the keep button; "Keep it" unless the parent says otherwise, such as "Keep item". */
+  readonly keepLabel = input('Keep it');
+  /**
+   * `primary` (default): the action is the blue button on top and Keep it the white one under it. `danger`
+   * (Delete item, Design Note 2.4-T6c): Keep is the filled blue button on top, in the DOM too, and the action is the
+   * white button with the red border and text under it.
+   */
+  readonly actionVariant = input<'primary' | 'danger'>('primary');
   /** The action is on its way: a spinner, and nothing can be tapped or closed. */
   readonly busy = input(false);
 
@@ -87,6 +102,12 @@ export class ConfirmDialog {
   readonly confirmed = output<void>();
   /** Keep it, Esc or the scrim: the parent closes the dialog. */
   readonly cancelled = output<void>();
+
+  protected readonly danger = computed(() => this.actionVariant() === 'danger');
+  /** The buttons top to bottom, in the DOM and on screen: the safe choice comes first for a danger action. */
+  protected readonly order = computed<('action' | 'keep')[]>(() =>
+    this.danger() ? ['keep', 'action'] : ['action', 'keep'],
+  );
 
   protected readonly titleId = `app-confirm-dialog-title-${nextId}`;
   protected readonly textId = `app-confirm-dialog-text-${nextId++}`;

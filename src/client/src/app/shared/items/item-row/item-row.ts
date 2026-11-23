@@ -22,7 +22,13 @@ import { ItemRowData } from '../item-row-data';
       [attr.aria-checked]="selected() ?? null"
       (click)="pressed.emit()"
     >
-      <span class="badge" role="img" [attr.aria-label]="item().type">{{ badge() }}</span>
+      <span
+        class="badge"
+        role="img"
+        [class.service]="item().type === 'Service'"
+        [attr.aria-label]="item().type"
+        >{{ badge() }}</span
+      >
       <span class="name">{{ item().name }}</span>
       <span class="price">{{ price() }}</span>
       <span class="tax" [class.taxable]="item().taxStatus === 'Taxable'">{{ tax() }}</span>

@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, Subject, defer, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
 import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
+import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import {
@@ -110,6 +111,7 @@ describe('MyItemsPage', () => {
     list = vi.fn(() => counted[Math.min(call++, counted.length - 1)]);
     TestBed.configureTestingModule({
       providers: [
+        provideLocationMocks(),
         provideRouter([]),
         {
           provide: CatalogItemService,
@@ -262,6 +264,16 @@ describe('MyItemsPage', () => {
       .filter((r) => r.querySelector('.tax')!.classList.contains('taxable'))
       .map((r) => r.querySelector('.name')!.textContent!.trim());
     expect(taxable).toEqual(['Paint touch-up', '3/4" pipe']);
+  });
+
+  it('marks the badge of a Service (S, amber) and not that of a Material (M, blue)', async () => {
+    create(of(ITEMS));
+    await settle();
+
+    const service = rows()
+      .filter((r) => r.querySelector('.badge')!.classList.contains('service'))
+      .map((r) => r.querySelector('.name')!.textContent!.trim());
+    expect(service).toEqual(['AC repair', 'gutter cleaning', 'Paint touch-up']);
   });
 
   it('a tap on a row opens that item for editing and no menu', async () => {
@@ -604,6 +616,68 @@ describe('MyItemsPage', () => {
       expect(TestBed.inject(ToastService).toast()).toBeNull();
     });
 
+    it('a valid Add while the list has not answered closes the form and loads the list again', async () => {
+      createItem.mockReturnValue(
+        of({
+          id: 'id-drain',
+          name: 'Drain cleaning',
+          unitPrice: 150,
+          type: CatalogItemType.Service,
+          taxStatus: TaxStatus.Taxable,
+          version: 0,
+        }),
+      );
+      create(new Subject<CatalogItem[]>(), of(ITEMS));
+      await settle();
+      addButton()!.click();
+      await settle();
+
+      await typeInto(inForm<HTMLInputElement>('input#item-name'), 'Drain cleaning');
+      await typeInto(inForm<HTMLInputElement>('input#item-price'), '150');
+      await pick('item-type', CatalogItemType.Service);
+      await pick('item-tax-status', TaxStatus.Taxable);
+      formButton('Save').click();
+      await flush();
+
+      expect(createItem).toHaveBeenCalledTimes(1);
+      expect(form()).toBeNull();
+      expect(subscriptions).toBe(2);
+      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+    });
+
+    it('a saved item the search would hide clears the search, so the item shows', async () => {
+      createItem.mockReturnValue(
+        of({
+          id: 'id-drain',
+          name: 'Drain cleaning',
+          unitPrice: 150,
+          type: CatalogItemType.Service,
+          taxStatus: TaxStatus.Taxable,
+          version: 0,
+        }),
+      );
+      create(of(ITEMS));
+      await settle();
+      search('paint');
+      await settle();
+      expect(rowNames()).toEqual(['Paint touch-up']);
+      addButton()!.click();
+      await settle();
+
+      await typeInto(inForm<HTMLInputElement>('input#item-name'), 'Drain cleaning');
+      await typeInto(inForm<HTMLInputElement>('input#item-price'), '150');
+      await pick('item-type', CatalogItemType.Service);
+      await pick('item-tax-status', TaxStatus.Taxable);
+      formButton('Save').click();
+      await flush();
+
+      expect(form()).toBeNull();
+      expect(query<HTMLInputElement>('#item-search')!.value).toBe('');
+      expect(rowNames()).toContain('Drain cleaning');
+      expect(rowNames()).toHaveLength(ITEMS.length + 1);
+      expect(list).toHaveBeenCalledTimes(1);
+    });
+
     it('a 404 on Edit closes the form and loads the list again', async () => {
       updateItem.mockReturnValue(
         throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
@@ -768,6 +842,193 @@ describe('MyItemsPage', () => {
       expectOnMyItems();
       expect(page().querySelectorAll('ul.rows > li')).toHaveLength(ITEMS.length);
 
+      await expectNextBackReachesMore();
+    });
+
+    it('a second Back while "Discard changes?" shows keeps the form with what was typed (as Keep editing) and stays; after Discard the next Back reaches More', async () => {
+      const opened = await openAddForm();
+      const name = opened.querySelector<HTMLInputElement>('input#item-name')!;
+      name.value = 'AC repair';
+      name.dispatchEvent(new Event('input'));
+      await backSettle();
+      location().back();
+      await backSettle();
+      expect(itemForm()?.querySelector('.footer')?.textContent).toContain('Discard changes?');
+
+      location().back();
+      await backSettle();
+
+      // As Esc while the question shows: Keep editing.
+      expectOnMyItems();
+      expect(itemForm()).not.toBeNull();
+      expect(itemForm()?.querySelector('.footer')?.textContent).not.toContain('Discard changes?');
+      expect(itemForm()?.querySelector<HTMLInputElement>('input#item-name')?.value).toBe(
+        'AC repair',
+      );
+
+      pageButton('Cancel').click();
+      await backSettle();
+      pageButton('Discard').click();
+      await backSettle();
+
+      expect(itemForm()).toBeNull();
+      expectOnMyItems();
+      await expectNextBackReachesMore();
+    });
+
+    it('Back while a save is on its way keeps the form and stays on My Items', async () => {
+      const opened = await openAddForm();
+      const name = opened.querySelector<HTMLInputElement>('input#item-name')!;
+      name.value = 'Drain cleaning';
+      name.dispatchEvent(new Event('input'));
+      const price = opened.querySelector<HTMLInputElement>('input#item-price')!;
+      price.value = '150';
+      price.dispatchEvent(new Event('input'));
+      await backSettle();
+      for (const radio of ['item-type', 'item-tax-status']) {
+        opened.querySelector<HTMLInputElement>(`input[type="radio"][name="${radio}"]`)!.click();
+        await backSettle();
+      }
+      pageButton('Save').click();
+      await backSettle();
+      expect(createItem).toHaveBeenCalledTimes(1);
+
+      location().back();
+      await backSettle();
+
+      expectOnMyItems();
+      expect(itemForm()).not.toBeNull();
+      expect(itemForm()?.querySelector<HTMLInputElement>('input#item-name')?.value).toBe(
+        'Drain cleaning',
+      );
+      expect(itemForm()?.textContent).not.toContain('Discard changes?');
+    });
+
+    it('Forward onto the entry of a closed form shows no form and stays; the next Back reaches More', async () => {
+      await openAddForm();
+      location().back();
+      await backSettle();
+      expect(itemForm()).toBeNull();
+
+      location().forward();
+      await backSettle();
+
+      expect(itemForm()).toBeNull();
+      expectOnMyItems();
+
+      await expectNextBackReachesMore();
+    });
+
+    it('a history move to /more with a changed form open writes no form entry under /more; Forward and Back behave', async () => {
+      const opened = await openAddForm();
+      const name = opened.querySelector<HTMLInputElement>('input#item-name')!;
+      name.value = 'AC repair';
+      name.dispatchEvent(new Event('input'));
+      await backSettle();
+
+      // Back over two entries at once: the form's entry and My Items.
+      location().historyGo(-2);
+      await backSettle();
+
+      expect(router.url).toBe('/more');
+      expect(location().path()).toBe('/more');
+      expect((location().getState() as Record<string, unknown> | null)?.['myItemsForm']).toBe(
+        undefined,
+      );
+
+      location().forward();
+      await backSettle();
+
+      expectOnMyItems();
+      expect(itemForm()).toBeNull();
+
+      location().back();
+      await backSettle();
+
+      expect(router.url).toBe('/more');
+      expect(location().path()).toBe('/more');
+    });
+
+    it("with the shell's history positions, Forward over a form entry left behind goes on to the screen after it", async () => {
+      TestBed.runInInjectionContext(() => new AppHistoryService());
+      await openAddForm();
+      await harness.navigateByUrl('/more');
+      // Back lands on the form's entry: the page starts there and steps back to My Items.
+      location().back();
+      await backSettle();
+      expectOnMyItems();
+      expect(itemForm()).toBeNull();
+
+      location().forward();
+      await backSettle();
+      location().forward();
+      await backSettle();
+
+      expect(router.url).toBe('/more');
+      expect(location().path()).toBe('/more');
+
+      location().back();
+      await backSettle();
+
+      expectOnMyItems();
+      expect(itemForm()).toBeNull();
+    });
+
+    it('steps over a form entry left in the history when the page starts on it (a reload with the form open), so the next Back reaches More', async () => {
+      // Leaving My Items with the form open leaves its entry behind, as a reload does: Back lands on it with no form.
+      await openAddForm();
+      await harness.navigateByUrl('/more');
+
+      location().back();
+      await backSettle();
+
+      expect(itemForm()).toBeNull();
+      expectOnMyItems();
+      expect(page().querySelectorAll('ul.rows > li')).toHaveLength(ITEMS.length);
+
+      await expectNextBackReachesMore();
+    });
+
+    it('while a save is on its way does nothing and stays on My Items; after the save, the next Back reaches More', async () => {
+      const answer = new Subject<CatalogItem>();
+      createItem.mockReturnValue(answer);
+      const opened = await openAddForm();
+      const type = (selector: string, value: string) => {
+        const field = opened.querySelector<HTMLInputElement>(selector)!;
+        field.value = value;
+        field.dispatchEvent(new Event('input'));
+      };
+      type('input#item-name', 'Drain cleaning');
+      type('input#item-price', '150');
+      opened.querySelector<HTMLInputElement>('input[name="item-type"][value="Service"]')!.click();
+      opened
+        .querySelector<HTMLInputElement>('input[name="item-tax-status"][value="Taxable"]')!
+        .click();
+      await backSettle();
+      pageButton('Save').click();
+      await backSettle();
+      expect(createItem).toHaveBeenCalledTimes(1);
+
+      location().back();
+      await backSettle();
+
+      expectOnMyItems();
+      expect(itemForm()).not.toBeNull();
+      expect(itemForm()?.textContent).not.toContain('Discard changes?');
+
+      answer.next({
+        id: 'id-drain',
+        name: 'Drain cleaning',
+        unitPrice: 150,
+        type: CatalogItemType.Service,
+        taxStatus: TaxStatus.Taxable,
+        version: 0,
+      });
+      answer.complete();
+      await backSettle();
+
+      expect(itemForm()).toBeNull();
+      expectOnMyItems();
       await expectNextBackReachesMore();
     });
 

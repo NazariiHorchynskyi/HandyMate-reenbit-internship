@@ -78,6 +78,12 @@
   border-radius: var(--rounded-full);
   color: var(--color-primary);
   background-color: var(--color-primary-tint);
+
+  // S (Service) is amber (#8A5A00 on #FFF4D6); M (Material) stays blue.
+  &.service {
+    color: var(--color-warning);
+    background-color: var(--color-warning-tint);
+  }
 }
 
 // On a selected row the badge circle turns white; the letter keeps its colour.

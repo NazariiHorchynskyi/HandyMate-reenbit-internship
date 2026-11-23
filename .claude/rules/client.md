@@ -93,8 +93,10 @@ src/client/
         │   │                         #   service, draft service (kept on ← Back), validators, errors, logo-image.ts (shrinks the logo)
         │   ├── tax-and-time-zone/    # P-23 (/more/tax-and-time-zone): tax-and-time-zone-page/, service (+ draft), tax-rules.ts,
         │   │                         #   rate-input.ts, us-time-zones.ts (keep equal to the server's TimeZoneRules), errors, routes
-        │   ├── my-items/             # My Items (/more/my-items): my-items-page/ (list, search, states, editing and deleting signals),
-        │   │                         #   item-menu/ (⋮ menu in a compact sheet), catalog-item.ts (re-exports the generated item types),
+        │   ├── my-items/             # My Items (/more/my-items): my-items-page/ (list, search, states, editing and deleting signals,
+        │   │                         #   the form's history entry for Back, Delete item: confirm dialog, failure banner with Try again),
+        │   │                         #   item-menu/ (⋮ menu in a compact sheet), item-form/ (Add new item and Edit item sheet),
+        │   │                         #   item-validators.ts, item-errors.ts, catalog-item.ts (re-exports the generated item types),
         │   │                         #   catalog-item.service.ts (CatalogItemsClient), my-items.routes.ts
         │   └── more/                 # "More" screen (Settings card): more-page/, more.routes.ts (lazy-loads company-profile/,
         │                             #   tax-and-time-zone/ and account/)
@@ -109,7 +111,9 @@ src/client/
             │                         #   `selected` makes it a checkbox) and item-row-data.ts (what the row shows), item-picker/ (the
             │                         #   Item picker sheet: the caller passes the items in, `done` returns them)
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages)
-            └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog, field-error, icon, money-field (Unit price,
+            └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
+                                      #   first), field-error, form-footer (Cancel / Save or "Discard changes?" of a form sheet, with
+                                      #   the close rules), icon, money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it),
                                       #   skeleton, spinner, sticky-action-bar, toast
