@@ -13,6 +13,7 @@ import {
 } from '../../../api/generated/api-client';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { CustomerForm, SAVED_MESSAGE, modelOf } from './customer-form';
+import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 
 const ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
 
@@ -180,6 +181,16 @@ describe('CustomerForm', () => {
   }
 
   /** Clicks the action of the banner that shows `text`, such as Try again or Reload. */
+  function bannerButton(text: string): HTMLButtonElement {
+    const found = [...root().querySelectorAll<HTMLButtonElement>('app-banner button')].find(
+      (b) => b.textContent?.trim() === text,
+    );
+    if (!found) {
+      throw new Error(`No banner has a "${text}" button.`);
+    }
+    return found;
+  }
+
   async function bannerAction(text: string): Promise<void> {
     await click(
       [...root().querySelectorAll('app-banner button')].find((b) => b.textContent?.trim() === text),
@@ -825,33 +836,22 @@ describe('CustomerForm', () => {
         expect(banner()).toBeNull();
       });
 
-      it('Try again on a failed save while "Discard changes?" shows takes the question away and brings Cancel and Save back', async () => {
+      it('while "Discard changes?" shows after a failed save, the banner and its Try again are inert behind the dialog', async () => {
         updateCustomer.mockReset();
-        updateCustomer.mockReturnValueOnce(NETWORK()).mockReturnValueOnce(new Subject());
+        updateCustomer.mockReturnValueOnce(NETWORK());
         await save();
         await cancel();
-        expect(query('.footer .discard')).not.toBeNull();
+        expect(discardDialog(root())).not.toBeNull();
 
-        await bannerAction('Try again');
-
-        expect(query('.discard')).toBeNull();
-        expect(button('Cancel')).toBeDefined();
-        expect(button('Save')).toBeDefined();
+        expect(bannerButton('Try again').closest('[inert]')).not.toBeNull();
         expect(closedEvents).toBe(0);
       });
 
-      it('Reload while "Discard changes?" shows takes the question away and brings Cancel and Save back', async () => {
+      it('while "Discard changes?" shows after a 409, the banner and its Reload are inert behind the dialog', async () => {
         await cancel();
-        expect(query('.footer .discard')).not.toBeNull();
-        getCustomer.mockReturnValue(of(saved({ name: 'Changed Elsewhere', version: 7 })));
+        expect(discardDialog(root())).not.toBeNull();
 
-        await bannerAction('Reload');
-        await flush();
-
-        expect(query('.discard')).toBeNull();
-        expect(button('Discard')).toBeUndefined();
-        expect(button('Cancel')).toBeDefined();
-        expect(button('Save')).toBeDefined();
+        expect(bannerButton('Reload').closest('[inert]')).not.toBeNull();
         expect(closedEvents).toBe(0);
       });
 
@@ -1145,7 +1145,7 @@ describe('CustomerForm', () => {
       await click(query('.close'));
       await click(query('.scrim'));
       expect(closedEvents).toBe(0);
-      expect(query('.discard')).toBeNull();
+      expect(discardDialog(root())).toBeNull();
 
       pending.next(saved());
       pending.complete();
@@ -1173,7 +1173,7 @@ describe('CustomerForm', () => {
 
       await click(query('.scrim'));
       expect(closedEvents).toBe(4);
-      expect(query('.discard')).toBeNull();
+      expect(discardDialog(root())).toBeNull();
     });
 
     describe('with changes', () => {
@@ -1182,16 +1182,22 @@ describe('CustomerForm', () => {
         await type(input('name'), 'Ana');
       });
 
-      it('asks "Discard changes?" in the footer with Discard and Keep editing, on Cancel, and Discard closes', async () => {
+      it('asks "Discard changes?" in a confirm dialog with Keep editing and Discard, on Cancel, and Discard closes', async () => {
         await cancel();
 
         expect(closedEvents).toBe(0);
-        expect(text('.footer .discard')).toBe('Discard changes?');
-        expect(query('.footer .discard')?.getAttribute('role')).toBe('alert');
-        expect(text('.footer button.danger')).toBe('Discard');
-        expect(button('Keep editing')).toBeDefined();
-        expect(button('Cancel')).toBeUndefined();
-        expect(button('Save')).toBeUndefined();
+        const shown = discardDialog(root())!;
+        expect(shown).not.toBeNull();
+        expect(shown.querySelector('p')?.textContent?.trim()).toBe('Your changes will be lost.');
+        expect(shown.closest('app-sheet')).not.toBeNull();
+        expect([...shown.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
+          'Keep editing',
+          'Discard',
+        ]);
+        expect(button('Discard')?.classList.contains('danger')).toBe(true);
+        // Cancel and Save stay in the footer, behind the dialog.
+        expect(button('Cancel')?.closest('[role="alertdialog"]')).toBeNull();
+        expect(button('Save')).toBeDefined();
         expect(document.activeElement).toBe(button('Keep editing'));
 
         await click(button('Discard'));
@@ -1200,30 +1206,34 @@ describe('CustomerForm', () => {
         expect(createCustomer).not.toHaveBeenCalled();
       });
 
-      it('ignores the scrim, asks on Esc and ✕, and takes Esc while the prompt shows as Keep editing', async () => {
+      it('ignores the scrim, asks on Esc and ✕, and Esc while the dialog shows keeps editing', async () => {
         await click(query('.scrim'));
         expect(closedEvents).toBe(0);
-        expect(query('.discard')).toBeNull();
+        expect(discardDialog(root())).toBeNull();
 
         await pressEscape();
-        expect(query('.discard')).not.toBeNull();
+        expect(discardDialog(root())).not.toBeNull();
         expect(closedEvents).toBe(0);
 
-        await pressEscape();
-        expect(query('.discard')).toBeNull();
+        // The second Esc starts where the focus is, on Keep editing, so the dialog takes it.
+        button('Keep editing')!.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        await settle();
+        expect(discardDialog(root())).toBeNull();
         expect(closedEvents).toBe(0);
 
         await click(query('.close'));
-        expect(query('.discard')).not.toBeNull();
+        expect(discardDialog(root())).not.toBeNull();
         expect(closedEvents).toBe(0);
       });
 
-      it('Keep editing goes back to Cancel and Save, keeps what was typed and focuses Cancel; and asks no more when the typing is undone', async () => {
+      it('Keep editing closes the dialog, keeps what was typed and focuses Cancel (which the tap did not focus); and asks no more when the typing is undone', async () => {
         await cancel();
 
         await click(button('Keep editing'));
 
-        expect(query('.discard')).toBeNull();
+        expect(discardDialog(root())).toBeNull();
         expect(button('Cancel')).toBeDefined();
         expect(button('Save')).toBeDefined();
         expect(input('name').value).toBe('Ana');
@@ -1235,6 +1245,19 @@ describe('CustomerForm', () => {
 
         expect(closedEvents).toBe(1);
       });
+
+      it('Keep editing after Esc in a field gives the focus back to that field', async () => {
+        input('name').focus();
+
+        await pressEscape();
+        expect(document.activeElement).toBe(button('Keep editing'));
+
+        await click(button('Keep editing'));
+
+        expect(discardDialog(root())).toBeNull();
+        expect(document.activeElement).toBe(input('name'));
+        expect(closedEvents).toBe(0);
+      });
     });
 
     it('asks when a number or an address was typed in an added row, or a label changed', async () => {
@@ -1243,14 +1266,14 @@ describe('CustomerForm', () => {
       await type(input('phone-2'), '5552345678');
 
       await cancel();
-      expect(query('.discard')).not.toBeNull();
+      expect(discardDialog(root())).not.toBeNull();
       await click(button('Keep editing'));
 
       await type(input('phone-2'), '');
       await addAddress();
       await type(input('address-2'), '9 Elm St');
       await cancel();
-      expect(query('.discard')).not.toBeNull();
+      expect(discardDialog(root())).not.toBeNull();
 
       fixture.destroy();
       create(saved());
@@ -1258,7 +1281,7 @@ describe('CustomerForm', () => {
 
       await cancel();
 
-      expect(query('.discard')).not.toBeNull();
+      expect(discardDialog(root())).not.toBeNull();
     });
 
     it('is not "changed" after a successful save', async () => {
@@ -1299,16 +1322,13 @@ describe('CustomerForm', () => {
       expect(archiveButton()).toBeNull();
     });
 
-    it('while "Discard changes?" shows, Archive customer takes the question away and opens the dialog', async () => {
+    it('while "Discard changes?" shows, Archive customer is inert behind it', async () => {
       create(saved());
       await type(input('name'), 'Typed Name');
       await cancel();
-      expect(query('.footer .discard')).not.toBeNull();
+      expect(discardDialog(root())).not.toBeNull();
 
-      await askArchive();
-
-      expect(query('.discard')).toBeNull();
-      expect(dialog()).not.toBeNull();
+      expect(archiveButton()!.closest('[inert]')).not.toBeNull();
       expect(archiveCustomer).not.toHaveBeenCalled();
     });
 
@@ -1357,7 +1377,7 @@ describe('CustomerForm', () => {
       );
       await settle();
       expect(dialog()).toBeNull();
-      expect(query('.discard')).toBeNull();
+      expect(discardDialog(root())).toBeNull();
       expect(closedEvents).toBe(0);
 
       await askArchive();

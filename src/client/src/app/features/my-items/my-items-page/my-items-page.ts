@@ -68,8 +68,9 @@ function positionOf(state: unknown): number | undefined {
  * shows from `deleting`. A saved item goes into the loaded list (no new load, no toast); a `404` loads the list again.
  *
  * **Back with the form open** (Design Note 2.4-T5c, decision 1): opening the form adds a history entry with the same
- * URL, marked in `history.state`. Back pops it and the page asks the form to close, as Esc does; when the form stays
- * open (changed, or a save on its way) the entry is added again. When the form closes another way, the page goes back
+ * URL, marked in `history.state`. Back pops it and the page asks the form to close, as Esc does (with the delete dialog
+ * over the form, Back is Keep item instead: Design Note 2.4-T7); when the form stays open (changed, or a save on its
+ * way) the entry is added again. When the form closes another way, the page goes back
  * over its own entry and ignores that `popstate`. A marked entry with no form open is stepped over in the direction of
  * travel, so the next Back reaches More and Forward still reaches what came after it: back when the page starts on one
  * (a reload, a restored tab, a return to My Items left with the form open) or reaches it by Back, forward when it is
@@ -325,7 +326,12 @@ export class MyItemsPage {
       // Back from the form's entry: as Esc. A form that stays open gets its entry back.
       this.formEntry = false;
       const form = this.itemForm();
-      if (form) {
+      if (form && this.deletingItem() && this.deletingFromForm()) {
+        // The delete dialog is on top of the form: Back is Keep item (nothing while its DELETE is on its way).
+        if (!this.deleteBusy()) {
+          this.cancelDelete();
+        }
+      } else if (form) {
         form.requestClose();
       } else {
         this.closeForm();

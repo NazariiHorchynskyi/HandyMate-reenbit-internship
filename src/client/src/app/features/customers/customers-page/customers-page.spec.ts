@@ -14,6 +14,8 @@ import {
 } from '../../../api/generated/api-client';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
 import { CustomersPage, SEARCH_URL_DELAY_MS } from './customers-page';
+import { onTestFinished } from 'vitest';
+import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 
 const ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
 
@@ -331,11 +333,25 @@ describe('CustomersPage', () => {
     query<HTMLElement>('.scrim')!.click();
     await settle();
     expect(query('app-sheet')).not.toBeNull();
-    expect(query('.discard')).toBeNull();
+    expect(discardDialog(root())).toBeNull();
 
     press('Escape');
     await settle();
-    expect(query('.footer .discard')?.textContent?.trim()).toBe('Discard changes?');
+    expect(discardDialog(root())?.querySelector('h2')?.textContent?.trim()).toBe(
+      'Discard changes?',
+    );
+
+    // As a browser does, and jsdom does not: an element under `inert` cannot take the focus.
+    const focus = HTMLElement.prototype.focus;
+    const focusSpy = vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+      this: HTMLElement,
+      options?: FocusOptions,
+    ) {
+      if (!this.closest('[inert]')) {
+        focus.call(this, options);
+      }
+    });
+    onTestFinished(() => focusSpy.mockRestore());
     expect(query('app-sheet')).not.toBeNull();
 
     [...root().querySelectorAll('button')]

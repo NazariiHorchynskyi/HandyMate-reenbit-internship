@@ -1,32 +1,18 @@
 @use 'fields' as *;
 
-// The footer row of a form sheet (layouts: item_discard_360, add_item_360): Cancel and Save side by side, or the
-// question on its own line above Discard and Keep editing.
-:host,
+// The footer row of a form sheet (layouts: add_item_360, edit_item_360): Cancel and Save side by side. The
+// "Discard changes?" confirm dialog it opens is fixed over the screen, out of this row.
+:host {
+  display: block;
+}
+
 .buttons {
   display: flex;
   gap: var(--spacing-3);
-}
-
-:host {
-  flex-wrap: wrap;
-  align-items: center;
-}
-
-.buttons {
-  flex: 1;
 
   > button {
     flex: 1;
   }
-}
-
-.discard {
-  @include typography('label');
-
-  flex: 1 0 100%;
-  margin: 0;
-  color: var(--color-ink-primary);
 }
 
 .primary {
@@ -35,8 +21,4 @@
 
 .secondary {
   @include button-secondary;
-}
-
-.danger {
-  @include button-danger;
 }

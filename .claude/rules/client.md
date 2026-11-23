@@ -111,8 +111,8 @@ src/client/
             │                         #   and item-row-data.ts (what the row shows)
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages)
             └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
-                                      #   first), field-error, form-footer (Cancel / Save or "Discard changes?" of a form sheet, with
-                                      #   the close rules), icon, money-field (Unit price,
+                                      #   first), field-error, form-footer (Cancel / Save of a form sheet, the close rules and
+                                      #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon, money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it),
                                       #   skeleton, spinner, sticky-action-bar, toast

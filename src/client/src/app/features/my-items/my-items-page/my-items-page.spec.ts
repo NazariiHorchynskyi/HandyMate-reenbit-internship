@@ -19,6 +19,7 @@ import {
 } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
 import { MyItemsPage } from './my-items-page';
+import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 
 const AC_REPAIR: CatalogItem = {
   id: 'id-ac',
@@ -817,7 +818,9 @@ describe('MyItemsPage', () => {
       await backSettle();
 
       expectOnMyItems();
-      expect(itemForm()?.querySelector('.footer')?.textContent).toContain('Discard changes?');
+      expect(discardDialog(page())?.querySelector('h2')?.textContent?.trim()).toBe(
+        'Discard changes?',
+      );
       expect(itemForm()?.querySelector<HTMLInputElement>('input#item-name')?.value).toBe(
         'AC repair',
       );
@@ -853,7 +856,9 @@ describe('MyItemsPage', () => {
       await backSettle();
       location().back();
       await backSettle();
-      expect(itemForm()?.querySelector('.footer')?.textContent).toContain('Discard changes?');
+      expect(discardDialog(page())?.querySelector('h2')?.textContent?.trim()).toBe(
+        'Discard changes?',
+      );
 
       location().back();
       await backSettle();
@@ -861,7 +866,7 @@ describe('MyItemsPage', () => {
       // As Esc while the question shows: Keep editing.
       expectOnMyItems();
       expect(itemForm()).not.toBeNull();
-      expect(itemForm()?.querySelector('.footer')?.textContent).not.toContain('Discard changes?');
+      expect(discardDialog(page())).toBeNull();
       expect(itemForm()?.querySelector<HTMLInputElement>('input#item-name')?.value).toBe(
         'AC repair',
       );
@@ -874,6 +879,35 @@ describe('MyItemsPage', () => {
       expect(itemForm()).toBeNull();
       expectOnMyItems();
       await expectNextBackReachesMore();
+    });
+
+    it('Back while the Delete item dialog shows over a changed Edit form is Keep item: the form stays as typed, with nothing inert', async () => {
+      const opened = await openEditForm('Paint touch-up');
+      const name = opened.querySelector<HTMLInputElement>('input#item-name')!;
+      name.value = 'Paint touch-up, 2 coats';
+      name.dispatchEvent(new Event('input'));
+      await backSettle();
+      pageButton('Delete item').click();
+      await backSettle();
+      expect(page().querySelector('[role="alertdialog"] h2')?.textContent?.trim()).toBe(
+        'Delete Paint touch-up?',
+      );
+
+      location().back();
+      await backSettle();
+
+      expectOnMyItems();
+      expect(page().querySelector('[role="alertdialog"]')).toBeNull();
+      expect(page().querySelector('[inert]')).toBeNull();
+      expect(itemForm()?.querySelector<HTMLInputElement>('input#item-name')?.value).toBe(
+        'Paint touch-up, 2 coats',
+      );
+
+      // The form kept its history entry: the next Back asks "Discard changes?".
+      location().back();
+      await backSettle();
+      expectOnMyItems();
+      expect(discardDialog(page())).not.toBeNull();
     });
 
     it('Back while a save is on its way keeps the form and stays on My Items', async () => {

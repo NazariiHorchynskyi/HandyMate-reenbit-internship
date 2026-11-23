@@ -34,6 +34,9 @@ const FLICK_MIN_PX = 24;
 
 let nextId = 1;
 
+/** What asked the sheet to close: Esc, ✕, the scrim or a swipe down. */
+export type SheetCloseReason = 'escape' | 'close' | 'scrim' | 'swipe';
+
 /**
  * The bottom sheet (Design Note 2.1-T3, drawn in 2.1-T1): a labelled `role="dialog"` over a scrim. Up to 90% of the
  * screen high on a phone, a centred 560 px dialog from 1024 px. A title with ✕, a scrolling body (the content) and a
@@ -42,8 +45,8 @@ let nextId = 1;
  * - **Focus** goes in when it opens (to the content marked `data-sheet-initial-focus`, else the first control of
  *   the body, else the dialog), wraps at both ends with Tab, cannot leave it, and returns to the element that had it
  *   before the sheet opened when the sheet is destroyed.
- * - **Esc**, **✕** and the **scrim** only emit `closeRequested`: the parent closes it, or asks first. With `dirty`
- *   the scrim does nothing, so a tap beside the sheet never loses what was typed.
+ * - **Esc**, **✕** and the **scrim** only emit `closeRequested` with what asked (`SheetCloseReason`): the parent
+ *   closes it, or asks first. With `dirty` the scrim does nothing, so a tap beside the sheet never loses what was typed.
  * - The page behind does not scroll while the sheet is open. With an on-screen keyboard the sheet follows the visual
  *   viewport, so the footer stays above the keyboard.
  * - **`compact`** (Design Note 2.4-T4c, for the item menu; off by default): as high as its content, a grab handle on
@@ -72,7 +75,12 @@ let nextId = 1;
         }
         <div class="header">
           <h2 class="title" [id]="titleId">{{ heading() }}</h2>
-          <button class="close" type="button" aria-label="Close" (click)="closeRequested.emit()">
+          <button
+            class="close"
+            type="button"
+            aria-label="Close"
+            (click)="closeRequested.emit('close')"
+          >
             <app-icon name="close" />
           </button>
         </div>
@@ -97,8 +105,8 @@ export class Sheet {
   /** The item menu's look and swipe (see above); off, the sheet is the 90% high one with no gesture. */
   readonly compact = input(false);
 
-  /** Esc, ✕ or (without `dirty`) the scrim: the parent decides whether to close. */
-  readonly closeRequested = output<void>();
+  /** Esc, ✕, a swipe or (without `dirty`) the scrim: the parent decides whether to close. */
+  readonly closeRequested = output<SheetCloseReason>();
 
   protected readonly titleId = `app-sheet-title-${nextId++}`;
   /** How far the finger has dragged the sheet down, in px. */
@@ -183,7 +191,7 @@ export class Sheet {
       const flick = distance >= FLICK_MIN_PX && distance / elapsed >= FLICK_SPEED;
       stop();
       if ((distance > 0 && distance >= dialog.offsetHeight * SWIPE_CLOSE_SHARE) || flick) {
-        this.closeRequested.emit();
+        this.closeRequested.emit('swipe');
         // The parent closes the sheet in its next render, so it never springs back first. A parent that does not
         // close it gets the slide back after that render.
         afterNextRender(() => this.offset.set(0), { injector: this.injector });
@@ -208,14 +216,14 @@ export class Sheet {
 
   protected onScrim(): void {
     if (!this.dirty()) {
-      this.closeRequested.emit();
+      this.closeRequested.emit('scrim');
     }
   }
 
   protected onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
-      this.closeRequested.emit();
+      this.closeRequested.emit('escape');
       return;
     }
     if (event.key !== 'Tab') {
