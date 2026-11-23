@@ -23,7 +23,7 @@
 
 | Field | Value |
 |---|---|
-| **Environment** | Staging · build [ ] · [iPhone model], iOS [ ], Safari · [Android model], Android [ ], Chrome (both phones) |
+| **Environment** | Staging · build [ ] · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
 | **Status** | Not run |
 | **Bug ID** | — |
-| **Tested by · Date** | [Name] (iPhone) · [Name] (Android) · [YYYY-MM-DD] |
+| **Tested by · Date** | QA-2 (iPhone) · QA-2 (Android) · 2026-11-23 |

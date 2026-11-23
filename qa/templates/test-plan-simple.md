@@ -28,15 +28,15 @@ All MVP features are **Must** unless marked **Could**. **Could** features are te
 
 | Story | What we check |
 |---|---|
-| **1.1 The app is online** | Staging opens with the padlock (https); the first screen fits the phone with no sideways scrolling |
-| **1.2 Sign up** | Create an account with email, password and **Confirm password**; password rules: 8+ characters, a capital letter and a digit (a separate error for each broken rule); passwords don't match; email already used; the confirmation email arrives and its link works; the "Confirm your email" banner; **Resend** |
+| **1.1 The app is online** | The app installs to the home screen (PWA): the HandyMate icon, full screen, nothing under the status bar or the home indicator, a plain message when started offline |
+| **1.2 Sign up** (tested by QA-1) | Create an account with email, password and **Confirm password**; password rules: 8+ characters, a capital letter and a digit (a separate error for each broken rule); passwords don't match; email already used; the confirmation email arrives and its link works; the "Confirm your email" banner; **Resend** |
 | **1.3 Sign in and sign out** | Correct password; no account for the email; wrong password; stays signed in after the browser is closed and opened again; sign out on this device only (other devices stay signed in); user B can't open user A's pages |
 | **1.4 Forgot password** | Email with an account: the reset email arrives. No account: the message and **Create an account**, no email is sent. The link works once and expires after 60 minutes; **Confirm password**; passwords don't match; the new password works and the old one doesn't; other devices are signed out |
-| **1.5 First screen after sign-up** | One screen: business name and phone; **Continue**; **Skip**, and the details can be finished later; the welcome message |
+| **1.5 First screen after sign-up** | One screen: business name and phone; **Continue**; **Skip for now**, and the details can be finished later; the welcome message; tax 0% and the time zone from the phone |
 | **1.6 App menu** | Bottom bar with Home, Jobs, Add job, Customers and More; tabs appear as their screens are delivered; a Job is created only from **Add job**; the More menu has My Items and Settings; the bell is shown but does nothing; **Back** |
-| **1.7 Company profile** | Business name (required), one or two phones, address, email (required); logo JPG or PNG up to 1 MB, or initials when there is no logo; preview of the header Customers see; the "Saved." message; saving with no phone is refused |
-| **1.8 Tax and time zone** | Tax name and rate (0–100%, up to 3 decimal places) pre-fill every new Estimate and Invoice; the time zone is detected from the phone and can be changed |
-| **1.9 Account** | Change the password under More › Account; the "Your password was changed" email; other devices are signed out; sign out |
+| **1.7 Company profile** | Business name (required), one or two phones, address (optional), company email (optional, pre-filled with the sign-up email); logo JPG or PNG up to 1 MB, or initials when there is no logo; preview of the header Customers see; the "Saved." message; saving with no phone is refused; save without a connection; a change made on another phone
+| **1.8 Tax and time zone** | Tax name and rate (0–100%, up to 3 decimal places); at 0% the tax name is unavailable; the time zone is detected from the phone and can be changed. That the rate pre-fills every new Estimate and Invoice is checked with Epics 4 and 5, when there are documents |
+| **1.9 Account** | Change the password under More › Account: wrong current password, rules, passwords don't match, the same as the current one. The "Your password was changed" email and other devices being signed out work as after a reset and are checked in 1.4; sign out is checked in 1.3 |
 
 #### Epic 2: Customers and My Items
 
@@ -136,7 +136,7 @@ All MVP features are **Must** unless marked **Could**. **Could** features are te
 - Buttons are at least 48 px and easy to tap with a thumb.
 - Every field has a label; errors are shown in words under the field.
 - Error screens show a plain message, never technical text.
-- If saving fails, the typed text stays on screen with "Couldn't save, try again".
+- If saving fails, the typed text stays on screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**.
 - US formats: $1,234.56, MM/DD/YYYY, 12-hour time, in the Provider's time zone.
 - The screen opens in about 3 seconds on mobile data.
 - After **Sign out**, **Back** shows no personal data.
@@ -157,7 +157,7 @@ All MVP features are **Must** unless marked **Could**. **Could** features are te
 ### 4.1 Environment
 
 - **Staging:** [URL], updated after each merge.
-- **Build version:** shown at [where on staging]; recorded in every test run and bug.
+- **Build version:** from `GET /api/status` on staging; recorded in every test run and bug.
 - **Emails:** sent only to the team's test inboxes.
 
 ### 4.2 Devices
@@ -166,21 +166,21 @@ Only phones are used.
 
 | Device | Browser | Used for |
 |---|---|---|
-| iPhone [model], iOS [version] | Safari, the two latest versions | Every story |
-| Android phone [model], Android [version] | Chrome, the two latest versions | Every story |
+| iPhone 15, iOS 26.6.2 | Safari, the two latest versions | Every story |
+| Nothing Phone (4a), Android 17 | Chrome, the two latest versions | Every story |
 | Email apps: Gmail, Outlook, iPhone Mail | On the phones | Account emails and Provider notifications |
 | Messaging apps: Messages, WhatsApp | On the phones | Customer links for Estimates and Invoices |
 
-Both phones are tested in parallel: one QA on the iPhone, the other on Android, running the same test cases. A test case passes only if it passes on both phones. Customer links are opened on the other phone, with no one signed in.
+Every test case is run on both phones, by one QA or by both in parallel. A test case passes only if it passes on both phones. Customer links are opened on the other phone, with no one signed in.
 
 ### 4.3 Test data
 
 - **Test emails:** [list]; for new accounts use `qa+1@[domain]`, `qa+2@[domain]`…; an email with no account.
-- **Accounts:** two test accounts, A and B, for data isolation checks.
+- **Accounts:** A `qa+1@[domain]` for most cases; B `qa+5@[domain]` for data isolation; `qa+2@[domain]` with an email never confirmed and `qa+3@[domain]` for the 60-minute reset link (1.4); one new account per onboarding case, `qa+ob1@[domain]`…`qa+ob7@[domain]` (1.5); `qa+cp5@[domain]` for the pre-filled company email (1.7). Each test case's README lists the accounts it uses.
 - **Passwords:** valid `Plumber2026`; 7 characters `Plumb1A`; no digit `Plumbers`; no uppercase `plumber2026`; Confirm password that differs: `Plumber2027`.
 - **Company:** a long name; a name with an apostrophe ("O'Brien & Sons"); 1 phone and 2 phones.
-- **Logo:** small JPG and PNG; a file just over 1 MB; a PDF.
-- **Tax:** 0, 8.25, 8.875, 100, 150; a fourth decimal place (`8.8755`); letters (`abc`).
+- **Logo:** small JPG and PNG; a camera photo over 1 MB (the app shrinks it before upload, so it is accepted); a PDF.
+- **Tax:** 0, 8.25, 8.875, 100; keys the rate field must ignore: `101`, a fourth decimal place (`8.8755`), a second point; the phone's region set to United States, so the keypad has a point (BUG-003).
 - **Customers:** one with 3 phones and 3 addresses; two Customers with the same phone; one with private notes; one with no documents (for delete) and one with a shared Estimate (for archive).
 - **My Items:** a taxable service, a non-taxable material, a price with cents.
 - **Documents:** an Estimate with 1 line and with 20 lines; a rejection comment.
@@ -243,7 +243,7 @@ For the MVP release:
 
 ## 7. Defect management
 
-Bugs are reported with the bug report template, as GitHub issues of type **Bug** with the label of the epic (`Epic 1`, `Epic 2`…), added as a sub-issue of the story. Each bug is reproduced twice and checked for duplicates before filing.
+Bugs are reported with the bug report template, as GitHub issues of type **Bug** with the label of the epic (`Epic1`, `Epic2`…), added as a sub-issue of the story. Each bug is reproduced twice and checked for duplicates before filing.
 
 Severity and priority are set separately. Severity is how much the bug breaks; priority is how soon it must be fixed for this release. A Minor bug can have High priority, e.g. a typo in the sign-up email.
 
@@ -267,7 +267,7 @@ Severity and priority are set separately. Severity is how much the bug breaks; p
 
 | Status | Meaning |
 |---|---|
-| **New** | The bug is just created by QA |
+| **New** (**Backlog** on the board) | The bug is just created by QA |
 | **Active** | A developer started working on it |
 | **PR review** | The fix is in a pull request, waiting for code review |
 | **QA testing** | The fix is on staging; QA retests it |

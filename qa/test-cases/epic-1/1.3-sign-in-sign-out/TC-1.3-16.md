@@ -27,4 +27,4 @@ On the second run, swap the phones: phone 1 is the Android phone, phone 2 the iP
 | **Environment** | Staging · build [ ] · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
 | **Status** | Not run |
 | **Bug ID** | — |
-| **Tested by · Date** | [Name] (iPhone) · [Name] (Android) · [YYYY-MM-DD] |
+| **Tested by · Date** | QA-2 (iPhone) · QA-2 (Android) · 2026-11-23 |
