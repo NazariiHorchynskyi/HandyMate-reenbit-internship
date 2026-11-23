@@ -96,3 +96,12 @@ Compared with 2.4-T6a (5 layouts from copies of Andriy's artboards, about 50 min
 - new canvas, the placeholder Estimate screen and the picker base – 25 min;
 - the six states – 20 min;
 - PNG export and review – 10 min.
+
+## 9. Progress
+### 2.5-T1a
+- **2026-11-23, done** as in section 4, on `task/item-picker-design-#168` (from `feature/2.5-item-picker`):
+  - this note, the new canvas `docs/design/epic2/story5/item-picker/project/` (its own `canvas.json` with six boards and a Decisions note, six `ItemPicker-*-Phone.dc.html` artboards built from copied parts of Andriy's My Items artboards; his files unchanged) and the PNGs (`55af43f`): `item_picker_360`, `item_picker_selected_360`, `item_picker_search_kept_360`, `item_picker_no_findings_360`, `item_picker_empty_360`, `item_picker_added_360`, all 360×800 at 1x.
+- **Changed during review:** the empty Line items section has only **Add item** (no text); the footer button is 56 px, as on My Items; the second selected row is "Air filter, 20x25x1", so both selected rows are in view; the M badge is orange, with #B54708 on a selected row (team decision, 4.2).
+- **Export:** Chrome headless at 360×800, scale 1, the same command as in 2.4-T6a.
+- **Left for 2.5-T1c:** `selected` on the shared row with the white badge circle, the orange M badge (it changes My Items too), the mark in the end slot that toggles on a tap. **Open:** none.
+- **Actual:** about 50 min (2026-11-23, 11:33–12:20), including the reviews and this note; the estimate was 1.25 h.
