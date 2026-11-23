@@ -1,10 +1,16 @@
-# Test plan: Epic 1 — Account, onboarding and Company profile
+# Test plan: MVP (Release 1)
 
 ## 1. Introduction
 
 ### 1.1 Product overview
 
-A mobile web app for a one-person service business. The first client is the owner of an HVAC company in the US. Users open the app in the browser on their phone. In Epic 1 they create an account, sign in, and fill in their company details.
+A mobile web app for a one-person service business in the US: handymen, gardeners, cleaners, HVAC technicians, plumbers. The Provider opens the app in the browser on their phone. The Customer has no account and only opens links.
+
+The MVP covers one job from start to finish, in as few taps as possible:
+
+**Customer → Estimate → Approved by link → Invoice → Paid → Expenses → Profit**
+
+The MVP is used in a free pilot with real Providers from early January 2027. Scope follows the MVP Scope document, version 1.1, agreed with the client on 20 Nov 2026.
 
 ### 1.2 Team
 
@@ -16,29 +22,95 @@ A mobile web app for a one-person service business. The first client is the owne
 
 ### 2.1 In scope
 
-| Story | What we check | When |
-|---|---|---|
-| **1.1 The app is online** | Staging opens with the padlock (https); the first screen fits the phone with no sideways scrolling | Week 1 |
-| **1.2 Sign up** | Create an account with email, password and **Confirm password**; password rules (a separate error for each broken rule); passwords don't match; email already used; the confirmation email arrives and its link works; **Resend** | Week 1 |
-| **1.3 Sign in and sign out** | Correct password; no account for the email; wrong password; staying signed in; sign out (all tabs on this device; other devices stay signed in); user B can't open user A's pages | Week 1 |
-| **1.4 Forgot password** | Email with an account: the reset email arrives. No account: the message and **Create an account**, no email is sent. The link works once and expires after 60 minutes; **Confirm password**; passwords don't match; the new password works and the old one doesn't | Week 1 |
-| **1.5 First screen after sign-up** | Business name and phone, **Continue**, **Skip**; the welcome message | Week 1 |
-| **1.6 App menu** | Bottom tabs (Jobs, More); **Back**; the More menu | Week 1, if there's time |
-| **1.7 Company profile** | Edit the name, one or two phones, address and logo (JPG or PNG, up to 1 MB); the "Saved." message; saving with no phone is refused | Later |
-| **1.8 Tax and time zone** | Tax name and rate (0–100%, up to 3 decimal places); tax options; the time zone is saved | Later |
-| **1.9 Account** | Change the password; sign out | Later |
+All MVP features are **Must** unless marked **Could**. **Could** features are tested only if they are built. Rules not yet confirmed with the client are tested as written in the backlog.
 
-Rules not yet confirmed with the client are tested as written in the backlog.
+#### Epic 1: Account, onboarding and Company profile
+
+| Story | What we check |
+|---|---|
+| **1.1 The app is online** | Staging opens with the padlock (https); the first screen fits the phone with no sideways scrolling |
+| **1.2 Sign up** | Create an account with email, password and **Confirm password**; password rules: 8+ characters, a capital letter and a digit (a separate error for each broken rule); passwords don't match; email already used; the confirmation email arrives and its link works; the "Confirm your email" banner; **Resend** |
+| **1.3 Sign in and sign out** | Correct password; no account for the email; wrong password; stays signed in after the browser is closed and opened again; sign out on this device only (other devices stay signed in); user B can't open user A's pages |
+| **1.4 Forgot password** | Email with an account: the reset email arrives. No account: the message and **Create an account**, no email is sent. The link works once and expires after 60 minutes; **Confirm password**; passwords don't match; the new password works and the old one doesn't; other devices are signed out |
+| **1.5 First screen after sign-up** | One screen: business name and phone; **Continue**; **Skip**, and the details can be finished later; the welcome message |
+| **1.6 App menu** | Bottom bar with Home, Jobs, Add job, Customers and More; tabs appear as their screens are delivered; a Job is created only from **Add job**; the More menu has My Items and Settings; the bell is shown but does nothing; **Back** |
+| **1.7 Company profile** | Business name (required), one or two phones, address, email (required); logo JPG or PNG up to 1 MB, or initials when there is no logo; preview of the header Customers see; the "Saved." message; saving with no phone is refused |
+| **1.8 Tax and time zone** | Tax name and rate (0–100%, up to 3 decimal places) pre-fill every new Estimate and Invoice; the time zone is detected from the phone and can be changed |
+| **1.9 Account** | Change the password under More › Account; the "Your password was changed" email; other devices are signed out; sign out |
+
+#### Epic 2: Customers and My Items
+
+| Story | What we check |
+|---|---|
+| **2.1 Customer card** | Name and email (required); up to 3 phones and 3 addresses with labels (Home, Rental, Work, Other); on-site contact; private notes; warning when a phone already belongs to another Customer; edit from the card |
+| **2.2 Customer list and search** | A–Z list; search by part of a name or a phone as you type |
+| **2.3 Delete or archive a Customer** | Archive after confirmation; delete only a Customer with no linked or shared documents; a Customer with sent documents can only be archived; the Archived tab; reactivate an archived Customer |
+| **2.4 My Items** | Add, edit and delete an item: name, default price, taxable or not, service or material; the list starts empty; A–Z list; search as for Customers; changing a price doesn't change documents already made |
+| **2.5 Add an item while creating a document** | Pick an item from My Items, or type a new name and price; **Save to My Items** is ticked by default |
+
+#### Epic 3: Jobs
+
+| Feature | What we check |
+|---|---|
+| **Job card** | Job description; Customer picked from the list or added by hand, with **Save to Customers** ticked by default; name, address and phone, with the address pre-filled from the Customer's first address; one or more Visits with date, time and purpose; at most 1 Estimate and 1 Invoice; Expenses; Profit |
+| **Job list** | Active, Completed and Canceled tabs; each Job shows description, Customer, address and visit date; grouped by visit date: Today, Tomorrow, Later this week, Next week, nearest first; up to 5 Jobs on one screen, the rest by scrolling; search; a separate screen with all Estimates and Invoices sorted by issue date |
+| **Job actions** | Create from **Add job** only; edit visit time, description, address and Expenses; delete only a Job whose Estimate and Invoice are Draft |
+| **Job status** | A new Job is Active; it becomes Completed automatically when its Invoice is paid; Canceled is set by hand, and its Estimate and Invoice become Canceled |
+
+#### Epic 4: Estimates
+
+| Feature | What we check |
+|---|---|
+| **Estimate editor** | Customer name, address and phone come from the Job and can't be edited; items from My Items or typed by hand, up to 20 lines; tax rate pre-filled from Settings and can be changed; can't be saved without a tax rate, and a message asks to fill in the tax; subtotal, tax and total calculated automatically; **Preview** |
+| **Estimate the Customer sees** | Header with the Provider's name, phone and address; number E-0001 and issue date; Customer name, address and phone; each item marked taxable or not and S or M; subtotal; tax name and rate; total; no private notes, Expenses or Profit |
+| **Share the link** | **Generate link** and copy it; the link is sent outside the app (Messages, WhatsApp, email app) |
+| **Customer approves or rejects** | Opens from the link with no account and no sign-in; **Approve**, or **Reject** with a comment; a second tap to confirm, so nothing is approved by accident; date and time of the answer are recorded |
+| **Estimate status** | Draft; Approved; Not approved; Canceled when the Job is canceled; an approved Estimate creates a Draft Invoice; an edited approved Estimate goes back to Draft (not yet confirmed) |
+| **Revise and resend** | After a rejection, the updated Estimate is shared with a new link and the Customer answers again; a link works for 7 days and opens only its own version |
+| **Delete an Estimate** | Only a Draft Estimate can be deleted |
+| **Email notifications** | The Provider gets an email when an Estimate is approved, or rejected with the comment |
+| **In-app notifications** (Could) | The same events in the app; the team confirms in 2–3 weeks |
+
+#### Epic 5: Invoices
+
+| Feature | What we check |
+|---|---|
+| **Invoice editor** | A Draft Invoice is created automatically when the Estimate is approved, or created in the Job without an Estimate; the same rules as the Estimate editor: Customer from the Job, up to 20 lines, tax pre-filled and required, totals calculated; **Preview**; a Paid Invoice can't be edited or canceled |
+| **Invoice the Customer sees** | The same layout as the Estimate, with number I-0001 and issue date; **Pay $150.00** opens the Payment page; opens with no account and no sign-in; no private notes, Expenses or Profit |
+| **Share the link** | **Generate link** and copy it; the link is sent outside the app |
+| **Invoice status** | Draft when created; Paid when the Customer pays through the link or the Provider marks a cash payment; Canceled when the Job is canceled |
+| **Mark as paid in cash** | The Provider marks the Invoice as paid in cash; the Invoice becomes Paid and the Job becomes Completed |
+
+#### Epic 6: Expenses and Profit
+
+| Feature | What we check |
+|---|---|
+| **Expenses on a Job** | Add, edit and delete an Expense: title and price, up to 20 per Job |
+| **Job Profit** | Calculated automatically: Invoiced (before tax) − Expenses = Profit; updates after every change; visible only to the Provider, never on a Customer link |
+
+#### Epic 7: Home
+
+| Feature | What we check |
+|---|---|
+| **Home** | The first screen after opening the app; scheduled Visits for the next 3 days, including today |
+| **Paid invoices total** (Could) | Sum of Invoices paid this month, by link and in cash |
+
+#### Epic 8: Getting paid (simulated)
+
+| Feature | What we check |
+|---|---|
+| **Customer pays the Invoice** | **Pay $150.00** opens the Payment page with **Pay** and **Cancel**. **Pay**: the Invoice becomes Paid, the Job becomes Completed, the Provider gets an email. **Cancel**: back to the Invoice, nothing changes. Date and time of the payment are recorded. No real money is taken |
 
 ### 2.2 Out of scope
 
-- Features from later epics: customers, jobs, estimates, invoices, payments, calendar, subscription.
-- Laptops, desktop computers and tablets.
+- **Computers and tablets.** Testing is done only on phones, even though the MVP Scope lists desktop browsers and a side bar on a computer.
+- Postponed to Release 2: real card payments (Stripe), subscription and paying for the app, read-only mode after the trial, the admin tool, refunds and disputes, the month calendar, Customer history on the Customer card, changing the account email, status labels of the Estimate and Invoice on the Job card, the "Sent" status.
+- Not in the MVP: sending Estimates and Invoices by email from the app, photos on Invoices, discounts and deposits, Expense categories and receipt photos, filters and sorting in the Job list, Google or Apple sign-in, license number.
 - API, database, server, pipeline and automated tests (covered by developers).
+- Checks that need a developer to change data or settings on staging, e.g. ending a session before its 7 days or the lock after failed sign-ins (left to developers).
 - Load testing, penetration testing, measuring tools.
 - Full accessibility audit and screen readers.
 - Dark theme, other languages, offline mode, a native app.
-- Changing the account email.
 
 ---
 
@@ -50,27 +122,32 @@ Rules not yet confirmed with the client are tested as written in the backlog.
 |---|---|---|
 | **Positive testing** | Valid input: the app does what the AC says | Each story, once the entry criteria are met |
 | **Negative testing** | Wrong or empty input: the app refuses it with a clear message, and nothing is saved | Each story, once the entry criteria are met |
-| **Smoke testing** | 15-minute check of the main path: open the app, sign up, sign in, sign out | Every new build on staging |
+| **Smoke testing** | 15-minute check of the main path: sign in, open a Job, open an Estimate link, sign out | Every new build on staging |
+| **End-to-end testing** | The whole main flow on both phones: Customer → Job → Estimate → approved by link → Invoice → paid → Expenses → Profit | Once Epics 3–8 are on staging, then before each demo |
 | **Regression testing** | High priority test cases of finished stories are run again | Weekly, before the demo |
-| **Exploratory testing** | 60-minute session with one goal, e.g. "sign up as a 60-year-old user with large text" | Once per story |
+| **Exploratory testing** | 60-minute session with one goal, e.g. "send an Estimate as a 60-year-old user with large text" | Once per story |
 | **Acceptance testing** | The client checks each story at the demo and accepts it or reports a problem | Weekly demo, led by the QA/BA |
 | **UI and usability checks** | The checklist in 3.2 | Each story |
 
 ### 3.2 UI and usability checklist
 
 - The screen fits the phone: no sideways scrolling.
-- With large text or zoom, nothing is cut off.
-- Buttons are easy to tap with a thumb.
+- With the phone's large-text setting and at 200% zoom, nothing is cut off.
+- Buttons are at least 48 px and easy to tap with a thumb.
 - Every field has a label; errors are shown in words under the field.
 - Error screens show a plain message, never technical text.
+- If saving fails, the typed text stays on screen with "Couldn't save, try again".
+- US formats: $1,234.56, MM/DD/YYYY, 12-hour time, in the Provider's time zone.
 - The screen opens in about 3 seconds on mobile data.
 - After **Sign out**, **Back** shows no personal data.
 - Emails arrive within 1 minute, in the inbox and not in spam.
+- Customer links open in the phone browser and inside messaging and email apps.
 
 ### 3.3 Test design techniques
 
-- **Boundary value analysis:** test just below, at, and just above a limit. Password of at least 8 characters → 7, 8 and 9 characters.
+- **Boundary value analysis:** test just below, at, and just above a limit. Password of at least 8 characters → 7, 8 and 9 characters. Estimate of up to 20 lines → 19, 20 and 21 lines.
 - **Equivalence partitioning:** one value from each group. Email: valid, without @, empty, already registered.
+- **State transition testing:** each status change of a Job, Estimate and Invoice, and the actions allowed in each status.
 - **One invalid value per negative test.**
 
 ---
@@ -85,22 +162,29 @@ Rules not yet confirmed with the client are tested as written in the backlog.
 
 ### 4.2 Devices
 
+Only phones are used.
+
 | Device | Browser | Used for |
 |---|---|---|
-| iPhone [model], iOS [version] | Safari | Every story |
-| Android phone [model], Android [version] | Chrome | Every story |
-| Email apps: Gmail, Outlook, iPhone Mail | On the phones | Stories 1.2 and 1.4 |
+| iPhone [model], iOS [version] | Safari, the two latest versions | Every story |
+| Android phone [model], Android [version] | Chrome, the two latest versions | Every story |
+| Email apps: Gmail, Outlook, iPhone Mail | On the phones | Account emails and Provider notifications |
+| Messaging apps: Messages, WhatsApp | On the phones | Customer links for Estimates and Invoices |
 
-Both phones are tested in parallel: one QA on the iPhone, the other on Android, running the same test cases. A test case passes only if it passes on both phones.
+Both phones are tested in parallel: one QA on the iPhone, the other on Android, running the same test cases. A test case passes only if it passes on both phones. Customer links are opened on the other phone, with no one signed in.
 
 ### 4.3 Test data
 
-- **Test emails:** [list]; for new accounts use `qa+1@[domain]`, `qa+2@[domain]`…; an email with no account
+- **Test emails:** [list]; for new accounts use `qa+1@[domain]`, `qa+2@[domain]`…; an email with no account.
 - **Accounts:** two test accounts, A and B, for data isolation checks.
 - **Passwords:** valid `Plumber2026`; 7 characters `Plumb1A`; no digit `Plumbers`; no uppercase `plumber2026`; Confirm password that differs: `Plumber2027`.
 - **Company:** a long name; a name with an apostrophe ("O'Brien & Sons"); 1 phone and 2 phones.
 - **Logo:** small JPG and PNG; a file just over 1 MB; a PDF.
 - **Tax:** 0, 8.25, 8.875, 100, 150; a fourth decimal place (`8.8755`); letters (`abc`).
+- **Customers:** one with 3 phones and 3 addresses; two Customers with the same phone; one with private notes; one with no documents (for delete) and one with a shared Estimate (for archive).
+- **My Items:** a taxable service, a non-taxable material, a price with cents.
+- **Documents:** an Estimate with 1 line and with 20 lines; a rejection comment.
+- **Profit:** an Invoice with a subtotal of $150.00, 8.25% tax and Expenses of $40.00 and $10.00 → Profit $100.00.
 - No real personal data or real passwords.
 
 ---
@@ -109,11 +193,15 @@ Both phones are tested in parallel: one QA on the iPhone, the other on Android, 
 
 | # | Risk | Mitigation |
 |---|---|---|
-| **R1** | **Unauthorized access to an account** | A wrong password is refused with "Email or password is incorrect.", which doesn't say which part is wrong. An unknown email shows "We couldn't find an account with that email." (agreed with the client on 2026-11-12). A reset link works only once. The old password stops working after a change. After sign out, **Back** shows nothing |
-| **R2** | **User B sees user A's data** | Sign in as A and copy the Company profile link. Sign in as B on the other phone and open it → "not found" |
-| **R3** | **Emails don't arrive, or their links don't open** | Sign up and reset the password with Gmail, Outlook and iCloud inboxes. The email arrives within 1 minute, not in spam. Open the link from the email app on both phones |
-| **R4** | **Company details or tax are saved wrongly or lost** | Save → reopen → the same values, on both phones. The last phone can't be removed. The tax rate is saved exactly as typed. Airplane mode while saving → the typed text stays |
-| **R5** | **Poor usability on a phone for older users** | Large text and zoom; small screen; easy-to-tap buttons; clear errors; the keyboard doesn't hide the button |
+| **R1** | **Unauthorized access to an account** | A wrong password is refused with "Email or password is incorrect.", which doesn't say which part is wrong. An unknown email shows "We couldn't find an account with that email." (agreed with the client on 2026-11-12). A reset link works only once and for 60 minutes. The old password stops working after a change, and other devices are signed out. After sign out, **Back** shows nothing |
+| **R2** | **User B sees user A's data** | Sign in as A and copy the links to the Company profile, a Customer, a Job, an Estimate and an Invoice. Sign in as B on the other phone and open them → "not found" |
+| **R3** | **Emails don't arrive, or their links don't open** | Sign up, reset the password and trigger each Provider notification with Gmail, Outlook and iCloud inboxes. The email arrives within 1 minute, not in spam. Open the link from the email app on both phones |
+| **R4** | **Data is saved wrongly or lost** | Save → reopen → the same values, on both phones. The last company phone can't be removed. The tax rate is saved exactly as typed. Airplane mode while saving → the typed text stays |
+| **R5** | **The Customer sees private data or the wrong document** | On every Customer link, check that private notes, Expenses and Profit are not shown. A changed link address doesn't open another document. Each link opens only its own version and stops working after 7 days |
+| **R6** | **Approval or payment happens by accident** | **Approve**, **Reject** and **Pay** each need a second tap; **Cancel** on the Payment page changes nothing |
+| **R7** | **Wrong totals or Profit** | Check subtotal, tax, total and Profit by hand against the test data, with taxable and non-taxable items. Changing a My Items price doesn't change existing documents |
+| **R8** | **Wrong status after an action** | Check every status change from 2.1: Estimate approved → Draft Invoice; Invoice paid → Job Completed; Job canceled → Estimate and Invoice Canceled; Paid Invoice can't be edited |
+| **R9** | **Poor usability on a phone for older users** | Large text and 200% zoom; small screen; buttons of at least 48 px; clear errors; the keyboard doesn't hide the button |
 
 ---
 
@@ -136,13 +224,18 @@ Testing stops and the dev lead is informed if:
 
 ### 6.3 Exit criteria
 
-For the current scope (Epic 1):
+For each epic:
 
 - [ ] 100% of planned test cases are executed; at least 95% of executed test cases passed, and all High priority test cases passed.
 - [ ] Every AC has at least one passed test case.
 - [ ] Passed on the iPhone and on Android.
 - [ ] No open bugs with Critical or Major severity, or with High priority.
 - [ ] Remaining bugs are filed, triaged, and the client agreed to fix them later.
+
+For the MVP release:
+
+- [ ] Every epic meets the criteria above.
+- [ ] The end-to-end main flow passed on both phones.
 - [ ] The final regression passed on both phones.
 - [ ] A test summary report is shared with the team and the client.
 
@@ -150,7 +243,7 @@ For the current scope (Epic 1):
 
 ## 7. Defect management
 
-Bugs are reported with the bug report template, as GitHub issues of type **Bug** with the label `Epic 1`, added as a sub-issue of the story. Each bug is reproduced twice and checked for duplicates before filing.
+Bugs are reported with the bug report template, as GitHub issues of type **Bug** with the label of the epic (`Epic 1`, `Epic 2`…), added as a sub-issue of the story. Each bug is reproduced twice and checked for duplicates before filing.
 
 Severity and priority are set separately. Severity is how much the bug breaks; priority is how soon it must be fixed for this release. A Minor bug can have High priority, e.g. a typo in the sign-up email.
 
@@ -158,8 +251,8 @@ Severity and priority are set separately. Severity is how much the bug breaks; p
 
 | Severity | Meaning | Example |
 |---|---|---|
-| **Critical** | Security or data problem, or the main path is blocked with no workaround | User B sees A's profile; nobody can sign up; staging is down |
-| **Major** | An AC isn't met, but there's a workaround | The email lands in spam; the layout breaks with large text |
+| **Critical** | Security or data problem, or the main path is blocked with no workaround | User B sees A's Customers; the Customer sees Profit on a link; a wrong Invoice total; nobody can sign up; staging is down |
+| **Major** | An AC isn't met, but there's a workaround | The email lands in spam; the layout breaks with large text; the Job doesn't become Completed after a payment |
 | **Minor** | Cosmetic or wording issue | Wrong spacing; a typo |
 
 ### 7.2 Priority
@@ -186,7 +279,7 @@ If the retest fails, the bug goes back to **Active** with a comment. When the ap
 
 ## 8. Approval
 
-The test plan is approved before testing of Epic 1 starts. Changes to scope, devices or exit criteria are approved the same way.
+The test plan is approved before MVP testing starts. Changes to scope, devices or exit criteria are approved the same way.
 
 | Role | Responsibility | Name | Date | Approved |
 |---|---|---|---|---|
