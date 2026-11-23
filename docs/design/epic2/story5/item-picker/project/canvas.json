@@ -43,6 +43,34 @@
       "w": 360,
       "x": 880,
       "y": 920
+    },
+    "ItemPicker-AddItem-Empty-Phone.dc.html": {
+      "h": 910,
+      "title": "Add new item · empty form, Save to My Items ticked (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 1840
+    },
+    "ItemPicker-AddItem-Errors-Phone.dc.html": {
+      "h": 980,
+      "title": "Add new item · errors under each field (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 1840
+    },
+    "ItemPicker-AddItem-SaveError-Phone.dc.html": {
+      "h": 1120,
+      "title": "Add new item · Couldn’t save, Try again (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 1840
+    },
+    "ItemPicker-AddItem-Added-Phone.dc.html": {
+      "h": 800,
+      "title": "Estimate · after Save, the new Line item (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 3080
     }
   },
   "createdOnFiles": {
@@ -53,7 +81,9 @@
   "launch": {},
   "noteOrder": [
     "picker-title",
-    "picker-decisions"
+    "picker-decisions",
+    "add-title",
+    "add-decisions"
   ],
   "notes": {
     "picker-title": {
@@ -71,6 +101,22 @@
       "size": "s",
       "fill": "blue",
       "text": "Decisions (Design Note 2.5-T1a)\n• The default shared sheet at 90% over a 50% scrim: \"Add item\" on the left, ✕, no handle; the height never changes while searching.\n• Search: the visible label \"Search items\", placeholder \"Item name\", as on My Items.\n• Rows: the shared My Items row; the ⋮ column holds the selection mark instead (48 px column, 24 px circle).\n• Mark: empty = white with a 2 px #6B7480 ring (4.7:1, not #C3C9D2 as in DESIGN.md: 1.7:1); selected = #1F5FBF with a white check (6:1).\n• Badge: S amber (#8A5A00 on #FFF4D6, DESIGN.md warning colours), a team decision; M blue (#1F5FBF on #E8F0FC), as in the shared row. The letter still carries the meaning.\n• Selected row: #E8F0FC fill, 2 px #1F5FBF border, the badge circle turns white and keeps its letter colour (S #8A5A00, M #1F5FBF). The check carries the meaning, not the colour.\n• One footer button, 56 px: Add new item (white, 2 px blue border) with nothing selected, Add N items (filled blue) otherwise. Both have the 2 px border, so nothing moves.\n• The selection is kept across searches: the button counts hidden selected items.\n• Placeholder Estimate (no editor yet): New estimate, a Customer card, Line items with Add item; Jobs is the active tab. After Add 3 items: three Line items in selection order (reference for Epic 4)."
+    },
+    "add-title": {
+      "kind": "title1",
+      "maxW": 1240,
+      "text": "Add a new item from the Item picker (Story 2.5, 2.5-T2a)",
+      "w": 240,
+      "x": 0,
+      "y": 1580
+    },
+    "add-decisions": {
+      "x": 1320,
+      "y": 1840,
+      "w": 460,
+      "size": "s",
+      "fill": "blue",
+      "text": "Decisions (Design Note 2.5-T2a)\n• The form is its own sheet in place of the picker sheet (the shared Sheet cannot be stacked: its focus trap). On the screen: a sheet over the dimmed Estimate, as in the client mock-up. The 2.4 Add form with Cancel / Save / ✕ and \"Discard changes?\"; Cancel returns to the picker.\n• Save to My Items: a 48 px tap row under Tax status, inside the scrolling form, ticked by default, with the hint \"Untick for a one-time item\" (client mock-up s-newitem).\n• The decimal keypad is the phone's own, so it is not drawn (as in 2.4-T5a).\n• Errors: the 2.4 texts under each invalid field; focus on the first one. The banner \"Couldn’t save…\" with Try again shows only when the box is ticked.\n• \"Discard changes?\" is not redrawn: the team agreed on a centred dialog for all forms, drawn once in its own task.\n• Added: the placeholder Estimate with the new Line item at the end; Jobs is the active tab.\n• Sheet look as the shared Sheet and the picker (2.5-T1a): title left, ✕, divider, 90%, 50% scrim, no handle.\n• Heights: the Estimate is 360×800; the form states are taller (910, 980, 1120) so the whole scrolling form is visible."
     }
   },
   "order": [
@@ -79,7 +125,11 @@
     "ItemPicker-SearchKept-Phone.dc.html",
     "ItemPicker-NoFindings-Phone.dc.html",
     "ItemPicker-Empty-Phone.dc.html",
-    "ItemPicker-Added-Phone.dc.html"
+    "ItemPicker-Added-Phone.dc.html",
+    "ItemPicker-AddItem-Empty-Phone.dc.html",
+    "ItemPicker-AddItem-Errors-Phone.dc.html",
+    "ItemPicker-AddItem-SaveError-Phone.dc.html",
+    "ItemPicker-AddItem-Added-Phone.dc.html"
   ],
   "pages": [],
   "title": "Item picker"
