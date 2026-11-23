@@ -111,3 +111,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t1b-item-picker-tests.md`
   summary: The Item picker's scrim must emit `closed` even with rows selected (no `dirty` on the sheet); no picker test covers it.
   evidence: Unverified (medium if true). The scrim is `aria-hidden` and found only by its `.scrim` class, which the 2.5-T1b tests may not use. Settle it in the 2.5-T1c review or by hand in the browser: select rows, tap beside the sheet, the picker closes and returns nothing.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t1c-item-picker.md`
+  summary: The Item picker and My Items don't announce search results to screen readers (no `role="status"` with a count or "No items found.").
+  evidence: Medium. Typing in Search changes the rows with no live region in either list; Customers has one (`customers-page.html`, `.counter`). One shared fix for both item lists.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t1c-item-picker.md`
+  summary: At 200% text on a 360 px phone the shared item row leaves only a few letters per line for the name, price and tax chip ("repai / r", "$150. / 00", "Ta / xa / bl / e"), in the Item picker and on My Items.
+  evidence: Medium. Seen on the 2.5-T1c harness screenshot at 200% (nothing is cut, but words break); the badge, paddings and the 48 px end column grow with the text. The fix is in the shared row (2.4-T4c), not in the picker.

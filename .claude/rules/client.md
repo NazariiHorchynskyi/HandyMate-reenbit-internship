@@ -105,9 +105,9 @@ src/client/
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone; fold.ts (case and accents, shared by the searches)
             ├── items/                # Catalog item search and sort, shared by My Items and the Item picker: item-search.ts,
-            │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot)
-            │                         #   and item-row-data.ts (what the row shows), item-picker/ (the Item picker sheet: the caller
-            │                         #   passes the items in, `done` returns them; stub until 2.5-T1c)
+            │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot;
+            │                         #   `selected` makes it a checkbox) and item-row-data.ts (what the row shows), item-picker/ (the
+            │                         #   Item picker sheet: the caller passes the items in, `done` returns them)
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages)
             └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog, field-error, icon, money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
