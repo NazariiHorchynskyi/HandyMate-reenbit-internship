@@ -24,6 +24,7 @@ import { ItemPickerResult, PickerItem } from './item-picker-result';
   selector: 'app-item-picker',
   imports: [Icon, ItemRow, ScreenContent, ScreenState, Sheet],
   templateUrl: './item-picker.html',
+  styleUrl: './item-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ItemPicker {
