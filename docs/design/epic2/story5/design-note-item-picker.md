@@ -295,3 +295,20 @@ None.
   - `npm test`: 61 fail, 1,731 pass. The 61 are the 13 new tests and the 48 red tests of 2.4-T5b (40 in `item-form.spec.ts`, 8 in `my-items-page.spec.ts`, from `881fa4b`), red until 2.4-T5c is merged. No existing file changed.
 - **For 2.5-T1c:** add `selected` to `ItemRow` (section 4.2), link the "Search items" label to its input (the tests read `label.control`), keep the badge's `role="img"` inside the checkbox row, and don't set `dirty` on the sheet.
 - **Actual:** about 50 min (2026-11-20), including this note, against the estimate of 40 min.
+
+### 2.5-T1c
+- **2026-11-23, done** as in section 4.7 (D1, E2, F1, G1). Branch `task/item-picker-#170` from `task/item-picker-tests-#169`, about 690 lines: code 315, tests 86, this note about 160, the BMAD spec 123, the deferred-work entries 6.
+- **Commits:**
+  - this part of the note (`6e2ecf0`);
+  - (a) `selected` on the shared row, the 4.7 diff exactly (`d7b9aa3`);
+  - (b) the picker's template and logic (`f69eddf`);
+  - (c) the styles (`37738a1`);
+  - after the review: a test that the picker opens with the focus off Search (`e069a13`), `item-row.spec.ts` for both modes of `selected` (`d880642`), the BMAD spec with no personal names (`3a29d80`), two deferred-work entries (`30a5881`, `207a696`).
+- **Found by hand:** the focus on the body wrapper scrolled the sheet body 16 px and cut the "Search items" label; `.content` now covers the body's padding (fixed in (c)).
+- **Review** (three layers, 19 findings): 3 patched with the developer's OK (the two tests above, each shown to fail when what it guards is broken; the names in the spec), 1 deferred, the rest rejected (intended behaviour, or not reachable). `my-items-page.spec.ts` is not changed: others change it today.
+- **Deferred** (`_bmad-output/implementation-artifacts/deferred-work.md`): search results are not announced to screen readers in either item list; at 200% text on 360 px the shared row leaves a few letters per line (nothing is cut). The scrim check deferred in 2.5-T1b is done by hand: it returns `closed` with rows selected.
+- **Checks:**
+  - `npm run check`: format and lint pass; tests 48 fail, 1,747 pass. The 48 are the known 2.4-T5b tests (40 in `item-form.spec.ts`, 8 in `my-items-page.spec.ts`). All 14 picker tests and the 2 row tests pass.
+  - `npm run build` passes with the existing `company-profile-form.scss` budget warning only; `npm audit --omit=dev`: 0 vulnerabilities.
+  - Screenshots at 360×800 next to the 2.5-T1a PNGs match, except the blue S (until `40d7b1c`) and small differences of the shared row (height, chip text). Headless Chrome on Windows keeps a minimum window width, so they were taken through the DevTools protocol. The harness is not committed.
+- **Actual:** about 1 h 20 min (2026-11-23, about 15:10–16:30, approximate), including this part of the note, the review and the checks, against the estimate of 2.25 h.
