@@ -1,8 +1,21 @@
 <div class="page">
+  @if (failedDelete()) {
+    <app-banner
+      class="failure"
+      variant="danger"
+      announce="alert"
+      actionLabel="Try again"
+      [busy]="deleteBusy()"
+      (action)="retryDelete()"
+      >Couldn't save. Check your signal and try again.</app-banner
+    >
+  }
+
   <label class="label" for="item-search">Search items</label>
   <div class="search">
     <app-icon name="search" />
     <input
+      #searchField
       id="item-search"
       class="input"
       type="search"
@@ -82,5 +95,18 @@
     (saved)="onSaved($event)"
     (closed)="closeForm()"
     (gone)="onGone()"
+  />
+}
+
+@if (deleting(); as item) {
+  <app-confirm-dialog
+    [heading]="'Delete ' + item.name + '?'"
+    text="Documents already created keep this line."
+    actionLabel="Delete"
+    keepLabel="Keep item"
+    actionVariant="danger"
+    [busy]="deleteBusy()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
   />
 }

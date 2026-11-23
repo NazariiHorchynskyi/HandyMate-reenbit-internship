@@ -3,15 +3,20 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { HISTORY_POSITION_KEY } from '../../../layout/provider-shell/app-history.service';
 import { compareItemNames, searchItems } from '../../../shared/items/item-search';
 import { ItemRow } from '../../../shared/items/item-row/item-row';
+import { Banner } from '../../../shared/ui/banner/banner';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,
@@ -71,10 +76,18 @@ function positionOf(state: unknown): number | undefined {
  * reached by Forward (told by the shell's history position; back when that is unknown, or when the entry is the one
  * this page left last, which has nothing after it). A history move to another URL while the form is open (Back over
  * several entries) only forgets the form's entry: the router leaves the page. Leaving My Items never writes history.
+ *
+ * Delete (Design Note 2.4-T6c): **Delete** sends `DELETE` once, with the dialog busy. A success, or a `404` (read from
+ * `status`, which both error shapes of the generated client have), takes the item out of the loaded list with no new
+ * `GET`, no toast and no message, and moves the focus to the search field (the row the dialog came from is gone). Any
+ * other error closes the dialog, keeps the item, and shows the danger banner at the top with **Try again**, which
+ * sends the same `DELETE` again for the remembered item.
  */
 @Component({
   selector: 'app-my-items-page',
   imports: [
+    Banner,
+    ConfirmDialog,
     Icon,
     ItemForm,
     ItemMenu,
@@ -93,9 +106,13 @@ export class MyItemsPage {
   private readonly service = inject(CatalogItemService);
   private readonly location = inject(Location);
   private readonly itemForm = viewChild(ItemForm);
+  private readonly injector = inject(Injector);
 
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];
   protected readonly loadErrorText = ITEM_LOAD_ERROR_MESSAGE;
+
+  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
+  private readonly failureBanner = viewChild(Banner);
 
   /** The loaded items; `null` until they arrive (or after a failure). */
   private readonly items = signal<CatalogItem[] | null>(null);
@@ -124,6 +141,10 @@ export class MyItemsPage {
   private readonly deletingItem = signal<CatalogItem | null>(null);
   /** The item whose ⋮ menu is open. */
   protected readonly menuItem = signal<CatalogItem | null>(null);
+  /** A `DELETE` is on its way (the dialog's Delete, or Try again in the banner). */
+  protected readonly deleteBusy = signal(false);
+  /** The item whose last delete failed: the banner shows, and Try again deletes this item. */
+  protected readonly failedDelete = signal<CatalogItem | null>(null);
 
   /** The item whose Edit form is open (2.4-T5c shows the form from it), or `null`. */
   readonly editing = this.editingItem.asReadonly();
@@ -223,6 +244,7 @@ export class MyItemsPage {
 
   protected delete(item: CatalogItem): void {
     this.menuItem.set(null);
+    this.failedDelete.set(null);
     this.deletingItem.set(item);
   }
 
@@ -292,10 +314,57 @@ export class MyItemsPage {
     }
   }
 
+  /** Keep item, Esc or the scrim: nothing is sent. */
+  protected cancelDelete(): void {
+    this.deletingItem.set(null);
+  }
+
+  /** **Delete** in the dialog. */
+  protected async confirmDelete(): Promise<void> {
+    const item = this.deletingItem();
+    if (item) {
+      await this.remove(item);
+    }
+  }
+
+  /** **Try again** in the failure banner: the same `DELETE` once more. */
+  protected async retryDelete(): Promise<void> {
+    const item = this.failedDelete();
+    if (item) {
+      await this.remove(item);
+    }
+  }
+
+  private async remove(item: CatalogItem): Promise<void> {
+    if (this.deleteBusy()) {
+      return;
+    }
+    this.deleteBusy.set(true);
+    let removed = true;
+    try {
+      await firstValueFrom(this.service.delete(item.id), { defaultValue: undefined });
+    } catch (error) {
+      // A 404 means the item is already gone (deleted on another device, or the first DELETE got through).
+      removed = (error as { status?: number } | null)?.status === 404;
+    }
+    this.deleteBusy.set(false);
+    this.deletingItem.set(null);
+
+    if (removed) {
+      this.failedDelete.set(null);
+      this.items.update((items) => items && items.filter((i) => i.id !== item.id));
+      afterNextRender(() => this.searchField()?.nativeElement.focus(), { injector: this.injector });
+    } else {
+      this.failedDelete.set(item);
+      afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });
+    }
+  }
+
   private load(): void {
     this.subscription?.unsubscribe();
     this.items.set(null);
     this.failed.set(false);
+    this.failedDelete.set(null);
     this.subscription = this.service.list().subscribe({
       next: (items) => this.items.set(items),
       error: () => this.failed.set(true),

@@ -92,3 +92,8 @@ The item's row (or the form's button) no longer exists, so the dialog has nothin
 - Service and page flow (dialog, removal, banner, retry, focus) – 0.75 h;
 - `ItemForm` input, output and banner (after 2.4-T5c) – 0.25 h;
 - Manual check, review loop and `npm run check` – 0.5 h.
+
+## 9. Progress
+### 2.4-T6c
+- **2026-11-23, built** as in sections 3 and 4, for the item menu: `confirm-dialog` (`keepLabel`, `actionVariant`, the buttons in one `@for` so the DOM order follows the variant), `CatalogItemService.delete`, and the page (dialog, busy, removal without a new `GET`, 404 as success, failure banner with Try again, focus on the search field or the banner).
+- **Deviation from sections 1 and 4.2:** nothing for the Edit form here (developer's decision, `ItemForm` is still the 2.4-T5b stub). The form's banner input and output, **Delete item** and showing `<app-item-form>` on the page go to 2.4-T5c. The `Edit form` cases of 2.4-T6b stay red until then.
