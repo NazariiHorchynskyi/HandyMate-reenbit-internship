@@ -32,14 +32,17 @@ import { ITEM_DELETE_ERROR_MESSAGE, ITEM_LOAD_ERROR_MESSAGE } from '../item-erro
 import { ItemForm } from '../item-form/item-form';
 import { ItemMenu } from '../item-menu/item-menu';
 
-/** The key the page adds to `history.state` on the history entry of an open item form. */
-const FORM_ENTRY_KEY = 'myItemsForm';
+/**
+ * The key the page adds to `history.state` on the history entry of what is open over the list: the item form, the ⋮
+ * menu or the delete dialog. Its value is the one the form's entry had (2.4-T5c), so an old entry is still known.
+ */
+const OVERLAY_ENTRY_KEY = 'myItemsForm';
 
-function isFormEntry(state: unknown): boolean {
+function isOverlayEntry(state: unknown): boolean {
   return (
     typeof state === 'object' &&
     state !== null &&
-    (state as Record<string, unknown>)[FORM_ENTRY_KEY] === true
+    (state as Record<string, unknown>)[OVERLAY_ENTRY_KEY] === true
   );
 }
 
@@ -67,16 +70,18 @@ function positionOf(state: unknown): number | undefined {
  * `deleting`. **Add new item** opens the Add form, `editing` the Edit form (2.4-T5c); the delete dialog (2.4-T6c)
  * shows from `deleting`. A saved item goes into the loaded list (no new load, no toast); a `404` loads the list again.
  *
- * **Back with the form open** (Design Note 2.4-T5c, decision 1): opening the form adds a history entry with the same
- * URL, marked in `history.state`. Back pops it and the page asks the form to close, as Esc does (with the delete dialog
- * over the form, Back is Keep item instead: Design Note 2.4-T7); when the form stays open (changed, or a save on its
- * way) the entry is added again. When the form closes another way, the page goes back
- * over its own entry and ignores that `popstate`. A marked entry with no form open is stepped over in the direction of
+ * **Back with something open over the list** (Design Note 2.4-T5c, decision 1; the menu and the dialog since 2.4-T7):
+ * opening the form, the ⋮ menu or the delete dialog from the menu adds one history entry with the same URL, marked in
+ * `history.state`; going from the menu to its form or dialog keeps that entry. Back pops it and closes what is on top:
+ * a delete dialog is Keep item (nothing while its `DELETE` is on its way), the form is asked to close as Esc does, the
+ * menu closes. When something stays open (a changed form, a dialog over the form, a request on its way) the entry is
+ * added again. When the last of them closes another way, the page goes back
+ * over its own entry and ignores that `popstate`. A marked entry with nothing open is stepped over in the direction of
  * travel, so the next Back reaches More and Forward still reaches what came after it: back when the page starts on one
  * (a reload, a restored tab, a return to My Items left with the form open) or reaches it by Back, forward when it is
  * reached by Forward (told by the shell's history position; back when that is unknown, or when the entry is the one
- * this page left last, which has nothing after it). A history move to another URL while the form is open (Back over
- * several entries) only forgets the form's entry: the router leaves the page. Leaving My Items never writes history.
+ * this page left last, which has nothing after it). A history move to another URL while something is open (Back over
+ * several entries) only forgets the page's entry: the router leaves the page. Leaving My Items never writes history.
  *
  * Delete (Design Note 2.4-T6c): **Delete** sends `DELETE` once, with the dialog busy. A success, or a `404` (read from
  * `status`, which both error shapes of the generated client have), takes the item out of the loaded list with no new
@@ -170,13 +175,23 @@ export class MyItemsPage {
 
   /** The Add or Edit form is open. */
   protected readonly formOpen = computed(() => this.adding() || this.editingItem() !== null);
+  /**
+   * Something is open over the list: the form, the ⋮ menu, or the delete dialog from the menu (a dialog from the form
+   * shows only with the form).
+   */
+  private readonly overlayOpen = computed(
+    () =>
+      this.formOpen() ||
+      this.menuItem() !== null ||
+      (this.deletingItem() !== null && !this.deletingFromForm()),
+  );
 
-  /** The form's history entry is the current one. */
-  private formEntry = false;
-  /** The URL of the form's history entry. */
-  private formEntryUrl = '';
-  /** This page's last form entry is right after the current one, with nothing after it (the page left it). */
-  private trailingFormEntry = false;
+  /** The history entry of what is open over the list is the current one. */
+  private overlayEntry = false;
+  /** The URL of that history entry. */
+  private overlayEntryUrl = '';
+  /** This page's last overlay entry is right after the current one, with nothing after it (the page left it). */
+  private trailingOverlayEntry = false;
   /** The shell's history position of the current entry, when known. */
   private position: number | undefined;
   /** The next `popstate` is the page's own `back()` or `forward()`. */
@@ -187,7 +202,7 @@ export class MyItemsPage {
     this.position = positionOf(this.location.getState());
     const history = this.location.subscribe((event) => this.onPopState(event.state));
     // The page starts on a form's entry (a reload with the form open): no form, so it steps over it.
-    if (isFormEntry(this.location.getState())) {
+    if (isOverlayEntry(this.location.getState())) {
       this.stepBack();
     }
     this.destroyRef.onDestroy(() => {
@@ -207,16 +222,29 @@ export class MyItemsPage {
   protected add(): void {
     if (!this.formOpen()) {
       this.adding.set(true);
-      this.pushFormEntry();
+      this.enterOverlay();
     }
   }
 
+  /** A tap on a row, or **Edit** in the ⋮ menu (whose entry the form takes over). */
   protected edit(item: CatalogItem): void {
     this.menuItem.set(null);
     if (!this.formOpen()) {
       this.editingItem.set(item);
-      this.pushFormEntry();
+      this.enterOverlay();
     }
+  }
+
+  /** ⋮ on a row. */
+  protected openMenu(item: CatalogItem): void {
+    this.menuItem.set(item);
+    this.enterOverlay();
+  }
+
+  /** The menu's scrim, Esc, ✕ or swipe. */
+  protected closeMenu(): void {
+    this.menuItem.set(null);
+    this.leaveOverlay();
   }
 
   /**
@@ -262,11 +290,7 @@ export class MyItemsPage {
       this.deletingItem.set(null);
       this.deletingFromForm.set(false);
     }
-    if (this.formEntry) {
-      this.formEntry = false;
-      this.trailingFormEntry = true;
-      this.stepBack();
-    }
+    this.leaveOverlay();
   }
 
   protected delete(item: CatalogItem): void {
@@ -285,18 +309,34 @@ export class MyItemsPage {
     }
   }
 
-  /** A history entry for the open form: the same URL, the router's state kept, the marker added. */
-  private pushFormEntry(): void {
+  /** Something opens over the list: it gets a history entry, unless what it replaces (the menu) has one. */
+  private enterOverlay(): void {
+    if (!this.overlayEntry) {
+      this.pushOverlayEntry();
+    }
+  }
+
+  /** Something over the list closed: when nothing is left open, the page goes back over its entry. */
+  private leaveOverlay(): void {
+    if (this.overlayEntry && !this.overlayOpen()) {
+      this.overlayEntry = false;
+      this.trailingOverlayEntry = true;
+      this.stepBack();
+    }
+  }
+
+  /** A history entry for what is open over the list: the same URL, the router's state kept, the marker added. */
+  private pushOverlayEntry(): void {
     const state = this.location.getState();
     this.position = positionOf(state);
-    this.formEntryUrl = this.location.path(true);
+    this.overlayEntryUrl = this.location.path(true);
     this.location.go(this.location.path(), '', {
       ...(typeof state === 'object' && state !== null ? state : {}),
-      [FORM_ENTRY_KEY]: true,
+      [OVERLAY_ENTRY_KEY]: true,
     });
-    this.formEntry = true;
+    this.overlayEntry = true;
     // The new entry has replaced any entries after the current one.
-    this.trailingFormEntry = false;
+    this.trailingOverlayEntry = false;
   }
 
   private stepBack(): void {
@@ -316,36 +356,39 @@ export class MyItemsPage {
       this.ownMove = false;
       return;
     }
-    if (this.formEntry && this.location.path(true) !== this.formEntryUrl) {
+    if (this.overlayEntry && this.location.path(true) !== this.overlayEntryUrl) {
       // A move to another URL (Back over several entries): the router leaves the page; nothing to write.
-      this.formEntry = false;
+      this.overlayEntry = false;
       return;
     }
-    const marked = isFormEntry(state);
-    if (this.formEntry && !marked) {
-      // Back from the form's entry: as Esc. A form that stays open gets its entry back.
-      this.formEntry = false;
+    const marked = isOverlayEntry(state);
+    if (this.overlayEntry && !marked) {
+      // Back from the page's entry: what is on top closes, as Esc. What stays open gets the entry back.
+      this.overlayEntry = false;
       const form = this.itemForm();
-      if (form && this.deletingItem() && this.deletingFromForm()) {
-        // The delete dialog is on top of the form: Back is Keep item (nothing while its DELETE is on its way).
+      const dialogShows = this.deletingItem() !== null && (!this.deletingFromForm() || !!form);
+      if (dialogShows) {
+        // A delete dialog is on top (of the form or the list): Back is Keep item (nothing while its DELETE is on its way).
         if (!this.deleteBusy()) {
-          this.cancelDelete();
+          this.deletingItem.set(null);
         }
       } else if (form) {
         form.requestClose();
+      } else if (this.menuItem()) {
+        this.menuItem.set(null);
       } else {
         this.closeForm();
       }
-      if (this.formOpen()) {
-        this.pushFormEntry();
+      if (this.overlayOpen()) {
+        this.pushOverlayEntry();
       } else {
-        this.trailingFormEntry = true;
+        this.trailingOverlayEntry = true;
       }
-    } else if (!this.formEntry && marked) {
+    } else if (!this.overlayEntry && marked) {
       // A form's entry with no form open: nothing to show there, so on in the direction of travel. The marked entry
       // has the position of the entry before it, so Forward arrives from the same or a lower position.
       const forward =
-        !this.trailingFormEntry && from !== undefined && this.position !== undefined
+        !this.trailingOverlayEntry && from !== undefined && this.position !== undefined
           ? from <= this.position
           : false;
       if (forward) {
@@ -359,6 +402,7 @@ export class MyItemsPage {
   /** Keep item, Esc or the scrim: nothing is sent. */
   protected cancelDelete(): void {
     this.deletingItem.set(null);
+    this.leaveOverlay();
   }
 
   /** **Delete** in the dialog. */
@@ -403,11 +447,15 @@ export class MyItemsPage {
       if (inForm) {
         this.closeForm();
       }
+      // The dialog from the menu has gone: its history entry too.
+      this.leaveOverlay();
       afterNextRender(() => this.searchField()?.nativeElement.focus(), { injector: this.injector });
     } else {
       // The form may have closed while the DELETE was on its way (Back): then the banner is the list's.
       const inOpenForm = inForm && this.formOpen();
       this.failedDeleteOf.set({ item, inForm: inOpenForm });
+      // The dialog from the menu has gone: its history entry too (the banner is on the list).
+      this.leaveOverlay();
       // The form focuses its own banner; the list's is focused here.
       if (!inOpenForm) {
         afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });

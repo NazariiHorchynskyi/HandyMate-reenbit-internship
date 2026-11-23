@@ -61,7 +61,7 @@
                   class="actions"
                   type="button"
                   [attr.aria-label]="'Actions for ' + row.name"
-                  (click)="menuItem.set(row)"
+                  (click)="openMenu(row)"
                 >
                   <app-icon name="more-vertical" />
                 </button>
@@ -85,7 +85,7 @@
     [item]="item"
     (editRequested)="edit(item)"
     (deleteRequested)="delete(item)"
-    (closed)="menuItem.set(null)"
+    (closed)="closeMenu()"
   />
 }
 
