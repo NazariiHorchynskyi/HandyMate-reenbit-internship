@@ -28,5 +28,5 @@
 |---|---|
 | **Environment** | Staging · build [ ] · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
 | **Status** | Failed at step 4: `1111111111` is refused with "Enter 10 digits.", which doesn't say what is wrong. Step 3 (also 10 digits, area code 0) expects the same fix. The other steps aren't blocked |
-| **Bug ID** | [BUG-001](../../../bugs/epic-1/BUG-001.md) (on GitHub: #190) |
+| **Bug ID** | [BUG-001](../../../bugs/epic-1/1.5-onboarding/BUG-001.md) (on GitHub: #190) |
 | **Tested by · Date** | QA-2 (iPhone) · QA-2 (Android) · 2026-11-23 |

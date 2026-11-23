@@ -21,6 +21,7 @@
 | **Severity** | Critical / Major / Minor |
 | **Priority** | High / Medium / Low |
 | **Attachment** | [Screenshot or screen recording. No real passwords or personal data] |
+| **Found by · Date** | [Role, e.g. QA-2] · [YYYY-MM-DD] |
 
 ---
 
@@ -46,3 +47,4 @@
 | **Severity** | Major |
 | **Priority** | High |
 | **Attachment** | signup-no-digit.mp4 |
+| **Found by · Date** | QA-1 · 2026-11-05 |

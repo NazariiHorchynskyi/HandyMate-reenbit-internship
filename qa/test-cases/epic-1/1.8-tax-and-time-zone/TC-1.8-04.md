@@ -26,5 +26,5 @@
 |---|---|
 | **Environment** | Staging · build [ ] · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
 | **Status** | Failed at step 2: the 31st character isn't typed and no message shows; steps 3–4 can't be checked. Steps 1 and 5 aren't blocked |
-| **Bug ID** | [BUG-004](../../../bugs/epic-1/BUG-004.md) (on GitHub: #197) |
+| **Bug ID** | [BUG-004](../../../bugs/epic-1/1.8-tax-and-time-zone/BUG-004.md) (on GitHub: #197) |
 | **Tested by · Date** | QA-2 (iPhone) · QA-2 (Android) · 2026-11-23 |
