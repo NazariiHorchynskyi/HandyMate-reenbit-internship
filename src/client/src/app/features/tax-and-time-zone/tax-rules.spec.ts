@@ -189,6 +189,27 @@ describe('taxNameErrors', () => {
     ]);
   });
 
+  it.each([
+    ['a'.repeat(TAX_NAME_MAX_LENGTH + 1), '31 letters'],
+    [`${'a'.repeat(TAX_NAME_MAX_LENGTH + 1)} 1`, '31 letters and a digit: the length goes first'],
+  ])('says %j is too long (%s)', (name) => {
+    expect(taxNameErrors(name, '8.5')).toEqual([
+      {
+        kind: TAX_ERROR.taxNameTooLong,
+        message: ERROR_MESSAGES[ApiProblemDetailsCode.Profile_too_long],
+      },
+    ]);
+    expect(taxNameErrors(name, '8.5')[0].message).toBe('This is too long. Please shorten it.');
+  });
+
+  it('counts the length after cleaning, as the server does', () => {
+    expect(taxNameErrors(`  ${'a'.repeat(15)}    ${'a'.repeat(14)}  `, '8.5')).toEqual([]);
+  });
+
+  it('checks no length at 0%', () => {
+    expect(taxNameErrors('a'.repeat(TAX_NAME_MAX_LENGTH + 1), '0')).toEqual([]);
+  });
+
   it('uses the agreed text for a wrong character', () => {
     expect(taxNameErrors('Tax 1', '8.5')[0].message).toBe(
       "Use only letters, spaces and - . , ' & / ( ).",
