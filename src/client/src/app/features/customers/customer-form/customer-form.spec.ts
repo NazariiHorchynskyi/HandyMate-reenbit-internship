@@ -825,6 +825,36 @@ describe('CustomerForm', () => {
         expect(banner()).toBeNull();
       });
 
+      it('Try again on a failed save while "Discard changes?" shows takes the question away and brings Cancel and Save back', async () => {
+        updateCustomer.mockReset();
+        updateCustomer.mockReturnValueOnce(NETWORK()).mockReturnValueOnce(new Subject());
+        await save();
+        await cancel();
+        expect(query('.footer .discard')).not.toBeNull();
+
+        await bannerAction('Try again');
+
+        expect(query('.discard')).toBeNull();
+        expect(button('Cancel')).toBeDefined();
+        expect(button('Save')).toBeDefined();
+        expect(closedEvents).toBe(0);
+      });
+
+      it('Reload while "Discard changes?" shows takes the question away and brings Cancel and Save back', async () => {
+        await cancel();
+        expect(query('.footer .discard')).not.toBeNull();
+        getCustomer.mockReturnValue(of(saved({ name: 'Changed Elsewhere', version: 7 })));
+
+        await bannerAction('Reload');
+        await flush();
+
+        expect(query('.discard')).toBeNull();
+        expect(button('Discard')).toBeUndefined();
+        expect(button('Cancel')).toBeDefined();
+        expect(button('Save')).toBeDefined();
+        expect(closedEvents).toBe(0);
+      });
+
       it('says the customer is gone when the read gives a 404', async () => {
         getCustomer.mockReturnValue(throwError(() => problem(404, 'resource.not_found')));
 
@@ -1267,6 +1297,19 @@ describe('CustomerForm', () => {
       create();
 
       expect(archiveButton()).toBeNull();
+    });
+
+    it('while "Discard changes?" shows, Archive customer takes the question away and opens the dialog', async () => {
+      create(saved());
+      await type(input('name'), 'Typed Name');
+      await cancel();
+      expect(query('.footer .discard')).not.toBeNull();
+
+      await askArchive();
+
+      expect(query('.discard')).toBeNull();
+      expect(dialog()).not.toBeNull();
+      expect(archiveCustomer).not.toHaveBeenCalled();
     });
 
     it('is a secondary button with the archive icon at the end of the Edit sheet body, under a line, not in the footer', () => {

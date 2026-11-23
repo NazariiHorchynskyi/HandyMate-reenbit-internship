@@ -1,8 +1,21 @@
 <div class="page">
+  @if (listDeleteFailed()) {
+    <app-banner
+      class="failure"
+      variant="danger"
+      announce="alert"
+      actionLabel="Try again"
+      [busy]="deleteBusy()"
+      (action)="retryDelete()"
+      >{{ deleteErrorText }}</app-banner
+    >
+  }
+
   <label class="label" for="item-search">Search items</label>
   <div class="search">
     <app-icon name="search" />
     <input
+      #searchField
       id="item-search"
       class="input"
       type="search"
@@ -18,7 +31,7 @@
     emptyIcon="tag"
     emptyTitle="No items yet"
     emptyText="Add your first item."
-    errorText="Couldn't load. Check your signal and try again."
+    [errorText]="loadErrorText"
     (retry)="reload()"
   >
     <ng-template appScreenSkeleton>
@@ -64,8 +77,7 @@
 </div>
 
 <app-sticky-action-bar>
-  <!-- Opens the Add form in 2.4-T5c. -->
-  <button class="primary" type="button">Add new item</button>
+  <button class="primary" type="button" (click)="add()">Add new item</button>
 </app-sticky-action-bar>
 
 @if (menuItem(); as item) {
@@ -76,3 +88,48 @@
     (closed)="menuItem.set(null)"
   />
 }
+
+@if (formOpen()) {
+  <app-item-form
+    [item]="editing() ?? undefined"
+    (saved)="onSaved($event)"
+    (closed)="closeForm()"
+    (gone)="onGone()"
+    (deleteRequested)="deleteFromForm()"
+    [deleteFailed]="formDeleteFailed()"
+    [deleteRetrying]="deleteBusy()"
+    (deleteRetried)="retryDelete()"
+  >
+    <!-- Inside the form's sheet, as the Archive customer dialog is: the sheet's focus guard leaves it alone. -->
+    @if (deleting(); as item) {
+      @if (deletingFromForm()) {
+        <ng-container
+          [ngTemplateOutlet]="deleteDialog"
+          [ngTemplateOutletContext]="{ $implicit: item }"
+        />
+      }
+    }
+  </app-item-form>
+}
+
+@if (deleting(); as item) {
+  @if (!deletingFromForm()) {
+    <ng-container
+      [ngTemplateOutlet]="deleteDialog"
+      [ngTemplateOutletContext]="{ $implicit: item }"
+    />
+  }
+}
+
+<ng-template #deleteDialog let-item>
+  <app-confirm-dialog
+    [heading]="'Delete ' + item.name + '?'"
+    text="Documents already created keep this line."
+    actionLabel="Delete"
+    keepLabel="Keep item"
+    actionVariant="danger"
+    [busy]="deleteBusy()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  />
+</ng-template>

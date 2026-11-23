@@ -1,0 +1,42 @@
+@use 'fields' as *;
+
+// The footer row of a form sheet (layouts: item_discard_360, add_item_360): Cancel and Save side by side, or the
+// question on its own line above Discard and Keep editing.
+:host,
+.buttons {
+  display: flex;
+  gap: var(--spacing-3);
+}
+
+:host {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.buttons {
+  flex: 1;
+
+  > button {
+    flex: 1;
+  }
+}
+
+.discard {
+  @include typography('label');
+
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--color-ink-primary);
+}
+
+.primary {
+  @include button-primary;
+}
+
+.secondary {
+  @include button-secondary;
+}
+
+.danger {
+  @include button-danger;
+}

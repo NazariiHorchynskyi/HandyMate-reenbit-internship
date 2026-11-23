@@ -30,9 +30,9 @@ import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
+import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
 import { PhoneList, cutPastedCountryCode } from '../../../shared/ui/phone-list/phone-list';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
-import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { errorMessages } from '../../auth/shared/auth-validators';
 import { cleanAddress, phonesToSend } from '../../company-profile/company-profile-validators';
@@ -145,7 +145,7 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
  * - One request at a time: Save shows a spinner and the fields are read-only. A failed save keeps everything typed.
  * - A phone another Customer of the Provider has gives the amber banner under Phone with **Open existing customer**
  *   and **Save anyway** (the same save with `saveAnyway: true`). A changed phone clears it.
- * - Cancel, Esc and ✕ with changes ask "Discard changes?" in the footer; the scrim does nothing then.
+ * - Cancel, Esc and ✕ with changes ask "Discard changes?" in the footer (`FormFooter`); the scrim does nothing then.
  * - `saved` carries the answer of the server after the toast; `closed` asks the host to take the sheet away.
  * - Edit only: **Archive customer** at the end of the body asks in a confirm dialog (Design Note 2.3-T3), then sends
  *   the archive (one request at a time, the fields read-only). `archived` carries the answer and the form stays busy:
@@ -162,10 +162,10 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
     ConfirmDialog,
     FieldError,
     FormField,
+    FormFooter,
     FormRoot,
     PhoneList,
     Sheet,
-    Spinner,
   ],
   providers: [CustomerService],
   templateUrl: './customer-form.html',
@@ -192,9 +192,7 @@ export class CustomerForm {
 
   private readonly formMessage = viewChild<Banner>('formMessage');
   private readonly duplicateMessage = viewChild<Banner>('duplicateMessage');
-  private readonly cancelButton = viewChild<ElementRef<HTMLButtonElement>>('cancelButton');
-  private readonly keepEditingButton =
-    viewChild<ElementRef<HTMLButtonElement>>('keepEditingButton');
+  private readonly footer = viewChild(FormFooter);
   private readonly addAddressButton = viewChild<ElementRef<HTMLButtonElement>>('addAddressButton');
   private readonly archiveButton = viewChild(ArchiveCustomerButton);
 
@@ -248,6 +246,7 @@ export class CustomerForm {
         action: () => this.send(),
         onInvalid: () => {
           this.prepare();
+          this.footer()?.reset();
           this.focusFirstError();
         },
       },
@@ -303,9 +302,6 @@ export class CustomerForm {
         return undefined;
     }
   });
-
-  /** The footer asks "Discard changes?". */
-  protected readonly confirmingDiscard = signal(false);
 
   private readonly foundDuplicate = signal<FoundDuplicate | null>(null);
 
@@ -411,32 +407,6 @@ export class CustomerForm {
     cutPastedCountryCode(event);
   }
 
-  /** Cancel, ✕ and Esc: close, or ask first when something would be lost. Nothing closes while a request is on its way. */
-  protected requestClose(): void {
-    if (this.busy()) {
-      return;
-    }
-    if (this.confirmingDiscard()) {
-      this.keepEditing();
-    } else if (this.dirty()) {
-      this.confirmingDiscard.set(true);
-      afterNextRender(() => this.keepEditingButton()?.nativeElement.focus(), {
-        injector: this.injector,
-      });
-    } else {
-      this.closed.emit();
-    }
-  }
-
-  protected discard(): void {
-    this.closed.emit();
-  }
-
-  protected keepEditing(): void {
-    this.confirmingDiscard.set(false);
-    afterNextRender(() => this.cancelButton()?.nativeElement.focus(), { injector: this.injector });
-  }
-
   /**
    * The action of the top banner: Reload on the conflict, Try again on a failed save (Save), a failed Reload (Reload)
    * or a failed archive (Archive, with no second question: the Provider has already confirmed it).
@@ -457,7 +427,7 @@ export class CustomerForm {
     if (this.busy()) {
       return;
     }
-    this.confirmingDiscard.set(false);
+    this.footer()?.reset();
     this.confirmingArchive.set(true);
   }
 
@@ -694,7 +664,6 @@ export class CustomerForm {
 
     this.submitted.set(true);
     this.banner.set(null);
-    this.confirmingDiscard.set(false);
   }
 
   /** The cleaned values to send (empty ones left out), and which form row each phone and Address came from. */
@@ -749,7 +718,8 @@ export class CustomerForm {
     this.model.set(this.startModel());
     this.submitted.set(false);
     this.banner.set(null);
-    this.confirmingDiscard.set(false);
+    // Also here: an answer can arrive before the footer has seen the form busy.
+    this.footer()?.reset();
     this.confirmingArchive.set(false);
     this.foundDuplicate.set(null);
     this.confirmedAnyway.set(null);
