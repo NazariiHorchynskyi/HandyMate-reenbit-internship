@@ -114,3 +114,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t1c-item-picker.md`
   summary: The Item picker and My Items don't announce search results to screen readers (no `role="status"` with a count or "No items found.").
   evidence: Medium. Typing in Search changes the rows with no live region in either list; Customers has one (`customers-page.html`, `.counter`). One shared fix for both item lists.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t1c-item-picker.md`
+  summary: At 200% text on a 360 px phone the shared item row leaves only a few letters per line for the name, price and tax chip ("repai / r", "$150. / 00", "Ta / xa / bl / e"), in the Item picker and on My Items.
+  evidence: Medium. Seen on the 2.5-T1c harness screenshot at 200% (nothing is cut, but words break); the badge, paddings and the 48 px end column grow with the text. The fix is in the shared row (2.4-T4c), not in the picker.
