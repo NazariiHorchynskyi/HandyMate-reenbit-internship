@@ -266,6 +266,16 @@ describe('MyItemsPage', () => {
     expect(taxable).toEqual(['Paint touch-up', '3/4" pipe']);
   });
 
+  it('marks the badge of a Service (S, amber) and not that of a Material (M, blue)', async () => {
+    create(of(ITEMS));
+    await settle();
+
+    const service = rows()
+      .filter((r) => r.querySelector('.badge')!.classList.contains('service'))
+      .map((r) => r.querySelector('.name')!.textContent!.trim());
+    expect(service).toEqual(['AC repair', 'gutter cleaning', 'Paint touch-up']);
+  });
+
   it('a tap on a row opens that item for editing and no menu', async () => {
     create(of(ITEMS));
     await settle();
