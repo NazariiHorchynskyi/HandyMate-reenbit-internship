@@ -1,17 +1,22 @@
-import { Location } from '@angular/common';
+import { Location, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
-import { Subscription } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { HISTORY_POSITION_KEY } from '../../../layout/provider-shell/app-history.service';
 import { compareItemNames, searchItems } from '../../../shared/items/item-search';
 import { ItemRow } from '../../../shared/items/item-row/item-row';
+import { Banner } from '../../../shared/ui/banner/banner';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Icon } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,
@@ -23,7 +28,7 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { CatalogItem } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
-import { ITEM_LOAD_ERROR_MESSAGE } from '../item-errors';
+import { ITEM_DELETE_ERROR_MESSAGE, ITEM_LOAD_ERROR_MESSAGE } from '../item-errors';
 import { ItemForm } from '../item-form/item-form';
 import { ItemMenu } from '../item-menu/item-menu';
 
@@ -71,14 +76,24 @@ function positionOf(state: unknown): number | undefined {
  * reached by Forward (told by the shell's history position; back when that is unknown, or when the entry is the one
  * this page left last, which has nothing after it). A history move to another URL while the form is open (Back over
  * several entries) only forgets the form's entry: the router leaves the page. Leaving My Items never writes history.
+ *
+ * Delete (Design Note 2.4-T6c): **Delete** sends `DELETE` once, with the dialog busy. A success, or a `404` (read from
+ * `status`, which both error shapes of the generated client have), takes the item out of the loaded list with no new
+ * `GET`, no toast and no message, and moves the focus to the search field (the row the dialog came from is gone). Any
+ * other error closes the dialog, keeps the item, and shows the danger banner at the top with **Try again**, which
+ * sends the same `DELETE` again for the remembered item. From the Edit form the dialog opens over the form; a success
+ * closes the form too, a failure keeps it open with the same banner at its top (the form shows it from `deleteFailed`).
  */
 @Component({
   selector: 'app-my-items-page',
   imports: [
+    Banner,
+    ConfirmDialog,
     Icon,
     ItemForm,
     ItemMenu,
     ItemRow,
+    NgTemplateOutlet,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -93,9 +108,15 @@ export class MyItemsPage {
   private readonly service = inject(CatalogItemService);
   private readonly location = inject(Location);
   private readonly itemForm = viewChild(ItemForm);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];
   protected readonly loadErrorText = ITEM_LOAD_ERROR_MESSAGE;
+  protected readonly deleteErrorText = ITEM_DELETE_ERROR_MESSAGE;
+
+  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
+  private readonly failureBanner = viewChild(Banner);
 
   /** The loaded items; `null` until they arrive (or after a failure). */
   private readonly items = signal<CatalogItem[] | null>(null);
@@ -124,6 +145,22 @@ export class MyItemsPage {
   private readonly deletingItem = signal<CatalogItem | null>(null);
   /** The item whose ⋮ menu is open. */
   protected readonly menuItem = signal<CatalogItem | null>(null);
+  /** A `DELETE` is on its way (the dialog's Delete, or Try again in the banner). */
+  protected readonly deleteBusy = signal(false);
+  /** The delete that started from the Edit form (its dialog opened over the form), not from the ⋮ menu. */
+  protected readonly deletingFromForm = signal(false);
+  /** The item whose last delete failed and where it started: the banner shows, and Try again deletes this item. */
+  private readonly failedDeleteOf = signal<{ item: CatalogItem; inForm: boolean } | null>(null);
+  /** The failure banner on the list: the delete started from the ⋮ menu. */
+  protected readonly listDeleteFailed = computed(() => {
+    const failed = this.failedDeleteOf();
+    return failed !== null && !failed.inForm;
+  });
+  /** The failure banner at the top of the open form: the delete started from the form. */
+  protected readonly formDeleteFailed = computed(() => {
+    const failed = this.failedDeleteOf();
+    return failed?.inForm === true && this.editingItem()?.id === failed.item.id;
+  });
 
   /** The item whose Edit form is open (2.4-T5c shows the form from it), or `null`. */
   readonly editing = this.editingItem.asReadonly();
@@ -152,7 +189,7 @@ export class MyItemsPage {
     if (isFormEntry(this.location.getState())) {
       this.stepBack();
     }
-    inject(DestroyRef).onDestroy(() => {
+    this.destroyRef.onDestroy(() => {
       this.subscription?.unsubscribe();
       history.unsubscribe();
     });
@@ -214,6 +251,16 @@ export class MyItemsPage {
   protected closeForm(): void {
     this.adding.set(false);
     this.editingItem.set(null);
+    // A failed delete from the form has nowhere to show once the form is gone.
+    if (this.failedDeleteOf()?.inForm) {
+      this.failedDeleteOf.set(null);
+    }
+    // So has its dialog (Back with the dialog open): it must not come back in the next form. One whose DELETE is on its
+    // way stays: its answer ends it.
+    if (this.deletingFromForm() && !this.deleteBusy()) {
+      this.deletingItem.set(null);
+      this.deletingFromForm.set(false);
+    }
     if (this.formEntry) {
       this.formEntry = false;
       this.trailingFormEntry = true;
@@ -223,7 +270,18 @@ export class MyItemsPage {
 
   protected delete(item: CatalogItem): void {
     this.menuItem.set(null);
+    this.failedDeleteOf.set(null);
+    this.deletingFromForm.set(false);
     this.deletingItem.set(item);
+  }
+
+  /** **Delete item** in the Edit form: the same dialog opens over the form, which stays open behind it. */
+  protected deleteFromForm(): void {
+    const item = this.editingItem();
+    if (item) {
+      this.delete(item);
+      this.deletingFromForm.set(true);
+    }
   }
 
   /** A history entry for the open form: the same URL, the router's state kept, the marker added. */
@@ -292,10 +350,70 @@ export class MyItemsPage {
     }
   }
 
+  /** Keep item, Esc or the scrim: nothing is sent. */
+  protected cancelDelete(): void {
+    this.deletingItem.set(null);
+  }
+
+  /** **Delete** in the dialog. */
+  protected async confirmDelete(): Promise<void> {
+    const item = this.deletingItem();
+    if (item) {
+      await this.remove(item);
+    }
+  }
+
+  /** **Try again** in the failure banner: the same `DELETE` once more. */
+  protected async retryDelete(): Promise<void> {
+    const failed = this.failedDeleteOf();
+    if (failed) {
+      await this.remove(failed.item, failed.inForm);
+    }
+  }
+
+  private async remove(item: CatalogItem, inForm = this.deletingFromForm()): Promise<void> {
+    if (this.deleteBusy()) {
+      return;
+    }
+    this.deleteBusy.set(true);
+    let removed = true;
+    try {
+      await firstValueFrom(this.service.delete(item.id), { defaultValue: undefined });
+    } catch (error) {
+      // A 404 means the item is already gone (deleted on another device, or the first DELETE got through).
+      removed = (error as { status?: number } | null)?.status === 404;
+    }
+    // The page was left while the DELETE was on its way: nothing to show, and no injector to focus with.
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    this.deleteBusy.set(false);
+    this.deletingItem.set(null);
+
+    if (removed) {
+      this.failedDeleteOf.set(null);
+      this.items.update((items) => items && items.filter((i) => i.id !== item.id));
+      // The Edit form it started from goes too, with its history entry.
+      if (inForm) {
+        this.closeForm();
+      }
+      afterNextRender(() => this.searchField()?.nativeElement.focus(), { injector: this.injector });
+    } else {
+      // The form may have closed while the DELETE was on its way (Back): then the banner is the list's.
+      const inOpenForm = inForm && this.formOpen();
+      this.failedDeleteOf.set({ item, inForm: inOpenForm });
+      // The form focuses its own banner; the list's is focused here.
+      if (!inOpenForm) {
+        afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });
+      }
+    }
+  }
+
   private load(): void {
     this.subscription?.unsubscribe();
     this.items.set(null);
     this.failed.set(false);
+    this.failedDeleteOf.set(null);
     this.subscription = this.service.list().subscribe({
       next: (items) => this.items.set(items),
       error: () => this.failed.set(true),

@@ -401,4 +401,53 @@ describe('MyItemsPage: delete an item', () => {
       expectDeleted('Paint touch-up');
     });
   });
+
+  describe('beyond the card (Design Note 2.4-T6c)', () => {
+    function openEditForm(name: string): Promise<void> {
+      row(name).querySelector<HTMLButtonElement>('app-item-row button.main')!.click();
+      return settle();
+    }
+
+    it('moves the focus to the search field once the item is gone', async () => {
+      create(of(undefined));
+      await settle();
+      await startDelete('menu', 'AC repair');
+
+      await press('Delete');
+
+      expect(document.activeElement).toBe(query('#item-search'));
+    });
+
+    it('a dialog open over the form goes with the form (Back) and does not come back in the next one', async () => {
+      create(of(undefined));
+      await settle();
+      await startDelete('form', 'AC repair');
+
+      (form().componentInstance as ItemForm).closed.emit();
+      await settle();
+      expect(formOpen()).toBe(false);
+      expect(dialogOpen()).toBe(false);
+
+      await openEditForm('Paint touch-up');
+      expect(formOpen()).toBe(true);
+      expect(dialogOpen()).toBe(false);
+    });
+
+    it('a failure answered after the form closed shows its banner on the list, not in the next form', async () => {
+      const answer = new Subject<void>();
+      create(answer);
+      await settle();
+      await startDelete('form', 'AC repair');
+      await press('Delete');
+      (form().componentInstance as ItemForm).closed.emit();
+      await settle();
+
+      answer.error(new SwaggerException('Unknown Error', 0, '', {}, null));
+      await settle();
+      expect(bannerText('menu')).toBe(BANNER_TEXT);
+
+      await openEditForm('Paint touch-up');
+      expect(form().nativeElement.querySelector('app-banner')).toBeNull();
+    });
+  });
 });

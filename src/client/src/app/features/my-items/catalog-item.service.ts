@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { NEVER, Observable, map } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { CatalogItemsClient } from '../../api/generated/api-client';
 import { CatalogItem, CreateCatalogItemRequest, UpdateCatalogItemRequest } from './catalog-item';
 
@@ -40,11 +40,8 @@ export class CatalogItemService {
    * the plain `ApiProblemDetails` object when the server sends a problem body (`404` `resource.not_found`, `500`
    * `server.unexpected`), else a `SwaggerException` (status 0 for no connection, or a status with no body). Both have
    * `status`, so the page reads `status`, never `instanceof SwaggerException`.
-   *
-   * Stub for 2.4-T6b: never answers; 2.4-T6c calls `deleteCatalogItem`.
    */
   delete(id: string): Observable<void> {
-    void id;
-    return NEVER;
+    return this.client.deleteCatalogItem(id);
   }
 }

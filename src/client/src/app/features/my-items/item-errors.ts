@@ -4,6 +4,9 @@ import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 /** "Couldn't load…": the My Items list that failed to load, and a failed Reload in the item form. */
 export const ITEM_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try again.";
 
+/** "Couldn't save…": a delete that failed, on the My Items list or at the top of the Edit item form (2.4-T6c). */
+export const ITEM_DELETE_ERROR_MESSAGE = "Couldn't save. Check your signal and try again.";
+
 /** A field of the item form, by the name the server gives it in a `400`. */
 export type ItemField = 'name' | 'unitPrice' | 'type' | 'taxStatus';
 
