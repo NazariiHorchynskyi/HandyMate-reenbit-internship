@@ -283,6 +283,13 @@ describe('ItemPicker', () => {
       expect(text(dialog())).not.toContain('No items found.');
     });
 
+    it('opens with the focus inside the dialog but not on Search items, so the phone keyboard stays closed', async () => {
+      await open(ITEMS);
+
+      expect(dialog().contains(document.activeElement)).toBe(true);
+      expect(document.activeElement).not.toBe(searchField());
+    });
+
     it('checks a row on a tap and unchecks it on another tap; a row selected again goes to the end', async () => {
       await open(ITEMS);
 
