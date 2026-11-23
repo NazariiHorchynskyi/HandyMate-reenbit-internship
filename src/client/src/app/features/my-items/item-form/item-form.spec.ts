@@ -1,7 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
-import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
+import {
+  ERROR_MESSAGES,
+  FALLBACK_ERROR_MESSAGE,
+  SAVE_NETWORK_ERROR_MESSAGE,
+} from '../../../api/error-messages';
 import { ApiProblemDetailsCode, SwaggerException } from '../../../api/generated/api-client';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import {
@@ -340,6 +344,25 @@ describe('ItemForm', () => {
         fieldsetOf('item-tax-status').compareDocumentPosition(remove) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+    });
+
+    it.each([
+      ['a Type radio', 'item-type', CatalogItemType.Service],
+      ['a Tax status radio', 'item-tax-status', TaxStatus.Taxable],
+    ])('Enter on %s does nothing, also on a filled form', async (_, group, value) => {
+      await create();
+      await fillValid();
+      const target = radio(group, value);
+      target.focus();
+
+      const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      target.dispatchEvent(enter);
+      await flush();
+
+      expect(enter.defaultPrevented).toBe(true);
+      expect(createItem).not.toHaveBeenCalled();
+      expect(savedEvents).toHaveLength(0);
+      expect(closedEvents).toBe(0);
     });
 
     it('Edit: Delete item emits deleteRequested, sends nothing and does not close', async () => {
@@ -948,6 +971,32 @@ describe('ItemForm', () => {
         expect(goneEvents).toBe(1);
         expect(savedEvents).toHaveLength(0);
       });
+    });
+
+    it('a 409 on Add shows "Something went wrong…" with Try again, which sends the same create again', async () => {
+      createItem
+        .mockReturnValueOnce(
+          throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+        )
+        .mockReturnValueOnce(of(CREATED));
+      await create();
+      await fillValid();
+
+      await save();
+      await flush();
+
+      expect(banner()?.textContent).toContain(FALLBACK_ERROR_MESSAGE);
+      expect(banner()?.textContent).not.toContain('Reload');
+      expect(nameInput().value.trim()).toBe('Drain cleaning');
+
+      await click(bannerButton('Try again'));
+      await flush();
+
+      expect(getItem).not.toHaveBeenCalled();
+      expect(createItem).toHaveBeenCalledTimes(2);
+      expect(createItem.mock.calls[1][0]).toEqual(createItem.mock.calls[0][0]);
+      expect(banner()).toBeNull();
+      expect(savedEvents).toEqual([CREATED]);
     });
   });
 });

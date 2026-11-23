@@ -78,6 +78,7 @@
               [disabled]="busy()"
               [attr.aria-invalid]="typeErrors().length > 0 ? 'true' : null"
               (change)="pickType(option.value)"
+              (keydown.enter)="blockEnter($event)"
             />
             {{ option.label }}
           </label>
@@ -105,6 +106,7 @@
               [disabled]="busy()"
               [attr.aria-invalid]="taxStatusErrors().length > 0 ? 'true' : null"
               (change)="pickTaxStatus(option.value)"
+              (keydown.enter)="blockEnter($event)"
             />
             {{ option.label }}
           </label>

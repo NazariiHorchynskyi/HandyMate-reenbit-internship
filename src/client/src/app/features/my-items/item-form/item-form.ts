@@ -58,7 +58,7 @@ export const ITEM_EDIT_HINT =
  * bottom sheet with Cancel / Save. Without `item` it is Add; with `item` it is Edit, filled with the item's values.
  *
  * - Fields in order: Item name, Unit price, Type (Service / Material), Tax status (Taxable / Not taxable). Enter in
- *   Item name and Unit price does nothing, so the keyboard's Go key never saves by accident.
+ *   Item name, Unit price and the radios does nothing, so the keyboard's Go key never saves by accident.
  * - Save is always enabled; the name is trimmed, invalid fields show their errors in place of the helper text and the
  *   first one takes the focus. Add sends `create`, Edit sends `update` with the `version` the form last saw. No toast.
  * - One request at a time: Save shows a spinner, the fields are read-only, and nothing closes.
@@ -188,7 +188,7 @@ export class ItemForm {
     this.footer()?.requestClose();
   }
 
-  /** Enter in Item name and Unit price does nothing (approved in 2.4-T5b). */
+  /** Enter in Item name, Unit price and the radios does nothing (approved in 2.4-T5b): it never saves by accident. */
   protected blockEnter(event: Event): void {
     event.preventDefault();
   }
@@ -291,6 +291,11 @@ export class ItemForm {
         return errors;
       }
       case 'conflict':
+        if (this.baseline() === undefined) {
+          // Add has no version to reload: the server never answers a create with `409`, so this is unexpected.
+          this.showBanner({ variant: 'danger', text: errorMessageFor(undefined), action: 'retry' });
+          return undefined;
+        }
         this.showBanner({
           variant: 'warning',
           text: errorMessageFor(ApiProblemDetailsCode.Resource_changed_elsewhere),
