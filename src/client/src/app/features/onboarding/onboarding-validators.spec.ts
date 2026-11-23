@@ -66,6 +66,12 @@ describe('phoneErrors', () => {
     ]);
   });
 
+  it('rejects 10 digits that are not a US number with "Enter a valid US phone number." (bug #190)', () => {
+    expect(phoneErrors('1111111111').map((error) => error.message)).toEqual([
+      'Enter a valid US phone number.',
+    ]);
+  });
+
   it('accepts a valid number', () => {
     expect(phoneErrors('(555) 234-5678')).toEqual([]);
   });
