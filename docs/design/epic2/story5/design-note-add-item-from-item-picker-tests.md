@@ -12,7 +12,7 @@ What the tests build on, all in `feature/2.5-item-picker`, the base of this bran
 
 - **Tests:**
   - `shared/items/item-picker/item-picker-add-item.spec.ts` (new), with its own stub caller (as in 2.5-T1b) and a stubbed `CatalogItemService`.
-  - `item-picker.spec.ts`: one 2.5-T1b test changes, as the 2.5-T2a note asks (its risk 2). "No items yet … for an empty list" ends with a tap on **Add new item** and expects the dialog "Add item" to stay. From 2.5-T2c the form replaces that dialog, so the last check becomes "the caller has got nothing and still shows the picker" (`pickerShown()`). The form itself is checked in the new file (test 2). The test keeps passing.
+  - `item-picker.spec.ts`: one 2.5-T1b test changes, as the 2.5-T2a note asks (its risk 2). "No items yet … for an empty list" ends with a tap on **Add new item** and expects the dialog "Add item" to stay. From 2.5-T2c the form replaces that dialog, so the last check becomes "the caller has got nothing and still shows the picker" (`pickerShown()`). The form itself is checked in the new file (test 2). The test keeps passing and also checks that `create` is never called. The spec's setup gets the same stubbed `CatalogItemService`, so the form that 2.5-T2c mounts there finds its service.
 - **Stubs:** none. The tests only need what is already there: the built picker, `ItemPickerResult`, `CatalogItemService` and the error texts.
 
 **Not in this task:** the form inside the picker, the checkbox component and moving the item form (all 2.5-T2c), the centred "Discard changes?" dialog (2.4-T7, PR #203), the Estimate editor (Epic 4), any server change.
@@ -51,11 +51,11 @@ The picker swaps its own sheet for the form and back, and returns the new item t
   - Collides with PR #203 (2.4-T7, the "Discard changes?" dialog), still open, which changes `item-form.ts`, `item-form.html` and their specs.
   - The form imports `errorMessages` from `features/auth/shared/`, so the move needs more than `git mv`: it is a build decision.
 #### Option B2: in 2.5-T2c
-The spec imports `CatalogItemService` and the item types from `features/my-items/` for now; 2.5-T2c moves them and changes only those import lines.
+Both specs (`item-picker-add-item.spec.ts` and `item-picker.spec.ts`) import `CatalogItemService` (and the new one the item types) from `features/my-items/` for now; 2.5-T2c moves them and changes only those import lines.
 - **Pros:**
   - The move is decided where it is built, after PR #203 has landed.
 - **Cons:**
-  - Until 2.5-T2c, a spec in `shared/` imports a feature (ESLint doesn't check it, `client.md` forbids it).
+  - Until 2.5-T2c, two specs in `shared/` import a feature (ESLint doesn't check it, `client.md` forbids it).
 
 ### C. How much of the 2.4-T5b field rules is repeated
 #### Option C1: one test, the empty form (four errors, focus on Item name)
@@ -127,25 +127,30 @@ Form:
 
 Save:
 
-5. Checked: `create` once with the trimmed name, the price as a number, Type and Tax status. While the answer is on its way, the form stays and the caller has got nothing; after it, the picker is gone and the caller has got exactly `{ kind: 'added', items: [name, unitPrice, type, taxStatus of the answer] }` (`toStrictEqual`, no id or version).
-6. Unchecked: nothing sent; the picker is gone and the caller has got the typed item the same way.
+5. Checked: `create` once with the trimmed name, the price as a number, Type and Tax status. While the answer is on its way, the form stays and the caller has got nothing; after it, the picker is gone and the caller has got exactly `{ kind: 'added', items: [name, unitPrice, type, taxStatus of the answer] }` (`toStrictEqual`, no id or version). The answer's name and price differ from what was typed, so returning the typed item fails.
+6. Unchecked, with Material, Not taxable and a price with cents: nothing sent; the picker is gone and the caller has got the typed item the same way.
 7. Checked and no connection: "Couldn't save…" with **Try again**; the name, price and radios stay; the picker stays and the caller has got nothing. **Try again** sends the same body again; on success the caller gets the item once.
 8. After the failed save, uncheck and Save: no second request; the caller gets the typed item.
-9. A second Save while the first is on its way: one request, one item.
+9. A second Save while the first is on its way, both a tap on the disabled Save and a submit of the form that ignores it (the keyboard's Go key): one request, one item.
 
 Unsaved changes:
 
-10. On a changed form, Cancel, ✕ and Esc each show "Discard changes?" with Discard and Keep editing; the caller gets nothing (3 cases). **Keep editing** returns to the form with the typed values.
-11. **Discard** goes back to the dialog "Add item" with the search text it had; the caller has got nothing.
-12. On an unchanged form, Cancel, ✕ and Esc go back to the picker at once, with no question and the search text kept (3 cases); unchecking the box alone is no change.
+10. On a changed form, Cancel, ✕ and Esc each show "Discard changes?" with Discard and Keep editing; the caller gets nothing (3 cases). Esc is sent to the focused field, as a keyboard does.
+11. **Keep editing** after Cancel, ✕ or Esc returns to the form with the typed values; the focus goes back to Item name after Esc and to Cancel otherwise (2.4-T7) (3 cases).
+12. **Discard** goes back to the dialog "Add item" with the search text it had; the caller has got nothing.
+13. On an unchanged form, Cancel, ✕ and Esc go back to the picker at once, with no question and the search text kept (3 cases); unchecking the box alone is no change.
+14. The scrim does nothing on a changed form and goes back to the picker on an unchanged one. The scrim has no role or name, so it is the one element the tests find by its class (`.scrim`).
+15. After a failed save, an unchecked box and Discard, **Add new item** opens an empty form again: no values, the box checked, no banner.
+
+Back in the picker (tests 12–15), the focus is inside the dialog "Add item". Tests 1, 2 and 15 check the empty form with one helper. The **Save to My Items** checkbox is found by its accessible name, either a native checkbox with its `<label>` or a `role="checkbox"` element named by `aria-label`, `aria-labelledby` or its own text.
 
 
 ## 5. Risks and impact
 1. **CI is red on this branch by design** until 2.5-T2c is merged into it. It must not reach `feature/2.5-item-picker` alone.
-2. **PR #203 (the "Discard changes?" confirm dialog) is not in this branch yet.** It goes into `feature/2.4-my-items` and changes `ItemForm`, `FormFooter` and `Sheet`; it must be synced into `feature/2.5-item-picker` before 2.5-T2c is finished. The tests find the question by text and button names, so they hold either way; its `form-footer.testing.ts` helper is not used, as it is not here yet.
+2. **PR #203 (the "Discard changes?" confirm dialog) is in this branch as copies of its commits** (`c8ba998`, `927b868`, `5f8443e`, the same files as the PR head `5f8fb01`), while the PR itself is still open into `feature/2.4-my-items`. When it is merged and synced into `feature/2.5-item-picker`, the same content comes in again, so Git should see it as already applied; any change made to the PR after the copy needs a check. The tests find the question by its text and button names, not by `form-footer.testing.ts`.
 3. **A spec in `shared/` imports a feature** until 2.5-T2c moves the form and the service (B2). Nothing checks it automatically, so the 2.5-T2c review must.
 4. **The move touches My Items** (2.5-T2c): the page, the form and their specs change imports, and the item form's `errorMessages` import from `features/auth/` must find a shared home. The My Items tests guard it.
-5. **The picker stops being presentational** (A1), against the 2.5-T1b decision that it never calls a service. Only one 2.5-T1b test changes (section 1); the service is never called while selecting.
+5. **The picker stops being presentational** (A1), against the 2.5-T1b decision that it never calls a service. In `item-picker.spec.ts` only one test changes and the setup gets a stubbed service (section 1); the service is never called while selecting.
 6. **The layouts say "Untick":** the 2.5-T2a artboard and `item_picker_add_item*_360.png` show "Untick for a one-time item"; the tests expect "Uncheck for a one-time item". 2.5-T2c builds "Uncheck" and updates the artboard and the PNG so they match. The texts are in the spec's constants, one line each.
 7. **Not testable in jsdom:** the sheet swap, the scroll to the banner, the checkbox's 48 px row and the scrolled form on a short phone. 2.5-T2c checks them by hand.
 
