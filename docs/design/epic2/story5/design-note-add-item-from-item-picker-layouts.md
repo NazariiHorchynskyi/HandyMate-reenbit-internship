@@ -19,7 +19,7 @@ Whole-screen 360 px layouts of the **Add new item** form opened from the Item pi
 - **Pros:**
   - It is the 2.4-T5c form with the same Cancel / Save / ✕ and "Discard changes?"; on the screen it is a sheet over the dimmed Estimate, as the client drew it. Cancel returns to the picker.
 - **Cons:**
-  - The shared `Sheet` cannot be stacked: each one's `document:focusin` handler pulls the focus back into itself, so two open sheets would fight over it. The picker sheet is closed while the form is open, and the search text must live in the page, not in the picker sheet.
+  - The shared `Sheet` cannot be stacked: each one's `document:focusin` handler pulls the focus back into itself, so two open sheets would fight over it. The picker stays open (it returns nothing) but swaps its own sheet for the form sheet, so its search text lives in the picker, which stays mounted.
 #### Option B: the same sheet, a second step with Back
 - **Pros:**
   - One sheet and one scrim.
@@ -39,7 +39,7 @@ Whole-screen 360 px layouts of the **Add new item** form opened from the Item pi
   - Takes about 56 px from the form in every state and makes the footer differ from My Items.
 
 ## 4. Chosen approach and why
-1. **Form: Option A.** **Reason:** the form already exists with its behaviour. On the screen both options look the same (the client's `s-newitem` shows a sheet over the dimmed Estimate), so this is about behaviour. In the code the form replaces the picker sheet and the page keeps the search text, so Cancel brings the picker back as it was.
+1. **Form: Option A.** **Reason:** the form already exists with its behaviour. On the screen both options look the same (the client's `s-newitem` shows a sheet over the dimmed Estimate), so this is about behaviour. In the code the picker itself replaces its sheet with the form and keeps the search text, so Cancel brings the sheet back as it was. The Estimate does not know about the form: it gets the new item through the same `added` result as the selected items (Design Note 2.5-T1b), and `closed` as before.
 2. **Checkbox: Option A.** **Reason:** as the client drew it. A 48 px row with the label "Save to My Items" and the hint "Untick for a one-time item". It is a new component: the project has no checkbox yet.
 3. **Errors, banner, footer:** error texts as in 2.4-T5a ("Add an item name.", "Enter a price.", "Choose Service or Material.", "Choose Taxable or Not taxable."); the red banner shows only when the box is ticked; **Cancel** and **Save** as in My Items (consistent with the other forms, though the client drew only Save). "Discard changes?" is not redrawn: the team agreed to show it as a centred dialog instead of the question in the footer, for all forms, so it is drawn once in its own task. "Changed on another device" does not apply to a new item.
 4. **Added state:** the 2.5-T1a placeholder Estimate with two Line items and the new "Gutter cleaning", $120.00, **S**, Taxable, at the end. The active tab is **Jobs**, as in the existing `item_picker_added_360.png` (2.5-T1a): the only place the tab bar shows, because an Estimate is opened from a Job (the issue's "More" is its template text).
@@ -48,7 +48,8 @@ Whole-screen 360 px layouts of the **Add new item** form opened from the Item pi
 
 ## 5. Risks and impact
 1. **Cancel destination:** the client mock-ups don't show it; the developer decided: back to the picker. If the BA disagrees, Option B is the fallback and 2.5-T2b is not yet written.
-2. **Two sheets at once:** 2.5-T2c must swap the picker sheet for the form sheet, not stack them (see 3, form), and keep the search text in the page.
+2. **Two sheets at once:** 2.5-T2c must swap the picker sheet for the form sheet inside the picker, not stack them (see 3, form), and keep the search text in the picker.
+   - **Test from 2.5-T1b:** the test that after **Add new item** the "Add item" sheet stays (written when the button did nothing) changes: the picker stays open and returns nothing, but the form replaces the sheet. It is updated in 2.5-T2b.
 3. **Differs from the client mock-up:** Cancel next to Save instead of Save only. Show it at the next demo.
 4. **Banner out of view:** the banner is at the top of the scrolling form, so after **Save** on a scrolled form it could be missed; 2.5-T2c moves the focus to it (and so scrolls it into view), as the shared banner allows.
 5. **Tall artboards:** the three form PNGs show the whole scrolling form (910, 980, 1120 px), not one phone screen; the real sheet is about 720 px high on an 800 px phone, so 2.5-T2c checks the scroll and the checkbox by hand.
