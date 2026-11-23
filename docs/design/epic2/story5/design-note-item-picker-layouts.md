@@ -57,7 +57,7 @@ Sample data: 9 items with made-up names, two names over three lines, $999,999.99
 2. **The mark and the selected row: Option A.**  
    - Not selected: a white 24 px circle with a 2 px `border-strong` (#6B7480) ring. Selected: a filled `primary` (#1F5FBF) circle with a white check (white on blue is about 6:1).
    - The selected row: `primary-tint` (#E8F0FC) fill and a 2 px `primary` border, the same look as the pressed row on My Items; the badge circle turns white on it.
-   - **The badge colours, a team decision** (Andriy's proposal, agreed with the BA): **S** stays blue, `primary` #1F5FBF on `primary-tint` #E8F0FC, also on the white circle of a selected row; **M** is orange, `warning` #8A5A00 on `warning-tint` #FFF4D6 (about 5.4:1). On a selected row the M letter is **#B54708** on the white circle (5.43:1; 4.74:1 against the row's #E8F0FC fill): a new Material badge colour that is not in DESIGN.md. The letter still carries the meaning; the colour only helps to tell them apart.
+   - **The badge colours:** **S** is amber, `warning` #8A5A00 on `warning-tint` #FFF4D6 (about 5.4:1), a **team decision**; **M** stays blue, `primary` #1F5FBF on `primary-tint` #E8F0FC, as in the shared row. On a selected row both circles are white and keep their letter colour: S #8A5A00 (about 5.9:1), M #1F5FBF (about 6.1:1). Only DESIGN.md colours are used. The letter still carries the meaning; the colour only helps to tell them apart.
    - The check and the screen reader's "checked" carry the meaning, not the colour: the fill and the border repeat it.
    - The mark sits in the shared row's end slot, where My Items has ⋮, centred in a 48 px column; a tap on it does the same as a tap on the row.
 3. **The button: Option A.** **Add new item** is white with a 2 px blue border and blue text; **Add N items** is filled blue with white text. Full width, 56 px as on My Items, the same position in every state.  
@@ -66,14 +66,14 @@ Sample data: 9 items with made-up names, two names over three lines, $999,999.99
 5. **Differences, recorded here:**
    - **From DESIGN.md "Selection mark":** the empty ring is `border-strong`, not `border-default` (contrast; 4.2).
    - **From the shared row:** the badge turns white on a selected row (DESIGN.md and the BA draw it so; the row today keeps it light blue). A small style change in 2.5-T1c together with `selected`.
-   - **From DESIGN.md "Type badge", the BA's mock-ups and the My Items layouts:** the M badge is orange, not blue, and on a selected row it uses #B54708, a colour DESIGN.md doesn't have (the team decision in 4.2).
+   - **From DESIGN.md "Type badge", the BA's mock-ups and the My Items layouts:** the S badge is amber (DESIGN.md `warning` colours), not blue (the team decision in 4.2); M stays blue.
    - **From the BA's `p4`:** "New estimate" instead of "‹ Job · Estimate E-0007", "Line items" instead of "Items", and a made-up Customer.
    - **From the card:** the active tab is **Jobs**, not More, because an Estimate is opened from a Job. Under the 90% sheet the tab bar is covered, so it shows only in `item_picker_added`.
    - **From the BA's `p1`–`p3`:** no handle and a left title (4.1); the Search label above the field; the tax chip on the price line, as in the shared row.
 6. **Canvas and export:** a new canvas `docs/design/epic2/story5/item-picker/project/` with its own `canvas.json` and six `ItemPicker-*-Phone.dc.html` artboards built from copied parts of Andriy's My Items artboards. PNGs at 360×800, scale 1x, with headless Chrome, as in 2.4-T6a.
 
 ## 5. Risks and impact
-1. **The shared row changes in 2.5-T1c:** the white badge and the selected look must not change My Items, where `selected` is not set. The orange M badge is in the shared row, so it changes My Items too; Andriy's My Items PNGs still show a blue M.
+1. **The shared row changes in 2.5-T1c:** the white badge and the selected look must not change My Items, where `selected` is not set. The amber S badge is in the shared row, so it changes My Items too; Andriy's My Items PNGs still show a blue S.
 2. **Differs from DESIGN.md and the BA's mock-ups** (4.5): if the BA keeps the light ring, the handle or "Estimate E-0007", the layouts change, not the tests.
 3. **Mark outside the row's button:** a tap on the mark must toggle too (Design Note 2.5-T1b, 4.2); jsdom can't check it, so 2.5-T1c checks it by hand.
 4. **Large text:** the 48 px mark column and the chip under the price at narrow widths are drawn only at the default size; 2.5-T1c checks 200%.
@@ -101,7 +101,7 @@ Compared with 2.4-T6a (5 layouts from copies of Andriy's artboards, about 50 min
 ### 2.5-T1a
 - **2026-11-23, done** as in section 4, on `task/item-picker-design-#168` (from `feature/2.5-item-picker`):
   - this note, the new canvas `docs/design/epic2/story5/item-picker/project/` (its own `canvas.json` with six boards and a Decisions note, six `ItemPicker-*-Phone.dc.html` artboards built from copied parts of Andriy's My Items artboards; his files unchanged) and the PNGs (`55af43f`): `item_picker_360`, `item_picker_selected_360`, `item_picker_search_kept_360`, `item_picker_no_findings_360`, `item_picker_empty_360`, `item_picker_added_360`, all 360×800 at 1x.
-- **Changed during review:** the empty Line items section has only **Add item** (no text); the footer button is 56 px, as on My Items; the second selected row is "Air filter, 20x25x1", so both selected rows are in view; the M badge is orange, with #B54708 on a selected row (team decision, 4.2).
+- **Changed during review:** the empty Line items section has only **Add item** (no text); the footer button is 56 px, as on My Items; the second selected row is "Air filter, 20x25x1", so both selected rows are in view; the badge colours (team decision, 4.2): S amber, M blue, on a selected row a white circle with the letter in its own colour.
 - **Export:** Chrome headless at 360×800, scale 1, the same command as in 2.4-T6a.
-- **Left for 2.5-T1c:** `selected` on the shared row with the white badge circle, the orange M badge (it changes My Items too), the mark in the end slot that toggles on a tap. **Open:** none.
+- **Left for 2.5-T1c:** `selected` on the shared row with the white badge circle, the amber S badge (it changes My Items too), the mark in the end slot that toggles on a tap. **Open:** none.
 - **Actual:** about 50 min (2026-11-23, 11:33–12:20), including the reviews and this note; the estimate was 1.25 h.
