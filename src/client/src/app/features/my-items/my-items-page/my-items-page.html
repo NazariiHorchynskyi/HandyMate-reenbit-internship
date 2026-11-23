@@ -1,5 +1,5 @@
 <div class="page">
-  @if (failedDelete()) {
+  @if (listDeleteFailed()) {
     <app-banner
       class="failure"
       variant="danger"
@@ -7,7 +7,7 @@
       actionLabel="Try again"
       [busy]="deleteBusy()"
       (action)="retryDelete()"
-      >Couldn't save. Check your signal and try again.</app-banner
+      >{{ deleteErrorText }}</app-banner
     >
   }
 
@@ -95,10 +95,33 @@
     (saved)="onSaved($event)"
     (closed)="closeForm()"
     (gone)="onGone()"
-  />
+    (deleteRequested)="deleteFromForm()"
+    [deleteFailed]="formDeleteFailed()"
+    [deleteRetrying]="deleteBusy()"
+    (deleteRetried)="retryDelete()"
+  >
+    <!-- Inside the form's sheet, as the Archive customer dialog is: the sheet's focus guard leaves it alone. -->
+    @if (deleting(); as item) {
+      @if (deletingFromForm()) {
+        <ng-container
+          [ngTemplateOutlet]="deleteDialog"
+          [ngTemplateOutletContext]="{ $implicit: item }"
+        />
+      }
+    }
+  </app-item-form>
 }
 
 @if (deleting(); as item) {
+  @if (!deletingFromForm()) {
+    <ng-container
+      [ngTemplateOutlet]="deleteDialog"
+      [ngTemplateOutletContext]="{ $implicit: item }"
+    />
+  }
+}
+
+<ng-template #deleteDialog let-item>
   <app-confirm-dialog
     [heading]="'Delete ' + item.name + '?'"
     text="Documents already created keep this line."
@@ -109,4 +132,4 @@
     (confirmed)="confirmDelete()"
     (cancelled)="cancelDelete()"
   />
-}
+</ng-template>

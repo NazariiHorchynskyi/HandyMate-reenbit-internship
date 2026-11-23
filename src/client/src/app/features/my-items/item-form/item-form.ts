@@ -35,7 +35,13 @@ import { Sheet } from '../../../shared/ui/sheet/sheet';
 import { errorMessages } from '../../auth/shared/auth-validators';
 import { CatalogItem, CatalogItemType, CreateCatalogItemRequest, TaxStatus } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
-import { ITEM_LOAD_ERROR_MESSAGE, ItemError, ItemField, toItemError } from '../item-errors';
+import {
+  ITEM_DELETE_ERROR_MESSAGE,
+  ITEM_LOAD_ERROR_MESSAGE,
+  ItemError,
+  ItemField,
+  toItemError,
+} from '../item-errors';
 import { ITEM_ERROR, ItemModel, cleanItemName, itemModelOf, itemSchema } from '../item-validators';
 
 /** The banner at the top of the form: what failed, and the one action that can help. */
@@ -66,6 +72,9 @@ export const ITEM_EDIT_HINT =
  *   one (`FormFooter`); the scrim does nothing then.
  * - No connection or a server error shows "Couldn't save…" with Try again (the same request); a `409` shows Reload,
  *   which reads the item again; a `404` on Edit emits `gone`. What was typed stays.
+ * - **Delete item** (Edit only) emits `deleteRequested`; the page asks "Delete …?" and sends the delete. When it fails
+ *   the page sets `deleteFailed` and the same danger banner shows at the top with **Try again** (`deleteRetried`), in
+ *   place of a save banner (Design Note 2.4-T6c).
  */
 @Component({
   selector: 'app-item-form',
@@ -84,8 +93,14 @@ export class ItemForm {
   readonly closed = output<void>();
   /** Edit only: the item no longer exists (`404`). The page closes the form and loads the list again. */
   readonly gone = output<void>();
-  /** Edit only: **Delete item** was tapped (the delete flow is 2.4-T6c). */
+  /** Edit only: **Delete item** was tapped; the page owns the delete flow and its confirm dialog (2.4-T6c). */
   readonly deleteRequested = output<void>();
+  /** The delete the page sent for this item failed: the danger banner "Couldn't save…" with Try again shows at the top. */
+  readonly deleteFailed = input(false);
+  /** Try again of that banner is on its way: a spinner on it, and **Delete item** waits. */
+  readonly deleteRetrying = input(false);
+  /** **Try again** of the delete banner: the page sends the same delete once more. */
+  readonly deleteRetried = output<void>();
 
   private readonly service = inject(CatalogItemService);
   private readonly injector = inject(Injector);
@@ -93,6 +108,8 @@ export class ItemForm {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   private readonly formMessage = viewChild<Banner>('formMessage');
+  private readonly deleteMessage = viewChild<Banner>('deleteMessage');
+  protected readonly deleteErrorText = ITEM_DELETE_ERROR_MESSAGE;
   private readonly footer = viewChild(FormFooter);
 
   /** Save is on its way. */
@@ -175,11 +192,33 @@ export class ItemForm {
     );
   });
 
+  /** Try again was on its way at the last run of the effect below. */
+  private wasRetrying = false;
+
   constructor() {
     // The first run builds the form; a new item rebuilds it.
     effect(() => {
       const item = this.item();
       untracked(() => this.rebuild(item));
+    });
+    // A failed delete replaces a save banner (one banner at a time) and takes the focus, as every failure banner does.
+    effect(() => {
+      if (this.deleteFailed()) {
+        untracked(() => {
+          this.banner.set(null);
+          afterNextRender(() => this.deleteMessage()?.focus(), { injector: this.injector });
+        });
+      }
+    });
+    // Try again failed once more: the banner stays as it was, so it takes the focus again (the first effect does not run).
+    effect(() => {
+      const retrying = this.deleteRetrying();
+      untracked(() => {
+        if (this.wasRetrying && !retrying && this.deleteFailed()) {
+          afterNextRender(() => this.deleteMessage()?.focus(), { injector: this.injector });
+        }
+        this.wasRetrying = retrying;
+      });
     });
   }
 

@@ -376,6 +376,45 @@ describe('ItemForm', () => {
       expect(savedEvents).toHaveLength(0);
     });
 
+    describe('after a failed delete (the page sets deleteFailed)', () => {
+      const DELETE_FAILED = "Couldn't save. Check your signal and try again.";
+
+      it('shows the danger banner at the top with Try again, which emits deleteRetried; while it is on its way it shows a spinner and Delete item waits', async () => {
+        await create(ITEM);
+        let retried = 0;
+        fixture.componentInstance.deleteRetried.subscribe(() => retried++);
+
+        fixture.componentRef.setInput('deleteFailed', true);
+        await settle();
+
+        expect(banner()?.classList).toContain('banner-danger');
+        expect(text('app-banner .text')).toBe(DELETE_FAILED);
+        expect(must('.column').firstElementChild).toBe(banner());
+
+        await click(bannerButton('Try again'));
+        expect(retried).toBe(1);
+
+        fixture.componentRef.setInput('deleteRetrying', true);
+        await settle();
+        expect(bannerButton('Try again').getAttribute('aria-busy')).toBe('true');
+        expect(mustButton('Delete item').disabled).toBe(true);
+      });
+
+      it('takes the place of a save banner: one banner at a time', async () => {
+        updateItem.mockReturnValue(NETWORK());
+        await create(ITEM);
+        await save();
+        await flush();
+        expect(text('app-banner .text')).toBe(SAVE_NETWORK_ERROR_MESSAGE);
+
+        fixture.componentRef.setInput('deleteFailed', true);
+        await settle();
+
+        expect(root().querySelectorAll('app-banner')).toHaveLength(1);
+        expect(text('app-banner .text')).toBe(DELETE_FAILED);
+      });
+    });
+
     it('Item name is one line of up to 100 characters; Enter in it does nothing, also on a filled form', async () => {
       await create();
       await fillValid();

@@ -5,6 +5,17 @@
     (closeRequested)="footer.requestClose()"
   >
     <div class="column">
+      @if (deleteFailed() && !banner()) {
+        <app-banner
+          #deleteMessage
+          variant="danger"
+          announce="alert"
+          actionLabel="Try again"
+          [busy]="deleteRetrying()"
+          (action)="deleteRetried.emit()"
+          >{{ deleteErrorText }}</app-banner
+        >
+      }
       @if (banner(); as message) {
         <app-banner
           #formMessage
@@ -121,7 +132,7 @@
           <button
             class="delete-button"
             type="button"
-            [disabled]="busy()"
+            [disabled]="busy() || deleteRetrying()"
             (click)="deleteRequested.emit()"
           >
             Delete item
@@ -135,6 +146,9 @@
         }
       </p>
     </div>
+
+    <!-- The page puts the delete confirm dialog here, inside the sheet (2.4-T6c). -->
+    <ng-content />
 
     <app-form-footer
       #footer
