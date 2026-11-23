@@ -11,7 +11,7 @@ import { Sheet } from './sheet';
         heading="New thing"
         [dirty]="dirty()"
         [compact]="compact()"
-        (closeRequested)="requests = requests + 1"
+        (closeRequested)="requests = requests + 1; reasons.push($event)"
       >
         <input id="first" aria-label="First" />
         <input id="second" aria-label="Second" />
@@ -32,6 +32,7 @@ class Host {
   readonly withInitial = signal(false);
   readonly compact = signal(false);
   requests = 0;
+  readonly reasons: string[] = [];
 }
 
 describe('Sheet', () => {
@@ -458,5 +459,15 @@ describe('Sheet', () => {
       expect(offset()).toBe('');
       expect(fixture.componentInstance.requests).toBe(0);
     });
+  });
+
+  it('tells the parent what asked it to close: Esc, ✕ or the scrim', async () => {
+    await openSheet();
+
+    key(el('#first'), 'Escape');
+    el('.close').click();
+    el('.scrim').click();
+
+    expect(fixture.componentInstance.reasons).toEqual(['escape', 'close', 'scrim']);
   });
 });

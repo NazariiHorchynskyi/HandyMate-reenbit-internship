@@ -7,19 +7,22 @@
 **Front end only.** Today a changed form asks "Discard changes?" by replacing Cancel and Save in its footer (`shared/ui/form-footer/`, 2.4-T5c). Story 2.4 says a "Discard changes?" **dialog** shows, so the question moves into the shared confirm dialog (`app-confirm-dialog`), the centred modal that Archive customer and Delete item already use.
 
 - **`FormFooter`:** Cancel and Save always stay in the footer. On a changed form, Cancel, Esc, ✕ and browser Back open the confirm dialog. Busy and unchanged forms behave as now.
-- **Forms:** the change is in the footer only, so the Add new item / Edit item form and the Customer form get it with no change to their own code.
-- **`ConfirmDialog`:** no change. The `keepLabel` input the issue asks for was already added by 2.4-T6c (Delete item), together with `actionVariant="danger"`.
+- **Forms:** the change is in the footer, so the Add new item / Edit item form and the Customer form get it; their templates only pass the sheet's close reason on (`footer.requestClose($event)`).
+- **`Sheet`:** `closeRequested` says what asked (`'escape' | 'close' | 'scrim' | 'swipe'`), so the footer can tell Esc from a tap.
+- **`ConfirmDialog`:** the `keepLabel` input the issue asks for was already added by 2.4-T6c (Delete item), together with `actionVariant="danger"`. It now reads the element to give the focus back to at its first render, not when it is created (found in review, see section 4, point 6).
+- **`MyItemsPage`:** Back while the Delete item dialog shows over the form is Keep item (found in review).
 - **Tests:** the expectations that look for the question in the footer (`.footer .discard`, Discard inside `.footer`, `role="alert"`) look for it in the dialog (`role="alertdialog"`), keeping every behaviour they check: `form-footer.spec.ts`, `item-form.spec.ts`, `customer-form.spec.ts`, `customers-page.spec.ts`, `my-items-page.spec.ts` (Back).
 
 **Not in this task:** the server, the Item picker's form (2.5, it reuses the footer later), and the other dialogs.
 
 ## 2. Data flow
-1. **The Provider tries to close a changed form:** Cancel in the footer, ✕ or Esc on the sheet (`closeRequested` → `footer.requestClose()`), or browser Back (the My Items page calls `form.requestClose()`).
+1. **The Provider tries to close a changed form:** Cancel in the footer, ✕ or Esc on the sheet (`closeRequested` → `footer.requestClose(reason)`), or browser Back (the My Items page calls `form.requestClose()`).
 2. **`requestClose()` decides,** with the same rules as now: busy → nothing; dialog already open → keep editing (a second Back); changed → `confirming` is set; unchanged → `closed` is emitted at once.
-3. **`confirming` shows the dialog** inside the footer (so inside the sheet): title "Discard changes?", sentence "What you typed will be lost.", **Keep editing** (filled blue, first, focused) and **Discard** (white, red border and text). Everything behind it is `inert`; Cancel and Save stay where they are behind the scrim.
-4. **Keep editing, Esc or the scrim:** `confirming` is cleared, the dialog goes away and the focus returns to the element that opened it (Cancel, ✕, or the field Esc was pressed in). What was typed stays.
-5. **Discard:** the footer emits `closed`; the form closes as today (the My Items page removes the form's history entry).
-6. **A request starts while the dialog is open** (`busy`, for example Try again or Reload called from code) or **another action takes over** (`reset()`, Archive customer): `confirming` is cleared and the dialog goes away, as the footer question does now.
+3. **`confirming` shows the dialog** inside the footer (so inside the sheet): title "Discard changes?", sentence "Your changes will be lost.", **Keep editing** (filled blue, first, focused) and **Discard** (white, red border and text). Everything behind it is `inert`; Cancel and Save stay where they are behind the scrim.
+4. **Keep editing, Esc or the scrim:** `confirming` is cleared, the dialog goes away and the focus returns to the field Esc was pressed in, or to Cancel after anything else (Cancel, ✕, Back). What was typed stays.
+5. **Discard:** the dialog goes away first; after that render the footer emits `closed` and the form closes as today (the My Items page removes the form's history entry), so nothing is `inert` when the sheet gives the focus back to its opener.
+6. **A request starts while the dialog is open** (`busy`, for example Try again or Reload called from code) or **another action takes over** (`reset()`, Archive customer): `confirming` is cleared and the dialog goes away, as the footer question does now. If the focus is left on nothing, Cancel takes it, or the sheet while Cancel is disabled.
+7. **Back while the Delete item dialog shows over a changed Edit form:** the page closes the Delete dialog (Keep item) and the form stays; the next Back asks "Discard changes?".
 
 ## 3. Alternatives
 
@@ -67,17 +70,19 @@
    **Reason:** one change covers every form that uses the footer, and the close rules stay in one class.
 2. **Style of Discard: B (`actionVariant="danger"`), the buttons stacked, Keep editing on top.**  
    **Reason:** Discard loses what was typed, which is destructive; it matches Delete item and the colours of the footer today. Stacked buttons were confirmed by the BA for Delete item (2.4-T6c, decision 8).
-3. **Wording: title "Discard changes?", sentence "What you typed will be lost.", buttons Discard and Keep editing** (the issue's proposal).  
-   **Reason:** the dialog needs one sentence (DESIGN.md "Confirm dialog"); button labels are the ones of Story 2.4.
-4. **Focus after Keep editing: B (the dialog's own focus return).**  
-   **Reason:** it is what the issue asks ("the focus returns to the form") and needs no code; the Cancel case, which the tests check, still lands on Cancel.
+3. **Wording: title "Discard changes?", sentence "Your changes will be lost.", buttons Discard and Keep editing.**  
+   **Reason:** the dialog needs one sentence (DESIGN.md "Confirm dialog"); button labels are the ones of Story 2.4. The issue proposed "What you typed will be lost.", but a change can be a radio pick, a label or an added row, where nothing was typed (found in review).
+4. **Focus after Keep editing: B for Esc, A for everything else.** The footer focuses Cancel before it opens the dialog unless the sheet says the reason was Esc, so the dialog gives the focus back to Cancel or to the field.  
+   **Reason:** after Esc in a field the Provider goes on typing (confirmed by the BA). A tap on Cancel or ✕ does not focus the button on every phone (iOS Safari), and Back focuses nothing, so B alone would put the focus back in a field and open the keyboard (found in review).
 5. **The close rules don't change:** `confirming` stays a `linkedSignal` reset by `busy`, `reset()` stays for Archive customer, and a second `requestClose()` (Back) while the dialog shows is Keep editing.  
    **Reason:** the tests of 2.4-T5b and 2.1-T3 check these behaviours and must keep passing.
+6. **Review fixes in shared code:** `ConfirmDialog` reads its opener at the first render and ignores focus before it, so a dialog that replaces another in one render returns the focus to an element that still exists; the My Items page treats Back over the Delete item dialog as Keep item, so two dialogs never stack.  
+   **Reason:** without them the focus is lost, or both dialogs are `inert` and cannot be tapped.
 
 ## 5. Risks and impact
 1. **Shared footer:** both forms change at once. Their test suites guard the close rules; only the selectors change, not what is checked.
 2. **Esc handling:** the dialog stops Esc itself, so the sheet's Esc never reaches `requestClose()` while the dialog shows. Today the same Esc meant Keep editing through `requestClose()`; the result is the same, but the path differs.
-3. **Two dialogs at once:** Archive customer or Delete item cannot open while the Discard dialog shows (everything behind it is `inert`). Tests that call them from code while the question shows (`customer-form.spec.ts` "Archive customer takes the question away", the Try again / Reload ones) still pass through `reset()` and `busy`; jsdom does not enforce `inert`.
+3. **Two dialogs at once:** Archive customer, Try again and Reload cannot be tapped while the Discard dialog shows (everything behind it is `inert`); the tests now check that they are `inert`. `reset()` and `busy` still close the dialog and are tested in `form-footer.spec.ts`. jsdom does not enforce `inert`, so a test of focus after Discard refuses focus under `inert` itself.
 4. **Not testable in jsdom:** colours, the dialog above the sheet on a real screen, and the focus after Back. Checked by hand at 360 px and with the keyboard.
 
 ## 6. Technologies
@@ -85,6 +90,8 @@
 
 ## 7. Questions for the BA/QA intern
 None. Confirmed by the BA on 2026-11-23: the wording, the style of **Discard** and **Keep editing**, and the focus going back to the field after Esc and **Keep editing**. `layouts/my-items/item_discard_360.png` was redrawn with the dialog.
+
+After the review the sentence changed to "Your changes will be lost." (section 4, point 3); the BA is to be told.
 
 ## 8. Estimate
 2 Hours.

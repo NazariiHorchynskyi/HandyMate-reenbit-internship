@@ -69,7 +69,8 @@ export const ITEM_EDIT_HINT =
  *   first one takes the focus. Add sends `create`, Edit sends `update` with the `version` the form last saw. No toast.
  * - One request at a time: Save shows a spinner, the fields are read-only, and nothing closes.
  * - Cancel, ✕, Esc and Back (`requestClose()`) close an unchanged form at once and ask "Discard changes?" on a changed
- *   one (`FormFooter`); the scrim does nothing then.
+ *   one in the footer's confirm dialog (`FormFooter`, Design Note 2.4-T7); the scrim does nothing then. While the
+ *   dialog shows, it takes Esc and its own scrim as Keep editing, and Back (`requestClose()` again) is Keep editing.
  * - No connection or a server error shows "Couldn't save…" with Try again (the same request); a `409` shows Reload,
  *   which reads the item again; a `404` on Edit emits `gone`. What was typed stays.
  * - **Delete item** (Edit only) emits `deleteRequested`; the page asks "Delete …?" and sends the delete. When it fails

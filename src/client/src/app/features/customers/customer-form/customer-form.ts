@@ -145,7 +145,8 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
  * - One request at a time: Save shows a spinner and the fields are read-only. A failed save keeps everything typed.
  * - A phone another Customer of the Provider has gives the amber banner under Phone with **Open existing customer**
  *   and **Save anyway** (the same save with `saveAnyway: true`). A changed phone clears it.
- * - Cancel, Esc and ✕ with changes ask "Discard changes?" in the footer (`FormFooter`); the scrim does nothing then.
+ * - Cancel, Esc and ✕ with changes ask "Discard changes?" in the footer's confirm dialog (`FormFooter`, Design
+ *   Note 2.4-T7); the scrim does nothing then. While the dialog shows, it takes Esc and its own scrim as Keep editing.
  * - `saved` carries the answer of the server after the toast; `closed` asks the host to take the sheet away.
  * - Edit only: **Archive customer** at the end of the body asks in a confirm dialog (Design Note 2.3-T3), then sends
  *   the archive (one request at a time, the fields read-only). `archived` carries the answer and the form stays busy:

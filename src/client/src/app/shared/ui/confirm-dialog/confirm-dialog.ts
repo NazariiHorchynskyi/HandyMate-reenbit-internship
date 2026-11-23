@@ -22,6 +22,8 @@ let nextId = 1;
  *
  * - **Focus** goes to **Keep it** when it opens (the safe choice), wraps at both ends with Tab, is brought back when it
  *   lands outside, and returns to the element that had it before the dialog opened when the dialog is destroyed.
+ *   That element is read at the dialog's first render, so a dialog that replaces another in the same render (the
+ *   other one gives the focus back as it goes) returns to an element that is still there.
  * - **Everything else is `inert`** while it is open (each sibling on the way up to `<body>`), so a screen reader's
  *   cursor or a tap cannot reach the fields behind it; only the elements it made inert are freed again.
  * - **Keep it**, **Esc** and the **scrim** emit `cancelled`; the action emits `confirmed`.
@@ -114,13 +116,18 @@ export class ConfirmDialog {
 
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
   private readonly keepButton = viewChild.required<ElementRef<HTMLButtonElement>>('keepButton');
-  private readonly opener = document.activeElement;
+  /** The element that had the focus at the first render, before the dialog took it. */
+  private opener: Element | null = null;
+  /** The first render is done: until then there is no Keep button to pull the focus back to. */
+  private rendered = false;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   /** The elements this dialog made inert, and only those (one that was inert already stays so). */
   private readonly madeInert: HTMLElement[] = [];
 
   constructor() {
     afterNextRender(() => {
+      this.opener = document.activeElement;
+      this.rendered = true;
       this.makeOutsideInert();
       this.keepButton().nativeElement.focus();
     });
@@ -150,6 +157,10 @@ export class ConfirmDialog {
 
   /** Focus that lands outside the dialog (a script, a click that got through) is brought back to Keep it. */
   protected onFocusIn(event: FocusEvent): void {
+    // A dialog that replaces another is created before the other goes and gives the focus back: not its business yet.
+    if (!this.rendered) {
+      return;
+    }
     const target = event.target;
     if (target instanceof Node && !this.host.contains(target)) {
       this.keepButton().nativeElement.focus();
