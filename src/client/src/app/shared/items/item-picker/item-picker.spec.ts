@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+// Until 2.5-T2c moves the item form and its service out of My Items (Design Note 2.5-T2b, decision B2).
+import { CatalogItemService } from '../../../features/my-items/catalog-item.service';
 import { ItemRowData } from '../item-row-data';
 import { ItemPicker } from './item-picker';
 import { ItemPickerResult, PickerItem } from './item-picker-result';
@@ -111,7 +113,25 @@ class PickerCaller {
 describe('ItemPicker', () => {
   let fixture: ComponentFixture<PickerCaller>;
 
+  /** The catalog service the Add new item form saves through (2.5-T2c); selecting never calls it. */
+  let createItem: ReturnType<typeof vi.fn>;
+
   beforeEach(() => {
+    createItem = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CatalogItemService,
+          useValue: {
+            list: vi.fn(),
+            create: createItem,
+            update: vi.fn(),
+            get: vi.fn(),
+            delete: vi.fn(),
+          },
+        },
+      ],
+    });
     fixture = TestBed.createComponent(PickerCaller);
     fixture.detectChanges();
   });
@@ -414,8 +434,10 @@ describe('ItemPicker', () => {
 
       await tapButton('Add new item');
 
+      // The Add new item form replaces the dialog (2.5-T2c, checked in item-picker-add-item.spec.ts); the picker stays.
       expect(results()).toStrictEqual([]);
-      expect(dialog()).toBeTruthy();
+      expect(pickerShown()).toBe(true);
+      expect(createItem).not.toHaveBeenCalled();
     });
 
     it('shows the new list when opened again without an item that was deleted', async () => {
