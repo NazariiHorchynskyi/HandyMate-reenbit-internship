@@ -1,4 +1,4 @@
-﻿---
+---
 title: '2.5-T2c Add a new item from the Item picker'
 type: 'feature'
 created: '2026-11-24'
@@ -32,7 +32,7 @@ context:
 
 **Never:**
 - Change `Sheet`, `FormFooter`, `Banner`, `MoneyField`, `item-row`, or what any existing test expects.
-- Change behaviour while moving code; edit `epics.md`, `EXPERIENCE.md`, `DESIGN.md`, the PRD, the BA's mock-ups or Andriy's layouts design note.
+- Change behaviour while moving code; edit `epics.md`, `EXPERIENCE.md`, `DESIGN.md`, the PRD, the BA's mock-ups or the 2.5-T2a layouts design note.
 - Commit the manual-check harness.
 
 ## I/O & Edge-Case Matrix
@@ -67,8 +67,8 @@ context:
 - [x] Move (a) -- `git mv` per the Code Map; new `shared/validation/validation-messages.ts` (+spec); update importers and the two 2.5-T2b spec imports -- commit (a).
 - [x] `src/client/src/app/shared/ui/checkbox/checkbox.ts` (+ `.scss`, `.spec.ts`) -- `app-checkbox`: `label` (required), `hint`, `checked = model(false)`, `disabled`; native input in a `<label>` row, `aria-labelledby` to the label text, `aria-describedby` to the hint; spec: name, hint, toggle, disabled -- commit (b).
 - [x] `shared/items/item-form/item-form.ts`, `.html`; `shared/items/catalog-item.ts` -- `saveChoice = input(false)`, private `saveToMyItems = signal(true)`, `entered = output<NewCatalogItem>()`; checkbox "Save to My Items" / "Uncheck for a one-time item", disabled while `busy()`; unchecked branch emits `entered` and sends nothing -- commit (c).
-- [x] `shared/items/item-picker/item-picker.ts`, `.html` -- `adding` and `finished` signals; `@if (adding())` `<app-item-form [saveChoice]="true" (saved) (entered) (closed)>` `@else` the sheet; map either output to `{ kind: 'added', items: [{ name, unitPrice, type, taxStatus }] }` once; remember the opener at construction and refocus it on destroy when the focus is on `<body>` or a removed element -- commit (c).
-- [x] `shared/items/item-picker/item-picker.spec.ts` -- the new focus-on-close test; show it fails without the opener code -- commit (c). (It can't fail: see Spec Change Log.)
+- [x] `shared/items/item-picker/item-picker.ts`, `.html` -- `adding` and `finished` signals; `@if (adding())` `<app-item-form [saveChoice]="true" (saved) (entered) (closed)>` `@else` the sheet; map either output to `{ kind: 'added', items: [{ name, unitPrice, type, taxStatus }] }` once -- commit (c). (The planned opener refocus code was deleted after review: see Spec Change Log.)
+- [x] `shared/items/item-picker/item-picker.spec.ts` -- the new focus-on-close test -- commit (c). It guards `Sheet`'s own focus return: it fails with `opener.focus()` in `sheet.ts` disabled, and passes without any picker code (see Spec Change Log).
 - [x] `checkbox.scss`, `item-form.scss` -- 24 px box, 6 px radius, 2 px `ink-secondary` border; checked `primary` fill, white check; 48 px min row, hint in `field-hint`; focus ring; forced colours -- commit (d).
 - [x] Artboards, `canvas.json`, PNGs -- "Untick" → "Uncheck", "ticked" → "checked"; re-export only after the current artboards render identical to the committed PNGs, else stop and ask -- commit (e).
 
@@ -87,6 +87,8 @@ context:
 - Commit (e) done differently from a full re-export: a plain headless render of the artboards differs from the committed PNGs in anti-aliasing, so the old and new artboards were rendered with the same renderer, the changed area was found (only the hint line), the old render was checked identical to the committed PNG inside that area (0 px differ), and only that area was pasted into the committed PNGs. Everything else stays as exported.
 - Review fixes: the picker's opener code deleted; Enter on the checkbox blocked; `item-form.ts` imports `../../ui/…`; new `item-form-save-choice.spec.ts` (no checkbox in My Items Add and Edit, Enter blocked); a picker test for an unchecked double submit (one `added`, no `create`). That test passes without the picker's `finished` guard too: Signal Forms ignores a submit while the first action runs. The guard stays (frozen matrix).
 - `company-profile-draft.service.spec.ts` "keeps nothing in localStorage" failed once in five full runs and passed alone; nothing in this diff touches `localStorage`. Deferred.
+
+- Second review (`bmad-review`, 2026-11-24): a test that the box is read-only while saving (`item-form-save-choice.spec.ts`) and a test that fires `entered` twice on the picker (`item-picker.spec.ts`); each fails when its code is broken (`[disabled]="false"`; the `finished` check skipped). The spec's frozen "Never" names the layouts design note by title now (developer's OK).
 
 ## Spec Change Log
 

@@ -126,3 +126,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t2c-add-item-from-picker.md`
   summary: `company-profile-draft.service.spec.ts` "keeps nothing in localStorage" is flaky in the full client run.
   evidence: Unverified cause (medium if true). It failed once in five full `ng test` runs on 2026-11-24 (expected 0, got 1) and passes alone; the 2.5-T2c diff never touches `localStorage`. Settle by finding which spec leaves a `localStorage` key behind in the same worker.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t2c-add-item-from-picker.md`
+  summary: A create whose answer is lost (weak signal) can leave a duplicate or an unintended item in My Items when the Provider retries checked or unchecks and saves from the Item picker.
+  evidence: Real (medium): the server may commit the create while the client shows "Couldn't save…"; Try again sends a second create, and unchecking returns the item as one-time although it is already saved. Settle with an idempotency key on `POST /api/catalog-items` (server and client).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t2c-add-item-from-picker.md`
+  summary: The Item picker's list scroll position is lost after the Add new item form closes; a long list starts at the top again.
+  evidence: Real (low): the picker's sheet is destroyed while the form shows (one sheet at a time) and created again on return; the search text is kept, the scroll offset is not. Settle by keeping the offset in a signal and restoring it after render.

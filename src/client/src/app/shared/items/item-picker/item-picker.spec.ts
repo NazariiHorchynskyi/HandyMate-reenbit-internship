@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { CatalogItemType, NewCatalogItem, TaxStatus } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
+import { ItemForm } from '../item-form/item-form';
 import { ItemRowData } from '../item-row-data';
 import { ItemPicker } from './item-picker';
 import { ItemPickerResult, PickerItem } from './item-picker-result';
@@ -588,6 +591,32 @@ describe('ItemPicker', () => {
       await settle();
 
       expect(createItem).not.toHaveBeenCalled();
+      expect(results()).toStrictEqual([
+        {
+          kind: 'added',
+          items: [
+            { name: 'Gutter cleaning', unitPrice: 120, type: 'Service', taxStatus: 'Taxable' },
+          ],
+        },
+      ]);
+    });
+
+    it('returns one result even when the form reports two before the caller removes the picker', async () => {
+      await open(ITEMS);
+      await tapButton('Add new item');
+      const form = fixture.debugElement.query(By.directive(ItemForm));
+      const typed: NewCatalogItem = {
+        name: 'Gutter cleaning',
+        unitPrice: 120,
+        type: CatalogItemType.Service,
+        taxStatus: TaxStatus.Taxable,
+      };
+
+      // Both before the next render, so the picker is still there for the second one.
+      form.triggerEventHandler('entered', typed);
+      form.triggerEventHandler('entered', typed);
+      await settle();
+
       expect(results()).toStrictEqual([
         {
           kind: 'added',
