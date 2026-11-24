@@ -38,6 +38,12 @@
   }
 }
 
+// The handle and the title bar: where a compact sheet is swiped. Transparent for the default sheet, so its header is
+// a direct child of the dialog as before.
+.top {
+  display: contents;
+}
+
 .header {
   display: flex;
   flex: none;
@@ -96,5 +102,65 @@
     height: auto;
     max-height: 90%;
     border-radius: var(--rounded-lg);
+  }
+}
+
+// compact (Design Note 2.4-T4c, the item menu): as high as its content, a grab handle, a centred title, ✕ at the end.
+// The dialog follows the finger while `dragging` and slides back with a transition after.
+:host(.compact) {
+  .top {
+    display: block;
+    flex: none;
+    touch-action: none;
+  }
+
+  .dialog {
+    height: auto;
+    max-height: 90%;
+    transition: transform 0.2s ease-out;
+
+    &.dragging {
+      transition: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .handle {
+    display: block;
+    width: rem(40px);
+    height: rem(4px);
+    margin: var(--spacing-2) auto 0;
+    border-radius: var(--rounded-full);
+    background-color: var(--color-border-default);
+  }
+
+  .header {
+    position: relative;
+    justify-content: center;
+    min-height: var(--spacing-tap-target);
+    padding-inline: var(--spacing-7);
+    border-block-end: 0;
+  }
+
+  .title {
+    @include typography('body-strong');
+
+    text-align: center;
+  }
+
+  .close {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: var(--spacing-2);
+  }
+
+  // From 1024 px a centred dialog: no handle, no swipe.
+  @include desktop-up {
+    .handle {
+      display: none;
+    }
   }
 }

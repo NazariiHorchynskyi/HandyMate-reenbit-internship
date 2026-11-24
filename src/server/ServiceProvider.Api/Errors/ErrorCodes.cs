@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.CatalogItems;
 using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Providers;
 
@@ -158,6 +159,29 @@ internal static class ErrorCodes
 
     /// <summary>Another Customer of the same Provider has one of the phone numbers; the answer names it, and "save anyway" saves.</summary>
     public const string CustomerDuplicatePhone = CustomerErrorCodes.DuplicatePhone;
+
+    // Catalog item codes (Story 2.4) are produced by Application handlers; the strings are defined once, in CatalogItemErrorCodes.
+
+    /// <summary>A catalog item without a name, or with spaces only (field error).</summary>
+    public const string CatalogItemNameRequired = CatalogItemErrorCodes.NameRequired;
+
+    /// <summary>A catalog item name over 100 characters after trimming (field error).</summary>
+    public const string CatalogItemNameTooLong = CatalogItemErrorCodes.NameTooLong;
+
+    /// <summary>A catalog item name with a line break (field error).</summary>
+    public const string CatalogItemNameInvalid = CatalogItemErrorCodes.NameInvalid;
+
+    /// <summary>A catalog item without a Unit price (field error).</summary>
+    public const string CatalogItemPriceRequired = CatalogItemErrorCodes.PriceRequired;
+
+    /// <summary>A Unit price below 0, above 999,999.99 or with more than 2 decimal places (field error).</summary>
+    public const string CatalogItemPriceOutOfRange = CatalogItemErrorCodes.PriceOutOfRange;
+
+    /// <summary>A catalog item without a Type (field error).</summary>
+    public const string CatalogItemTypeRequired = CatalogItemErrorCodes.TypeRequired;
+
+    /// <summary>A catalog item without a Tax status (field error).</summary>
+    public const string CatalogItemTaxStatusRequired = CatalogItemErrorCodes.TaxStatusRequired;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)

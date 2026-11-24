@@ -408,6 +408,376 @@
         }
       }
     },
+    "/api/catalog-items": {
+      "post": {
+        "tags": [
+          "CatalogItems"
+        ],
+        "summary": "Adds an item to the signed-in Provider's My Items (Story 2.4).",
+        "description": "All four fields are required. The answer is `201` with the item (`version` 0) and its address in `Location`. Invalid fields return `validation.failed` with every field error at once (`catalog_item.*` codes, each on the field it belongs to), and nothing is saved. Names do not have to be unique.",
+        "operationId": "CreateCatalogItem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCatalogItemRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCatalogItemRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCatalogItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "CatalogItems"
+        ],
+        "summary": "Lists every item of the signed-in Provider's My Items (Story 2.4).",
+        "description": "All of them in one answer, by name and then by id; the client sorts and searches them itself. There are no search or paging parameters. A Provider with no items gets an empty `items` list.",
+        "operationId": "ListCatalogItems",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemListResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemListResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog-items/{id}": {
+      "get": {
+        "tags": [
+          "CatalogItems"
+        ],
+        "summary": "Returns one item; only the signed-in Provider's own items (Story 2.4).",
+        "description": "Another Provider's item returns the same `404 resource.not_found` as an id that does not exist: the response never confirms that an id exists. An id that is not a GUID matches no route (empty `404`).",
+        "operationId": "GetCatalogItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "CatalogItems"
+        ],
+        "summary": "Replaces every field of an item (Story 2.4).",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The answer is the item with `version` raised by 1. Invalid fields return `validation.failed` with every field error at once; another Provider's item returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "UpdateCatalogItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCatalogItemRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCatalogItemRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCatalogItemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogItemResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "CatalogItems"
+        ],
+        "summary": "Deletes an item for good (Story 2.4); documents already created keep their own copies of the line.",
+        "description": "No body and no `version`: an item edited on another device can still be deleted. The answer is `204`. An id that does not exist, was already deleted or belongs to another Provider returns the same `404 resource.not_found`; the client treats it as done and refreshes the list.",
+        "operationId": "DeleteCatalogItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/customers": {
       "post": {
         "tags": [
@@ -2091,7 +2461,14 @@
               "customer.other_label_required",
               "customer.notes_too_long",
               "customer.too_long",
-              "customer.duplicate_phone"
+              "customer.duplicate_phone",
+              "catalog_item.name_required",
+              "catalog_item.name_too_long",
+              "catalog_item.name_invalid",
+              "catalog_item.price_required",
+              "catalog_item.price_out_of_range",
+              "catalog_item.type_required",
+              "catalog_item.tax_status_required"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -2167,7 +2544,14 @@
               "customer.other_label_required",
               "customer.notes_too_long",
               "customer.too_long",
-              "customer.duplicate_phone"
+              "customer.duplicate_phone",
+              "catalog_item.name_required",
+              "catalog_item.name_too_long",
+              "catalog_item.name_invalid",
+              "catalog_item.price_required",
+              "catalog_item.price_out_of_range",
+              "catalog_item.type_required",
+              "catalog_item.tax_status_required"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -2226,6 +2610,68 @@
         },
         "description": "The user is signed in: returned by sign-up, sign-in and refresh."
       },
+      "CatalogItemListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogItemResponse"
+            },
+            "description": "The items; empty when there are none. The client sorts and searches them itself."
+          }
+        },
+        "description": "Every item of the signed-in Provider's My Items (Story 2.4), in an object so later fields do not break the contract."
+      },
+      "CatalogItemResponse": {
+        "required": [
+          "id",
+          "name",
+          "unitPrice",
+          "type",
+          "taxStatus",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The item id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The Item name, trimmed."
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "The Unit price in USD. The client formats it, e.g. `$1,234.50`.",
+            "format": "double"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CatalogItemType"
+          },
+          "taxStatus": {
+            "$ref": "#/components/schemas/TaxStatus"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The edit-conflict version: 0 for a new item, raised by 1 on every edit; send it back with `PUT`.",
+            "format": "int32"
+          }
+        },
+        "description": "An item of My Items, as every catalog item endpoint returns it."
+      },
+      "CatalogItemType": {
+        "enum": [
+          "Service",
+          "Material"
+        ],
+        "description": "What a catalog item is (Story 2.4): the S or M badge in My Items. Required, no default."
+      },
       "ChangePasswordRequest": {
         "required": [
           "currentPassword",
@@ -2265,6 +2711,55 @@
           }
         },
         "description": "Body of `POST /api/auth/confirm-email`: the two values from the confirmation link."
+      },
+      "CreateCatalogItemRequest": {
+        "required": [
+          "name",
+          "unitPrice",
+          "type",
+          "taxStatus"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The Item name; trimmed, one line, up to 100 characters, any other characters allowed; names do not have to be unique.",
+            "nullable": true
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "The Unit price in USD as a JSON number, from 0 to 999999.99 with up to 2 decimal places.",
+            "format": "double",
+            "nullable": true
+          },
+          "type": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/CatalogItemType"
+              }
+            ]
+          },
+          "taxStatus": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/TaxStatus"
+              }
+            ]
+          }
+        },
+        "description": "Body of `POST /api/catalog-items`: a new item of My Items. Every field is required."
       },
       "CreateCustomerRequest": {
         "required": [
@@ -2816,6 +3311,68 @@
         },
         "description": "Result of `GET /api/status`."
       },
+      "TaxStatus": {
+        "enum": [
+          "Taxable",
+          "NotTaxable"
+        ],
+        "description": "Whether sales tax applies to a catalog item (Story 2.4). Required, no default."
+      },
+      "UpdateCatalogItemRequest": {
+        "required": [
+          "name",
+          "unitPrice",
+          "type",
+          "taxStatus",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Required; see CreateCatalogItemRequest.",
+            "nullable": true
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "Required.",
+            "format": "double",
+            "nullable": true
+          },
+          "type": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/CatalogItemType"
+              }
+            ]
+          },
+          "taxStatus": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/TaxStatus"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "The `version` of the item as last read; an older one returns `409 resource.changed_elsewhere`.",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/catalog-items/{id}`: the whole item, with the rules of the create body."
+      },
       "UpdateCustomerRequest": {
         "required": [
           "name",
@@ -2962,6 +3519,9 @@
   "tags": [
     {
       "name": "Auth"
+    },
+    {
+      "name": "CatalogItems"
     },
     {
       "name": "Customers"

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
@@ -41,6 +42,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     /// <summary>Customers (Story 2.1): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/> entity.</summary>
     public DbSet<Customer> Customers => Set<Customer>();
+
+    /// <summary>Catalog items, My Items (Story 2.4): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/> entity.</summary>
+    public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();
 
     /// <summary>Refresh tokens as SHA-256 hashes (Story 1.3).</summary>
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

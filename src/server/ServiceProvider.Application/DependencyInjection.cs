@@ -12,6 +12,11 @@ using ServiceProvider.Application.Auth.Sessions;
 using ServiceProvider.Application.Auth.SignIn;
 using ServiceProvider.Application.Auth.SignOut;
 using ServiceProvider.Application.Auth.SignUp;
+using ServiceProvider.Application.CatalogItems.CreateCatalogItem;
+using ServiceProvider.Application.CatalogItems.DeleteCatalogItem;
+using ServiceProvider.Application.CatalogItems.GetCatalogItem;
+using ServiceProvider.Application.CatalogItems.ListCatalogItems;
+using ServiceProvider.Application.CatalogItems.UpdateCatalogItem;
 using ServiceProvider.Application.Customers.ArchiveCustomer;
 using ServiceProvider.Application.Customers.CreateCustomer;
 using ServiceProvider.Application.Customers.GetCustomer;
@@ -62,6 +67,11 @@ public static class DependencyInjection
         services.AddScoped<UpdateCustomerCommandHandler>();
         services.AddScoped<ArchiveCustomerCommandHandler>();
         services.AddScoped<RestoreCustomerCommandHandler>();
+        services.AddScoped<CreateCatalogItemCommandHandler>();
+        services.AddScoped<GetCatalogItemQueryHandler>();
+        services.AddScoped<ListCatalogItemsQueryHandler>();
+        services.AddScoped<UpdateCatalogItemCommandHandler>();
+        services.AddScoped<DeleteCatalogItemCommandHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
 

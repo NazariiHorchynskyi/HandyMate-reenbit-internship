@@ -93,6 +93,11 @@ src/client/
         │   │                         #   service, draft service (kept on ← Back), validators, errors, logo-image.ts (shrinks the logo)
         │   ├── tax-and-time-zone/    # P-23 (/more/tax-and-time-zone): tax-and-time-zone-page/, service (+ draft), tax-rules.ts,
         │   │                         #   rate-input.ts, us-time-zones.ts (keep equal to the server's TimeZoneRules), errors, routes
+        │   ├── my-items/             # My Items (/more/my-items): my-items-page/ (list, search, states, editing and deleting signals,
+        │   │                         #   one history entry for Back while the form, ⋮ menu or delete dialog is open, Delete item: confirm dialog, failure banner with Try again),
+        │   │                         #   item-menu/ (⋮ menu in a compact sheet), item-form/ (Add new item and Edit item sheet),
+        │   │                         #   item-validators.ts, item-errors.ts, catalog-item.ts (re-exports the generated item types),
+        │   │                         #   catalog-item.service.ts (CatalogItemsClient), my-items.routes.ts
         │   └── more/                 # "More" screen (Settings card): more-page/, more.routes.ts (lazy-loads company-profile/,
         │                             #   tax-and-time-zone/ and account/)
         │
@@ -100,10 +105,17 @@ src/client/
         │                             #   provider-routes.ts (tabs), app-history.service.ts (← Back through history), viewport.service.ts (1024 px signal)
         │
         └── shared/
-            ├── formatting/           # US formats: currency, date, time, phone
+            ├── formatting/           # US formats: currency, date, time, phone; fold.ts (case and accents, shared by the searches)
+            ├── items/                # Catalog item search and sort, shared by My Items and the Item picker: item-search.ts,
+            │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot)
+            │                         #   and item-row-data.ts (what the row shows)
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages)
-            └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog, field-error, icon, password-field, phone-list,
-                                      #   screen-state (loading, empty, error, content), sheet, skeleton, spinner, sticky-action-bar, toast
+            └── ui/                   # Reusable components: banner (+ outlet), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
+                                      #   first), field-error, form-footer (Cancel / Save of a form sheet, the close rules and
+                                      #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon, money-field (Unit price,
+                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
+                                      #   handle, content height, swipe down; the item menu uses it),
+                                      #   skeleton, spinner, sticky-action-bar, toast
 ```
 
 ## Feature-Based Architecture
@@ -113,7 +125,7 @@ The app is organized by feature, not by file type. Everything for one screen or 
 - **A feature is self-contained.** It has its own lazily loaded routes (`<feature>.routes.ts`, plugged in from `app.routes.ts` or `provider-routes.ts` with `loadChildren`), its page components, its service, and its validators and error mapping.
 - **Features don't import from each other.** When two features need the same code, move it to the nearest shared level. Code shared by one feature group goes in `features/<group>/shared/` (for example `features/auth/shared/`), and code shared by the whole app goes in `shared/`.
 - **Dependencies point one way:** `features/` → `shared/`, `auth/`, `api/`, `config/`. `shared/` never imports from `features/`. Only `app.routes.ts` and `layout/provider-shell/provider-routes.ts` reference a feature, and only through a lazy `loadChildren` import.
-- **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. `shared/validation/` holds pure validation rules that several features must apply the same way (the D2 password rules): the one exception, since they mirror a server policy.
+- **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. There are two exceptions, both pure rules that several features must apply the same way: `shared/validation/` (the D2 password rules, which mirror a server policy) and `shared/items/` (the catalog item search and sort order, used by My Items and the Item picker).
 - **App-wide services are singletons** (`@Injectable({ providedIn: 'root' })`). Examples are `auth/` (session, guards, interceptor) and `api/` (generated clients, error messages).
 - **Only page components and services talk to the API.** They call the generated clients in `api/generated/`, never `HttpClient` directly. Components in `shared/ui/` never call it.
 - **A new feature has this layout:**

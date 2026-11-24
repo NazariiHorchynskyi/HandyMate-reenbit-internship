@@ -99,6 +99,15 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // server sent (Story 2.1-T3), so this plain text is only the fallback.
   [ApiProblemDetailsCode.Customer_duplicate_phone]:
     'Another customer already has this phone number.',
+  // My Items (Story 2.4, Design Note 2.4-T1b). name_invalid is seen only with pasted text: the form stops Enter.
+  [ApiProblemDetailsCode.Catalog_item_name_required]: 'Add an item name.',
+  [ApiProblemDetailsCode.Catalog_item_name_too_long]: 'Use 100 characters or fewer.',
+  [ApiProblemDetailsCode.Catalog_item_name_invalid]: 'Keep the item name on one line.',
+  [ApiProblemDetailsCode.Catalog_item_price_required]: 'Enter a price.',
+  [ApiProblemDetailsCode.Catalog_item_price_out_of_range]:
+    'Enter a price from $0.00 to $999,999.99.',
+  [ApiProblemDetailsCode.Catalog_item_type_required]: 'Choose Service or Material.',
+  [ApiProblemDetailsCode.Catalog_item_tax_status_required]: 'Choose Taxable or Not taxable.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

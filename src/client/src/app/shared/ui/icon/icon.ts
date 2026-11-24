@@ -19,7 +19,9 @@ export type IconName =
   | 'search'
   | 'refresh'
   | 'plus'
-  | 'archive';
+  | 'archive'
+  | 'more-vertical'
+  | 'tag';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -62,6 +64,15 @@ export type IconName =
           <circle cx="5" cy="12" r="1" />
           <circle cx="12" cy="12" r="1" />
           <circle cx="19" cy="12" r="1" />
+        }
+        @case ('more-vertical') {
+          <circle cx="12" cy="5" r="1" />
+          <circle cx="12" cy="12" r="1" />
+          <circle cx="12" cy="19" r="1" />
+        }
+        @case ('tag') {
+          <path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z" />
+          <path d="M7 7h.01" />
         }
         @case ('chevron-right') {
           <path d="M9 6l6 6-6 6" />

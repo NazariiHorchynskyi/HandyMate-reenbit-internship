@@ -1,5 +1,9 @@
 <form [formRoot]="form">
-  <app-sheet [heading]="heading()" [dirty]="dirty() || busy()" (closeRequested)="requestClose()">
+  <app-sheet
+    [heading]="heading()"
+    [dirty]="dirty() || busy()"
+    (closeRequested)="footer.requestClose($event)"
+  >
     <div class="column">
       @if (banner(); as message) {
         <app-banner
@@ -263,39 +267,13 @@
       </p>
     </div>
 
-    <div appSheetFooter class="footer-row">
-      @if (confirmingDiscard()) {
-        <p class="discard" role="alert">Discard changes?</p>
-        <div class="buttons">
-          <button class="danger" type="button" (click)="discard()">Discard</button>
-          <button #keepEditingButton class="primary" type="button" (click)="keepEditing()">
-            Keep editing
-          </button>
-        </div>
-      } @else {
-        <div class="buttons">
-          <button
-            #cancelButton
-            class="secondary"
-            type="button"
-            [disabled]="busy()"
-            (click)="requestClose()"
-          >
-            Cancel
-          </button>
-          <button
-            class="primary"
-            type="submit"
-            [disabled]="busy()"
-            [attr.aria-busy]="saving() ? 'true' : null"
-          >
-            @if (saving()) {
-              <app-spinner />
-            }
-            Save
-          </button>
-        </div>
-      }
-    </div>
+    <app-form-footer
+      #footer
+      appSheetFooter
+      [dirty]="dirty()"
+      [busy]="busy()"
+      [saving]="saving()"
+      (closed)="closed.emit()"
+    />
   </app-sheet>
 </form>
