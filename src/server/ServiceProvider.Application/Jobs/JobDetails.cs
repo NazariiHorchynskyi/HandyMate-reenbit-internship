@@ -1,0 +1,37 @@
+﻿using ServiceProvider.Domain.Jobs;
+
+namespace ServiceProvider.Application.Jobs;
+
+/// <summary>A Job as the create and read answers return it (Design Note 3.1-T1a/T1b, decision F1).</summary>
+/// <param name="Id">The Job id.</param>
+/// <param name="Status">Active for a new Job.</param>
+/// <param name="CreatedOn">The day the Job was created, in the Provider's time zone.</param>
+/// <param name="Customer">The Customer's contact details.</param>
+/// <param name="Address">The Job's own address; null when none.</param>
+/// <param name="Description">The short description.</param>
+/// <param name="Visits">The Visits, sorted by date, then start time, then id.</param>
+/// <param name="Version">The edit-conflict version.</param>
+public sealed record JobDetails(
+    Guid Id,
+    JobStatus Status,
+    DateOnly CreatedOn,
+    JobCustomer Customer,
+    string? Address,
+    string Description,
+    IReadOnlyList<VisitDetails> Visits,
+    int Version);
+
+/// <summary>The Customer of a Job: contact details only, never the private notes.</summary>
+/// <param name="Id">The Customer id.</param>
+/// <param name="Name">The Customer's name.</param>
+/// <param name="Email">The Customer's email.</param>
+/// <param name="Phone">The Customer's first phone as 10 digits; null when none.</param>
+public sealed record JobCustomer(Guid Id, string Name, string Email, string? Phone);
+
+/// <summary>One Visit of a Job.</summary>
+/// <param name="Id">The Visit id.</param>
+/// <param name="Date">The day of the Visit.</param>
+/// <param name="StartTime">The local start time.</param>
+/// <param name="EndTime">The local end time.</param>
+/// <param name="Purpose">What the Visit is for.</param>
+public sealed record VisitDetails(Guid Id, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Purpose);
