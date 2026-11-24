@@ -1412,7 +1412,7 @@ So that I stop forgetting appointments.
 **Given** a Visit card
 **When** I tap it
 **Then** the "Edit visit" sheet opens filled in with the current date, start time, end time and purpose; the same rules apply, and after **Save** the changes are shown (FR22; BA decision, 24 Nov 2026)
-**And** Edit visit and Delete visit apply only to Visits dated today or later in an Active Job (BA decision, 24 Nov 2026)
+**And** Edit visit and Delete visit apply only to Visits dated today or later in an Active Job or on the New job form (BA decision, 24 Nov 2026)
 
 **Given** the Job has more than one Visit
 **When** the Edit visit sheet opens
