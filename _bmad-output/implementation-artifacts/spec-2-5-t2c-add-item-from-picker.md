@@ -2,7 +2,7 @@
 title: '2.5-T2c Add a new item from the Item picker'
 type: 'feature'
 created: '2026-11-24'
-status: 'in-review'
+status: 'done'
 baseline_commit: '12cfb547e7419833f6cb25864ba3f795ff70776c'
 route: 'dispatch'
 review_loop_iteration: 0
