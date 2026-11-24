@@ -4,14 +4,8 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
 import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
 import { ApiProblemDetailsCode, SwaggerException } from '../../../api/generated/api-client';
-// Until 2.5-T2c moves the item form and its service out of My Items (Design Note 2.5-T2b, decision B2).
-import {
-  CatalogItem,
-  CatalogItemType,
-  CreateCatalogItemRequest,
-  TaxStatus,
-} from '../../../features/my-items/catalog-item';
-import { CatalogItemService } from '../../../features/my-items/catalog-item.service';
+import { CatalogItem, CatalogItemType, CreateCatalogItemRequest, TaxStatus } from '../catalog-item';
+import { CatalogItemService } from '../catalog-item.service';
 import { ItemRowData } from '../item-row-data';
 import { ItemPicker } from './item-picker';
 import { ItemPickerResult, PickerItem } from './item-picker-result';

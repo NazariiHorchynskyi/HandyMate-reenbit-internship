@@ -23,7 +23,7 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
-import { errorMessages } from '../../auth/shared/auth-validators';
+import { errorMessages } from '../../../shared/validation/validation-messages';
 import { OnboardingService } from '../onboarding.service';
 import { ONBOARDING_ERROR, OnboardingModel, onboardingSchema } from '../onboarding-validators';
 

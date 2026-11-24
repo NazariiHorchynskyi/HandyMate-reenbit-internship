@@ -32,7 +32,7 @@ import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
 import { MoneyField } from '../../../shared/ui/money-field/money-field';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
-import { errorMessages } from '../../auth/shared/auth-validators';
+import { errorMessages } from '../../validation/validation-messages';
 import { CatalogItem, CatalogItemType, CreateCatalogItemRequest, TaxStatus } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
 import {

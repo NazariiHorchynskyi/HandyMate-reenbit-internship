@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-// Until 2.5-T2c moves the item form and its service out of My Items (Design Note 2.5-T2b, decision B2).
-import { CatalogItemService } from '../../../features/my-items/catalog-item.service';
+import { CatalogItemService } from '../catalog-item.service';
 import { ItemRowData } from '../item-row-data';
 import { ItemPicker } from './item-picker';
 import { ItemPickerResult, PickerItem } from './item-picker-result';

@@ -78,8 +78,3 @@ export const changePasswordSchema = schema<ChangePasswordModel>((path) => {
     confirmPasswordErrors(value(), valueOf(path.newPassword)),
   );
 });
-
-/** The words of each error, in order, as they are listed under the field. */
-export function errorMessages(errors: readonly ValidationError[]): string[] {
-  return errors.flatMap((error) => (error.message ? [error.message] : []));
-}
