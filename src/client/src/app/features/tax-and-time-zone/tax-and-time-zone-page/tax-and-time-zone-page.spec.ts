@@ -263,11 +263,27 @@ describe('TaxAndTimeZonePage', () => {
       await type(rateInput(), '8.5755');
       expect(rateInput().value).toBe('8.5');
 
-      await type(rateInput(), '8,5');
+      await type(rateInput(), '8.,');
       expect(rateInput().value).toBe('8.5');
 
       await type(rateInput(), '101');
       expect(rateInput().value).toBe('8.5');
+    });
+
+    it('takes a decimal comma as the decimal point', async () => {
+      await type(rateInput(), '8,25');
+
+      expect(rateInput().value).toBe('8.25');
+    });
+
+    it('sends a rate typed with a decimal comma as a number with the point', async () => {
+      await type(rateInput(), '8,25');
+      await save();
+
+      expect(updateTaxAndTimeZone).toHaveBeenCalledWith(
+        PROVIDER_ID,
+        expect.objectContaining({ taxRate: 8.25 }),
+      );
     });
 
     it('shows the rate without extra zeros when it loses focus', async () => {

@@ -2,7 +2,7 @@
 **Task:** [1.8-T2 Design the Tax and time zone screen](https://github.com/Reenbit/camp-2026-mmartsinko/issues/43) (Story 1.8 "Tax settings and time zone", #41)  
 **Author:** Roman Melnychuk  
 **Date:** 2026-11-13  
-**Status:** approved by Roman on 2026-11-13, with changes: field errors after the first Save, then live (4.2, 4.4); the shared "Couldn't load" text (4.6); typed values kept in memory after Back (4.1); one question for the BA/QA intern (section 7); a mock-up with 7 frames (4.8); the 11 U.S. time zones confirmed by Nazarii, labels proposed (4.5); updated on 2026-11-13 after Nazarii's PR #105: the ids match `TimeZoneRules`, U.S. aliases are matched by their UTC offsets (4.5), the error texts are agreed (section 7); estimate 1.5 h. Branch `task/tax-and-time-zone-design-#43` from `origin/main` (70b1f31).
+**Status:** approved by Roman on 2026-11-13, with changes: field errors after the first Save, then live (4.2, 4.4); the shared "Couldn't load" text (4.6); typed values kept in memory after Back (4.1); one question for the BA/QA intern (section 7); a mock-up with 7 frames (4.8); the 11 U.S. time zones confirmed by Nazarii, labels proposed (4.5); changed on 2026-11-23 after QA (TC-1.8-02): the decimal comma is taken as the decimal point (4.3, risk 2); updated on 2026-11-13 after Nazarii's PR #105: the ids match `TimeZoneRules`, U.S. aliases are matched by their UTC offsets (4.5), the error texts are agreed (section 7); estimate 1.5 h. Branch `task/tax-and-time-zone-design-#43` from `origin/main` (70b1f31).
 
 Sources: Story 1.8 (`epics.md`); EXPERIENCE.md P-23, State Patterns, UX-9; DESIGN.md; M05 slides 5, 9–10, D7, D8; the 1.8-T1 Design Note (Nazarii, 2026-11-13); Roman's answers to the step 1 gaps and to the draft of this note (2026-11-13).
 
@@ -60,8 +60,8 @@ What 1.8-T3 will touch (for the estimate and the reviewers):
 - **A wrong character (a digit, `!`, `é`, an emoji):** stays in the field. Like every other field in the app (decision B, Option B), the error shows under the field after the first Save, in words with the alert icon, then follows the typing and goes away when the character is removed. Save is refused while it is there.
 
 ### 4.3 Tax rate
-- Label "Tax rate" (with a hidden "in percent" for screen readers), `type="text"`, `inputmode="decimal"` (digits and the decimal point on the phone keyboard), `autocomplete="off"`. The "%" sign sits outside the field on the right, as on slide 9.
-- **Rule:** digits and one `.`; at most 3 digits after it; the value from 0 to 100. A keystroke, a paste or a phone autocorrection that would break it is ignored: the field keeps its previous value, no error text. Examples: `8.8755` → the 5 is ignored; `101` → the 1 is ignored; `8,5` → the comma is ignored.
+- Label "Tax rate" (with a hidden "in percent" for screen readers), `type="text"`, `inputmode="decimal"` (digits and the decimal separator on the phone keyboard: a point, or a comma when the phone's region uses one), `autocomplete="off"`. The "%" sign sits outside the field on the right, as on slide 9.
+- **Rule:** digits and one decimal separator, a `.` or a `,`; at most 3 digits after it; the value from 0 to 100. **A comma is taken as the decimal point:** the field turns it into `.` as it is typed or pasted, so the user sees `8.25` and the rate is saved as 8.25% (QA TC-1.8-02: a phone with a decimal-comma region, such as Ukraine, Brazil, Spain or Poland, shows only `,` on the number keypad, and before this change the comma was ignored, so `8`, `,`, `25` gave `82`). A keystroke, a paste or a phone autocorrection that would still break the rule is ignored: the field keeps its previous value, no error text. Examples: `8,25` → `8.25`; `,5` → `.5`; `8.8755` → the 5 is ignored; `101` → the 1 is ignored; `8.,` → the second separator is ignored.
 - **Shown without extra zeros:** when the field loses focus and after loading, `8.500` → `8.5`, `08` → `8`, `8.` → `8`, `.5` → `0.5`. So the server's `8.5` shows as "8.5", `8.875` as "8.875".
 - **Sent** as a JSON number parsed from the typed text (`Number("8.875")`), never computed (Nazarii risk 6).
 
@@ -140,7 +140,7 @@ One file, 7 frames side by side with captions (Roman, 2026-11-13): six at 360 px
 
 ## 5. Risks and impact
 1. **Two lists.** The client copy of the zones can drift from `TimeZoneRules`; a zone offered but refused makes Save fail. 1.8-T3 copies the list from Nazarii's merged code and adds a test.
-2. **Ignoring keystrokes on phones.** Android keyboards with autocorrect send composed input; the check must run on the resulting value (`input` event, with the previous value restored), not on `keydown`. 1.8-T3 tests paste and the decimal comma.
+2. **Ignoring keystrokes on phones.** Android keyboards with autocorrect send composed input; the check must run on the resulting value (`input` event, with the previous value restored), not on `keydown`. 1.8-T3 tests paste and the decimal comma (the comma is turned into a point, see 4.3). A pasted `1,000` becomes `1.000`, which is 1%: a thousands separator makes no sense in a tax rate, so this is accepted.
 3. **The shared version** (Nazarii decision E): a save on P-23 can make P-21 on another device show the conflict banner, and the other way round.
 4. **The 409 banner is new.** P-23 builds it first; P-21 should reuse it, not copy it.
 5. **A kept draft after Back** (4.1) can be older than a save made on another device; its `version` is the one it started from, so Save shows the `409` banner and **Reload** brings the latest values.
