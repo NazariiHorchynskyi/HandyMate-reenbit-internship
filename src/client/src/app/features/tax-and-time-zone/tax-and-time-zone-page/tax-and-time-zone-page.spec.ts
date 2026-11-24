@@ -249,7 +249,8 @@ describe('TaxAndTimeZonePage', () => {
       ).toBe('Tax rate in percent');
       expect(rateInput().getAttribute('inputmode')).toBe('decimal');
       expect(page().querySelector('.suffix')?.textContent).toBe('%');
-      expect(nameInput().getAttribute('maxlength')).toBe('30');
+      // No `maxlength`: a longer name is kept and shows "too long" instead of being cut (bug #197).
+      expect(nameInput().hasAttribute('maxlength')).toBe(false);
       // "e.g." so a grey placeholder is not read as a typed name (manual check, 2026-11-13).
       expect(nameInput().getAttribute('placeholder')).toBe('e.g. Sales tax');
     });
@@ -262,11 +263,27 @@ describe('TaxAndTimeZonePage', () => {
       await type(rateInput(), '8.5755');
       expect(rateInput().value).toBe('8.5');
 
-      await type(rateInput(), '8,5');
+      await type(rateInput(), '8.,');
       expect(rateInput().value).toBe('8.5');
 
       await type(rateInput(), '101');
       expect(rateInput().value).toBe('8.5');
+    });
+
+    it('takes a decimal comma as the decimal point', async () => {
+      await type(rateInput(), '8,25');
+
+      expect(rateInput().value).toBe('8.25');
+    });
+
+    it('sends a rate typed with a decimal comma as a number with the point', async () => {
+      await type(rateInput(), '8,25');
+      await save();
+
+      expect(updateTaxAndTimeZone).toHaveBeenCalledWith(
+        PROVIDER_ID,
+        expect.objectContaining({ taxRate: 8.25 }),
+      );
     });
 
     it('shows the rate without extra zeros when it loses focus', async () => {
@@ -375,6 +392,88 @@ describe('TaxAndTimeZonePage', () => {
       await type(rateInput(), '0');
 
       expect(errorTexts()).toEqual([]);
+    });
+  });
+
+  describe('a name over 30 characters (bug #197)', () => {
+    const NAME_30 = 'Metropolitan Transit Sales Tax';
+    const NAME_31 = `${NAME_30}e`;
+    const TOO_LONG = 'This is too long. Please shorten it.';
+
+    beforeEach(() => open());
+
+    async function paste(input: HTMLInputElement, text: string): Promise<void> {
+      input.value = text;
+      input.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', data: text }));
+      await harness.fixture.whenStable();
+    }
+
+    it('keeps the 31st character and, after Save, says it is too long, sends nothing and focuses the name', async () => {
+      expect(NAME_30).toHaveLength(30);
+      await type(nameInput(), NAME_31);
+
+      expect(nameInput().value).toBe(NAME_31);
+      expect(errorTexts()).toEqual([]);
+
+      await save();
+
+      expect(nameInput().value).toBe(NAME_31);
+      expect(errorTexts()).toEqual([TOO_LONG]);
+      expect(updateTaxAndTimeZone).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(nameInput());
+      expect(nameInput().getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('keeps a 40-character paste whole', async () => {
+      const pasted = 'Metropolitan Transit District Sales Tax.';
+      expect(pasted).toHaveLength(40);
+
+      await paste(nameInput(), pasted);
+      await save();
+
+      expect(nameInput().value).toBe(pasted);
+      expect(errorTexts()).toEqual([TOO_LONG]);
+      expect(updateTaxAndTimeZone).not.toHaveBeenCalled();
+    });
+
+    it('saves a 30-character name', async () => {
+      await type(nameInput(), NAME_30);
+      await save();
+
+      expect(errorTexts()).toEqual([]);
+      expect(updateTaxAndTimeZone).toHaveBeenCalledExactlyOnceWith(
+        PROVIDER_ID,
+        expect.objectContaining({ taxName: NAME_30 }),
+      );
+    });
+
+    it('drops the error when the name is shortened to 30, then saves', async () => {
+      await type(nameInput(), NAME_31);
+      await save();
+      expect(errorTexts()).toEqual([TOO_LONG]);
+
+      await type(nameInput(), NAME_30);
+
+      expect(errorTexts()).toEqual([]);
+
+      await save();
+
+      expect(updateTaxAndTimeZone).toHaveBeenCalledExactlyOnceWith(
+        PROVIDER_ID,
+        expect.objectContaining({ taxName: NAME_30 }),
+      );
+    });
+
+    it('gives no error at 0% and saves without the name', async () => {
+      await type(nameInput(), NAME_31);
+      await type(rateInput(), '0');
+      await save();
+
+      expect(errorTexts()).toEqual([]);
+      expect(updateTaxAndTimeZone).toHaveBeenCalledExactlyOnceWith(
+        PROVIDER_ID,
+        expect.objectContaining({ taxName: undefined, taxRate: 0 }),
+      );
     });
   });
 

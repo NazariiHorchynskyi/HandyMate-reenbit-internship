@@ -348,7 +348,7 @@ resource web 'Microsoft.App/containerApps@2024-03-01' = {
               value: apiUrl
             }
             {
-              // Allowed in the Content-Security-Policy img-src: the Company logo is an <img> with a read link on this host.
+              // Allowed in the Content-Security-Policy img-src and connect-src (why: see src/client/nginx/default.conf.template): the Company logo is an <img> with a read link on this host.
               // The nginx template also lists blob: there, on purpose: the Company profile shows a chosen, not yet saved logo from a browser object URL.
               // The endpoint ends with "/"; the nginx check wants a bare origin.
               name: 'BLOB_ORIGIN'

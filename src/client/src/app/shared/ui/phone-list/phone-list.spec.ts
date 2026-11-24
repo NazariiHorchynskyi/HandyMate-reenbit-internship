@@ -140,14 +140,16 @@ describe('PhoneList', () => {
   it('shows the texts of a row under it, with aria-invalid and aria-describedby', async () => {
     host().onAdd();
     await settle();
-    host().errors.set([[], ['Enter 10 digits.']]);
+    host().errors.set([[], ['Enter a valid US phone number.']]);
     await settle();
 
     expect(inputs()[0].getAttribute('aria-invalid')).toBeNull();
     expect(inputs()[0].getAttribute('aria-describedby')).toBeNull();
     expect(inputs()[1].getAttribute('aria-invalid')).toBe('true');
     expect(inputs()[1].getAttribute('aria-describedby')).toBe('t-phone-2-error');
-    expect(root().querySelector('#t-phone-2-error')?.textContent?.trim()).toBe('Enter 10 digits.');
+    expect(root().querySelector('#t-phone-2-error')?.textContent?.trim()).toBe(
+      'Enter a valid US phone number.',
+    );
     expect(root().querySelectorAll('app-field-error')).toHaveLength(1);
   });
 

@@ -1,0 +1,16 @@
+# Bugs
+
+Bug reports for the MVP, one folder per epic and inside it one folder per story, like [the test cases](../test-cases/): `epic-1/1.7-company-profile/BUG-002.md`.
+
+## How to add a bug
+
+- Make it from [the bug report template](../templates/bug-report-simple.md), one file per bug, named by its ID: `BUG-<nnn>.md` (`BUG-001.md`, `BUG-002.md`…). Numbers run across all epics and are never reused.
+- Put it in the folder of the story it breaks, with the same name as in `test-cases` (`epic-1/1.5-onboarding/`…; create the folder if it isn't there yet), and add a row to the epic's `README.md`.
+- Before filing: reproduce it twice and check the list for a duplicate (test plan §7).
+- File it on GitHub too, as an issue of type **Bug** with the label of the epic, as a sub-issue of the story. Write the issue number in the **ID** field.
+- Write the test accounts as `qa+N@[domain]`. No real emails, passwords or names, also in screenshots.
+- When the status changes (test plan §7.3), update it in the epic's `README.md`.
+
+| Folder | Epic |
+|---|---|
+| [epic-1](epic-1/) | Account, onboarding and Company profile |

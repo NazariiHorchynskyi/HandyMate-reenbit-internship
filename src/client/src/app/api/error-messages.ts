@@ -39,7 +39,7 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Profile_phone_required]: 'Add your phone number',
   [ApiProblemDetailsCode.Profile_phones_required]: 'Add at least one phone number',
   // The same text as customer.phone_invalid: one phone rule, one text (Nazarii, 16.11).
-  [ApiProblemDetailsCode.Profile_phone_invalid]: 'Enter 10 digits.',
+  [ApiProblemDetailsCode.Profile_phone_invalid]: 'Enter a valid US phone number.',
   [ApiProblemDetailsCode.Profile_too_many_phones]: 'You can add up to 2 phone numbers.',
   // The same code for the business name, the address, the email and the tax name; the form also limits the length.
   [ApiProblemDetailsCode.Profile_too_long]: 'This is too long. Please shorten it.',
@@ -82,7 +82,7 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Customer_email_required]: 'Enter an email like name@example.com.',
   [ApiProblemDetailsCode.Customer_email_invalid]: 'Enter an email like name@example.com.',
   // Also on the On-site contact's phone. The same text as profile.phone_invalid (2.1-T2 Design Note, question 1).
-  [ApiProblemDetailsCode.Customer_phone_invalid]: 'Enter 10 digits.',
+  [ApiProblemDetailsCode.Customer_phone_invalid]: 'Enter a valid US phone number.',
   [ApiProblemDetailsCode.Customer_too_many_phones]: 'You can add up to 3 phone numbers.',
   [ApiProblemDetailsCode.Customer_too_many_addresses]: 'You can add up to 3 addresses.',
   [ApiProblemDetailsCode.Customer_address_required]: 'Add the address or remove this line.',

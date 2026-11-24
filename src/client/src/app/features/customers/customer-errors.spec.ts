@@ -35,7 +35,7 @@ describe('toCustomerError', () => {
           },
           { target: { field: 'email' }, message: 'Enter an email like name@example.com.' },
           { target: { field: 'onSiteName' }, message: 'This is too long. Please shorten it.' },
-          { target: { field: 'onSitePhone' }, message: 'Enter 10 digits.' },
+          { target: { field: 'onSitePhone' }, message: 'Enter a valid US phone number.' },
           { target: { field: 'notes' }, message: 'Use up to 1,000 characters.' },
         ],
       });
@@ -56,7 +56,7 @@ describe('toCustomerError', () => {
       expect(toCustomerError(error)).toEqual({
         kind: 'fields',
         errors: [
-          { target: { field: 'phone', index: 2 }, message: 'Enter 10 digits.' },
+          { target: { field: 'phone', index: 2 }, message: 'Enter a valid US phone number.' },
           {
             target: { field: 'address', index: 1 },
             message: errorMessageFor(ApiProblemDetailsCode.Customer_address_invalid),
@@ -68,7 +68,7 @@ describe('toCustomerError', () => {
             target: { field: 'address', index: 2 },
             message: 'Pick a label: Home, Rental, Work or Other.',
           },
-          { target: { field: 'phone', index: 1 }, message: 'Enter 10 digits.' },
+          { target: { field: 'phone', index: 1 }, message: 'Enter a valid US phone number.' },
         ],
       });
     });

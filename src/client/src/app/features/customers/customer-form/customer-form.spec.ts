@@ -406,7 +406,7 @@ describe('CustomerForm', () => {
 
       expect(errorText('name')).toBe('Add a customer name.');
       expect(errorText('email')).toBe('Enter an email like name@example.com.');
-      expect(errorText('phone-1')).toBe('Enter 10 digits.');
+      expect(errorText('phone-1')).toBe('Enter a valid US phone number.');
       expect(createCustomer).not.toHaveBeenCalled();
       expect(document.activeElement).toBe(input('name'));
       expect(input('name').getAttribute('aria-invalid')).toBe('true');
@@ -458,10 +458,10 @@ describe('CustomerForm', () => {
       expect(errorText('name')).toBe(NAME_INVALID);
       expect(errorText('email')).toBeUndefined();
       expect(errorText('phone-1')).toBeUndefined();
-      expect(errorText('phone-2')).toBe('Enter 10 digits.');
+      expect(errorText('phone-2')).toBe('Enter a valid US phone number.');
       expect(errorText('address-1')).toContain('Use only letters, numbers');
       expect(errorText('on-site-name')).toBe(NAME_INVALID);
-      expect(errorText('on-site-phone')).toBe('Enter 10 digits.');
+      expect(errorText('on-site-phone')).toBe('Enter a valid US phone number.');
       expect(createCustomer).not.toHaveBeenCalled();
 
       await type(input('name'), 'a'.repeat(101));
@@ -940,11 +940,11 @@ describe('CustomerForm', () => {
 
         expect(createCustomer.mock.calls[0][0].phones).toEqual(['5552345678']);
         expect(errorText('phone-1')).toBeUndefined();
-        expect(errorText('phone-2')).toBe('Enter 10 digits.');
+        expect(errorText('phone-2')).toBe('Enter a valid US phone number.');
         expect(errorText('address-1')).toBeUndefined();
         expect(errorText('address-2')).toContain('Use only letters, numbers');
         expect(errorText('address-2-other-label')).toBe('Add a label.');
-        expect(errorText('on-site-phone')).toBe('Enter 10 digits.');
+        expect(errorText('on-site-phone')).toBe('Enter a valid US phone number.');
         expect(errorText('notes')).toBe('Use up to 1,000 characters.');
         expect(document.activeElement).toBe(input('phone-2'));
       });

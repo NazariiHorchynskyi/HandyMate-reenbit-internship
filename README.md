@@ -102,7 +102,7 @@ In Development the API allows browser requests from `http://localhost:4200`. The
 
 The first three jobs run in parallel; the smoke test and the web image check wait for .NET and Angular.
 
-The production client image (`web` target, nginx) needs `API_URL`, the address the browser should call, and `BLOB_ORIGIN`, the origin of the file storage (the Company logo is an image on that host, so the CSP `img-src` allows it; `img-src` also lists `blob:` on purpose, so the Company profile can show a logo that was chosen but not yet saved); it refuses to start without either. Locally it can be tried like this:
+The production client image (`web` target, nginx) needs `API_URL`, the address the browser should call, and `BLOB_ORIGIN`, the origin of the file storage (the Company logo is an image on that host, so the CSP `img-src` and `connect-src` allow it; `img-src` also lists `blob:` on purpose, so the Company profile can show a logo that was chosen but not yet saved); it refuses to start without either. Locally it can be tried like this:
 
 ```sh
 docker build --target web --tag web-local src/client

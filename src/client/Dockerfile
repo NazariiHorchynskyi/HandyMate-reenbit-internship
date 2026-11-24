@@ -42,7 +42,7 @@ FROM nginxinc/nginx-unprivileged:1.29-alpine AS web
 # Links the package on GitHub Container Registry to this repository.
 LABEL org.opencontainers.image.source="https://github.com/Reenbit/camp-2026-mmartsinko"
 
-# API_URL and BLOB_ORIGIN (the origin of the file storage, allowed in the CSP img-src for the Company logo) have no default:
+# API_URL and BLOB_ORIGIN (the origin of the file storage, allowed in the CSP img-src and connect-src, see nginx/default.conf.template) have no default:
 # the container refuses to start without them. HSTS_MAX_AGE is short: browsers cache a wrong value.
 ENV HSTS_MAX_AGE=300
 
