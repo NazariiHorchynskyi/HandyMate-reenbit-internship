@@ -1,3 +1,94 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Layouts: layouts/item-picker/item_picker_add_item_360, _errors_360 and _save_error_360 (Design Note 2.5-T2a).
+
 :host {
   display: block;
+}
+
+// The whole row is the tap target, at least 48 px high: the box, then the label with the hint under it.
+.row {
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: flex-start;
+  box-sizing: border-box;
+  min-height: var(--spacing-tap-target);
+  padding-block: var(--spacing-3);
+  cursor: pointer;
+
+  &:has(.box:disabled) {
+    cursor: default;
+  }
+}
+
+// A 24 px box with a 6 px radius: a 2 px ink-secondary border, or a primary fill with a white check.
+.box {
+  display: grid;
+  flex: none;
+  place-content: center;
+  box-sizing: border-box;
+  width: rem(24px);
+  height: rem(24px);
+  // In line with the first line of the label.
+  margin: rem(1px) 0 0;
+  border: 2px solid var(--color-ink-secondary);
+  border-radius: var(--rounded-sm);
+  background-color: var(--color-surface-base);
+  appearance: none;
+  cursor: inherit;
+
+  // The check, drawn by two borders of a turned box.
+  &::before {
+    box-sizing: border-box;
+    width: rem(7px);
+    height: rem(13px);
+    margin-block-start: rem(-3px);
+    border: solid transparent;
+    border-width: 0 rem(3px) rem(3px) 0;
+    transform: rotate(45deg);
+    content: '';
+  }
+
+  &:checked {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+
+    &::before {
+      border-color: var(--color-ink-on-primary);
+    }
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset-width);
+  }
+
+  // High contrast: the browser's own checkbox.
+  @media (forced-colors: active) {
+    appearance: auto;
+
+    &::before {
+      display: none;
+    }
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: rem(2px);
+  min-width: 0;
+}
+
+.label {
+  @include typography('body');
+
+  color: var(--color-ink-primary);
+}
+
+.hint {
+  @include field-hint;
+
+  margin-block: 0;
 }
