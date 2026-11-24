@@ -29,7 +29,7 @@ notes:
   - 'Updated 2026-11-13 per the client meeting of 12 Nov 2026 (#3_Decisions_meeting_2026.11.12.md, slides #3_Client Meeting Pres_2026.11.12.pdf, transcript #3_Client Meeting Notes_2026.11.12.md) and Updated error messages_2026.11.13.md: Confirm password on sign-up and reset, sign-in and reset messages, account-not-found rule, sign-out and after-reset behaviour, logo up to 1 MB, Customer field rules with On-site contact, duplicate phone warning, Customer list rules, archive instead of delete, dark theme request (OQ-43), Story 1.2 AC2 and AC3 texts.'
   - 'Updated 2026-11-19 per the client-approved My Items stories (stories/My Items_Stories_2026.11.19.md, PDF My Items_2026.11.19.pdf): My prices renamed My Items; Type (Service / Material) with an S / M badge; three-dot menu; multi-select Item picker; destructive confirm dialog with side-by-side buttons; search from the first character app-wide (FR12, FR16, FR17, UX-DR8, UX-DR15, UX-DR20, UX-DR45, UX-DR46; Stories 2.2, 2.4, 2.5). Product name HandyMate agreed with the client on 2026-11-18.'
   - 'Updated 2026-11-23 per the client meeting of 20 Nov 2026 (Meeting with client_MVP_2026.11.21.md) and MVP Scope v1.1 (MVP Scope_2026.11.20.md): Home tab and Add job in the navigation (no Calendar tab); Jobs created only with Add job; Visits (date, time, purpose) moved into Epic 3 as Story 3.5 (was 7.1; Story 3.3 since 24 Nov 2026); Home with upcoming Visits (new Story 3.6; Story 3.8 since 24 Nov 2026); Job statuses Active / Completed / Canceled; Job list grouped by visit date with search; one screen for all Estimates and Invoices (Story 4.11; Story 5.7 merged into it); Estimates and Invoices created inside the Job and shared by a generated and copied link instead of email, no Sent status, up to 20 Line items, links work 7 days; Line items look like My Items rows (MI19 Note); Draft Invoice created automatically on approval; simulated Payment page and cash marking (new Story 8.9); Expenses with title and amount only; Profit = Invoiced before tax − Expenses, no Expected profit; sign-out of all other devices immediately after a password change or reset. Release 2: Subscription, Trial and Read-only mode, Admin, real card payments, Payout account, refunds and duplicates, month calendar, dark theme, Customer history, changing the account email, the Sent status. Out of the MVP: Photos, sending by email, Needs you cards, copying Documents, Estimate vs Invoice comparison, Pay directly box, Payments log, weekly and monthly Profit overview. US spelling "Canceled" everywhere. `[OPEN — OQ-n]` marks a detail still open in PRD §11 (OQ-44 to OQ-68).'
-  - 'Updated 2026-11-24 per the Jobs stories of 24 Nov 2026 (Stories 1–7), the client decisions of 24 Nov 2026 (the Customer''s phone isn''t required; a Job has up to 5 Visits; the Estimates and Invoices button is removed from the Jobs screen) and the BA decision of 24 Nov 2026 on capital letters (sentence case for UI texts on the Provider''s screens; Active, Completed and Canceled always capitalised; the 6 Nov rule on capitalising Job, Estimate and Invoice revoked): Epic 3 rebuilt as Stories 3.1–3.8 (3.1 Add job & New Job form, 3.2 Choose or add a Customer, 3.3 Visits, 3.4 The Job screen, 3.5 Job statuses, 3.6 Edit or delete a Job, 3.7 Jobs list, 3.8 Home, was 3.6); Epics 4–6 aligned with the Job screen; OQ-44, OQ-52, OQ-53, OQ-69, OQ-70 and OQ-71 closed, OQ-49, OQ-62 and OQ-67 partly answered, OQ-72 to OQ-79 added. Cited as "(client decision, 24 Nov 2026)" and "(BA decision, 24 Nov 2026)".'
+  - 'Updated 2026-11-24 per the Jobs stories of 24 Nov 2026 (Stories 1–7), the client decisions of 24 Nov 2026 (the Customer''s phone isn''t required; a Job has up to 5 Visits; the Estimates and Invoices button is removed from the Jobs screen) and the BA decision of 24 Nov 2026 on capital letters (sentence case for UI texts on the Provider''s screens; Active, Completed and Canceled always capitalised; the 6 Nov rule on capitalising Job, Estimate and Invoice revoked): Epic 3 rebuilt as Stories 3.1–3.8 (3.1 Add job & New Job form, 3.2 Choose or add a Customer, 3.3 Visits, 3.4 The Job screen, 3.5 Job statuses, 3.6 Edit or delete a Job, 3.7 Jobs list, 3.8 Home, was 3.6); Epics 4–6 aligned with the Job screen; OQ-44, OQ-52, OQ-53, OQ-69, OQ-70 and OQ-71 closed, OQ-49, OQ-62 and OQ-67 partly answered, OQ-72 to OQ-79 added; later the same day OQ-72 to OQ-78 were closed and OQ-80 was added and closed (BA decisions, 24 Nov 2026), OQ-79 stays open. Cited as "(client decision, 24 Nov 2026)" and "(BA decision, 24 Nov 2026)".'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -149,7 +149,7 @@ FR21: When a Job's Invoice becomes Paid, through the link or marked as paid in c
 FR22: A Provider can add, edit and delete Visits on a Job; a Job can have several Visits (MVP Scope v1.1 Job card; M20 1:57). Each Visit has a date, a time and a purpose (MVP Scope v1.1 Job card; M20 1:57). A Job has at least one and up to 5 Visits (client decision, 24 Nov 2026). The time is a window, a start and an end time, the end later than the start; a Visit uses the Job's address and has no address of its own (BA decision, 24 Nov 2026).
 - Was (PRD v8, replaced by the MVP Scope v1.1 fields): a start and end time on the same day (T 1:02:40); a type, Estimate visit or Work visit; an Address from the Customer card or a one-off address; optional details.
 - Times are stored as local time in the Provider's time zone.
-- Overlapping Visits: whether a warning that doesn't block saving is shown `[OPEN — OQ-77]`. Visits in the past `[OPEN — OQ-76]`; Visits of a Completed or Canceled Job `[OPEN — OQ-75]`.
+- Overlapping Visits: when another Visit that day (on any Job) overlaps the chosen time, a warning is shown under the time fields; saving is still allowed. Only today or a later date can be chosen. Visits of a Completed or Canceled Job and Visits with a past date are view only: they can't be changed or deleted, and a Completed or Canceled Job has no **Add visit** (BA decision, 24 Nov 2026). Visits of the same day are ordered by start time, earliest first (BA decision, 24 Nov 2026).
 - Visits live only inside a Job (M20 20:03; MVP Scope v1.1 Job card). Open: add a Visit to the phone's calendar (OQ-34).
 - Out of scope: calendar invites for the Customer (T 1:05:43), repeating Visits `[OQ-10]`.
 
@@ -209,7 +209,7 @@ FR34: A Provider can edit a Rejected Estimate, with the Customer's comment shown
 
 FR35: An Estimate becomes **Canceled** automatically when its Job is canceled (MVP Scope v1.1 Estimate status; M20 7:13). Its link shows "This estimate was canceled" `[ASSUMPTION]`.
 
-FR36: A Provider can open a separate screen listing all Estimates and Invoices, shown separately and sorted by issue date (MVP Scope v1.1 Job list view; M20 1:57). Its button is removed from the Jobs screen (client decision, 24 Nov 2026); where the screen is reached from, most likely More `[OPEN — OQ-79]`. Only a Draft Estimate can be deleted (MVP Scope v1.1 Delete an estimate; M20 7:13).
+FR36: A Provider can open a separate screen listing all Estimates and Invoices, shown separately and sorted by issue date (MVP Scope v1.1 Job list view; M20 1:57). Its button is removed from the Jobs screen (client decision, 24 Nov 2026); where the screen is reached from is open (most likely More; to be discussed) `[OPEN — OQ-79]`. Only a Draft Estimate can be deleted (MVP Scope v1.1 Delete an estimate; M20 7:13).
 - Copying an Estimate is out of the MVP (not in MVP Scope v1.1).
 - Note: extra work found after approval must not continue without approval (T 24:37). How it's approved is OQ-2; editing an Approved Estimate `[OPEN — OQ-45]`.
 
@@ -400,7 +400,7 @@ UX-DR5: Two-tone focus indicator on every focusable element (2 px white gap + 3 
 
 UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue"; Release 2 with Read-only mode). Buttons are at least 48 px (MVP Scope v1.1 Non-functional requirements). Every button has a pressed state: it changes colour while tapped (M05 00:18:44).
 UX-DR7: Navigation — bottom tab bar (< 1024 px) and a side bar (≥ 1024 px) with five labelled items: Home, Jobs, Add job (in the middle; label "Add job", BA decision, 24 Nov 2026), Customers, More; a Job can be created only from Add job; there is no Calendar tab (MVP Scope v1.1 App navigation; M20 1:57). Tabs appear as their screens are delivered. The Add job item is a blue pill button in the middle of the bar (BA decision, 24 Nov 2026). The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with title (+ Back below a tab) and the Notifications bell, which isn't implemented until in-app notifications are confirmed (MVP Scope v1.1 App navigation) `[OPEN — OQ-59]`. No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
-UX-DR8: More menu (P-17) — My Items and Settings (MVP Scope v1.1 App navigation): rows Company profile, My Items, Tax and time zone, Account under Settings (MI19 2.4 §2). The Lists group (Estimates, Invoices, Profit & payments) is gone: Estimates and Invoices are on one screen (FR36), no longer reached from the Jobs screen (client decision, 24 Nov 2026), and where it is reached from, most likely More `[OPEN — OQ-79]`; the Profit overview and Payments log are out of the MVP. Get paid by card and Subscription are Release 2.
+UX-DR8: More menu (P-17) — My Items and Settings (MVP Scope v1.1 App navigation): rows Company profile, My Items, Tax and time zone, Account under Settings (MI19 2.4 §2). The Lists group (Estimates, Invoices, Profit & payments) is gone: Estimates and Invoices are on one screen (FR36), no longer reached from the Jobs screen (client decision, 24 Nov 2026), and where it is reached from is open (most likely More; to be discussed) `[OPEN — OQ-79]`; the Profit overview and Payments log are out of the MVP. Get paid by card and Subscription are Release 2.
 UX-DR9: Sticky action bar — pinned bottom bar with at most one primary and one secondary; other actions behind a "More actions" bottom sheet whose items depend on status.
 UX-DR10: List row and Job row layouts (64 px min; name in body-strong, meta line, chevron on the right). The Job row shows the Job description, the Customer, the address, the visit date and, on its own line, the purpose of that Visit, with no Estimate or Invoice status and no three-dot button; Completed rows show a green "Paid MM/DD/YYYY" and Canceled rows a red "Canceled MM/DD/YYYY" instead of the visit (Story 3.7; BA decision, 24 Nov 2026) (FR24; MVP Scope v1.1 Job list view, Postponed Functionality). The Payments log row (refunds in ink with "−" and the word "Refund", never red) is out of the MVP.
 UX-DR11: Status chip — word + one of five colour families, per the mapping table: Estimate Draft / Approved / Not approved / Canceled; Invoice Draft / Paid / Canceled; Job Active / Completed / Canceled (MVP Scope v1.1 Estimate status, Invoice status, Job status). The status word is "Not approved" (BA decision, 24 Nov 2026); Active is light blue (Info family), Completed green, Canceled red (BA decision, 24 Nov 2026); the colour for Not approved `[OPEN — OQ-62]`. The Version marker "Not delivered" is removed (no emailing); the Paid-Invoice flags are Release 2; the "Expected" label is removed (FR58). Payment method shown as meta text, not a chip; how the cash method is shown `[OPEN — OQ-51]`.
@@ -428,7 +428,7 @@ UX-DR32: **Release 2** (month calendar postponed, MVP Scope v1.1 Postponed Funct
 UX-DR33: Job status — the status chip on the Job card shows Active, Completed or Canceled; there is no status control: the Provider cancels an Active Job with **Cancel job** in the **…** menu, confirmed with "Cancel this job?" / "Its estimate and invoice will be canceled too." and **Keep job** / **Cancel job**, and moves a Canceled Job back with **Move to Active**, without a confirmation; Completed is set when the Invoice is Paid (MVP Scope v1.1 Job status; M20 5:43; Stories 3.5, 3.6; BA decision, 24 Nov 2026). Was: secondary-style button "Status: [chip] ›" opening a sheet of five radio rows.
 UX-DR34: **Could** with in-app notifications `[OPEN — OQ-59]`. Notification row — one sentence with name, number, amount, plus date-time; unread rows bold; tap opens the Document, Job or settings screen.
 UX-DR35: **Release 2** (MVP Scope v1.1 Postponed Functionality). "Subscribe to continue" sheet — copy "Your work is safe and your customers' links still work." with Subscribe (opens P-25) and Not now.
-UX-DR36: Overlap warning — inline warning banner under the Visit time fields; doesn't block saving. Whether it is shown `[OPEN — OQ-77]`.
+UX-DR36: Overlap warning — inline warning banner under the Visit time fields when another Visit that day (on any Job) overlaps the chosen time, for example "You have another visit 10:00 AM–12:00 PM that day."; doesn't block saving (BA decision, 24 Nov 2026).
 
 **States and behaviour (EXPERIENCE.md › State Patterns)**
 
@@ -444,7 +444,7 @@ UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary �
 
 **Interaction, accessibility and responsive**
 
-UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers; Visit start and end time with the phone's time picker (BA decision, 24 Nov 2026; was: quick picks Morning 8–12, Afternoon 12–4, All day 8–5, Custom); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back, bell and the three-dot button on My Items rows, with accessible names; MI19 2.4 §2.1), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
+UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers (for a Visit, only today or a later date; past days inactive (BA decision, 24 Nov 2026)); Visit start and end time with the phone's time picker (BA decision, 24 Nov 2026; was: quick picks Morning 8–12, Afternoon 12–4, All day 8–5, Custom); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back, bell and the three-dot button on My Items rows, with accessible names; MI19 2.4 §2.1), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
 UX-DR47: Accessibility floor — 18 px body, works at 200% zoom and large text without truncation or horizontal scroll; 48 × 48 px targets with 8 px gaps; visible labels above every field; required fields marked with an asterisk (*), no "(optional)" labels (M05 D4); every password field has a show/hide toggle (M05 D6); errors in words + icon + colour with focus on the first error; semantic HTML; logical focus order; motion ≤ 200 ms and none with reduced motion; no time limits.
 UX-DR48: Responsive layouts — phone 360–599 single column; tablet 600–1023 same, centred max 640; desktop ≥ 1024 nav rail, P-11/P-12 form + live Customer preview, sheets; the Job screen layout on desktop is left to the developers (BA decision, 24 Nov 2026), sheets as centred dialogs; Customer pages single column max 640 at any width and working inside messaging and email apps (MVP Scope v1.1 Non-functional requirements).
 UX-DR49: Customer page above-the-fold rule — on a 360 px phone, Document header, Total and the main button are visible together without scrolling for up to 3 Line items; longer Documents keep the main button in the sticky bar.
@@ -487,7 +487,7 @@ FR32: Epic 4 - Provider told about the response by email
 FR33: Epic 4 - Withdraw `[OPEN — OQ-48]`
 FR34: Epic 4 - Revise a Rejected Estimate and share a new link
 FR35: Epic 4 - Estimate canceled with its Job (Job cancel in Epic 3)
-FR36: Epic 4 - Estimates and Invoices screen; where it is reached from `[OPEN — OQ-79]`
+FR36: Epic 4 - Estimates and Invoices screen; where it is reached from (most likely More; to be discussed) `[OPEN — OQ-79]`
 FR37: Epic 5 - Draft Invoice created automatically on approval
 FR38: Epic 5 - Invoice created directly in a Job
 FR39: Out of the MVP
@@ -1278,7 +1278,7 @@ So that each piece of work has one place instead of a note in the van.
 **Given** the Customer, the Job description or a Visit is missing, or the Job description is spaces only
 **When** I tap **Save**
 **Then** the Job isn't saved, a short message is shown under each such field, and focus moves to the first field with an error (UX-DR47; BA decision, 24 Nov 2026)
-**And** the texts of the messages `[OPEN — OQ-72]`
+**And** the messages are: no Customer, "Choose a customer."; no Job description (or spaces only), "Add a job description."; no Visit, "Add at least one visit." (BA decision, 24 Nov 2026)
 
 **Given** all required fields are filled in
 **When** I tap **Save**
@@ -1321,7 +1321,7 @@ So that I never type the same Customer twice.
 **Then** it lists my Customers A–Z by name, the same order as on the Customers screen; archived Customers aren't shown (FR12, FR15; Story 2.2)
 **And** each row shows the name in bold, the email, the phone if the Customer has one, and › on the right (BA decision, 24 Nov 2026; phone not required: client decision, 24 Nov 2026)
 **And** it shows only my own Customers (NFR8)
-**And** its loading and error states, for example the same as on the Customers screen (skeleton; "Couldn't load. Check your signal and try again." with **Try again**) `[OPEN — OQ-73]`
+**And** its loading and error states are the same as on the Customers screen: skeleton rows while loading; on failure "Couldn't load. Check your signal and try again." with **Try again** (BA decision, 24 Nov 2026)
 
 **Given** the list
 **When** I tap a Customer
@@ -1335,7 +1335,7 @@ So that I never type the same Customer twice.
 **When** I type part of a name or a phone
 **Then** the list is filtered as I type, from the first character; a Customer without a phone is found by the name (FR12; MI19 2.4 §2.2; BA decision, 24 Nov 2026)
 **And** when I clear the field, the full list is shown again
-**And** whether the search also matches the email `[OPEN — OQ-74]`
+**And** the search matches only the name and the phone, the same as on the Customers screen; the email isn't searched (BA decision, 24 Nov 2026)
 
 **Given** I have no Customers
 **When** the screen opens
@@ -1380,7 +1380,7 @@ So that I stop forgetting appointments.
 **Given** the New Job form or the Job screen
 **When** the Visits part renders
 **Then** it lists the Job's Visits by date, earliest first, with **Add visit** below the list (FR22; MVP Scope v1.1 Job card; BA decision, 24 Nov 2026)
-**And** whether Visits of the same day are also sorted by start time `[OPEN — OQ-78]`
+**And** Visits of the same day are ordered by start time, earliest first (BA decision, 24 Nov 2026)
 
 **Given** a Visit card
 **When** it renders
@@ -1391,12 +1391,12 @@ So that I stop forgetting appointments.
 **Then** it has ✕, **Save** and four fields: Date, Start time, End time, Purpose (FR22; MVP Scope v1.1 Job card; M20 1:57; time window: BA decision, 24 Nov 2026)
 **And** Date uses the phone's date picker, shows MM/DD/YYYY and is today by default; Start time and End time use the phone's time picker in the 12-hour format (UX-DR46; NFR6)
 **And** Purpose is free text of up to 100 characters on one line; spaces at the start and the end are removed (BA decision, 24 Nov 2026)
-**And** whether a Visit can have a date in the past, to record a visit that already happened `[OPEN — OQ-76]`
+**And** only today or a later date can be chosen; past days are inactive in the date picker (BA decision, 24 Nov 2026)
 
 **Given** the Visit form
 **When** a field is empty, or the end time isn't later than the start time, and I tap **Save**
 **Then** the Visit isn't saved and a short message is shown under the field: all four fields are required (BA decision, 24 Nov 2026)
-**And** the texts of the messages `[OPEN — OQ-72]`
+**And** the messages are: no date, "Choose a date."; no start time, "Choose a start time."; no end time, "Choose an end time."; the end not later than the start, "End time must be after the start."; no purpose, "Add a purpose." (BA decision, 24 Nov 2026)
 
 **Given** a valid Visit
 **When** I tap **Save**
@@ -1412,6 +1412,7 @@ So that I stop forgetting appointments.
 **Given** a Visit card
 **When** I tap it
 **Then** the "Edit visit" sheet opens filled in with the current date, start time, end time and purpose; the same rules apply, and after **Save** the changes are shown (FR22; BA decision, 24 Nov 2026)
+**And** Edit visit and Delete visit apply only to Visits dated today or later in an Active Job (BA decision, 24 Nov 2026)
 
 **Given** the Job has more than one Visit
 **When** the Edit visit sheet opens
@@ -1434,11 +1435,15 @@ So that I stop forgetting appointments.
 
 **Given** another Visit overlaps the chosen time that day
 **When** I pick the time
-**Then** whether a warning that doesn't block saving is shown, for example "You have another visit 9:00 AM–10:00 AM that day." `[OPEN — OQ-77]` (was: FR22 `[ASSUMPTION]`; UX-DR36)
+**Then** a warning is shown under the time fields, for example "You have another visit 10:00 AM–12:00 PM that day."; this counts Visits on any Job, and saving is still allowed (UX-DR36; BA decision, 24 Nov 2026)
 
 **Given** a Completed or Canceled Job
 **When** I look at its Visits
-**Then** whether its Visits can be added, changed or deleted `[OPEN — OQ-75]`
+**Then** they are view only: there's no **Add visit**, and its Visits can't be changed or deleted (BA decision, 24 Nov 2026)
+
+**Given** a Visit with a past date
+**When** I tap it
+**Then** it opens view only, without **Save** and without **Delete visit**; it can't be changed or deleted (BA decision, 24 Nov 2026)
 
 **Given** scope limits
 **When** Visits are built
@@ -1689,7 +1694,7 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 **When** P-03 opens
 **Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field; there is no New Job button; the Notifications bell is in the header, as on every Provider screen (Story 1.6) `[OPEN — OQ-59]` (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
 **And** the **Active** tab is selected (BA decision, 24 Nov 2026)
-**And** there is no button to the screen with all Estimates and Invoices; where that screen is reached from `[OPEN — OQ-79]` (client decision, 24 Nov 2026)
+**And** there is no button to the screen with all Estimates and Invoices; where that screen is reached from (most likely More; to be discussed) `[OPEN — OQ-79]` (client decision, 24 Nov 2026)
 **And** Home, not the Jobs list, is the first screen after opening the app (Story 3.8; MVP Scope v1.1 Main page)
 
 **Given** a row in the Active tab
@@ -2164,7 +2169,7 @@ So that I can find any document without opening each Job.
 
 **Acceptance Criteria:**
 
-**Given** the Estimates and Invoices screen, no longer reached from the Jobs screen (client decision, 24 Nov 2026); where it is reached from, most likely More `[OPEN — OQ-79]`
+**Given** the Estimates and Invoices screen, no longer reached from the Jobs screen (client decision, 24 Nov 2026); where it is reached from (most likely More; to be discussed) `[OPEN — OQ-79]`
 **When** I open it
 **Then** it lists all my Estimates and all my Invoices, shown separately (Estimates / Invoices), each sorted by issue date (FR36, FR45; MVP Scope v1.1 Job list view; M20 1:57)
 **And** rows show number, Customer, total, date and status chip, newest first (FR36, FR45, T 44:08; UX-DR10; EXPERIENCE.md P-18)
