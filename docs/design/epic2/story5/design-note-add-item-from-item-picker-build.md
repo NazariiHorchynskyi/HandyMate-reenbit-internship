@@ -180,3 +180,27 @@ None.
 - (e) the artboards and the PNG re-export – 0.15 h;
 - The harness, screenshots, checks by hand – 0.35 h;
 - Review loop, `bmad-review`, `npm run check`, `npm audit` – 0.5 h.
+
+## 9. Progress
+- **2026-11-24, done** as in sections 4.1–4.5, with the changes below. Branch `task/add-item-from-picker-#173` from `feature/2.5-item-picker`.
+- **Commits:**
+  - this note (`12cfb54`);
+  - (a) the move and `errorMessages` (`25d7dc5`);
+  - (b) the checkbox (`da69e74`);
+  - (c) `ItemForm` and the picker (`4a196cc`);
+  - (d) the styles (`d341456`);
+  - (e) "Uncheck" in the artboards and PNGs (`ede4e6c`);
+  - review fixes and the BMAD spec (`42e17f2`, `fa84999`, `2bf0a36`).
+- **Changed from this note:**
+  - **3.C dropped:** the picker's own focus return was built, then deleted in review. `@if` destroys the old sheet before it creates the new one, so each `Sheet` already returns the focus to the caller's button. The test from 4.6 stays; it fails when `Sheet`'s focus return is disabled.
+  - **(a)** also deletes an identical copy of `errorMessages` in `features/account/change-password-validators.ts`.
+  - **(e)** is not a full re-export: a plain render differs from the committed PNGs in anti-aliasing. The old and new artboards were rendered with the same renderer, the old render was checked identical to the committed PNG inside the changed area (the hint line), and only that area was pasted in.
+  - `item-form.scss` needed no change.
+- **Review** (bmad-build: three layers, 22 findings; then `bmad-review`: three lenses, 19 findings): 9 patched, the rest rejected. New tests, each shown to fail without what it guards: no checkbox in My Items Add and Edit, Enter on the checkbox blocked, the box read-only while saving, one result from the picker.
+- **Deferred** (`_bmad-output/implementation-artifacts/deferred-work.md`): duplicates in My Items when a create's answer is lost (needs an idempotency key); the list's scroll position after the form closes; a flaky `company-profile-draft.service.spec.ts` test (failed once in five runs; unrelated to this change).
+- **Checks:**
+  - `npm run check` passes; 1,955 tests pass (the 22 of 2.5-T2b, all of 2.5-T1b, 12 new). The build shows only the existing `company-profile-form.scss` budget warning.
+  - `npm audit --omit=dev`: 0; `npm audit --audit-level=high`: 0 high (9 moderate in dev dependencies, unchanged).
+  - Screenshots at 360×800 through the DevTools protocol match `item_picker_add_item_360`, `_errors_360` and `_save_error_360`; the added state shows the `added` result (there is no Estimate screen yet). The harness is not committed.
+- **PR size:** split into two PRs with no history rewrite. PR 1: this note and (a), up to `25d7dc5`, 290 lines. PR 2: the rest, based on PR 1's branch, about 905 lines.
+- **Actual:** about 1 h (2026-11-24, 12:53–13:55), including this note, the review and the checks, against the estimate of 2.5 h.
