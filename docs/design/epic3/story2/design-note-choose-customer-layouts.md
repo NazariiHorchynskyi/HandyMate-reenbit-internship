@@ -132,3 +132,13 @@ Compared with 2.5-T1a (6 Item picker layouts, about 50 min including the note an
 - new canvas and the Choose customer base – 20 min;
 - the eleven states – 30 min;
 - PNG export and review – 10 min.
+
+## 9. Progress
+- **2026-11-24, done** as in section 4, on `task/choose-customer-design-#220` (from `feature/3.2-choose-or-add-customer`):
+  - this note (`a95e015`), rewritten after the card #220 before the commit: a whole screen with "‹ New Job" instead of the sheet that swaps its content, New customer filled in the action bar, the card's texts and its ten states plus `choose_customer_new_duplicate`;
+  - the new canvas `docs/design/epic3/story2/choose-customer/project/` (its own `canvas.json` with eleven boards and a Decisions note, eleven `.dc.html` artboards built from copied parts of the New Job, Item picker and Customer form artboards; their files unchanged) and the PNGs in `layouts/choose-customer/` (`c804a25`), all 360×800 at 1x, `choose_customer_new_duplicate_360` 360×860.
+- **Changed during review:** the toast on `new_job_customer_chosen` is "Customer saved.", not "Saved.", which read as if the Job was saved (4.7); the HOA got a phone that matches "010-44", so the long name and email show in `choose_customer_search_phone`.
+- **Export:** Chrome headless, `--window-size=360,<height> --force-device-scale-factor=1`, as in 2.5-T1a.
+- **Left for 3.2-T2b/T2c:** the New Job values kept under the screen and the sheet, no tab bar on the screen, "Choose {name}" in the duplicate banner, "Customer saved." in this flow only, the focus after each close (section 5). **Open:** the two BA questions in section 7.
+- **PR size:** 24 files, +634 lines (this note, `canvas.json`, eleven artboards, eleven PNGs).
+- **Actual:** about 55 min (2026-11-24, 18:45–19:40), including about 20 min waiting for the card; the estimate was 1.5 h.
