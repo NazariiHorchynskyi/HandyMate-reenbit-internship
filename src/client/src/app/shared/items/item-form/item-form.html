@@ -127,6 +127,16 @@
         }
       </fieldset>
 
+      @if (saveChoice()) {
+        <app-checkbox
+          label="Save to My Items"
+          hint="Uncheck for a one-time item"
+          [(checked)]="saveToMyItems"
+          [disabled]="busy()"
+          (keydown.enter)="blockEnter($event)"
+        />
+      }
+
       @if (item()) {
         <div class="delete">
           <button

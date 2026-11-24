@@ -1,10 +1,4 @@
-import {
-  EMAIL_MAX_LENGTH,
-  emailErrors,
-  errorMessages,
-  isValidEmail,
-  normalizeEmail,
-} from './auth-validators';
+import { EMAIL_MAX_LENGTH, emailErrors, isValidEmail, normalizeEmail } from './auth-validators';
 
 describe('email rule', () => {
   it.each(['frank@x.com', ' frank@x.com ', 'frank.miller+hvac@franks-hvac.co.uk'])(
@@ -38,18 +32,5 @@ describe('email rule', () => {
       { kind: 'emailInvalid', message: 'Enter an email like name@example.com.' },
     ]);
     expect(emailErrors('frank@x.com')).toEqual([]);
-  });
-});
-
-describe('errorMessages', () => {
-  it('lists the words of each error in order and skips errors without words', () => {
-    expect(
-      errorMessages([
-        { kind: 'passwordTooShort', message: 'Use at least 8 characters.' },
-        { kind: 'unknown' },
-        { kind: 'passwordNoDigit', message: 'Add a digit (0–9).' },
-      ]),
-    ).toEqual(['Use at least 8 characters.', 'Add a digit (0–9).']);
-    expect(errorMessages([])).toEqual([]);
   });
 });

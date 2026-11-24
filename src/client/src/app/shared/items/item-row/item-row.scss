@@ -21,6 +21,26 @@
   box-shadow: 0 0 0 1px var(--color-primary);
 }
 
+// A checkbox row (the Item picker): the button's tap area covers the whole card, so a tap on the selection mark in
+// the end slot toggles the row too.
+:host(:has(.main[role='checkbox'])) {
+  position: relative;
+}
+
+.main[role='checkbox']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+// Selected (layouts/item-picker/item_picker_selected_360.png): light blue with a 2 px blue border, as when pressed.
+:host(:has(.main[aria-checked='true'])) {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+  background-color: var(--color-primary-tint);
+}
+
 // Badge on the left, centred on both lines; the name above, the price and the chip below.
 .main {
   box-sizing: border-box;
@@ -64,6 +84,11 @@
     color: var(--color-warning);
     background-color: var(--color-warning-tint);
   }
+}
+
+// On a selected row the badge circle turns white; the letter keeps its colour.
+.main[aria-checked='true'] .badge {
+  background-color: var(--color-surface-base);
 }
 
 .name {

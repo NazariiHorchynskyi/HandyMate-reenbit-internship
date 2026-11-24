@@ -26,10 +26,13 @@ import {
 } from '../../../shared/ui/screen-state/screen-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
-import { CatalogItem } from '../catalog-item';
-import { CatalogItemService } from '../catalog-item.service';
-import { ITEM_DELETE_ERROR_MESSAGE, ITEM_LOAD_ERROR_MESSAGE } from '../item-errors';
-import { ItemForm } from '../item-form/item-form';
+import { CatalogItem } from '../../../shared/items/catalog-item';
+import { CatalogItemService } from '../../../shared/items/catalog-item.service';
+import {
+  ITEM_DELETE_ERROR_MESSAGE,
+  ITEM_LOAD_ERROR_MESSAGE,
+} from '../../../shared/items/item-errors';
+import { ItemForm } from '../../../shared/items/item-form/item-form';
 import { ItemMenu } from '../item-menu/item-menu';
 
 /**

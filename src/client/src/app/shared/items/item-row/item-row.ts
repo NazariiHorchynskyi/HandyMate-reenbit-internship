@@ -15,7 +15,13 @@ import { ItemRowData } from '../item-row-data';
 @Component({
   selector: 'app-item-row',
   template: `
-    <button class="main" type="button" (click)="pressed.emit()">
+    <button
+      class="main"
+      type="button"
+      [attr.role]="selected() === undefined ? null : 'checkbox'"
+      [attr.aria-checked]="selected() ?? null"
+      (click)="pressed.emit()"
+    >
       <span
         class="badge"
         role="img"
@@ -34,6 +40,8 @@ import { ItemRowData } from '../item-row-data';
 })
 export class ItemRow {
   readonly item = input.required<ItemRowData>();
+  /** The Item picker sets it: the row is a checkbox. Not set (My Items): no role, nothing changes. */
+  readonly selected = input<boolean | undefined>(undefined);
   /** A tap on the row. */
   readonly pressed = output<void>();
 

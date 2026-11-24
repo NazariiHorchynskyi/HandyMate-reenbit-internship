@@ -25,7 +25,8 @@ import { PasswordField } from '../../../../shared/ui/password-field/password-fie
 import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { SIGN_IN_PATH } from '../../../../auth/auth.service';
-import { errorMessages, normalizeEmail } from '../../shared/auth-validators';
+import { normalizeEmail } from '../../shared/auth-validators';
+import { errorMessages } from '../../../../shared/validation/validation-messages';
 import { SignUpService } from '../sign-up.service';
 import { PASSWORD_HINT } from '../../../../shared/validation/password-rules';
 import { SIGN_UP_ERROR, SignUpModel, signUpSchema } from '../sign-up-validators';

@@ -39,7 +39,7 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { errorMessages } from '../../auth/shared/auth-validators';
+import { errorMessages } from '../../../shared/validation/validation-messages';
 import { RateInput } from '../rate-input';
 import { TaxAndTimeZoneDraft, TaxAndTimeZoneService } from '../tax-and-time-zone.service';
 import {

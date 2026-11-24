@@ -16,8 +16,8 @@ import {
   CreateCatalogItemRequest,
   TaxStatus,
   UpdateCatalogItemRequest,
-} from '../catalog-item';
-import { CatalogItemService } from '../catalog-item.service';
+} from '../../../shared/items/catalog-item';
+import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { MyItemsPage } from './my-items-page';
 import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 
