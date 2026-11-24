@@ -48,20 +48,20 @@ public sealed class CustomerListReaderTests
         var full = await SaveNewAsync(
             provider.Id,
             "Anna",
-            email: "anna@example.com",
+            email: "Anna.R@Example.com",
             phones: ["5559998888", "5552345678"],
             addresses:
             [
                 new CustomerAddressInput("7 Oak Ave", CustomerAddressLabel.Rental),
                 new CustomerAddressInput("12 Main St", CustomerAddressLabel.Home),
             ]);
-        var empty = await SaveNewAsync(provider.Id, "Bob", phones: [], addresses: [], email: "bob@example.com");
+        var empty = await SaveNewAsync(provider.Id, "Bob", email: "bob@example.com", phones: [], addresses: []);
 
         var rows = await ListAsync(provider.Id);
 
         Assert.Equal(2, rows.Count);
         Assert.Equal(full.Id, rows[0].Id);
-        Assert.Equal("anna@example.com", rows[0].Email);
+        Assert.Equal("Anna.R@Example.com", rows[0].Email);
         Assert.Equal(["5559998888", "5552345678"], rows[0].Phones);
         Assert.Equal("7 Oak Ave", rows[0].FirstAddress);
         Assert.Equal(empty.Id, rows[1].Id);

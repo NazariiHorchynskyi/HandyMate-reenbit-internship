@@ -138,3 +138,6 @@
 - source_spec: `docs/design/epic3/story2/design-note-customer-list-email.md`
   summary: The server README's endpoint table has no row for `GET /api/customers` (`?archived`, `archivedCount`, the row `{ id, name, email, phones, firstAddress }`); only `POST /api/customers` and `GET /api/customers/{id}` are listed.
   evidence: Pre-existing since Story 2.2 (low): the contract is documented only in the controller remarks and `openapi.json`. Settle by adding the row to `src/server/README.md`.
+- source_spec: `docs/design/epic3/story2/design-note-customer-list-email.md`
+  summary: The client's `searchCustomers` and `CustomerRow` (`features/customers/customer-search.ts`) ignore the new list email, and no test pins that the Customers and Archived customers screens neither show nor search it.
+  evidence: Real (low), from `bmad-review` of 3.2-T1: Choose customer (Story 3.2) will show the email and may search it (open question in the 3.2-T1 note). Settle in the Choose customer task: give it its own row mapping, or extend the shared search on purpose, and add a spec that the Customers screens stay as they are.

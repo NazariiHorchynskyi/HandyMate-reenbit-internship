@@ -493,13 +493,17 @@ public sealed class CustomersControllerTests
         var providerA = await SignUpAsync(client);
         var providerB = await SignUpAsync(client);
         var customerOfA = await CreateAsync(client, providerA);
-        var customerOfB = await CreateAsync(client, providerB);
+        var customerOfB = await CreateAsync(client, providerB, new { name = "Mary-Jane O'Brien", email = "other.provider@example.com", phones = SharedPhone });
 
         using var listA = await SendAsync(client, providerA, HttpMethod.Get, CustomersUrl);
         using var listB = await SendAsync(client, providerB, HttpMethod.Get, CustomersUrl);
 
-        Assert.Equal(customerOfA, Assert.Single((await AssertOkNoStoreAsync(listA)).GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+        var bodyA = await AssertOkNoStoreAsync(listA);
+        Assert.Equal(customerOfA, Assert.Single(bodyA.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
         Assert.Equal(customerOfB, Assert.Single((await AssertOkNoStoreAsync(listB)).GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+
+        // Provider B's email never reaches Provider A.
+        Assert.DoesNotContain("other.provider@example.com", bodyA.GetRawText(), StringComparison.Ordinal);
     }
 
     [Fact]
