@@ -133,6 +133,7 @@
           hint="Uncheck for a one-time item"
           [(checked)]="saveToMyItems"
           [disabled]="busy()"
+          (keydown.enter)="blockEnter($event)"
         />
       }
 

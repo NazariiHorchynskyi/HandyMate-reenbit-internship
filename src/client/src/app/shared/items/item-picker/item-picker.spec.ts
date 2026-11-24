@@ -536,5 +536,66 @@ describe('ItemPicker', () => {
         opener.remove();
       }
     });
+
+    it('returns one item when Save and a second submit come in the same tick with Save to My Items unchecked', async () => {
+      await open(ITEMS);
+      await tapButton('Add new item');
+      const form = [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+        (candidate) => labelledBy(candidate) === 'Add new item',
+      );
+      if (!form) {
+        throw new Error('No Add new item form is shown');
+      }
+      const control = (label: string): HTMLInputElement => {
+        const found = [...form.querySelectorAll('label')].find((candidate) =>
+          text(candidate).startsWith(label),
+        );
+        if (!(found?.control instanceof HTMLInputElement)) {
+          throw new Error(`No field labelled "${label}" in the form`);
+        }
+        return found.control;
+      };
+      for (const [label, value] of [
+        ['Item name', 'Gutter cleaning'],
+        ['Unit price', '120'],
+      ]) {
+        const input = control(label);
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
+      await settle();
+      control('Service').click();
+      control('Taxable').click();
+      const saveToMyItems = [...form.querySelectorAll('input[type="checkbox"]')].find(
+        (candidate) => labelledBy(candidate) === 'Save to My Items',
+      );
+      if (!(saveToMyItems instanceof HTMLInputElement)) {
+        throw new Error('No checkbox "Save to My Items" in the form');
+      }
+      saveToMyItems.click();
+      await settle();
+      expect(saveToMyItems.checked).toBe(false);
+      const save = [...form.querySelectorAll('button')].find(
+        (candidate) => nameOf(candidate) === 'Save',
+      );
+      const formElement = form.closest('form');
+      if (!save || !formElement) {
+        throw new Error('No Save button in a <form>');
+      }
+
+      save.click();
+      formElement.requestSubmit();
+      await settle();
+
+      expect(createItem).not.toHaveBeenCalled();
+      expect(results()).toStrictEqual([
+        {
+          kind: 'added',
+          items: [
+            { name: 'Gutter cleaning', unitPrice: 120, type: 'Service', taxStatus: 'Taxable' },
+          ],
+        },
+      ]);
+    });
   });
 });

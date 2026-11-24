@@ -27,12 +27,12 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { SAVE_NETWORK_ERROR_MESSAGE, errorMessageFor } from '../../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
-import { Banner } from '../../../shared/ui/banner/banner';
-import { FieldError } from '../../../shared/ui/field-error/field-error';
-import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
-import { MoneyField } from '../../../shared/ui/money-field/money-field';
-import { Checkbox } from '../../../shared/ui/checkbox/checkbox';
-import { Sheet } from '../../../shared/ui/sheet/sheet';
+import { Banner } from '../../ui/banner/banner';
+import { FieldError } from '../../ui/field-error/field-error';
+import { FormFooter } from '../../ui/form-footer/form-footer';
+import { MoneyField } from '../../ui/money-field/money-field';
+import { Checkbox } from '../../ui/checkbox/checkbox';
+import { Sheet } from '../../ui/sheet/sheet';
 import { errorMessages } from '../../validation/validation-messages';
 import {
   CatalogItem,

@@ -1,13 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { Icon } from '../../ui/icon/icon';
 import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
 import { Sheet } from '../../ui/sheet/sheet';
@@ -34,8 +25,6 @@ import { ItemPickerResult, PickerItem } from './item-picker-result';
  *   Items** checked: one sheet at a time. Its Save returns the one item with `added` (the server's answer when the box
  *   is checked, the typed item when not); closing it brings the sheet back with the search as it was. The picker
  *   stays mounted meanwhile, and returns one result at most.
- * - When it goes away, the focus goes back to the caller's control that had it when the picker opened, if nothing
- *   else has taken it (after the form, the picker's new sheet doesn't know that control).
  */
 @Component({
   selector: 'app-item-picker',
@@ -59,19 +48,6 @@ export class ItemPicker {
   protected readonly adding = signal(false);
   /** A result was returned: any later one is ignored. */
   private readonly finished = signal(false);
-  /** What had the focus when the picker opened: the caller's button. */
-  private readonly opener = document.activeElement;
-
-  constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      const opener = this.opener;
-      const active = document.activeElement;
-      const lost = active === null || active === document.body || !active.isConnected;
-      if (lost && opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
-        opener.focus();
-      }
-    });
-  }
 
   protected readonly state = computed<ScreenLoadState>(() =>
     this.items().length ? 'content' : 'empty',
