@@ -127,7 +127,7 @@ public sealed class CustomerListReaderTests
     [Theory]
     [InlineData(false, "[ArchivedAt] IS NULL")]
     [InlineData(true, "[ArchivedAt] IS NOT NULL")]
-    public async Task The_queries_never_select_the_email_the_On_site_contact_or_the_private_notes(bool archived, string condition)
+    public async Task The_queries_select_the_email_but_never_the_On_site_contact_or_the_private_notes(bool archived, string condition)
     {
         var provider = await SeedProviderAsync();
         var customer = await SaveNewAsync(provider.Id, "Zorvan Pellicott");
@@ -147,11 +147,11 @@ public sealed class CustomerListReaderTests
 
         var sql = string.Join(Environment.NewLine, commands);
         Assert.Contains("[Name]", sql, StringComparison.Ordinal);
+        Assert.Contains("[Email]", sql, StringComparison.Ordinal);
         Assert.Contains(condition, sql, StringComparison.Ordinal);
 
         // The active list counts the archived Customers in a second query; the archived list counts its own rows.
         Assert.Equal(!archived, sql.Contains("COUNT(*)", StringComparison.Ordinal));
-        Assert.DoesNotContain("[Email]", sql, StringComparison.Ordinal);
         Assert.DoesNotContain("[OnSiteContact", sql, StringComparison.Ordinal);
         Assert.DoesNotContain("[PrivateNotes]", sql, StringComparison.Ordinal);
     }

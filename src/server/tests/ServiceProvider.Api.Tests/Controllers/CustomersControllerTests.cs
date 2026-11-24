@@ -435,7 +435,7 @@ public sealed class CustomersControllerTests
     }
 
     [Fact]
-    public async Task List_returns_the_Providers_Customers_A_to_Z_with_their_phones_and_first_Address_only()
+    public async Task List_returns_the_Providers_Customers_A_to_Z_with_their_email_phones_and_first_Address_only()
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
@@ -463,19 +463,24 @@ public sealed class CustomersControllerTests
         Assert.Equal([anna, bob, mary], items.Select(item => item.GetProperty("id").GetGuid()));
         foreach (var item in items)
         {
-            // Never the email, the On-site contact or the private notes.
+            // Never the On-site contact or the private notes.
             Assert.Equal(
-                ["firstAddress", "id", "name", "phones"],
+                ["email", "firstAddress", "id", "name", "phones"],
                 item.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         }
 
         Assert.Equal("Anna", items[0].GetProperty("name").GetString());
+        Assert.Equal("anna@example.com", items[0].GetProperty("email").GetString());
         Assert.Equal(["5559998888", "5557771212"], Strings(items[0].GetProperty("phones")));
         Assert.Equal("7 Oak Ave", items[0].GetProperty("firstAddress").GetString());
         Assert.Equal("bob", items[1].GetProperty("name").GetString());
+        Assert.Equal("bob@example.com", items[1].GetProperty("email").GetString());
         Assert.Empty(items[1].GetProperty("phones").EnumerateArray());
         Assert.Equal(JsonValueKind.Null, items[1].GetProperty("firstAddress").ValueKind);
         Assert.Equal("Mary-Jane O'Brien", items[2].GetProperty("name").GetString());
+
+        // The email in its cleaned-up form, as the card saved it.
+        Assert.Equal("mj@example.com", items[2].GetProperty("email").GetString());
         Assert.Equal(["5552345678", "5553456789"], Strings(items[2].GetProperty("phones")));
         Assert.Equal("12 Main St, Apt #4", items[2].GetProperty("firstAddress").GetString());
     }
@@ -538,6 +543,9 @@ public sealed class CustomersControllerTests
         var archived = await AssertOkNoStoreAsync(archivedList);
         Assert.Equal([carl], Ids(archived));
         Assert.Equal(1, archived.GetProperty("archivedCount").GetInt32());
+
+        // The archived rows carry the email too.
+        Assert.Equal("carl@example.com", Assert.Single(archived.GetProperty("items").EnumerateArray()).GetProperty("email").GetString());
 
         // An archived Customer is still read by id.
         using var card = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}/{carl}");
