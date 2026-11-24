@@ -27,13 +27,20 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { SAVE_NETWORK_ERROR_MESSAGE, errorMessageFor } from '../../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
-import { Banner } from '../../../shared/ui/banner/banner';
-import { FieldError } from '../../../shared/ui/field-error/field-error';
-import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
-import { MoneyField } from '../../../shared/ui/money-field/money-field';
-import { Sheet } from '../../../shared/ui/sheet/sheet';
-import { errorMessages } from '../../auth/shared/auth-validators';
-import { CatalogItem, CatalogItemType, CreateCatalogItemRequest, TaxStatus } from '../catalog-item';
+import { Banner } from '../../ui/banner/banner';
+import { FieldError } from '../../ui/field-error/field-error';
+import { FormFooter } from '../../ui/form-footer/form-footer';
+import { MoneyField } from '../../ui/money-field/money-field';
+import { Checkbox } from '../../ui/checkbox/checkbox';
+import { Sheet } from '../../ui/sheet/sheet';
+import { errorMessages } from '../../validation/validation-messages';
+import {
+  CatalogItem,
+  CatalogItemType,
+  CreateCatalogItemRequest,
+  NewCatalogItem,
+  TaxStatus,
+} from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
 import {
   ITEM_DELETE_ERROR_MESSAGE,
@@ -76,10 +83,13 @@ export const ITEM_EDIT_HINT =
  * - **Delete item** (Edit only) emits `deleteRequested`; the page asks "Delete …?" and sends the delete. When it fails
  *   the page sets `deleteFailed` and the same danger banner shows at the top with **Try again** (`deleteRetried`), in
  *   place of a save banner (Design Note 2.4-T6c).
+ * - **Save to My Items** (`saveChoice`, the Item picker only; Design Note 2.5-T2c): a checkbox under Tax status,
+ *   checked when the form opens and read-only while saving. It is not part of what is typed, so unchecking it alone is
+ *   no change. Checked, Save sends `create` as above; unchecked, Save sends nothing and emits `entered` with the item.
  */
 @Component({
   selector: 'app-item-form',
-  imports: [Banner, FieldError, FormField, FormFooter, FormRoot, MoneyField, Sheet],
+  imports: [Banner, Checkbox, FieldError, FormField, FormFooter, FormRoot, MoneyField, Sheet],
   templateUrl: './item-form.html',
   styleUrl: './item-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,9 +97,13 @@ export const ITEM_EDIT_HINT =
 export class ItemForm {
   /** The item to edit; none is Add. A new one rebuilds the form. */
   readonly item = input<CatalogItem>();
+  /** Add only: shows **Save to My Items** (the Item picker). My Items leaves it off. */
+  readonly saveChoice = input(false);
 
   /** The item was saved: the server's answer. The page closes the form and puts the item into the list. */
   readonly saved = output<CatalogItem>();
+  /** With `saveChoice` and the box unchecked: Save sent nothing, and this is the valid item as typed (name trimmed). */
+  readonly entered = output<NewCatalogItem>();
   /** The form is to close: Cancel, ✕, Esc or Back with nothing to lose, or Discard. */
   readonly closed = output<void>();
   /** Edit only: the item no longer exists (`404`). The page closes the form and loads the list again. */
@@ -119,6 +133,8 @@ export class ItemForm {
   private readonly loading = signal(false);
   /** Save or Reload is on its way: nothing else can be sent, and nothing closes. */
   protected readonly busy = computed(() => this.saving() || this.loading());
+  /** **Save to My Items** is checked (only shown with `saveChoice`). Not in the model, so it is never a change. */
+  protected readonly saveToMyItems = signal(true);
 
   protected readonly heading = computed(() => (this.item() ? 'Edit item' : 'Add new item'));
   protected readonly editHint = ITEM_EDIT_HINT;
@@ -290,6 +306,11 @@ export class ItemForm {
       return undefined;
     }
     this.prepare();
+    if (this.saveChoice() && !this.saveToMyItems()) {
+      // A one-time item: nothing to send, so nothing can fail.
+      this.entered.emit(this.typedItem());
+      return undefined;
+    }
     const body = this.request();
     const baseline = this.baseline();
     this.saving.set(true);
@@ -382,6 +403,17 @@ export class ItemForm {
       unitPrice: model.unitPrice ?? undefined,
       type: model.type ?? undefined,
       taxStatus: model.taxStatus ?? undefined,
+    };
+  }
+
+  /** The valid item as typed, for `entered`; the schema has made sure none is missing. */
+  private typedItem(): NewCatalogItem {
+    const { name, unitPrice, type, taxStatus } = this.model();
+    return {
+      name: cleanItemName(name),
+      unitPrice: unitPrice as number,
+      type: type as CatalogItemType,
+      taxStatus: taxStatus as TaxStatus,
     };
   }
 

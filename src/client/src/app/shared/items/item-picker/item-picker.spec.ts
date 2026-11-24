@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-// Until 2.5-T2c moves the item form and its service out of My Items (Design Note 2.5-T2b, decision B2).
-import { CatalogItemService } from '../../../features/my-items/catalog-item.service';
+import { By } from '@angular/platform-browser';
+import { CatalogItemType, NewCatalogItem, TaxStatus } from '../catalog-item';
+import { CatalogItemService } from '../catalog-item.service';
+import { ItemForm } from '../item-form/item-form';
 import { ItemRowData } from '../item-row-data';
 import { ItemPicker } from './item-picker';
 import { ItemPickerResult, PickerItem } from './item-picker-result';
@@ -505,6 +507,124 @@ describe('ItemPicker', () => {
 
       expect(results()).toStrictEqual([{ kind: 'closed' }, { kind: 'closed' }]);
       expect(pickerShown()).toBe(false);
+    });
+
+    it("gives the focus back to the caller's button on close after Add new item and Cancel", async () => {
+      // The caller's button that opens the picker, outside the picker as on the Estimate.
+      const opener = document.createElement('button');
+      opener.textContent = 'Add item';
+      document.body.append(opener);
+      try {
+        opener.focus();
+        await open(ITEMS);
+        await tapButton('Add new item');
+        const form = [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+          (candidate) => labelledBy(candidate) === 'Add new item',
+        );
+        const cancel = [...(form?.querySelectorAll('button') ?? [])].find(
+          (candidate) => nameOf(candidate) === 'Cancel',
+        );
+        if (!cancel) {
+          throw new Error('No Add new item form with Cancel is shown');
+        }
+        cancel.click();
+        await settle();
+        expect(dialog().contains(document.activeElement)).toBe(true);
+
+        await close();
+
+        expect(results()).toStrictEqual([{ kind: 'closed' }]);
+        expect(document.activeElement).toBe(opener);
+      } finally {
+        opener.remove();
+      }
+    });
+
+    it('returns one item when Save and a second submit come in the same tick with Save to My Items unchecked', async () => {
+      await open(ITEMS);
+      await tapButton('Add new item');
+      const form = [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+        (candidate) => labelledBy(candidate) === 'Add new item',
+      );
+      if (!form) {
+        throw new Error('No Add new item form is shown');
+      }
+      const control = (label: string): HTMLInputElement => {
+        const found = [...form.querySelectorAll('label')].find((candidate) =>
+          text(candidate).startsWith(label),
+        );
+        if (!(found?.control instanceof HTMLInputElement)) {
+          throw new Error(`No field labelled "${label}" in the form`);
+        }
+        return found.control;
+      };
+      for (const [label, value] of [
+        ['Item name', 'Gutter cleaning'],
+        ['Unit price', '120'],
+      ]) {
+        const input = control(label);
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
+      await settle();
+      control('Service').click();
+      control('Taxable').click();
+      const saveToMyItems = [...form.querySelectorAll('input[type="checkbox"]')].find(
+        (candidate) => labelledBy(candidate) === 'Save to My Items',
+      );
+      if (!(saveToMyItems instanceof HTMLInputElement)) {
+        throw new Error('No checkbox "Save to My Items" in the form');
+      }
+      saveToMyItems.click();
+      await settle();
+      expect(saveToMyItems.checked).toBe(false);
+      const save = [...form.querySelectorAll('button')].find(
+        (candidate) => nameOf(candidate) === 'Save',
+      );
+      const formElement = form.closest('form');
+      if (!save || !formElement) {
+        throw new Error('No Save button in a <form>');
+      }
+
+      save.click();
+      formElement.requestSubmit();
+      await settle();
+
+      expect(createItem).not.toHaveBeenCalled();
+      expect(results()).toStrictEqual([
+        {
+          kind: 'added',
+          items: [
+            { name: 'Gutter cleaning', unitPrice: 120, type: 'Service', taxStatus: 'Taxable' },
+          ],
+        },
+      ]);
+    });
+
+    it('returns one result even when the form reports two before the caller removes the picker', async () => {
+      await open(ITEMS);
+      await tapButton('Add new item');
+      const form = fixture.debugElement.query(By.directive(ItemForm));
+      const typed: NewCatalogItem = {
+        name: 'Gutter cleaning',
+        unitPrice: 120,
+        type: CatalogItemType.Service,
+        taxStatus: TaxStatus.Taxable,
+      };
+
+      // Both before the next render, so the picker is still there for the second one.
+      form.triggerEventHandler('entered', typed);
+      form.triggerEventHandler('entered', typed);
+      await settle();
+
+      expect(results()).toStrictEqual([
+        {
+          kind: 'added',
+          items: [
+            { name: 'Gutter cleaning', unitPrice: 120, type: 'Service', taxStatus: 'Taxable' },
+          ],
+        },
+      ]);
     });
   });
 });

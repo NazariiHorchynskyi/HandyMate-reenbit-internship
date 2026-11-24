@@ -26,13 +26,13 @@ import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { PASSWORD_HINT } from '../../../shared/validation/password-rules';
+import { errorMessages } from '../../../shared/validation/validation-messages';
 import { ChangePasswordField } from '../change-password-errors';
 import {
   CHANGE_PASSWORD_ERROR,
   ChangePasswordModel,
   EMPTY_CHANGE_PASSWORD,
   changePasswordSchema,
-  errorMessages,
 } from '../change-password-validators';
 import { ChangePasswordService } from '../change-password.service';
 

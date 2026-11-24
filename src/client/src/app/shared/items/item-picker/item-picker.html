@@ -1,64 +1,73 @@
-<app-sheet heading="Add item" (closeRequested)="close()">
-  <!-- The focus goes here on open, not to the search field, so the phone keyboard stays closed (E2). -->
-  <div class="content" tabindex="-1" data-sheet-initial-focus>
-    <label class="label" for="item-picker-search">Search items</label>
-    <div class="search">
-      <app-icon name="search" />
-      <input
-        id="item-picker-search"
-        class="input"
-        type="search"
-        placeholder="Item name"
-        autocomplete="off"
-        [value]="text()"
-        (input)="onInput($event)"
-      />
+@if (adding()) {
+  <app-item-form
+    [saveChoice]="true"
+    (saved)="onItemAdded($event)"
+    (entered)="onItemAdded($event)"
+    (closed)="onFormClosed()"
+  />
+} @else {
+  <app-sheet heading="Add item" (closeRequested)="close()">
+    <!-- The focus goes here on open, not to the search field, so the phone keyboard stays closed (E2). -->
+    <div class="content" tabindex="-1" data-sheet-initial-focus>
+      <label class="label" for="item-picker-search">Search items</label>
+      <div class="search">
+        <app-icon name="search" />
+        <input
+          id="item-picker-search"
+          class="input"
+          type="search"
+          placeholder="Item name"
+          autocomplete="off"
+          [value]="text()"
+          (input)="onInput($event)"
+        />
+      </div>
+
+      <app-screen-state
+        [state]="state()"
+        emptyIcon="tag"
+        emptyTitle="No items yet"
+        emptyText="Add your first item."
+      >
+        <ng-template appScreenContent>
+          @if (rows().length) {
+            <ul class="rows">
+              @for (row of rows(); track row.item.id) {
+                <li>
+                  <app-item-row
+                    [item]="row.item"
+                    [selected]="row.selected"
+                    (pressed)="toggle(row.item.id)"
+                  >
+                    <!-- Decoration only: a tap on it reaches the row's button, which covers the whole card (D1). -->
+                    <span appItemRowEnd class="mark" aria-hidden="true">
+                      <span class="circle" [class.checked]="row.selected">
+                        @if (row.selected) {
+                          <svg class="check" viewBox="0 0 24 24" focusable="false">
+                            <path d="M6 12.5l4 4 8-9" />
+                          </svg>
+                        }
+                      </span>
+                    </span>
+                  </app-item-row>
+                </li>
+              }
+            </ul>
+          } @else {
+            <h3 class="no-match">No items found.</h3>
+          }
+        </ng-template>
+      </app-screen-state>
     </div>
 
-    <app-screen-state
-      [state]="state()"
-      emptyIcon="tag"
-      emptyTitle="No items yet"
-      emptyText="Add your first item."
+    <button
+      appSheetFooter
+      class="action"
+      type="button"
+      [class.filled]="count() > 0"
+      (click)="onAction()"
     >
-      <ng-template appScreenContent>
-        @if (rows().length) {
-          <ul class="rows">
-            @for (row of rows(); track row.item.id) {
-              <li>
-                <app-item-row
-                  [item]="row.item"
-                  [selected]="row.selected"
-                  (pressed)="toggle(row.item.id)"
-                >
-                  <!-- Decoration only: a tap on it reaches the row's button, which covers the whole card (D1). -->
-                  <span appItemRowEnd class="mark" aria-hidden="true">
-                    <span class="circle" [class.checked]="row.selected">
-                      @if (row.selected) {
-                        <svg class="check" viewBox="0 0 24 24" focusable="false">
-                          <path d="M6 12.5l4 4 8-9" />
-                        </svg>
-                      }
-                    </span>
-                  </span>
-                </app-item-row>
-              </li>
-            }
-          </ul>
-        } @else {
-          <h3 class="no-match">No items found.</h3>
-        }
-      </ng-template>
-    </app-screen-state>
-  </div>
-
-  <button
-    appSheetFooter
-    class="action"
-    type="button"
-    [class.filled]="count() > 0"
-    (click)="onAction()"
-  >
-    {{ buttonText() }}
-  </button>
-</app-sheet>
+      {{ buttonText() }}
+    </button>
+  </app-sheet>
+}

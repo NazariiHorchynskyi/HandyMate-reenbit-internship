@@ -10,9 +10,9 @@ import {
   SwaggerException,
 } from '../../../api/generated/api-client';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { CatalogItem, CatalogItemType, TaxStatus } from '../catalog-item';
-import { CatalogItemService } from '../catalog-item.service';
-import { ItemForm } from '../item-form/item-form';
+import { CatalogItem, CatalogItemType, TaxStatus } from '../../../shared/items/catalog-item';
+import { CatalogItemService } from '../../../shared/items/catalog-item.service';
+import { ItemForm } from '../../../shared/items/item-form/item-form';
 import { MyItemsPage } from './my-items-page';
 
 /**
