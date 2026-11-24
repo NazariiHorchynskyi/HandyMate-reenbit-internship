@@ -355,12 +355,12 @@ A Job also has one Estimate and one Invoice (BR-24), and Expenses and Profit (FR
 
 Choosing the Customer (BA decision, 24 Nov 2026):
 - The Choose customer screen lists the Provider's own Customers A–Z by name, as on the Customers screen; archived Customers aren't shown. Each row shows the name, the email and the phone if the Customer has one.
-- Search filters the list by part of a name or phone as the Provider types (FR-12). Whether it also matches the email is open `[OPEN — OQ-74]`; loading and error states are open `[OPEN — OQ-73]`.
+- Search filters the list by part of a name or phone as the Provider types (FR-12), the same as on the Customers screen; the email isn't searched. Loading and error states are the same as on the Customers screen: skeleton rows while loading; on failure "Couldn't load. Check your signal and try again." with **Try again** (BA decision, 24 Nov 2026).
 - **New customer** is always visible at the bottom. It opens the Customer form with all its fields, rules and checks (FR-11): name and email are required, the phone isn't (client decision, 24 Nov 2026). Text typed in the search fills in the name. The new Customer is saved to Customers at once and stays there even if the Job isn't saved or is later deleted. There's no Customer added only to a Job (OQ-44 closed).
 - Empty list: "No customers yet." and "Add your first customer."; nothing found: "No one called '{text}'." and "Check the spelling or add a new customer."
 
 Saving the form (BA decision, 24 Nov 2026):
-- **Save** is always active. If the Customer, the Job description or a Visit is missing, the Job isn't saved, a short message is shown under each such field, and focus moves to the first one. The texts are open `[OPEN — OQ-72]`.
+- **Save** is always active. If the Customer, the Job description or a Visit is missing, the Job isn't saved, a short message is shown under each such field, and focus moves to the first one: no Customer, "Choose a customer."; no Job description (or spaces only), "Add a job description."; no Visit, "Add at least one visit." (BA decision, 24 Nov 2026).
 - A saved Job is **Active**, with today's creation date; the Job screen opens, with no success notification.
 - ✕ after changes asks "Discard changes?" with **Keep editing** and **Discard**; without changes the form closes at once. A Customer created with **New customer** stays in Customers.
 - Without signal, what the Provider entered stays on the form with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again** (NFR-16).
@@ -393,12 +393,12 @@ A Provider can add, edit and delete Visits on a Job, on the New Job form and on 
 - a purpose: free text of up to 100 characters on one line; spaces at the start and the end are removed.
 
 (MVP Scope v1.1 Job card; M20 1:57; BA decision, 24 Nov 2026.) A Visit uses the Job's address and has no address of its own (OQ-67, answered part). Realises UJ-3.
-- The Visits part lists the Visits by date, earliest first. Each card shows the date and the time window in bold, for example "11/23/2026, 8:00 AM–12:00 PM", and the purpose below. Whether Visits of the same day are sorted by start time is open `[OPEN — OQ-78]`.
-- **Add visit** opens the "Add visit" sheet; after the fifth Visit it is hidden. A tap on a Visit opens the "Edit visit" sheet with the same rules. A Visit that isn't saved because a field is empty or the end time isn't later than the start time shows a short message under the field; the texts are open `[OPEN — OQ-72]` (BA decision, 24 Nov 2026).
+- The Visits part lists the Visits by date, earliest first. Each card shows the date and the time window in bold, for example "11/23/2026, 8:00 AM–12:00 PM", and the purpose below. Visits of the same day are ordered by start time, earliest first (BA decision, 24 Nov 2026).
+- **Add visit** opens the "Add visit" sheet; after the fifth Visit it is hidden. A tap on a Visit opens the "Edit visit" sheet with the same rules. A Visit that isn't saved because a field is empty or the end time isn't later than the start time shows a short message under the field: no date, "Choose a date."; no start time, "Choose a start time."; no end time, "Choose an end time."; the end not later than the start, "End time must be after the start."; no purpose, "Add a purpose." (BA decision, 24 Nov 2026).
 - **Delete visit** is shown only when the Job has more than one Visit: the last Visit can only be changed. It asks "Delete this visit?" with **Keep visit** (blue) and **Delete** (white, red text and border). Saving or deleting shows no success notification (BA decision, 24 Nov 2026).
 - ✕ after changes asks "Discard changes?" with **Keep editing** and **Discard**; without changes the sheet closes at once. Saving without signal keeps what was entered (NFR-16); a Visit changed on another device can't be saved over (NFR-21) (BA decision, 24 Nov 2026).
 - Times are stored as local time in the Provider's time zone.
-- Whether overlapping Visits show a warning that doesn't block saving is open `[OPEN — OQ-77]`. Whether a Visit can have a date in the past is open `[OPEN — OQ-76]`. Whether Visits of a Completed or Canceled Job can be added, changed or deleted is open `[OPEN — OQ-75]`.
+- When another Visit that day (on any Job) overlaps the chosen time, a warning is shown under the time fields, for example "You have another visit 10:00 AM–12:00 PM that day."; saving is still allowed. Only today or a later date can be chosen; past days are inactive in the date picker. The Visits of a Completed or Canceled Job are view only: there's no **Add visit**, and its Visits can't be changed or deleted. A Visit with a past date is view only: tapping it opens it without **Save** and without **Delete visit**, and it can't be changed or deleted; so Edit visit and Delete visit apply only to Visits dated today or later in an Active Job (BA decision, 24 Nov 2026).
 - Visits live only inside a Job (M20 20:03; MVP Scope v1.1 Job card). The Customer can't set or change a Visit (BR-19). **Open:** whether the Provider can add a Visit to their phone's calendar (OQ-34).
 - **Out of scope:** calendar invites for the Customer (T 1:05:43), repeating Visits `[OQ-10]`.
 
@@ -430,7 +430,7 @@ A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (
 - Rows have no **…** button: the Provider opens the Job to change or delete it. Each row is at least 64 px tall.
 - Empty tabs: "No active jobs." and "Tap Add job to create one."; "No completed jobs yet." and "Paid jobs show up here."; "No canceled jobs." Nothing found: "No jobs found for '{text}'." and "Check the spelling."
 - The status of the linked Estimate and Invoice isn't shown on the Job row: Release 2 (MVP Scope v1.1 Postponed Functionality).
-- The Jobs screen has no New Job button. The Notifications bell is in the header, as on every Provider screen (FR-68) `[OPEN — OQ-59]`. The Estimates and Invoices screen (FR-36) is no longer opened from it (client decision, 24 Nov 2026); where it is opened from is open `[OPEN — OQ-79]`.
+- The Jobs screen has no New Job button. The Notifications bell is in the header, as on every Provider screen (FR-68) `[OPEN — OQ-59]`. The Estimates and Invoices screen (FR-36) is no longer opened from it (client decision, 24 Nov 2026); where it is opened from is open (most likely More; to be discussed) `[OPEN — OQ-79]`.
 
 #### FR-25: Delete a Job
 A Provider can delete a Job only if its Estimate and Invoice, if any, are Drafts (MVP Scope v1.1 Job actions; M20 5:43). This deletes its Visits, draft Documents and Expenses, after a confirmation. Whether a Draft whose link was generated still counts as a Draft here is open `[OPEN — OQ-50]`.
@@ -501,7 +501,7 @@ An Estimate becomes **Canceled** automatically when its Job is canceled (MVP Sco
 
 #### FR-36: Estimates and Invoices screen
 A Provider can open a separate screen listing all Estimates and Invoices, shown separately and sorted by issue date (MVP Scope v1.1 Job list view; M20 1:57). Each row shows number, Customer, total, date and status. Only a Draft Estimate can be deleted (MVP Scope v1.1 Delete an estimate; M20 7:13).
-- The button that opened this screen from the Jobs screen is removed (client decision, 24 Nov 2026). Where the screen is reached from, most likely More, is open `[OPEN — OQ-79]`.
+- The button that opened this screen from the Jobs screen is removed (client decision, 24 Nov 2026). Where the screen is reached from is open (most likely More; to be discussed) `[OPEN — OQ-79]`.
 - **Out of the MVP:** copying an Estimate or Invoice from the list (T 44:08). It isn't in MVP Scope v1.1.
 
 **Notes:** when extra work is found **after** approval, the client said the Provider "must not continue without approval" (T 24:37). How that approval happens is OQ-2. Whether the Provider can edit an Approved Estimate is open `[OPEN — OQ-45]`. The earlier workaround, canceling or copying the Approved Estimate, isn't in the MVP: copying is out, and an Estimate is canceled only with its Job.
@@ -708,7 +708,7 @@ Large labelled tabs at the bottom on a phone, and a side bar on a computer:
 - tabs appear as their screens are delivered;
 - the bell isn't implemented until in-app notifications are confirmed (FR-56).
 
-(MVP Scope v1.1 App navigation; M20 1:57.) The label is "Add job", and the item is a blue pill button in the middle of the bar that opens the New Job form (FR-18) (BA decision, 24 Nov 2026; OQ-70 closed). UI texts on the Provider's screens use sentence case; only the tab and status names Active, Completed and Canceled always start with a capital, as in "Move to Active" (BA decision, 24 Nov 2026). Where the Estimates and Invoices screen (FR-36) is reached from is open `[OPEN — OQ-79]`. The look of other new screens isn't in the sources `[OPEN — OQ-62]`.
+(MVP Scope v1.1 App navigation; M20 1:57.) The label is "Add job", and the item is a blue pill button in the middle of the bar that opens the New Job form (FR-18) (BA decision, 24 Nov 2026; OQ-70 closed). UI texts on the Provider's screens use sentence case; only the tab and status names Active, Completed and Canceled always start with a capital, as in "Move to Active" (BA decision, 24 Nov 2026). Where the Estimates and Invoices screen (FR-36) is reached from is open (most likely More; to be discussed) `[OPEN — OQ-79]`. The look of other new screens isn't in the sources `[OPEN — OQ-62]`.
 
 ## 5. Non-functional requirements
 
@@ -1030,14 +1030,15 @@ SM-1, SM-2 and SM-C1 depend on the Subscription and can be measured only from Re
 | OQ-69 | Colour of the Job status chip "Active". **Closed on 2026-11-24** (BA decision, 24 Nov 2026): Active is light blue (Info family). | Design | Team | MVP Scope v1.1 Job status | — |
 | OQ-70 | Label of the navigation button: "Add job" or "Add Job". **Closed on 2026-11-24** (BA decision, 24 Nov 2026): "Add job". UI texts on the Provider's screens use sentence case; the 6 Nov rule that Job, Estimate and Invoice always start with a capital letter on the Provider's screens is revoked. | Design | Team | FR-68 | — |
 | OQ-71 | Which example text to use for the Confirm dialog, now that an Estimate is canceled only together with its Job (MVP Scope v1.1 Estimate status)? **Closed on 2026-11-24** (BA decision, 24 Nov 2026): use the Job cancel dialog, "Cancel this job?", as the example. | Design | Team | MVP Scope v1.1 Estimate status | — |
-| OQ-72 | **Open.** Texts of the error messages on the New Job form (Customer, Job description, Visits) and in the Visit form (an empty field; the end time not later than the start time). | Flow | Client | FR-18, FR-22 | — |
-| OQ-73 | **Open.** Loading and error states of the Choose customer list: the same as on the Customers screen? | Flow | Team | FR-18 | — |
-| OQ-74 | **Open.** Does the Choose customer search also match the email, or only the name and phone (as on the Customers screen)? | Flow | Client | FR-18, FR-12 | — |
-| OQ-75 | **Open.** Visits of a Completed or Canceled Job: can they be added, changed or deleted? | Flow | Client | FR-22, FR-20 | — |
-| OQ-76 | **Open.** Can a Visit have a date in the past, to record a visit that already happened? | Flow | Client | FR-22 | — |
-| OQ-77 | **Open.** Overlapping Visits: show a warning that doesn't block saving? | Flow | Client | FR-22 | — |
-| OQ-78 | **Open.** Are Visits of the same day sorted by start time? | Flow | Team | FR-22, FR-24 | — |
-| OQ-79 | **Open.** Where is the list of all Estimates and Invoices reached from, now that its button is removed from the Jobs screen (client decision, 24 Nov 2026)? Most likely More. | Flow | Client | FR-36, FR-45, FR-68 | — |
+| OQ-72 | Texts of the error messages on the New Job form (Customer, Job description, Visits) and in the Visit form (an empty field; the end time not later than the start time). **Closed on 2026-11-24** (BA decision, 24 Nov 2026): New Job form: no Customer, "Choose a customer."; no Job description (or spaces only), "Add a job description."; no Visit, "Add at least one visit.". Visit form: no date, "Choose a date."; no start time, "Choose a start time."; no end time, "Choose an end time."; the end not later than the start, "End time must be after the start."; no purpose, "Add a purpose.". | Flow | Client | FR-18, FR-22 | — |
+| OQ-73 | Loading and error states of the Choose customer list: the same as on the Customers screen? **Closed on 2026-11-24** (BA decision, 24 Nov 2026): the same as on the Customers screen: skeleton rows while loading; on failure "Couldn't load. Check your signal and try again." with **Try again**. | Flow | Team | FR-18 | — |
+| OQ-74 | Does the Choose customer search also match the email, or only the name and phone (as on the Customers screen)? **Closed on 2026-11-24** (BA decision, 24 Nov 2026): only the name and phone, the same as on the Customers screen; the email isn't searched. | Flow | Client | FR-18, FR-12 | — |
+| OQ-75 | Visits of a Completed or Canceled Job: can they be added, changed or deleted? **Closed on 2026-11-24** (BA decision, 24 Nov 2026): view only: there's no **Add visit**, and Visits can't be changed or deleted. | Flow | Client | FR-22, FR-20 | — |
+| OQ-76 | Can a Visit have a date in the past, to record a visit that already happened? **Closed on 2026-11-24** (BA decision, 24 Nov 2026): only today or a later date can be chosen; past days are inactive in the date picker. | Flow | Client | FR-22 | — |
+| OQ-77 | Overlapping Visits: show a warning that doesn't block saving? **Closed on 2026-11-24** (BA decision, 24 Nov 2026): when another Visit that day (on any Job) overlaps the chosen time, a warning is shown under the time fields, for example "You have another visit 10:00 AM–12:00 PM that day."; saving is still allowed. | Flow | Client | FR-22 | — |
+| OQ-78 | Are Visits of the same day sorted by start time? **Closed on 2026-11-24** (BA decision, 24 Nov 2026): yes, by start time, earliest first. | Flow | Team | FR-22, FR-24 | — |
+| OQ-79 | **Open.** Where is the list of all Estimates and Invoices reached from, now that its button is removed from the Jobs screen (client decision, 24 Nov 2026)? Most likely from More; to be discussed. | Flow | Client | FR-36, FR-45, FR-68 | — |
+| OQ-80 | A Visit with a past date: can it be changed or deleted? **Closed on 2026-11-24** (BA decision, 24 Nov 2026): view only: tapping it opens it without **Save** and without **Delete visit**; it can't be changed or deleted. So Edit visit and Delete visit apply only to Visits dated today or later in an Active Job. | Flow | Client | FR-22 | — |
 
 ## 12. Assumptions index
 
