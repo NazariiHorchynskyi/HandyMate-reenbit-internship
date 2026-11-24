@@ -112,3 +112,22 @@ The tests:
 - (c) `openapi.json`, the generated client and the three spec fixtures – 0.15 h;
 - `bmad-code-review`, `bmad-review` and fixes – 0.25 h;
 - The checks (`dotnet build/test/format`, `npm run check`) – 0.1 h.
+
+## 9. Progress
+- **2026-11-24, done** as in section 4. Branch `task/customer-list-email-#218` from `feature/3.2-choose-or-add-customer`.
+- **Commits:**
+  - this note (`8c584a6`);
+  - (a) the failing tests (`f6353e7`): the Api row's field set and emails, and the SQL that selects `[Email]`; 4 tests red before (b);
+  - (b) the row, the projection, the DTO and the comments (`27ab167`), with the tests that need the new constructor;
+  - (c) `openapi.json`, the generated client and the three spec fixtures (`92a48e9`);
+  - review fixes (`54b02dc`, `4bb4611`).
+- **Changed from this note:** none in the design. The review added tests: a mapping test for every row field, a different email for each seeded Customer, a mixed-case email that comes back as saved, and Provider B's email absent from Provider A's list. The docs now say the email is trimmed and keeps its case, and name Choose customer.
+- **Review** (`bmad-code-review`: four layers, 10 findings; then `bmad-review`: three lenses, 13 findings): 9 patched, 2 deferred (one covers three findings), the rest rejected.
+- **Deferred** (`_bmad-output/implementation-artifacts/deferred-work.md`): the missing `GET /api/customers` row in the server README; the client search and rows that ignore the email, for the Choose customer task.
+- **Checks:**
+  - `dotnet build -c Release`: 0 warnings, 0 errors; `openapi.json` committed.
+  - `dotnet test -c Release`: 1,559 passed, 10 skipped (environment-dependent), 0 failed.
+  - `dotnet format --verify-no-changes`: clean.
+  - `npm run check`: 1,976 tests pass in 103 files. One test failed once while the server tests ran at the same time and passed on its own and in two reruns.
+- **PR size:** 15 files, +230 / −40, including this note; 21 lines of it are generated.
+- **Actual:** about 35 min (2026-11-24, 17:28–18:03), including this note, the reviews and the checks, against the estimate of 1 h.
