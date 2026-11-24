@@ -21,18 +21,19 @@ public sealed record CustomerListResponse(
     }
 }
 
-/// <summary>One row of the Customer list. It never carries the email, the On-site contact or the private notes.</summary>
+/// <summary>One row of the Customer list. It never carries the On-site contact or the private notes.</summary>
 /// <param name="Id">The Customer id.</param>
 /// <param name="Name">A person's first and last name, or a business name, in its cleaned-up form.</param>
+/// <param name="Email">The email in its cleaned-up form, e.g. <c>linda@example.com</c>; always set.</param>
 /// <param name="Phones">Every phone number as 10 digits, e.g. <c>5552345678</c>, in their saved order; empty when none. The client searches and formats them.</param>
 /// <param name="FirstAddress">The text of the first Address in the saved order, e.g. <c>12 Main St, Apt #4</c>; null when there are no Addresses.</param>
-public sealed record CustomerListItemResponse(Guid Id, string Name, IReadOnlyList<string> Phones, string? FirstAddress)
+public sealed record CustomerListItemResponse(Guid Id, string Name, string Email, IReadOnlyList<string> Phones, string? FirstAddress)
 {
     public static CustomerListItemResponse From(CustomerListItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        return new CustomerListItemResponse(item.Id, item.Name, item.Phones, item.FirstAddress);
+        return new CustomerListItemResponse(item.Id, item.Name, item.Email, item.Phones, item.FirstAddress);
     }
 
     // ToString() shows the id only: the rest is personal data, and an accidental log must not carry it.

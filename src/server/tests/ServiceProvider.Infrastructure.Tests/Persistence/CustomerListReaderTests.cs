@@ -42,12 +42,13 @@ public sealed class CustomerListReaderTests
     }
 
     [Fact]
-    public async Task A_row_has_the_phones_in_saved_order_and_the_first_Address_or_none()
+    public async Task A_row_has_the_email_the_phones_in_saved_order_and_the_first_Address_or_none()
     {
         var provider = await SeedProviderAsync();
         var full = await SaveNewAsync(
             provider.Id,
             "Anna",
+            email: "anna@example.com",
             phones: ["5559998888", "5552345678"],
             addresses:
             [
@@ -60,9 +61,11 @@ public sealed class CustomerListReaderTests
 
         Assert.Equal(2, rows.Count);
         Assert.Equal(full.Id, rows[0].Id);
+        Assert.Equal("anna@example.com", rows[0].Email);
         Assert.Equal(["5559998888", "5552345678"], rows[0].Phones);
         Assert.Equal("7 Oak Ave", rows[0].FirstAddress);
         Assert.Equal(empty.Id, rows[1].Id);
+        Assert.Equal("customer@example.com", rows[1].Email);
         Assert.Empty(rows[1].Phones);
         Assert.Null(rows[1].FirstAddress);
     }
@@ -172,6 +175,7 @@ public sealed class CustomerListReaderTests
 
         Assert.Equal([anna.Id, bob.Id], active.Items.Select(row => row.Id));
         Assert.Equal([carl.Id, dana.Id], archived.Items.Select(row => row.Id));
+        Assert.All(archived.Items, row => Assert.Equal("customer@example.com", row.Email));
         Assert.Equal(2, active.ArchivedCount);
         Assert.Equal(2, archived.ArchivedCount);
     }
@@ -281,13 +285,14 @@ public sealed class CustomerListReaderTests
         Guid providerId,
         string name,
         IReadOnlyList<string>? phones = null,
-        IReadOnlyList<CustomerAddressInput>? addresses = null)
+        IReadOnlyList<CustomerAddressInput>? addresses = null,
+        string email = "customer@example.com")
     {
         var customer = Customer.Create(
             providerId,
             UtcNow,
             name,
-            "customer@example.com",
+            email,
             phones ?? ["5552345678"],
             addresses ?? [new CustomerAddressInput("12 Main St", CustomerAddressLabel.Home)],
             "Mike",

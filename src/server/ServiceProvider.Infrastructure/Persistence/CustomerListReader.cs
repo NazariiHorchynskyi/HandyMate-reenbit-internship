@@ -20,7 +20,7 @@ internal sealed class CustomerListReader(AppDbContext dbContext) : ICustomerList
             ? customers.Where(c => c.ArchivedAt != null)
             : customers.Where(c => c.ArchivedAt == null);
 
-        // One projection in SQL: the email, On-site contact and private notes columns are never selected, and no whole
+        // One projection in SQL: the On-site contact and private notes columns are never selected, and no whole
         // Customer is loaded. The (ProviderId, Name) index finds the Provider's rows; Id keeps equal names in a stable order.
         var items = await customers
             .OrderBy(c => c.Name)
@@ -28,6 +28,7 @@ internal sealed class CustomerListReader(AppDbContext dbContext) : ICustomerList
             .Select(c => new CustomerListItem(
                 c.Id,
                 c.Name,
+                c.Email,
                 c.Phones.OrderBy(phone => phone.Position).Select(phone => phone.Number).ToList(),
                 c.Addresses.OrderBy(address => address.Position).Select(address => address.Text).FirstOrDefault()))
             .ToListAsync(cancellationToken);
