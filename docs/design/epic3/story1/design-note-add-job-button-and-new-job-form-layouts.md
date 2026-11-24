@@ -41,9 +41,10 @@
 4. **Fields: A, wrap.** **Reason:** the text never shrinks to fit. The Customer row shows the name in bold, the email in gray and the phone (two lines without a phone).
 5. **As in the existing forms.** **Reason:** one look for the Provider:
    - Errors: shared field error under the Customer row and the Visits part; focus on the Customer row.
+   - Saving: a spinner in Save, as in the item form (no separate layout).
    - Save failure: shared danger banner with **Try again** at the top of the form.
    - Discard: shared dialog, **Keep editing** (blue, top) and **Discard** (white, red).
-6. **`job_created`:** minimal; ← Back and the bell as the shell header shows today; description, Customer, Address, Visits, Active chip.
+6. **`job_created`:** minimal; ← Back and the bell as the shell header shows today; the Job description, "Created" date and Active chip, the Customer (name, phone, email), the Address and the Visits with Add visit.
 
 ## 5. Risks and impact
 1. **Sheets on a sheet:** Add visit (3.3) and New customer (3.2) are sheets and would open on top of this one, against EXPERIENCE.md; Choose customer is described as a screen with "‹ New Job". These tasks need a decision.
@@ -53,11 +54,12 @@
 5. **Texts:** the messages are proposals until agreed.
 
 ## 6. Technologies
-- Design canvas (`.dc.html` artboards, 360 px wide) – current release.
+- Plain HTML artboards, 360 px wide and 800–1330 px high (as tall as the content), rendered to PNG with headless Edge.
 - System font stack from DESIGN.md; PNG export for `layouts/`.
 
 ## 7. Questions for the BA/QA intern
 - **Requirements:** texts under Customer, Job description and Visits (proposed: "Choose a customer.", "Add a Job description.", "Add at least one visit.", and "Use up to 100 characters." as for Notes).
+- **Requirements:** is a Visit required to save a Job? Story 3.1 says at least one, but FR24 and the mismatches document question it.
 - **Requirements:** where Add job lives, the Jobs screen or the middle of the bottom bar (docs and the story differ).
 - **Acceptance criteria:** how Choose customer and the Visits sheets open from a sheet (see Risks, point 1); Cancel next to Save.
 
