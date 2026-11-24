@@ -132,3 +132,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t2c-add-item-from-picker.md`
   summary: The Item picker's list scroll position is lost after the Add new item form closes; a long list starts at the top again.
   evidence: Real (low): the picker's sheet is destroyed while the form shows (one sheet at a time) and created again on return; the search text is kept, the scroll offset is not. Settle by keeping the offset in a signal and restoring it after render.
+
+## Deferred from: code review of design-note-customer-list-email.md (2026-11-24)
+
+- source_spec: `docs/design/epic3/story2/design-note-customer-list-email.md`
+  summary: The server README's endpoint table has no row for `GET /api/customers` (`?archived`, `archivedCount`, the row `{ id, name, email, phones, firstAddress }`); only `POST /api/customers` and `GET /api/customers/{id}` are listed.
+  evidence: Pre-existing since Story 2.2 (low): the contract is documented only in the controller remarks and `openapi.json`. Settle by adding the row to `src/server/README.md`.

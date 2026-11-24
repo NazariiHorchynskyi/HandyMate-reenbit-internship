@@ -55,7 +55,7 @@ public sealed class CustomerListReaderTests
                 new CustomerAddressInput("7 Oak Ave", CustomerAddressLabel.Rental),
                 new CustomerAddressInput("12 Main St", CustomerAddressLabel.Home),
             ]);
-        var empty = await SaveNewAsync(provider.Id, "Bob", phones: [], addresses: []);
+        var empty = await SaveNewAsync(provider.Id, "Bob", phones: [], addresses: [], email: "bob@example.com");
 
         var rows = await ListAsync(provider.Id);
 
@@ -65,7 +65,7 @@ public sealed class CustomerListReaderTests
         Assert.Equal(["5559998888", "5552345678"], rows[0].Phones);
         Assert.Equal("7 Oak Ave", rows[0].FirstAddress);
         Assert.Equal(empty.Id, rows[1].Id);
-        Assert.Equal("customer@example.com", rows[1].Email);
+        Assert.Equal("bob@example.com", rows[1].Email);
         Assert.Empty(rows[1].Phones);
         Assert.Null(rows[1].FirstAddress);
     }
@@ -165,8 +165,8 @@ public sealed class CustomerListReaderTests
         var provider = await SeedProviderAsync();
         var bob = await SaveNewAsync(provider.Id, "bob");
         var anna = await SaveNewAsync(provider.Id, "Anna");
-        var dana = await SaveNewAsync(provider.Id, "Dana");
-        var carl = await SaveNewAsync(provider.Id, "Carl");
+        var dana = await SaveNewAsync(provider.Id, "Dana", email: "dana@example.com");
+        var carl = await SaveNewAsync(provider.Id, "Carl", email: "carl@example.com");
         await SetArchivedAsync(dana, archived: true);
         await SetArchivedAsync(carl, archived: true);
 
@@ -175,7 +175,7 @@ public sealed class CustomerListReaderTests
 
         Assert.Equal([anna.Id, bob.Id], active.Items.Select(row => row.Id));
         Assert.Equal([carl.Id, dana.Id], archived.Items.Select(row => row.Id));
-        Assert.All(archived.Items, row => Assert.Equal("customer@example.com", row.Email));
+        Assert.Equal(["carl@example.com", "dana@example.com"], archived.Items.Select(row => row.Email));
         Assert.Equal(2, active.ArchivedCount);
         Assert.Equal(2, archived.ArchivedCount);
     }

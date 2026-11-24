@@ -479,7 +479,7 @@ public sealed class CustomersControllerTests
         Assert.Equal(JsonValueKind.Null, items[1].GetProperty("firstAddress").ValueKind);
         Assert.Equal("Mary-Jane O'Brien", items[2].GetProperty("name").GetString());
 
-        // The email in its cleaned-up form, as the card saved it.
+        // Created through FullCard() as " mj@example.com ": the list returns it trimmed, as saved.
         Assert.Equal("mj@example.com", items[2].GetProperty("email").GetString());
         Assert.Equal(["5552345678", "5553456789"], Strings(items[2].GetProperty("phones")));
         Assert.Equal("12 Main St, Apt #4", items[2].GetProperty("firstAddress").GetString());

@@ -868,7 +868,7 @@ export class CustomersClient {
     }
 
     /**
-     * Lists the signed-in Provider's active or archived Customers, A to Z by name, with the archived count (Stories 2.2 and 2.3).
+     * Lists the signed-in Provider's active or archived Customers, A to Z by name, with the archived count (Stories 2.2, 2.3 and 3.2).
      * @param archived (optional) False (the default) for the active Customers, true for the archived ones.
      * @return OK
      */
@@ -2550,7 +2550,7 @@ export interface CustomerListItemResponse {
     id: string;
     /** A person's first and last name, or a business name, in its cleaned-up form. */
     name: string;
-    /** The email in its cleaned-up form, e.g. `linda@example.com`; always set. */
+    /** The email as saved (trimmed, case kept); always set. Choose customer shows it (Story 3.2). */
     email: string;
     /** Every phone number as 10 digits, e.g. `5552345678`, in their saved order; empty when none. The client searches and formats them. */
     phones: string[];
@@ -2560,7 +2560,7 @@ export interface CustomerListItemResponse {
     [key: string]: any;
 }
 
-/** The signed-in Provider's active or archived Customers for the Customers tab and the Archived customers screen (Stories 2.2 and 2.3), in an object so later fields do not break the contract. */
+/** The signed-in Provider's active or archived Customers for the Customers tab, the Archived customers screen and Choose customer (Stories 2.2, 2.3 and 3.2), in an object so later fields do not break the contract. */
 export interface CustomerListResponse {
     /** The rows, A to Z by name (case ignored), equal names in a stable order; empty when there are none. */
     items: CustomerListItemResponse[];

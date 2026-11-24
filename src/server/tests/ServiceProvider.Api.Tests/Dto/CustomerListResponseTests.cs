@@ -11,8 +11,20 @@ public sealed class CustomerListResponseTests
         var id = Guid.NewGuid();
         var row = CustomerListItemResponse.From(new CustomerListItem(id, "Linda Carter", "linda@example.com", ["5552345678"], "12 Main St"));
 
-        Assert.Equal("linda@example.com", row.Email);
         Assert.Equal($"CustomerListItemResponse {{ Id = {id} }}", row.ToString());
+    }
+
+    [Fact]
+    public void From_maps_every_row_field()
+    {
+        var id = Guid.NewGuid();
+        var row = CustomerListItemResponse.From(new CustomerListItem(id, "Zorvan Pellicott", "zorvan@example.com", ["5552345678", "5553456789"], "12 Main St"));
+
+        Assert.Equal(id, row.Id);
+        Assert.Equal("Zorvan Pellicott", row.Name);
+        Assert.Equal("zorvan@example.com", row.Email);
+        Assert.Equal(["5552345678", "5553456789"], row.Phones);
+        Assert.Equal("12 Main St", row.FirstAddress);
     }
 
     [Fact]
