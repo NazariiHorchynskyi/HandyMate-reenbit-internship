@@ -16,7 +16,7 @@ Everything follows the Customer and CatalogItem pattern (Design Notes 2.1-T2, 2.
 3. The handler checks that the Customer exists through the isolation query filter. A missing id and another Provider's Customer both give `job.customer_not_found` on `customerId` (`400`).
 4. The handler reads the Provider's time zone and calls `Job.Create`, which sets `Status = Active`, `CreatedOn` = today in that time zone, `Version = 0`, the trimmed description, the address as a copy (not a link to the Customer's Address) and the Visits.
 5. The Job and its Visits are added and saved with one `SaveChanges`, so in one transaction.
-6. The handler reads the saved Job back (step 7). The answer is `201` with `Location` and the Job: `id`, `status`, `createdOn`, `customer { id, name, email, phone }`, `address`, `description`, `visits` (sorted by date, then start time), `version`.
+6. The handler reads the saved Job back (step 7). The answer is `201` with `Location` and the Job: `id`, `status`, `createdOn`, `customer { id, name, email, phone }`, `address`, `description`, `visits` (sorted by date, then start time, then id), `version`.
 7. `GET /api/jobs/{id}` returns the same body with `200` and `no-store`; a missing id and another Provider's Job are both `404 resource.not_found`.
 
 ## 3. Alternatives
@@ -102,7 +102,7 @@ As in 2.4-T1a: the tests read the shared, fully migrated test database (`INFORMA
 ### 4.1 Contract (3.1-T1b keeps it)
 - **Domain** (`Domain/Jobs/`): `JobStatus { Active }`; `JobRules` (description and purpose 100, 1–5 Visits; the address uses the Customer address rules: `CustomerRules.CleanText`, up to 250, `IsValidAddressText`); `Job : IProviderOwned` with `Create(providerId, customerId, utcNow, timeZoneId, address, description, visits)`, which throws `ArgumentException` on a broken rule; `Visit` (`Id`, `JobId`, `Date`, `StartTime`, `EndTime`, `Purpose`), created only by `Job.Create`.
 - **Application** (`Application/Jobs/`): `JobInput` and `VisitCardInput` (nullable fields); `JobValidator`, `JobErrorCodes`, `JobError`; `JobDetails`, `JobCustomer` (id, name, email, first phone; no private notes), `VisitDetails`; `CreateJobResult`; `IJobRepository` (`Add`, `GetAsync` with the Visits sorted, `CustomerExistsAsync`, `SaveChangesAsync`); `CreateJob/` and `GetJob/` command, query and handlers.
-- **Infrastructure:** a `JobRepository` stub that throws, registered so the API answers `501`; no `DbSet` until 3.1-T1b.
+- **Infrastructure:** a `JobRepository` stub that throws, registered so the API answers `501`; no `DbSet` until 3.1-T1b. 3.1-T1b maps `Visit` as an owned collection of `Job` (table `Visits`, its own `Id` key, `JobId` as the owner key), so the existing `AppDbContextModelTests` isolation check covers it through its Job and its allowlist stays as it is.
 - **Api:** `JobsController` (`POST /api/jobs` → `201` with `Location` and the Job in the body; `GET /api/jobs/{id}`); `CreateJobRequest`, `CreateVisitRequest`, `JobResponse`, `JobCustomerResponse`, `VisitResponse`; dates `"2026-11-25"`, times `"14:30:00"`, no time zone; the codes in `ErrorCodes`. NSwag generates `JobsClient.createJob` and `getJob`.
 
 ### 4.2 Error codes
@@ -146,10 +146,13 @@ Only what the project already uses:
 
 ## 7. Questions for the BA/QA intern
 - **Acceptance criteria:** a Visit date in the past on a new Job. Proposed: allowed, no check (as 3.3-T1b open question 1).
+- **Acceptance criteria:** a Visit date far in the future, for example a mistyped year such as 2062 or 9999. Proposed: no limit for now; the date picker makes a wrong year unlikely.
+- **Requirements:** a Visit that runs past midnight, for example an emergency call from 10:00 PM to 1:00 AM. Today the end must be later than the start on the same day, so it is refused as `visit.end_not_after_start`. Proposed: keep the rule; the Provider adds two Visits (10:00 PM–11:59 PM and 12:00 AM–1:00 AM).
+- **Acceptance criteria:** `job.customer_not_found` together with other field errors. Today the Customer is checked only when every field is valid, so a Provider who fixes the other fields sees "This customer is no longer available" only on the second Save. Proposed: keep it; it happens only with a wrong or stale Customer id, which the Choose customer screen doesn't produce.
 
 
 ## 8. Estimate
-**3 hours.** 2.4-T1a (one flat entity, 7 codes, 61 tests) was estimated at 2.5 h and took about 1 h 10 min. This task has two entities, 15 codes, the time zone date and a two-table migration, so about the same number of tests again plus the Visit cases.
+**3 hours.** 2.4-T1a (one flat entity, 7 codes, 61 tests) was estimated at 2.5 h and took about 1 h 10 min. This task has two entities, 16 codes, the time zone date and a two-table migration, so about the same number of tests again plus the Visit cases.
 
 - design note: 0.5 h;
 - stubs (Domain, Application, Api, Infrastructure): 0.75 h;

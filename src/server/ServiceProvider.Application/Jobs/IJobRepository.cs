@@ -1,0 +1,26 @@
+﻿using ServiceProvider.Domain.Jobs;
+
+namespace ServiceProvider.Application.Jobs;
+
+/// <summary>
+/// Port: adds and reads the current Provider's Jobs (<see cref="Providers.ICurrentProvider"/>). Another Provider's Job
+/// or Customer is never found, exactly like a missing one. Implemented in Infrastructure.
+/// </summary>
+public interface IJobRepository
+{
+    /// <summary>Adds a new Job with its Visits; they are written by the next <see cref="SaveChangesAsync"/>.</summary>
+    void Add(Job job);
+
+    /// <summary>
+    /// The Job for display (not tracked), with its Customer and its Visits sorted by date, then start time, then id; null
+    /// when it does not exist or belongs to another Provider.
+    /// </summary>
+    Task<JobDetails?> GetAsync(Guid jobId, CancellationToken cancellationToken);
+
+    /// <summary>Whether the Customer exists and is the current Provider's; an archived Customer counts.</summary>
+    Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken);
+
+    /// <summary>Saves the added Job and its Visits in one transaction.</summary>
+    /// <returns>True when saved; false when another save changed a loaded Job after it was loaded.</returns>
+    Task<bool> SaveChangesAsync(CancellationToken cancellationToken);
+}
