@@ -17,6 +17,7 @@ import {
 } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
 import { ItemForm } from './item-form';
+import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 
 /** The item the Edit form opens with. */
 const ITEM: CatalogItem = {
@@ -589,7 +590,7 @@ describe('ItemForm', () => {
 
   describe('unsaved changes', () => {
     it.each(CLOSE_WAYS)(
-      '%s on a changed form asks "Discard changes?" with Discard and Keep editing, and does not close',
+      '%s on a changed form asks "Discard changes?" in a confirm dialog with Discard and Keep editing, and does not close',
       async (_, close) => {
         await create();
         await type(nameInput(), 'AC repair');
@@ -600,9 +601,11 @@ describe('ItemForm', () => {
         expect(savedEvents).toHaveLength(0);
         expect(goneEvents).toBe(0);
         expect(deleteEvents).toBe(0);
-        expect(text('.footer')).toContain('Discard changes?');
-        expect(mustButton('Discard').closest('.footer')).not.toBeNull();
-        expect(mustButton('Keep editing').closest('.footer')).not.toBeNull();
+        expect(discardDialog(root())).not.toBeNull();
+        expect(mustButton('Discard').closest('[role="alertdialog"]')).toBe(discardDialog(root()));
+        expect(mustButton('Keep editing').closest('[role="alertdialog"]')).toBe(
+          discardDialog(root()),
+        );
       },
     );
 
@@ -626,7 +629,7 @@ describe('ItemForm', () => {
       await click(mustButton('Cancel'));
 
       expect(closedEvents).toBe(0);
-      expect(text('.footer')).toContain('Discard changes?');
+      expect(discardDialog(root())).not.toBeNull();
     });
 
     it('only spaces typed in Item name on Add are no change: Cancel closes at once', async () => {
@@ -678,7 +681,7 @@ describe('ItemForm', () => {
 
       await click(mustButton('Keep editing'));
 
-      expect(text('.footer') ?? '').not.toContain('Discard changes?');
+      expect(discardDialog(root())).toBeNull();
       expect(nameInput().value).toBe('AC repair');
       expect(priceInput().value).toBe('80');
       expect(mustButton('Save')).toBeDefined();
@@ -925,45 +928,33 @@ describe('ItemForm', () => {
       expect(document.activeElement).toBe(nameInput());
     });
 
-    it('with "Discard changes?" showing, Try again on the save banner takes the question away and brings Cancel and Save back', async () => {
-      createItem.mockReturnValueOnce(NETWORK()).mockReturnValueOnce(new Subject<CatalogItem>());
+    it('with "Discard changes?" showing after a failed save, the banner and its Try again are inert behind the dialog', async () => {
+      createItem.mockReturnValueOnce(NETWORK());
       await create();
       await fillValid();
       await save();
       await flush();
       await click(mustButton('Cancel'));
-      expect(text('.footer')).toContain('Discard changes?');
+      expect(discardDialog(root())).not.toBeNull();
 
-      await click(bannerButton('Try again'));
-
-      expect(createItem).toHaveBeenCalledTimes(2);
-      expect(query('.footer .discard')).toBeNull();
-      expect(button('Discard')).toBeUndefined();
-      expect(mustButton('Cancel')).toBeDefined();
-      expect(mustButton('Save')).toBeDefined();
+      expect(bannerButton('Try again').closest('[inert]')).not.toBeNull();
+      expect(createItem).toHaveBeenCalledTimes(1);
       expect(closedEvents).toBe(0);
     });
 
-    it('with "Discard changes?" showing after a 409, Reload takes the question away and brings Cancel and Save back while it reads', async () => {
+    it('with "Discard changes?" showing after a 409, the banner and its Reload are inert behind the dialog', async () => {
       updateItem.mockReturnValueOnce(
         throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
       );
-      getItem.mockReturnValue(new Subject<CatalogItem>());
       await create(ITEM);
       await type(nameInput(), 'Typed name');
       await save();
       await flush();
       await click(mustButton('Cancel'));
-      expect(text('.footer')).toContain('Discard changes?');
+      expect(discardDialog(root())).not.toBeNull();
 
-      await click(bannerButton('Reload'));
-
-      expect(getItem).toHaveBeenCalledTimes(1);
-      expect(query('.footer .discard')).toBeNull();
-      expect(button('Discard')).toBeUndefined();
-      expect(mustButton('Cancel')).toBeDefined();
-      expect(mustButton('Save')).toBeDefined();
-      expect(nameInput().value).toBe('Typed name');
+      expect(bannerButton('Reload').closest('[inert]')).not.toBeNull();
+      expect(getItem).not.toHaveBeenCalled();
       expect(closedEvents).toBe(0);
     });
 
