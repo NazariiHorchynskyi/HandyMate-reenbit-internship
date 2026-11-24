@@ -23,6 +23,8 @@ using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Customers.RestoreCustomer;
 using ServiceProvider.Application.Customers.UpdateCustomer;
+using ServiceProvider.Application.Jobs.CreateJob;
+using ServiceProvider.Application.Jobs.GetJob;
 using ServiceProvider.Application.Providers.CompleteOnboarding;
 using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Application.Providers.RemoveLogo;
@@ -72,6 +74,8 @@ public static class DependencyInjection
         services.AddScoped<ListCatalogItemsQueryHandler>();
         services.AddScoped<UpdateCatalogItemCommandHandler>();
         services.AddScoped<DeleteCatalogItemCommandHandler>();
+        services.AddScoped<CreateJobCommandHandler>();
+        services.AddScoped<GetJobQueryHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
 

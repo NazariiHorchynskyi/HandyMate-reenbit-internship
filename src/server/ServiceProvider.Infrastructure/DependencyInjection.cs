@@ -17,6 +17,7 @@ using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Email;
+using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Persistence;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Application.Providers.GetProvider;
@@ -66,6 +67,7 @@ public static class DependencyInjection
         services.AddScoped<ICustomerListReader, CustomerListReader>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICatalogItemRepository, CatalogItemRepository>();
+        services.AddScoped<IJobRepository, JobRepository>();
         services.AddHealthChecks()
             .AddCheck<DatabaseReadyHealthCheck>(DatabaseReadyHealthCheck.Name, tags: [HealthCheckTags.Ready]);
 

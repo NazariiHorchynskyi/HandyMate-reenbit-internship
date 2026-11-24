@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.CatalogItems;
 using ServiceProvider.Application.Customers;
+using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 
 namespace ServiceProvider.Api.Errors;
@@ -182,6 +183,56 @@ internal static class ErrorCodes
 
     /// <summary>A catalog item without a Tax status (field error).</summary>
     public const string CatalogItemTaxStatusRequired = CatalogItemErrorCodes.TaxStatusRequired;
+
+    // Job and Visit codes (Story 3.1) are produced by Application handlers; the strings are defined once, in JobErrorCodes.
+
+    /// <summary>A Job without a Customer (field error).</summary>
+    public const string JobCustomerRequired = JobErrorCodes.CustomerRequired;
+
+    /// <summary>A Job whose Customer does not exist or is another Provider's (field error on <c>customerId</c>).</summary>
+    public const string JobCustomerNotFound = JobErrorCodes.CustomerNotFound;
+
+    /// <summary>A Job without a description, or with spaces only (field error).</summary>
+    public const string JobDescriptionRequired = JobErrorCodes.DescriptionRequired;
+
+    /// <summary>A Job description over 100 characters after trimming (field error).</summary>
+    public const string JobDescriptionTooLong = JobErrorCodes.DescriptionTooLong;
+
+    /// <summary>A Job description with a line break (field error).</summary>
+    public const string JobDescriptionInvalid = JobErrorCodes.DescriptionInvalid;
+
+    /// <summary>A Job address over 250 characters after cleaning up (field error).</summary>
+    public const string JobAddressTooLong = JobErrorCodes.AddressTooLong;
+
+    /// <summary>A Job address with a character the Customer address rule refuses (field error).</summary>
+    public const string JobAddressInvalid = JobErrorCodes.AddressInvalid;
+
+    /// <summary>A Job without a Visit (field error).</summary>
+    public const string JobVisitsRequired = JobErrorCodes.VisitsRequired;
+
+    /// <summary>A Job with more than 5 Visits (field error).</summary>
+    public const string JobTooManyVisits = JobErrorCodes.TooManyVisits;
+
+    /// <summary>A Visit without a date (field error).</summary>
+    public const string VisitDateRequired = JobErrorCodes.VisitDateRequired;
+
+    /// <summary>A Visit without a start time (field error).</summary>
+    public const string VisitStartTimeRequired = JobErrorCodes.VisitStartTimeRequired;
+
+    /// <summary>A Visit without an end time (field error).</summary>
+    public const string VisitEndTimeRequired = JobErrorCodes.VisitEndTimeRequired;
+
+    /// <summary>A Visit whose end time is not later than its start time (field error).</summary>
+    public const string VisitEndNotAfterStart = JobErrorCodes.VisitEndNotAfterStart;
+
+    /// <summary>A Visit without a purpose, or with spaces only (field error).</summary>
+    public const string VisitPurposeRequired = JobErrorCodes.VisitPurposeRequired;
+
+    /// <summary>A Visit purpose over 100 characters after trimming (field error).</summary>
+    public const string VisitPurposeTooLong = JobErrorCodes.VisitPurposeTooLong;
+
+    /// <summary>A Visit purpose with a line break (field error).</summary>
+    public const string VisitPurposeInvalid = JobErrorCodes.VisitPurposeInvalid;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
