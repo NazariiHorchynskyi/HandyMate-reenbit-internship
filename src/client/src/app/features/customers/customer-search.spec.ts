@@ -6,7 +6,7 @@ function item(
   phones: string[] = [],
   firstAddress?: string,
 ): CustomerListItemResponse {
-  return { id: name, name, phones, firstAddress };
+  return { id: name, name, email: 'customer@example.com', phones, firstAddress };
 }
 
 const ITEMS = [

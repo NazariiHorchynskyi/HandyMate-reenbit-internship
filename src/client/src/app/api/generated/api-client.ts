@@ -2544,12 +2544,14 @@ export interface CustomerAddressResponse {
     [key: string]: any;
 }
 
-/** One row of the Customer list. It never carries the email, the On-site contact or the private notes. */
+/** One row of the Customer list. It never carries the On-site contact or the private notes. */
 export interface CustomerListItemResponse {
     /** The Customer id. */
     id: string;
     /** A person's first and last name, or a business name, in its cleaned-up form. */
     name: string;
+    /** The email in its cleaned-up form, e.g. `linda@example.com`; always set. */
+    email: string;
     /** Every phone number as 10 digits, e.g. `5552345678`, in their saved order; empty when none. The client searches and formats them. */
     phones: string[];
     /** The text of the first Address in the saved order, e.g. `12 Main St, Apt #4`; null when there are no Addresses. */
