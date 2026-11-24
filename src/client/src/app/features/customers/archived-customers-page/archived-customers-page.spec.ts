@@ -13,14 +13,27 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { ArchivedCustomersPage } from './archived-customers-page';
 
 const ITEMS: CustomerListItemResponse[] = [
-  { id: 'id-ana', name: 'Ana Ruiz', phones: ['5550101111'], firstAddress: undefined },
+  {
+    id: 'id-ana',
+    name: 'Ana Ruiz',
+    email: 'ana@example.com',
+    phones: ['5550101111'],
+    firstAddress: undefined,
+  },
   {
     id: 'id-jose',
     name: 'José Ortiz',
+    email: 'jose@example.com',
     phones: ['5550104417', '5552345678'],
     firstAddress: '1 Elm St',
   },
-  { id: 'id-mike', name: 'Mike Lee', phones: [], firstAddress: '12 Oak St' },
+  {
+    id: 'id-mike',
+    name: 'Mike Lee',
+    email: 'mike@example.com',
+    phones: [],
+    firstAddress: '12 Oak St',
+  },
 ];
 
 function restored(id: string, name: string): CustomerResponse {
