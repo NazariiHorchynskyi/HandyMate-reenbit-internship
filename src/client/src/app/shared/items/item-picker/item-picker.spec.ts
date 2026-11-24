@@ -505,5 +505,36 @@ describe('ItemPicker', () => {
       expect(results()).toStrictEqual([{ kind: 'closed' }, { kind: 'closed' }]);
       expect(pickerShown()).toBe(false);
     });
+
+    it("gives the focus back to the caller's button on close after Add new item and Cancel", async () => {
+      // The caller's button that opens the picker, outside the picker as on the Estimate.
+      const opener = document.createElement('button');
+      opener.textContent = 'Add item';
+      document.body.append(opener);
+      try {
+        opener.focus();
+        await open(ITEMS);
+        await tapButton('Add new item');
+        const form = [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+          (candidate) => labelledBy(candidate) === 'Add new item',
+        );
+        const cancel = [...(form?.querySelectorAll('button') ?? [])].find(
+          (candidate) => nameOf(candidate) === 'Cancel',
+        );
+        if (!cancel) {
+          throw new Error('No Add new item form with Cancel is shown');
+        }
+        cancel.click();
+        await settle();
+        expect(dialog().contains(document.activeElement)).toBe(true);
+
+        await close();
+
+        expect(results()).toStrictEqual([{ kind: 'closed' }]);
+        expect(document.activeElement).toBe(opener);
+      } finally {
+        opener.remove();
+      }
+    });
   });
 });
