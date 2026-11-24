@@ -19,6 +19,7 @@ import {
 } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
 import { MyItemsPage } from './my-items-page';
+import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 
 const AC_REPAIR: CatalogItem = {
   id: 'id-ac',
@@ -86,6 +87,7 @@ describe('MyItemsPage', () => {
   let createItem: Mock<(body: CreateCatalogItemRequest) => Observable<CatalogItem>>;
   let updateItem: Mock<(id: string, body: UpdateCatalogItemRequest) => Observable<CatalogItem>>;
   let getItem: Mock<(id: string) => Observable<CatalogItem>>;
+  let deleteItem: Mock<(id: string) => Observable<void>>;
   /** How many times the answers of `list()` were subscribed to: each subscription is a new GET in the app. */
   let subscriptions: number;
 
@@ -93,6 +95,7 @@ describe('MyItemsPage', () => {
     createItem = vi.fn(() => new Subject<CatalogItem>());
     updateItem = vi.fn(() => new Subject<CatalogItem>());
     getItem = vi.fn(() => new Subject<CatalogItem>());
+    deleteItem = vi.fn(() => new Subject<void>());
   });
 
   /**
@@ -719,7 +722,13 @@ describe('MyItemsPage', () => {
           ]),
           {
             provide: CatalogItemService,
-            useValue: { list, create: createItem, update: updateItem, get: getItem },
+            useValue: {
+              list,
+              create: createItem,
+              update: updateItem,
+              get: getItem,
+              delete: deleteItem,
+            },
           },
           ToastService,
         ],
@@ -817,7 +826,9 @@ describe('MyItemsPage', () => {
       await backSettle();
 
       expectOnMyItems();
-      expect(itemForm()?.querySelector('.footer')?.textContent).toContain('Discard changes?');
+      expect(discardDialog(page())?.querySelector('h2')?.textContent?.trim()).toBe(
+        'Discard changes?',
+      );
       expect(itemForm()?.querySelector<HTMLInputElement>('input#item-name')?.value).toBe(
         'AC repair',
       );
@@ -853,7 +864,9 @@ describe('MyItemsPage', () => {
       await backSettle();
       location().back();
       await backSettle();
-      expect(itemForm()?.querySelector('.footer')?.textContent).toContain('Discard changes?');
+      expect(discardDialog(page())?.querySelector('h2')?.textContent?.trim()).toBe(
+        'Discard changes?',
+      );
 
       location().back();
       await backSettle();
@@ -861,7 +874,7 @@ describe('MyItemsPage', () => {
       // As Esc while the question shows: Keep editing.
       expectOnMyItems();
       expect(itemForm()).not.toBeNull();
-      expect(itemForm()?.querySelector('.footer')?.textContent).not.toContain('Discard changes?');
+      expect(discardDialog(page())).toBeNull();
       expect(itemForm()?.querySelector<HTMLInputElement>('input#item-name')?.value).toBe(
         'AC repair',
       );
@@ -874,6 +887,35 @@ describe('MyItemsPage', () => {
       expect(itemForm()).toBeNull();
       expectOnMyItems();
       await expectNextBackReachesMore();
+    });
+
+    it('Back while the Delete item dialog shows over a changed Edit form is Keep item: the form stays as typed, with nothing inert', async () => {
+      const opened = await openEditForm('Paint touch-up');
+      const name = opened.querySelector<HTMLInputElement>('input#item-name')!;
+      name.value = 'Paint touch-up, 2 coats';
+      name.dispatchEvent(new Event('input'));
+      await backSettle();
+      pageButton('Delete item').click();
+      await backSettle();
+      expect(page().querySelector('[role="alertdialog"] h2')?.textContent?.trim()).toBe(
+        'Delete Paint touch-up?',
+      );
+
+      location().back();
+      await backSettle();
+
+      expectOnMyItems();
+      expect(page().querySelector('[role="alertdialog"]')).toBeNull();
+      expect(page().querySelector('[inert]')).toBeNull();
+      expect(itemForm()?.querySelector<HTMLInputElement>('input#item-name')?.value).toBe(
+        'Paint touch-up, 2 coats',
+      );
+
+      // The form kept its history entry: the next Back asks "Discard changes?".
+      location().back();
+      await backSettle();
+      expectOnMyItems();
+      expect(discardDialog(page())).not.toBeNull();
     });
 
     it('Back while a save is on its way keeps the form and stays on My Items', async () => {
@@ -902,6 +944,123 @@ describe('MyItemsPage', () => {
         'Drain cleaning',
       );
       expect(itemForm()?.textContent).not.toContain('Discard changes?');
+    });
+
+    describe('the ⋮ menu and its Delete item dialog (Design Note 2.4-T7)', () => {
+      async function openItemMenu(name: string): Promise<void> {
+        page()
+          .querySelector<HTMLButtonElement>(`button[aria-label="Actions for ${name}"]`)!
+          .click();
+        await backSettle();
+        expect(page().querySelector('app-item-menu')).not.toBeNull();
+      }
+
+      async function openMenuDialog(name: string): Promise<void> {
+        await openItemMenu(name);
+        pageButton('Delete item').click();
+        await backSettle();
+        expect(page().querySelector('[role="alertdialog"] h2')?.textContent?.trim()).toBe(
+          `Delete ${name}?`,
+        );
+      }
+
+      function rowCount(): number {
+        return page().querySelectorAll('ul.rows > li').length;
+      }
+
+      it('Back with the menu open closes the menu and stays on My Items; the next Back reaches More', async () => {
+        await openItemMenu('Paint touch-up');
+
+        location().back();
+        await backSettle();
+
+        expectOnMyItems();
+        expect(page().querySelector('app-item-menu')).toBeNull();
+        await expectNextBackReachesMore();
+      });
+
+      it('Back with the Delete item dialog from the menu is Keep item: nothing is sent, the item stays, and the next Back reaches More', async () => {
+        await openMenuDialog('Paint touch-up');
+
+        location().back();
+        await backSettle();
+
+        expectOnMyItems();
+        expect(page().querySelector('[role="alertdialog"]')).toBeNull();
+        expect(deleteItem).not.toHaveBeenCalled();
+        expect(rowCount()).toBe(ITEMS.length);
+        await expectNextBackReachesMore();
+      });
+
+      it('Back while the DELETE from the menu is on its way keeps the dialog and stays; once deleted, the next Back reaches More', async () => {
+        const pending = new Subject<void>();
+        deleteItem.mockReturnValue(pending);
+        await openMenuDialog('Paint touch-up');
+        pageButton('Delete').click();
+        await backSettle();
+
+        location().back();
+        await backSettle();
+
+        expectOnMyItems();
+        expect(page().querySelector('[role="alertdialog"]')).not.toBeNull();
+
+        pending.next();
+        pending.complete();
+        await backSettle();
+
+        expect(page().querySelector('[role="alertdialog"]')).toBeNull();
+        expect(rowCount()).toBe(ITEMS.length - 1);
+        expectOnMyItems();
+        await expectNextBackReachesMore();
+      });
+
+      it.each<[string, () => Promise<void>]>([
+        [
+          'the menu closed by its scrim',
+          async () => {
+            await openItemMenu('Paint touch-up');
+            page().querySelector<HTMLElement>('app-item-menu .scrim')!.click();
+          },
+        ],
+        [
+          'Keep item in the dialog from the menu',
+          async () => {
+            await openMenuDialog('Paint touch-up');
+            pageButton('Keep item').click();
+          },
+        ],
+        [
+          'a delete from the menu',
+          async () => {
+            deleteItem.mockReturnValue(of(undefined));
+            await openMenuDialog('Paint touch-up');
+            pageButton('Delete').click();
+          },
+        ],
+        [
+          'Edit from the menu, then Cancel on the unchanged form',
+          async () => {
+            await openItemMenu('Paint touch-up');
+            pageButton('Edit').click();
+            await backSettle();
+            expect(itemForm()).not.toBeNull();
+            pageButton('Cancel').click();
+          },
+        ],
+      ])(
+        'after %s, nothing is left over the list and the next Back reaches More',
+        async (_, act) => {
+          await act();
+          await backSettle();
+
+          expect(page().querySelector('app-item-menu')).toBeNull();
+          expect(page().querySelector('[role="alertdialog"]')).toBeNull();
+          expect(itemForm()).toBeNull();
+          expectOnMyItems();
+          await expectNextBackReachesMore();
+        },
+      );
     });
 
     it('Forward onto the entry of a closed form shows no form and stays; the next Back reaches More', async () => {

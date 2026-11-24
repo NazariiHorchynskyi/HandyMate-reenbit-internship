@@ -2,7 +2,7 @@
   <app-sheet
     [heading]="heading()"
     [dirty]="dirty() || busy()"
-    (closeRequested)="footer.requestClose()"
+    (closeRequested)="footer.requestClose($event)"
   >
     <div class="column">
       @if (banner(); as message) {

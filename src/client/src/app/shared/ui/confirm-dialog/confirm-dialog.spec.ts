@@ -10,6 +10,16 @@ import { ConfirmDialog } from './confirm-dialog';
     <app-sheet heading="Edit thing" (closeRequested)="sheetRequests = sheetRequests + 1">
       <input id="field" aria-label="Field" />
       <button id="opener" type="button" (click)="open.set(true)">Archive thing</button>
+      <!-- Before the first dialog in the template, as Archive customer is before the footer's Discard dialog. -->
+      @if (replacing()) {
+        <app-confirm-dialog
+          id="second"
+          heading="Archive it instead?"
+          text="Another question."
+          actionLabel="Archive"
+          (cancelled)="replacing.set(false)"
+        />
+      }
       @if (open()) {
         <app-confirm-dialog
           heading="Archive this thing?"
@@ -29,6 +39,8 @@ import { ConfirmDialog } from './confirm-dialog';
 })
 class Host {
   readonly open = signal(false);
+  /** A second dialog that takes over from the first in the same render. */
+  readonly replacing = signal(false);
   readonly busy = signal(false);
   readonly actionLabel = signal('Archive thing');
   readonly keepLabel = signal('Keep it');
@@ -295,5 +307,21 @@ describe('ConfirmDialog', () => {
     expect(button('Keep customer').classList).toContain('secondary');
     expect(button('Archive thing').classList).toContain('primary');
     expect(button('Keep it')).toBeUndefined();
+  });
+
+  it("a dialog that replaces another in the same render gives the focus back to the first one's opener", async () => {
+    await openDialog();
+
+    host().open.set(false);
+    host().replacing.set(true);
+    await settle();
+    const second = el('#second');
+    expect(document.activeElement).toBe(second.querySelector('button.secondary'));
+
+    second.querySelector<HTMLButtonElement>('button.secondary')!.click();
+    await settle();
+
+    expect(el('#second')).toBeNull();
+    expect(document.activeElement).toBe(el('#opener'));
   });
 });

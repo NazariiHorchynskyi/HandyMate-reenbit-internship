@@ -1,0 +1,751 @@
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import type { Mock } from 'vitest';
+import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
+import { ApiProblemDetailsCode, SwaggerException } from '../../../api/generated/api-client';
+// Until 2.5-T2c moves the item form and its service out of My Items (Design Note 2.5-T2b, decision B2).
+import {
+  CatalogItem,
+  CatalogItemType,
+  CreateCatalogItemRequest,
+  TaxStatus,
+} from '../../../features/my-items/catalog-item';
+import { CatalogItemService } from '../../../features/my-items/catalog-item.service';
+import { ItemRowData } from '../item-row-data';
+import { ItemPicker } from './item-picker';
+import { ItemPickerResult, PickerItem } from './item-picker-result';
+
+/*
+ * Add new item from the Item picker, through a stub caller and a stubbed catalog service (Design Note 2.5-T2b, sections
+ * 4.1 and 4.2; layouts of 2.5-T2a). As in 2.5-T1b, everything is found by role, accessible name and visible text, never
+ * by CSS class or a child component's tag. The one exception is `app-item-picker`, to check that the caller removed
+ * the picker.
+ */
+
+const AC_REPAIR: PickerItem = {
+  id: 'id-ac',
+  name: 'AC repair',
+  unitPrice: 1234.56,
+  type: 'Service',
+  taxStatus: 'NotTaxable',
+};
+
+const PIPE: PickerItem = {
+  id: 'id-pipe',
+  name: '3/4" pipe',
+  unitPrice: 12.5,
+  type: 'Material',
+  taxStatus: 'Taxable',
+};
+
+const ITEMS: readonly PickerItem[] = [PIPE, AC_REPAIR];
+
+/** A search text that no item matches; also the name the Provider then types. */
+const NEW_NAME = 'Gutter cleaning';
+
+/** What the Provider types into the form, as the labels on screen read. */
+interface Typed {
+  readonly name: string;
+  readonly price: string;
+  readonly type: 'Service' | 'Material';
+  readonly taxStatus: 'Taxable' | 'Not taxable';
+}
+
+/** The usual new item. */
+const TYPED: Typed = {
+  name: '  Gutter cleaning  ',
+  price: '120',
+  type: 'Service',
+  taxStatus: 'Taxable',
+};
+
+/** A one-time item with the other choices and cents, so a swapped or fixed mapping can't pass. */
+const TYPED_ONE_TIME: Typed = {
+  name: 'Haul away old water heater',
+  price: '1234.5',
+  type: 'Material',
+  taxStatus: 'Not taxable',
+};
+
+/** What Save sends for `TYPED`: the name trimmed, the price as a number. */
+const SENT: CreateCatalogItemRequest = {
+  name: NEW_NAME,
+  unitPrice: 120,
+  type: CatalogItemType.Service,
+  taxStatus: TaxStatus.Taxable,
+};
+
+/**
+ * What the server answers for the new item. Its name and price differ from what was typed, so the tests can tell that
+ * the caller gets the saved item, not the typed one.
+ */
+const CREATED: CatalogItem = {
+  id: 'id-gutter',
+  name: 'Gutter cleaning (saved)',
+  unitPrice: 125,
+  type: CatalogItemType.Service,
+  taxStatus: TaxStatus.Taxable,
+  version: 0,
+};
+
+/** What the caller gets after a save: exactly name, unit price, type and tax status of the answer. */
+const RETURNED_SAVED: ItemRowData = {
+  name: 'Gutter cleaning (saved)',
+  unitPrice: 125,
+  type: 'Service',
+  taxStatus: 'Taxable',
+};
+
+/** What the caller gets for `TYPED` with nothing saved. */
+const RETURNED_TYPED: ItemRowData = {
+  name: NEW_NAME,
+  unitPrice: 120,
+  type: 'Service',
+  taxStatus: 'Taxable',
+};
+
+/** What the caller gets for `TYPED_ONE_TIME` with nothing saved. */
+const RETURNED_ONE_TIME: ItemRowData = {
+  name: 'Haul away old water heater',
+  unitPrice: 1234.5,
+  type: 'Material',
+  taxStatus: 'NotTaxable',
+};
+
+const NAME_REQUIRED = ERROR_MESSAGES[ApiProblemDetailsCode.Catalog_item_name_required];
+const PRICE_REQUIRED = ERROR_MESSAGES[ApiProblemDetailsCode.Catalog_item_price_required];
+const TYPE_REQUIRED = ERROR_MESSAGES[ApiProblemDetailsCode.Catalog_item_type_required];
+const TAX_STATUS_REQUIRED = ERROR_MESSAGES[ApiProblemDetailsCode.Catalog_item_tax_status_required];
+
+const NAME_HELPER = 'The name of your service or material.';
+const PRICE_HELPER = 'The price your customer pays.';
+const SAVE_TO_MY_ITEMS = 'Save to My Items';
+const SAVE_TO_MY_ITEMS_HINT = 'Uncheck for a one-time item';
+const DISCARD_QUESTION = 'Discard changes?';
+
+const PICKER_HEADING = 'Add item';
+const FORM_HEADING = 'Add new item';
+
+const NETWORK = () => throwError(() => new SwaggerException('Network', 0, '', {}, null));
+
+/** Stands in for the Estimate editor: shows the picker, records every `done` result and removes the picker on it. */
+@Component({
+  selector: 'app-picker-caller',
+  imports: [ItemPicker],
+  template: `
+    @if (showing()) {
+      <app-item-picker [items]="items()" (done)="onDone($event)" />
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class PickerCaller {
+  readonly showing = signal(false);
+  readonly items = signal<readonly PickerItem[]>([]);
+  readonly results: ItemPickerResult[] = [];
+
+  open(items: readonly PickerItem[]): void {
+    this.items.set(items);
+    this.showing.set(true);
+  }
+
+  onDone(result: ItemPickerResult): void {
+    this.results.push(result);
+    this.showing.set(false);
+  }
+}
+
+describe('ItemPicker: Add new item', () => {
+  let fixture: ComponentFixture<PickerCaller>;
+  let createItem: Mock<(body: CreateCatalogItemRequest) => Observable<CatalogItem>>;
+
+  beforeEach(() => {
+    createItem = vi.fn(() => of(CREATED));
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CatalogItemService,
+          useValue: {
+            list: vi.fn(),
+            create: createItem,
+            update: vi.fn(),
+            get: vi.fn(),
+            delete: vi.fn(),
+          },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(PickerCaller);
+    fixture.detectChanges();
+  });
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  /** Every `done` result the caller got, in order. */
+  function results(): ItemPickerResult[] {
+    return fixture.componentInstance.results;
+  }
+
+  /** The caller still shows the picker. */
+  function pickerShown(): boolean {
+    return root().querySelector('app-item-picker') !== null;
+  }
+
+  async function settle(): Promise<void> {
+    await fixture.whenStable();
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  /** Lets a promise chain started by an answer run to its end, then renders. */
+  async function flush(): Promise<void> {
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+  }
+
+  /** The caller opens the picker with `items`. */
+  async function open(items: readonly PickerItem[]): Promise<void> {
+    fixture.componentInstance.open(items);
+    await settle();
+  }
+
+  /** Visible text with runs of whitespace as one space. */
+  function text(element: Element): string {
+    return (element.textContent ?? '').replace(/\s+/g, ' ').trim();
+  }
+
+  /** A button's accessible name: its `aria-label`, else its text. */
+  function nameOf(button: Element): string {
+    return button.getAttribute('aria-label') ?? text(button);
+  }
+
+  /** The text of the elements an `aria-labelledby` points to. */
+  function labelledBy(element: Element): string {
+    const ids = (element.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
+    const all = [...root().querySelectorAll('[id]')];
+    return ids
+      .map((id) => all.find((labeller) => labeller.id === id))
+      .map((labeller) => (labeller ? text(labeller) : ''))
+      .join(' ')
+      .trim();
+  }
+
+  /** The dialog named `name`, or null. */
+  function findDialog(name: string): HTMLElement | null {
+    return (
+      [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+        (candidate) => labelledBy(candidate) === name,
+      ) ?? null
+    );
+  }
+
+  /** The dialog named `name`, or a failed test that names what is missing. */
+  function dialog(name: string): HTMLElement {
+    const found = findDialog(name);
+    if (!found) {
+      throw new Error(`No dialog named "${name}" is shown`);
+    }
+    return found;
+  }
+
+  /** The Add new item form. */
+  function form(): HTMLElement {
+    return dialog(FORM_HEADING);
+  }
+
+  /** The button inside `container` whose accessible name is `name`, or null. */
+  function findButton(container: Element, name: string): HTMLButtonElement | null {
+    return (
+      [...container.querySelectorAll('button')].find((candidate) => nameOf(candidate) === name) ??
+      null
+    );
+  }
+
+  function button(container: Element, name: string): HTMLButtonElement {
+    const found = findButton(container, name);
+    if (!found) {
+      throw new Error(`No button "${name}" in the dialog`);
+    }
+    return found;
+  }
+
+  async function click(target: HTMLElement): Promise<void> {
+    target.click();
+    await settle();
+  }
+
+  async function type(field: HTMLInputElement, value: string): Promise<void> {
+    field.value = value;
+    field.dispatchEvent(new Event('input'));
+    await settle();
+  }
+
+  /** The search field of the picker. */
+  function searchField(): HTMLInputElement {
+    const label = [...dialog(PICKER_HEADING).querySelectorAll('label')].find(
+      (candidate) => text(candidate) === 'Search items',
+    );
+    const control = label?.control;
+    if (!(control instanceof HTMLInputElement)) {
+      throw new Error('No field labelled "Search items" in the picker');
+    }
+    return control;
+  }
+
+  /** Taps **Add new item** in the picker. */
+  async function addNewItem(): Promise<void> {
+    await click(button(dialog(PICKER_HEADING), FORM_HEADING));
+  }
+
+  /** The picker with `items` open, a search typed when given, and the Add new item form open. */
+  async function openForm(
+    items: readonly PickerItem[] = ITEMS,
+    searchText?: string,
+  ): Promise<void> {
+    await open(items);
+    if (searchText !== undefined) {
+      await type(searchField(), searchText);
+    }
+    await addNewItem();
+  }
+
+  /** The form's field whose `<label>` starts with `label` (the required mark aside). */
+  function field(label: string): HTMLInputElement {
+    const found = [...form().querySelectorAll('label')].find((candidate) =>
+      text(candidate).startsWith(label),
+    );
+    const control = found?.control;
+    if (!(control instanceof HTMLInputElement)) {
+      throw new Error(`No field labelled "${label}" in the form`);
+    }
+    return control;
+  }
+
+  function nameField(): HTMLInputElement {
+    return field('Item name');
+  }
+
+  function priceField(): HTMLInputElement {
+    return field('Unit price');
+  }
+
+  /** The radios of the group whose legend is `legend`, each with its label and whether it is checked. */
+  function radioStates(legend: string): [string, boolean][] {
+    const group = [...form().querySelectorAll('fieldset')].find(
+      (candidate) => text(candidate.querySelector('legend') ?? candidate) === legend,
+    );
+    if (!group) {
+      throw new Error(`No group "${legend}" in the form`);
+    }
+    return [...group.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((radio) => [
+      text(radio.closest('label') ?? radio),
+      radio.checked,
+    ]);
+  }
+
+  /** The radio labelled `label`. */
+  function radio(label: string): HTMLInputElement {
+    const found = [...form().querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(
+      (candidate) => text(candidate.closest('label') ?? candidate) === label,
+    );
+    if (!found) {
+      throw new Error(`No radio "${label}" in the form`);
+    }
+    return found;
+  }
+
+  /**
+   * The accessible name of a checkbox: `aria-label`, `aria-labelledby`, its `<label>`s for a native one, or its own
+   * text for a `role="checkbox"` element (as the item row is named).
+   */
+  function checkboxName(candidate: HTMLElement): string {
+    if (candidate instanceof HTMLInputElement) {
+      const labels = [...(candidate.labels ?? [])].map((label) => text(label)).join(' ');
+      return candidate.getAttribute('aria-label') ?? (labelledBy(candidate) || labels);
+    }
+    return candidate.getAttribute('aria-label') ?? (labelledBy(candidate) || text(candidate));
+  }
+
+  /** The **Save to My Items** checkbox: a native checkbox or an element with `role="checkbox"`. */
+  function saveToMyItems(): HTMLElement {
+    const found = [
+      ...form().querySelectorAll<HTMLElement>('input[type="checkbox"], [role="checkbox"]'),
+    ].filter((candidate) => checkboxName(candidate).includes(SAVE_TO_MY_ITEMS));
+    if (found.length !== 1) {
+      throw new Error(`Expected one checkbox "${SAVE_TO_MY_ITEMS}", found ${found.length}`);
+    }
+    return found[0];
+  }
+
+  function isChecked(checkbox: HTMLElement): boolean {
+    return checkbox instanceof HTMLInputElement
+      ? checkbox.checked
+      : checkbox.getAttribute('aria-checked') === 'true';
+  }
+
+  async function uncheckSaveToMyItems(): Promise<void> {
+    await click(saveToMyItems());
+    expect(isChecked(saveToMyItems())).toBe(false);
+  }
+
+  /** Fills every field with valid values. */
+  async function fillValid(typed: Typed = TYPED): Promise<void> {
+    await type(nameField(), typed.name);
+    await type(priceField(), typed.price);
+    await click(radio(typed.type));
+    await click(radio(typed.taxStatus));
+  }
+
+  /** Taps Save as a finger does: the focus moves to the button first, so a focus check can't pass by chance. */
+  async function save(): Promise<void> {
+    const submit = button(form(), 'Save');
+    submit.focus();
+    await click(submit);
+  }
+
+  /** Esc as a keyboard sends it: to the focused element inside the form, else to the form. */
+  async function pressEscape(): Promise<void> {
+    const active = document.activeElement;
+    const target = active instanceof HTMLElement && form().contains(active) ? active : form();
+    target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+  }
+
+  /** Taps the scrim of the form's sheet. It has no role or name, so it is the one element found by its class. */
+  async function tapFormScrim(): Promise<void> {
+    const scrim = form().parentElement?.querySelector<HTMLElement>(':scope > .scrim');
+    if (!scrim) {
+      throw new Error('No scrim behind the form');
+    }
+    await click(scrim);
+  }
+
+  /** The three ways to close the form from inside it. */
+  const CLOSE_WAYS: [string, () => Promise<void>][] = [
+    ['Cancel', () => click(button(form(), 'Cancel'))],
+    ['✕', () => click(button(form(), 'Close'))],
+    ['Esc', () => pressEscape()],
+  ];
+
+  /** The "Discard changes?" question, wherever it shows, or null. */
+  function discardQuestion(): HTMLElement | null {
+    return (
+      [...root().querySelectorAll<HTMLElement>('[role="alertdialog"], [role="dialog"]')].find(
+        (candidate) =>
+          text(candidate).includes(DISCARD_QUESTION) &&
+          findButton(candidate, 'Discard') !== null &&
+          findButton(candidate, 'Keep editing') !== null,
+      ) ?? null
+    );
+  }
+
+  function mustDiscardQuestion(): HTMLElement {
+    const found = discardQuestion();
+    if (!found) {
+      throw new Error(`No "${DISCARD_QUESTION}" with Discard and Keep editing is shown`);
+    }
+    return found;
+  }
+
+  /**
+   * The picker is back as the Provider left it: the dialog "Add item" with the focus inside it, no form, the search
+   * text kept.
+   */
+  function expectBackInPicker(searchText: string): void {
+    expect(dialog(PICKER_HEADING)).toBeTruthy();
+    expect(findDialog(FORM_HEADING)).toBeNull();
+    expect(searchField().value).toBe(searchText);
+    expect(dialog(PICKER_HEADING).contains(document.activeElement)).toBe(true);
+    expect(pickerShown()).toBe(true);
+  }
+
+  /**
+   * The empty Add new item form in place of the picker: empty fields, no Type or Tax status, both helpers, Save to My
+   * Items checked with its hint, Cancel and Save, no Delete item and no banner.
+   */
+  function expectEmptyForm(): void {
+    expect(form()).toBeTruthy();
+    expect(findDialog(PICKER_HEADING)).toBeNull();
+    expect(nameField().value).toBe('');
+    expect(priceField().value).toBe('');
+    expect(radioStates('Type')).toEqual([
+      ['Service', false],
+      ['Material', false],
+    ]);
+    expect(radioStates('Tax status')).toEqual([
+      ['Taxable', false],
+      ['Not taxable', false],
+    ]);
+    const formText = text(form());
+    expect(formText).toContain(NAME_HELPER);
+    expect(formText).toContain(PRICE_HELPER);
+    expect(isChecked(saveToMyItems())).toBe(true);
+    expect(formText).toContain(SAVE_TO_MY_ITEMS_HINT);
+    expect(formText).not.toContain(SAVE_NETWORK_ERROR_MESSAGE);
+    expect(findButton(form(), 'Cancel')).not.toBeNull();
+    expect(findButton(form(), 'Save')).not.toBeNull();
+    expect(findButton(form(), 'Delete item')).toBeNull();
+  }
+
+  describe('the form', () => {
+    it('opens on Add new item with nothing selected: empty fields, no Type or Tax status, both helpers and Save to My Items checked', async () => {
+      await openForm();
+
+      expectEmptyForm();
+      expect(results()).toStrictEqual([]);
+      expect(createItem).not.toHaveBeenCalled();
+    });
+
+    it('opens the same form from an empty catalog', async () => {
+      await open([]);
+      expect(text(dialog(PICKER_HEADING))).toContain('No items yet');
+
+      await addNewItem();
+
+      expectEmptyForm();
+      expect(results()).toStrictEqual([]);
+    });
+
+    it('does not carry the search text into Item name', async () => {
+      await openForm(ITEMS, NEW_NAME);
+
+      expect(nameField().value).toBe('');
+    });
+
+    it('Save on the empty form sends and returns nothing, shows the four errors and focuses Item name', async () => {
+      await openForm();
+
+      await save();
+      await flush();
+
+      expect(createItem).not.toHaveBeenCalled();
+      const formText = text(form());
+      expect(formText).toContain(NAME_REQUIRED);
+      expect(formText).toContain(PRICE_REQUIRED);
+      expect(formText).toContain(TYPE_REQUIRED);
+      expect(formText).toContain(TAX_STATUS_REQUIRED);
+      expect(document.activeElement).toBe(nameField());
+      expect(results()).toStrictEqual([]);
+      expect(pickerShown()).toBe(true);
+    });
+  });
+
+  describe('save', () => {
+    it('checked: sends the item once and, after the answer, returns it to the caller, which removes the picker', async () => {
+      const answer = new Subject<CatalogItem>();
+      createItem.mockReturnValueOnce(answer);
+      await openForm();
+      await fillValid();
+
+      await save();
+      await flush();
+
+      expect(createItem).toHaveBeenCalledTimes(1);
+      expect(createItem).toHaveBeenCalledWith(SENT);
+      expect(form()).toBeTruthy();
+      expect(results()).toStrictEqual([]);
+
+      answer.next(CREATED);
+      answer.complete();
+      await flush();
+
+      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_SAVED] }]);
+      expect(pickerShown()).toBe(false);
+    });
+
+    it('unchecked: sends nothing and returns the typed item to the caller, which removes the picker', async () => {
+      await openForm();
+      await fillValid(TYPED_ONE_TIME);
+      await uncheckSaveToMyItems();
+
+      await save();
+      await flush();
+
+      expect(createItem).not.toHaveBeenCalled();
+      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_ONE_TIME] }]);
+      expect(pickerShown()).toBe(false);
+    });
+
+    it('checked and no connection: "Couldn\'t save…" with Try again, what was typed stays and nothing is returned until Try again saves', async () => {
+      createItem.mockReturnValueOnce(NETWORK());
+      await openForm();
+      await fillValid();
+
+      await save();
+      await flush();
+
+      expect(text(form())).toContain(SAVE_NETWORK_ERROR_MESSAGE);
+      expect(nameField().value.trim()).toBe(NEW_NAME);
+      expect(priceField().value).toMatch(/^120(\.00)?$/);
+      expect(radio('Service').checked).toBe(true);
+      expect(radio('Taxable').checked).toBe(true);
+      expect(isChecked(saveToMyItems())).toBe(true);
+      expect(results()).toStrictEqual([]);
+      expect(pickerShown()).toBe(true);
+
+      await click(button(form(), 'Try again'));
+      await flush();
+
+      expect(createItem).toHaveBeenCalledTimes(2);
+      expect(createItem.mock.calls[1][0]).toEqual(SENT);
+      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_SAVED] }]);
+      expect(pickerShown()).toBe(false);
+    });
+
+    it('after a failed save, unchecking the box and Save returns the typed item without sending again', async () => {
+      createItem.mockReturnValueOnce(NETWORK());
+      await openForm();
+      await fillValid();
+      await save();
+      await flush();
+      expect(text(form())).toContain(SAVE_NETWORK_ERROR_MESSAGE);
+
+      await uncheckSaveToMyItems();
+      await save();
+      await flush();
+
+      expect(createItem).toHaveBeenCalledTimes(1);
+      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_TYPED] }]);
+      expect(pickerShown()).toBe(false);
+    });
+
+    it('a second Save while the first is on its way sends nothing and one item is returned', async () => {
+      const answer = new Subject<CatalogItem>();
+      createItem.mockReturnValueOnce(answer);
+      await openForm();
+      await fillValid();
+
+      await save();
+      await flush();
+      // A tap on Save (disabled while saving) and a submit that ignores the button, such as the keyboard's Go key.
+      await click(button(form(), 'Save'));
+      const formElement = form().closest('form');
+      if (!formElement) {
+        throw new Error('The Add new item fields are not in a <form>');
+      }
+      formElement.requestSubmit();
+      await flush();
+
+      expect(createItem).toHaveBeenCalledTimes(1);
+      expect(results()).toStrictEqual([]);
+
+      answer.next(CREATED);
+      answer.complete();
+      await flush();
+
+      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_SAVED] }]);
+    });
+  });
+
+  describe('unsaved changes', () => {
+    it.each(CLOSE_WAYS)(
+      '%s on a changed form asks "Discard changes?" and returns nothing',
+      async (_way, closeForm) => {
+        await openForm();
+        await type(nameField(), TYPED.name);
+
+        await closeForm();
+
+        const question = mustDiscardQuestion();
+        expect(findButton(question, 'Discard')).not.toBeNull();
+        expect(findButton(question, 'Keep editing')).not.toBeNull();
+        expect(form()).toBeTruthy();
+        expect(results()).toStrictEqual([]);
+      },
+    );
+
+    it.each(CLOSE_WAYS)(
+      'Keep editing after %s goes back to the form with what was typed',
+      async (way, closeForm) => {
+        await openForm();
+        await type(nameField(), TYPED.name);
+        nameField().focus();
+        await closeForm();
+
+        await click(button(mustDiscardQuestion(), 'Keep editing'));
+
+        expect(discardQuestion()).toBeNull();
+        expect(nameField().value).toBe(TYPED.name);
+        // The focus goes back to the field Esc was pressed in, and to Cancel after Cancel or ✕ (2.4-T7).
+        expect(document.activeElement).toBe(way === 'Esc' ? nameField() : button(form(), 'Cancel'));
+        expect(results()).toStrictEqual([]);
+      },
+    );
+
+    it('the scrim does nothing on a changed form and goes back to the picker on an unchanged one', async () => {
+      await openForm(ITEMS, 'pipe');
+      await type(nameField(), TYPED.name);
+
+      await tapFormScrim();
+
+      expect(discardQuestion()).toBeNull();
+      expect(nameField().value).toBe(TYPED.name);
+      expect(results()).toStrictEqual([]);
+
+      await type(nameField(), '');
+      await tapFormScrim();
+
+      expectBackInPicker('pipe');
+      expect(results()).toStrictEqual([]);
+    });
+
+    it('opens an empty form again after a failed save, an unchecked box and Discard', async () => {
+      createItem.mockReturnValueOnce(NETWORK());
+      await openForm();
+      await fillValid();
+      await save();
+      await flush();
+      expect(text(form())).toContain(SAVE_NETWORK_ERROR_MESSAGE);
+      await uncheckSaveToMyItems();
+      await click(button(form(), 'Cancel'));
+      await click(button(mustDiscardQuestion(), 'Discard'));
+      expectBackInPicker('');
+
+      await addNewItem();
+
+      expectEmptyForm();
+      expect(results()).toStrictEqual([]);
+    });
+
+    it('Discard goes back to the picker with the search text it had and returns nothing', async () => {
+      await openForm(ITEMS, NEW_NAME);
+      await type(nameField(), TYPED.name);
+      await click(button(form(), 'Cancel'));
+
+      await click(button(mustDiscardQuestion(), 'Discard'));
+
+      expect(discardQuestion()).toBeNull();
+      expectBackInPicker(NEW_NAME);
+      expect(text(dialog(PICKER_HEADING))).toContain('No items found.');
+      expect(results()).toStrictEqual([]);
+    });
+
+    it.each(CLOSE_WAYS)(
+      '%s on an unchanged form goes back to the picker at once, with the search text kept',
+      async (_way, closeForm) => {
+        await openForm(ITEMS, 'pipe');
+
+        await closeForm();
+
+        expect(discardQuestion()).toBeNull();
+        expectBackInPicker('pipe');
+        expect(results()).toStrictEqual([]);
+        expect(createItem).not.toHaveBeenCalled();
+      },
+    );
+
+    it('unchecking Save to My Items alone is no change: Cancel goes back at once', async () => {
+      await openForm();
+      await uncheckSaveToMyItems();
+
+      await click(button(form(), 'Cancel'));
+
+      expect(discardQuestion()).toBeNull();
+      expectBackInPicker('');
+      expect(results()).toStrictEqual([]);
+    });
+  });
+});
