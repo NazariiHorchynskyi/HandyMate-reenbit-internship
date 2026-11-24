@@ -46,7 +46,7 @@
     },
     "ItemPicker-AddItem-Empty-Phone.dc.html": {
       "h": 910,
-      "title": "Add new item · empty form, Save to My Items ticked (360 px)",
+      "title": "Add new item · empty form, Save to My Items checked (360 px)",
       "w": 360,
       "x": 0,
       "y": 1840
@@ -116,7 +116,7 @@
       "w": 460,
       "size": "s",
       "fill": "blue",
-      "text": "Decisions (Design Note 2.5-T2a)\n• The form is its own sheet in place of the picker sheet (the shared Sheet cannot be stacked: its focus trap). On the screen: a sheet over the dimmed Estimate, as in the client mock-up. The 2.4 Add form with Cancel / Save / ✕ and \"Discard changes?\"; Cancel returns to the picker.\n• Save to My Items: a 48 px tap row under Tax status, inside the scrolling form, ticked by default, with the hint \"Untick for a one-time item\" (client mock-up s-newitem).\n• The decimal keypad is the phone's own, so it is not drawn (as in 2.4-T5a).\n• Errors: the 2.4 texts under each invalid field; focus on the first one. The banner \"Couldn’t save…\" with Try again shows only when the box is ticked.\n• \"Discard changes?\" is not redrawn: the team agreed on a centred dialog for all forms, drawn once in its own task.\n• Added: the placeholder Estimate with the new Line item at the end; Jobs is the active tab.\n• Sheet look as the shared Sheet and the picker (2.5-T1a): title left, ✕, divider, 90%, 50% scrim, no handle.\n• Heights: the Estimate is 360×800; the form states are taller (910, 980, 1120) so the whole scrolling form is visible."
+      "text": "Decisions (Design Note 2.5-T2a)\n• The form is its own sheet in place of the picker sheet (the shared Sheet cannot be stacked: its focus trap). On the screen: a sheet over the dimmed Estimate, as in the client mock-up. The 2.4 Add form with Cancel / Save / ✕ and \"Discard changes?\"; Cancel returns to the picker.\n• Save to My Items: a 48 px tap row under Tax status, inside the scrolling form, checked by default, with the hint \"Uncheck for a one-time item\" (client mock-up s-newitem).\n• The decimal keypad is the phone's own, so it is not drawn (as in 2.4-T5a).\n• Errors: the 2.4 texts under each invalid field; focus on the first one. The banner \"Couldn’t save…\" with Try again shows only when the box is checked.\n• \"Discard changes?\" is not redrawn: the team agreed on a centred dialog for all forms, drawn once in its own task.\n• Added: the placeholder Estimate with the new Line item at the end; Jobs is the active tab.\n• Sheet look as the shared Sheet and the picker (2.5-T1a): title left, ✕, divider, 90%, 50% scrim, no handle.\n• Heights: the Estimate is 360×800; the form states are taller (910, 980, 1120) so the whole scrolling form is visible."
     }
   },
   "order": [
