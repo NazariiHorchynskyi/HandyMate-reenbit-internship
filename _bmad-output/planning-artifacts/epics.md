@@ -29,7 +29,7 @@ notes:
   - 'Updated 2026-11-13 per the client meeting of 12 Nov 2026 (#3_Decisions_meeting_2026.11.12.md, slides #3_Client Meeting Pres_2026.11.12.pdf, transcript #3_Client Meeting Notes_2026.11.12.md) and Updated error messages_2026.11.13.md: Confirm password on sign-up and reset, sign-in and reset messages, account-not-found rule, sign-out and after-reset behaviour, logo up to 1 MB, Customer field rules with On-site contact, duplicate phone warning, Customer list rules, archive instead of delete, dark theme request (OQ-43), Story 1.2 AC2 and AC3 texts.'
   - 'Updated 2026-11-19 per the client-approved My Items stories (stories/My Items_Stories_2026.11.19.md, PDF My Items_2026.11.19.pdf): My prices renamed My Items; Type (Service / Material) with an S / M badge; three-dot menu; multi-select Item picker; destructive confirm dialog with side-by-side buttons; search from the first character app-wide (FR12, FR16, FR17, UX-DR8, UX-DR15, UX-DR20, UX-DR45, UX-DR46; Stories 2.2, 2.4, 2.5). Product name HandyMate agreed with the client on 2026-11-18.'
   - 'Updated 2026-11-23 per the client meeting of 20 Nov 2026 (Meeting with client_MVP_2026.11.21.md) and MVP Scope v1.1 (MVP Scope_2026.11.20.md): Home tab and Add job in the navigation (no Calendar tab); Jobs created only with Add job; Visits (date, time, purpose) moved into Epic 3 as Story 3.5 (was 7.1; Story 3.3 since 24 Nov 2026); Home with upcoming Visits (new Story 3.6; Story 3.8 since 24 Nov 2026); Job statuses Active / Completed / Canceled; Job list grouped by visit date with search; one screen for all Estimates and Invoices (Story 4.11; Story 5.7 merged into it); Estimates and Invoices created inside the Job and shared by a generated and copied link instead of email, no Sent status, up to 20 Line items, links work 7 days; Line items look like My Items rows (MI19 Note); Draft Invoice created automatically on approval; simulated Payment page and cash marking (new Story 8.9); Expenses with title and amount only; Profit = Invoiced before tax − Expenses, no Expected profit; sign-out of all other devices immediately after a password change or reset. Release 2: Subscription, Trial and Read-only mode, Admin, real card payments, Payout account, refunds and duplicates, month calendar, dark theme, Customer history, changing the account email, the Sent status. Out of the MVP: Photos, sending by email, Needs you cards, copying Documents, Estimate vs Invoice comparison, Pay directly box, Payments log, weekly and monthly Profit overview. US spelling "Canceled" everywhere. `[OPEN — OQ-n]` marks a detail still open in PRD §11 (OQ-44 to OQ-68).'
-  - 'Updated 2026-11-24 per the Jobs stories of 24 Nov 2026 (Stories 1–7), the client decisions of 24 Nov 2026 (the Customer''s phone isn''t required; a Job has up to 5 Visits; the Estimates and Invoices button is removed from the Jobs screen) and the BA decision of 24 Nov 2026 on capital letters (sentence case for UI texts on the Provider''s screens; Active, Completed and Canceled always capitalised; the 6 Nov rule on capitalising Job, Estimate and Invoice revoked): Epic 3 rebuilt as Stories 3.1–3.8 (3.1 Add job & New Job form, 3.2 Choose or add a Customer, 3.3 Visits, 3.4 The Job screen, 3.5 Job statuses, 3.6 Edit or delete a Job, 3.7 Jobs list, 3.8 Home, was 3.6); Epics 4–6 aligned with the Job screen; OQ-44, OQ-52, OQ-53, OQ-69, OQ-70 and OQ-71 closed, OQ-49, OQ-62 and OQ-67 partly answered, OQ-72 to OQ-79 added; later the same day OQ-72 to OQ-78 were closed and OQ-80 was added and closed (BA decisions, 24 Nov 2026), OQ-79 stays open. Cited as "(client decision, 24 Nov 2026)" and "(BA decision, 24 Nov 2026)".'
+  - 'Updated 2026-11-24 per the Jobs stories of 24 Nov 2026 (Stories 1–7), the client decisions of 24 Nov 2026 (the Customer''s phone isn''t required; a Job has up to 5 Visits; the Estimates and Invoices button is removed from the Jobs screen) and the BA decision of 24 Nov 2026 on capital letters (sentence case for UI texts on the Provider''s screens; Active, Completed and Canceled always capitalised; the 6 Nov rule on capitalising Job, Estimate and Invoice revoked): Epic 3 rebuilt as Stories 3.1–3.8 (3.1 Add job & New Job form, 3.2 Choose or add a Customer, 3.3 Visits, 3.4 The Job screen, 3.5 Job statuses, 3.6 Edit or delete a Job, 3.7 Jobs list, 3.8 Home, was 3.6); Epics 4–6 aligned with the Job screen; OQ-44, OQ-52, OQ-53, OQ-69, OQ-70 and OQ-71 closed, OQ-49, OQ-62 and OQ-67 partly answered, OQ-72 to OQ-79 added; later the same day OQ-72 to OQ-78 were closed and OQ-80 was added and closed (BA decisions, 24 Nov 2026), OQ-79 stays open. Updated 2026-11-25 per the BA decisions of 25 Nov 2026: New job is a bottom sheet and Add visit / Edit visit replace its content; the no-match button "Add '{text}' as a new customer" without "+" on both Customer lists and only it fills the Name; duplicate phone from Choose customer: Choose {name} / Save anyway; a Visit may run past midnight ("(next day)"); text over a limit shows "This is too long. Please shorten it." on Save; the Job screen's data model and empty states are built with Epic 3; a Canceled Job's Profit uses the canceled Invoice. Cited as "(client decision, 24 Nov 2026)" and "(BA decision, 24 Nov 2026)".'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -105,7 +105,7 @@ FR11: A Provider can create and edit a Customer card (T 1:10:10) with:
 - On-site contact, optional: whoever meets the Provider on site, with a name and a phone that follow the Name and Phone rules (M12 slides 5–6, D7);
 - Private notes, optional: up to 1,000 characters, with a counter from 900 (T 1:10:10; M12 slide 6).
 - Required fields are marked with an asterisk (M12 slide 5).
-- If a phone number already belongs to another Customer, a short warning lets the Provider open the existing Customer or save anyway (M12 D5).
+- If a phone number already belongs to another Customer, a short warning lets the Provider open the existing Customer or save anyway (M12 D5). In the form opened from Choose customer, the warning has two buttons: **Choose {name}**, for example "Choose Linda Brown", which picks that existing Customer for the Job and returns to the New Job form, and **Save anyway**, which creates the new Customer; the warning sentence isn't agreed yet (BA decision, 25 Nov 2026).
 - Documents are shared by a link the Provider copies and sends outside the app; sending by email is out of the MVP (MVP Scope v1.1 Send an estimate; M20 7:13).
 - The Customer's history on the card is Release 2; the Jobs list shows it (MVP Scope v1.1 Customer card, Postponed Functionality). Open: call and message actions (OQ-38).
 - Out of scope: importing phone contacts (T 49:25).
@@ -146,7 +146,7 @@ FR20: A Job is **Active** when created. It becomes **Completed** automatically w
 FR21: When a Job's Invoice becomes Paid, through the link or marked as paid in cash, the Job changes to Completed automatically (T 1:58:34; MVP Scope v1.1 Job status, Customer pays the invoice).
 - Open: whether the app also asks "Is the job completed?" (OQ-33).
 
-FR22: A Provider can add, edit and delete Visits on a Job; a Job can have several Visits (MVP Scope v1.1 Job card; M20 1:57). Each Visit has a date, a time and a purpose (MVP Scope v1.1 Job card; M20 1:57). A Job has at least one and up to 5 Visits (client decision, 24 Nov 2026). The time is a window, a start and an end time, the end later than the start; a Visit uses the Job's address and has no address of its own (BA decision, 24 Nov 2026).
+FR22: A Provider can add, edit and delete Visits on a Job; a Job can have several Visits (MVP Scope v1.1 Job card; M20 1:57). Each Visit has a date, a time and a purpose (MVP Scope v1.1 Job card; M20 1:57). A Job has at least one and up to 5 Visits (client decision, 24 Nov 2026). The time is a window, a start and an end time; a Visit uses the Job's address and has no address of its own (BA decision, 24 Nov 2026). A Visit may run past midnight as one Visit: if the end time is earlier than the start time, the end is on the next day, shown as "(next day)", for example "11/23/2026, 10:00 PM–1:00 AM (next day)"; there's no End date field, and the end time can't equal the start time (BA decision, 25 Nov 2026).
 - Was (PRD v8, replaced by the MVP Scope v1.1 fields): a start and end time on the same day (T 1:02:40); a type, Estimate visit or Work visit; an Address from the Customer card or a one-off address; optional details.
 - Times are stored as local time in the Provider's time zone.
 - Overlapping Visits: when another Visit that day (on any Job) overlaps the chosen time, a warning is shown under the time fields; saving is still allowed. Only today or a later date can be chosen. Visits of a Completed or Canceled Job and Visits with a past date are view only: they can't be changed or deleted, and a Completed or Canceled Job has no **Add visit** (BA decision, 24 Nov 2026). Visits of the same day are ordered by start time, earliest first (BA decision, 24 Nov 2026).
@@ -281,7 +281,7 @@ FR58: The Job screen shows:
 - total Expenses;
 - **Profit** = Invoiced − Expenses (MVP Scope v1.1 Job profit; M20 11:33).
 - Profit is visible only to the Provider. There's no profit forecast, so there's no "Expected" label; the result is always "Profit" (MVP Scope v1.1 Job profit). All figures are recalculated on every change.
-- With no Invoice, the Profit isn't calculated: the Job screen shows "Add an invoice and your expenses to see the profit of this job." or, with Expenses, "Add an invoice to see the profit of this job."; a negative result is shown as "Loss −$20.00" in red; the Profit is also shown on a Canceled Job, and Expenses can be added in every Job status (BA decision, 24 Nov 2026). Was: "Costs so far: ${Expenses}" instead of Profit, and a Completed Job with no Invoice counting $0 invoiced `[ASSUMPTION — OQ-5]`; a Job is now Completed only when its Invoice is Paid.
+- With no Invoice, the Profit isn't calculated: the Job screen shows "Add an invoice and your expenses to see the profit of this job." or, with Expenses, "Add an invoice to see the profit of this job."; a negative result is shown as "Loss −$20.00" in red; the Profit is also shown on a Canceled Job, and Expenses can be added in every Job status (BA decision, 24 Nov 2026). On a Canceled Job, the Profit is calculated as usual, using the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (BA decision, 25 Nov 2026). Was: "Costs so far: ${Expenses}" instead of Profit, and a Completed Job with no Invoice counting $0 invoiced `[ASSUMPTION — OQ-5]`; a Job is now Completed only when its Invoice is Paid.
 
 FR59: **Out of the MVP** (weekly and monthly Profit overview; not in MVP Scope v1.1, which has only Job profit). For this week (Monday to Sunday) and this month, in the Provider's time zone, the Provider sees `[ASSUMPTION — OQ-5]`:
 - Jobs Completed in the period, counted by completion date, each with all its Expenses whatever their date; a Completed Job with no Invoice counts $0 invoiced;
@@ -409,8 +409,8 @@ UX-DR13: Banners — info, warning, danger, neutral variants; one sentence + at 
 UX-DR14: Toast — dark ink block, 18 px white text, above the action bar, 6 s, never carries an action, announced politely to screen readers.
 UX-DR15: Confirm dialog — title + one sentence + two verb buttons; used only for irreversible or Customer-visible actions. For destructive actions (delete, cancel) the two buttons sit side by side: the keep button on the left (filled blue, for example "Keep item") and the action on the right (white, red text and red border, for example "Delete") (MI19 2.4 §5, mockups). Other confirmations: action on top, "Not yet" below.
 UX-DR16: Removed from the MVP: Documents aren't emailed. Replaced by **Generate link** and **Copy link** on the Document (MVP Scope v1.1 Send an estimate, Send an invoice); the control and the "link copied" message `[OPEN — OQ-62]`. Was: Send confirmation sheet on every Send and Resend: "Send estimate E-0001?" / "Send again?", recipient email in body-strong, Total in amount-large, Send + Not yet.
-UX-DR17: Bottom sheet — for forms of ≤ 4 fields; never stacked; becomes a centred dialog on desktop; sheets and dialogs trap and return focus.
-UX-DR18: Customer picker — the Choose customer screen with search and list; used on Add job (MVP Scope v1.1 Job card; M20 1:57); **New customer** pinned at the bottom opens the existing Customer form (P-10), and the new Customer is saved to Customers at once and chosen on the Job (Story 3.2; BA decision, 24 Nov 2026). There is no "added by hand" Customer and no "Save to Customers" option. Was: first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
+UX-DR17: Bottom sheet — add and edit forms are bottom sheets and lists are full screens (the team rule; BA decision, 25 Nov 2026; was: for forms of ≤ 4 fields), including the Customer form and the Estimate and Invoice editors; how the editors look on a computer (the live preview beside the form) is designed with Epics 4–5; New job is a bottom sheet; never stacked: Add visit and Edit visit opened from New job replace the content of the same sheet, as the Item picker does, and after Save the New job form comes back with everything kept (BA decision, 25 Nov 2026); becomes a centred dialog on desktop; sheets and dialogs trap and return focus.
+UX-DR18: Customer picker — the Choose customer screen, a full-screen list with search (BA decision, 25 Nov 2026); used on Add job (MVP Scope v1.1 Job card; M20 1:57); **New customer** pinned at the bottom opens the existing Customer form (P-10), and the new Customer is saved to Customers at once and chosen on the Job (Story 3.2; BA decision, 24 Nov 2026). When the search finds no one: "No one called 'Lin'." and the button "Add 'Lin' as a new customer", without a "+"; only this button fills in the Name with the search text, and **New customer** always opens an empty form; a phone that already belongs to another Customer shows a warning with **Choose {name}** and **Save anyway** (BA decision, 25 Nov 2026). There is no "added by hand" Customer and no "Save to Customers" option. Was: first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
 UX-DR19: Removed (FR19 removed; MVP Scope v1.1 Job actions). Was: "Add to open job?" sheet — Add to this job / Start a new job; silent new Job titled "{Customer name} – {date}" when no match.
 UX-DR20: Item row and item picker — row with name, −/+ quantity stepper, unit price with decimal keypad and "$" prefix, amount; tap to edit, Remove inside the row editor, no swipe-to-delete. Picker: search + My Items list; rows look like My Items rows with a round selection mark instead of the three-dot button; a tap selects or unselects, several items at once; the bottom button is "Add N items" while anything is selected, otherwise "Add new item", which opens an empty form with "Save to My Items" ticked by default (MI19 2.5 §2–§5). At most 20 Line items per Document (MVP Scope v1.1 Estimate management and actions). In Estimates and Invoices each Line item looks like a My Items row: the round Type badge (S or M) on the left, the Item name in bold with the price below it, the tax status chip (Taxable or Not taxable) on the right; when the Provider changes a Line item, a grey hint under its price reads "Changes in this estimate are not transferred to My Items." or "Changes in this invoice are not transferred to My Items." (MI19 Note).
 UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate (0–100%, M05 slide 9) for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4). The Document can't be saved without a tax rate, with a prompt to fill in the tax form (MVP Scope v1.1 Estimate management and actions) `[OPEN — OQ-47]`.
@@ -445,8 +445,8 @@ UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary �
 **Interaction, accessibility and responsive**
 
 UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers (for a Visit, only today or a later date; past days inactive (BA decision, 24 Nov 2026)); Visit start and end time with the phone's time picker (BA decision, 24 Nov 2026; was: quick picks Morning 8–12, Afternoon 12–4, All day 8–5, Custom); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back, bell and the three-dot button on My Items rows, with accessible names; MI19 2.4 §2.1), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
-UX-DR47: Accessibility floor — 18 px body, works at 200% zoom and large text without truncation or horizontal scroll; 48 × 48 px targets with 8 px gaps; visible labels above every field; required fields marked with an asterisk (*), no "(optional)" labels (M05 D4); every password field has a show/hide toggle (M05 D6); errors in words + icon + colour with focus on the first error; semantic HTML; logical focus order; motion ≤ 200 ms and none with reduced motion; no time limits.
-UX-DR48: Responsive layouts — phone 360–599 single column; tablet 600–1023 same, centred max 640; desktop ≥ 1024 nav rail, P-11/P-12 form + live Customer preview, sheets; the Job screen layout on desktop is left to the developers (BA decision, 24 Nov 2026), sheets as centred dialogs; Customer pages single column max 640 at any width and working inside messaging and email apps (MVP Scope v1.1 Non-functional requirements).
+UX-DR47: Accessibility floor — 18 px body, works at 200% zoom and large text without truncation or horizontal scroll; 48 × 48 px targets with 8 px gaps; visible labels above every field; required fields marked with an asterisk (*), no "(optional)" labels (M05 D4); every password field has a show/hide toggle (M05 D6); errors in words + icon + colour with focus on the first error; text over a field's length limit isn't cut off while typing: on **Save**, "This is too long. Please shorten it." shows under the field and nothing is saved, for every field with a limit, the same rule as everywhere in the app since bug #197 (BA decision, 25 Nov 2026); semantic HTML; logical focus order; motion ≤ 200 ms and none with reduced motion; no time limits.
+UX-DR48: Responsive layouts — phone 360–599 single column; tablet 600–1023 same, centred max 640; desktop ≥ 1024 nav rail, P-11/P-12 are bottom sheets (centred dialogs on a computer) and whether the live Customer preview stays beside the form is designed with Epics 4–5 (BA decision, 25 Nov 2026; was: P-11/P-12 form + live Customer preview), sheets; the Job screen layout on desktop is left to the developers (BA decision, 24 Nov 2026), sheets as centred dialogs; Customer pages single column max 640 at any width and working inside messaging and email apps (MVP Scope v1.1 Non-functional requirements).
 UX-DR49: Customer page above-the-fold rule — on a 360 px phone, Document header, Total and the main button are visible together without scrolling for up to 3 Line items; longer Documents keep the main button in the sticky bar.
 UX-DR50: PWA hint (only if a PWA ships) — "Add to Home Screen" shown once after the first sent Estimate; push offered only after install. Without a Sent status, the trigger and whether push is in the MVP `[OPEN — OQ-61]`.
 
@@ -991,6 +991,7 @@ So that I stop keeping customers in my phone book and memory.
 **Given** I enter a phone number that already belongs to another Customer
 **When** I save
 **Then** a short warning shows, and I can open the existing Customer or save anyway (FR11; M12 D5)
+**And** in the form opened from Choose customer (Story 3.2), the warning has **Choose {name}** and **Save anyway** instead (BA decision, 25 Nov 2026)
 
 **Given** a saved Customer card
 **When** I view it
@@ -1035,7 +1036,8 @@ So that I can open the right card in seconds on site.
 
 **Given** my search matches no one, for example "Lin"
 **When** the list is empty
-**Then** I see "No one called 'Lin'. Add 'Lin' as a new customer?" and tapping it opens P-10 with Name pre-filled (EXPERIENCE.md P-09 empty)
+**Then** I see "No one called 'Lin'." and the button "Add 'Lin' as a new customer", without a "+"; tapping it opens P-10 with the Name filled in with "Lin"; **New customer** stays at the bottom (EXPERIENCE.md P-09 empty; BA decision, 25 Nov 2026)
+**And** **New customer** always opens an empty form; only "Add 'Lin' as a new customer" fills in the Name with the search text (BA decision, 25 Nov 2026)
 
 **Given** the list is loading or fails
 **When** I open the tab
@@ -1237,7 +1239,7 @@ So that each piece of work has one place instead of a note in the van.
 
 **Given** any screen with the bottom bar
 **When** I tap **Add job**
-**Then** the New Job form opens (FR18, FR68; MVP Scope v1.1 App navigation, Job actions; M20 1:57)
+**Then** the New Job form opens as a bottom sheet (FR18, FR68; MVP Scope v1.1 App navigation, Job actions; M20 1:57; bottom sheet: BA decision, 25 Nov 2026)
 **And** the Jobs screen has no New Job button: Add job is the only way to create a Job (FR18; MVP Scope v1.1 Job actions)
 
 **Given** the New Job form
@@ -1266,6 +1268,7 @@ So that each piece of work has one place instead of a note in the van.
 **Given** the Job description field
 **When** I type in it
 **Then** it takes one line of up to 100 characters, any characters; Enter doesn't start a new line; spaces at the start and the end are removed (FR18; BA decision, 24 Nov 2026)
+**And** the limit is checked on **Save**: typing isn't cut off, and if the text is longer than 100 characters, "This is too long. Please shorten it." shows under the field and nothing is saved (UX-DR47; BA decision, 25 Nov 2026)
 
 **Given** the Visits part
 **When** the form opens
@@ -1314,7 +1317,7 @@ So that I never type the same Customer twice.
 
 **Given** the New Job form
 **When** I tap the Customer row
-**Then** the Choose customer screen opens with "‹ New job" on the left, the title "Choose customer", a search field at the top and **New customer** pinned at the bottom (UX-DR18; BA decision, 24 Nov 2026)
+**Then** the Choose customer screen opens as a full-screen list (BA decision, 25 Nov 2026) with "‹ New job" on the left, the title "Choose customer", a search field at the top and **New customer** pinned at the bottom (UX-DR18; BA decision, 24 Nov 2026)
 
 **Given** the Choose customer screen
 **When** it loads
@@ -1343,7 +1346,8 @@ So that I never type the same Customer twice.
 
 **Given** the search finds no one, for example "Lin"
 **When** the list is empty
-**Then** the search field keeps "Lin"; in the center: "No one called 'Lin'." and, below it, "Check the spelling or add a new customer."; **New customer** is at the bottom (BA decision, 24 Nov 2026)
+**Then** the search field keeps "Lin"; in the center: "No one called 'Lin'." and, below it, the button "Add 'Lin' as a new customer", without a "+"; **New customer** is at the bottom (BA decision, 24 Nov 2026; button: BA decision, 25 Nov 2026)
+**And** tapping "Add 'Lin' as a new customer" opens the Customer form (P-10) with the Name filled in with "Lin", and I can change it (BA decision, 25 Nov 2026)
 
 **Given** the Choose customer screen
 **When** I scroll or search
@@ -1352,12 +1356,17 @@ So that I never type the same Customer twice.
 **Given** I tap **New customer**
 **When** the Customer form opens
 **Then** it is the existing Customer form (P-10, Story 2.1) with all its fields, rules and checks: Name *, Email *, Phone (not required, up to 3), Address with labels (up to 3), On-site contact, Notes (FR11; M12 slide 6; phone not required: client decision, 24 Nov 2026; BA decision, 24 Nov 2026)
-**And** if I typed text in the search field, the Name field is filled in with that text, and I can change it
+**And** the form opens empty, even if I typed text in the search field: only "Add 'Lin' as a new customer" fills in the Name with the search text (BA decision, 25 Nov 2026)
 **And** there is no Customer "added by hand" on the Job and no "Save to Customers" option (BA decision, 24 Nov 2026)
 
 **Given** the Customer form
 **When** I save it
 **Then** the Customer is saved to Customers at once, and the New Job form opens with this Customer chosen (BA decision, 24 Nov 2026)
+
+**Given** the Customer form opened from Choose customer
+**When** I enter a phone number that already belongs to another Customer, for example Linda Brown, and save
+**Then** a warning shows with two buttons: **Choose Linda Brown**, which picks that existing Customer for the Job and returns to the New Job form, and **Save anyway**, which creates the new Customer (FR11; BA decision, 25 Nov 2026)
+**And** the warning sentence isn't agreed yet (BA decision, 25 Nov 2026)
 
 **Given** a Customer created with **New customer**
 **When** I then close the New Job form without **Save**
@@ -1385,22 +1394,31 @@ So that I stop forgetting appointments.
 **Given** a Visit card
 **When** it renders
 **Then** it shows the date and the time window in bold, for example "11/23/2026, 8:00 AM–12:00 PM", the purpose below it, and › on the right (FR22; UX-DR4; BA decision, 24 Nov 2026)
+**And** a Visit that runs past midnight is one Visit: when its end time is earlier than its start time, the end is on the next day and the card shows "(next day)", for example "11/23/2026, 10:00 PM–1:00 AM (next day)" (FR22; BA decision, 25 Nov 2026)
 
 **Given** I tap **Add visit**
 **When** the "Add visit" sheet (P-08) opens
 **Then** it has ✕, **Save** and four fields: Date, Start time, End time, Purpose (FR22; MVP Scope v1.1 Job card; M20 1:57; time window: BA decision, 24 Nov 2026)
-**And** Date uses the phone's date picker, shows MM/DD/YYYY and is today by default; Start time and End time use the phone's time picker in the 12-hour format (UX-DR46; NFR6)
+**And** Date uses the phone's date picker, shows MM/DD/YYYY and is today by default; Start time and End time use the phone's time picker in the 12-hour format; there's no End date field: an end time earlier than the start time is on the next day (UX-DR46; NFR6; next day: BA decision, 25 Nov 2026)
 **And** Purpose is free text of up to 100 characters on one line; spaces at the start and the end are removed (BA decision, 24 Nov 2026)
+**And** the Purpose limit is checked on **Save**: typing isn't cut off, and if the text is longer than 100 characters, "This is too long. Please shorten it." shows under the field and the Visit isn't saved (UX-DR47; BA decision, 25 Nov 2026)
+
+**Given** the New Job form
+**When** I tap **Add visit** or a Visit card
+**Then** the Add visit or Edit visit sheet doesn't open on top of the New Job sheet: it replaces the content of the same sheet, as the Item picker does; sheets never open on top of other sheets (UX-DR17; BA decision, 25 Nov 2026)
+**And** after **Save** or Cancel, the New Job form comes back with everything kept (BA decision, 25 Nov 2026)
+**And** how Back, ✕, Discard and swiping work on the replaced content isn't decided yet
 **And** only today or a later date can be chosen; past days are inactive in the date picker (BA decision, 24 Nov 2026)
 
 **Given** the Visit form
-**When** a field is empty, or the end time isn't later than the start time, and I tap **Save**
+**When** a field is empty, or the end time equals the start time, and I tap **Save**
 **Then** the Visit isn't saved and a short message is shown under the field: all four fields are required (BA decision, 24 Nov 2026)
-**And** the messages are: no date, "Choose a date."; no start time, "Choose a start time."; no end time, "Choose an end time."; the end not later than the start, "End time must be after the start."; no purpose, "Add a purpose." (BA decision, 24 Nov 2026)
+**And** the messages are: no date, "Choose a date."; no start time, "Choose a start time."; no end time, "Choose an end time."; the end equal to the start, "End time must be after the start."; no purpose, "Add a purpose." (BA decision, 24 Nov 2026; end equal to the start: BA decision, 25 Nov 2026)
+**And** an end time earlier than the start time isn't an error: the Visit ends on the next day (FR22; BA decision, 25 Nov 2026)
 
 **Given** a valid Visit
 **When** I tap **Save**
-**Then** the sheet closes and the Visit is shown in the Visits part of the New Job form or of the Job screen; no success notification is shown (BA decision, 24 Nov 2026)
+**Then** the sheet closes and the Visit is shown in the Visits part of the New Job form or of the Job screen; on the New Job form, the New Job form comes back in the same sheet; no success notification is shown (BA decision, 24 Nov 2026; same sheet: BA decision, 25 Nov 2026)
 **And** its time is stored as local time in my time zone (FR22; NFR6)
 **And** it appears on Home when it falls in the next 3 days (Story 3.8; FR66)
 
@@ -1531,12 +1549,13 @@ So that I always know where each piece of work stands and what it made.
 **When** the Profit part renders
 **Then** it shows "Invoiced (before tax)" with the Invoice total before tax, "Expenses" with the Total of Expenses, and the Profit in large green; below it "Only you see the profit." (FR58, NFR11; MVP Scope v1.1 Job profit; M20 11:33; UX-DR27; BA decision, 24 Nov 2026)
 **And** when the Expenses are larger than the Invoice total before tax, the result is shown as "Loss −$20.00" in red, with the word and the minus sign (UX-DR27; DESIGN.md Colors "Avoid colour as the only signal")
-**And** when the Job is Canceled, the Profit is still shown (BA decision, 24 Nov 2026)
+**And** when the Job is Canceled, the Profit is still shown (BA decision, 24 Nov 2026), calculated as usual from the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (BA decision, 25 Nov 2026)
 
 **Given** the Estimate, the Invoice and Expenses
 **When** I want to add them
 **Then** they can be added only after the Job is created, on the Job screen (FR26, FR38, FR57; MVP Scope v1.1 Job actions; M20 6:12; BA decision, 24 Nov 2026)
-**And** the Estimate, Invoice, Expenses and Profit parts are built with Epics 4–6 (Stories 4.2, 5.2, 6.1, 6.2)
+**And** the Job's data model and the empty states of the Estimate, Invoice, Expenses and Profit parts ("No estimate yet.", "No invoice yet.", "No expenses yet." and the Profit hint) are built now, with Epic 3; the forms come with Epics 4–6 (Stories 4.2, 5.2, 6.1, 6.2) (BA decision, 25 Nov 2026)
+**And** whether **Add estimate**, **Add invoice** and **Add expense** are shown before their forms exist is left to the developers (BA decision, 25 Nov 2026)
 
 **Given** another Provider's Job
 **When** it is requested
@@ -1640,7 +1659,7 @@ So that my Jobs stay accurate.
 **Given** the menu of an Active Job
 **When** I tap **Edit**
 **Then** the "Edit" sheet opens with ✕, **Save** and two fields filled in with the current values: **Job description *** and **Address** (FR18; MVP Scope v1.1 Job actions; BA decision, 24 Nov 2026)
-**And** the fields follow the same rules as on the New Job form (Story 3.1): the Job description is one line of up to 100 characters and can't be empty or spaces only; the Address isn't required and changes only this Job
+**And** the fields follow the same rules as on the New Job form (Story 3.1): the Job description is one line of up to 100 characters, checked on **Save** with "This is too long. Please shorten it." (BA decision, 25 Nov 2026), and can't be empty or spaces only; the Address isn't required and changes only this Job
 **And** the Customer can't be changed; Visits are changed on the Visit itself (Story 3.3) and Expenses on the Expense itself (Story 6.1)
 
 **Given** valid values
@@ -2478,6 +2497,7 @@ So that I finally know whether a Job made money.
 **Given** a Canceled Job
 **When** P-07 renders
 **Then** the Profit is still shown, and I can still add Expenses (Story 3.4; BA decision, 24 Nov 2026)
+**And** it is calculated as usual, using the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (FR58; BA decision, 25 Nov 2026)
 
 **Given** any change to Line items, tax, Payment or Expenses
 **When** P-07 is shown again
