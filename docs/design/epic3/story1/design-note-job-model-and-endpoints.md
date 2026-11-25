@@ -10,18 +10,18 @@
 - **Application:** `JobValidator.Validate`, the `CreateJob` and `GetJob` handlers.
 - **Infrastructure:** the `Jobs` `DbSet`, `JobConfiguration` with `Visits` as an owned collection, the real `JobRepository`, the migration `AddJobs`.
 - **Api:** the two `JobsController` actions and the DTO mapping.
-- **Client:** `openapi.json`, the regenerated NSwag client and the 17 texts in `error-messages.ts` (section 4). No screen changes (3.1-T2c).
+- **Client:** `openapi.json`, the regenerated NSwag client and the 18 texts in `error-messages.ts` (section 4). No screen changes (3.1-T2c).
 
 **Not in this task:** editing a Job, the Visit endpoints (3.3), the Jobs list (3.7), other statuses (3.5), deleting a Job (3.6).
 
 ## 2. Data flow
 1. `POST /api/jobs`: the controller maps `CreateJobRequest` to `JobInput` (a `null` Visit stays `null`, so its errors keep their index).
 2. The handler reads `Provider.TimeZoneId` (`IProviderRepository.FindAsync`) and works out today in that zone (`JobRules.TodayIn`).
-3. `JobValidator.Validate(input, today)` returns every field error at once, in body order, including `visit.date_in_past` for a Visit before today and `visit.end_not_after_start` only when the end equals the start (an earlier end is the next day, decision F); any error answers `400 validation.failed`, and the Customer isn't checked.
+3. `JobValidator.Validate(input, today)` returns every field error at once, in body order, including `visit.date_in_past` for a Visit before today and `visit.end_not_after_start` only when the end equals the start (an earlier end is the next day, decision F), and `visit.duration_too_long` for a Visit longer than 23 hours; any error answers `400 validation.failed`, and the Customer isn't checked.
 4. `CustomerExistsAsync` checks the Customer through the isolation filter (archived ones count); no match adds `job.customer_not_found` on `customerId`.
 5. `Job.Create` sets `CreatedOn` to today in that zone, refuses a Visit before it (`ArgumentException`, as for every rule) and builds the Visits with the Job's id.
 6. `Add` and one `SaveChangesAsync` write the `Jobs` row and its `Visits` rows in one transaction.
-7. The handler reads the Job back with `GetAsync`: one no-tracking query with the Customer's name, email and first phone (by `Position`) and the Visits `ORDER BY Date, StartTime, Id`.
+7. The handler reads the Job back with `GetAsync`: one no-tracking query with the Customer's name, email and first phone (by `Position`) and the Visits `ORDER BY Date, StartTime, Position`, where `Position` is the order the Visits were entered in.
 8. The controller answers `201` with `Location` and `no-store`. `GET /api/jobs/{id}` runs step 7 only: `200`, or `404 resource.not_found` for a missing or another Provider's id.
 
 ## 3. Alternatives
@@ -83,9 +83,9 @@ The 3.1-T1a rule refuses an end that isn't later than the start, so such a call 
 #### Option F1: an end earlier than the start means the next day
 - **Pros:**
   - No new field: the form keeps Date, Start time, End time and Purpose (Story 3.3); the contract keeps its shape.
-  - The order (`Date, StartTime, Id`) and the past-date rule stay on the start day.
+  - The order (`Date, StartTime, Position`) and the past-date rule stay on the start day.
 - **Cons:**
-  - A slip (2:00 PM to 1:00 PM) saves a 23-hour Visit without a question; only the client can show "next day" so the Provider notices.
+  - A slip (2:00 PM to 1:00 PM) saves a 23-hour Visit without a question; only the client can show "next day" so the Provider notices. Longer slips (9:00 AM to 8:59 AM) are refused by the 23-hour limit.
 #### Option F2: an explicit end date (or an "ends the next day" box)
 - **Pros:**
   - No guessing; a slip is still refused.
@@ -97,15 +97,15 @@ The 3.1-T1a rule refuses an end that isn't later than the start, so such a call 
 
 ## 4. Chosen approach and why
 1. **A1, owned collection.** **Reason:** isolation through the Job with no allowlist change, as recorded in 3.1-T1a.
-2. **B1, one projection.** **Reason:** one query for both endpoints; the order (`Date, StartTime, Id`) is in the SQL (decision F1 of 3.1-T1a).
+2. **B1, one projection.** **Reason:** one query for both endpoints; the order (`Date, StartTime, Position`) is in the SQL (decision F1 of 3.1-T1a).
 3. **C1, throw.** **Reason:** these states need a bug or a deleted Provider; the rejected review findings of 3.1-T1a explain why each one can't happen.
 4. **D1, own implementation.** **Reason:** smallest change; a shared helper can come when a third one-line field appears.
 5. **E2, the server refuses a date before today in the Provider's time zone** (developer's decision, 25 Nov). **Reason:** the rule holds for every caller, also for a form left open past midnight; the tests stop depending on the calendar.
 
-6. **F1, an earlier end means the next day** (developer's decision, 25 Nov). **Reason:** one Visit for an overnight call with the four fields the story names; `visit.end_not_after_start` stays for an end equal to the start (a Visit of no length). Confirmed by the QA on 25 Nov: the app treats the end as the next day and shows it, for example "11/23/2026, 10:00 PM–1:00 AM (next day)"; no field is added. The 3.1-T2c and 3.3 screens show it this way.
+6. **F1, an earlier end means the next day** (developer's decision, 25 Nov). **Reason:** one Visit for an overnight call with the four fields the story names; `visit.end_not_after_start` stays for an end equal to the start (a Visit of no length). Confirmed by the QA on 25 Nov: the app treats the end as the next day and shows it, for example "11/23/2026, 10:00 PM–1:00 AM (next day)"; no field is added. The 3.1-T2c and 3.3 screens show it this way. A Visit is at most 23 hours long (developer's decision, 25 Nov): 9:00 AM to 8:00 AM is fine, 9:00 AM to 8:59 AM is `visit.duration_too_long` on `visits[i].endTime`.
 
 **Contract and test changes (E2, F).** 3.1-T1b changes the 3.1-T1a contract in these places and updates its tests in the same PR:
-- A new code `visit.date_in_past` on `visits[i].date` (`JobErrorCodes.VisitDateInPast`, `ErrorCodes.VisitDateInPast`), 17 codes in all. A missing date stays `visit.date_required`; today is valid.
+- A new code `visit.date_in_past` on `visits[i].date` (`JobErrorCodes.VisitDateInPast`, `ErrorCodes.VisitDateInPast`), 18 codes in all with `visit.duration_too_long` (decision F). A missing date stays `visit.date_required`; today is valid.
 - `JobRules.TodayIn(DateTimeOffset utcNow, string timeZoneId)`: today in the zone, used by `Job.Create` (`CreatedOn` and the Visit guard) and by the handler; an unknown zone throws `ArgumentException`.
 - `JobValidator.Validate(JobInput job, DateOnly today)`; the handler reads the Provider before validating.
 - Tests:
@@ -113,16 +113,16 @@ The 3.1-T1a rule refuses an end that isn't later than the start, so such a call 
   - `JobTests`: a `BrokenRules` row with a Visit before `CreatedOn`; the existing rows already use dates on or after it.
   - `CreateJobCommandHandlerTests`: `Invalid_input_...` now reads the Provider but still checks no Customer and adds and saves nothing; a new theory: at 05:00 UTC on 25 Nov a Visit on 24 Nov is valid in `America/Chicago` and `visit.date_in_past` in `America/New_York`.
   - `JobsControllerTests`: Visit dates come from today in Chicago (a `Day(offset)` helper) instead of the fixed December 2026 dates; one new case for `visit.date_in_past`.
-  - `ErrorCodesTests`: 17 codes.
+  - `ErrorCodesTests`: 18 codes.
 - F, the end time: `visit.end_not_after_start` only when the end equals the start; an end earlier than the start is valid and means the next day. The doc comments of `VisitInput`, `VisitCardInput`, `Visit`, `CreateVisitRequest` and `JobErrorCodes` say so.
 - F, tests:
-  - `JobValidatorTests`: the `end_not_after_start` theory keeps only an equal end (9:00 to 9:00); new tests: 11:00 PM to 1:00 AM and 9:00 to 8:59 are valid.
+  - `JobValidatorTests`: the `end_not_after_start` theory keeps only an equal end (9:00 to 9:00); new tests: 11:00 PM to 1:00 AM and 9:00 to 8:00 are valid, 9:00 to 8:59 is `visit.duration_too_long`.
   - `JobTests`: the `BrokenRules` row with an end at 8:00 (before the 9:00 start) is removed, the equal-end row stays; a new test: 11:00 PM to 1:00 AM is stored as given.
   - `JobsControllerTests`: the broken-rules case sends an end equal to the start instead of 2:00 PM to 1:00 PM; the create test adds an 11:00 PM to 1:00 AM Visit and expects it back as sent.
 
 Other choices, all following existing code or agreed texts:
-- `error-messages.ts` gets the texts agreed on 24 Nov (#212, OQ-72): `job.customer_required` "Choose a customer.", `job.description_required` "Add a job description.", `job.visits_required` "Add at least one visit.", `visit.date_required` "Choose a date.", `visit.start_time_required` "Choose a start time.", `visit.end_time_required` "Choose an end time.", `visit.end_not_after_start` "End time must be different from the start." (changed on 25 Nov for decision F; it shows only when the end equals the start), `visit.purpose_required` "Add a purpose.", and "This is too long. Please shorten it." for `job.description_too_long`, `job.address_too_long` and `visit.purpose_too_long`. The five confirmed in 3.1-T1a: `job.customer_not_found` "This customer is no longer available. Choose another one.", `job.description_invalid` and `visit.purpose_invalid` "Keep it on one line.", `job.too_many_visits` "Add up to 5 visits.", `job.address_invalid` the same text as `customer.address_invalid`. The new code of E2: `visit.date_in_past` "Choose today or a later date." (agreed on 25 Nov).
-- Visits of the same day by start time, as OQ-78 closed on 24 Nov; the `Id` only breaks a tie.
+- `error-messages.ts` gets the texts agreed on 24 Nov (#212, OQ-72): `job.customer_required` "Choose a customer.", `job.description_required` "Add a job description.", `job.visits_required` "Add at least one visit.", `visit.date_required` "Choose a date.", `visit.start_time_required` "Choose a start time.", `visit.end_time_required` "Choose an end time.", `visit.end_not_after_start` "End time must be different from the start." (changed on 25 Nov for decision F; it shows only when the end equals the start), `visit.purpose_required` "Add a purpose.", and "This is too long. Please shorten it." for `job.description_too_long`, `job.address_too_long` and `visit.purpose_too_long`. The five confirmed in 3.1-T1a: `job.customer_not_found` "This customer is no longer available. Choose another one.", `job.description_invalid` and `visit.purpose_invalid` "Keep it on one line.", `job.too_many_visits` "Add up to 5 visits.", `job.address_invalid` the same text as `customer.address_invalid`. The new code of E2: `visit.date_in_past` "Choose today or a later date." (agreed on 25 Nov). `visit.duration_too_long` "A visit can be up to 23 hours." (proposed, section 7).
+- Visits of the same day by start time, as OQ-78 closed on 24 Nov; two Visits at the same date and start time keep the order they were entered in: each Visit stores its `Position` (0 for the first), a new `Visits.Position` column (developer's decision, 25 Nov; was the `Id`, which doesn't follow the entered order).
 - `job.customer_not_found` comes only when every other field is valid: the Customer is checked after the validator (agreed on 25 Nov).
 - No upper limit for a Visit date in the future (agreed on 25 Nov).
 - `JobConfiguration` as `CatalogItemConfiguration`: `Status` by name (`nvarchar(20)`), `Version` concurrency token default 0, `(ProviderId, CreatedOn)` index, FK to `Providers` cascade, FK to `Customers` `NoAction` (decision E1).
@@ -139,7 +139,7 @@ Other choices, all following existing code or agreed texts:
 6. **Existing functionality:** only new tables, types and registrations; the Customer tables and endpoints don't change.
 7. **Today around midnight:** today is the Provider's saved time zone, not the phone's. A Provider working away from that zone can get `visit.date_in_past` for a day the phone still shows as today, or the reverse, for a few hours around midnight. The picker uses the phone's date, so the server answer is the final one; rare for a US-only, one-zone business.
 8. **The 3.1-T1a PRs:** E2 and F edit files of #262 and #263 (the validator signature, the codes, the tests). This task goes on top of both, so they merge first as they are, and this PR carries the change.
-9. **A slip saves a long Visit (F1):** 2:00 PM to 1:00 PM is accepted as a 23-hour Visit. The client shows "(next day)" next to the end time, so the Provider sees it before Save.
+9. **A slip saves a long Visit (F1):** 2:00 PM to 1:00 PM is accepted as a 23-hour Visit; anything longer is refused. The client shows "(next day)" next to the end time, so the Provider sees it before Save.
 10. **Later stories read the end differently:** the overlap warning (3.3, OQ-77) and Home's next 3 days (3.8) must treat an earlier end as the next day; a Visit from 11 PM on the third day also reaches into the fourth.
 
 ## 6. Technologies
@@ -148,7 +148,7 @@ Other choices, all following existing code or agreed texts:
 - xunit 2.9.3, NSubstitute 6.2.0, Testcontainers.MsSql 4.16.0 (the 3.1-T1a tests).
 
 ## 7. Questions for the BA/QA intern
-None.
+- **Requirements:** the text for `visit.duration_too_long` (a Visit longer than 23 hours, developer's decision 25 Nov). Proposed: "A visit can be up to 23 hours."
 
 ## 8. Estimate
 3.75 hours. 

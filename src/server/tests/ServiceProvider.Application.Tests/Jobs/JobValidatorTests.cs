@@ -17,10 +17,13 @@ public sealed class JobValidatorTests
 
     private static readonly Guid CustomerId = Guid.NewGuid();
 
+    // Today in the Provider's time zone, passed in by the handler (decision E2); every Visit below is on or after it.
+    private static readonly DateOnly Today = new(2026, 11, 24);
+
     [Fact]
     public void A_valid_Job_has_no_errors()
     {
-        Assert.Empty(JobValidator.Validate(Job()));
+        Assert.Empty(JobValidator.Validate(Job(), Today));
     }
 
     [Fact]
@@ -32,7 +35,7 @@ public sealed class JobValidatorTests
                 new JobError(JobErrorCodes.DescriptionRequired, "description"),
                 new JobError(JobErrorCodes.VisitsRequired, "visits"),
             ],
-            JobValidator.Validate(new JobInput(null, null, null, null)));
+            JobValidator.Validate(new JobInput(null, null, null, null), Today));
     }
 
     [Fact]
@@ -40,10 +43,10 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.CustomerRequired, "customerId")],
-            JobValidator.Validate(Job() with { CustomerId = null }));
+            JobValidator.Validate(Job() with { CustomerId = null }, Today));
         Assert.Equal(
             [new JobError(JobErrorCodes.CustomerRequired, "customerId")],
-            JobValidator.Validate(Job() with { CustomerId = Guid.Empty }));
+            JobValidator.Validate(Job() with { CustomerId = Guid.Empty }, Today));
     }
 
     [Theory]
@@ -54,22 +57,22 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.DescriptionRequired, "description")],
-            JobValidator.Validate(Job() with { Description = description }));
+            JobValidator.Validate(Job() with { Description = description }, Today));
     }
 
     [Fact]
     public void A_description_of_100_characters_is_valid_and_101_is_description_too_long()
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Description = new string('d', 100) }));
+        Assert.Empty(JobValidator.Validate(Job() with { Description = new string('d', 100) }, Today));
         Assert.Equal(
             [new JobError(JobErrorCodes.DescriptionTooLong, "description")],
-            JobValidator.Validate(Job() with { Description = new string('d', 101) }));
+            JobValidator.Validate(Job() with { Description = new string('d', 101) }, Today));
     }
 
     [Fact]
     public void Spaces_around_the_description_are_trimmed_before_the_length_is_counted()
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Description = "  " + new string('d', 100) + "  " }));
+        Assert.Empty(JobValidator.Validate(Job() with { Description = "  " + new string('d', 100) + "  " }, Today));
     }
 
     [Theory]
@@ -83,14 +86,14 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.DescriptionInvalid, "description")],
-            JobValidator.Validate(Job() with { Description = description }));
+            JobValidator.Validate(Job() with { Description = description }, Today));
     }
 
     [Fact]
     public void A_description_is_put_in_Unicode_form_C_before_the_length_is_counted()
     {
         // 100 letters typed as e plus the accent: 200 UTF-16 units, 100 once composed.
-        Assert.Empty(JobValidator.Validate(Job() with { Description = string.Concat(Enumerable.Repeat("e" + CombiningAcute, 100)) }));
+        Assert.Empty(JobValidator.Validate(Job() with { Description = string.Concat(Enumerable.Repeat("e" + CombiningAcute, 100)) }, Today));
     }
 
     [Theory]
@@ -99,7 +102,7 @@ public sealed class JobValidatorTests
     [InlineData(LineSeparator + "Fix kitchen sink" + ParagraphSeparator)]
     public void A_line_break_at_either_end_of_the_description_is_trimmed_and_valid(string description)
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Description = description }));
+        Assert.Empty(JobValidator.Validate(Job() with { Description = description }, Today));
     }
 
     [Fact]
@@ -107,7 +110,7 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.DescriptionInvalid, "description")],
-            JobValidator.Validate(Job() with { Description = new string('d', 60) + "\n" + new string('d', 60) }));
+            JobValidator.Validate(Job() with { Description = new string('d', 60) + "\n" + new string('d', 60) }, Today));
     }
 
     [Theory]
@@ -117,7 +120,7 @@ public sealed class JobValidatorTests
     [InlineData("Tile & grout @ 50% off")]
     public void Any_other_characters_in_the_description_are_valid(string description)
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Description = description }));
+        Assert.Empty(JobValidator.Validate(Job() with { Description = description }, Today));
     }
 
     [Theory]
@@ -126,23 +129,23 @@ public sealed class JobValidatorTests
     [InlineData("   ")]
     public void No_address_is_valid(string? address)
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Address = address }));
+        Assert.Empty(JobValidator.Validate(Job() with { Address = address }, Today));
     }
 
     [Fact]
     public void An_address_of_250_characters_is_valid_and_251_is_address_too_long()
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Address = new string('a', 250) }));
+        Assert.Empty(JobValidator.Validate(Job() with { Address = new string('a', 250) }, Today));
         Assert.Equal(
             [new JobError(JobErrorCodes.AddressTooLong, "address")],
-            JobValidator.Validate(Job() with { Address = new string('a', 251) }));
+            JobValidator.Validate(Job() with { Address = new string('a', 251) }, Today));
     }
 
     [Fact]
     public void The_address_is_cleaned_up_like_a_Customer_Address_before_the_length_is_counted()
     {
         // Every run of spaces becomes one space: 125 words of one letter are 249 characters.
-        Assert.Empty(JobValidator.Validate(Job() with { Address = "  " + string.Join("   ", Enumerable.Repeat("a", 125)) + "  " }));
+        Assert.Empty(JobValidator.Validate(Job() with { Address = "  " + string.Join("   ", Enumerable.Repeat("a", 125)) + "  " }, Today));
     }
 
     [Theory]
@@ -151,7 +154,7 @@ public sealed class JobValidatorTests
     [InlineData("1 Rue Café")]
     public void An_address_the_Customer_address_rule_allows_is_valid(string address)
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Address = address }));
+        Assert.Empty(JobValidator.Validate(Job() with { Address = address }, Today));
     }
 
     [Theory]
@@ -162,7 +165,7 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.AddressInvalid, "address")],
-            JobValidator.Validate(Job() with { Address = address }));
+            JobValidator.Validate(Job() with { Address = address }, Today));
     }
 
     [Fact]
@@ -170,7 +173,7 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.AddressTooLong, "address")],
-            JobValidator.Validate(Job() with { Address = new string('a', 250) + "@" }));
+            JobValidator.Validate(Job() with { Address = new string('a', 250) + "@" }, Today));
     }
 
     [Fact]
@@ -178,10 +181,10 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.VisitsRequired, "visits")],
-            JobValidator.Validate(Job() with { Visits = null }));
+            JobValidator.Validate(Job() with { Visits = null }, Today));
         Assert.Equal(
             [new JobError(JobErrorCodes.VisitsRequired, "visits")],
-            JobValidator.Validate(Job() with { Visits = [] }));
+            JobValidator.Validate(Job() with { Visits = [] }, Today));
     }
 
     [Theory]
@@ -189,7 +192,7 @@ public sealed class JobValidatorTests
     [InlineData(5)]
     public void One_to_five_Visits_are_valid(int count)
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Visits = Visits(count) }));
+        Assert.Empty(JobValidator.Validate(Job() with { Visits = Visits(count) }, Today));
     }
 
     [Fact]
@@ -197,10 +200,10 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.TooManyVisits, "visits")],
-            JobValidator.Validate(Job() with { Visits = Visits(6) }));
+            JobValidator.Validate(Job() with { Visits = Visits(6) }, Today));
         Assert.Equal(
             [new JobError(JobErrorCodes.TooManyVisits, "visits")],
-            JobValidator.Validate(Job() with { Visits = [.. Visits(5), new VisitCardInput(null, null, null, null)] }));
+            JobValidator.Validate(Job() with { Visits = [.. Visits(5), new VisitCardInput(null, null, null, null)] }, Today));
     }
 
     [Fact]
@@ -208,7 +211,7 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.VisitDateRequired, "visits[0].date")],
-            JobValidator.Validate(Job() with { Visits = [Visit() with { Date = null }] }));
+            JobValidator.Validate(Job() with { Visits = [Visit() with { Date = null }] }, Today));
     }
 
     [Fact]
@@ -216,7 +219,7 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.VisitStartTimeRequired, "visits[0].startTime")],
-            JobValidator.Validate(Job() with { Visits = [Visit() with { StartTime = null }] }));
+            JobValidator.Validate(Job() with { Visits = [Visit() with { StartTime = null }] }, Today));
     }
 
     [Fact]
@@ -224,21 +227,22 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.VisitEndTimeRequired, "visits[0].endTime")],
-            JobValidator.Validate(Job() with { Visits = [Visit() with { EndTime = null }] }));
+            JobValidator.Validate(Job() with { Visits = [Visit() with { EndTime = null }] }, Today));
     }
 
+    // An end earlier than the start means the next day (decision F), so only an equal end is refused.
     [Theory]
     [InlineData(9, 0)]
-    [InlineData(8, 59)]
     [InlineData(0, 0)]
-    public void An_end_time_not_after_the_start_time_is_end_not_after_start(int hour, int minute)
+    [InlineData(23, 59)]
+    public void An_end_time_equal_to_the_start_time_is_end_not_after_start(int hour, int minute)
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.VisitEndNotAfterStart, "visits[0].endTime")],
             JobValidator.Validate(Job() with
             {
-                Visits = [Visit() with { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(hour, minute) }],
-            }));
+                Visits = [Visit() with { StartTime = new TimeOnly(hour, minute), EndTime = new TimeOnly(hour, minute) }],
+            }, Today));
     }
 
     [Fact]
@@ -247,7 +251,81 @@ public sealed class JobValidatorTests
         Assert.Empty(JobValidator.Validate(Job() with
         {
             Visits = [Visit() with { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(9, 1) }],
-        }));
+        }, Today));
+    }
+
+    [Fact]
+    public void A_Visit_from_11_PM_to_1_AM_ends_the_next_day_and_is_valid()
+    {
+        Assert.Empty(JobValidator.Validate(
+            Job() with
+            {
+                Visits = [Visit() with { StartTime = new TimeOnly(23, 0), EndTime = new TimeOnly(1, 0) }],
+            },
+            Today));
+    }
+
+    // A Visit is at most 23 hours long, counting an earlier end as the next day.
+    [Fact]
+    public void An_end_time_one_minute_before_the_start_time_is_duration_too_long()
+    {
+        Assert.Equal(
+            [new JobError(JobErrorCodes.VisitDurationTooLong, "visits[0].endTime")],
+            JobValidator.Validate(
+                Job() with
+                {
+                    Visits = [Visit() with { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(8, 59) }],
+                },
+                Today));
+    }
+
+    [Fact]
+    public void An_end_time_one_hour_before_the_start_time_is_exactly_23_hours_and_valid()
+    {
+        Assert.Empty(JobValidator.Validate(
+            Job() with
+            {
+                Visits = [Visit() with { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(8, 0) }],
+            },
+            Today));
+    }
+
+    [Fact]
+    public void A_Visit_from_9_PM_to_midnight_is_valid()
+    {
+        Assert.Empty(JobValidator.Validate(
+            Job() with
+            {
+                Visits = [Visit() with { StartTime = new TimeOnly(21, 0), EndTime = new TimeOnly(0, 0) }],
+            },
+            Today));
+    }
+
+    [Fact]
+    public void A_Visit_from_midnight_to_midnight_is_end_not_after_start()
+    {
+        Assert.Equal(
+            [new JobError(JobErrorCodes.VisitEndNotAfterStart, "visits[0].endTime")],
+            JobValidator.Validate(
+                Job() with
+                {
+                    Visits = [Visit() with { StartTime = new TimeOnly(0, 0), EndTime = new TimeOnly(0, 0) }],
+                },
+                Today));
+    }
+
+    [Fact]
+    public void A_Visit_before_today_is_date_in_past()
+    {
+        Assert.Equal(
+            [new JobError(JobErrorCodes.VisitDateInPast, "visits[0].date")],
+            JobValidator.Validate(Job() with { Visits = [Visit() with { Date = Today.AddDays(-1) }] }, Today));
+    }
+
+    [Fact]
+    public void A_Visit_today_is_valid()
+    {
+        Assert.Empty(JobValidator.Validate(Job() with { Visits = [Visit() with { Date = Today }] }, Today));
     }
 
     [Theory]
@@ -258,16 +336,16 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.VisitPurposeRequired, "visits[0].purpose")],
-            JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = purpose }] }));
+            JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = purpose }] }, Today));
     }
 
     [Fact]
     public void A_purpose_of_100_characters_is_valid_and_101_is_purpose_too_long()
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = "  " + new string('p', 100) + " " }] }));
+        Assert.Empty(JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = "  " + new string('p', 100) + " " }] }, Today));
         Assert.Equal(
             [new JobError(JobErrorCodes.VisitPurposeTooLong, "visits[0].purpose")],
-            JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = new string('p', 101) }] }));
+            JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = new string('p', 101) }] }, Today));
     }
 
     [Fact]
@@ -277,7 +355,7 @@ public sealed class JobValidatorTests
         Assert.Empty(JobValidator.Validate(Job() with
         {
             Visits = [Visit() with { Purpose = string.Concat(Enumerable.Repeat("e" + CombiningAcute, 100)) }],
-        }));
+        }, Today));
     }
 
     [Theory]
@@ -286,7 +364,7 @@ public sealed class JobValidatorTests
     [InlineData(NextLine + "Inspect the leak" + LineSeparator)]
     public void A_line_break_at_either_end_of_the_purpose_is_trimmed_and_valid(string purpose)
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = purpose }] }));
+        Assert.Empty(JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = purpose }] }, Today));
     }
 
     [Theory]
@@ -300,7 +378,7 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.VisitPurposeInvalid, "visits[0].purpose")],
-            JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = purpose }] }));
+            JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = purpose }] }, Today));
     }
 
     [Fact]
@@ -308,7 +386,7 @@ public sealed class JobValidatorTests
     {
         Assert.Equal(
             [new JobError(JobErrorCodes.VisitPurposeInvalid, "visits[0].purpose")],
-            JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = new string('p', 60) + "\n" + new string('p', 60) }] }));
+            JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = new string('p', 60) + "\n" + new string('p', 60) }] }, Today));
     }
 
     [Theory]
@@ -317,7 +395,7 @@ public sealed class JobValidatorTests
     [InlineData("Café counter")]
     public void Any_other_characters_in_the_purpose_are_valid(string purpose)
     {
-        Assert.Empty(JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = purpose }] }));
+        Assert.Empty(JobValidator.Validate(Job() with { Visits = [Visit() with { Purpose = purpose }] }, Today));
     }
 
     [Fact]
@@ -330,7 +408,7 @@ public sealed class JobValidatorTests
                 new JobError(JobErrorCodes.VisitEndTimeRequired, "visits[1].endTime"),
                 new JobError(JobErrorCodes.VisitPurposeRequired, "visits[1].purpose"),
             ],
-            JobValidator.Validate(Job() with { Visits = [Visit(), null] }));
+            JobValidator.Validate(Job() with { Visits = [Visit(), null] }, Today));
     }
 
     [Fact]
@@ -350,10 +428,10 @@ public sealed class JobValidatorTests
                 "12 Main St @ the back",
                 new string('d', 101),
                 [
-                    new VisitCardInput(new DateOnly(2026, 11, 25), new TimeOnly(14, 0), new TimeOnly(13, 0), new string('p', 101)),
+                    new VisitCardInput(new DateOnly(2026, 11, 25), new TimeOnly(14, 0), new TimeOnly(14, 0), new string('p', 101)),
                     Visit(),
                     new VisitCardInput(null, new TimeOnly(9, 0), new TimeOnly(10, 0), "Inspect\nthe leak"),
-                ])));
+                ]), Today));
     }
 
     private static JobInput Job() => new(CustomerId, "12 Main St, Apt #4", "Fix kitchen sink", [Visit()]);

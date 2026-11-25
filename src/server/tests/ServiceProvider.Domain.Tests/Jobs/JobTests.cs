@@ -51,6 +51,16 @@ public sealed class JobTests
     }
 
     [Fact]
+    public void Each_Visit_keeps_its_index_in_the_input_as_its_Position()
+    {
+        var job = Job.Create(ProviderId, CustomerId, UtcNow, Chicago, null, "Fix kitchen sink", [SecondVisit, FirstVisit, SecondVisit]);
+
+        Assert.Equal(
+            [(SecondVisit.Date, 0), (FirstVisit.Date, 1), (SecondVisit.Date, 2)],
+            job.Visits.Select(visit => (visit.Date, visit.Position)));
+    }
+
+    [Fact]
     public void Each_Visit_has_its_own_id_and_the_Jobs_id_and_no_public_constructor()
     {
         var job = Job.Create(ProviderId, CustomerId, UtcNow, Chicago, null, "Fix kitchen sink", [FirstVisit, SecondVisit]);
@@ -158,15 +168,38 @@ public sealed class JobTests
         { null, "Fix kitchen sink", [FirstVisit with { Purpose = new string('p', 101) }] },
         { null, "Fix kitchen sink", [FirstVisit with { Purpose = "Inspect" + LineSeparator + "the leak" }] },
         { null, "Fix kitchen sink", [FirstVisit with { EndTime = FirstVisit.StartTime }] },
-        { null, "Fix kitchen sink", [FirstVisit with { EndTime = new TimeOnly(8, 0) }] },
+        { null, "Fix kitchen sink", [FirstVisit with { Date = new DateOnly(2026, 11, 23) }] },
+        { null, "Fix kitchen sink", [FirstVisit with { EndTime = new TimeOnly(8, 59) }] },
     };
 
+    // UtcNow is Nov 24 in Chicago, so a Visit on Nov 23 is before CreatedOn (decision E2).
     [Theory]
     [MemberData(nameof(BrokenRules))]
     public void A_broken_rule_throws_an_ArgumentException(string? address, string description, VisitInput[] visits)
     {
         Assert.Throws<ArgumentException>(() =>
             Job.Create(ProviderId, CustomerId, UtcNow, Chicago, address, description, visits));
+    }
+
+    // UtcNow is Nov 24 in Chicago: a Visit on CreatedOn itself is today, not in the past (decision E2).
+    [Fact]
+    public void A_Visit_on_CreatedOn_is_accepted()
+    {
+        var job = Job.Create(
+            ProviderId, CustomerId, UtcNow, Chicago, null, "Fix kitchen sink", [FirstVisit with { Date = new DateOnly(2026, 11, 24) }]);
+
+        Assert.Equal(job.CreatedOn, Assert.Single(job.Visits).Date);
+    }
+
+    // An end earlier than the start means the next day (decision F): one Visit, stored as given, on its start day.
+    [Fact]
+    public void A_Visit_from_11_PM_to_1_AM_is_stored_as_given()
+    {
+        var job = Job.Create(
+            ProviderId, CustomerId, UtcNow, Chicago, null, "Fix kitchen sink", [FirstVisit with { StartTime = new TimeOnly(23, 0), EndTime = new TimeOnly(1, 0) }]);
+
+        var visit = Assert.Single(job.Visits);
+        Assert.Equal((new DateOnly(2026, 11, 25), new TimeOnly(23, 0), new TimeOnly(1, 0)), (visit.Date, visit.StartTime, visit.EndTime));
     }
 
     // Passes with the stub already: the isolation filter and the save guard apply to every IProviderOwned type.
