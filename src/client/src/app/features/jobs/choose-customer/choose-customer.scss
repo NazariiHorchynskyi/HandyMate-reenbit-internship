@@ -137,7 +137,8 @@
   height: var(--spacing-icon);
 }
 
-// No findings (choose_customer_no_findings_360): a centred title and the sentence under it.
+// No findings (choose_customer_no_findings_360): a centred title and, under it, the button that adds the search text
+// as a new Customer, as on the Customers tab but without the "+" (BA decision, 25 Nov 2026).
 .no-match {
   margin-block: auto;
   padding-block: var(--spacing-6);
@@ -152,9 +153,13 @@
   overflow-wrap: anywhere;
 }
 
-.no-match-text {
-  margin: var(--spacing-2) 0 0;
-  color: var(--color-ink-secondary);
+// A secondary button as wide as its words.
+.add {
+  @include button-secondary;
+
+  width: auto;
+  margin-block-start: var(--spacing-4);
+  overflow-wrap: anywhere;
 }
 
 .primary {

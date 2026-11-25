@@ -151,7 +151,7 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
  *   changed phone clears it.
  * - Cancel, Esc and ✕ with changes ask "Discard changes?" in the footer's confirm dialog (`FormFooter`, Design
  *   Note 2.4-T7); the scrim does nothing then. While the dialog shows, it takes Esc and its own scrim as Keep editing.
- * - `saved` carries the answer of the server after the toast; `closed` asks the host to take the sheet away.
+ * - `saved` carries the answer of the server after the toast (none with `savedToast` off); `closed` asks the host to take the sheet away.
  * - Edit only: **Archive customer** at the end of the body asks in a confirm dialog (Design Note 2.3-T3), then sends
  *   the archive (one request at a time, the fields read-only). `archived` carries the answer and the form stays busy:
  *   the host leaves the card. A failure closes the dialog, keeps what was typed and shows the top banner; Try again
@@ -182,8 +182,11 @@ export class CustomerForm {
   readonly customer = input<CustomerResponse>();
   /** New only: the Name to start with ("Add 'Greg' as a new customer", 2.3-T4). It counts as unchanged. */
   readonly initialName = input('');
-  /** The toast after Save: "Saved." on the Customers tab, "Customer saved." from Choose customer (3.2-T2c). */
-  readonly savedMessage = input(SAVED_MESSAGE);
+  /**
+   * The "Saved." toast after Save. Choose customer turns it off: the chosen Customer on the New Job form shows that it
+   * was saved (BA decision, 25 Nov 2026).
+   */
+  readonly savedToast = input(true);
   /**
    * Choose customer (3.2-T2c): the duplicate banner's first action is **Choose {name}**, which emits `duplicateChosen`,
    * instead of the link **Open existing customer**.
@@ -583,7 +586,9 @@ export class CustomerForm {
   private onSaved(customer: CustomerResponse): void {
     // From now on this is an edit of what the server confirmed, so a second Save is a `PUT` and never a second Customer.
     this.rebuild(customer);
-    this.toast.show(this.savedMessage());
+    if (this.savedToast()) {
+      this.toast.show(SAVED_MESSAGE);
+    }
     this.saved.emit(customer);
   }
 
