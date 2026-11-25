@@ -98,7 +98,7 @@ function visitOf(n: number): CreateVisitRequest {
 
 /** The time of a Visit as the form shows it: the 24-hour `HH:mm:ss` of the request as 12-hour times (2:30 PM). */
 function shownTime(visit: CreateVisitRequest): string {
-  return formatTimeRange(visit.startTime.slice(0, 5), visit.endTime.slice(0, 5));
+  return formatTimeRange(visit.startTime, visit.endTime);
 }
 
 /** What the Add visit stand-in returns next, in order. */
