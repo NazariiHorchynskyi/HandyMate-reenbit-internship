@@ -1,0 +1,156 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+@use 'functions' as *;
+@use 'tab-page' as *;
+
+// Layouts: layouts/my-items/my_items_*_360.png (Design Notes 2.4-T4a and 2.4-T4c). The row is the shared
+// `app-item-row`; this file has the page, the search, the ⋮ column and the skeleton.
+
+.page {
+  @include tab-page-column;
+
+  // 16 px below the header bar, as on Customers.
+  padding-block-start: var(--spacing-4);
+}
+
+// The failed delete (item_delete_error_360): the danger banner at the top, above Search.
+.failure {
+  margin-block-end: var(--spacing-4);
+}
+
+.label {
+  @include field-label;
+}
+
+// The search field with the magnifier inside, on the left.
+.search {
+  position: relative;
+
+  app-icon {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--spacing-4);
+    margin-block: auto;
+    color: var(--color-ink-secondary);
+    pointer-events: none;
+  }
+}
+
+.input {
+  @include field-input;
+
+  padding-inline-start: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3));
+}
+
+app-screen-state {
+  margin-block-start: var(--spacing-4);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// ⋮ has its own 48 px column at the end of the row, outside the row's button.
+.actions {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--spacing-tap-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-start-end-radius: var(--rounded-lg);
+  border-end-end-radius: var(--rounded-lg);
+  color: var(--color-ink-primary);
+  background: none;
+  cursor: pointer;
+
+  &:active {
+    background-color: var(--color-surface-sunken);
+  }
+}
+
+// No match (my_items_no_findings_360): one centred heading.
+.no-match {
+  @include typography('title');
+
+  margin: 0;
+  padding-block: var(--spacing-6);
+  color: var(--color-ink-primary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+// Loading (my_items_loading_360): a card as high as a row with a circle, two lines, a chip and a small square.
+.skeleton-row {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  min-height: var(--spacing-row-min-height);
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.circle {
+  flex: none;
+  width: rem(34px);
+  height: rem(34px);
+  border-radius: var(--rounded-full);
+}
+
+.lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.name-line {
+  width: 70%;
+}
+
+.price-line {
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.price-block {
+  width: 35%;
+  height: var(--spacing-4);
+}
+
+.chip-block {
+  width: 40%;
+  height: var(--spacing-5);
+  border-radius: var(--rounded-full);
+}
+
+.square {
+  flex: none;
+  width: var(--spacing-5);
+  height: var(--spacing-5);
+}
+
+.primary {
+  @include button-primary;
+}
+
+// On desktop the bar is a plain block: it keeps the page's side padding.
+@include desktop-up {
+  app-sticky-action-bar {
+    padding-inline: var(--spacing-margin-desktop);
+    padding-block-end: var(--spacing-5);
+  }
+}

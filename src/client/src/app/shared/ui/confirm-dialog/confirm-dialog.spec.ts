@@ -10,11 +10,23 @@ import { ConfirmDialog } from './confirm-dialog';
     <app-sheet heading="Edit thing" (closeRequested)="sheetRequests = sheetRequests + 1">
       <input id="field" aria-label="Field" />
       <button id="opener" type="button" (click)="open.set(true)">Archive thing</button>
+      <!-- Before the first dialog in the template, as Archive customer is before the footer's Discard dialog. -->
+      @if (replacing()) {
+        <app-confirm-dialog
+          id="second"
+          heading="Archive it instead?"
+          text="Another question."
+          actionLabel="Archive"
+          (cancelled)="replacing.set(false)"
+        />
+      }
       @if (open()) {
         <app-confirm-dialog
           heading="Archive this thing?"
           text="It will be hidden. You can bring it back."
-          actionLabel="Archive thing"
+          [actionLabel]="actionLabel()"
+          [keepLabel]="keepLabel()"
+          [actionVariant]="variant()"
           [busy]="busy()"
           (confirmed)="confirmed = confirmed + 1"
           (cancelled)="cancelled = cancelled + 1; open.set(false)"
@@ -27,7 +39,12 @@ import { ConfirmDialog } from './confirm-dialog';
 })
 class Host {
   readonly open = signal(false);
+  /** A second dialog that takes over from the first in the same render. */
+  readonly replacing = signal(false);
   readonly busy = signal(false);
+  readonly actionLabel = signal('Archive thing');
+  readonly keepLabel = signal('Keep it');
+  readonly variant = signal<'primary' | 'danger'>('primary');
   confirmed = 0;
   cancelled = 0;
   sheetRequests = 0;
@@ -42,10 +59,11 @@ describe('ConfirmDialog', () => {
     fixture.detectChanges();
   }
 
-  async function openDialog(): Promise<void> {
+  async function openDialog(configure?: (host: Host) => void): Promise<void> {
     fixture = TestBed.createComponent(Host);
     // The element must be in the document for focus to work.
     document.body.appendChild(fixture.nativeElement);
+    configure?.(fixture.componentInstance);
     await settle();
     el('#opener').focus();
     el('#opener').click();
@@ -211,5 +229,99 @@ describe('ConfirmDialog', () => {
     await settle();
     expect(button('Archive thing').querySelector('app-spinner')).toBeNull();
     expect(button('Archive thing').hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  describe('with a danger action and its own keep label (Delete item)', () => {
+    const asDelete = (host: Host): void => {
+      host.actionLabel.set('Delete');
+      host.keepLabel.set('Keep item');
+      host.variant.set('danger');
+    };
+
+    it('puts Keep item first in the DOM, filled blue, and Delete under it as the white button with the red border, with the focus on Keep item', async () => {
+      await openDialog(asDelete);
+
+      const dialog = el('[role="alertdialog"]');
+      expect([...dialog.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
+        'Keep item',
+        'Delete',
+      ]);
+      expect(button('Keep item').classList).toContain('primary');
+      expect(button('Delete').classList).toContain('danger');
+      expect(button('Delete').classList).not.toContain('primary');
+      expect(document.activeElement).toBe(button('Keep item'));
+    });
+
+    it('emits confirmed on Delete and cancelled on Keep item and Esc', async () => {
+      await openDialog(asDelete);
+
+      button('Delete').click();
+      expect(host().confirmed).toBe(1);
+      expect(host().cancelled).toBe(0);
+
+      key(button('Keep item'), 'Escape');
+      await settle();
+      expect(host().cancelled).toBe(1);
+      expect(el('app-confirm-dialog')).toBeNull();
+
+      el('#opener').click();
+      await settle();
+      button('Keep item').click();
+      await settle();
+      expect(host().cancelled).toBe(2);
+      expect(host().confirmed).toBe(1);
+    });
+
+    it('keeps Tab inside in the order on screen: Tab on Delete wraps to Keep item, Shift+Tab on Keep item to Delete', async () => {
+      await openDialog(asDelete);
+      const keep = button('Keep item');
+      const remove = button('Delete');
+
+      expect(key(keep, 'Tab', true).defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(remove);
+      expect(key(remove, 'Tab').defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(keep);
+    });
+
+    it('while busy shows the spinner on Delete and ignores Delete and Keep item', async () => {
+      await openDialog(asDelete);
+      host().busy.set(true);
+      await settle();
+
+      expect(button('Delete').querySelector('app-spinner')).not.toBeNull();
+      expect(button('Delete').getAttribute('aria-busy')).toBe('true');
+      expect(document.activeElement).toBe(button('Keep item'));
+
+      button('Delete').click();
+      button('Keep item').click();
+      await settle();
+
+      expect(host().confirmed).toBe(0);
+      expect(host().cancelled).toBe(0);
+    });
+  });
+
+  it('renames only the keep button when the keep label changes, and keeps the default look', async () => {
+    await openDialog((h) => h.keepLabel.set('Keep customer'));
+
+    expect(button('Keep customer').classList).toContain('secondary');
+    expect(button('Archive thing').classList).toContain('primary');
+    expect(button('Keep it')).toBeUndefined();
+  });
+
+  it("a dialog that replaces another in the same render gives the focus back to the first one's opener", async () => {
+    await openDialog();
+
+    host().open.set(false);
+    host().replacing.set(true);
+    await settle();
+    const second = el('#second');
+    expect(document.activeElement).toBe(second.querySelector('button.secondary'));
+
+    second.querySelector<HTMLButtonElement>('button.secondary')!.click();
+    await settle();
+
+    expect(el('#second')).toBeNull();
+    expect(document.activeElement).toBe(el('#opener'));
   });
 });

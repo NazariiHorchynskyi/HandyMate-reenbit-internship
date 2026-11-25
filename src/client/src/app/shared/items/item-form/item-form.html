@@ -1,0 +1,172 @@
+<form [formRoot]="form">
+  <app-sheet
+    [heading]="heading()"
+    [dirty]="dirty() || busy()"
+    (closeRequested)="footer.requestClose($event)"
+  >
+    <div class="column">
+      @if (deleteFailed() && !banner()) {
+        <app-banner
+          #deleteMessage
+          variant="danger"
+          announce="alert"
+          actionLabel="Try again"
+          [busy]="deleteRetrying()"
+          (action)="deleteRetried.emit()"
+          >{{ deleteErrorText }}</app-banner
+        >
+      }
+      @if (banner(); as message) {
+        <app-banner
+          #formMessage
+          [variant]="message.variant"
+          announce="alert"
+          [actionLabel]="bannerActionLabel()"
+          [busy]="message.action !== 'retry' && busy()"
+          (action)="runBannerAction()"
+          >{{ message.text }}</app-banner
+        >
+      }
+
+      <div>
+        <label class="label" for="item-name">Item name <span aria-hidden="true">*</span></label>
+        <input
+          id="item-name"
+          class="input"
+          type="text"
+          [formField]="form.name"
+          autocomplete="off"
+          autocapitalize="sentences"
+          data-sheet-initial-focus
+          [attr.aria-invalid]="nameErrors().length > 0 ? 'true' : null"
+          [attr.aria-describedby]="
+            nameErrors().length > 0 ? 'item-name-error' : item() ? null : 'item-name-helper'
+          "
+          (keydown.enter)="blockEnter($event)"
+        />
+        @if (nameErrors().length > 0) {
+          <app-field-error errorId="item-name-error" [messages]="nameErrors()" />
+        } @else if (!item()) {
+          <p id="item-name-helper" class="hint">The name of your service or material.</p>
+        }
+      </div>
+
+      <div>
+        <label class="label" for="item-price">Unit price <span aria-hidden="true">*</span></label>
+        <app-money-field
+          [formField]="form.unitPrice"
+          inputId="item-price"
+          [hintId]="priceHintId()"
+          errorId="item-price-error"
+          [errorShown]="priceErrors().length > 0"
+          (keydown.enter)="blockEnter($event)"
+        />
+        @if (priceErrors().length > 0) {
+          <app-field-error errorId="item-price-error" [messages]="priceErrors()" />
+        }
+        @if (item()) {
+          <p id="item-price-hint" class="hint">{{ editHint }}</p>
+        } @else if (priceErrors().length === 0) {
+          <p id="item-price-helper" class="hint">The price your customer pays.</p>
+        }
+      </div>
+
+      <fieldset
+        class="choices"
+        role="radiogroup"
+        aria-required="true"
+        [attr.aria-describedby]="typeErrors().length > 0 ? 'item-type-error' : null"
+      >
+        <legend class="legend">Type</legend>
+        @for (option of typeOptions; track option.value) {
+          <label class="choice">
+            <input
+              class="radio"
+              type="radio"
+              name="item-type"
+              [value]="option.value"
+              [checked]="form.type().value() === option.value"
+              [disabled]="busy()"
+              [attr.aria-invalid]="typeErrors().length > 0 ? 'true' : null"
+              (change)="pickType(option.value)"
+              (keydown.enter)="blockEnter($event)"
+            />
+            {{ option.label }}
+          </label>
+        }
+        @if (typeErrors().length > 0) {
+          <app-field-error errorId="item-type-error" [messages]="typeErrors()" />
+        }
+      </fieldset>
+
+      <fieldset
+        class="choices"
+        role="radiogroup"
+        aria-required="true"
+        [attr.aria-describedby]="taxStatusErrors().length > 0 ? 'item-tax-status-error' : null"
+      >
+        <legend class="legend">Tax status</legend>
+        @for (option of taxStatusOptions; track option.value) {
+          <label class="choice">
+            <input
+              class="radio"
+              type="radio"
+              name="item-tax-status"
+              [value]="option.value"
+              [checked]="form.taxStatus().value() === option.value"
+              [disabled]="busy()"
+              [attr.aria-invalid]="taxStatusErrors().length > 0 ? 'true' : null"
+              (change)="pickTaxStatus(option.value)"
+              (keydown.enter)="blockEnter($event)"
+            />
+            {{ option.label }}
+          </label>
+        }
+        @if (taxStatusErrors().length > 0) {
+          <app-field-error errorId="item-tax-status-error" [messages]="taxStatusErrors()" />
+        }
+      </fieldset>
+
+      @if (saveChoice()) {
+        <app-checkbox
+          label="Save to My Items"
+          hint="Uncheck for a one-time item"
+          [(checked)]="saveToMyItems"
+          [disabled]="busy()"
+          (keydown.enter)="blockEnter($event)"
+        />
+      }
+
+      @if (item()) {
+        <div class="delete">
+          <button
+            class="delete-button"
+            type="button"
+            [disabled]="busy() || deleteRetrying()"
+            (click)="deleteRequested.emit()"
+          >
+            Delete item
+          </button>
+        </div>
+      }
+
+      <p class="visually-hidden" role="status">
+        @if (saving()) {
+          Saving the item…
+        }
+      </p>
+    </div>
+
+    <!-- The page puts the delete confirm dialog here, inside the sheet (2.4-T6c). -->
+    <ng-content />
+
+    <app-form-footer
+      #footer
+      appSheetFooter
+      [dirty]="dirty()"
+      [busy]="busy()"
+      [saving]="saving()"
+      (closed)="closed.emit()"
+    />
+  </app-sheet>
+</form>

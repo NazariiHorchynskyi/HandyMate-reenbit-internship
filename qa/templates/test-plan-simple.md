@@ -42,7 +42,7 @@ All MVP features are **Must** unless marked **Could**. **Could** features are te
 
 | Story | What we check |
 |---|---|
-| **2.1 Customer card** | Name and email (required); up to 3 phones and 3 addresses with labels (Home, Rental, Work, Other); on-site contact; private notes; warning when a phone already belongs to another Customer; edit from the card |
+| **2.1 Customer card** | Name and email (required); phone not required, up to 3 phones and 3 addresses with labels (Home, Rental, Work, Other); on-site contact; private notes; warning when a phone already belongs to another Customer; edit from the card |
 | **2.2 Customer list and search** | A–Z list; search by part of a name or a phone as you type |
 | **2.3 Delete or archive a Customer** | Archive after confirmation; delete only a Customer with no linked or shared documents; a Customer with sent documents can only be archived; the Archived tab; reactivate an archived Customer |
 | **2.4 My Items** | Add, edit and delete an item: name, default price, taxable or not, service or material; the list starts empty; A–Z list; search as for Customers; changing a price doesn't change documents already made |
@@ -52,10 +52,13 @@ All MVP features are **Must** unless marked **Could**. **Could** features are te
 
 | Feature | What we check |
 |---|---|
-| **Job card** | Job description; Customer picked from the list or added by hand, with **Save to Customers** ticked by default; name, address and phone, with the address pre-filled from the Customer's first address; one or more Visits with date, time and purpose; at most 1 Estimate and 1 Invoice; Expenses; Profit |
-| **Job list** | Active, Completed and Canceled tabs; each Job shows description, Customer, address and visit date; grouped by visit date: Today, Tomorrow, Later this week, Next week, nearest first; up to 5 Jobs on one screen, the rest by scrolling; search; a separate screen with all Estimates and Invoices sorted by issue date |
-| **Job actions** | Create from **Add job** only; edit visit time, description, address and Expenses; delete only a Job whose Estimate and Invoice are Draft |
-| **Job status** | A new Job is Active; it becomes Completed automatically when its Invoice is paid; Canceled is set by hand, and its Estimate and Invoice become Canceled |
+| **Add job and New Job form** | **Add job**, the blue pill button in the middle of the bottom bar, is the only way to create a Job: no New Job button on the Jobs screen; the form has Customer *, Address, Job description *, Visits *; the Address is pre-filled from the Customer's first address when a Customer is chosen the first time and stays as it is when the Customer is changed, isn't required and changes only this Job; the Job description is one line of up to 100 characters, spaces only are refused; **Save** is always active: with a missing field the Job isn't saved, a message is shown under each such field ("Choose a customer.", "Add a job description.", "Add at least one visit.") and focus moves to the first one; a new Job is Active with today's creation date and the Job screen opens; ✕ after changes asks "Discard changes?" with **Keep editing** and **Discard** |
+| **Choose customer** | The Provider's Customers A–Z, without archived ones; each row shows the name, the email and the phone if the Customer has one; search by part of a name or a phone as you type, not by email; skeleton rows while loading, "Couldn't load. Check your signal and try again." with **Try again** on failure; "No customers yet." and "No one called 'Lin'."; **New customer** is always visible and opens the Customer form with all its rules (name and email required, phone not required), with the search text in Name; the new Customer is saved to Customers at once and stays even if the Job isn't saved |
+| **Visits** | 1 to 5 Visits per Job; date, start time, end time and purpose, all required, the end time later than the start time; purpose of up to 100 characters; messages "Choose a date.", "Choose a start time.", "Choose an end time.", "End time must be after the start.", "Add a purpose."; only today or a later date, past days inactive; a warning "You have another visit … that day." when another Visit that day (on any Job) overlaps, saving still allowed; Visits listed earliest first, the same day by start time; **Add visit** hidden at 5 Visits; edit a Visit; **Delete visit** with "Delete this visit?", hidden for the last Visit; a past Visit opens view only, without **Save** and **Delete visit**; a Completed or Canceled Job has no **Add visit** and its Visits are view only; a Visit uses the Job's address and has no address of its own |
+| **Job screen** | Job card with the description, "Created MM/DD/YYYY" and the status chip; no "This job is canceled" banner; Customer with the phone if there is one (a tap starts a call), the email and the Job address; Visits; Estimate and Invoice with the number, issue date, total and status chip, or "No estimate yet." with **Add estimate** and "No invoice yet." with **Add invoice**; Expenses, or "No expenses yet." with **Add expense**; Profit (see Epic 6) |
+| **Job status** | A new Job is Active; it becomes Completed automatically when its Invoice is paid, never by hand, and the payment date is recorded; **Cancel job** in the **…** menu asks "Cancel this job?" with **Keep job** and **Cancel job**, then the Job is Canceled, its Estimate and Invoice become Canceled, the cancel date is recorded and the Customer gets nothing; **Move to Active** on a Canceled Job works at once, with no confirmation, and its Estimate and Invoice become Draft; Visits and Expenses stay as they were; chips show the word and a color: Active light blue, Completed green, Canceled red |
+| **Edit or delete a Job** | The **…** menu of an Active Job: **Edit**, **Delete job** (only when allowed), **Cancel job**, **Back to job**; a Canceled Job: only **Move to Active** and **Back to job**; a Completed Job has no **…**; Job rows in the list have no **…**; **Edit** changes only the description and the address, the Customer can't be changed; delete only a Job with no Estimate and no Invoice, or only Drafts; the dialog text depends on whether the Job has Draft documents and Expenses; the Customer stays after the Job is deleted |
+| **Job list** | Active, Completed and Canceled tabs, Active selected; an Active row shows the description, the Customer, the address, the visit date and the purpose of that Visit on its own line; grouped by the next Visit: Today, Tomorrow, Later this week, Next week, Upcoming, nearest first, the week starts on Monday; Jobs whose Visits have all passed and that aren't paid are at the bottom under **Not paid**; Completed rows show a green "Paid MM/DD/YYYY", sorted by payment date, and Canceled rows a red "Canceled MM/DD/YYYY", sorted by cancel date, newest first; about 5 Jobs on one screen, the rest by scrolling; search by part of the description or of the Customer's name or phone, only in the open tab; the empty-tab and "No jobs found for 'gutter'." messages; no New Job button and no button for the list of all Estimates and Invoices (where that list is reached from is open, most likely More `[OPEN — OQ-79]`) |
 
 #### Epic 4: Estimates
 
@@ -65,7 +68,7 @@ All MVP features are **Must** unless marked **Could**. **Could** features are te
 | **Estimate the Customer sees** | Header with the Provider's name, phone and address; number E-0001 and issue date; Customer name, address and phone; each item marked taxable or not and S or M; subtotal; tax name and rate; total; no private notes, Expenses or Profit |
 | **Share the link** | **Generate link** and copy it; the link is sent outside the app (Messages, WhatsApp, email app) |
 | **Customer approves or rejects** | Opens from the link with no account and no sign-in; **Approve**, or **Reject** with a comment; a second tap to confirm, so nothing is approved by accident; date and time of the answer are recorded |
-| **Estimate status** | Draft; Approved; Not approved; Canceled when the Job is canceled; an approved Estimate creates a Draft Invoice; an edited approved Estimate goes back to Draft (not yet confirmed) |
+| **Estimate status** | Draft; Approved; Not approved; Canceled when the Job is canceled, and Draft again when the Job is moved back to Active; an approved Estimate creates a Draft Invoice; an edited approved Estimate goes back to Draft (not yet confirmed) |
 | **Revise and resend** | After a rejection, the updated Estimate is shared with a new link and the Customer answers again; a link works for 7 days and opens only its own version |
 | **Delete an Estimate** | Only a Draft Estimate can be deleted |
 | **Email notifications** | The Provider gets an email when an Estimate is approved, or rejected with the comment |
@@ -78,15 +81,15 @@ All MVP features are **Must** unless marked **Could**. **Could** features are te
 | **Invoice editor** | A Draft Invoice is created automatically when the Estimate is approved, or created in the Job without an Estimate; the same rules as the Estimate editor: Customer from the Job, up to 20 lines, tax pre-filled and required, totals calculated; **Preview**; a Paid Invoice can't be edited or canceled |
 | **Invoice the Customer sees** | The same layout as the Estimate, with number I-0001 and issue date; **Pay $150.00** opens the Payment page; opens with no account and no sign-in; no private notes, Expenses or Profit |
 | **Share the link** | **Generate link** and copy it; the link is sent outside the app |
-| **Invoice status** | Draft when created; Paid when the Customer pays through the link or the Provider marks a cash payment; Canceled when the Job is canceled |
+| **Invoice status** | Draft when created; Paid when the Customer pays through the link or the Provider marks a cash payment; Canceled when the Job is canceled, and Draft again when the Job is moved back to Active |
 | **Mark as paid in cash** | The Provider marks the Invoice as paid in cash; the Invoice becomes Paid and the Job becomes Completed |
 
 #### Epic 6: Expenses and Profit
 
 | Feature | What we check |
 |---|---|
-| **Expenses on a Job** | Add, edit and delete an Expense: title and price, up to 20 per Job |
-| **Job Profit** | Calculated automatically: Invoiced (before tax) − Expenses = Profit; updates after every change; visible only to the Provider, never on a Customer link |
+| **Expenses on a Job** | Add, edit and delete an Expense: title and price, up to 20 per Job; **Add expense** in an Active, Completed or Canceled Job; the Total of all Expenses |
+| **Job Profit** | Calculated automatically: Invoiced (before tax) − Expenses = Profit; updates after every change; shown only after an Invoice is added, before that "Add an invoice and your expenses to see the profit of this job." or "Add an invoice to see the profit of this job."; Profit in green, a loss in red as "Loss −$20.00"; still shown for a Canceled Job; "Only you see the profit."; visible only to the Provider, never on a Customer link |
 
 #### Epic 7: Home
 
@@ -104,7 +107,7 @@ All MVP features are **Must** unless marked **Could**. **Could** features are te
 ### 2.2 Out of scope
 
 - **Computers and tablets.** Testing is done only on phones, even though the MVP Scope lists desktop browsers and a side bar on a computer.
-- Postponed to Release 2: real card payments (Stripe), subscription and paying for the app, read-only mode after the trial, the admin tool, refunds and disputes, the month calendar, Customer history on the Customer card, changing the account email, status labels of the Estimate and Invoice on the Job card, the "Sent" status.
+- Postponed to Release 2: real card payments (Stripe), subscription and paying for the app, read-only mode after the trial, the admin tool, refunds and disputes, the month calendar, Customer history on the Customer card, changing the account email, status labels of the Estimate and Invoice on the Job row in the Jobs list, the "Sent" status.
 - Not in the MVP: sending Estimates and Invoices by email from the app, photos on Invoices, discounts and deposits, Expense categories and receipt photos, filters and sorting in the Job list, Google or Apple sign-in, license number.
 - API, database, server, pipeline and automated tests (covered by developers).
 - Checks that need a developer to change data or settings on staging, e.g. ending a session before its 7 days or the lock after failed sign-ins (left to developers).
@@ -181,7 +184,7 @@ Every test case is run on both phones, by one QA or by both in parallel. A test 
 - **Company:** a long name; a name with an apostrophe ("O'Brien & Sons"); 1 phone and 2 phones.
 - **Logo:** small JPG and PNG; a camera photo over 1 MB (the app shrinks it before upload, so it is accepted); a PDF.
 - **Tax:** 0, 8.25, 8.875, 100; keys the rate field must ignore: `101`, a fourth decimal place (`8.8755`), a second point; the phone's region set to United States, so the keypad has a point (BUG-003).
-- **Customers:** one with 3 phones and 3 addresses; two Customers with the same phone; one with private notes; one with no documents (for delete) and one with a shared Estimate (for archive).
+- **Customers:** one with 3 phones and 3 addresses; one with no phone; two Customers with the same phone; one with private notes; one with no documents (for delete) and one with a shared Estimate (for archive).
 - **My Items:** a taxable service, a non-taxable material, a price with cents.
 - **Documents:** an Estimate with 1 line and with 20 lines; a rejection comment.
 - **Profit:** an Invoice with a subtotal of $150.00, 8.25% tax and Expenses of $40.00 and $10.00 → Profit $100.00.
@@ -200,7 +203,7 @@ Every test case is run on both phones, by one QA or by both in parallel. A test 
 | **R5** | **The Customer sees private data or the wrong document** | On every Customer link, check that private notes, Expenses and Profit are not shown. A changed link address doesn't open another document. Each link opens only its own version and stops working after 7 days |
 | **R6** | **Approval or payment happens by accident** | **Approve**, **Reject** and **Pay** each need a second tap; **Cancel** on the Payment page changes nothing |
 | **R7** | **Wrong totals or Profit** | Check subtotal, tax, total and Profit by hand against the test data, with taxable and non-taxable items. Changing a My Items price doesn't change existing documents |
-| **R8** | **Wrong status after an action** | Check every status change from 2.1: Estimate approved → Draft Invoice; Invoice paid → Job Completed; Job canceled → Estimate and Invoice Canceled; Paid Invoice can't be edited |
+| **R8** | **Wrong status after an action** | Check every status change from 2.1: Estimate approved → Draft Invoice; Invoice paid → Job Completed; Job canceled → Estimate and Invoice Canceled; Job moved back to Active → Estimate and Invoice Draft; Paid Invoice can't be edited |
 | **R9** | **Poor usability on a phone for older users** | Large text and 200% zoom; small screen; buttons of at least 48 px; clear errors; the keyboard doesn't hide the button |
 
 ---

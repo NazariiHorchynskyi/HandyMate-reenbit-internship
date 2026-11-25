@@ -2,7 +2,7 @@
 name: HandyMate
 status: draft
 created: '2026-10-27'
-updated: '2026-11-23'
+updated: '2026-11-24'
 sources:
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 9, FR-1..FR-68, NFR-1..NFR-26, UJ-1..UJ-7; the copy at docs/discovery/27-10-26/prd.md is version 3
   - _bmad-output/planning-artifacts/Decisions_meeting_2026.10.30.md # 30 Oct 2026 client meeting
@@ -69,7 +69,7 @@ sources:
 | UX-1: bottom bar Jobs · Calendar · Customers · More | Navigation | Replaced by Home · Jobs · Add job · Customers · More (MVP Scope v1.1 App navigation) |
 | UX-13, S-05: Jobs is the home screen | P-03 Jobs list | Replaced: Home (P-27) is the first screen (MVP Scope v1.1 Main page) |
 | S-07 Estimate editor, S-09 Invoice editor | P-11, P-12 | Replace our shared Document editor |
-| S-08 Estimates list in More | P-18 | Replaced: one Estimates and Invoices screen, reached from the Jobs list (MVP Scope v1.1 Job list view) |
+| S-08 Estimates list in More | P-18 | Replaced: one Estimates and Invoices screen (MVP Scope v1.1 Job list view). It's no longer reached from the Jobs list (client decision, 24 Nov 2026); where it's reached from is open `[OPEN — OQ-79]` |
 | UX-2: "New Estimate" always at hand | P-07 | Replaced: Estimates are created inside a Job (MVP Scope v1.1 Job actions; M20 6:12) |
 | UX-5: confirm before sending, showing the email | Send confirmation sheet | Obsolete: Documents aren't emailed (MVP Scope v1.1 Send an estimate) |
 | F-1: one end-to-end first-Job story | Flow 0 | Flows 1–7 stay, traced to UJ-1–UJ-7 |
@@ -79,7 +79,7 @@ sources:
 ### Provider app: navigation
 
 **Navigation by screen size** (MVP Scope v1.1 App navigation; M20 1:57):
-- **Phone and tablet (< 1024 px):** a bottom tab bar with **five labelled items**: Home, Jobs, **Add job** `[OPEN — OQ-70]` (in the middle), Customers, More. Each has an icon **and** a word; icons are never shown alone. How the Add job item looks is open `[OPEN — OQ-62]`.
+- **Phone and tablet (< 1024 px):** a bottom tab bar with **five labelled items**: Home, Jobs, **Add job** (in the middle), Customers, More. Each has an icon **and** a word; icons are never shown alone. Add job is a blue pill button with the label "Add job" (BA decision, 24 Nov 2026).
 - **Desktop (≥ 1024 px):** the same items in a side bar.
 - Tabs appear as their screens are delivered (MVP Scope v1.1 App navigation).
 - No hamburger menu and no drawer. The client accepted this (M05 D1).
@@ -88,13 +88,13 @@ sources:
 | Tab | Purpose | Main FRs |
 |---|---|---|
 | **Home** | The first screen after opening the app: scheduled Visits for the next 3 days, today included; Paid this month (Could) `[OPEN — OQ-68]` | FR-66, FR-67 |
-| **Jobs** | Job list: Active / Completed / Canceled tabs, grouped by visit date, search; a link to the Estimates and Invoices screen | FR-24, FR-36, FR-45 |
-| **Add job** | Opens the new Job form; the only way to create a Job | FR-18, FR-68 |
+| **Jobs** | Job list: Active / Completed / Canceled tabs, Active Jobs grouped by the date of their next Visit, search in the open tab. No link to the Estimates and Invoices screen (client decision, 24 Nov 2026) `[OPEN — OQ-79]` | FR-24 |
+| **Add job** | Opens the New Job form; the only way to create a Job | FR-18, FR-68 |
 | **Customers** | Customer list and Customer cards; **New customer** | FR-11–FR-15 |
 | **More** | My Items and Settings | FR-1, FR-3, FR-4, FR-16 |
 | **Calendar** (Release 2) | Postponed (MVP Scope v1.1 Postponed Functionality: Month calendar). There's no Calendar tab in the MVP; upcoming Visits are on Home | FR-60–FR-62 |
 
-**Header (every Provider screen):** the screen title on the left (with ← Back on screens below a tab). Nothing else sits in the header. The **Notifications** bell with an unread count (FR-56) isn't implemented until in-app notifications are confirmed (MVP Scope v1.1 App navigation) `[OPEN — OQ-59]`. This replaces the "Coming soon" bell (M05 D2) `[OPEN — OQ-59]`.
+**Header (every Provider screen):** the screen title on the left (with ← Back on screens below a tab). On the Job screen, "‹ Jobs" sits on the left, the title "Job" in the center and **…** on the right; forms have ✕ at the top right (BA decision, 24 Nov 2026). Nothing else sits in the header. The **Notifications** bell with an unread count (FR-56) isn't implemented until in-app notifications are confirmed (MVP Scope v1.1 App navigation) `[OPEN — OQ-59]`. This replaces the "Coming soon" bell (M05 D2) `[OPEN — OQ-59]`.
 
 **Depth:** every surface is at most two taps from a tab, plus sheets `[ASSUMPTION]`.
 
@@ -104,21 +104,21 @@ sources:
 |---|---|---|---|---|
 | P-01 | Sign up / Sign in / Reset password / Verify email | Landing page, email link | Get in | FR-1, FR-63 |
 | P-02 | Onboarding: one screen with two fields | After sign-up | Business name and phone, nothing else; can be skipped | FR-2 |
-| P-03 | **Jobs list** | Jobs tab | Active / Completed / Canceled tabs; Jobs grouped Today, Tomorrow, Later this week, Next week, nearest dates first; about 5 Jobs on a phone screen, the rest by scrolling; search; a link to P-18 (MVP Scope v1.1 Job list view; M20 1:57, 5:24–5:40) `[OPEN — OQ-53]` | FR-24, FR-36, FR-45 |
+| P-03 | **Jobs list** | Jobs tab | Title "Jobs", tabs **Active** (selected on open), **Completed** and **Canceled** with an underline under the selected one, and a search field; no New Job button, no **…** on rows; the bell is in the header as on every screen `[OPEN — OQ-59]`; and no Estimates and Invoices entry (client decision, 24 Nov 2026) `[OPEN — OQ-79]`. **Active:** Jobs grouped by the date of their next Visit: Today, Tomorrow, Later this week, Next week, Upcoming (after next week), nearest first; the week starts on Monday. Jobs whose Visits have all passed and that aren't paid (also without an Invoice) sit at the bottom under a **Not paid** band, with their last Visit, most recent first. **Completed:** by payment date, newest first. **Canceled:** by cancel date, newest first. **Row:** the Job description in bold, the Customer's name, the address (the line is hidden when the Job has none), the visit date and, on its own line, the purpose of that Visit (one line, ending with "…" when long), and ›; Completed rows show a green "Paid MM/DD/YYYY" and Canceled rows a red "Canceled MM/DD/YYYY" instead of the visit date and purpose. About 5 Jobs on a phone screen is a layout target; the rest by scrolling. **Search:** part of the Job description or of the Customer's name or phone, as the Provider types, only in the open tab (MVP Scope v1.1 Job list view; M20 1:57, 5:24–5:40; BA decision, 24 Nov 2026) | FR-24 |
 | P-04 | Notifications (Could) | Bell in the header | Every Notification, newest first; tap to open the Document or Job `[OPEN — OQ-59]` | FR-56 |
 | P-05 | Calendar month. **Release 2** (MVP Scope v1.1 Postponed Functionality) | Calendar tab | Dots on days that have Visits | FR-60 |
 | P-06 | Calendar day sheet. **Release 2** (MVP Scope v1.1 Postponed Functionality) | Tap a day | Visit cards in time order | FR-61, FR-62 |
-| P-07 | **Job detail** | A Job row; a Visit on Home `[OPEN — OQ-67]` | Description, Customer (name, address, phone), status, Visits, the Estimate and the Invoice, Expenses, Profit. The Provider can update the visit time, the description, the address and the Expenses (MVP Scope v1.1 Job card, Job actions) | FR-18, FR-20–FR-22, FR-25, FR-58 |
-| P-08 | Visit sheet | Job detail → "Add visit"; a Visit row | Date, time, purpose (MVP Scope v1.1 Job card) `[OPEN — OQ-67]` | FR-22 |
+| P-07 | **Job detail** (the Job screen) | A Job row; Save on P-28; a Visit on Home `[OPEN — OQ-67]` | From top to bottom: the Job card (the Job description in bold, never cut off; "Created MM/DD/YYYY" and the Job status chip), Customer (name in bold, the phone if the Customer has one, the email, and the Job's address; the address line is hidden when the Job has none), Visits, Estimate, Invoice, Expenses and Profit. **Add visit**, **Add estimate**, **Add invoice** and **Add expense** sit inside their own parts; there's no sticky action bar. The **…** menu at the top right holds the actions by status; a Completed Job has no **…** (actions by status, below). The Estimate, the Invoice and Expenses are added only here, after the Job is created. A Canceled Job has no banner: the red Canceled chip shows the status (MVP Scope v1.1 Job card, Job actions; BA decision, 24 Nov 2026) | FR-18, FR-20–FR-22, FR-25, FR-58 |
+| P-08 | Visit sheet ("Add visit", "Edit visit") | **Add visit** on P-07 or P-28; a Visit card | Date (today by default), Start time, End time (later than the start) and Purpose (up to 100 characters, one line); all four required. A Visit uses the Job's address and has no address of its own. A Job has at least 1 and up to 5 Visits; **Add visit** is hidden at 5 (client decision, 24 Nov 2026). Edit visit shows **Delete visit** only when the Job has more than one Visit: the last Visit can only be changed. **Delete visit** asks "Delete this visit?" with **Keep visit** and **Delete** (MVP Scope v1.1 Job card; BA decision, 24 Nov 2026). Only today or a later date can be chosen. A Visit with a past date opens view only, without **Save** and without **Delete visit**; the Visits of a Completed or Canceled Job are view only and the Job has no **Add visit**. Edit visit and Delete visit apply only to Visits dated today or later in an Active Job or on the New job form (BA decision, 24 Nov 2026) | FR-22 |
 | P-09 | Customers list | Customers tab | Search by name or phone; **New customer** | FR-12 |
-| P-10 | Customer card | A Customer row; Customer picker → "New customer" | Details, Addresses, On-site contact, Private notes; archive; delete when allowed | FR-11, FR-13, FR-15 |
-| P-11 | **Estimate editor** | "New Estimate" on Job detail; Edit | Customer (name, address and phone from the Job, not editable), items (up to 20), tax, totals; **Preview**, **Generate link** (MVP Scope v1.1 Estimate management and actions) | FR-26, FR-27, FR-34, FR-40 |
-| P-12 | **Invoice editor** | The Draft Invoice created when the Customer approves the Estimate; "New Invoice" on Job detail; Edit | Customer from the Job, items (up to 20), tax, totals; **Preview**, **Generate link**, **Mark as paid in cash** (MVP Scope v1.1 Invoice management and actions, Invoice status) | FR-37, FR-38, FR-40, FR-44, FR-51 |
+| P-10 | Customer card | A Customer row; Choose customer → **New customer** (P-28) | Details (name and email required; the phone isn't required (client decision, 24 Nov 2026)), Addresses, On-site contact, Private notes; archive; delete when allowed. Opened from Choose customer, it's the same form with all its fields, rules and checks; the search text fills in the Name, and on Save the Customer is saved to Customers at once and the New Job form opens with this Customer chosen (BA decision, 24 Nov 2026) | FR-11, FR-13, FR-15 |
+| P-11 | **Estimate editor** | **Add estimate** in the Estimate part of Job detail; Edit | Customer (name, address and phone from the Job, not editable), items (up to 20), tax, totals; **Preview**, **Generate link** (MVP Scope v1.1 Estimate management and actions) | FR-26, FR-27, FR-34, FR-40 |
+| P-12 | **Invoice editor** | The Draft Invoice created when the Customer approves the Estimate; **Add invoice** in the Invoice part of Job detail; Edit | Customer from the Job, items (up to 20), tax, totals; **Preview**, **Generate link**, **Mark as paid in cash** (MVP Scope v1.1 Invoice management and actions, Invoice status) | FR-37, FR-38, FR-40, FR-44, FR-51 |
 | P-13 | Item picker sheet | Editor → "Add item" | Select one or several items from My Items, or add a new item and save it to My Items (MI19 2.5) | FR-17 |
 | P-14 | **Document view** | After generating the link; from P-18, Job detail | What the Customer sees, plus the status timeline, Versions `[OPEN — OQ-48]` and the actions for its status | FR-28–FR-36, FR-41–FR-46 |
-| P-16 | Expense sheet | Job detail → "Add expense" | Title and amount; up to 20 Expenses per Job (MVP Scope v1.1 Expenses on job) | FR-57 |
+| P-16 | Expense sheet | **Add expense** in the Expenses part of Job detail; an Expense row | Title and amount; up to 20 Expenses per Job (MVP Scope v1.1 Expenses on job). The Expenses part lists each Expense with its title, amount and ›, then the Total of all Expenses, then **Add expense**. Expenses can be added on Active, Completed and Canceled Jobs, and the Profit is recalculated after each change (BA decision, 24 Nov 2026) | FR-57 |
 | P-17 | **More** | More tab | My Items and Settings (MVP Scope v1.1 App navigation) | — |
-| P-18 | **Estimates and Invoices** | Jobs list (P-03) | All Estimates and all Invoices on one screen, shown separately and sorted by issue date (MVP Scope v1.1 Job list view; M20 1:57) | FR-36, FR-45 |
+| P-18 | **Estimates and Invoices** | Not from the Jobs list: its button was removed from the Jobs screen (client decision, 24 Nov 2026). Where it's reached from is open (most likely More; to be discussed) `[OPEN — OQ-79]` | All Estimates and all Invoices on one screen, shown separately and sorted by issue date (MVP Scope v1.1 Job list view; M20 1:57) | FR-36, FR-45 |
 | P-19 | Invoices list: merged into P-18 (MVP Scope v1.1 Job list view). The ID stays reserved | — | — | FR-45 |
 | P-20 | Profit & payments. **Out of the MVP** (MVP Scope v1.1): the weekly and monthly Profit and the Payments log aren't in the scope; each Job's Profit is on P-07 | More → Profit & payments | **Profit:** This week / This month overview. **Payments:** the Payments log | FR-55, FR-59 |
 | P-21 | Company profile | More | Business name, phones (one or two), address, email, logo (M05 slide 7, D3) | FR-3, FR-4 |
@@ -128,7 +128,7 @@ sources:
 | P-25 | Subscription. **Release 2** (MVP Scope v1.1 Postponed Functionality) | More; trial and Read-only banners; "Subscribe to continue" | Plan, subscribe, card, cancel | FR-5–FR-10 |
 | P-26 | Account | More | Change password (current, new, new again), sign out on this device only (M05 slide 11; MVP Scope v1.1 Sign in, sign out and staying signed in). Changing the sign-in email is Release 2 (MVP Scope v1.1 Postponed Functionality) | FR-1 |
 | P-27 | **Home** | App open; Home tab | Scheduled Visits for the next 3 days, today included; Paid this month (Could) `[OPEN — OQ-68]` (MVP Scope v1.1 Main page, Paid invoices total; M20 1:57, 20:03) | FR-66, FR-67 |
-| P-28 | **New Job** | Add job | Description; Customer picked from the list or added by hand, with "Save to Customers" ticked by default `[OPEN — OQ-44]`; the Customer's name, address and phone, the address pre-filled with the Customer's first Address; Visits (MVP Scope v1.1 Job card; M20 1:57) | FR-18, FR-22 |
+| P-28 | **New Job** | Add job | Title "New job", ✕ at the top right, **Save** at the bottom, and four parts from top to bottom: **Customer \***, **Address**, **Job description \***, **Visits \***. **Customer:** the row shows the grey hint "Choose customer" and ›, and opens the Choose customer screen, where the Provider picks a Customer or taps **New customer** (P-10); once chosen, the row shows the name in bold, the email in grey and the phone if there is one, and a tap changes the Customer. **Address:** pre-filled with the Customer's first Address the first time a Customer is chosen (empty if the Customer has none); changing the Customer later fills in nothing; not required; changes only this Job. **Job description:** one line of up to 100 characters. **Visits:** at least 1, up to 5 (P-08). **Save** is always active, also while required fields are empty. ✕ after changes asks "Discard changes?" with **Keep editing** and **Discard**; without changes, the form closes at once. A Customer created with New customer stays in Customers even if the Job isn't saved (MVP Scope v1.1 Job card; M20 1:57; client decision, 24 Nov 2026; BA decision, 24 Nov 2026) | FR-18, FR-22 |
 
 The surface IDs were renumbered in this update. The mapping is in the UX memlog. Version 9 adds P-27 and P-28 and merges P-19 into P-18.
 
@@ -215,13 +215,13 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | Component | Where | Behaviour |
 |---|---|---|
 | **Attention card ("Needs you")** | **Out of the MVP** (MVP Scope v1.1: not in the scope). Was: P-03, above the Job list | One card per FR-56 event the Provider should act on, newest first. Its one button depends on the event (list below the table). A card disappears once its action is done or the item is opened. The section is hidden when there are none. The Notifications list keeps everything `[ASSUMPTION]`. |
-| **Sticky action bar** | P-03, P-07, P-09, P-10, P-11, P-12, P-14, C-01, C-02 | The one main action for the screen, pinned to the bottom within thumb reach. At most one primary and one secondary button. Anything else goes behind **More actions**. |
-| **"More actions" sheet** | P-07, P-14 | A bottom sheet listing the less common actions in words. Which actions appear depends on the status (State Patterns › Document view). A destructive action asks for confirmation first. |
-| **Status chip** | Lists, P-07, P-14, Visit cards | A word plus a colour family (DESIGN.md › Status chip). A marker or flag shows as a second chip after the status. The markers and flags (Not delivered, Refunded, Disputed, Possible duplicate payment) are Release 2 or no longer apply (MVP Scope v1.1 Postponed Functionality, Send an estimate). The status of the Estimate and Invoice on the Job row is Release 2 (MVP Scope v1.1 Postponed Functionality). |
-| **Job status control** | P-07, top | Shows Active, Completed or Canceled. The Provider can set **Canceled**, with a confirmation; this also cancels the Estimate and Invoice. **Completed** is set when the Invoice is Paid (FR-20, FR-21; MVP Scope v1.1 Job status). Manual Completed, reopening a Job and the completion date are open `[OPEN — OQ-52]`; the confirmation text is open `[OPEN — OQ-62]`. |
+| **Sticky action bar** | P-09, P-10, P-11, P-12, P-14, P-28 (**Save**), C-01, C-02 | The one main action for the screen, pinned to the bottom within thumb reach. At most one primary and one secondary button. Anything else goes behind **More actions**. P-03 has no main action (Add job is in the tab bar), and P-07 has none: its actions sit inside its parts and in the **…** menu (BA decision, 24 Nov 2026). |
+| **"More actions" sheet** | P-14 | A bottom sheet listing the less common actions in words. Which actions appear depends on the status (State Patterns › Document view). A destructive action asks for confirmation first. On P-07 the **…** menu takes its place. |
+| **Status chip** | P-07 (the Job card, the Estimate and Invoice parts), P-14, P-18 | A word plus a colour family (DESIGN.md › Status chip). Job: **Active** light blue, **Completed** green, **Canceled** red; Estimate: Draft, Approved, Not approved, Canceled; Invoice: Draft, Paid, Canceled. On P-07 the Job chip sits on the Job card, to the right of "Created MM/DD/YYYY". On P-03, Active rows have no chip; Completed rows show a green "Paid MM/DD/YYYY" and Canceled rows a red "Canceled MM/DD/YYYY". The colour is never the only signal, and the statuses and their colours are defined in one place (BA decision, 24 Nov 2026). A marker or flag shows as a second chip after the status. The markers and flags (Not delivered, Refunded, Disputed, Possible duplicate payment) are Release 2 or no longer apply (MVP Scope v1.1 Postponed Functionality, Send an estimate). The status of the Estimate and Invoice on the Job row is Release 2 (MVP Scope v1.1 Postponed Functionality). |
+| **… menu (Job)** | P-07, top right | Replaces the Job status control. A bottom sheet with the Job description at the top and the actions for the Job's status: Active: **Edit**, **Delete job** (only when allowed), **Cancel job**, **Back to job**; Canceled: **Move to Active**, **Back to job**; a Completed Job has no **…** button. **Back to job**, a tap outside or a swipe down closes it and changes nothing. Job rows on P-03 have no **…**. There's no manual Completed: a Job becomes Completed when its Invoice is Paid (FR-20, FR-21; MVP Scope v1.1 Job status; BA decision, 24 Nov 2026). Details in State Patterns › Job detail. |
 | **Status timeline** | P-14 | A plain list of events with dates: "Sent 10/27/2026, 4:12 PM · Rejected 10/27/2026, 6:40 PM: 'Can you do $150?' · Version 2 sent…". Each "Version n sent" row opens that Version read-only (FR-29). There's no Sent status in the MVP, so what the timeline lists is open `[OPEN — OQ-48]`. |
 | **Version view** | From the timeline | The Version exactly as sent, with a neutral banner "Version 1 · sent 10/27/2026, 4:12 PM · read only". No actions. Back returns to P-14. `[OPEN — OQ-48]` |
-| **Customer picker** | P-28 New Job | A search field with the Customer list under it. The first row is "New customer", which opens P-10 and returns with that Customer picked. Or the Customer is added by hand, with "Save to Customers" ticked by default (MVP Scope v1.1 Job card) `[OPEN — OQ-44]`. |
+| **Customer picker** (the Choose customer screen) | P-28 New Job | "‹ New job" on the left, the title "Choose customer", a search field at the top and **New customer** pinned at the bottom, always visible, without a "+" sign. The list shows the Provider's Customers A–Z by name, as on P-09, without archived Customers; each row has the name in bold, the email, the phone if there is one, and ›. A tap on a Customer returns to P-28 with it chosen; "‹ New job" returns and changes nothing. The search filters by part of a name or a phone as the Provider types, from the first character, the same as on P-09; the email isn't searched (BA decision, 24 Nov 2026). **New customer** opens the Customer form (P-10) with all its fields, rules and checks, the Name filled in with the search text; on Save the Customer is saved to Customers at once and P-28 opens with it chosen; closing the form without saving returns here and creates nothing. There's no "added by hand / Save to Customers" variant (MVP Scope v1.1 Job card; BA decision, 24 Nov 2026). |
 | **"Add to open Job?" sheet** | — | **Removed** (FR-19 removed). A Job is created only with **Add job**, and Estimates and Invoices are created inside a Job (MVP Scope v1.1 App navigation, Job actions; M20 6:12). |
 | **Item row** | P-11, P-12 | Looks like a My Items row: the round S / M Type badge on the left, the item name in bold with the price below it, and the tax status chip, Taxable or Not taxable, on the right (MI19 Note). Where the quantity and the line amount sit in this row is open `[OPEN — OQ-62]`. Tap the row to edit: quantity with a −/+ stepper, unit price with a numeric keypad; a "Remove" text button is inside the row editor. **No swipe-to-delete.** Quantity must be more than 0, and the unit price $0 or more (BR-13). When the Provider changes a Line item, a grey hint under its price reads "Changes in this estimate are not transferred to My Items." (in an Invoice: "Changes in this invoice are not transferred to My Items.") (MI19 Note). At most 20 items per Document (MVP Scope v1.1 Estimate management and actions, Invoice management and actions). |
 | **Item picker** | P-13 | A search field on top, then the My Items list. Rows look like My Items rows, with a round selection mark instead of the three-dot button. A tap selects or unselects an item; several items can be selected, and the selection is kept across searches. The bottom button is **Add N items** while anything is selected, otherwise **Add new item**, which opens an empty form with a "Save to My Items" checkbox, ticked by default (FR-17; MI19 2.5 §2–§5). The form shows grey helper texts under the fields, as in My Items: "The name of your service or material." under Item name and "The price your customer pays." under Unit price (MI19 Note). |
@@ -231,14 +231,14 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | **Send confirmation sheet** | **Out of the MVP**: Documents aren't emailed (MVP Scope v1.1 Send an estimate, Send an invoice) | Before anything is emailed: "Send Estimate E-0001?", the recipient's email, and the Total. Buttons: **Send** and **Not yet**. A Resend shows the same sheet with "Send again?" `[ASSUMPTION — module-4 UX-5]`. |
 | **Generate link / Copy link** | P-11, P-12, P-14 | The Provider taps **Generate link**, then copies the link and shares it outside the app in any way, for example WhatsApp, Messenger or email (MVP Scope v1.1 Send an estimate, Send an invoice; M20 7:13). There's no Sent status (Release 2). The look of the control and the link-copied message are open `[OPEN — OQ-62]`. |
 | **Mark as paid in cash** | P-12, P-14 (Invoice) | Marks the Invoice Paid, and the Job becomes Completed (MVP Scope v1.1 Invoice status, Job status). Check, undo, payment date, confirmation and how the method is shown are open `[OPEN — OQ-51]`; the look and texts `[OPEN — OQ-62]`. |
-| **Bottom sheet** | P-08, P-13, P-16, pickers | Short forms of 4 fields or fewer slide up from the bottom. Longer forms get a full screen. Sheets never open on top of other sheets. |
-| **Confirm dialog** | Destructive or irreversible actions | Says what will happen in plain words: "Cancel this Estimate? Linda's link will say it was canceled." `[OPEN — OQ-71]` The buttons are verbs, such as "Cancel Estimate" and "Keep it", never "OK" and "Cancel". |
-| **Banner** | Top of the content | Email not verified, couldn't save, an older Version `[OPEN — OQ-48]`, a canceled Job. Release 2: trial countdown, Read-only mode, payment failed, Payout account restricted (MVP Scope v1.1 Postponed Functionality). Each states the problem and has at most one action button. A banner can't be dismissed while the problem remains. |
+| **Bottom sheet** | P-08, P-13, P-16, the **…** menu and the Edit sheet on P-07, pickers | Short forms of 4 fields or fewer slide up from the bottom. Longer forms get a full screen. Sheets never open on top of other sheets. |
+| **Confirm dialog** | Destructive or irreversible actions | Says what will happen in plain words: "Cancel this job?" and "Its estimate and invoice will be canceled too." (BA decision, 24 Nov 2026). The buttons are verbs, such as **Keep job** and **Cancel job**, never "OK" and "Cancel". |
+| **Banner** | Top of the content | Email not verified, couldn't save, an older Version `[OPEN — OQ-48]`. A canceled Job has no banner: its red Canceled chip shows the status (BA decision, 24 Nov 2026). Release 2: trial countdown, Read-only mode, payment failed, Payout account restricted (MVP Scope v1.1 Postponed Functionality). Each states the problem and has at most one action button. A banner can't be dismissed while the problem remains. |
 | **Toast** | Bottom, above the action bar | A short confirmation such as "Saved.", visible for 6 seconds. The link-copied text is open `[OPEN — OQ-62]`. **It never carries an action the user must take** `[ASSUMPTION]`. |
-| **Visit card** | P-27 Home, P-07 | Shows the Visit's date, time and purpose (MVP Scope v1.1 Job card). Which Job and Customer details it also shows is open `[OPEN — OQ-62]`. Tapping it opens the Job (FR-62) `[OPEN — OQ-67]`. Greying out the Visits of Completed and Canceled Jobs came with the day view (FR-61) and is Release 2. |
-| **Job group headings** | P-03 | Today, Tomorrow, Later this week, Next week, with the nearest dates at the top (MVP Scope v1.1 Job list view). Their look is open `[OPEN — OQ-62]`; where Jobs outside these groups go is open `[OPEN — OQ-53]`. |
+| **Visit card** | P-27 Home, P-07, P-28 | Shows the date and the time window in bold, for example "11/23/2026, 8:00 AM–12:00 PM", the purpose below it, and › (MVP Scope v1.1 Job card; BA decision, 24 Nov 2026). On P-07 and P-28 the cards are listed by date, earliest first, and Visits of the same day by start time, earliest first (BA decision, 24 Nov 2026); a tap opens the Edit visit sheet (P-08). On Home, which Job and Customer details it also shows is open `[OPEN — OQ-62]`, and whether tapping it opens the Job (FR-62) is open `[OPEN — OQ-67]`. Greying out the Visits of Completed and Canceled Jobs came with the day view (FR-61) and is Release 2. |
+| **Job group headings** | P-03, Active tab | Today, Tomorrow, Later this week, Next week, Upcoming (after next week), in this order, with the nearest dates at the top; the week starts on Monday. Then the **Not paid** band at the bottom for Jobs whose Visits have all passed and that aren't paid, most recent last Visit first (MVP Scope v1.1 Job list view; BA decision, 24 Nov 2026). Their look is open `[OPEN — OQ-62]`. |
 | **Estimate vs Invoice** | **Out of the MVP** (MVP Scope v1.1: not in the scope). Was: P-07 | With both Documents, it lists every Line item marked **Added**, **Removed** or **Changed**, with unchanged lines collapsed, and the total difference (FR-23). With one Document, that Document's items and Total are shown alone. Tapping a Document's title opens P-14. |
-| **Profit figure** | P-07 | "Invoiced $150.00 · Expenses $50.00 · **Profit $100.00**" (MVP Scope v1.1 Job profit), recalculated on every change. The other cases (Costs so far, Loss) are in DESIGN.md › Profit figure (FR-58). |
+| **Profit figure** | P-07 | "Invoiced (before tax) $150.00 · Expenses $50.00 · **Profit $100.00**", the Profit in large green, with "Only you see the profit." below it (MVP Scope v1.1 Job profit; BA decision, 24 Nov 2026), recalculated after every change. The Profit is shown only after an Invoice is added. Without an Invoice, the part shows a hint instead: no Invoice and no Expenses: "Add an invoice and your expenses to see the profit of this job."; Expenses but no Invoice: "Add an invoice to see the profit of this job." When the Expenses are larger than the Invoice total before tax: "Loss −$20.00" in red, with the word and the minus sign. A Canceled Job still shows its Profit (BA decision, 24 Nov 2026). The look is in DESIGN.md › Profit figure (FR-58). |
 | **Quoted comment** | P-11 (revising), P-14 | The Customer's rejection comment, pinned at the top: "Linda asked: 'Can you do $150?'" (FR-34). |
 | **Notification row** | P-04 (Could) `[OPEN — OQ-59]` | The event in one sentence with the name, number and amount, plus the date and time. Unread rows are bold. Tapping opens the Document, Job or settings screen. |
 | **"Subscribe to continue" sheet** | **Release 2** (MVP Scope v1.1 Postponed Functionality). Any blocked action in Read-only mode | "Subscribe to continue. Your work is safe and your customers' links still work." with **Subscribe**, which opens P-25, and **Not now** (FR-9). |
@@ -282,21 +282,21 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | Surface | Empty | Loading | Error | Success |
 |---|---|---|---|---|
 | P-01 Sign in and sign up | — | Button spinner | Sign in, no account for the email: "We couldn't find an account with that email." Sign in, wrong password: "Email or password is incorrect.", without saying which part is wrong (FR-1; M12 D3, D4). Reset request: if the account exists, the "Check your email" screen; if not, only "We couldn't find an account with that email." and a **Create an account** link, and no email is sent (FR-1; M12 D4). Sign up and new password after a reset: the password is entered twice, and if the entries differ, "Passwords don't match." under **Confirm password** (M12 D1, D2; the same text as on P-26, M05 slide 11). Expired reset link: "This link has expired. Request a new one." Expired email confirmation link (5 to 60 minutes, set by the developers): the email isn't confirmed, and **Resend confirmation** sends a new link. Password breaks a rule: one error per broken rule, one per line: "Use at least 8 characters." / "Add a capital letter (A–Z)." / "Add a digit (0–9).", and the hint "At least 8 characters, with a capital letter and a digit." stays under the field (EM13 §1). Sign-up with an email that already has an account: "We couldn't create an account. If this is your email, sign in or reset your password." under the Email field (NFR-26; EM13 §2). Blocked account (FR-63, Release 2): "This account is blocked. We've emailed you the reason and how to contact us." | Signed in, lands on P-27 Home (MVP Scope v1.1 Main page) |
-| P-03 Jobs list | Each tab has its own empty state. Active: the text is open `[OPEN — OQ-62]` (the old "Start with an Estimate…" no longer fits: a Job is created first, with Add job). Completed "No completed Jobs yet.", Canceled "No canceled Jobs." (M05 00:15:36; texts `[ASSUMPTION]`). Search with no match: the text is open `[OPEN — OQ-62]` | Skeleton rows | Couldn't load: Try again | Job rows grouped Today, Tomorrow, Later this week, Next week, nearest first (MVP Scope v1.1 Job list view) `[OPEN — OQ-53]`. Default tab: **Active** (FR-24) |
+| P-03 Jobs list | Each tab has its own empty state (M05 00:15:36). Active: "No active jobs." and "Tap Add job to create one."; Completed: "No completed jobs yet." and "Paid jobs show up here."; Canceled: "No canceled jobs." Search with no match, for example "gutter": "No jobs found for 'gutter'." and "Check the spelling." (BA decision, 24 Nov 2026) | Skeleton rows | Couldn't load: Try again | Active: Job rows grouped Today, Tomorrow, Later this week, Next week, Upcoming, nearest first, then the **Not paid** band; Completed and Canceled: newest first (MVP Scope v1.1 Job list view; BA decision, 24 Nov 2026). Default tab: **Active** (FR-24). With large text or 200% zoom, text wraps and each row is at least 64 px tall |
 | P-04 Notifications (Could) `[OPEN — OQ-59]` | "No notifications yet. We'll tell you when a customer replies or pays." | Skeleton rows | Try again | List, unread rows in bold |
-| P-05 Calendar (Release 2) | Month with no dots: "No visits this month. Add a visit from a Job." | Month grid shown, dots fading in | Grid shown with "Couldn't load visits" and Try again | Dots on busy days |
+| P-05 Calendar (Release 2) | Month with no dots: "No visits this month. Add a visit from a job." | Month grid shown, dots fading in | Grid shown with "Couldn't load visits" and Try again | Dots on busy days |
 | P-06 Day sheet (Release 2) | "No visits on Thu, 11/05/2026." | Skeleton cards | Try again | Visit cards; past Jobs greyed out |
-| P-07 Job detail | Sections with nothing yet show a one-line prompt: "No visits yet: Add visit", "No expenses yet: Add expense" | Skeleton | Try again | All sections filled in; actions by state (below) |
-| P-08 Visit sheet | New Visit: today's date. Whether a Visit keeps its own Address, preset to the Customer's first Address, or uses the Job's address is open `[OPEN — OQ-67]` | — | End before start: "End time must be after the start." (FR-22), if a Visit has a time window `[OPEN — OQ-67]` | Saved, back on P-07. An overlap shows a warning that doesn't block saving |
+| P-07 Job detail | Parts with nothing yet show a line and their button: "No estimate yet." with **Add estimate**, "No invoice yet." with **Add invoice**, "No expenses yet." with **Add expense**. Profit without an Invoice: "Add an invoice and your expenses to see the profit of this job." or, with Expenses, "Add an invoice to see the profit of this job." Visits are never empty: a Job always has at least one (BA decision, 24 Nov 2026) | Left to the developers (BA decision, 24 Nov 2026) | Left to the developers (BA decision, 24 Nov 2026) | All parts filled in; actions by status (below) |
+| P-08 Visit sheet | New Visit: today's date. The Visit uses the Job's address (BA decision, 24 Nov 2026). Only today or a later date can be chosen; past days are inactive in the date picker. A Visit with a past date opens view only, without **Save** and without **Delete visit**. Visits of a Completed or Canceled Job are view only: no **Add visit**, no changes, no delete (BA decision, 24 Nov 2026) | — | A field is empty, or the end time isn't later than the start: the Visit isn't saved, and a short message shows under the field: "Choose a date.", "Choose a start time.", "Choose an end time.", "End time must be after the start.", "Add a purpose." (FR-22; BA decision, 24 Nov 2026). No signal: "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**. Changed on another device: "This was changed on another device. Reload to see the latest." with **Reload** | Saved: the sheet closes, the Visit shows on P-07 or P-28, no success notification. Another Visit that day (on any Job) overlaps the chosen time: a warning under the time fields, for example "You have another visit 10:00 AM–12:00 PM that day."; saving is still allowed (BA decision, 24 Nov 2026) |
 | P-09 Customers | "No customers yet. Add your first customer." Search with no match: "No one called 'Lin'. Add 'Lin' as a new customer?" | Skeleton rows | "Couldn't load. Check your signal and try again." and **Try again** (M12 slide 7) | List sorted A–Z by name; each row shows the phone, or the Address if there is no phone; search filters as you type from the first character (the same rule as everywhere in the app, MI19 2.4 §2.2), and a matching second phone is shown in the row (FR-12; M12 slide 7). Archived Customers are under a separate **Archived** tab (MVP Scope v1.1 Delete or archive a customer) |
-| P-10 Customer card | New card: Name and Email are required and marked with an asterisk; phones (up to 3), Addresses (up to 3, labelled Home, Rental, Work or Other), On-site contact and Notes are optional (FR-11; M12 slides 5–6, D7) | Skeleton | "Add a customer name." / "Enter an email like name@example.com." / "Enter 10 digits." (M12 slide 6). A phone that already belongs to another Customer shows a short warning with options to open that Customer or save anyway (M12 D5) | Saved. **Delete customer** (in the card's edit mode) asks "Delete Linda Carter? This can't be undone." (M12 slide 8). A Customer with linked and shared Documents can't be deleted, only archived: "Linda Carter has received an Estimate or Invoice and can't be deleted. You can archive instead." and **Archive customer**. The Provider can also archive a Customer from the card after a confirmation. Archived Customers are hidden from the list and search, are listed under the **Archived** tab and can be restored (FR-15; M12 D6, slide 9; MVP Scope v1.1 Customers management, Delete or archive a customer) `[OPEN — OQ-50]` |
+| P-10 Customer card | New card: Name and Email are required and marked with an asterisk; phones (up to 3), Addresses (up to 3, labelled Home, Rental, Work or Other), On-site contact and Notes are optional (FR-11; M12 slides 5–6, D7; the phone isn't required: client decision, 24 Nov 2026) | Skeleton | "Add a customer name." / "Enter an email like name@example.com." / "Enter 10 digits." (M12 slide 6). A phone that already belongs to another Customer shows a short warning with options to open that Customer or save anyway (M12 D5) | Saved. **Delete customer** (in the card's edit mode) asks "Delete Linda Carter? This can't be undone." (M12 slide 8). A Customer with linked and shared Documents can't be deleted, only archived: "Linda Carter has received an estimate or invoice and can't be deleted. You can archive instead." and **Archive customer**. The Provider can also archive a Customer from the card after a confirmation. Archived Customers are hidden from the list and search, are listed under the **Archived** tab and can be restored (FR-15; M12 D6, slide 9; MVP Scope v1.1 Customers management, Delete or archive a customer) `[OPEN — OQ-50]` |
 | P-11 Estimate editor | Empty item list with a large **Add item** button | — | Field errors under each field, in words. No tax rate: a prompt to fill in the tax form; its text is open `[OPEN — OQ-47]` | "Saved" in the header |
 | P-12 Invoice editor | The same as P-11. (The Before and After Photo slots are out of the MVP.) | — | Field errors, as on P-11 | "Saved" in the header |
 | P-13 Item picker | My Items is empty: "No items yet. Add your first item." with **Add new item**. Search with no match: "No items found." | — | The new item's form: save errors as on P-22 (MI19 2.5 §4, §5) | Selected rows are light blue with a check mark; **Add N items** adds them to the Estimate or Invoice, each as a new Line item (MI19 2.5 §2.1, §6) |
 | P-14 Document view | — | Skeleton | Try again | Timeline and actions by status (below) |
-| P-16 Expense sheet | Title and amount; no date (MVP Scope v1.1 Expenses on job) | — | Amount must be more than $0 (FR-57) | Saved; Profit recalculated |
-| P-18 Estimates and Invoices | "No Estimates yet." / "No Invoices yet." | Skeleton rows | Try again | Estimates and Invoices shown separately, sorted by issue date (MVP Scope v1.1 Job list view). Rows: number, Customer, total, date, status chip. Newest first |
-| P-20 Profit & payments (out of the MVP) | Profit: "No completed Jobs this week yet. Completed Jobs and their profit will show here." Payments: "No payments yet." | Skeleton figures | Try again | Profit: the overview and Job list. Payments: the log, newest first |
+| P-16 Expense sheet | Title and amount; no date (MVP Scope v1.1 Expenses on job) | — | Amount must be more than $0 (FR-57) | Saved; the Total of Expenses and the Profit recalculated (BA decision, 24 Nov 2026) |
+| P-18 Estimates and Invoices | "No estimates yet." / "No invoices yet." | Skeleton rows | Try again | Estimates and Invoices shown separately, sorted by issue date (MVP Scope v1.1 Job list view). Rows: number, Customer, total, date, status chip. Newest first |
+| P-20 Profit & payments (out of the MVP) | Profit: "No completed jobs this week yet. Completed jobs and their profit will show here." Payments: "No payments yet." | Skeleton figures | Try again | Profit: the overview and Job list. Payments: the log, newest first |
 | P-21 Company profile | New account: the email is pre-filled with the sign-up email (M05 D3); without a logo, the business initials are shown (M05 slide 7); the logo is a JPG or PNG of up to 1 MB (M12 D8) | Skeleton | "Add a business name." / "Add at least one phone number." (M05 slide 8) | "Saved." and a preview of the Document header (FR-4; M05 slide 8) |
 | P-22 My Items | "No items yet. Add your first item." Search with no match: "No items found." | — | Errors in words under each invalid field; "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**; "This was changed on another device. Reload to see the latest." with **Reload** (MI19 2.4 §3.2, §7) | List sorted A–Z with S / M badges; a saved item appears in its alphabetical position, no success notification (MI19 2.4 §2.1, §3.2) |
 | P-23 Tax and time zone | No tax saved: no tax is applied to new Documents (M05 slide 9). MVP Scope v1.1 says a Document can't be saved without a tax rate `[OPEN — OQ-47]`. Time zone detected from the phone settings; outside the U.S.: "Eastern Time is set by default. Please select the correct Time zone in Settings." (M05 slides 9–10) | Skeleton | None for the rate: the field doesn't accept letters, a value above 100% or a fourth decimal place (M05 slide 9) | "Saved." Choosing 0% clears the tax name (M05 slide 9) |
@@ -304,23 +304,33 @@ Behaviour only. The visual specs are in DESIGN.md (Components).
 | P-25 Subscription (Release 2) | (see the table above) | — | Card declined at the gateway: "The payment didn't go through. Try another card." | "Subscribed. Thank you." |
 | P-26 Account | — | — | "Wrong current password." / "At least 8 characters, with a capital letter and a digit." / "Passwords don't match." / "The new password must be different from the current one." (M05 slide 11) | Password changed: "Saved."; the Provider stays signed in on this device, and all other devices are signed out immediately (FR-1; M05 slide 11; MVP Scope v1.1 Sign in, sign out and staying signed in; M20 0:51–1:09) |
 | P-27 Home | First run and no Visits in the next 3 days: the texts are open `[OPEN — OQ-62]` | Skeleton | Try again | Scheduled Visits for the next 3 days, today included (FR-66); Paid this month (Could) `[OPEN — OQ-68]` |
-| P-28 New Job | Customer picker; "Save to Customers" ticked by default; the address pre-filled with the Customer's first Address (MVP Scope v1.1 Job card) | — | Required fields for a Customer added by hand are open `[OPEN — OQ-44]` | Saved; the texts are open `[OPEN — OQ-62]` |
+| P-28 New Job | The Customer row shows "Choose customer"; the address is pre-filled with the Customer's first Address once one is chosen (MVP Scope v1.1 Job card). Choose customer with no Customers: no search field, "No customers yet." and "Add your first customer."; search with no match, for example "Lin": "No one called 'Lin'." and "Check the spelling or add a new customer."; **New customer** stays at the bottom (BA decision, 24 Nov 2026) | Choose customer list: skeleton rows, as on P-09 (BA decision, 24 Nov 2026) | **Save** is always active. With the Customer, the Job description or a Visit missing, or a description of spaces only, the Job isn't saved, a short message shows under each such field and focus moves to the first one: "Choose a customer.", "Add a job description.", "Add at least one visit." (BA decision, 24 Nov 2026). No signal: "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**. Choose customer list errors: "Couldn't load. Check your signal and try again." with **Try again**, as on P-09 (BA decision, 24 Nov 2026) | Saved: the Job is **Active**, with today's creation date; the Job screen (P-07) opens; no success notification (BA decision, 24 Nov 2026) |
 
-### Job detail: actions by state (P-07)
+### Job detail: actions by status (P-07)
 
-The sticky bar follows the Job's Documents. **Add visit** and **Add expense** are always text buttons inside their own sections. **More actions** holds: Edit Job (description, address) and Delete Job, which is offered only when the Estimate and Invoice, if any, are Drafts (FR-25; MVP Scope v1.1 Job actions) `[OPEN — OQ-50]`. The Job is canceled with the Job status control. Copy Estimate is out of the MVP (MVP Scope v1.1: not in the scope).
+The Job screen has no sticky action bar. Its actions sit in two places (BA decision, 24 Nov 2026):
+- **Inside the parts:** **Add visit** in Visits (hidden at 5 Visits), **Add estimate** under "No estimate yet.", **Add invoice** under "No invoice yet.", and **Add expense** in Expenses (also on Completed and Canceled Jobs; up to 20 Expenses). An existing Estimate or Invoice is a row with "Estimate E-0001" or "Invoice I-0001", "Issued MM/DD/YYYY", the total, the status chip and ›; a tap opens it (P-14). Estimate chips: Draft, Approved, Not approved or Canceled; Invoice chips: Draft, Paid or Canceled.
+- **The … menu** at the top right: a bottom sheet with the Job description at the top and the actions for the Job's status.
 
-| Situation | Primary | Secondary |
-|---|---|---|
-| No Estimate and no Invoice | New Estimate | New Invoice |
-| Estimate Draft | Open Estimate | — |
-| Estimate Rejected `[OPEN — OQ-49]` | Revise Estimate | — |
-| Estimate Approved (the Draft Invoice was created automatically, FR-37) | Open Invoice | Add visit |
-| Invoice Draft | Open Invoice | — |
-| Invoice Paid | — | Open Invoice |
-| Job Canceled | — (banner "This Job is canceled.") Reopening it is open `[OPEN — OQ-52]` | — |
+| Job status | … menu |
+|---|---|
+| Active | **Edit** (blue), **Delete job** (only when allowed, below), **Cancel job**, **Back to job** (outlined). Delete job and Cancel job are white with a red text and border |
+| Canceled | **Move to Active** and **Back to job** only: a Canceled Job can't be edited or deleted |
+| Completed | No **…** button: a Completed Job can't be edited, deleted or canceled |
 
-The "Estimate Sent" and "Invoice Sent" rows are gone: there's no Sent status in the MVP (Release 2, MVP Scope v1.1 Postponed Functionality). "Estimate Approved, no Invoice" no longer exists, because the Invoice is created on approval. An Estimate is canceled only with its Job (MVP Scope v1.1 Estimate status), so "Estimate Canceled, no Invoice" is covered by "Job Canceled". Whether **New Invoice** is offered while the Estimate is Draft or Rejected, and what happens if the Estimate is approved later, is open `[OPEN — OQ-60]`.
+**Back to job**, a tap outside the menu or a swipe down closes it and changes nothing. Job rows on P-03 have no **…**: the Provider opens the Job first.
+
+**Edit** opens the "Edit" sheet with ✕, **Save** and two fields filled in: **Job description \*** and **Address**, with the same rules as on P-28. The Customer can't be changed; Visits are changed on the Visit and Expenses on the Expense. After **Save** the Job screen shows the new values, with no success notification. ✕ after changes asks "Discard changes?" with **Keep editing** and **Discard**. No signal and changed-on-another-device follow the shared rules (BA decision, 24 Nov 2026).
+
+**Delete job** is shown only for an Active Job with no Estimate and no Invoice, or only a Draft Estimate and/or a Draft Invoice; with an Estimate or Invoice that isn't Draft it's hidden (FR-25; MVP Scope v1.1 Job actions) `[OPEN — OQ-50]`. The dialog has **Keep job** (blue) and **Delete job** (white, red text and border), and its text depends on what the Job has: nothing: "Delete this job?"; only Draft documents: "Delete this job? Its draft documents will be deleted too."; only Expenses: "Delete this job? Its expenses will be deleted too."; both: "Delete this job? Its draft documents and expenses will be deleted too." **Delete job** deletes the Job, its Visits, its Draft documents and its Expenses, and opens the Jobs list; the Customer stays in Customers, also one created with New customer on P-28. No success notification (BA decision, 24 Nov 2026).
+
+**Cancel job** asks "Cancel this job?" and "Its estimate and invoice will be canceled too." with **Keep job** (blue) and **Cancel job** (white, red text and border). **Cancel job** makes the Job **Canceled** and moves it to the Canceled tab; its Estimate and Invoice become Canceled, and the cancel date is recorded. The Customer gets nothing: no email and no message. No success notification. There's no "This job is canceled" banner: the red Canceled chip shows the status (BA decision, 24 Nov 2026).
+
+**Move to Active** works at once, without a confirmation: the Job becomes **Active**, and its Estimate and Invoice become **Draft**, so the Customer's earlier approval no longer counts and the Provider shares the link again. The Job returns to the Active tab, in the group of its next Visit, or under **Not paid** if all its Visits have passed (BA decision, 24 Nov 2026).
+
+**Completed** is never set by hand: an Active Job becomes Completed when its Invoice is Paid (by the link or a cash payment), moves to the Completed tab, and the payment date is recorded (FR-20, FR-21; MVP Scope v1.1 Job status; BA decision, 24 Nov 2026). Canceling a Job or moving it back to Active leaves its Visits and Expenses as they were. Copy Estimate is out of the MVP (MVP Scope v1.1: not in the scope).
+
+There's no Sent status in the MVP (Release 2, MVP Scope v1.1 Postponed Functionality). The Invoice is created on approval (FR-37), and an Estimate is canceled only with its Job (MVP Scope v1.1 Estimate status). **Add invoice** is shown whenever the Job has no Invoice; whether an Invoice can be added directly while the Estimate is Draft or Not approved, and what happens if the Estimate is approved later, is open `[OPEN — OQ-60]`.
 
 ### Document view: actions by status (P-14)
 
@@ -329,18 +339,18 @@ The "Estimate Sent" and "Invoice Sent" rows are gone: there's no Sent status in 
 | Status | Primary | Secondary | More actions |
 |---|---|---|---|
 | Draft | Generate link, then Copy `[OPEN — OQ-62]` | Edit `[OPEN — OQ-48]` | Preview, Delete draft |
-| Rejected (MVP Scope v1.1: "Not approved") `[OPEN — OQ-49]` | Revise (opens P-11 with the comment pinned) | — | — |
-| Approved | Open Invoice | — | — |
+| Not approved (MVP Scope v1.1; BA decision, 24 Nov 2026) | Revise (opens P-11 with the comment pinned); the status after a revision is open `[OPEN — OQ-49]` | — | — |
+| Approved | Open invoice | — | — |
 | Canceled | — | — | — |
 
-An Approved Estimate can't be edited (§6.2) `[OPEN — OQ-45]`. Sent, Sent + Not delivered and Withdraw are gone: there's no Sent status and no emailing in the MVP (MVP Scope v1.1 Postponed Functionality, Send an estimate); Withdraw is open `[OPEN — OQ-48]`. **Copy** and **Cancel Estimate** are out of the MVP: Copy isn't in the scope, and an Estimate is canceled only with its Job (MVP Scope v1.1 Estimate status).
+An Approved Estimate can't be edited (§6.2) `[OPEN — OQ-45]`. Sent, Sent + Not delivered and Withdraw are gone: there's no Sent status and no emailing in the MVP (MVP Scope v1.1 Postponed Functionality, Send an estimate); Withdraw is open `[OPEN — OQ-48]`. **Copy** and **Cancel estimate** are out of the MVP: Copy isn't in the scope, and an Estimate is canceled only with its Job (MVP Scope v1.1 Estimate status).
 
 **Invoice**
 
 | Status | Primary | Secondary | More actions |
 |---|---|---|---|
 | Draft | Generate link, then Copy `[OPEN — OQ-62]` | Mark as paid in cash `[OPEN — OQ-51]` | Edit `[OPEN — OQ-48]`, Preview, Delete draft |
-| Paid | — | — | A line reads "Paid Invoices are locked." (FR-46). How the payment method (link or cash) is shown is open `[OPEN — OQ-51]` |
+| Paid | — | — | A line reads "Paid invoices are locked." (FR-46). How the payment method (link or cash) is shown is open `[OPEN — OQ-51]` |
 | Canceled | — | — | — |
 
 There's no Void action: an Invoice is canceled automatically when its Job is canceled (FR-43; MVP Scope v1.1 Invoice status). A Paid Invoice can't be edited or canceled (MVP Scope v1.1 Invoice management and actions). **Delete draft** is offered on Drafts only (FR-36, FR-45). The Sent and Not delivered rows are gone (no Sent status, no emailing); the refund, dispute and duplicate-payment rows are Release 2 (MVP Scope v1.1 Postponed Functionality). Copy is out of the MVP.
@@ -388,16 +398,16 @@ Every state keeps the Provider's Document header and the support footer (FR-65) 
   - Phone fields open the phone keypad.
 - **Dates and times:**
   - Native date pickers.
-  - Visit times offer quick picks, **Morning 8–12**, **Afternoon 12–4** and **All day (8–5)**, plus **Custom** with two native time pickers `[ASSUMPTION]`. Whether a Visit has one time or a window is open `[OPEN — OQ-67]`.
+  - A Visit time is a window: **Start time** and **End time** use the phone's time picker in the 12-hour format, and the date shows as MM/DD/YYYY (BA decision, 24 Nov 2026).
 - **Photos:** out of the MVP (MVP Scope v1.1 Invoice card). Was: "Take photo" opens the camera directly (`capture`). "Choose from phone" opens the gallery. Uploads continue while the Provider keeps editing.
 - **Share by link.** The Provider taps **Generate link**, then **Copy**, and pastes it into any app (MVP Scope v1.1 Send an estimate).
-- **Confirm only when it can't be undone** or the Customer will see it: cancel a Job, delete, mark as paid in cash `[OPEN — OQ-51]`. Customer pages confirm **Approve** and **Reject** with a second tap, which also stops email scanners from acting (NFR-9); **Pay** opens the Payment page with **Pay** and **Cancel** (MVP Scope v1.1 Customer pays the invoice).
+- **Confirm only when it can't be undone** or the Customer will see it: cancel a Job, delete, mark as paid in cash `[OPEN — OQ-51]`. **Move to Active** on a Canceled Job works without a confirmation (BA decision, 24 Nov 2026). Customer pages confirm **Approve** and **Reject** with a second tap, which also stops email scanners from acting (NFR-9); **Pay** opens the Payment page with **Pay** and **Cancel** (MVP Scope v1.1 Customer pays the invoice).
 - **Cancel subscription** (Release 2) **is undoable instead of confirmed.** One tap cancels, and P-25 offers **Keep my subscription** until the period ends. This keeps FR-7 at 3 taps: More → Subscription → Cancel subscription `[ASSUMPTION]`.
 - **Back always works.** The browser Back button and the header ← return to the previous screen without losing typed data (drafts autosave).
 - **Phone numbers and addresses are links:** tapping a phone number calls it; tapping an Address opens the phone's maps app `[ASSUMPTION]`.
 - **Banned:**
   - hamburger menus;
-  - icon-only buttons (except the three-dot button on My Items rows, MI19 2.4 §2.1);
+  - icon-only buttons (except the three-dot button on My Items rows, MI19 2.4 §2.1, the **…** button on the Job screen and ✕ on forms and sheets, BA decision, 24 Nov 2026);
   - swipe-only actions;
   - carousels;
   - charts in Profit & payments (plain numbers only) `[ASSUMPTION]`;
@@ -426,7 +436,7 @@ The client asked for **no special accessibility features** (T 1:21:49). This flo
 |---|---|
 | 360–599 px (phone) | Single column, bottom tab bar, sticky action bar, sheets from the bottom. |
 | 600–1023 px (tablet) | Same as phone; content max width 640 px, centred |
-| ≥ 1024 px (desktop) | Side bar with the five items. **P-11 and P-12 editors**: the form on the left, a live Customer preview on the right. **P-07 Job detail**: two columns, with Visits and Expenses on the left; the Estimate, the Invoice and Profit on the right. Sheets become centred dialogs. (The Estimate vs Invoice comparison is out of the MVP.) |
+| ≥ 1024 px (desktop) | Side bar with the five items. **P-11 and P-12 editors**: the form on the left, a live Customer preview on the right. **P-07 Job detail**: left to the developers (BA decision, 24 Nov 2026). Sheets become centred dialogs. (The Estimate vs Invoice comparison is out of the MVP.) |
 | Customer pages, any width | Single column, max width 640 px, with the Provider's header on top and the support footer at the bottom. They must work in messaging and email apps (NFR-3). |
 
 - **Browsers:** the targets are in NFR-3, with QA on mobile first (NFR-1).
@@ -449,22 +459,22 @@ Protagonists and stories mirror the PRD's user journeys (PRD §2.4). Screen IDs 
 
 ### Flow 0: Frank's first Job, from Estimate to profit (Frank, 58, HVAC; Linda, homeowner; UJ-1 to UJ-6)
 
-1. **Add job** → **P-28**: Linda as the Customer, with her name, address and phone, a short description and a Visit → **P-07** (Flow 1).
-2. **New Estimate** → **P-11**: Linda's details come from the Job. **Add item** twice, Total $180.00 → **Generate link** → **Copy**, and he sends the link to Linda in a text message (Flow 1).
+1. **Add job** → **P-28**: Linda as the Customer, added with **New customer**, her address pre-filled, a short description and a Visit → **Save** → **P-07** (Flow 1).
+2. **Add estimate** → **P-11**: Linda's details come from the Job. **Add item** twice, Total $180.00 → **Generate link** → **Copy**, and he sends the link to Linda in a text message (Flow 1).
 3. Linda rejects with "Can you do $150?". Frank revises and shares a new link, and Linda approves (Flow 2).
 4. Frank gets an email, and the app creates a Draft Invoice on the Job with the same items (Flow 2).
 5. Thursday: **Home** lists the Visit → the Job (Flow 3). He logs the part and fuel with **Add expense** (Flow 6).
 6. He opens the Invoice → **Generate link** → **Copy**, and sends it to Linda (Flow 4).
 7. Linda taps **Pay $150.00**, then **Pay** on the Payment page. The Invoice turns **Paid** and the Job **Completed** (Flow 4).
-8. **Climax:** on Linda's Job, the Profit figure reads "Invoiced $150.00 · Expenses $50.00 · **Profit $100.00**". For the first time, Frank knows what a Job made.
+8. **Climax:** on Linda's Job, the Profit figure reads "Invoiced (before tax) $150.00 · Expenses $50.00 · **Profit $100.00**". For the first time, Frank knows what a Job made.
 
 ### Flow 1: First Estimate in the driveway (Frank, 58, HVAC, after inspecting Linda's AC; UJ-1)
 
 1. Frank opens the link from the ad on his phone and goes to **P-01**: email and password. "Check your email." He taps the link in his inbox and comes back, signed in. Whether a Trial starts here is open `[OPEN — OQ-55]`.
 2. **P-02**: "Your business name" and "Your phone". **Continue** (or **Skip for now**, to fill them in later in the Company profile). His time zone is detected from his phone settings, and tax is left at 0% (FR-3; M05 slide 10).
 3. **P-27 Home** (first run; the text is open `[OPEN — OQ-62]`). He taps **Add job**.
-4. **P-28**: he adds Linda by hand: her name, address and phone. "Save to Customers" stays ticked `[OPEN — OQ-44]`. He types a short description of the work and adds a Visit. **Save**, and **P-07** opens.
-5. **New Estimate** → **P-11**: Linda's name, address and phone come from the Job and can't be edited. **Add item** opens **P-13**. He types "Filter housing", $90, with "Save to My Items" ticked. He adds "Labor", $90. The Total reads **$180.00**. The Estimate can't be saved without a tax rate `[OPEN — OQ-47]`.
+4. **P-28**: he taps "Choose customer", then **New customer**. The Customer form opens; he types Linda's name, email, phone and address and saves. Linda is saved to Customers at once, and the New Job form shows her, with her address pre-filled. He types a short description of the work and adds a Visit: date, start and end time, and purpose. **Save**, and **P-07** opens.
+5. **Add estimate** → **P-11**: Linda's name, address and phone come from the Job and can't be edited. **Add item** opens **P-13**. He types "Filter housing", $90, with "Save to My Items" ticked. He adds "Labor", $90. The Total reads **$180.00**. The Estimate can't be saved without a tax rate `[OPEN — OQ-47]`.
 6. He taps **Preview** to see what Linda will see, then **Generate link** and **Copy** `[OPEN — OQ-62]`. He pastes the link into a text message to Linda.
 7. **Climax:** the Estimate is shared. It stays **Draft**, because there's no Sent status in the MVP (MVP Scope v1.1 Postponed Functionality). Frank puts the phone in his pocket.
 
@@ -484,15 +494,15 @@ Protagonists and stories mirror the PRD's user journeys (PRD §2.4). Screen IDs 
 ### Flow 3: Scheduling the work (Frank, after the approval; UJ-3)
 
 1. Frank opens Linda's Job (**P-07**). He taps **Add visit**, which opens **P-08**.
-2. He picks Thursday, 11/05/2026, a time and the purpose (MVP Scope v1.1 Job card) `[OPEN — OQ-67]`. **Save**. The Job stays **Active** (MVP Scope v1.1 Job status).
+2. He picks Thursday, 11/05/2026, a start and end time, 8:00 AM–12:00 PM, and the purpose (MVP Scope v1.1 Job card; BA decision, 24 Nov 2026). **Save**. The Job stays **Active** (MVP Scope v1.1 Job status).
 3. On Thursday he opens the app, and **Home** (**P-27**) lists the Visit among the Visits for the next 3 days (MVP Scope v1.1 Main page).
 4. **Climax:** he taps the Visit and he's in Linda's Job `[OPEN — OQ-67]`. No notepad needed.
 
-**Failure:** if another Visit overlaps, he sees a warning, but saving isn't blocked (FR-22). Whether a Visit has one time or a window, and so the "End time must be after the start." check, is open `[OPEN — OQ-67]`.
+**Failure:** he sets an end time that isn't later than the start, and the Visit isn't saved; "End time must be after the start." shows under the field. An overlapping Visit shows a warning under the time fields, and saving is still allowed (FR-22) (BA decision, 24 Nov 2026).
 
 ### Flow 4: Invoice and payment by link (Frank, in the driveway; Linda, on her sofa; UJ-4)
 
-1. When Linda approved, the app created a Draft Invoice on the Job with the Estimate's items (FR-37). On **P-07**, Frank taps **Open Invoice**, and **P-12** opens.
+1. When Linda approved, the app created a Draft Invoice on the Job with the Estimate's items (FR-37). On **P-07**, Frank taps the Invoice in the Invoice part, and **P-12** opens.
 2. He taps **Generate link** and **Copy**, and sends the link to Linda.
 3. Linda opens **C-02**: Frank's business details, the items and **Pay $150.00**. She taps it, and the Payment page (**C-03**) opens with **Pay** and **Cancel**. She taps **Pay** (MVP Scope v1.1 Customer pays the invoice). C-02 then reads "Paid on 11/05/2026."
 4. **Climax:** the Invoice is **Paid**, the Job is **Completed**, and Frank gets an email (MVP Scope v1.1 Customer pays the invoice, Email notifications).
@@ -503,8 +513,8 @@ The tap count for NFR-17 is open now that the Invoice is created automatically `
 
 ### Flow 5: A regular Customer pays (Rosa, 61, lawn care; Mr. Doyle, 74; UJ-5)
 
-1. Rosa taps **Add job** (**P-28**) and picks Mr. Doyle from her Customers. **Save**, and **P-07** opens.
-2. She taps **New Invoice**, without an Estimate (MVP Scope v1.1 Invoice management and actions). **P-12**: **Add item**, then "Mowing, $45" from My Items. **Generate link** → **Copy**, and she sends the link to Mr. Doyle.
+1. Rosa taps **Add job** (**P-28**) and picks Mr. Doyle on the Choose customer screen. She types the description and adds a Visit. **Save**, and **P-07** opens.
+2. She taps **Add invoice**, without an Estimate (MVP Scope v1.1 Invoice management and actions). **P-12**: **Add item**, then "Mowing, $45" from My Items. **Generate link** → **Copy**, and she sends the link to Mr. Doyle.
 3. Mr. Doyle opens **C-02**, taps **Pay $45.00**, then **Pay** on the Payment page (FR-47, FR-48; T 57:49).
 4. **Climax:** the chip reads **Paid**. The Job is **Completed**, and $45.00 counts in the Job's Profit. How the payment method is shown is open `[OPEN — OQ-51]`.
 
@@ -515,20 +525,20 @@ The tap count for NFR-17 is open now that the Invoice is created automatically `
 ### Flow 6: Friday evening, did Linda's Job make money? (Frank, on the sofa; UJ-6)
 
 1. During the week, on Linda's Job, he tapped **Add expense** (**P-16**) twice: "Filter housing $38" and "Fuel $12", each a title and an amount (MVP Scope v1.1 Expenses on job).
-2. Friday: he opens Linda's Job. The Profit figure reads "Invoiced $150.00 · Expenses $50.00 · **Profit $100.00**" (MVP Scope v1.1 Job profit).
+2. Friday: he opens Linda's Job. The Profit figure reads "Invoiced (before tax) $150.00 · Expenses $50.00 · **Profit $100.00**" (MVP Scope v1.1 Job profit).
 3. **Climax:** he opens another Job, "Gutter cleaning – Pine St". Its Profit reads $8.00. That Job made him $8.
 4. **Resolution:** **More** → **My Items**, where he finds "Gutter cleaning" and raises the price.
 
 The weekly overview ("This week you made…", **More** → **Profit & payments**) is out of the MVP (MVP Scope v1.1).
 
-**Edge:** a Job with Expenses but no Invoice shows "Costs so far: $22.00" on its Job detail (FR-58).
+**Edge:** a Job with Expenses but no Invoice shows no Profit; its Profit part reads "Add an invoice to see the profit of this job." (FR-58; BA decision, 24 Nov 2026). When the Expenses are larger than the Invoice total before tax, it reads "Loss −$20.00" in red.
 
 ### Flow 7: Trial ends; later, he cancels (Frank; UJ-7)
 
 **Release 2** (MVP Scope v1.1 Postponed Functionality).
 
 1. Day 11: Home shows "4 days left in your trial." with **Subscribe**. He ignores it.
-2. Day 15: every screen shows "Your trial has ended." with **Subscribe**. Everything is still there. He taps the blocked **New Estimate**, and the sheet says "Subscribe to continue."
+2. Day 15: every screen shows "Your trial has ended." with **Subscribe**. Everything is still there. He taps the blocked **Add estimate**, and the sheet says "Subscribe to continue."
 3. He taps **Subscribe** and goes to **P-25**, where he sees the price and pays. The banner disappears, and everything works again (FR-10).
 4. A year later: **More** (1) → **Subscription** (2) → **Cancel subscription** (3). P-25 reads "Canceled. You can keep working until 12/01/2026. After that you can still see everything, but not add or change anything." with **Keep my subscription** (FR-7).
 
@@ -554,7 +564,7 @@ The weekly overview ("This week you made…", **More** → **Profit & payments**
 | UX-6 | Canceling the Subscription takes one tap with an undo, instead of a confirm dialog, to meet FR-7's 3 taps. Does the client accept that? Release 2. | P-25 | FR-7 |
 | UX-7 | The Customer card's history is Release 2 (MVP Scope v1.1 Postponed Functionality). Call or message buttons wait for OQ-38. Until then, the card shows details only. | P-10 | OQ-38 |
 | UX-8 | **Closed:** Preview action (MVP Scope v1.1 Estimate management and actions). | P-11, P-12 | OQ-36 |
-| UX-9 | Screen style: Option A (Flat, rows divided by lines) or Option B (Cards, each item in its own box)? Diana Lukashchuk sends written comments on the layouts first; once chosen, the same style is used on every screen (M05 open items, 00:15:36). | All screens | — |
+| UX-9 | Screen style: Option A (Flat, rows divided by lines) or Option B (Cards, each item in its own box)? The UX consultant sends written comments on the layouts first; once chosen, the same style is used on every screen (M05 open items, 00:15:36). | All screens | — |
 
 UX-5 (a Home card for Invoices unpaid for more than 7 days) was dropped: FR-56 doesn't list that trigger, and OQ-26 rules out reminders in v1.
 
@@ -566,6 +576,6 @@ UX-5 (a Home card for Invoices unpaid for more than 7 days) was dropped: FR-56 d
 | Information Architecture | Every surface at most two taps from a tab |
 | Voice and Tone | Plain on-screen words instead of some Glossary terms; a weekday may go before a date |
 | Component Patterns | Attention cards and when they disappear (out of the MVP); a toast never carries a required action |
-| State Patterns | Draft autosave; Completed and Canceled empty texts on P-03; blocked buttons in Read-only mode (Release 2) |
-| Interaction Primitives | Tap-only actions; Visit time quick picks (`[OPEN — OQ-67]`); tap to call or open maps; cancel subscription with undo instead of a confirm (Release 2); no charts |
+| State Patterns | Draft autosave; blocked buttons in Read-only mode (Release 2) |
+| Interaction Primitives | Tap-only actions; tap to call or open maps; cancel subscription with undo instead of a confirm (Release 2); no charts |
 | Responsive & Platform | PWA hint after the first sent Estimate (`[OPEN — OQ-61]`); push only after installing |

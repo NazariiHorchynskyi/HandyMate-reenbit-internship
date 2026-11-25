@@ -1,0 +1,24 @@
+@use 'fields' as *;
+
+// The footer row of a form sheet (layouts: add_item_360, edit_item_360): Cancel and Save side by side. The
+// "Discard changes?" confirm dialog it opens is fixed over the screen, out of this row.
+:host {
+  display: block;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--spacing-3);
+
+  > button {
+    flex: 1;
+  }
+}
+
+.primary {
+  @include button-primary;
+}
+
+.secondary {
+  @include button-secondary;
+}

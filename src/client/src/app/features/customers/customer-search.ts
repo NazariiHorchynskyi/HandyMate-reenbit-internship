@@ -1,4 +1,5 @@
 import { CustomerListItemResponse } from '../../api/generated/api-client';
+import { fold } from '../../shared/formatting/fold';
 import { formatPhone } from '../../shared/formatting/phone';
 
 /** One row of the Customers list as the screen shows it (Design Note 2.3-T4, data flow 4). */
@@ -66,9 +67,4 @@ function metaLine(
 ): string | undefined {
   const phone = matchedPhone ?? item.phones[0];
   return phone !== undefined ? formatPhone(phone) : item.firstAddress || undefined;
-}
-
-/** Lower case without accents: "José" and "jose" are the same. */
-function fold(value: string): string {
-  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }

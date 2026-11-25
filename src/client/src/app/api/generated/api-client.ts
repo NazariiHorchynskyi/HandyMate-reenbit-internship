@@ -399,6 +399,385 @@ export class AuthClient {
 @Injectable({
     providedIn: 'root'
 })
+export class CatalogItemsClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Adds an item to the signed-in Provider's My Items (Story 2.4).
+     * @return Created
+     */
+    createCatalogItem(body: CreateCatalogItemRequest): Observable<CatalogItemResponse> {
+        let url_ = this.baseUrl + "/api/catalog-items";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreateCatalogItem(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreateCatalogItem(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CatalogItemResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CatalogItemResponse>;
+        }));
+    }
+
+    protected processCreateCatalogItem(response: HttpResponseBase): Observable<CatalogItemResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CatalogItemResponse;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Lists every item of the signed-in Provider's My Items (Story 2.4).
+     * @return OK
+     */
+    listCatalogItems(): Observable<CatalogItemListResponse> {
+        let url_ = this.baseUrl + "/api/catalog-items";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processListCatalogItems(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processListCatalogItems(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CatalogItemListResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CatalogItemListResponse>;
+        }));
+    }
+
+    protected processListCatalogItems(response: HttpResponseBase): Observable<CatalogItemListResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CatalogItemListResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Returns one item; only the signed-in Provider's own items (Story 2.4).
+     * @return OK
+     */
+    getCatalogItem(id: string): Observable<CatalogItemResponse> {
+        let url_ = this.baseUrl + "/api/catalog-items/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetCatalogItem(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetCatalogItem(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CatalogItemResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CatalogItemResponse>;
+        }));
+    }
+
+    protected processGetCatalogItem(response: HttpResponseBase): Observable<CatalogItemResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CatalogItemResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Replaces every field of an item (Story 2.4).
+     * @return OK
+     */
+    updateCatalogItem(id: string, body: UpdateCatalogItemRequest): Observable<CatalogItemResponse> {
+        let url_ = this.baseUrl + "/api/catalog-items/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateCatalogItem(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateCatalogItem(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<CatalogItemResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<CatalogItemResponse>;
+        }));
+    }
+
+    protected processUpdateCatalogItem(response: HttpResponseBase): Observable<CatalogItemResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as CatalogItemResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Deletes an item for good (Story 2.4); documents already created keep their own copies of the line.
+     * @return No Content
+     */
+    deleteCatalogItem(id: string): Observable<void> {
+        let url_ = this.baseUrl + "/api/catalog-items/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDeleteCatalogItem(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDeleteCatalogItem(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDeleteCatalogItem(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class CustomersClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -2051,6 +2430,36 @@ export interface AuthSessionResponse {
     [key: string]: any;
 }
 
+/** Every item of the signed-in Provider's My Items (Story 2.4), in an object so later fields do not break the contract. */
+export interface CatalogItemListResponse {
+    /** The items; empty when there are none. The client sorts and searches them itself. */
+    items: CatalogItemResponse[];
+
+    [key: string]: any;
+}
+
+/** An item of My Items, as every catalog item endpoint returns it. */
+export interface CatalogItemResponse {
+    /** The item id. */
+    id: string;
+    /** The Item name, trimmed. */
+    name: string;
+    /** The Unit price in USD. The client formats it, e.g. `$1,234.50`. */
+    unitPrice: number;
+    type: CatalogItemType;
+    taxStatus: TaxStatus;
+    /** The edit-conflict version: 0 for a new item, raised by 1 on every edit; send it back with `PUT`. */
+    version: number;
+
+    [key: string]: any;
+}
+
+/** What a catalog item is (Story 2.4): the S or M badge in My Items. Required, no default. */
+export enum CatalogItemType {
+    Service = "Service",
+    Material = "Material",
+}
+
 /** Body of `POST /api/auth/change-password`. */
 export interface ChangePasswordRequest {
     /** The password the user signs in with now. */
@@ -2067,6 +2476,18 @@ export interface ConfirmEmailRequest {
     userId: string | undefined;
     /** The `token` from the link. */
     token: string | undefined;
+
+    [key: string]: any;
+}
+
+/** Body of `POST /api/catalog-items`: a new item of My Items. Every field is required. */
+export interface CreateCatalogItemRequest {
+    /** The Item name; trimmed, one line, up to 100 characters, any other characters allowed; names do not have to be unique. */
+    name: string | undefined;
+    /** The Unit price in USD as a JSON number, from 0 to 999999.99 with up to 2 decimal places. */
+    unitPrice: number | undefined;
+    type: CatalogItemType | undefined;
+    taxStatus: TaxStatus | undefined;
 
     [key: string]: any;
 }
@@ -2313,6 +2734,26 @@ export interface StatusResponse {
     [key: string]: any;
 }
 
+/** Whether sales tax applies to a catalog item (Story 2.4). Required, no default. */
+export enum TaxStatus {
+    Taxable = "Taxable",
+    NotTaxable = "NotTaxable",
+}
+
+/** Body of `PUT /api/catalog-items/{id}`: the whole item, with the rules of the create body. */
+export interface UpdateCatalogItemRequest {
+    /** Required; see CreateCatalogItemRequest. */
+    name: string | undefined;
+    /** Required. */
+    unitPrice: number | undefined;
+    type: CatalogItemType | undefined;
+    taxStatus: TaxStatus | undefined;
+    /** The `version` of the item as last read; an older one returns `409 resource.changed_elsewhere`. */
+    version: number;
+
+    [key: string]: any;
+}
+
 /** Body of `PUT /api/customers/{id}`: the whole Customer card, with the rules of the create body; an optional field left out is cleared, and the lists are replaced as sent. */
 export interface UpdateCustomerRequest {
     /** Required; see CreateCustomerRequest. */
@@ -2413,6 +2854,13 @@ export enum ApiFieldErrorCode {
     Customer_notes_too_long = "customer.notes_too_long",
     Customer_too_long = "customer.too_long",
     Customer_duplicate_phone = "customer.duplicate_phone",
+    Catalog_item_name_required = "catalog_item.name_required",
+    Catalog_item_name_too_long = "catalog_item.name_too_long",
+    Catalog_item_name_invalid = "catalog_item.name_invalid",
+    Catalog_item_price_required = "catalog_item.price_required",
+    Catalog_item_price_out_of_range = "catalog_item.price_out_of_range",
+    Catalog_item_type_required = "catalog_item.type_required",
+    Catalog_item_tax_status_required = "catalog_item.tax_status_required",
 }
 
 export enum ApiProblemDetailsCode {
@@ -2461,6 +2909,13 @@ export enum ApiProblemDetailsCode {
     Customer_notes_too_long = "customer.notes_too_long",
     Customer_too_long = "customer.too_long",
     Customer_duplicate_phone = "customer.duplicate_phone",
+    Catalog_item_name_required = "catalog_item.name_required",
+    Catalog_item_name_too_long = "catalog_item.name_too_long",
+    Catalog_item_name_invalid = "catalog_item.name_invalid",
+    Catalog_item_price_required = "catalog_item.price_required",
+    Catalog_item_price_out_of_range = "catalog_item.price_out_of_range",
+    Catalog_item_type_required = "catalog_item.type_required",
+    Catalog_item_tax_status_required = "catalog_item.tax_status_required",
 }
 
 export interface FileParameter {

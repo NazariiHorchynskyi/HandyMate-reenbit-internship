@@ -51,7 +51,7 @@
   overflow-wrap: anywhere;
 }
 
-// Two full-width buttons, stacked: the action on top, Keep it under it.
+// Two full-width buttons, stacked: the action on top, Keep it under it (a danger action: Keep first, in the DOM too).
 .buttons {
   display: flex;
   flex-direction: column;
@@ -68,4 +68,13 @@
 
 .secondary {
   @include button-secondary;
+}
+
+// The danger action (Delete item): white, red border and text.
+.danger {
+  @include button-danger;
+
+  &[aria-disabled='true'] {
+    cursor: progress;
+  }
 }

@@ -1,0 +1,226 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "More-MyItems-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · More with My Items under Settings (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 0
+    },
+    "MyItems-List-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · list, a row pressed (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 0
+    },
+    "MyItems-Search-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · search results while typing (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 0
+    },
+    "MyItems-Menu-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · item menu over the list (360 px)",
+      "w": 360,
+      "x": 1320,
+      "y": 0
+    },
+    "MyItems-NoFindings-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · search, no items found (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 920
+    },
+    "MyItems-Empty-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · empty (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 920
+    },
+    "MyItems-Loading-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · loading (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 920
+    },
+    "MyItems-Error-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · error (360 px)",
+      "w": 360,
+      "x": 1320,
+      "y": 920
+    },
+    "MyItems-Form-Add-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · Add new item, empty form (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 2260
+    },
+    "MyItems-Form-Errors-Phone.dc.html": {
+      "h": 880,
+      "title": "My Items · Add new item, errors on Save (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 2260
+    },
+    "MyItems-Form-Edit-Phone.dc.html": {
+      "h": 900,
+      "title": "My Items · Edit item, long name and the largest price (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 2260
+    },
+    "MyItems-Form-SaveError-Phone.dc.html": {
+      "h": 1020,
+      "title": "My Items · couldn’t save, typed values kept (360 px)",
+      "w": 360,
+      "x": 1320,
+      "y": 2260
+    },
+    "MyItems-Form-Discard-Phone.dc.html": {
+      "h": 840,
+      "title": "My Items · Discard changes? over the changed form (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 3400
+    },
+    "MyItems-Form-Conflict-Phone.dc.html": {
+      "h": 1100,
+      "title": "My Items · changed on another device (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 3400
+    },
+    "MyItems-Delete-FromMenu-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · Delete AC repair? from the item menu (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 5000
+    },
+    "MyItems-Delete-FromForm-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · Delete AC repair? over the Edit item form (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 5000
+    },
+    "MyItems-Delete-LongName-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · Delete dialog, 100-character name wraps (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 5000
+    },
+    "MyItems-Delete-Error-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · couldn’t delete, item still in the list (360 px)",
+      "w": 360,
+      "x": 1320,
+      "y": 5000
+    },
+    "MyItems-Deleted-Phone.dc.html": {
+      "h": 800,
+      "title": "My Items · after Delete, item gone, no toast (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 5920
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-19T12:00:00.000Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {},
+  "noteOrder": [
+    "myitems-title",
+    "myitems-decisions",
+    "myitems-form-title",
+    "myitems-form-decisions",
+    "myitems-delete-title",
+    "myitems-delete-decisions"
+  ],
+  "notes": {
+    "myitems-title": {
+      "kind": "title1",
+      "maxW": 1680,
+      "text": "My Items (P-22, Story 2.4)",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    },
+    "myitems-decisions": {
+      "x": 1760,
+      "y": 0,
+      "w": 460,
+      "size": "s",
+      "fill": "blue",
+      "text": "Decisions\n• Row: S / M badge on the left (34 px circle, blue letter, same colour for both: the letter carries the meaning). Name in 18 px bold, price below, tax chip at the right end of the price line.\n• The ⋮ button has its own 48 px column on the right, so it never overlaps the price.\n• Long name: wraps in full, never cut. A cut name hides the difference between similar items (names go up to 100 characters).\n• Add new item: sticky action bar above the tab bar, also in search and empty states.\n• Menu: bottom sheet at content height over a 45% scrim."
+    },
+    "myitems-form-title": {
+      "kind": "title1",
+      "maxW": 1680,
+      "text": "My Items form (Story 2.4)",
+      "w": 240,
+      "x": 0,
+      "y": 2000
+    },
+    "myitems-form-decisions": {
+      "x": 1760,
+      "y": 2260,
+      "w": 460,
+      "size": "s",
+      "fill": "blue",
+      "text": "Decisions\n• The form is a bottom sheet at 90% of the height over the dimmed list, like the Customer form: handle, title, ✕, sticky Cancel / Save.\n• Fields in the story order: Item name, Unit price (\"$\" prefix, decimal keypad), Type, Tax status. Labels above, * on required fields, 56 px inputs.\n• Type and Tax status: radio buttons in a column, one 48 px row per option (the whole row is the tap target), as in the client mockups. Selected: filled blue dot.\n• The form scrolls: the empty form fits one screen; the other states are drawn taller to show everything.\n• Helper texts sit under the field. An error replaces the helper under that field (icon, red text, in words); the first invalid field gets focus. In Edit the grey hint under Unit price stays.\n• Error texts: \"Add an item name.\", \"Enter a price.\", \"Choose Service or Material.\", \"Choose Taxable or Not taxable.\" (proposed, not yet approved).\n• Discard changes?: the shared confirm dialog over the form (2.4-T7, replacing the footer question): \"Your changes will be lost.\", Keep editing (filled blue) on top, Discard (red outline) under it; Cancel and Save stay in the footer.\n• Couldn’t save: the red banner at the top of the form with Try again; the typed values stay. Changed on another device: the amber banner with Reload."
+    },
+    "myitems-delete-title": {
+      "kind": "title1",
+      "maxW": 1680,
+      "text": "Delete an item (Story 2.4)",
+      "w": 240,
+      "x": 0,
+      "y": 4740
+    },
+    "myitems-delete-decisions": {
+      "x": 1760,
+      "y": 5000,
+      "w": 460,
+      "size": "s",
+      "fill": "blue",
+      "text": "Decisions\n• The shared confirm dialog: \"Delete {Item name}?\", \"Documents already created keep this line.\", Keep item on top (filled blue, focused first), Delete under it (white, red text and border). Stacked, not side by side as in the BA mockups: a question for the BA.\n• Text from 16 px; the scrim as the code renders it (50%, over the 45% sheet scrim when opened from the form).\n• A long name wraps in the title and is never cut.\n• After Delete: back on My Items without the item, the form closed, no toast. A 404 (already deleted) is handled the same way.\n• Failed delete from the menu: the red banner \"Couldn't save. Check your signal and try again.\" with Try again above Search; the item stays. From the form: the form stays open with the same banner (not drawn).\n• 2.4-T6c: confirm-dialog gets a keep label input and a danger variant for the action; Archive customer keeps its look."
+    }
+  },
+  "order": [
+    "More-MyItems-Phone.dc.html",
+    "MyItems-List-Phone.dc.html",
+    "MyItems-Search-Phone.dc.html",
+    "MyItems-Menu-Phone.dc.html",
+    "MyItems-NoFindings-Phone.dc.html",
+    "MyItems-Empty-Phone.dc.html",
+    "MyItems-Loading-Phone.dc.html",
+    "MyItems-Error-Phone.dc.html",
+    "MyItems-Form-Add-Phone.dc.html",
+    "MyItems-Form-Errors-Phone.dc.html",
+    "MyItems-Form-Edit-Phone.dc.html",
+    "MyItems-Form-SaveError-Phone.dc.html",
+    "MyItems-Form-Discard-Phone.dc.html",
+    "MyItems-Form-Conflict-Phone.dc.html",
+    "MyItems-Delete-FromMenu-Phone.dc.html",
+    "MyItems-Delete-FromForm-Phone.dc.html",
+    "MyItems-Delete-LongName-Phone.dc.html",
+    "MyItems-Delete-Error-Phone.dc.html",
+    "MyItems-Deleted-Phone.dc.html"
+  ],
+  "pages": [],
+  "title": "My Items"
+}

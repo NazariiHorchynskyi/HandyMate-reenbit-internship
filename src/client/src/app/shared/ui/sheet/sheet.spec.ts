@@ -7,7 +7,12 @@ import { Sheet } from './sheet';
   template: `
     <button id="opener" type="button" (click)="open.set(true)">Open</button>
     @if (open()) {
-      <app-sheet heading="New thing" [dirty]="dirty()" (closeRequested)="requests = requests + 1">
+      <app-sheet
+        heading="New thing"
+        [dirty]="dirty()"
+        [compact]="compact()"
+        (closeRequested)="requests = requests + 1; reasons.push($event)"
+      >
         <input id="first" aria-label="First" />
         <input id="second" aria-label="Second" />
         @if (withInitial()) {
@@ -25,7 +30,9 @@ class Host {
   readonly open = signal(false);
   readonly dirty = signal(false);
   readonly withInitial = signal(false);
+  readonly compact = signal(false);
   requests = 0;
+  readonly reasons: string[] = [];
 }
 
 describe('Sheet', () => {
@@ -205,5 +212,262 @@ describe('Sheet', () => {
       el('.close').click();
       expect(fixture.componentInstance.requests).toBe(2);
     });
+  });
+
+  describe('compact', () => {
+    const DIALOG_HEIGHT = 300;
+
+    beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
+
+    afterEach(() => {
+      vi.useRealTimers();
+      Reflect.deleteProperty(window, 'matchMedia');
+    });
+
+    async function openCompact(compact = true): Promise<void> {
+      vi.useRealTimers();
+      await openSheet((host) => host.compact.set(compact));
+      vi.useFakeTimers({ toFake: ['Date'] });
+      Object.defineProperty(el('[role="dialog"]'), 'offsetHeight', {
+        configurable: true,
+        value: DIALOG_HEIGHT,
+      });
+    }
+
+    function pointer(
+      target: EventTarget,
+      type: string,
+      clientY: number,
+      pointerType = 'touch',
+    ): void {
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 7,
+          pointerType,
+          clientY,
+        }),
+      );
+    }
+
+    /** A swipe down by `dy` px that takes `ms` ms, from `start`; ends with the finger up unless `end` is false. */
+    function swipe(start: Element, dy: number, ms: number, pointerType = 'touch'): void {
+      pointer(start, 'pointerdown', 100, pointerType);
+      vi.advanceTimersByTime(ms);
+      pointer(document, 'pointermove', 100 + dy, pointerType);
+      pointer(document, 'pointerup', 100 + dy, pointerType);
+    }
+
+    function offset(): string {
+      return el('[role="dialog"]').style.transform;
+    }
+
+    it('has the handle, a centred title and the content height only when asked for', async () => {
+      await openCompact();
+      expect(el('app-sheet').classList.contains('compact')).toBe(true);
+      expect(el('.handle')).not.toBeNull();
+      expect(el('.top .handle')).not.toBeNull();
+      expect(el('.top .header h2')?.textContent?.trim()).toBe('New thing');
+    });
+
+    it('is unchanged by default: no handle and no gesture', async () => {
+      await openCompact(false);
+      expect(el('app-sheet').classList.contains('compact')).toBe(false);
+      expect(el('.handle')).toBeNull();
+
+      pointer(el('h2'), 'pointerdown', 100);
+      pointer(document, 'pointermove', 250);
+      expect(offset()).toBe('');
+      pointer(document, 'pointerup', 250);
+      expect(fixture.componentInstance.requests).toBe(0);
+    });
+
+    it('follows the finger down from the handle and closes past a third of its height', async () => {
+      await openCompact();
+
+      pointer(el('.handle'), 'pointerdown', 100);
+      await settle();
+      expect(el('[role="dialog"]').classList.contains('dragging')).toBe(true);
+      pointer(document, 'pointermove', 160);
+      await settle();
+      expect(offset()).toBe('translateY(60px)');
+      vi.advanceTimersByTime(2000);
+      pointer(document, 'pointermove', 100 + DIALOG_HEIGHT / 3);
+      pointer(document, 'pointerup', 100 + DIALOG_HEIGHT / 3);
+      await settle();
+
+      expect(fixture.componentInstance.requests).toBe(1);
+      expect(el('[role="dialog"]').classList.contains('dragging')).toBe(false);
+    });
+
+    it('starts from the title bar too', async () => {
+      await openCompact();
+
+      swipe(el('h2'), 200, 2000);
+
+      expect(fixture.componentInstance.requests).toBe(1);
+    });
+
+    it('slides back after a short, slow swipe and emits nothing', async () => {
+      await openCompact();
+
+      pointer(el('.handle'), 'pointerdown', 100);
+      vi.advanceTimersByTime(2000);
+      pointer(document, 'pointermove', 150);
+      await settle();
+      expect(offset()).toBe('translateY(50px)');
+      pointer(document, 'pointerup', 150);
+      await settle();
+
+      expect(offset()).toBe('');
+      expect(fixture.componentInstance.requests).toBe(0);
+    });
+
+    it('closes on a fast flick even when it is short', async () => {
+      await openCompact();
+
+      swipe(el('.handle'), 40, 50);
+
+      expect(fixture.componentInstance.requests).toBe(1);
+    });
+
+    it('does not count a few pixels of finger jitter as a flick', async () => {
+      await openCompact();
+
+      swipe(el('.handle'), 5, 1);
+
+      expect(fixture.componentInstance.requests).toBe(0);
+    });
+
+    it('lets go of the document when the sheet is destroyed mid-swipe', async () => {
+      await openCompact();
+
+      const remove = vi.spyOn(document, 'removeEventListener');
+      pointer(el('.handle'), 'pointerdown', 100);
+      fixture.componentInstance.open.set(false);
+      await settle();
+
+      const removed = remove.mock.calls.map(([type]) => type);
+      expect(removed).toEqual(
+        expect.arrayContaining(['pointermove', 'pointerup', 'pointercancel']),
+      );
+    });
+
+    it('starts a new swipe when the end of the last one never came', async () => {
+      await openCompact();
+      const touch = (target: EventTarget, type: string, pointerId: number, clientY: number) =>
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId,
+            pointerType: 'touch',
+            clientY,
+          }),
+        );
+
+      // The first finger goes down and its end is lost; a second one swipes.
+      touch(el('.handle'), 'pointerdown', 7, 100);
+      touch(el('.handle'), 'pointerdown', 8, 100);
+      vi.advanceTimersByTime(2000);
+      touch(document, 'pointermove', 8, 100 + DIALOG_HEIGHT);
+      touch(document, 'pointerup', 8, 100 + DIALOG_HEIGHT);
+      await settle();
+
+      expect(fixture.componentInstance.requests).toBe(1);
+      expect(el('[role="dialog"]').classList.contains('dragging')).toBe(false);
+    });
+
+    it('slides back after a close swipe when the parent keeps the sheet open', async () => {
+      await openCompact();
+
+      swipe(el('.handle'), 200, 2000);
+      await settle();
+
+      expect(fixture.componentInstance.requests).toBe(1);
+      expect(offset()).toBe('');
+    });
+
+    it('does not close on a tap on the handle', async () => {
+      await openCompact();
+
+      pointer(el('.handle'), 'pointerdown', 100);
+      pointer(document, 'pointerup', 100);
+
+      expect(fixture.componentInstance.requests).toBe(0);
+    });
+
+    it('stays put on a swipe up', async () => {
+      await openCompact();
+
+      pointer(el('.handle'), 'pointerdown', 100);
+      pointer(document, 'pointermove', 20);
+      await settle();
+      expect(offset()).toBe('');
+      vi.advanceTimersByTime(10);
+      pointer(document, 'pointerup', 20);
+
+      expect(fixture.componentInstance.requests).toBe(0);
+    });
+
+    it('ignores a mouse', async () => {
+      await openCompact();
+
+      swipe(el('.handle'), 250, 2000, 'mouse');
+      await settle();
+
+      expect(offset()).toBe('');
+      expect(fixture.componentInstance.requests).toBe(0);
+    });
+
+    it('ignores a touch that starts on ✕ or in the body', async () => {
+      await openCompact();
+
+      swipe(el('.close'), 250, 2000);
+      swipe(el('#first'), 250, 2000);
+      await settle();
+
+      expect(offset()).toBe('');
+      expect(fixture.componentInstance.requests).toBe(0);
+    });
+
+    it('stops when the browser cancels the touch', async () => {
+      await openCompact();
+
+      pointer(el('.handle'), 'pointerdown', 100);
+      pointer(document, 'pointermove', 180);
+      pointer(document, 'pointercancel', 180);
+      await settle();
+
+      expect(offset()).toBe('');
+      pointer(document, 'pointermove', 250);
+      pointer(document, 'pointerup', 250);
+      expect(fixture.componentInstance.requests).toBe(0);
+    });
+
+    it('has no swipe from 1024 px', async () => {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: (query: string) => ({ matches: query === '(min-width: 1024px)' }),
+      });
+      await openCompact();
+
+      swipe(el('.handle'), 250, 2000);
+      await settle();
+
+      expect(offset()).toBe('');
+      expect(fixture.componentInstance.requests).toBe(0);
+    });
+  });
+
+  it('tells the parent what asked it to close: Esc, ✕ or the scrim', async () => {
+    await openSheet();
+
+    key(el('#first'), 'Escape');
+    el('.close').click();
+    el('.scrim').click();
+
+    expect(fixture.componentInstance.reasons).toEqual(['escape', 'close', 'scrim']);
   });
 });

@@ -1,0 +1,125 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Layouts: layouts/item-picker/item_picker_*_360.png (Design Notes 2.5-T1a and 2.5-T1b, section 4.7). The sheet is the
+// shared `app-sheet` and the row the shared `app-item-row`; this file has the search, the mark and the footer button.
+
+// Takes the focus on open (E2) from code only, so no ring: it is not a control. It covers the sheet body's padding, so
+// the browser has nothing to scroll when it takes the focus (else the label would start cut off at the top).
+.content {
+  margin: calc(-1 * var(--spacing-4));
+  padding: var(--spacing-4);
+
+  &:focus,
+  &:focus-visible {
+    outline: 0;
+    box-shadow: none;
+  }
+}
+
+.label {
+  @include field-label;
+}
+
+// The search field with the magnifier inside, on the left, as on My Items.
+.search {
+  position: relative;
+
+  app-icon {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--spacing-4);
+    margin-block: auto;
+    color: var(--color-ink-secondary);
+    pointer-events: none;
+  }
+}
+
+.input {
+  @include field-input;
+
+  padding-inline-start: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3));
+}
+
+app-screen-state {
+  margin-block-start: var(--spacing-4);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// The selection mark: a 24 px circle in a 48 px column at the end of the row, as wide as ⋮ on My Items. A tap on it
+// lands on the row's button, which covers the whole card.
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--spacing-tap-target);
+}
+
+// Empty: white with a 2 px border-strong ring (about 4.8:1). Checked: a primary fill with a white check (about 6:1).
+.circle {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--spacing-icon);
+  height: var(--spacing-icon);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--rounded-full);
+  background-color: var(--color-surface-base);
+
+  &.checked {
+    border-color: var(--color-primary);
+    color: var(--color-ink-on-primary);
+    background-color: var(--color-primary);
+  }
+}
+
+.check {
+  width: rem(16px);
+  height: rem(16px);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// No match (item_picker_no_findings_360): one centred heading.
+.no-match {
+  @include typography('title');
+
+  margin: 0;
+  padding-block: var(--spacing-6);
+  color: var(--color-ink-primary);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+// One 56 px button in the footer. Add new item is outlined, Add N items filled; both have a 2 px primary border, so
+// only the colours change and nothing moves.
+.action {
+  @include button-secondary;
+
+  &.filled {
+    @include button-primary;
+
+    border: 2px solid var(--color-primary);
+
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--color-primary-pressed);
+      }
+    }
+
+    &:active {
+      border-color: var(--color-primary-pressed);
+    }
+  }
+}

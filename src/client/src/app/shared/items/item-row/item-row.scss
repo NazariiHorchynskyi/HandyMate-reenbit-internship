@@ -1,0 +1,142 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Layout: layouts/my-items/my_items_list_360.png. The card is the host; the button inside is the tap target.
+:host {
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  min-height: var(--spacing-row-min-height);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--rounded-lg);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+  // Rem widths in the container query below move with the text size.
+  container-type: inline-size;
+}
+
+// While the row's button is pressed the whole card shows it (a blue border, 2 px).
+:host(:has(.main:active)) {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+// A checkbox row (the Item picker): the button's tap area covers the whole card, so a tap on the selection mark in
+// the end slot toggles the row too.
+:host(:has(.main[role='checkbox'])) {
+  position: relative;
+}
+
+.main[role='checkbox']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+// Selected (layouts/item-picker/item_picker_selected_360.png): light blue with a 2 px blue border, as when pressed.
+:host(:has(.main[aria-checked='true'])) {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+  background-color: var(--color-primary-tint);
+}
+
+// Badge on the left, centred on both lines; the name above, the price and the chip below.
+.main {
+  box-sizing: border-box;
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'badge name name'
+    'badge price tax';
+  gap: 0 var(--spacing-3);
+  align-items: center;
+  min-width: 0;
+  min-height: var(--spacing-row-min-height);
+  margin: 0;
+  padding: var(--spacing-3) 0 var(--spacing-3) var(--spacing-3);
+  border: 0;
+  border-radius: inherit;
+  color: inherit;
+  background: none;
+  text-align: start;
+  cursor: pointer;
+  // The wrap is the row's own words, anywhere in a long name or price.
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  @include typography('label');
+
+  grid-area: badge;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: rem(34px);
+  height: rem(34px);
+  border-radius: var(--rounded-full);
+  color: var(--color-primary);
+  background-color: var(--color-primary-tint);
+
+  // S (Service) is amber (#8A5A00 on #FFF4D6); M (Material) stays blue.
+  &.service {
+    color: var(--color-warning);
+    background-color: var(--color-warning-tint);
+  }
+}
+
+// On a selected row the badge circle turns white; the letter keeps its colour.
+.main[aria-checked='true'] .badge {
+  background-color: var(--color-surface-base);
+}
+
+.name {
+  @include typography('body-strong');
+
+  grid-area: name;
+}
+
+.price {
+  @include typography('meta');
+
+  grid-area: price;
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tax {
+  @include typography('meta');
+
+  grid-area: tax;
+  justify-self: end;
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--rounded-full);
+  color: var(--color-neutral-chip);
+  background-color: var(--color-neutral-tint);
+  white-space: nowrap;
+
+  &.taxable {
+    color: var(--color-success);
+    background-color: var(--color-success-tint);
+  }
+}
+
+// Under 20 rem (a narrow phone, or large text) the price and the chip do not fit side by side: the chip goes under.
+@container (max-width: 20rem) {
+  .main {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'badge name'
+      'badge price'
+      'badge tax';
+    row-gap: var(--spacing-1);
+  }
+
+  // At the largest text a chip wider than the row wraps too, so it is never cut.
+  .tax {
+    justify-self: start;
+    min-width: 0;
+    white-space: normal;
+  }
+}

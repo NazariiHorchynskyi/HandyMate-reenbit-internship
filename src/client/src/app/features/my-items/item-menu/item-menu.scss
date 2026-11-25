@@ -1,0 +1,17 @@
+@use 'fields' as *;
+
+// Layout: layouts/my-items/my_items_menu_360.png. The two buttons sit in the compact sheet's body, 12 px apart.
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-block-end: var(--safe-area-bottom, 0px);
+}
+
+.edit {
+  @include button-primary;
+}
+
+.delete {
+  @include button-danger;
+}

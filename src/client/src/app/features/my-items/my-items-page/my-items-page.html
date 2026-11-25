@@ -1,0 +1,135 @@
+<div class="page">
+  @if (listDeleteFailed()) {
+    <app-banner
+      class="failure"
+      variant="danger"
+      announce="alert"
+      actionLabel="Try again"
+      [busy]="deleteBusy()"
+      (action)="retryDelete()"
+      >{{ deleteErrorText }}</app-banner
+    >
+  }
+
+  <label class="label" for="item-search">Search items</label>
+  <div class="search">
+    <app-icon name="search" />
+    <input
+      #searchField
+      id="item-search"
+      class="input"
+      type="search"
+      placeholder="Item name"
+      autocomplete="off"
+      [value]="text()"
+      (input)="onInput($event)"
+    />
+  </div>
+
+  <app-screen-state
+    [state]="state()"
+    emptyIcon="tag"
+    emptyTitle="No items yet"
+    emptyText="Add your first item."
+    [errorText]="loadErrorText"
+    (retry)="reload()"
+  >
+    <ng-template appScreenSkeleton>
+      <div class="rows">
+        @for (row of skeletonRows; track row) {
+          <div class="skeleton-row">
+            <app-skeleton class="circle" />
+            <span class="lines">
+              <app-skeleton class="name-line" />
+              <span class="price-line">
+                <app-skeleton class="price-block" /><app-skeleton class="chip-block" />
+              </span>
+            </span>
+            <app-skeleton class="square" />
+          </div>
+        }
+      </div>
+    </ng-template>
+    <ng-template appScreenContent>
+      @if (rows().length) {
+        <ul class="rows">
+          @for (row of rows(); track row.id) {
+            <li>
+              <app-item-row [item]="row" (pressed)="edit(row)">
+                <button
+                  appItemRowEnd
+                  class="actions"
+                  type="button"
+                  [attr.aria-label]="'Actions for ' + row.name"
+                  (click)="openMenu(row)"
+                >
+                  <app-icon name="more-vertical" />
+                </button>
+              </app-item-row>
+            </li>
+          }
+        </ul>
+      } @else {
+        <h2 class="no-match">No items found.</h2>
+      }
+    </ng-template>
+  </app-screen-state>
+</div>
+
+<app-sticky-action-bar>
+  <button class="primary" type="button" (click)="add()">Add new item</button>
+</app-sticky-action-bar>
+
+@if (menuItem(); as item) {
+  <app-item-menu
+    [item]="item"
+    (editRequested)="edit(item)"
+    (deleteRequested)="delete(item)"
+    (closed)="closeMenu()"
+  />
+}
+
+@if (formOpen()) {
+  <app-item-form
+    [item]="editing() ?? undefined"
+    (saved)="onSaved($event)"
+    (closed)="closeForm()"
+    (gone)="onGone()"
+    (deleteRequested)="deleteFromForm()"
+    [deleteFailed]="formDeleteFailed()"
+    [deleteRetrying]="deleteBusy()"
+    (deleteRetried)="retryDelete()"
+  >
+    <!-- Inside the form's sheet, as the Archive customer dialog is: the sheet's focus guard leaves it alone. -->
+    @if (deleting(); as item) {
+      @if (deletingFromForm()) {
+        <ng-container
+          [ngTemplateOutlet]="deleteDialog"
+          [ngTemplateOutletContext]="{ $implicit: item }"
+        />
+      }
+    }
+  </app-item-form>
+}
+
+@if (deleting(); as item) {
+  @if (!deletingFromForm()) {
+    <ng-container
+      [ngTemplateOutlet]="deleteDialog"
+      [ngTemplateOutletContext]="{ $implicit: item }"
+    />
+  }
+}
+
+<ng-template #deleteDialog let-item>
+  <app-confirm-dialog
+    [heading]="'Delete ' + item.name + '?'"
+    text="Documents already created keep this line."
+    actionLabel="Delete"
+    keepLabel="Keep item"
+    actionVariant="danger"
+    [busy]="deleteBusy()"
+    (confirmed)="confirmDelete()"
+    (cancelled)="cancelDelete()"
+  />
+</ng-template>
