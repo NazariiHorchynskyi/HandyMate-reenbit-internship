@@ -1,0 +1,39 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+@use 'tab-page' as *;
+
+// layouts/choose-customer/choose_customer_*_360.png: "‹ New job" on the first row, the title under it.
+// The bar is as wide as the screen; its content sits in the page column.
+:host {
+  display: block;
+  border-block-end: 1px solid var(--color-border-default);
+  background-color: var(--color-surface-base);
+}
+
+.header {
+  @include page-column;
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: var(--spacing-2) var(--spacing-4);
+
+  @include desktop-up {
+    padding-inline: var(--spacing-margin-desktop);
+  }
+}
+
+// Pulled into the page margin, so the chevron's stroke lines up with the title (choose_customer_list_360).
+.back {
+  @include text-action;
+
+  margin-inline-start: calc(var(--spacing-3) * -1);
+  overflow-wrap: anywhere;
+}
+
+.title {
+  @include tab-page-title;
+
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

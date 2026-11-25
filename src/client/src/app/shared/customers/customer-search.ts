@@ -10,29 +10,48 @@ export interface CustomerRow {
   readonly meta: string | undefined;
 }
 
+/** A Customer that matches the search, with the phone to show for it (Design Note 3.2-T2c, 4.2). */
+export interface CustomerMatch {
+  readonly customer: CustomerListItemResponse;
+  /** 10 digits: the phone that matched, else the first phone; none when the Customer has no phone. */
+  readonly phone: string | undefined;
+}
+
 /**
- * The rows that match the search text, in the server's order (A–Z). Nothing is sent to the server: the list is
- * filtered in the browser (Design Note 2.3-T4, data flow 3).
+ * The Customers that match the search text, in the server's order (A–Z). Nothing is sent to the server: the list is
+ * filtered in the browser (Design Note 2.3-T4, data flow 3). The Customers tab and Choose customer share this rule.
  *
- * - The text is trimmed; an empty text keeps every row.
- * - Name: contains the text, ignoring case and accents.
+ * - The text is trimmed; an empty text keeps every Customer.
+ * - Name: contains the text, ignoring case and accents. The email is never searched.
  * - Phone: only for a text with a digit and no letter; its digits are found anywhere in any phone, so "(555) 010" and
  *   "555-01" work and "Apt 2" never matches a phone.
  */
+export function matchCustomers(
+  items: readonly CustomerListItemResponse[],
+  text: string,
+): CustomerMatch[] {
+  const search = fold(text.trim());
+  const digits = /\p{L}/u.test(search) ? '' : search.replace(/\D/g, '');
+  const matches: CustomerMatch[] = [];
+  for (const item of items) {
+    const matched = digits ? item.phones.find((p) => p.includes(digits)) : undefined;
+    if (matched !== undefined || fold(item.name).includes(search)) {
+      matches.push({ customer: item, phone: matched ?? item.phones[0] });
+    }
+  }
+  return matches;
+}
+
+/** The rows of the Customers and Archived customers lists that match the search text (`matchCustomers`). */
 export function searchCustomers(
   items: readonly CustomerListItemResponse[],
   text: string,
 ): CustomerRow[] {
-  const search = fold(text.trim());
-  const digits = /\p{L}/u.test(search) ? '' : search.replace(/\D/g, '');
-  const rows: CustomerRow[] = [];
-  for (const item of items) {
-    const phone = digits ? item.phones.find((p) => p.includes(digits)) : undefined;
-    if (phone !== undefined || fold(item.name).includes(search)) {
-      rows.push({ id: item.id, name: item.name, meta: metaLine(item, phone) });
-    }
-  }
-  return rows;
+  return matchCustomers(items, text).map(({ customer, phone }) => ({
+    id: customer.id,
+    name: customer.name,
+    meta: phone !== undefined ? formatPhone(phone) : customer.firstAddress || undefined,
+  }));
 }
 
 /** The words the counter uses for one and for several (or no) Customers. */
@@ -59,12 +78,4 @@ export function counterText(count: number, searching: boolean, noun = CUSTOMER_N
     return `${count} ${count === 1 ? CUSTOMER_NOUN.one : CUSTOMER_NOUN.many} found`;
   }
   return `${count} ${count === 1 ? noun.one : noun.many}`;
-}
-
-function metaLine(
-  item: CustomerListItemResponse,
-  matchedPhone: string | undefined,
-): string | undefined {
-  const phone = matchedPhone ?? item.phones[0];
-  return phone !== undefined ? formatPhone(phone) : item.firstAddress || undefined;
 }

@@ -147,7 +147,8 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
  *   rows are ignored, and the Notes stay typeable past 1,000 (the counter shows from 900).
  * - One request at a time: Save shows a spinner and the fields are read-only. A failed save keeps everything typed.
  * - A phone another Customer of the Provider has gives the amber banner under Phone with **Open existing customer**
- *   and **Save anyway** (the same save with `saveAnyway: true`). A changed phone clears it.
+ *   (or **Choose {name}** with `chooseDuplicate`) and **Save anyway** (the same save with `saveAnyway: true`). A
+ *   changed phone clears it.
  * - Cancel, Esc and ✕ with changes ask "Discard changes?" in the footer's confirm dialog (`FormFooter`, Design
  *   Note 2.4-T7); the scrim does nothing then. While the dialog shows, it takes Esc and its own scrim as Keep editing.
  * - `saved` carries the answer of the server after the toast; `closed` asks the host to take the sheet away.
@@ -181,6 +182,13 @@ export class CustomerForm {
   readonly customer = input<CustomerResponse>();
   /** New only: the Name to start with ("Add 'Greg' as a new customer", 2.3-T4). It counts as unchanged. */
   readonly initialName = input('');
+  /** The toast after Save: "Saved." on the Customers tab, "Customer saved." from Choose customer (3.2-T2c). */
+  readonly savedMessage = input(SAVED_MESSAGE);
+  /**
+   * Choose customer (3.2-T2c): the duplicate banner's first action is **Choose {name}**, which emits `duplicateChosen`,
+   * instead of the link **Open existing customer**.
+   */
+  readonly chooseDuplicate = input(false);
 
   /** The Customer was saved (after the toast): New opens the card, Edit refreshes it. */
   readonly saved = output<CustomerResponse>();
@@ -188,6 +196,8 @@ export class CustomerForm {
   readonly closed = output<void>();
   /** Edit only: the Customer was archived; the answer of the server. Anything typed and not saved is dropped. */
   readonly archived = output<CustomerResponse>();
+  /** With `chooseDuplicate`: **Choose {name}** was tapped; the Customer the server named. What was typed is dropped. */
+  readonly duplicateChosen = output<{ readonly id: string; readonly name: string }>();
 
   private readonly service = inject(CustomerService);
   private readonly toast = inject(ToastService);
@@ -329,7 +339,12 @@ export class CustomerForm {
   protected readonly duplicateText = computed(() =>
     duplicatePhoneMessage(this.duplicate()?.name ?? ''),
   );
-  protected readonly duplicateLink = computed(() => `/customers/${this.duplicate()?.id ?? ''}`);
+  protected readonly duplicateLink = computed(() =>
+    this.chooseDuplicate() ? undefined : `/customers/${this.duplicate()?.id ?? ''}`,
+  );
+  protected readonly duplicateActionLabel = computed(() =>
+    this.chooseDuplicate() ? `Choose ${this.duplicate()?.name ?? ''}` : 'Open existing customer',
+  );
 
   /** Something is typed that is not saved. */
   protected readonly dirty = computed(
@@ -499,6 +514,14 @@ export class CustomerForm {
     }
   }
 
+  /** **Choose {name}** (with `chooseDuplicate`): hands the existing Customer to the host. */
+  protected chooseExisting(): void {
+    const duplicate = this.duplicate();
+    if (duplicate !== null && !this.busy()) {
+      this.duplicateChosen.emit({ id: duplicate.id, name: duplicate.name });
+    }
+  }
+
   /** **Save anyway**: the same save, with the flag, for these phones. */
   protected saveAnyway(): void {
     this.confirmedAnyway.set(this.phonesKey());
@@ -560,7 +583,7 @@ export class CustomerForm {
   private onSaved(customer: CustomerResponse): void {
     // From now on this is an edit of what the server confirmed, so a second Save is a `PUT` and never a second Customer.
     this.rebuild(customer);
-    this.toast.show(SAVED_MESSAGE);
+    this.toast.show(this.savedMessage());
     this.saved.emit(customer);
   }
 

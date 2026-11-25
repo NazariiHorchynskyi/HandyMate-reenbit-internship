@@ -164,6 +164,15 @@ describe('CustomersPage', () => {
     expect(button('Refresh')).toBeUndefined();
   });
 
+  it('shows no email in a row, and finds nobody by an email (3.2-T2c: only Choose customer shows it)', async () => {
+    create(of({ items: ITEMS, archivedCount: 0 }));
+    await settle();
+
+    expect(root().querySelector('.rows')?.textContent).not.toContain('@example.com');
+    await search('ana@example');
+    expect(rowNames()).toEqual([]);
+  });
+
   it('filters as the Provider types, shows the second phone that matched, and counts the matches', async () => {
     create(of({ items: ITEMS, archivedCount: 0 }));
     await settle();

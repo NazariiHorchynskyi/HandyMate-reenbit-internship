@@ -1,0 +1,102 @@
+<div
+  #panel
+  class="panel"
+  role="dialog"
+  aria-modal="true"
+  tabindex="-1"
+  [attr.aria-labelledby]="titleId"
+  (keydown)="onKeydown($event)"
+>
+  <app-back-header
+    backLabel="New job"
+    heading="Choose customer"
+    [headingId]="titleId"
+    (back)="closed.emit()"
+  />
+
+  <div class="page">
+    @if (state() !== 'empty') {
+      <label class="label" for="choose-customer-search">Search customers</label>
+      <div class="search">
+        <app-icon name="search" />
+        <input
+          id="choose-customer-search"
+          class="input"
+          type="search"
+          placeholder="Name or phone"
+          autocomplete="off"
+          [value]="text()"
+          (input)="onInput($event)"
+        />
+      </div>
+    }
+
+    @if (state() === 'content') {
+      <div class="bar">
+        <span class="counter" role="status">{{ counter() }}</span>
+      </div>
+    }
+
+    <app-screen-state
+      class="state"
+      [class.after-search]="state() === 'error'"
+      [state]="state()"
+      emptyIcon="customers"
+      emptyTitle="No customers yet."
+      emptyText="Add your first customer."
+      [errorText]="loadErrorText"
+      (retry)="reload()"
+    >
+      <ng-template appScreenSkeleton>
+        <div class="bar"><app-skeleton class="line counter-line" /></div>
+        <div class="rows">
+          @for (row of skeletonRows; track row) {
+            <div class="skeleton-row">
+              <span class="skeleton-text">
+                <app-skeleton class="line name-line" />
+                <app-skeleton class="line email-line" />
+                <app-skeleton class="line phone-line" />
+              </span>
+              <app-skeleton class="chevron-block" />
+            </div>
+          }
+        </div>
+      </ng-template>
+      <ng-template appScreenContent>
+        @if (matches().length) {
+          <ul class="rows">
+            @for (match of matches(); track match.customer.id) {
+              <li>
+                <app-choose-customer-row
+                  [customer]="match.customer"
+                  [phone]="match.phone"
+                  (pressed)="choose(match.customer)"
+                />
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="no-match">
+            <h3 class="no-match-title">No one called '{{ search() }}'.</h3>
+            <p class="no-match-text">Check the spelling or add a new customer.</p>
+          </div>
+        }
+      </ng-template>
+    </app-screen-state>
+  </div>
+
+  <app-sticky-action-bar>
+    <button #newButton class="primary" type="button" (click)="openForm()">New customer</button>
+  </app-sticky-action-bar>
+
+  @if (formOpen()) {
+    <app-customer-form
+      [initialName]="formName()"
+      [savedMessage]="savedMessage"
+      [chooseDuplicate]="true"
+      (saved)="onSaved($event)"
+      (closed)="closeForm()"
+      (duplicateChosen)="onDuplicateChosen($event)"
+    />
+  }
+</div>

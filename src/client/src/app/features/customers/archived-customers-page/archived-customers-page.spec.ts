@@ -159,6 +159,15 @@ describe('ArchivedCustomersPage', () => {
     expect(query('.rows')!.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it('shows no email in a row, and finds nobody by an email (3.2-T2c: only Choose customer shows it)', async () => {
+    create(of({ items: ITEMS, archivedCount: 3 }));
+    await settle();
+
+    expect(root().querySelector('.rows')?.textContent).not.toContain('@example.com');
+    await search('ana@example');
+    expect(rowNames()).toEqual([]);
+  });
+
   it('counts one archived customer in the singular', async () => {
     create(of({ items: ITEMS.slice(0, 1), archivedCount: 1 }));
     await settle();
