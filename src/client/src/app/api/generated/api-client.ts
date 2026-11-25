@@ -2823,7 +2823,7 @@ export interface JobResponse {
     [key: string]: any;
 }
 
-/** The status of a Job (Story 3.1, Design Note 3.1-T1a/T1b): a new Job is Active. Completed and Canceled come with Story 3.5. */
+/** The status of a Job (Story 3.1): a new Job is Active; Completed and Canceled come with Story 3.5. */
 export enum JobStatus {
     Active = "Active",
 }
