@@ -868,7 +868,23 @@ describe('ChooseCustomer', () => {
       expect(button!.querySelector('svg, img')).toBeNull();
     });
 
-    it('with "Lin" and no match keeps "Lin" and says no one is called that, with New customer', async () => {
+    it('with all Customers archived shows no Search field, "All your customers are archived." and New customer', async () => {
+      await tapCustomerRow();
+      const requests = listRequests();
+      expect(requests).toHaveLength(1);
+      requests[0].flush(json({ items: [], archivedCount: 3 }));
+      await settle();
+
+      expect(findTitle()).not.toBeNull();
+      expect(findField('Search customers')).toBeNull();
+      const shown = shownText();
+      expect(shown).toContain('All your customers are archived.');
+      expect(shown).not.toContain('No customers yet');
+      expect(shown).not.toContain('Add your first customer.');
+      expect(findNewCustomerButton()).not.toBeNull();
+    });
+
+    it('with "Lin" and no match keeps "Lin", says no one is called that and offers the button to add Lin without a "+", with New customer', async () => {
       await openChooser();
 
       await search('Lin');
@@ -876,7 +892,11 @@ describe('ChooseCustomer', () => {
       expect(field('Search customers').value).toBe('Lin');
       const shown = shownText();
       expect(shown).toContain("No one called 'Lin'.");
-      expect(shown).toContain('Check the spelling or add a new customer.');
+      expect(shown).not.toContain('Check the spelling');
+      const add = findTappable("Add 'Lin' as a new customer");
+      expect(add).not.toBeNull();
+      expect(add!.textContent).not.toContain('+');
+      expect(add!.querySelector('svg, img')).toBeNull();
       expect(rowNames()).toEqual([]);
       expect(findNewCustomerButton()).not.toBeNull();
     });
@@ -903,11 +923,20 @@ describe('ChooseCustomer', () => {
       expect(field('Name', newCustomer()).value).toBe('');
     });
 
-    it('starts the Name with the search text "Lin", which can be changed', async () => {
+    it('opens an empty Name with New customer even with the search text "Lin"', async () => {
       await openChooser();
       await search('Lin');
 
       await openNewCustomer();
+
+      expect(field('Name', newCustomer()).value).toBe('');
+    });
+
+    it('starts the Name with "Lin" from the button to add Lin, which can be changed', async () => {
+      await openChooser();
+      await search('Lin');
+
+      await tap("Add 'Lin' as a new customer");
 
       const name = field('Name', newCustomer());
       expect(name.value).toBe('Lin');
@@ -1005,13 +1034,14 @@ describe('ChooseCustomer', () => {
       backend.expectNone((request) => request.method !== 'GET');
     });
 
-    it('shows the toast "Customer saved." after Save, not "Saved."', async () => {
+    it('shows no toast after Save: the chosen Customer on the New Job form shows it was saved', async () => {
       await createLin();
 
-      expect(TestBed.inject(ToastService).toast()?.message).toBe('Customer saved.');
+      expect(customerRowText()).toContain(LIN.name);
+      expect(TestBed.inject(ToastService).toast()).toBeNull();
     });
 
-    it('saves a new Customer with "Save anyway" in the duplicate phone banner: a second POST with saveAnyway, chosen and "Customer saved."', async () => {
+    it('saves a new Customer with "Save anyway" in the duplicate phone banner: a second POST with saveAnyway, chosen and no toast', async () => {
       await openChooser();
       await openNewCustomer();
       await fillNewCustomer();
@@ -1043,7 +1073,7 @@ describe('ChooseCustomer', () => {
       });
       expect(findDialog('New customer')).toBeNull();
       expect(customerRowText()).toContain(LIN.name);
-      expect(TestBed.inject(ToastService).toast()?.message).toBe('Customer saved.');
+      expect(TestBed.inject(ToastService).toast()).toBeNull();
     });
 
     it('chooses the existing Customer with "Choose {name}" in the duplicate phone banner, with no second POST', async () => {
