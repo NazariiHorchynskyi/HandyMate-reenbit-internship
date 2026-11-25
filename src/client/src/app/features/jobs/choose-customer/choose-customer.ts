@@ -19,7 +19,10 @@ import {
   CustomersClient,
 } from '../../../api/generated/api-client';
 import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
-import { CUSTOMER_LOAD_ERROR_MESSAGE } from '../../../shared/customers/customer-messages';
+import {
+  CUSTOMER_LOAD_ERROR_MESSAGE,
+  CUSTOMER_SAVED_MESSAGE,
+} from '../../../shared/customers/customer-messages';
 import { counterText, matchCustomers } from '../../../shared/customers/customer-search';
 import { BackHeader } from '../../../shared/ui/back-header/back-header';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -34,9 +37,6 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { ChooseCustomerRow } from '../choose-customer-row/choose-customer-row';
-
-/** The toast after Save in New customer from this screen (3.2-T2a): not "Saved.", which would read as the Job. */
-export const CUSTOMER_SAVED_MESSAGE = 'Customer saved.';
 
 /**
  * The Customer that Choose customer hands to the New Job form: the part of `CustomerResponse` the form reads (the
@@ -138,6 +138,8 @@ export class ChooseCustomer {
   );
 
   protected readonly formOpen = signal(false);
+  /** `GET /api/customers/{id}` for **Choose {name}** is on its way (not shown: the read is short and repeats nothing). */
+  private readonly readingDuplicate = signal(false);
   /** The Name the open form starts with: the search text when the form opened. */
   protected readonly formName = signal('');
 
@@ -158,7 +160,9 @@ export class ChooseCustomer {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && !event.defaultPrevented && !this.formOpen()) {
+    // Esc in the search field with text clears the text (the browser's own), and does not close the screen.
+    const clearing = event.target instanceof HTMLInputElement && event.target.value !== '';
+    if (event.key === 'Escape' && !event.defaultPrevented && !this.formOpen() && !clearing) {
       event.preventDefault();
       this.closed.emit();
     }
@@ -182,23 +186,32 @@ export class ChooseCustomer {
   /**
    * **Choose {name}** in the duplicate banner: the 409 names only the id and the name, so the Customer comes from the
    * loaded list, else from `GET /api/customers/{id}` (archived, or added on another device). A failed read keeps the
-   * form open with what was typed and says so in a toast.
+   * form open with what was typed and says so in a toast. While the read is on its way a second tap sends nothing,
+   * and an answer that arrives after the form was closed chooses nothing.
    */
   protected async onDuplicateChosen(duplicate: { readonly id: string }): Promise<void> {
-    const item = this.customers.value()?.items.find((customer) => customer.id === duplicate.id);
+    if (this.readingDuplicate()) {
+      return;
+    }
+    // A failed list has no value to read (`value()` throws then).
+    const items = this.customers.hasValue() ? this.customers.value().items : [];
+    const item = items.find((customer) => customer.id === duplicate.id);
     if (item) {
       this.chosen.emit(chosenOfItem(item));
       return;
     }
+    this.readingDuplicate.set(true);
     try {
       const customer = await firstValueFrom(this.client.getCustomer(duplicate.id));
-      if (!this.destroyRef.destroyed) {
+      if (!this.destroyRef.destroyed && this.formOpen()) {
         this.chosen.emit(chosenOfCustomer(customer));
       }
     } catch {
-      if (!this.destroyRef.destroyed) {
+      if (!this.destroyRef.destroyed && this.formOpen()) {
         this.toast.show(CUSTOMER_LOAD_ERROR_MESSAGE);
       }
+    } finally {
+      this.readingDuplicate.set(false);
     }
   }
 }
