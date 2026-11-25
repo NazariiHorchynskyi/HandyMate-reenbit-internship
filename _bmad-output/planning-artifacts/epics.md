@@ -1398,8 +1398,9 @@ So that I stop forgetting appointments.
 
 **Given** a Visit card
 **When** it renders
-**Then** it shows the date and the time window in bold, for example "11/23/2026, 8:00 AM–12:00 PM", the purpose below it, and › on the right (FR22; UX-DR4; BA decision, 24 Nov 2026)
-**And** a Visit that runs past midnight is one Visit: when its end time is earlier than its start time, the end is on the next day and the card shows "(next day)", for example "11/23/2026, 10:00 PM–1:00 AM (next day)" (FR22; BA decision, 25 Nov 2026)
+**Then** on the left it shows the day in blue ("Today", "Tomorrow", or the weekday and date, for example "Mon, Nov 30"), the start time in bold below it, for example "9:00 AM", and the end time in grey below that, for example "–10:00 AM"; then a thin vertical line, the purpose in bold, centred vertically, and › on the right (FR22; UX-DR4; BA decision, 25 Nov 2026; was: "11/23/2026, 8:00 AM–12:00 PM" in bold with the purpose below, BA decision, 24 Nov 2026)
+**And** a long purpose wraps onto more lines and is never cut off (BA decision, 25 Nov 2026)
+**And** a Visit that runs past midnight is one Visit: when its end time is earlier than its start time, the end is on the next day and the card marks it "(next day)" (FR22; BA decision, 25 Nov 2026); where the mark sits on the card isn't decided yet
 
 **Given** I tap **Add visit**
 **When** the "Add visit" sheet (P-08) opens
@@ -1796,7 +1797,8 @@ So that I see where I need to be as soon as I open it.
 **Given** I have scheduled Visits
 **When** Home loads
 **Then** it lists the scheduled Visits for the next 3 days, including today, in my time zone (FR66; NFR6; MVP Scope v1.1 Main page; M20 1:57, 20:03)
-**And** what each Visit row shows `[OPEN — OQ-62]`, and whether tapping a Visit opens its Job `[OPEN — OQ-67]`
+**And** each Visit is a Visit card: on the left the day in blue ("Today", "Tomorrow", or the weekday and date, for example "Fri, Nov 27"), the start time in bold and the end time in grey; on the right the purpose in bold, then "Customer · address" in grey, for example "Linda Brown · 14 Oak St, Austin", then the Job description in blue bold; › on the right (BA decision, 25 Nov 2026)
+**And** whether long texts on these cards are cut with "…" or wrap isn't decided yet, and whether tapping a Visit opens its Job `[OPEN — OQ-67]`
 
 **Given** I have no Visits in the next 3 days, or I have just signed up
 **When** Home loads
