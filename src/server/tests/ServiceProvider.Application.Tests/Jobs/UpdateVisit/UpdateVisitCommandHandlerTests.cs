@@ -112,7 +112,7 @@ public sealed class UpdateVisitCommandHandlerTests
     {
         Given(Nov26Visit);
         var visit = _job.Visits.Single();
-        _job.UpdateVisit(visit.Id, Nov26Visit with { Purpose = "Fit the new tap" }, new DateOnly(2026, 11, 24)); // version 1
+        _job.UpdateVisit(visit.Id, Nov26Visit with { Purpose = "Fit the new tap" }, new DateTime(2026, 11, 24, 12, 0, 0)); // version 1
 
         var result = await _handler.HandleAsync(new UpdateVisitCommand(_job.Id, visit.Id, ValidInput(), Version: 0), CancellationToken.None);
 
@@ -129,7 +129,7 @@ public sealed class UpdateVisitCommandHandlerTests
         _provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/New_York");
         Given(Nov24Visit);
         var visit = _job.Visits.Single();
-        _job.UpdateVisit(visit.Id, Nov24Visit with { Purpose = "Fit the new tap" }, new DateOnly(2026, 11, 20)); // version 1
+        _job.UpdateVisit(visit.Id, Nov24Visit with { Purpose = "Fit the new tap" }, new DateTime(2026, 11, 20, 12, 0, 0)); // version 1
 
         var result = await _handler.HandleAsync(new UpdateVisitCommand(_job.Id, visit.Id, ValidInput(), Version: 0), CancellationToken.None);
 
@@ -197,12 +197,53 @@ public sealed class UpdateVisitCommandHandlerTests
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // Design Note 3.3-T1b, decisions D1 and E1: a Visit that runs past midnight stays editable until its end.
+    [Fact]
+    public async Task A_Visit_from_11_PM_to_1_AM_yesterday_can_be_changed_at_12_30_AM_with_its_own_date()
+    {
+        var overnight = new VisitInput(new DateOnly(2026, 11, 24), new TimeOnly(23, 0), new TimeOnly(1, 0), "Inspect the leak");
+        _job = Job.Create(_provider.Id, Guid.NewGuid(), new DateTimeOffset(2026, 11, 24, 18, 0, 0, TimeSpan.Zero), _provider.TimeZoneId, null, "Fix kitchen sink", [overnight]);
+        _repository.FindAsync(_job.Id, Arg.Any<CancellationToken>()).Returns(_job);
+        var visit = _job.Visits.Single();
+
+        // 06:30 UTC on Nov 25 is 12:30 AM in Chicago.
+        var handler = new UpdateVisitCommandHandler(
+            _repository, _providerRepository, _currentProvider, new FixedTimeProvider(new DateTimeOffset(2026, 11, 25, 6, 30, 0, TimeSpan.Zero)));
+        var result = await handler.HandleAsync(
+            new UpdateVisitCommand(_job.Id, visit.Id, new VisitCardInput(overnight.Date, overnight.StartTime, overnight.EndTime, "Check the pump"), Version: 0),
+            CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.Saved, result.Status);
+        Assert.Equal(new VisitDetails(visit.Id, overnight.Date, overnight.StartTime, overnight.EndTime, "Check the pump", 1), result.Visit);
+        await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_Visit_from_11_PM_to_1_AM_yesterday_is_past_locked_at_2_AM()
+    {
+        // 08:00 UTC on Nov 25 is 2:00 AM in Chicago: the Visit from 11:00 PM on Nov 24 ended at 1:00 AM.
+        var overnight = new VisitInput(new DateOnly(2026, 11, 24), new TimeOnly(23, 0), new TimeOnly(1, 0), "Inspect the leak");
+        var twoAm = new FixedTimeProvider(new DateTimeOffset(2026, 11, 25, 8, 0, 0, TimeSpan.Zero));
+        _job = Job.Create(_provider.Id, Guid.NewGuid(), new DateTimeOffset(2026, 11, 24, 8, 0, 0, TimeSpan.Zero), _provider.TimeZoneId, null, "Fix kitchen sink", [overnight, Nov26Visit]);
+        _repository.FindAsync(_job.Id, Arg.Any<CancellationToken>()).Returns(_job);
+        var visit = _job.Visits.Single(each => each.Date == overnight.Date);
+        var handler = new UpdateVisitCommandHandler(_repository, _providerRepository, _currentProvider, twoAm);
+
+        var result = await handler.HandleAsync(new UpdateVisitCommand(_job.Id, visit.Id, ValidInput(), Version: 0), CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.VisitPastLocked, "visitId")], result.Errors);
+        Assert.Equal(0, visit.Version);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
     private static VisitCardInput ValidInput() => new(new DateOnly(2026, 11, 27), new TimeOnly(14, 30), new TimeOnly(16, 0), "Replace the valve");
 
     /// <summary>Builds the Provider's Job with these Visits and lets the repository find it.</summary>
     private void Given(params VisitInput[] visits)
     {
-        _job = Job.Create(_provider.Id, Guid.NewGuid(), UtcNow, _provider.TimeZoneId, null, "Fix kitchen sink", visits);
+        // Created a day before the handler's clock: a Job can't be created with a Visit before its own day (3.1-T1b).
+        _job = Job.Create(_provider.Id, Guid.NewGuid(), UtcNow.AddDays(-1), _provider.TimeZoneId, null, "Fix kitchen sink", visits);
         _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<Guid>() == _job.Id ? _job : null);
     }

@@ -38,8 +38,9 @@ public static class JobErrorCodes
     public const string VisitDateRequired = "visit.date_required";
 
     /// <summary>
-    /// A Visit dated before today in the Provider's time zone (field <c>visits[i].date</c>, decision E2; <c>date</c> when a
-    /// Visit is added or changed, Story 3.3); today is fine.
+    /// A Visit that would already be over in the Provider's time zone: its day and its end have both passed (Design Note
+    /// 3.3-T1b, decision E1), so today is fine. Field <c>visits[i].date</c> on a new Job, <c>date</c> on a Visit that is added
+    /// or changed (Story 3.3); one rule for both.
     /// </summary>
     public const string VisitDateInPast = "visit.date_in_past";
 
@@ -55,12 +56,6 @@ public static class JobErrorCodes
     /// </summary>
     public const string VisitEndNotAfterStart = "visit.end_not_after_start";
 
-    /// <summary>
-    /// A Visit longer than 23 hours, counting an earlier end as the next day (field <c>visits[i].endTime</c>): 9:00 AM to
-    /// 8:00 AM is fine, 9:00 AM to 8:59 AM is not. Checked after <see cref="VisitEndNotAfterStart"/>.
-    /// </summary>
-    public const string VisitDurationTooLong = "visit.duration_too_long";
-
     /// <summary>A Visit without a purpose, or spaces only (field <c>visits[i].purpose</c>).</summary>
     public const string VisitPurposeRequired = "visit.purpose_required";
 
@@ -70,6 +65,9 @@ public static class JobErrorCodes
     /// <summary>A Visit purpose with a line break (field <c>visits[i].purpose</c>).</summary>
     public const string VisitPurposeInvalid = "visit.purpose_invalid";
 
-    /// <summary>A Visit dated before today is changed or deleted; it is view only (field <c>visitId</c>; Story 3.3).</summary>
+    /// <summary>
+    /// A Visit that is over (its day and its end have both passed in the Provider's time zone) is changed or deleted; it is
+    /// view only (field <c>visitId</c>; Story 3.3, Design Note 3.3-T1b, decision D1).
+    /// </summary>
     public const string VisitPastLocked = "visit.past_locked";
 }

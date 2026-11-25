@@ -35,4 +35,9 @@ public sealed record JobCustomer(Guid Id, string Name, string Email, string? Pho
 /// <param name="EndTime">The local end time.</param>
 /// <param name="Purpose">What the Visit is for.</param>
 /// <param name="Version">The Visit's edit-conflict version: 0 for a new Visit.</param>
-public sealed record VisitDetails(Guid Id, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Purpose, int Version);
+public sealed record VisitDetails(Guid Id, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Purpose, int Version)
+{
+    /// <summary>The Visit as it is now in the Domain, e.g. right after it was added or changed.</summary>
+    internal static VisitDetails From(Visit visit) =>
+        new(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version);
+}

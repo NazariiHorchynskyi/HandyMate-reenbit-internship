@@ -12,6 +12,9 @@ public enum VisitRule
     /// <summary>The Visit is the Job's only one, so it cannot be removed.</summary>
     VisitsRequired,
 
-    /// <summary>The Visit is dated before today, so it can no longer be changed or removed.</summary>
+    /// <summary>
+    /// The Visit is over (its day and its end have passed, <see cref="JobRules.IsVisitLocked"/>), so it can no longer be
+    /// changed or removed.
+    /// </summary>
     PastLocked,
 }

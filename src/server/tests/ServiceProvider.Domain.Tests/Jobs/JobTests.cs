@@ -169,7 +169,6 @@ public sealed class JobTests
         { null, "Fix kitchen sink", [FirstVisit with { Purpose = "Inspect" + LineSeparator + "the leak" }] },
         { null, "Fix kitchen sink", [FirstVisit with { EndTime = FirstVisit.StartTime }] },
         { null, "Fix kitchen sink", [FirstVisit with { Date = new DateOnly(2026, 11, 23) }] },
-        { null, "Fix kitchen sink", [FirstVisit with { EndTime = new TimeOnly(8, 59) }] },
     };
 
     // UtcNow is Nov 24 in Chicago, so a Visit on Nov 23 is before CreatedOn (decision E2).
@@ -189,6 +188,29 @@ public sealed class JobTests
             ProviderId, CustomerId, UtcNow, Chicago, null, "Fix kitchen sink", [FirstVisit with { Date = new DateOnly(2026, 11, 24) }]);
 
         Assert.Equal(job.CreatedOn, Assert.Single(job.Visits).Date);
+    }
+
+    // No 23-hour limit (Design Note 3.3-T1b, decision 8): only an end equal to the start is refused.
+    [Fact]
+    public void A_Visit_from_9_AM_to_8_59_AM_is_accepted()
+    {
+        var job = Job.Create(
+            ProviderId, CustomerId, UtcNow, Chicago, null, "Fix kitchen sink", [FirstVisit with { StartTime = new TimeOnly(9, 0), EndTime = new TimeOnly(8, 59) }]);
+
+        Assert.Equal(new TimeOnly(8, 59), Assert.Single(job.Visits).EndTime);
+    }
+
+    // One rule with an added Visit (Design Note 3.3-T1b): a Visit from 11:00 PM yesterday to 1:00 AM is not over until 1:00 AM.
+    [Fact]
+    public void A_Visit_from_11_PM_yesterday_to_1_AM_is_accepted_at_12_30_AM_and_refused_at_1_AM()
+    {
+        var overnight = FirstVisit with { Date = new DateOnly(2026, 11, 24), StartTime = new TimeOnly(23, 0), EndTime = new TimeOnly(1, 0) };
+
+        // 06:30 and 07:00 UTC on Nov 25 are 12:30 AM and 1:00 AM in Chicago.
+        var job = Job.Create(ProviderId, CustomerId, new DateTimeOffset(2026, 11, 25, 6, 30, 0, TimeSpan.Zero), Chicago, null, "Fix kitchen sink", [overnight]);
+        Assert.Equal(new DateOnly(2026, 11, 25), job.CreatedOn);
+        Assert.Throws<ArgumentException>(() =>
+            Job.Create(ProviderId, CustomerId, new DateTimeOffset(2026, 11, 25, 7, 0, 0, TimeSpan.Zero), Chicago, null, "Fix kitchen sink", [overnight]));
     }
 
     // An end earlier than the start means the next day (decision F): one Visit, stored as given, on its start day.
