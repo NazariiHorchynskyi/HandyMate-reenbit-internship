@@ -83,7 +83,8 @@ src/client/
         │   │   ├── verify-email/     # verify-email-page/, verify-email.service.ts, verify-email.routes.ts
         │   │   └── reset-password/   # Forgot password and Set a new password: reset-password-page/, service, errors, routes
         │   ├── onboarding/           # P-02 after sign-up (business name and phone): onboarding-page/, service, validators, errors, routes
-        │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts
+        │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts; choose-customer/ (Choose customer
+        │   │                         #   shown by the New Job page: `chosen`, `closed`) and choose-customer-row/ (3.2-T2b stubs)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), _customer-list.scss (search and row styles
         │   │                         #   of both lists), customer-search.ts (search rules, meta line, counter), customer-page/ (the card,
