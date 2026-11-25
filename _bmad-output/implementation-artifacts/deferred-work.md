@@ -167,7 +167,7 @@
 - source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
   summary: Choose customer when every Customer is archived (`items: []`, `archivedCount > 0`): "No customers yet." or the Customers tab's "All your customers are archived."?
   evidence: Not in card #221; the tests answer `archivedCount: 0` so they decide nothing. Settle with the BA in 3.2-T2c.
-  status: Built as the card's "No customers yet." / "Add your first customer."; still a question for the BA (3.2-T2c design note, section 7).
+  closed: Decided by the BA on 25 Nov 2026 (`epics.md` Story 3.2): "All your customers are archived.", no Search field, New customer at the bottom, as on the Customers tab. Built and tested in the 3.2-T2c follow-up (`design-note-choose-customer-build.md`, section 10; the all-archived test in `choose-customer.spec.ts`).
 
 ## Deferred from: code review of design-note-choose-customer-build.md (2026-11-25)
 
