@@ -12,12 +12,19 @@ const TABS: readonly ProviderTabLink[] = [
   { path: 'more', label: 'More', icon: 'more', order: 4 },
 ];
 
+const THREE_TABS: readonly ProviderTabLink[] = [
+  { path: 'jobs', label: 'Jobs', icon: 'info', order: 1 },
+  { path: 'customers', label: 'Customers', icon: 'customers', order: 3 },
+  { path: 'more', label: 'More', icon: 'more', order: 4 },
+];
+
 describe('MainNav', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
           { path: 'jobs', component: Empty },
+          { path: 'customers', component: Empty },
           {
             path: 'more',
             children: [
@@ -92,5 +99,16 @@ describe('MainNav', () => {
 
     expect(more.getAttribute('aria-current')).toBe('page');
     expect(jobs.getAttribute('aria-current')).toBeNull();
+  });
+
+  it('shows Add job between Jobs and Customers, and the three tabs keep their names and links (3.1-T2b)', async () => {
+    const host = await render('/jobs', THREE_TABS);
+
+    const items = [...host.querySelectorAll<HTMLElement>('nav a, nav button')];
+    const nameOf = (item: HTMLElement) =>
+      item.getAttribute('aria-label') ?? item.textContent?.replace(/\s+/g, ' ').trim();
+    expect(items.map(nameOf)).toEqual(['Jobs', 'Add job', 'Customers', 'More']);
+    const hrefs = items.map((item) => item.getAttribute('href'));
+    expect([hrefs[0], hrefs[2], hrefs[3]]).toEqual(['/jobs', '/customers', '/more']);
   });
 });

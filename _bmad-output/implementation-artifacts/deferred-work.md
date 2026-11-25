@@ -132,3 +132,18 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t2c-add-item-from-picker.md`
   summary: The Item picker's list scroll position is lost after the Add new item form closes; a long list starts at the top again.
   evidence: Real (low): the picker's sheet is destroyed while the form shows (one sheet at a time) and created again on return; the search text is kept, the scroll offset is not. Settle by keeping the offset in a signal and restoring it after render.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
+  summary: The New Job tests have no case for a Save tapped twice while `create` is still on its way, a pending state, or a server error other than "no signal".
+  evidence: Real (medium): every test answers `create` at once with `of()` or `throwError`, so a build that forgets `busy` and `saving` on the footer, or sends twice on a double tap, passes all 29. The design note fixes the set at 29 tests, so add these to 3.1-T2c (with a `Subject` as the answer) or a follow-up tests task.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
+  summary: The New Job tests do not cover closing Choose customer or the Add visit sheet without choosing, a message going away after the field is fixed, focus on the Job description or Visits when only they are invalid, or a Customer with several phones or no email.
+  evidence: Real (low to medium): a build that clears the Customer or drops values when a sheet is closed, or leaves a stale message, passes all 29. The rule for choosing a Customer without an Address first and one with an Address second is also not settled by the design note (ask the BA/QA intern).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
+  summary: When Stories 3.2 and 3.3 add the real `app-choose-customer` and `app-add-visit-sheet` to `NewJobPage`, the spec stand-ins added with `overrideComponent({ add })` will match the same selectors.
+  evidence: Unverified (medium if true): two components matching one selector is Angular's NG0300 error, which would break all 27 form tests. Settle in 3.2 or 3.3 by removing the real components in the override (`remove` then `add`) or by using a shared testing helper.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
+  summary: `sign-up-page.spec.ts` "shows the layout: title, lead, both fields, hint, sign-in link and button" is flaky in the full client run.
+  evidence: Unverified cause (medium if true). It failed once in a full `ng test` on 2026-11-24 and passed in the next run of its folder (62 of 62); the 3.1-T2b diff touches no sign-up file. Settle by running the full suite several times and reading the failure message.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
+  summary: The New Job tests do not pin the Address rules: only the characters letters, digits and `. , ' " & / ( ) ! - #`, and up to 250 characters ("Use up to 250 characters.").
+  evidence: Real (medium): the Job Address keeps the Customer Address rules, but no test sends a 251-character or invalid Address, so a form that accepts them passes all 29. Add the tests in 3.1-T2c, or a follow-up. The feature code for these rules is in `features/customers/`, and features must not import from each other, so the rule needs moving to a shared level first.
