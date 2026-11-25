@@ -1,0 +1,22 @@
+@if (cards().length > 0) {
+  <ul class="visits">
+    @for (card of cards(); track card.visit) {
+      <li class="visit">
+        <p class="when">{{ card.when }}</p>
+        <p class="purpose">{{ card.visit.purpose }}</p>
+      </li>
+    }
+  </ul>
+}
+@if (canAdd()) {
+  <button
+    #addButton
+    class="add"
+    type="button"
+    [attr.aria-invalid]="invalid() ? 'true' : null"
+    [attr.aria-describedby]="invalid() ? errorId() : null"
+    (click)="addPressed.emit()"
+  >
+    Add visit
+  </button>
+}

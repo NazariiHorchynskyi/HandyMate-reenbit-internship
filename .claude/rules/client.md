@@ -83,8 +83,11 @@ src/client/
         │   │   ├── verify-email/     # verify-email-page/, verify-email.service.ts, verify-email.routes.ts
         │   │   └── reset-password/   # Forgot password and Set a new password: reset-password-page/, service, errors, routes
         │   ├── onboarding/           # P-02 after sign-up (business name and phone): onboarding-page/, service, validators, errors, routes
-        │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts; choose-customer/ (Choose customer, a
-        │   │                         #   full-screen panel shown by the New Job page: `chosen`, `closed`; New customer opens the shared form) and
+        │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts;
+        │   │                         #   new-job-page/ (the New job sheet, opened by Add job in the bar over the live screen with no route:
+        │   │                         #   `closed`, `navigated`, `requestClose()`; new-job-validators.ts), customer-row/ (the Customer part), visits-part/ (Visits, at most 5, by date and
+        │   │                         #   start time), add-visit-sheet/ (placeholder until Story 3.3: `done`, `closed`); choose-customer/ (Choose customer,
+        │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; New customer opens the shared form) and
         │   │                         #   choose-customer-row/ (name, email, phone, ›)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), _customer-list.scss (search and row styles
