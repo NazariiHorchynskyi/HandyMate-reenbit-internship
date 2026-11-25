@@ -2,9 +2,9 @@
 
 | Story | Folder |
 |---|---|
-| 2.1 Customer card | — |
+| 2.1 Customer card | [2.1-customer-card](2.1-customer-card/) |
 | 2.2 Customer list and search | — |
-| 2.3 Delete or archive a Customer | — |
+| 2.3 Delete or archive a Customer | [2.3-archive-customer](2.3-archive-customer/) |
 | 2.4 My Items | — |
 | 2.5 Add an item while creating a document | — |
 
