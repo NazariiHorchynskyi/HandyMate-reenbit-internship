@@ -48,6 +48,7 @@ public sealed class AddJobsMigrationTests
                 new ColumnRow("Position", "int", null, "NO", null),
                 new ColumnRow("Purpose", "nvarchar", 100, "NO", null),
                 new ColumnRow("StartTime", "time", null, "NO", null),
+                new ColumnRow("Version", "int", null, "NO", "((0))"),
             ],
             await ColumnsAsync(dbContext, "Visits"));
     }
