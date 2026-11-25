@@ -151,7 +151,8 @@ const NUMBER_FORMAT = new Intl.NumberFormat('en-US');
  *   changed phone clears it.
  * - Cancel, Esc and ✕ with changes ask "Discard changes?" in the footer's confirm dialog (`FormFooter`, Design
  *   Note 2.4-T7); the scrim does nothing then. While the dialog shows, it takes Esc and its own scrim as Keep editing.
- * - `saved` carries the answer of the server after the toast (none with `savedToast` off); `closed` asks the host to take the sheet away.
+ * - `saved` carries the answer of the server after the toast (none with `savedToast` off); `closed` asks the host to
+ *   take the sheet away.
  * - Edit only: **Archive customer** at the end of the body asks in a confirm dialog (Design Note 2.3-T3), then sends
  *   the archive (one request at a time, the fields read-only). `archived` carries the answer and the form stays busy:
  *   the host leaves the card. A failure closes the dialog, keeps what was typed and shows the top banner; Try again

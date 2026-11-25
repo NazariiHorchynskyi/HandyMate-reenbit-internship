@@ -137,8 +137,8 @@
   height: var(--spacing-icon);
 }
 
-// No findings (choose_customer_no_findings_360): a centred title and, under it, the button that adds the search text
-// as a new Customer, as on the Customers tab but without the "+" (BA decision, 25 Nov 2026).
+// No findings (choose_customer_no_findings_360): a centred title and, under it, the secondary button that adds the
+// search text as a new Customer, without a "+" (BA decision, 25 Nov 2026).
 .no-match {
   margin-block: auto;
   padding-block: var(--spacing-6);
