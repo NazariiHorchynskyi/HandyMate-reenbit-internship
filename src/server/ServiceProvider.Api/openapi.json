@@ -3382,7 +3382,7 @@
         "enum": [
           "Active"
         ],
-        "description": "The status of a Job (Story 3.1, Design Note 3.1-T1a/T1b): a new Job is Active. Completed and Canceled come with\r\nStory 3.5."
+        "description": "The status of a Job (Story 3.1): a new Job is Active; Completed and Canceled come with Story 3.5."
       },
       "MeResponse": {
         "required": [
