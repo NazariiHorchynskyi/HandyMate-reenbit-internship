@@ -1,6 +1,7 @@
 import { ValidationError, schema, validate } from '@angular/forms/signals';
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
+import { normalizePhone } from '../../shared/validation/contact-rules';
 
 /** Mirrors `CompanyProfileRules.BusinessNameMaxLength` on the server. */
 export const BUSINESS_NAME_MAX_LENGTH = 30;
@@ -22,22 +23,6 @@ export const ONBOARDING_ERROR = {
   phoneInvalid: 'phoneInvalid',
   server: 'server',
 } as const;
-
-/**
- * Mirrors `CompanyProfileRules.TryNormalizePhone`: removes spaces, `( ) - .` and a leading `+1` or `1`; exactly
- * 10 digits must remain, and the area code and the exchange start with 2–9.
- * @returns The 10 digits, e.g. `5552345678`, or null when the number is not valid.
- */
-export function normalizePhone(value: string): string | null {
-  let digits = value.replace(/[\s().-]/g, '');
-  if (digits.startsWith('+1')) {
-    digits = digits.slice(2);
-  } else if (digits.startsWith('1')) {
-    digits = digits.slice(1);
-  }
-  // 10 ASCII digits (`\d` without the `u` flag), the area code and the exchange starting with 2–9.
-  return /^[2-9]\d{2}[2-9]\d{6}$/.test(digits) ? digits : null;
-}
 
 /** The business name's error, or an empty list when it is valid. The texts are those of the server codes. */
 export function businessNameErrors(value: string): ValidationError.WithoutFieldTree[] {

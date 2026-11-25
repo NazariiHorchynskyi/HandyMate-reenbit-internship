@@ -9,9 +9,7 @@ import {
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 import { formatPhone } from '../../shared/formatting/phone';
-import { isValidEmail } from '../auth/shared/auth-validators';
-import { cleanAddress } from '../company-profile/company-profile-validators';
-import { normalizePhone } from '../onboarding/onboarding-validators';
+import { cleanAddress, isValidEmail, normalizePhone } from '../../shared/validation/contact-rules';
 
 /** Mirror `CustomerRules` of the server (Design Note 2.1-T2). */
 export const CUSTOMER_NAME_MAX_LENGTH = 100;

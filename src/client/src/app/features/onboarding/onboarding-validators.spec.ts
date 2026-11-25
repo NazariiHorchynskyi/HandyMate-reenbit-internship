@@ -1,41 +1,6 @@
 import { ERROR_MESSAGES } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
-import {
-  BUSINESS_NAME_MAX_LENGTH,
-  businessNameErrors,
-  normalizePhone,
-  phoneErrors,
-} from './onboarding-validators';
-
-describe('normalizePhone (mirror of CompanyProfileRules.TryNormalizePhone)', () => {
-  it.each([
-    ['(555) 234-5678', '5552345678'],
-    ['555-234-5678', '5552345678'],
-    ['555.234.5678', '5552345678'],
-    ['5552345678', '5552345678'],
-    ['+1 555 234 5678', '5552345678'],
-    ['1 (555) 234-5678', '5552345678'],
-    ['  (555)234-5678  ', '5552345678'],
-  ])('accepts %j as %s', (value, digits) => {
-    expect(normalizePhone(value)).toBe(digits);
-  });
-
-  it.each([
-    ['', 'empty'],
-    ['555 234 567', '9 digits'],
-    ['555 234 56789', '11 digits without a leading 1'],
-    ['(155) 234-5678', 'area code starting with 1'],
-    ['(055) 234-5678', 'area code starting with 0'],
-    ['(555) 134-5678', 'exchange starting with 1'],
-    ['(555) 034-5678', 'exchange starting with 0'],
-    ['+2 555 234 5678', 'another country code'],
-    ['555/234/5678', 'a sign the server does not remove'],
-    ['555-CALL-NOW', 'letters'],
-    ['٥٥٥٢٣٤٥٦٧٨', 'non-ASCII digits'],
-  ])('rejects %j (%s)', (value) => {
-    expect(normalizePhone(value)).toBeNull();
-  });
-});
+import { BUSINESS_NAME_MAX_LENGTH, businessNameErrors, phoneErrors } from './onboarding-validators';
 
 describe('businessNameErrors', () => {
   it('requires a name, with the server text', () => {

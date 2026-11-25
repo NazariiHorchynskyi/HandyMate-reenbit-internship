@@ -34,9 +34,12 @@ import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
 import { PhoneList, cutPastedCountryCode } from '../../../shared/ui/phone-list/phone-list';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import {
+  cleanAddress,
+  normalizePhone,
+  phonesToSend,
+} from '../../../shared/validation/contact-rules';
 import { errorMessages } from '../../../shared/validation/validation-messages';
-import { cleanAddress, phonesToSend } from '../../company-profile/company-profile-validators';
-import { normalizePhone } from '../../onboarding/onboarding-validators';
 import { CustomerError, CustomerFieldError } from '../customer-errors';
 import {
   ARCHIVE_CUSTOMER_LABEL,

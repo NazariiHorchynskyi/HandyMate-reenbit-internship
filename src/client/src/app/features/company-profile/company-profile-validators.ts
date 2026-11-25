@@ -1,12 +1,8 @@
 import { REQUIRED, ValidationError, metadata, schema, validate } from '@angular/forms/signals';
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
-import { isValidEmail } from '../auth/shared/auth-validators';
-import {
-  businessNameErrors,
-  normalizePhone,
-  phoneErrors,
-} from '../onboarding/onboarding-validators';
+import { cleanAddress, isValidEmail } from '../../shared/validation/contact-rules';
+import { businessNameErrors, phoneErrors } from '../onboarding/onboarding-validators';
 
 /** Mirrors `CompanyProfileRules.AddressMaxLength` on the server, counted after `cleanAddress`. */
 export const ADDRESS_MAX_LENGTH = 100;
@@ -32,14 +28,6 @@ export const COMPANY_PROFILE_ERROR = {
   /** A text the server returned for the field; Signal Forms drops it on the next change of the field's value. */
   server: 'server',
 } as const;
-
-/**
- * Mirrors `CompanyProfileRules.CleanAddress`: curly quotes from phone keyboards become `'` and `"`, the ends are
- * trimmed and every run of whitespace becomes one space.
- */
-export function cleanAddress(value: string): string {
-  return value.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim();
-}
 
 /** Mirrors `CompanyProfileRules.IsValidAddressText`: Latin letters, digits, the space and `. , ' " & / ( ) ! -`. */
 export function isValidAddressText(address: string): boolean {
@@ -95,20 +83,6 @@ export function companyEmailErrors(value: string): ValidationError.WithoutFieldT
 /** The second phone's error: an empty row is ignored, a typed one must be a valid number. */
 export function secondPhoneErrors(value: string): ValidationError.WithoutFieldTree[] {
   return value.trim().length === 0 ? [] : phoneErrors(value);
-}
-
-/**
- * The phone numbers to send, as 10 digits each, in order. Empty entries are left out. It takes a list (the Customer
- * form's rows) or the Company profile model, whose first phone and second phone are the list `[phone1, phone2]`.
- */
-export function phonesToSend(
-  phones: readonly string[] | Pick<CompanyProfileModel, 'phone1' | 'phone2'>,
-): string[] {
-  const list = 'phone1' in phones ? [phones.phone1, phones.phone2] : phones;
-  return list.flatMap((phone: string) => {
-    const digits = phone.trim().length > 0 ? normalizePhone(phone.trim()) : null;
-    return digits === null ? [] : [digits];
-  });
 }
 
 /** The client rules of the company profile form (mirror of the server rules), as a Signal Forms schema. */

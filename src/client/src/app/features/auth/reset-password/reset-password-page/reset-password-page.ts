@@ -28,7 +28,8 @@ import { Icon } from '../../../../shared/ui/icon/icon';
 import { PasswordField } from '../../../../shared/ui/password-field/password-field';
 import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../../shared/ui/sticky-action-bar/sticky-action-bar';
-import { emailErrors, normalizeEmail } from '../../shared/auth-validators';
+import { emailErrors } from '../../shared/auth-validators';
+import { normalizeEmail } from '../../../../shared/validation/contact-rules';
 import { errorMessages } from '../../../../shared/validation/validation-messages';
 import {
   PASSWORD_HINT,
