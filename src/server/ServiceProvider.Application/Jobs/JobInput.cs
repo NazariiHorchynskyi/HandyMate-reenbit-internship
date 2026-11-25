@@ -15,8 +15,11 @@ public sealed record JobInput(
     IReadOnlyList<VisitCardInput?>? Visits);
 
 /// <summary>One Visit as typed.</summary>
-/// <param name="Date">The day of the Visit; required.</param>
+/// <param name="Date">The day of the Visit; required, today or later in the Provider's time zone (decision E2).</param>
 /// <param name="StartTime">The local start time; required.</param>
-/// <param name="EndTime">The local end time; required, later than <paramref name="StartTime"/>.</param>
+/// <param name="EndTime">
+/// The local end time; required and not equal to <paramref name="StartTime"/>. An end earlier than the start means the
+/// next day (decision F), e.g. 11:00 PM to 1:00 AM. At most 23 hours after the start.
+/// </param>
 /// <param name="Purpose">What the Visit is for; required.</param>
 public sealed record VisitCardInput(DateOnly? Date, TimeOnly? StartTime, TimeOnly? EndTime, string? Purpose);

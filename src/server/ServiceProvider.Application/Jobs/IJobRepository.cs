@@ -12,8 +12,8 @@ public interface IJobRepository
     void Add(Job job);
 
     /// <summary>
-    /// The Job for display (not tracked), with its Customer and its Visits sorted by date, then start time, then id; null
-    /// when it does not exist or belongs to another Provider.
+    /// The Job for display (not tracked), with its Customer and its Visits sorted by date, then start time, then the order
+    /// they were entered in; null when it does not exist or belongs to another Provider.
     /// </summary>
     Task<JobDetails?> GetAsync(Guid jobId, CancellationToken cancellationToken);
 

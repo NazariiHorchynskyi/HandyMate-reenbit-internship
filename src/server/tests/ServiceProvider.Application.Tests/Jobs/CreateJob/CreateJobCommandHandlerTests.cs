@@ -99,8 +99,9 @@ public sealed class CreateJobCommandHandlerTests
         Assert.Equal(new DateOnly(2026, 11, expectedDay), _added!.CreatedOn);
     }
 
+    // The Provider is read first for today in its time zone (decision E2); the Customer is not checked.
     [Fact]
-    public async Task Invalid_input_returns_every_error_and_loads_and_adds_nothing()
+    public async Task Invalid_input_returns_every_error_checks_no_Customer_and_adds_nothing()
     {
         var result = await _handler.HandleAsync(
             new CreateJobCommand(new JobInput(null, null, " ", [new VisitCardInput(new DateOnly(2026, 11, 26), new TimeOnly(9, 0), null, "Inspect")])),
@@ -115,10 +116,37 @@ public sealed class CreateJobCommandHandlerTests
                 new JobError(JobErrorCodes.VisitEndTimeRequired, "visits[0].endTime"),
             ],
             result.Errors);
+        await _providerRepository.Received(1).FindAsync(_provider.Id, Arg.Any<CancellationToken>());
         await _repository.DidNotReceiveWithAnyArgs().CustomerExistsAsync(default, default);
-        await _providerRepository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
         _repository.DidNotReceiveWithAnyArgs().Add(default!);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    // At 05:00 UTC on Nov 25 it is still Nov 24 in Chicago and already Nov 25 in New York (decision E2).
+    [Theory]
+    [InlineData("America/Chicago", true)]
+    [InlineData("America/New_York", false)]
+    public async Task A_Visit_on_Nov_24_is_today_in_Chicago_and_in_the_past_in_New_York(string timeZoneId, bool valid)
+    {
+        _provider = Provider.Create(Guid.NewGuid(), UtcNow, timeZoneId);
+        var input = ValidInput() with
+        {
+            Visits = [new VisitCardInput(new DateOnly(2026, 11, 24), new TimeOnly(9, 0), new TimeOnly(11, 30), "Inspect the leak")],
+        };
+
+        var result = await _handler.HandleAsync(new CreateJobCommand(input), CancellationToken.None);
+
+        if (valid)
+        {
+            Assert.Equal(CreateJobStatus.Created, result.Status);
+            Assert.Equal(new DateOnly(2026, 11, 24), Assert.Single(_added!.Visits).Date);
+        }
+        else
+        {
+            Assert.Equal(CreateJobStatus.Invalid, result.Status);
+            Assert.Equal([new JobError(JobErrorCodes.VisitDateInPast, "visits[0].date")], result.Errors);
+            _repository.DidNotReceiveWithAnyArgs().Add(default!);
+        }
     }
 
     [Fact]

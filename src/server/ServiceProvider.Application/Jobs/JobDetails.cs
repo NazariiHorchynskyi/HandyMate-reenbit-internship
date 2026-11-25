@@ -9,7 +9,7 @@ namespace ServiceProvider.Application.Jobs;
 /// <param name="Customer">The Customer's contact details.</param>
 /// <param name="Address">The Job's own address; null when none.</param>
 /// <param name="Description">The short description.</param>
-/// <param name="Visits">The Visits, sorted by date, then start time, then id.</param>
+/// <param name="Visits">The Visits, sorted by date, then start time, then the order they were entered in.</param>
 /// <param name="Version">The edit-conflict version.</param>
 public sealed record JobDetails(
     Guid Id,
