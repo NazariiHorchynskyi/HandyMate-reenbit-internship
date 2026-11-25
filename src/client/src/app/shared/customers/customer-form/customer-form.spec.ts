@@ -308,6 +308,17 @@ describe('CustomerForm', () => {
       expect(savedEvents[0].id).toBe(ID);
     });
 
+    it('says savedMessage instead of Saved. when it is given (Choose customer: "Customer saved.")', async () => {
+      fixture.componentRef.setInput('savedMessage', 'Customer saved.');
+      createCustomer.mockReturnValue(of(bare({ version: 0 })));
+      await fillRequired();
+
+      await save();
+
+      expect(toast.toast()?.message).toBe('Customer saved.');
+      expect(savedEvents).toHaveLength(1);
+    });
+
     it('sends everything that was typed, cleaned, with phones as 10 digits', async () => {
       createCustomer.mockReturnValue(of(saved()));
       await type(input('name'), '  Mary   O’Brien ');
@@ -986,6 +997,30 @@ describe('CustomerForm', () => {
       expect(toast.toast()).toBeNull();
       expect(savedEvents).toHaveLength(0);
       expect(createCustomer.mock.calls[0][0].saveAnyway).toBeUndefined();
+    });
+
+    it('with chooseDuplicate shows Choose {name} in place of the link, which hands the existing Customer over and sends nothing', async () => {
+      await startNew();
+      fixture.componentRef.setInput('chooseDuplicate', true);
+      const chosen: { id: string; name: string }[] = [];
+      fixture.componentInstance.duplicateChosen.subscribe((value) => chosen.push(value));
+      createCustomer.mockReturnValue(duplicate());
+      await save();
+
+      const warning = duplicateBanner()!;
+      expect(warning.querySelector('a')).toBeNull();
+      expect([...warning.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
+        'Choose Ana Ruiz',
+        'Save anyway',
+      ]);
+
+      button('Choose Ana Ruiz')!.click();
+      await flush();
+
+      expect(chosen).toEqual([{ id: 'other-id', name: 'Ana Ruiz' }]);
+      expect(createCustomer).toHaveBeenCalledTimes(1);
+      expect(savedEvents).toHaveLength(0);
+      expect(toast.toast()).toBeNull();
     });
 
     it('Save anyway shows busy while on its way, repeats the save with saveAnyway: true, and saves', async () => {

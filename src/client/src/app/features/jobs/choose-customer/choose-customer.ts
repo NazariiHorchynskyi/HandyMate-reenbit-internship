@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -11,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { firstValueFrom } from 'rxjs';
 import {
   CustomerListItemResponse,
   CustomerResponse,
@@ -30,7 +32,11 @@ import {
 } from '../../../shared/ui/screen-state/screen-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { ChooseCustomerRow } from '../choose-customer-row/choose-customer-row';
+
+/** The toast after Save in New customer from this screen (3.2-T2a): not "Saved.", which would read as the Job. */
+export const CUSTOMER_SAVED_MESSAGE = 'Customer saved.';
 
 /**
  * The Customer that Choose customer hands to the New Job form: the part of `CustomerResponse` the form reads (the
@@ -101,12 +107,15 @@ export class ChooseCustomer {
   readonly closed = output<void>();
 
   private readonly client = inject(CustomersClient);
+  private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
 
   protected readonly titleId = 'choose-customer-title';
   protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
+  protected readonly savedMessage = CUSTOMER_SAVED_MESSAGE;
   protected readonly skeletonRows = [1, 2, 3, 4, 5];
 
   protected readonly customers = rxResource({ stream: () => this.client.listCustomers() });
@@ -168,5 +177,28 @@ export class ChooseCustomer {
 
   protected onSaved(customer: CustomerResponse): void {
     this.chosen.emit(chosenOfCustomer(customer));
+  }
+
+  /**
+   * **Choose {name}** in the duplicate banner: the 409 names only the id and the name, so the Customer comes from the
+   * loaded list, else from `GET /api/customers/{id}` (archived, or added on another device). A failed read keeps the
+   * form open with what was typed and says so in a toast.
+   */
+  protected async onDuplicateChosen(duplicate: { readonly id: string }): Promise<void> {
+    const item = this.customers.value()?.items.find((customer) => customer.id === duplicate.id);
+    if (item) {
+      this.chosen.emit(chosenOfItem(item));
+      return;
+    }
+    try {
+      const customer = await firstValueFrom(this.client.getCustomer(duplicate.id));
+      if (!this.destroyRef.destroyed) {
+        this.chosen.emit(chosenOfCustomer(customer));
+      }
+    } catch {
+      if (!this.destroyRef.destroyed) {
+        this.toast.show(CUSTOMER_LOAD_ERROR_MESSAGE);
+      }
+    }
   }
 }
