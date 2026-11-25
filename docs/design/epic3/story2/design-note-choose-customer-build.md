@@ -198,3 +198,25 @@ Compared with 2.5-T2c (the move and Add new item in the picker: estimated 2.5 h,
 - (g) the styles – 0.2 h;
 - the harness, screenshots, checks by hand – 0.25 h;
 - `bmad-code-review`, `bmad-review`, fixes, `npm run check`, `npm audit` – 0.35 h.
+
+## 9. Progress
+- **2026-11-25, done** as in sections 4.1–4.7, on `task/choose-customer-#222` (from `task/choose-customer-tests-#221`, no upstream).
+- **Commits:**
+  - this note (`84a46d5`);
+  - (a) the contact rules to `shared/validation/contact-rules.ts` (`b5f8e4f`) and the Customer code to `shared/customers/` (`5642476`), every existing test passing after each;
+  - (b) `matchCustomers` and the pinning tests (`5ef25c0`); (c) `BackHeader` (`ac917e5`); (d) `ChooseCustomerRow` (`49f78a6`);
+  - (e) the screen (`5e58a68`, 28 of the 30 tests green); (f) the `CustomerForm` options (`0d75801`, all 30 green); (g) the styles (`e8091d5`);
+  - the two tests asked for in Andriy's review of 3.2-T2b, approved by the developer (`25a3d62`, "(3.2-T2b review)");
+  - the review fixes (`30aaf97`, `363d62d`).
+- **Changed from this note:**
+  - **The 3.2-T2b spec** changed beyond its imports, in one separate commit, approved by the developer after Andriy's review: the second-choice test chooses Mike (who has an Address) and checks the first Address is kept; a new test taps **Save anyway** (the second `POST` with `saveAnyway: true`, `chosen`, "Customer saved."). The spec now has 31 tests.
+  - **`choose-customer.build.spec.ts`** (7 tests) holds what the build adds beyond the 3.2-T2b contract, so the contract spec stays as reviewed: Choose {name} for a Customer not in the list (read, failed read with the toast, double tap, a late answer after Discard, a failed list), no Address handed over as `[]`, Esc, the focus.
+  - **`CUSTOMER_SAVED_MESSAGE`** is in `customer-messages.ts`, not in the screen.
+  - **Esc in the search field with text** clears the text (in every browser) and does not close the screen.
+  - **`BackHeader`:** the bar is full width with its content in the page column; the back control is pulled 12 px into the margin so the chevron lines up with the title.
+- **Review** (`bmad-code-review`: four layers; then `bmad-review`: three lenses): patched a `value()` read of a failed list, a second tap and a late answer of the Choose {name} read (now a token dropped when the form opens, closes or saves), Esc in the search, and missing tests (each new guard shown to fail its test when removed). Rejected with reasons: an archived Customer chosen (the card's Open 2), Name prefilled with a phone search and "No one called '555'" (the card's texts), the search shown in the error state (the layouts), the Customers tab's bits in `shared/customers/` (the agreed move).
+- **Deferred** (`deferred-work.md`): the panel's focus trap (with the New Job page, 3.1-T2c), a busy state for Choose {name} while it reads, the shared form's `/customers/{id}` link. Closed there: the 3.2-T1 email entry and five 3.2-T2b entries; the all-archived empty state stays a BA question (section 7).
+- **Checks:** `npm run check` passes, 2,026 tests (the 31 of 3.2-T2b, 20 new); the build shows only the existing `company-profile-form.scss` budget warning. One full run failed one test once while the review agents ran in parallel ("expected 1 to be +0"); three runs after it passed, so it was not reproduced. `npm audit --omit=dev`: 0 vulnerabilities.
+- **Screenshots** at 360×800 with headless Chrome through the DevTools protocol, from a harness page that was not committed: list, scrolled, search, phone search, no findings, empty, loading, error, New customer prefilled, duplicate, plus the pressed row and 200% text. They match the 3.2-T2a PNGs except: the shared empty state's icon is smaller and higher (the shared `ScreenState`), the duplicate banner's actions are centred with **Save anyway** as a text button (the existing Customer form banner), and long emails break at a different letter (font metrics).
+- **PR size:** three PRs, no history rewrite. **PR 1** this note and the two moves, up to `5642476`: 567 lines. **PR 2** the build with its styles, up to `e8091d5`: about 890. **PR 3** the 3.2-T2b review tests, the review fixes, this progress and the rules: about 480.
+- **Actual:** about 1 h 10 min (2026-11-25, about 13:00–14:10), including the reading, this note and the wait at stop 1; the estimate was 2 h.
