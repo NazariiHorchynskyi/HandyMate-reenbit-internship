@@ -195,3 +195,9 @@
 - source_spec: `docs/design/epic3/story2/design-note-choose-customer-build.md`
   summary: The shared Customer form still builds the Customers tab route `/customers/{id}` for **Open existing customer**, so `shared/customers/` knows a feature's URL.
   evidence: Pre-existing (moved as is in 3.2-T2c, low). Settle by passing the link in from the Customers screens when the form gets another host that needs the link.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
+  summary: Add a `JobRepository` test on SQL Server that proves the Visit concurrency rules, and an API test of `409` for add and delete.
+  evidence: Only a mocked `SaveChangesAsync` returning false is tested. Two contexts loading one Job should show the second save returning false after two adds, two updates of one Visit, and a delete after an add, and a delete and an update of the same Visit in either order; `FindAsync` should return null for another Provider's Job. Design note risk 6 records the gap; it needs the 3.3-T1b repository.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
+  summary: Decide what a Provider does with a Job whose 5 Visits are all dated before today.
+  evidence: The 5-Visit limit refuses a 6th Visit and the past lock refuses deleting a past one, so no Visit can be added. A product decision for the BA/QA intern (design note section 7); not verified with the client.

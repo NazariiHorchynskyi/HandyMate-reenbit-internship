@@ -37,10 +37,12 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                  .OrderBy(visit => visit.Date)
                  .ThenBy(visit => visit.StartTime)
                  .ThenBy(visit => visit.Position)
-                 .Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose))
+                 .Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version))
                  .ToList(),
              job.Version))
         .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) => throw new NotImplementedException();
 
     // Archived Customers count: a Job can be added for one (Design Note 3.1-T1a, decision D2).
     public Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken) =>

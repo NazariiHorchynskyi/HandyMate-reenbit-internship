@@ -34,4 +34,5 @@ public sealed record JobCustomer(Guid Id, string Name, string Email, string? Pho
 /// <param name="StartTime">The local start time.</param>
 /// <param name="EndTime">The local end time.</param>
 /// <param name="Purpose">What the Visit is for.</param>
-public sealed record VisitDetails(Guid Id, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Purpose);
+/// <param name="Version">The Visit's edit-conflict version: 0 for a new Visit.</param>
+public sealed record VisitDetails(Guid Id, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Purpose, int Version);

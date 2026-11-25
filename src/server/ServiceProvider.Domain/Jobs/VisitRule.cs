@@ -1,0 +1,17 @@
+﻿namespace ServiceProvider.Domain.Jobs;
+
+/// <summary>
+/// The Job rules that adding, changing or removing a Visit can break (Story 3.3, Design Note 3.3-T1a, decision D1). The
+/// Application handler turns each one into an error code.
+/// </summary>
+public enum VisitRule
+{
+    /// <summary>The Job already has <see cref="JobRules.MaxVisits"/> Visits.</summary>
+    TooManyVisits,
+
+    /// <summary>The Visit is the Job's only one, so it cannot be removed.</summary>
+    VisitsRequired,
+
+    /// <summary>The Visit is dated before today, so it can no longer be changed or removed.</summary>
+    PastLocked,
+}
