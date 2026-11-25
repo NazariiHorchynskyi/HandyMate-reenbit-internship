@@ -168,8 +168,14 @@ describe('CustomersPage', () => {
     create(of({ items: ITEMS, archivedCount: 0 }));
     await settle();
 
-    expect(root().querySelector('.rows')?.textContent).not.toContain('@example.com');
+    const rows = root().querySelector('.rows')?.textContent ?? '';
+    for (const item of ITEMS) {
+      expect(rows).not.toContain(item.email);
+    }
+    // "example" is in every email and in no name: an email search would find them all.
     await search('ana@example');
+    expect(rowNames()).toEqual([]);
+    await search('example');
     expect(rowNames()).toEqual([]);
   });
 

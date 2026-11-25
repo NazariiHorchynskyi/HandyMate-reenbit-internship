@@ -1023,6 +1023,28 @@ describe('CustomerForm', () => {
       expect(toast.toast()).toBeNull();
     });
 
+    it('with chooseDuplicate hands nothing over while Save anyway is on its way', async () => {
+      await startNew();
+      fixture.componentRef.setInput('chooseDuplicate', true);
+      const chosen: { id: string; name: string }[] = [];
+      fixture.componentInstance.duplicateChosen.subscribe((value) => chosen.push(value));
+      const pending = new Subject<CustomerResponse>();
+      createCustomer.mockReturnValueOnce(duplicate());
+      createCustomer.mockReturnValueOnce(pending);
+      await save();
+      // With chooseDuplicate the first banner button is Choose Ana Ruiz, so Save anyway is found by its words.
+      button('Save anyway')!.click();
+      await flush();
+
+      button('Choose Ana Ruiz')!.click();
+      pending.next(saved({ name: 'Bo Chen' }));
+      pending.complete();
+      await flush();
+
+      expect(chosen).toEqual([]);
+      expect(savedEvents).toHaveLength(1);
+    });
+
     it('Save anyway shows busy while on its way, repeats the save with saveAnyway: true, and saves', async () => {
       await startNew();
       const pending = new Subject<CustomerResponse>();

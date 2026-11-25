@@ -8,6 +8,7 @@ import {
   CustomerResponse,
   CustomersClient,
 } from '../../../api/generated/api-client';
+import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { ChooseCustomer, ChosenCustomer } from './choose-customer';
 
@@ -179,6 +180,41 @@ describe('ChooseCustomer (3.2-T2c)', () => {
     expect(chosen.map((customer) => customer.id)).toEqual([OLD.id]);
   });
 
+  it('chooses nothing when the read answers after the form was discarded', async () => {
+    create(of({ items: [ANA], archivedCount: 1 }));
+    await settle();
+    const answer = new Subject<CustomerResponse>();
+    getCustomer.mockReturnValue(answer);
+    await reachDuplicate();
+
+    button(`Choose ${OLD.name}`).click();
+    await settle();
+    button('Cancel').click();
+    await settle();
+    const discard = [...(discardDialog(root())?.querySelectorAll('button') ?? [])].find(
+      (b) => b.textContent?.trim() === 'Discard',
+    );
+    discard!.click();
+    await settle();
+    expect(formShown()).toBe(false);
+
+    answer.next(OLD);
+    answer.complete();
+    await settle();
+
+    expect(chosen).toEqual([]);
+    expect(TestBed.inject(ToastService).toast()).toBeNull();
+  });
+
+  it('hands over no Address, not an empty one, for a Customer without one', async () => {
+    create(of({ items: [{ ...ANA, firstAddress: undefined }], archivedCount: 0 }));
+    await settle();
+
+    root().querySelector<HTMLButtonElement>('app-choose-customer-row button')!.click();
+
+    expect(chosen.map((customer) => customer.addresses)).toEqual([[]]);
+  });
+
   it('closes on Esc on the screen, but not on Esc that clears the search text', async () => {
     create(of({ items: [ANA], archivedCount: 0 }));
     await settle();
@@ -189,7 +225,9 @@ describe('ChooseCustomer (3.2-T2c)', () => {
 
     await type('#choose-customer-search', 'ana');
     search.dispatchEvent(escape());
+    await settle();
     expect(closed).toBe(0);
+    expect(search.value).toBe('');
 
     panel.dispatchEvent(escape());
     expect(closed).toBe(1);
