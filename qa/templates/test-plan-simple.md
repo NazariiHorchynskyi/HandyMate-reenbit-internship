@@ -95,7 +95,7 @@ All MVP features are **Must** unless marked **Could**. **Could** features are te
 
 | Feature | What we check |
 |---|---|
-| **Home** | The first screen after opening the app; scheduled Visits for the next 3 days, including today |
+| **Home** | The first screen after opening the app; scheduled Visits for the next 3 days, including today; each Visit card shows the day (Today, Tomorrow, or for example "Fri, Nov 27"), the start and end time, the purpose, "Customer · address" and the Job description |
 | **Paid invoices total** (Could) | Sum of Invoices paid this month, by link and in cash |
 
 #### Epic 8: Getting paid (simulated)
