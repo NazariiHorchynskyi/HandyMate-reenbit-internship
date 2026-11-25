@@ -1,5 +1,6 @@
 ﻿using System.Text.Json.Serialization;
 
+using ServiceProvider.Application.Jobs;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Api.Dto;
@@ -11,7 +12,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Customer">The Customer's contact details.</param>
 /// <param name="Address">The Job's own address, in its cleaned-up form; null when none.</param>
 /// <param name="Description">The short description, trimmed.</param>
-/// <param name="Visits">The Visits, sorted by date, then start time, then id.</param>
+/// <param name="Visits">The Visits, sorted by date, then start time, then the order they were entered in.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new Job.</param>
 public sealed record JobResponse(
     Guid Id,
@@ -21,4 +22,20 @@ public sealed record JobResponse(
     string? Address,
     string Description,
     IReadOnlyList<VisitResponse> Visits,
-    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version);
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version)
+{
+    public static JobResponse From(JobDetails job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        return new JobResponse(
+            job.Id,
+            job.Status,
+            job.CreatedOn,
+            JobCustomerResponse.From(job.Customer),
+            job.Address,
+            job.Description,
+            [.. job.Visits.Select(VisitResponse.From)],
+            job.Version);
+    }
+}
