@@ -1,0 +1,3 @@
+<app-sheet heading="New job" (closeRequested)="footer.requestClose($event)">
+  <app-form-footer #footer appSheetFooter (closed)="closed.emit()" />
+</app-sheet>

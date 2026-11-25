@@ -1,41 +1,89 @@
-import { PROVIDER_ROUTES, ProviderRoute, firstTabUrl, tabsOf } from './provider-routes';
+import { NewJobPage } from '../../features/jobs/new-job-page/new-job-page';
+import {
+  PROVIDER_ROUTES,
+  ProviderRoute,
+  firstTabUrl,
+  isTabLink,
+  navItemsOf,
+  screensOf,
+  tabsOf,
+} from './provider-routes';
+
+const loadSheet = () => Promise.reject(new Error('not loaded in this test'));
 
 const jobs: ProviderRoute = {
   path: 'jobs',
-  data: { tab: { label: 'Jobs', icon: 'info', order: 1 } },
+  data: { tab: { label: 'Jobs', icon: 'info', order: 2 } },
+};
+const addJob: ProviderRoute = {
+  data: { action: { label: 'Add job', icon: 'plus', order: 3, loadSheet } },
 };
 const calendar: ProviderRoute = {
   path: 'calendar',
-  data: { tab: { label: 'Calendar', icon: 'info', order: 2 } },
+  data: { tab: { label: 'Calendar', icon: 'info', order: 1 } },
 };
 const customers: ProviderRoute = {
   path: 'customers',
-  data: { tab: { label: 'Customers', icon: 'info', order: 3 } },
+  data: { tab: { label: 'Customers', icon: 'info', order: 4 } },
 };
 const more: ProviderRoute = {
   path: 'more',
-  data: { tab: { label: 'More', icon: 'more', order: 4 } },
+  data: { tab: { label: 'More', icon: 'more', order: 5 } },
 };
 
 describe('provider routes', () => {
-  it('has the Jobs, Customers and More tabs for now, because the Calendar does not exist', () => {
+  it('has the Jobs, Customers and More tabs for now, because Home does not exist and Calendar has left', () => {
     expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.label)).toEqual(['Jobs', 'Customers', 'More']);
     expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.icon)).toEqual(['jobs', 'customers', 'more']);
-    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.order)).toEqual([1, 3, 4]);
+    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.order)).toEqual([2, 4, 5]);
     expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.path)).toEqual(['jobs', 'customers', 'more']);
+  });
+
+  it('has the Add job button, with the plus icon, between Jobs and Customers (order 3)', () => {
+    const items = navItemsOf(PROVIDER_ROUTES);
+
+    expect(items.map((item) => item.label)).toEqual(['Jobs', 'Add job', 'Customers', 'More']);
+    expect(items.map((item) => item.order)).toEqual([2, 3, 4, 5]);
+    expect(items[1].icon).toBe('plus');
+    expect(items.map(isTabLink)).toEqual([true, false, true, true]);
+  });
+
+  it('leaves the Add job button out of the tabs and out of the screens of the router', () => {
+    expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.label)).not.toContain('Add job');
+    const screens = screensOf(PROVIDER_ROUTES);
+
+    expect(screens.map((route) => route.path)).toEqual(['jobs', 'customers', 'more']);
+    expect(screens.every((route) => route.path !== undefined)).toBe(true);
+  });
+
+  it('names the New job sheet only as a lazy import in the Add job button', async () => {
+    const action = navItemsOf(PROVIDER_ROUTES).find((item) => item.label === 'Add job');
+
+    expect(action && !isTabLink(action)).toBe(true);
+    if (action && !isTabLink(action)) {
+      const sheet = await action.loadSheet();
+      expect(sheet).toBe(NewJobPage);
+    }
   });
 
   it('lists the tabs in the agreed order whatever the order of the routes', () => {
     const tabs = tabsOf([more, customers, jobs, calendar]);
 
-    expect(tabs.map((tab) => tab.label)).toEqual(['Jobs', 'Calendar', 'Customers', 'More']);
-    expect(tabs.map((tab) => tab.path)).toEqual(['jobs', 'calendar', 'customers', 'more']);
+    expect(tabs.map((tab) => tab.label)).toEqual(['Calendar', 'Jobs', 'Customers', 'More']);
+    expect(tabs.map((tab) => tab.path)).toEqual(['calendar', 'jobs', 'customers', 'more']);
+    expect(navItemsOf([more, customers, addJob, jobs]).map((item) => item.label)).toEqual([
+      'Jobs',
+      'Add job',
+      'Customers',
+      'More',
+    ]);
   });
 
   it('does not list a route without a tab', () => {
     const inner: ProviderRoute = { path: 'company-profile' };
 
     expect(tabsOf([more, inner]).map((tab) => tab.path)).toEqual(['more']);
+    expect(navItemsOf([more, inner]).map((item) => item.label)).toEqual(['More']);
   });
 
   it('opens the first existing tab: Jobs', () => {
@@ -44,11 +92,17 @@ describe('provider routes', () => {
 
   it('skips the missing screens and takes the next tab in the order', () => {
     expect(firstTabUrl([more, customers])).toBe('/customers');
-    expect(firstTabUrl([more, calendar, customers])).toBe('/calendar');
-    expect(firstTabUrl([more, calendar, customers, jobs])).toBe('/jobs');
+    expect(firstTabUrl([more, jobs, customers])).toBe('/jobs');
+    expect(firstTabUrl([more, calendar, customers, jobs])).toBe('/calendar');
+  });
+
+  it('never opens the Add job button as the first screen: only a link tab is a screen', () => {
+    expect(firstTabUrl([addJob, more])).toBe('/more');
+    expect(firstTabUrl([more, addJob, customers])).toBe('/customers');
   });
 
   it('refuses to pick a screen when no route has a tab', () => {
     expect(() => firstTabUrl([{ path: 'company-profile' }])).toThrow();
+    expect(() => firstTabUrl([addJob])).toThrow();
   });
 });

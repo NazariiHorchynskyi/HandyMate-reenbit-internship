@@ -1,4 +1,4 @@
-import { Location, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Subscription, firstValueFrom } from 'rxjs';
-import { HISTORY_POSITION_KEY } from '../../../layout/provider-shell/app-history.service';
+import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { compareItemNames, searchItems } from '../../../shared/items/item-search';
 import { ItemRow } from '../../../shared/items/item-row/item-row';
 import { Banner } from '../../../shared/ui/banner/banner';
@@ -41,23 +41,6 @@ import { ItemMenu } from '../item-menu/item-menu';
  */
 const OVERLAY_ENTRY_KEY = 'myItemsForm';
 
-function isOverlayEntry(state: unknown): boolean {
-  return (
-    typeof state === 'object' &&
-    state !== null &&
-    (state as Record<string, unknown>)[OVERLAY_ENTRY_KEY] === true
-  );
-}
-
-/** The position `AppHistoryService` keeps in `history.state`; `undefined` when there is none. */
-function positionOf(state: unknown): number | undefined {
-  const position =
-    typeof state === 'object' && state !== null
-      ? (state as Record<string, unknown>)[HISTORY_POSITION_KEY]
-      : undefined;
-  return typeof position === 'number' ? position : undefined;
-}
-
 /**
  * My Items (More → My Items, Design Notes 2.4-T4b and 2.4-T4c): the Provider's catalog items in My Items order, the
  * search, the ⋮ item menu and **Add new item** in the sticky action bar. The title "My Items" is in the shell's screen
@@ -85,6 +68,7 @@ function positionOf(state: unknown): number | undefined {
  * reached by Forward (told by the shell's history position; back when that is unknown, or when the entry is the one
  * this page left last, which has nothing after it). A history move to another URL while something is open (Back over
  * several entries) only forgets the page's entry: the router leaves the page. Leaving My Items never writes history.
+ * The entry logic itself is `OverlayHistory` in `shared/history/`, which the New job sheet uses too.
  *
  * Delete (Design Note 2.4-T6c): **Delete** sends `DELETE` once, with the dialog busy. A success, or a `404` (read from
  * `status`, which both error shapes of the generated client have), takes the item out of the loaded list with no new
@@ -115,7 +99,6 @@ function positionOf(state: unknown): number | undefined {
 })
 export class MyItemsPage {
   private readonly service = inject(CatalogItemService);
-  private readonly location = inject(Location);
   private readonly itemForm = viewChild(ItemForm);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -189,29 +172,17 @@ export class MyItemsPage {
       (this.deletingItem() !== null && !this.deletingFromForm()),
   );
 
-  /** The history entry of what is open over the list is the current one. */
-  private overlayEntry = false;
-  /** The URL of that history entry. */
-  private overlayEntryUrl = '';
-  /** This page's last overlay entry is right after the current one, with nothing after it (the page left it). */
-  private trailingOverlayEntry = false;
-  /** The shell's history position of the current entry, when known. */
-  private position: number | undefined;
-  /** The next `popstate` is the page's own `back()` or `forward()`. */
-  private ownMove = false;
+  /** The one history entry for what is open over the list (the helper is shared with the New job sheet). */
+  private readonly history: OverlayHistory;
 
   constructor() {
     this.load();
-    this.position = positionOf(this.location.getState());
-    const history = this.location.subscribe((event) => this.onPopState(event.state));
-    // The page starts on a form's entry (a reload with the form open): no form, so it steps over it.
-    if (isOverlayEntry(this.location.getState())) {
-      this.stepBack();
-    }
-    this.destroyRef.onDestroy(() => {
-      this.subscription?.unsubscribe();
-      history.unsubscribe();
+    this.history = new OverlayHistory({
+      key: OVERLAY_ENTRY_KEY,
+      isOpen: () => this.overlayOpen(),
+      onBack: () => this.onBack(),
     });
+    this.destroyRef.onDestroy(() => this.subscription?.unsubscribe());
   }
 
   protected onInput(event: Event): void {
@@ -314,91 +285,29 @@ export class MyItemsPage {
 
   /** Something opens over the list: it gets a history entry, unless what it replaces (the menu) has one. */
   private enterOverlay(): void {
-    if (!this.overlayEntry) {
-      this.pushOverlayEntry();
-    }
+    this.history.enter();
   }
 
   /** Something over the list closed: when nothing is left open, the page goes back over its entry. */
   private leaveOverlay(): void {
-    if (this.overlayEntry && !this.overlayOpen()) {
-      this.overlayEntry = false;
-      this.trailingOverlayEntry = true;
-      this.stepBack();
-    }
+    this.history.leave();
   }
 
-  /** A history entry for what is open over the list: the same URL, the router's state kept, the marker added. */
-  private pushOverlayEntry(): void {
-    const state = this.location.getState();
-    this.position = positionOf(state);
-    this.overlayEntryUrl = this.location.path(true);
-    this.location.go(this.location.path(), '', {
-      ...(typeof state === 'object' && state !== null ? state : {}),
-      [OVERLAY_ENTRY_KEY]: true,
-    });
-    this.overlayEntry = true;
-    // The new entry has replaced any entries after the current one.
-    this.trailingOverlayEntry = false;
-  }
-
-  private stepBack(): void {
-    this.ownMove = true;
-    this.location.back();
-  }
-
-  private stepForward(): void {
-    this.ownMove = true;
-    this.location.forward();
-  }
-
-  private onPopState(state: unknown): void {
-    const from = this.position;
-    this.position = positionOf(state);
-    if (this.ownMove) {
-      this.ownMove = false;
-      return;
-    }
-    if (this.overlayEntry && this.location.path(true) !== this.overlayEntryUrl) {
-      // A move to another URL (Back over several entries): the router leaves the page; nothing to write.
-      this.overlayEntry = false;
-      return;
-    }
-    const marked = isOverlayEntry(state);
-    if (this.overlayEntry && !marked) {
-      // Back from the page's entry: what is on top closes, as Esc. What stays open gets the entry back.
-      this.overlayEntry = false;
-      const form = this.itemForm();
-      const dialogShows = this.deletingItem() !== null && (!this.deletingFromForm() || !!form);
-      if (dialogShows) {
-        // A delete dialog is on top (of the form or the list): Back is Keep item (nothing while its DELETE is on its way).
-        if (!this.deleteBusy()) {
-          this.deletingItem.set(null);
-        }
-      } else if (form) {
-        form.requestClose();
-      } else if (this.menuItem()) {
-        this.menuItem.set(null);
-      } else {
-        this.closeForm();
+  /** Back from the page's entry: what is on top closes, as Esc. What stays open gets the entry back. */
+  private onBack(): void {
+    const form = this.itemForm();
+    const dialogShows = this.deletingItem() !== null && (!this.deletingFromForm() || !!form);
+    if (dialogShows) {
+      // A delete dialog is on top (of the form or the list): Back is Keep item (nothing while its DELETE is on its way).
+      if (!this.deleteBusy()) {
+        this.deletingItem.set(null);
       }
-      if (this.overlayOpen()) {
-        this.pushOverlayEntry();
-      } else {
-        this.trailingOverlayEntry = true;
-      }
-    } else if (!this.overlayEntry && marked) {
-      // A form's entry with no form open: nothing to show there, so on in the direction of travel. The marked entry
-      // has the position of the entry before it, so Forward arrives from the same or a lower position.
-      const forward =
-        !this.trailingOverlayEntry && from !== undefined && this.position !== undefined
-          ? from <= this.position
-          : false;
-      if (forward) {
-        this.stepForward();
-      } else {
-        this.stepBack();
-      }
+    } else if (form) {
+      form.requestClose();
+    } else if (this.menuItem()) {
+      this.menuItem.set(null);
+    } else {
+      this.closeForm();
     }
   }
 

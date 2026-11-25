@@ -4,7 +4,6 @@ import { signal } from '@angular/core';
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 import {
-  CUSTOMER_ADDRESS_MAX_LENGTH,
   CUSTOMER_ERROR,
   CUSTOMER_NAME_MAX_LENGTH,
   CUSTOMER_NOTES_MAX_LENGTH,
@@ -24,6 +23,7 @@ import {
   otherLabelErrors,
   phoneForForm,
 } from './customer-validators';
+import { CUSTOMER_ADDRESS_MAX_LENGTH } from '../../shared/validation/address-rules';
 
 function address(overrides: Partial<CustomerAddressModel> = {}): CustomerAddressModel {
   return { text: '12 Oak St', label: 'Home', otherLabel: '', ...overrides };

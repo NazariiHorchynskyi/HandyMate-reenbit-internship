@@ -1,10 +1,11 @@
+import { OutputRef, Type } from '@angular/core';
 import { Route } from '@angular/router';
 import { IconName } from '../../shared/ui/icon/icon';
 
 export interface ProviderTab {
   readonly label: string;
   readonly icon: IconName;
-  /** 1 Jobs, 2 Calendar, 3 Customers, 4 More. */
+  /** 1 Home (not built yet), 2 Jobs, 3 Add job, 4 Customers, 5 More. Calendar has no place in the order. */
   readonly order: number;
 }
 
@@ -12,30 +13,79 @@ export interface ProviderTabLink extends ProviderTab {
   readonly path: string;
 }
 
-/** A route with `data.tab` is a tab of the navigation; one without it is a screen inside a tab. */
-export interface ProviderRoute extends Route {
-  readonly data?: { readonly tab?: ProviderTab };
+/**
+ * What the shell needs from a sheet it shows over the live screen (the New job sheet). The sheet lives in a feature and
+ * is lazy-loaded, so the shell knows it through this contract only; it keeps its own state, the shell keeps the history
+ * entry that makes the phone's Back close it.
+ */
+export interface ProviderSheet {
+  /** The sheet is to go: Cancel, ✕, Esc and Discard, or what Back asked for. */
+  readonly closed: OutputRef<void>;
+  /** The sheet is done and the screen at this URL opens in place of the sheet's history entry (`replaceUrl`). */
+  readonly navigated: OutputRef<string>;
+  /** Back: closes what is on top of the sheet, or asks first when something would be lost. */
+  requestClose(): void;
 }
 
-/** Every signed-in screen. A tab is shown only when its route is here. */
+/** A sheet is named only in `PROVIDER_ROUTES`, as a lazy import, so the shell never imports a feature. */
+export type ProviderSheetLoader = () => Promise<Type<ProviderSheet>>;
+
+/** A button of the navigation that opens a sheet over the current screen, with no route of its own. */
+export interface ProviderAction extends ProviderTab {
+  readonly loadSheet: ProviderSheetLoader;
+}
+
+/** What the navigation shows: a link to a tab, or a button that opens a sheet. */
+export type ProviderNavItem = ProviderTabLink | ProviderAction;
+
+export function isTabLink(item: ProviderNavItem): item is ProviderTabLink {
+  return 'path' in item;
+}
+
+/**
+ * An entry of `PROVIDER_ROUTES`. A route with `data.tab` is a tab of the navigation; one without it is a screen inside
+ * a tab. An entry with `data.action` and no path is not a route: it is a button of the navigation (`screensOf` leaves
+ * it out of the router).
+ */
+export interface ProviderRoute extends Route {
+  readonly data?: { readonly tab?: ProviderTab; readonly action?: ProviderAction };
+}
+
+/** Every signed-in screen, and the Add job button. A tab is shown only when its route is here. */
 export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
   {
     path: 'jobs',
-    data: { tab: { label: 'Jobs', icon: 'jobs', order: 1 } },
+    data: { tab: { label: 'Jobs', icon: 'jobs', order: 2 } },
     loadChildren: () => import('../../features/jobs/jobs.routes').then((m) => m.JOBS_ROUTES),
   },
   {
+    data: {
+      action: {
+        label: 'Add job',
+        icon: 'plus',
+        order: 3,
+        loadSheet: () =>
+          import('../../features/jobs/new-job-page/new-job-page').then((m) => m.NewJobPage),
+      },
+    },
+  },
+  {
     path: 'customers',
-    data: { tab: { label: 'Customers', icon: 'customers', order: 3 } },
+    data: { tab: { label: 'Customers', icon: 'customers', order: 4 } },
     loadChildren: () =>
       import('../../features/customers/customers.routes').then((m) => m.CUSTOMERS_ROUTES),
   },
   {
     path: 'more',
-    data: { tab: { label: 'More', icon: 'more', order: 4 } },
+    data: { tab: { label: 'More', icon: 'more', order: 5 } },
     loadChildren: () => import('../../features/more/more.routes').then((m) => m.MORE_ROUTES),
   },
 ];
+
+/** The entries that are screens: the routes of the router. */
+export function screensOf(routes: readonly ProviderRoute[]): readonly Route[] {
+  return routes.filter((route) => route.data?.action === undefined);
+}
 
 export function tabsOf(routes: readonly ProviderRoute[]): readonly ProviderTabLink[] {
   return routes
@@ -45,7 +95,13 @@ export function tabsOf(routes: readonly ProviderRoute[]): readonly ProviderTabLi
     .sort((a, b) => a.order - b.order);
 }
 
-/** Where `/` goes: the first existing tab in the agreed order. */
+/** The links and the buttons of the navigation, in the agreed order. */
+export function navItemsOf(routes: readonly ProviderRoute[]): readonly ProviderNavItem[] {
+  const actions = routes.flatMap((route) => (route.data?.action ? [route.data.action] : []));
+  return [...tabsOf(routes), ...actions].sort((a, b) => a.order - b.order);
+}
+
+/** Where `/` goes: the first existing link tab in the agreed order (a button is never a screen). */
 export function firstTabUrl(routes: readonly ProviderRoute[]): string {
   const first = tabsOf(routes)[0];
   if (!first) {
