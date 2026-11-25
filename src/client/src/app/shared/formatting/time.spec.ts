@@ -11,6 +11,14 @@ describe('formatTimeRange', () => {
     expect(formatTimeRange(start, end)).toBe(expected);
   });
 
+  it.each([
+    ['08:00:00', '12:00:00', '8:00 AM–12:00 PM'],
+    ['14:30:00', '15:30:45', '2:30 PM–3:30 PM'],
+    ['08:00', '12:00:00', '8:00 AM–12:00 PM'],
+  ])('formats the API time of day %s-%s as %s, with no seconds shown', (start, end, expected) => {
+    expect(formatTimeRange(start, end)).toBe(expected);
+  });
+
   it('uses only regular spaces before AM/PM', () => {
     const result = formatTimeRange('08:00', '12:00');
     expect([...result].filter((c) => c !== ' ' && c.trim() === '')).toEqual([]);
@@ -22,6 +30,9 @@ describe('formatTimeRange', () => {
     ['08:60', '12:00'],
     ['8:00', '12:00'],
     ['08:00', 'noon'],
+    ['08:00:60', '12:00'],
+    ['08:00:5', '12:00'],
+    ['08:00:00:00', '12:00'],
   ])('throws for invalid range %s-%s', (start, end) => {
     expect(() => formatTimeRange(start, end)).toThrow(RangeError);
   });
