@@ -419,7 +419,7 @@ UX-DR23: **Out of the MVP** (MVP Scope v1.1 Invoice card). Photo slots — Befor
 UX-DR24: Status timeline and Version view on P-14 — events with dates and rejection comments; each "Version n sent" opens that Version read-only with a neutral banner "Version 1 · sent … · read only" and no actions. Without a Sent status, the timeline wording `[OPEN — OQ-48]`.
 UX-DR25: Quoted comment — amber block "Linda asked:" + plain-text comment, pinned in the Estimate editor when revising and on P-14.
 UX-DR26: **Out of the MVP** (not in MVP Scope v1.1). Estimate vs Invoice comparison (FR23) — phone: stacked rows "Estimate $90.00 → Invoice $120.00", chips Added/Removed (struck through)/Changed, unchanged lines collapsed into "n items unchanged", final difference row; desktop: two columns.
-UX-DR27: Profit figure — rows Invoiced (before tax) and Expenses (MVP Scope v1.1 Job profit); result line: green "Profit" or red "Loss −$x" with word and minus; below it "Only you see the profit."; with no Invoice, no result and the hint "Add an invoice and your expenses to see the profit of this job." or "Add an invoice to see the profit of this job." (Story 3.4; BA decision, 24 Nov 2026). Was: "Costs so far" with no result line, Completed-with-no-Invoice as Loss. No "Expected profit" and no Expected chip: there's no profit forecast (MVP Scope v1.1 Job profit).
+UX-DR27: Profit figure — rows Invoiced (before tax) and Expenses (MVP Scope v1.1 Job profit); result line: green "Profit" or red "Loss −$x" with word and minus; below it a lock icon and "Only you see the profit."; with no Invoice, no result and the hint "Add an invoice and your expenses to see the profit of this job." or "Add an invoice to see the profit of this job." (Story 3.4; BA decision, 24 Nov 2026). Was: "Costs so far" with no result line, Completed-with-no-Invoice as Loss. No "Expected profit" and no Expected chip: there's no profit forecast (MVP Scope v1.1 Job profit).
 UX-DR28: Document header for Customer pages and Provider preview — logo (≤ 56 px) or 48 px initials monogram, business name, all phones as tap-to-call links, address, email if set (M05 D3), divider, Document title and number, "Issued …" (+ "Due on receipt" on Invoices), Customer block with the Customer's name, address and phone (MVP Scope v1.1 Estimate card, Invoice card). The Customer's email, and the Provider logo and email in the header `[OPEN — OQ-57]`.
 UX-DR29: Customer action buttons — Approve and "Pay $150.00" as primary with amount; Reject as secondary. "Yes, approve" and "Send to Frank" replace the first tap in place; "Pay $150.00" opens the Payment page with Pay and Cancel (MVP Scope v1.1 Customer pays the invoice).
 UX-DR30: **Out of the MVP** (not in MVP Scope v1.1; every Invoice link has "Pay $150.00"). "Pay directly" box — subtle panel "Pay {business} directly", large tappable phone, Call secondary button.
@@ -444,7 +444,7 @@ UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary �
 
 **Interaction, accessibility and responsive**
 
-UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers (for a Visit, only today or a later date; past days inactive (BA decision, 24 Nov 2026)); Visit start and end time with the phone's time picker (BA decision, 24 Nov 2026; was: quick picks Morning 8–12, Afternoon 12–4, All day 8–5, Custom); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back, bell and the three-dot button on My Items rows, with accessible names; MI19 2.4 §2.1), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
+UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers (for a Visit, only today or a later date; past days inactive (BA decision, 24 Nov 2026)); Visit start and end time with the phone's time picker (BA decision, 24 Nov 2026; was: quick picks Morning 8–12, Afternoon 12–4, All day 8–5, Custom); the pickers look the way the phone is set up, and the fields always show MM/DD/YYYY and the 12-hour time (BA decision, 25 Nov 2026); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back, bell and the three-dot button on My Items rows, with accessible names; MI19 2.4 §2.1), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
 UX-DR47: Accessibility floor — 18 px body, works at 200% zoom and large text without truncation or horizontal scroll; 48 × 48 px targets with 8 px gaps; visible labels above every field; required fields marked with an asterisk (*), no "(optional)" labels (M05 D4); every password field has a show/hide toggle (M05 D6); errors in words + icon + colour with focus on the first error; text over a field's length limit isn't cut off while typing: on **Save**, "This is too long. Please shorten it." shows under the field and nothing is saved, for every field with a limit, the same rule as everywhere in the app since bug #197 (BA decision, 25 Nov 2026); semantic HTML; logical focus order; motion ≤ 200 ms and none with reduced motion; no time limits.
 UX-DR48: Responsive layouts — phone 360–599 single column; tablet 600–1023 same, centred max 640; desktop ≥ 1024 nav rail, P-11/P-12 are bottom sheets (centred dialogs on a computer) and whether the live Customer preview stays beside the form is designed with Epics 4–5 (BA decision, 25 Nov 2026; was: P-11/P-12 form + live Customer preview), sheets; the Job screen layout on desktop is left to the developers (BA decision, 24 Nov 2026), sheets as centred dialogs; Customer pages single column max 640 at any width and working inside messaging and email apps (MVP Scope v1.1 Non-functional requirements).
 UX-DR49: Customer page above-the-fold rule — on a 360 px phone, Document header, Total and the main button are visible together without scrolling for up to 3 Line items; longer Documents keep the main button in the sticky bar.
@@ -1244,12 +1244,12 @@ So that each piece of work has one place instead of a note in the van.
 
 **Given** the New Job form
 **When** it opens
-**Then** it has the title "New job", ✕ at the top right, **Save** at the bottom, and four parts from top to bottom: Customer *, Address, Job description *, Visits * (FR18; UX-DR47; BA decision, 24 Nov 2026)
+**Then** it has the title "New job", ✕ at the top right, **Cancel** and **Save** at the bottom (Cancel: BA decision, 25 Nov 2026), and four parts from top to bottom: Customer *, Address, Job description *, Visits * (FR18; UX-DR47; BA decision, 24 Nov 2026)
 **And** the Customer row shows the grey hint "Choose customer" and ›; a tap opens the Choose customer screen (Story 3.2) (UX-DR18)
 
 **Given** I have chosen a Customer
 **When** the form shows it
-**Then** the Customer row shows the name in bold and the email in grey, plus the phone if the Customer has one (phone not required: client decision, 24 Nov 2026; BA decision, 24 Nov 2026)
+**Then** the Customer row shows the name in bold and the email in grey, plus the Customer's first phone if there is one (BA decision, 25 Nov 2026; phone not required: client decision, 24 Nov 2026; BA decision, 24 Nov 2026)
 **And** a tap on the row opens Choose customer again to change the Customer
 
 **Given** I choose a Customer for the first time
@@ -1264,6 +1264,7 @@ So that each piece of work has one place instead of a note in the van.
 **When** I change it
 **Then** only this Job's address changes; the Customer's Addresses don't change (FR18; MVP Scope v1.1 Job card; BA decision, 24 Nov 2026)
 **And** the Address isn't required (BA decision, 24 Nov 2026)
+**And** the Address follows the rules of a Customer's Address: up to 250 characters, the same characters allowed (# included); the limit is checked on **Save**, and a longer text shows "This is too long. Please shorten it." under the field (BA decision, 25 Nov 2026)
 
 **Given** the Job description field
 **When** I type in it
@@ -1288,7 +1289,7 @@ So that each piece of work has one place instead of a note in the van.
 **Then** the Job is created with the status **Active** and today's creation date, the Job screen opens (Story 3.4), and no success notification is shown (FR20; MVP Scope v1.1 Job status; M20 5:43; BA decision, 24 Nov 2026)
 
 **Given** I made changes on the form
-**When** I tap ✕
+**When** I tap ✕ or **Cancel**
 **Then** "Discard changes?" is shown with **Keep editing** (blue) and **Discard** (white, red text and border) (UX-DR15; MI19 2.4 §6; BA decision, 24 Nov 2026)
 **And** **Discard** closes the form and no Job is created; a Customer created with **New customer** stays in Customers (Story 3.2)
 **And** **Keep editing** returns me to the form with everything kept
@@ -1322,7 +1323,7 @@ So that I never type the same Customer twice.
 **Given** the Choose customer screen
 **When** it loads
 **Then** it lists my Customers A–Z by name, the same order as on the Customers screen; archived Customers aren't shown (FR12, FR15; Story 2.2)
-**And** each row shows the name in bold, the email, the phone if the Customer has one, and › on the right (BA decision, 24 Nov 2026; phone not required: client decision, 24 Nov 2026)
+**And** each row shows the name in bold, the email, the Customer's first phone if there is one (BA decision, 25 Nov 2026), and › on the right (BA decision, 24 Nov 2026; phone not required: client decision, 24 Nov 2026)
 **And** it shows only my own Customers (NFR8)
 **And** its loading and error states are the same as on the Customers screen: skeleton rows while loading; on failure "Couldn't load. Check your signal and try again." with **Try again** (BA decision, 24 Nov 2026)
 
@@ -1404,8 +1405,8 @@ So that I stop forgetting appointments.
 
 **Given** I tap **Add visit**
 **When** the "Add visit" sheet (P-08) opens
-**Then** it has ✕, **Save** and four fields: Date, Start time, End time, Purpose (FR22; MVP Scope v1.1 Job card; M20 1:57; time window: BA decision, 24 Nov 2026)
-**And** Date uses the phone's date picker, shows MM/DD/YYYY and is today by default; Start time and End time use the phone's time picker in the 12-hour format; there's no End date field: an end time earlier than the start time is on the next day (UX-DR46; NFR6; next day: BA decision, 25 Nov 2026)
+**Then** it has ✕, **Cancel** and **Save** (Cancel: BA decision, 25 Nov 2026) and four fields: Date, Start time, End time, Purpose (FR22; MVP Scope v1.1 Job card; M20 1:57; time window: BA decision, 24 Nov 2026)
+**And** Date is today by default, and the fields always show the date as MM/DD/YYYY and the times in the 12-hour format, for example "11/25/2026" and "8:00 AM"; a tap opens the phone's own date or time picker, which looks the way the phone is set up (with a 24-hour phone it has no AM/PM), and the field still shows the 12-hour time (BA decision, 25 Nov 2026); there's no End date field: an end time earlier than the start time is on the next day (UX-DR46; NFR6; next day: BA decision, 25 Nov 2026)
 **And** Purpose is free text of up to 100 characters on one line; spaces at the start and the end are removed (BA decision, 24 Nov 2026)
 **And** the Purpose limit is checked on **Save**: typing isn't cut off, and if the text is longer than 100 characters, "This is too long. Please shorten it." shows under the field and the Visit isn't saved (UX-DR47; BA decision, 25 Nov 2026)
 
@@ -1413,7 +1414,7 @@ So that I stop forgetting appointments.
 **When** I tap **Add visit** or a Visit card
 **Then** the Add visit or Edit visit sheet doesn't open on top of the New Job sheet: it replaces the content of the same sheet, as the Item picker does; sheets never open on top of other sheets (UX-DR17; BA decision, 25 Nov 2026)
 **And** after **Save** or Cancel, the New Job form comes back with everything kept (BA decision, 25 Nov 2026)
-**And** how Back, ✕, Discard and swiping work on the replaced content isn't decided yet
+**And** how Back, ✕ and swiping work on the replaced content isn't decided yet
 **And** only today or a later date can be chosen; past days are inactive in the date picker (BA decision, 24 Nov 2026)
 
 **Given** the Visit form
@@ -1448,8 +1449,9 @@ So that I stop forgetting appointments.
 **Then** **Delete** deletes the Visit and the Visits part is shown without it; **Keep visit** changes nothing; no success notification is shown (FR22; UX-DR15; BA decision, 24 Nov 2026)
 
 **Given** I made changes in the Add visit or Edit visit sheet
-**When** I tap ✕
-**Then** "Discard changes?" is shown with **Keep editing** and **Discard**; without changes, the sheet closes at once (UX-DR15; MI19 2.4 §6; BA decision, 24 Nov 2026)
+**When** I tap ✕ or **Cancel**
+**Then** "Discard changes?" is shown with **Keep editing** and **Discard**; without changes, the sheet closes at once (UX-DR15; MI19 2.4 §6; BA decision, 24 Nov 2026; Cancel: BA decision, 25 Nov 2026)
+**And** on the New Job form, **Cancel** returns to the New Job form with everything kept (BA decision, 25 Nov 2026)
 
 **Given** a Visit
 **When** it is stored
@@ -1475,12 +1477,13 @@ So that I stop forgetting appointments.
 **And** Expenses have no Visit picker: an Expense has only a title and an amount (FR57; MVP Scope v1.1 Expenses on job)
 
 **Given** there is no signal
-**When** I save a Visit
+**When** I save a Visit on the Job screen
 **Then** what I entered stays in the sheet with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again** (NFR16, T 1:06:34; MVP Scope v1.1 Non-functional requirements; UX-DR38)
 
 **Given** the Visit was changed on another device since I opened it
-**When** I save
+**When** I save it on the Job screen
 **Then** saving is refused with "This was changed on another device. Reload to see the latest." and **Reload** (NFR21 `[ASSUMPTION]`; `[OPEN — OQ-64]`; UX-DR38)
+**And** on the New Job form neither case applies to a Visit: its **Save** sends nothing, and the Visits are sent with the Job when I tap **Save** on the New Job form (BA decision, 25 Nov 2026)
 
 **Given** another Provider's Visit
 **When** it is requested
@@ -1510,7 +1513,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Customer part
 **When** it renders
-**Then** it shows the Customer's name in bold, the phone if the Customer has one, the email, and the address of the Job; if the Job has no address, the address line isn't shown (FR18; MVP Scope v1.1 Job card; phone not required: client decision, 24 Nov 2026; BA decision, 24 Nov 2026)
+**Then** it shows the Customer's name in bold, the Customer's first phone if there is one (BA decision, 25 Nov 2026), the email, and the address of the Job; if the Job has no address, the address line isn't shown (FR18; MVP Scope v1.1 Job card; phone not required: client decision, 24 Nov 2026; BA decision, 24 Nov 2026)
 **And** when the Customer has a phone, tapping it starts a call (UX-DR46)
 
 **Given** the Visits part
@@ -1553,7 +1556,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has an Invoice
 **When** the Profit part renders
-**Then** it shows "Invoiced (before tax)" with the Invoice total before tax, "Expenses" with the Total of Expenses, and the Profit in large green; below it "Only you see the profit." (FR58, NFR11; MVP Scope v1.1 Job profit; M20 11:33; UX-DR27; BA decision, 24 Nov 2026)
+**Then** it shows "Invoiced (before tax)" with the Invoice total before tax, "Expenses" with the Total of Expenses, and the Profit in large green; below it a lock icon and "Only you see the profit.", as on the Customer card notes (BA decision, 25 Nov 2026) (FR58, NFR11; MVP Scope v1.1 Job profit; M20 11:33; UX-DR27; BA decision, 24 Nov 2026)
 **And** when the Expenses are larger than the Invoice total before tax, the result is shown as "Loss −$20.00" in red, with the word and the minus sign (UX-DR27; DESIGN.md Colors "Avoid colour as the only signal")
 **And** when the Job is Canceled, the Profit is still shown (BA decision, 24 Nov 2026), calculated as usual from the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (BA decision, 25 Nov 2026)
 
@@ -1619,6 +1622,15 @@ So that my list reflects where each Job really is.
 **When** I tap **Move to Active**
 **Then** at once, without a confirmation, the Job becomes **Active**, and its Estimate and Invoice become **Draft**: the Customer's earlier approval no longer counts, and I send the link again (BA decision, 24 Nov 2026)
 **And** it returns to the Active tab, in the group of its next Visit, or under **Not paid** if all its Visits have passed (Story 3.7)
+**And** the cancel date is cleared; if the Job is canceled again, the new date is recorded (BA decision, 25 Nov 2026)
+
+**Given** I tap **Cancel job** in the dialog or **Move to Active**
+**When** there is no signal
+**Then** the status doesn't change, and "Couldn't save. Check your signal and try again." shows with **Try again** (UX-DR38; BA decision, 25 Nov 2026)
+
+**Given** I tap **Cancel job** in the dialog or **Move to Active**
+**When** the Job was changed on another device since I opened it
+**Then** the status doesn't change, and "This was changed on another device. Reload to see the latest." shows with **Reload** (NFR21 `[ASSUMPTION]`; UX-DR38; BA decision, 25 Nov 2026)
 
 **Given** a Job is canceled or moved back to Active
 **When** the status changes
@@ -1664,7 +1676,7 @@ So that my Jobs stay accurate.
 
 **Given** the menu of an Active Job
 **When** I tap **Edit**
-**Then** the "Edit" sheet opens with ✕, **Save** and two fields filled in with the current values: **Job description *** and **Address** (FR18; MVP Scope v1.1 Job actions; BA decision, 24 Nov 2026)
+**Then** the "Edit" sheet opens with ✕, **Cancel** and **Save** (Cancel: BA decision, 25 Nov 2026) and two fields filled in with the current values: **Job description *** and **Address** (FR18; MVP Scope v1.1 Job actions; BA decision, 24 Nov 2026)
 **And** the fields follow the same rules as on the New Job form (Story 3.1): the Job description is one line of up to 100 characters, checked on **Save** with "This is too long. Please shorten it." (BA decision, 25 Nov 2026), and can't be empty or spaces only; the Address isn't required and changes only this Job
 **And** the Customer can't be changed; Visits are changed on the Visit itself (Story 3.3) and Expenses on the Expense itself (Story 6.1)
 
@@ -1673,7 +1685,7 @@ So that my Jobs stay accurate.
 **Then** the sheet closes and the Job screen shows the new values; no success notification is shown (BA decision, 24 Nov 2026)
 
 **Given** changes in the Edit sheet
-**When** I tap ✕
+**When** I tap ✕ or **Cancel**
 **Then** "Discard changes?" is shown with **Keep editing** and **Discard**; without changes, the sheet closes at once (UX-DR15; MI19 2.4 §6; BA decision, 24 Nov 2026)
 
 **Given** an Active Job with no Estimate and no Invoice, or only a Draft Estimate and/or a Draft Invoice
@@ -1798,7 +1810,8 @@ So that I see where I need to be as soon as I open it.
 **When** Home loads
 **Then** it lists the scheduled Visits for the next 3 days, including today, in my time zone (FR66; NFR6; MVP Scope v1.1 Main page; M20 1:57, 20:03)
 **And** each Visit is a Visit card: on the left the day in blue ("Today", "Tomorrow", or the weekday and date, for example "Fri, Nov 27"), the start time in bold and the end time in grey; on the right the purpose in bold, then "Customer · address" in grey, for example "Linda Brown · 14 Oak St, Austin", then the Job description in blue bold; › on the right (BA decision, 25 Nov 2026)
-**And** whether long texts on these cards are cut with "…" or wrap isn't decided yet, and whether tapping a Visit opens its Job `[OPEN — OQ-67]`
+**And** the purpose and the "Customer · address" line are shown in full and wrap onto more lines; the Job description takes one line and a longer one ends with "…" (BA decision, 25 Nov 2026)
+**And** whether tapping a Visit opens its Job `[OPEN — OQ-67]`
 
 **Given** I have no Visits in the next 3 days, or I have just signed up
 **When** Home loads
@@ -2482,7 +2495,7 @@ So that I finally know whether a Job made money.
 
 **Given** a Job with an Invoice of $150.00 including no tax and Expenses of $50.00
 **When** P-07 renders
-**Then** the Profit part shows "Invoiced (before tax)" $150.00 and "Expenses" $50.00, the result "Profit $100.00" in large green, and below it "Only you see the profit." (FR58; MVP Scope v1.1 Job profit; M20 11:33; Glossary "Profit"; UX-DR27; Story 3.4)
+**Then** the Profit part shows "Invoiced (before tax)" $150.00 and "Expenses" $50.00, the result "Profit $100.00" in large green, and below it a lock icon and "Only you see the profit.", as on the Customer card notes (BA decision, 25 Nov 2026) (FR58; MVP Scope v1.1 Job profit; M20 11:33; Glossary "Profit"; UX-DR27; Story 3.4)
 **And** "Invoiced" is the Invoice total **before tax**, and Profit = Invoiced − Expenses (FR58; MVP Scope v1.1 Job profit; M20 11:33)
 **And** there are no Payment fees in the MVP (FR58; MVP Scope v1.1 Job profit, Postponed Functionality)
 **And** Profit is visible only to me, never to the Customer (FR58, NFR11; MVP Scope v1.1 Job profit)
