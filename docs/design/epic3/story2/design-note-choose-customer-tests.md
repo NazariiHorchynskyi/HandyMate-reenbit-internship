@@ -122,3 +122,15 @@ Compared with 2.4-T1a (server tests and stubs, about 1 h 10 min): about twice th
 - stubs and the test host – 25 min;
 - the tests (30) – 1 h 30 min;
 - red check, lint, two reviews and fixes – 45 min.
+
+## 9. Progress
+- **2026-11-25, done** as in section 4, on `task/choose-customer-tests-#221` (from `feature/3.2-choose-or-add-customer`, no upstream):
+  - this note (`93a035f`), rewritten after the card of 25 Nov (about 12:00) and the developer's reply: Andriy's component contract instead of a route and a state service, the server stubbed at the HTTP level, "‹ New job", skeleton rows, the email search test, no "Save to Customers";
+  - the stubs `ChooseCustomer` (`chosen`, `closed`) and `ChooseCustomerRow` (`customer`) with empty templates (`96a5950`);
+  - `choose-customer.spec.ts`, 30 tests (`35c6c17`), fixed after `bmad-code-review` (`645410f`) and `bmad-review` (`9b4a677`).
+- **Red check:** all 30 new tests fail on the empty stubs, each on an assertion or a "No … is shown" from a helper (no compile error, crash or timeout); the 1976 existing tests pass; lint, format check and build pass. A throwaway build of the screen (never committed) passed 28 of them; the other two need the Customer form changes of 3.2-T2c ("Customer saved.", **Choose {name}**).
+- **Changed during review:** no `whenStable()` in the tests (it waits for the open request of the loading tests); the emails hold none of the searched texts; `chosen` checked with `toMatchObject` (extra fields allowed); Choose {name} may read `GET /api/customers/{id}`; the empty list answers `archivedCount: 0`; the error test covers no signal and a server error; the New customer sheet also closes on Escape; the "‹ New job" test after Cancel checks every value; the fixture is in the document so CSS hiding counts; the title under the sheet is not checked.
+- **Pinned from the 3.2-T2a layouts, beyond the card:** a row shows the phone that matched the search, else the first (4.5), and no Address in place of the phone; the duplicate banner has **Choose {name}** and **Save anyway**, no **Open existing customer**; **Choose {name}** asks no "Discard changes?" (still a question in section 7).
+- **Deferred** to `deferred-work.md`: formatting-only searches, a failed Save in this flow, Choose {name} for a Customer not in the list, a second opening, one `app-choose-customer` after the merge with 3.1, the all-archived empty state.
+- **PR size:** 5 files, +1238 lines (the spec 1046, this note, two stubs, `deferred-work.md`).
+- **Actual:** about 45 min (2026-11-25, 11:55–12:40), including the wait at stop 1; the estimate was 2.75 h.
