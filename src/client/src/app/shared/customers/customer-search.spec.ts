@@ -1,5 +1,10 @@
 import { CustomerListItemResponse } from '../../api/generated/api-client';
-import { ARCHIVED_CUSTOMER_NOUN, counterText, searchCustomers } from './customer-search';
+import {
+  ARCHIVED_CUSTOMER_NOUN,
+  counterText,
+  matchCustomers,
+  searchCustomers,
+} from './customer-search';
 
 function item(
   name: string,
@@ -52,6 +57,38 @@ describe('searchCustomers', () => {
       '12 Oak St, Apt 2',
       undefined,
     ]);
+  });
+
+  it('keeps the Customers rows to the id, the name and the meta line: never the email, which is not searched', () => {
+    for (const row of searchCustomers(ITEMS, '')) {
+      expect(Object.keys(row).sort()).toEqual(['id', 'meta', 'name']);
+    }
+    expect(names('customer@example')).toEqual([]);
+    expect(names('example.com')).toEqual([]);
+  });
+});
+
+describe('matchCustomers', () => {
+  it('returns the whole Customer and the phone that matched, else the first, else none', () => {
+    const all = matchCustomers(ITEMS, '');
+    expect(all.map((match) => match.customer)).toEqual(ITEMS);
+    expect(all.map((match) => match.phone)).toEqual([
+      '5550101111',
+      '5550104417',
+      undefined,
+      undefined,
+    ]);
+    expect(matchCustomers(ITEMS, '(555) 234')).toEqual([
+      { customer: ITEMS[1], phone: '5552345678' },
+    ]);
+  });
+
+  it('finds by the name and by phone digits only, as searchCustomers', () => {
+    for (const text of ['', 'ort', 'JOSE', '010', '555-01', 'Apt 2', 'customer@example', 'zz']) {
+      expect(matchCustomers(ITEMS, text).map((match) => match.customer.id)).toEqual(
+        searchCustomers(ITEMS, text).map((row) => row.id),
+      );
+    }
   });
 });
 
