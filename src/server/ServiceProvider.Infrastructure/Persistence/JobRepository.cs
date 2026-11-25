@@ -19,6 +19,8 @@ internal sealed class JobRepository : IJobRepository
 
     public Task<JobDetails?> GetAsync(Guid jobId, CancellationToken cancellationToken) => throw new NotImplementedException();
 
+    public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) => throw new NotImplementedException();
+
     public Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken) => throw new NotImplementedException();
 
     public Task<bool> SaveChangesAsync(CancellationToken cancellationToken) => throw new NotImplementedException();

@@ -147,3 +147,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
   summary: The New Job tests do not pin the Address rules: only the characters letters, digits and `. , ' " & / ( ) ! - #`, and up to 250 characters ("Use up to 250 characters.").
   evidence: Real (medium): the Job Address keeps the Customer Address rules, but no test sends a 251-character or invalid Address, so a form that accepts them passes all 29. Add the tests in 3.1-T2c, or a follow-up. The feature code for these rules is in `features/customers/`, and features must not import from each other, so the rule needs moving to a shared level first.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
+  summary: Add a `JobRepository` test on SQL Server that proves the Visit concurrency rules, and an API test of `409` for add and delete.
+  evidence: Only a mocked `SaveChangesAsync` returning false is tested. Two contexts loading one Job should show the second save returning false after two adds, two updates of one Visit, and a delete after an add, and a delete and an update of the same Visit in either order; `FindAsync` should return null for another Provider's Job. Design note risk 6 records the gap; it needs the 3.3-T1b repository.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
+  summary: Decide what a Provider does with a Job whose 5 Visits are all dated before today.
+  evidence: The 5-Visit limit refuses a 6th Visit and the past lock refuses deleting a past one, so no Visit can be added. A product decision for the BA/QA intern (design note section 7); not verified with the client.

@@ -54,4 +54,10 @@ public static class JobErrorCodes
 
     /// <summary>A Visit purpose with a line break (field <c>visits[i].purpose</c>).</summary>
     public const string VisitPurposeInvalid = "visit.purpose_invalid";
+
+    /// <summary>A Visit that is added or changed is dated before today (field <c>date</c>); today is valid (Story 3.3).</summary>
+    public const string VisitDateInPast = "visit.date_in_past";
+
+    /// <summary>A Visit dated before today is changed or deleted; it is view only (field <c>visitId</c>; Story 3.3).</summary>
+    public const string VisitPastLocked = "visit.past_locked";
 }

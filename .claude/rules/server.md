@@ -72,7 +72,8 @@ src/server/
 │   │   └── CustomerRules.cs          # Customer card field rules (reuses the Company profile phone rule)
 │   ├── Jobs/
 │   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits
-│   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose) with its own id; no Provider of its own, reached only through its Job
+│   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Version) with its own id; no Provider of its own, reached only through its Job
+│   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: too many Visits, the only Visit, a past Visit
 │   │   ├── JobStatus.cs              # Active (Completed and Canceled come with Story 3.5)
 │   │   └── JobRules.cs               # Description, purpose and Visit count rules; the address keeps the Customer Address rules
 │   └── Providers/
@@ -111,8 +112,9 @@ src/server/
 │   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
 │   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
 │   ├── Jobs/
-│   │   ├── CreateJob/, GetJob/       # Command (or Query) + handler for each use case; create reads the saved Job back
-│   │   ├── JobValidator.cs           # Field errors before anything is loaded, in the order of the request body
+│   │   ├── CreateJob/, GetJob/, AddVisit/, UpdateVisit/, DeleteVisit/  # Command (or Query) + handler for each use case; create reads the saved Job back
+│   │   ├── JobValidator.cs, VisitValidator.cs  # Field errors before anything is loaded; the Job one in the order of the request body, the Visit one also checks the date against today
+│   │   ├── VisitChangeResult.cs, VisitChangeStatus.cs, VisitDeleteResult.cs, VisitDeleteStatus.cs  # Outcomes of adding, updating and deleting a Visit
 │   │   └── JobInput.cs, JobDetails.cs, CreateJobResult.cs, JobError.cs, JobErrorCodes.cs, IJobRepository.cs
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail
 │   ├── Persistence/IUnitOfWork.cs

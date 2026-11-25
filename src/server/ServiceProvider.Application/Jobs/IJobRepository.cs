@@ -17,10 +17,16 @@ public interface IJobRepository
     /// </summary>
     Task<JobDetails?> GetAsync(Guid jobId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The Job to change (tracked), with its Visits; null when it does not exist or belongs to another Provider. The
+    /// Visits are the Job's own, so a Visit id that is not among them is another Job's, or already deleted.
+    /// </summary>
+    Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken);
+
     /// <summary>Whether the Customer exists and is the current Provider's; an archived Customer counts.</summary>
     Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken);
 
-    /// <summary>Saves the added Job and its Visits in one transaction.</summary>
+    /// <summary>Saves the added Job and its Visits, or the change made to a Job found with <see cref="FindAsync"/>, in one transaction.</summary>
     /// <returns>True when saved; false when another save changed a loaded Job after it was loaded.</returns>
     Task<bool> SaveChangesAsync(CancellationToken cancellationToken);
 }

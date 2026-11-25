@@ -23,7 +23,7 @@ public sealed class GetJobQueryHandlerTests
             new JobCustomer(Guid.NewGuid(), "Mary-Jane O'Brien", "mj@example.com", "5552345678"),
             "12 Main St, Apt #4",
             "Fix kitchen sink",
-            [new VisitDetails(Guid.NewGuid(), new DateOnly(2026, 11, 25), new TimeOnly(9, 0), new TimeOnly(11, 30), "Inspect the leak")],
+            [new VisitDetails(Guid.NewGuid(), new DateOnly(2026, 11, 25), new TimeOnly(9, 0), new TimeOnly(11, 30), "Inspect the leak", 0)],
             0);
         _repository.GetAsync(job.Id, Arg.Any<CancellationToken>()).Returns(job);
 
