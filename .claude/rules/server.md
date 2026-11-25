@@ -73,9 +73,10 @@ src/server/
 │   ├── Jobs/
 │   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits
 │   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Position = entered order, Version) with its own id; no Provider of its own, reached only through its Job
-│   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: too many Visits, the only Visit, a past Visit
+│   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: too many Visits, the only Visit, a Visit that is over
 │   │   ├── JobStatus.cs              # Active (Completed and Canceled come with Story 3.5)
-│   │   └── JobRules.cs               # Description, purpose and Visit rules (today or later via TodayIn, an earlier end is the next day, up to 23 hours); the address keeps the Customer Address rules
+│   │   └── JobRules.cs               # Description, purpose and Visit rules (an earlier end is the next day; NowIn gives the Provider's local time,
+│   │                                 #   IsVisitLocked: a Visit is over once its day and its end have passed); the address keeps the Customer Address rules
 │   └── Providers/
 │       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version
 │       ├── ProviderPhone.cs, CompanyProfileRules.cs   # Phones and the Company profile field rules
@@ -113,7 +114,10 @@ src/server/
 │   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
 │   ├── Jobs/
 │   │   ├── CreateJob/, GetJob/, AddVisit/, UpdateVisit/, DeleteVisit/  # Command (or Query) + handler for each use case; create reads the saved Job back
-│   │   ├── JobValidator.cs, VisitValidator.cs  # Field errors before anything is loaded; the Job one in the order of the request body, the Visit one also checks the date against today
+│   │   ├── JobValidator.cs, VisitValidator.cs  # Field errors before anything is loaded; the Job one in the order of the request body; VisitValidator
+│   │   │                             #   holds the checks of one Visit (used by both) and refuses a Visit that is already over
+│   │   ├── OneLineTextValidator.cs   # The one-line text check shared by the description and the Visit purpose
+│   │   ├── VisitRuleErrors.cs        # Turns a broken Job rule (VisitRuleException) into its error code and field
 │   │   ├── VisitChangeResult.cs, VisitChangeStatus.cs, VisitDeleteResult.cs, VisitDeleteStatus.cs  # Outcomes of adding, updating and deleting a Visit
 │   │   └── JobInput.cs, JobDetails.cs, CreateJobResult.cs, JobError.cs, JobErrorCodes.cs, IJobRepository.cs
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail
@@ -132,7 +136,8 @@ src/server/
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
 │   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
-│   │   ├── JobRepository.cs          # Jobs with their Visits: add, read with the Visits by date, start time and the entered order, Customer check
+│   │   ├── JobRepository.cs          # Jobs with their Visits: add, read with the Visits by date, start time and the entered order, find (tracked,
+│   │   │                             #   for Visit changes), Customer check
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
 │   ├── Auth/                         # JwtTokenService, RefreshTokenStore, JwtSettings (+ validator)

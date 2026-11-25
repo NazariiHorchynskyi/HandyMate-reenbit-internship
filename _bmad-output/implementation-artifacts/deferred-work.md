@@ -210,3 +210,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
   summary: Decide what a Provider does with a Job whose 5 Visits are all dated before today.
   evidence: The 5-Visit limit refuses a 6th Visit and the past lock refuses deleting a past one, so no Visit can be added. A product decision for the BA/QA intern (design note section 7); not verified with the client.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1b-visit-endpoints.md`
+  summary: Update `.claude/rules/server.md` for 3.3-T1b (no 23-hour limit, the Visit lock, `VisitRuleErrors.cs`, `JobRepository.FindAsync`, `AddVisitVersion`).
+  evidence: The rules file still describes Visits as "up to 23 hours" and misses the new file and method; agent-context edits are done in flow step 6.
