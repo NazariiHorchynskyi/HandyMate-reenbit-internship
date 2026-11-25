@@ -45,6 +45,7 @@ public sealed class AddJobsMigrationTests
                 new ColumnRow("EndTime", "time", null, "NO", null),
                 new ColumnRow("Id", "uniqueidentifier", null, "NO", null),
                 new ColumnRow("JobId", "uniqueidentifier", null, "NO", null),
+                new ColumnRow("Position", "int", null, "NO", null),
                 new ColumnRow("Purpose", "nvarchar", 100, "NO", null),
                 new ColumnRow("StartTime", "time", null, "NO", null),
             ],

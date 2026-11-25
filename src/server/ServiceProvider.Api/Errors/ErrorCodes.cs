@@ -216,14 +216,20 @@ internal static class ErrorCodes
     /// <summary>A Visit without a date (field error).</summary>
     public const string VisitDateRequired = JobErrorCodes.VisitDateRequired;
 
+    /// <summary>A Visit dated before today in the Provider's time zone (field error, Design Note 3.1-T1b, decision E2).</summary>
+    public const string VisitDateInPast = JobErrorCodes.VisitDateInPast;
+
     /// <summary>A Visit without a start time (field error).</summary>
     public const string VisitStartTimeRequired = JobErrorCodes.VisitStartTimeRequired;
 
     /// <summary>A Visit without an end time (field error).</summary>
     public const string VisitEndTimeRequired = JobErrorCodes.VisitEndTimeRequired;
 
-    /// <summary>A Visit whose end time is not later than its start time (field error).</summary>
+    /// <summary>A Visit whose end time equals its start time (field error); an earlier end means the next day (decision F).</summary>
     public const string VisitEndNotAfterStart = JobErrorCodes.VisitEndNotAfterStart;
+
+    /// <summary>A Visit longer than 23 hours, counting an earlier end as the next day (field error).</summary>
+    public const string VisitDurationTooLong = JobErrorCodes.VisitDurationTooLong;
 
     /// <summary>A Visit without a purpose, or with spaces only (field error).</summary>
     public const string VisitPurposeRequired = JobErrorCodes.VisitPurposeRequired;

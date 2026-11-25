@@ -1481,6 +1481,165 @@ export class EmailConfirmationClient {
 @Injectable({
     providedIn: 'root'
 })
+export class JobsClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Creates a Job of the signed-in Provider with its Visits (Story 3.1).
+     * @return Created
+     */
+    createJob(body: CreateJobRequest): Observable<JobResponse> {
+        let url_ = this.baseUrl + "/api/jobs";
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreateJob(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreateJob(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<JobResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<JobResponse>;
+        }));
+    }
+
+    protected processCreateJob(response: HttpResponseBase): Observable<JobResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as JobResponse;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Returns one Job with its Visits; only the signed-in Provider's own Jobs (Story 3.1).
+     * @return OK
+     */
+    getJob(id: string): Observable<JobResponse> {
+        let url_ = this.baseUrl + "/api/jobs/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetJob(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetJob(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<JobResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<JobResponse>;
+        }));
+    }
+
+    protected processGetJob(response: HttpResponseBase): Observable<JobResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as JobResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class MeClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -2514,6 +2673,34 @@ export interface CreateCustomerRequest {
     [key: string]: any;
 }
 
+/** Body of `POST /api/jobs`: a new Job with its Visits. The Customer, the description and 1 to 5 Visits are required. */
+export interface CreateJobRequest {
+    /** One of the signed-in Provider's Customers, archived ones included; any other id returns `job.customer_not_found` on this field. */
+    customerId: string | undefined;
+    /** Where the work is done; optional. The Customer Address rules: cleaned up first, up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' " / ( ) ! - #`. Saved as a copy: editing the Customer's Address later does not change it. */
+    address: string | undefined;
+    /** A short description; required, trimmed, one line, up to 100 characters, any other characters allowed. */
+    description: string | undefined;
+    /** 1 to 5 Visits, in any order; the answer sorts them by date, then start time, then the order they were entered in. */
+    visits: CreateVisitRequest[] | undefined;
+
+    [key: string]: any;
+}
+
+/** One Visit of a new Job, in the Provider's local time, without a time zone. */
+export interface CreateVisitRequest {
+    /** The day, e.g. `2026-11-25`; required, today or later in the Provider's time zone (an earlier day is `visit.date_in_past`). A value that is not a date makes the whole body unreadable (`validation.failed` without field errors). */
+    date: string | undefined;
+    /** The local start time, e.g. `14:30:00`; required. */
+    startTime: string | undefined;
+    /** The local end time; required and not equal to the start time (`visit.end_not_after_start`). An end earlier than the start means the next day, e.g. `23:00:00` to `01:00:00` is one Visit of two hours. At most 23 hours after the start (`visit.duration_too_long`), so `09:00:00` to `08:00:00` is the longest from 9 AM. */
+    endTime: string | undefined;
+    /** What the Visit is for; required, trimmed, one line, up to 100 characters, any other characters allowed. */
+    purpose: string | undefined;
+
+    [key: string]: any;
+}
+
 /** What an Address is to the Customer. Stored by name, so the order of the values can change freely. */
 export enum CustomerAddressLabel {
     Home = "Home",
@@ -2600,6 +2787,45 @@ export interface ForgotPasswordRequest {
     email: string | undefined;
 
     [key: string]: any;
+}
+
+/** The Customer of a Job: contact details only, never the private notes. */
+export interface JobCustomerResponse {
+    /** The Customer id. */
+    id: string;
+    /** The Customer's name. */
+    name: string;
+    /** The Customer's email. */
+    email: string;
+    /** The Customer's first phone as 10 digits, e.g. `5552345678`; null when none. The client formats it. */
+    phone: string | undefined;
+
+    [key: string]: any;
+}
+
+/** A Job, as `POST /api/jobs` and `GET /api/jobs/{id}` return it. */
+export interface JobResponse {
+    /** The Job id. */
+    id: string;
+    status: JobStatus;
+    /** The day the Job was created in the Provider's time zone, e.g. `2026-11-24`. */
+    createdOn: string;
+    customer: JobCustomerResponse;
+    /** The Job's own address, in its cleaned-up form; null when none. */
+    address: string | undefined;
+    /** The short description, trimmed. */
+    description: string;
+    /** The Visits, sorted by date, then start time, then the order they were entered in. */
+    visits: VisitResponse[];
+    /** The edit-conflict version: 0 for a new Job. */
+    version: number;
+
+    [key: string]: any;
+}
+
+/** The status of a Job (Story 3.1, Design Note 3.1-T1a/T1b): a new Job is Active. Completed and Canceled come with Story 3.5. */
+export enum JobStatus {
+    Active = "Active",
 }
 
 /** The signed-in user, as returned by `GET /api/me`. */
@@ -2808,6 +3034,22 @@ export interface UpdateTaxAndTimeZoneRequest {
     [key: string]: any;
 }
 
+/** One Visit of a Job, in the Provider's local time, without a time zone. */
+export interface VisitResponse {
+    /** The Visit id. */
+    id: string;
+    /** The day, e.g. `2026-11-25`. */
+    date: string;
+    /** The local start time, e.g. `14:30:00`. */
+    startTime: string;
+    /** The local end time; earlier than the start time when the Visit ends the next day. */
+    endTime: string;
+    /** What the Visit is for, trimmed. */
+    purpose: string;
+
+    [key: string]: any;
+}
+
 export enum ApiFieldErrorCode {
     Server_unexpected = "server.unexpected",
     Auth_unauthorized = "auth.unauthorized",
@@ -2861,6 +3103,24 @@ export enum ApiFieldErrorCode {
     Catalog_item_price_out_of_range = "catalog_item.price_out_of_range",
     Catalog_item_type_required = "catalog_item.type_required",
     Catalog_item_tax_status_required = "catalog_item.tax_status_required",
+    Job_customer_required = "job.customer_required",
+    Job_customer_not_found = "job.customer_not_found",
+    Job_description_required = "job.description_required",
+    Job_description_too_long = "job.description_too_long",
+    Job_description_invalid = "job.description_invalid",
+    Job_address_too_long = "job.address_too_long",
+    Job_address_invalid = "job.address_invalid",
+    Job_visits_required = "job.visits_required",
+    Job_too_many_visits = "job.too_many_visits",
+    Visit_date_required = "visit.date_required",
+    Visit_date_in_past = "visit.date_in_past",
+    Visit_start_time_required = "visit.start_time_required",
+    Visit_end_time_required = "visit.end_time_required",
+    Visit_end_not_after_start = "visit.end_not_after_start",
+    Visit_duration_too_long = "visit.duration_too_long",
+    Visit_purpose_required = "visit.purpose_required",
+    Visit_purpose_too_long = "visit.purpose_too_long",
+    Visit_purpose_invalid = "visit.purpose_invalid",
 }
 
 export enum ApiProblemDetailsCode {
@@ -2916,6 +3176,24 @@ export enum ApiProblemDetailsCode {
     Catalog_item_price_out_of_range = "catalog_item.price_out_of_range",
     Catalog_item_type_required = "catalog_item.type_required",
     Catalog_item_tax_status_required = "catalog_item.tax_status_required",
+    Job_customer_required = "job.customer_required",
+    Job_customer_not_found = "job.customer_not_found",
+    Job_description_required = "job.description_required",
+    Job_description_too_long = "job.description_too_long",
+    Job_description_invalid = "job.description_invalid",
+    Job_address_too_long = "job.address_too_long",
+    Job_address_invalid = "job.address_invalid",
+    Job_visits_required = "job.visits_required",
+    Job_too_many_visits = "job.too_many_visits",
+    Visit_date_required = "visit.date_required",
+    Visit_date_in_past = "visit.date_in_past",
+    Visit_start_time_required = "visit.start_time_required",
+    Visit_end_time_required = "visit.end_time_required",
+    Visit_end_not_after_start = "visit.end_not_after_start",
+    Visit_duration_too_long = "visit.duration_too_long",
+    Visit_purpose_required = "visit.purpose_required",
+    Visit_purpose_too_long = "visit.purpose_too_long",
+    Visit_purpose_invalid = "visit.purpose_invalid",
 }
 
 export interface FileParameter {

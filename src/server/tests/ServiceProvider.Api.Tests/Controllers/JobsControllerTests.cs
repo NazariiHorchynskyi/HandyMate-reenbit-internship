@@ -55,9 +55,10 @@ public sealed class JobsControllerTests
             description = "  Fix kitchen sink ",
             visits = new object[]
             {
-                Visit("2026-12-02", "09:00:00", "10:00:00", "Replace the valve"),
-                Visit("2026-12-01", "13:00:00", "14:30:00", " Fit the new tap "),
-                Visit("2026-12-01", "08:00:00", "09:00:00", "Inspect the leak"),
+                Visit(Day(2, clock), "09:00:00", "10:00:00", "Replace the valve"),
+                Visit(Day(1, clock), "23:00:00", "01:00:00", "Emergency call"),
+                Visit(Day(1, clock), "13:00:00", "14:30:00", " Fit the new tap "),
+                Visit(Day(1, clock), "08:00:00", "09:00:00", "Inspect the leak"),
             },
         });
 
@@ -83,21 +84,23 @@ public sealed class JobsControllerTests
         Assert.Equal("mj@example.com", customer.GetProperty("email").GetString());
         Assert.Equal("5553456789", customer.GetProperty("phone").GetString());
 
-        // Sorted by date and then by start time, whatever the order sent.
+        // Sorted by date and then by start time, whatever the order sent. The 11 PM Visit ends at 1 AM the next day
+        // (decision F) and comes back as sent, on its start day.
         var visits = job.GetProperty("visits").EnumerateArray().ToArray();
         Assert.All(visits, visit => Assert.Equal(["date", "endTime", "id", "purpose", "startTime"], PropertyNames(visit)));
         Assert.Equal(
             [
-                ("2026-12-01", "08:00:00", "09:00:00", "Inspect the leak"),
-                ("2026-12-01", "13:00:00", "14:30:00", "Fit the new tap"),
-                ("2026-12-02", "09:00:00", "10:00:00", "Replace the valve"),
+                (Day(1, clock), "08:00:00", "09:00:00", "Inspect the leak"),
+                (Day(1, clock), "13:00:00", "14:30:00", "Fit the new tap"),
+                (Day(1, clock), "23:00:00", "01:00:00", "Emergency call"),
+                (Day(2, clock), "09:00:00", "10:00:00", "Replace the valve"),
             ],
             visits.Select(visit => (
                 visit.GetProperty("date").GetString()!,
                 visit.GetProperty("startTime").GetString()!,
                 visit.GetProperty("endTime").GetString()!,
                 visit.GetProperty("purpose").GetString()!)));
-        Assert.Equal(3, visits.Select(visit => visit.GetProperty("id").GetGuid()).Distinct().Count());
+        Assert.Equal(4, visits.Select(visit => visit.GetProperty("id").GetGuid()).Distinct().Count());
 
         using var read = await SendAsync(client, provider, HttpMethod.Get, created.Headers.Location!.AbsolutePath);
         var readJob = await AssertOkNoStoreAsync(read);
@@ -139,8 +142,8 @@ public sealed class JobsControllerTests
             visits = new object[]
             {
                 new { },
-                Visit("2026-12-01", "14:00:00", "13:00:00", new string('p', 101)),
-                Visit("2026-12-01", "08:00:00", "09:00:00", "Inspect\nthe leak"),
+                Visit(Day(1), "14:00:00", "14:00:00", new string('p', 101)),
+                Visit(Day(1), "08:00:00", "09:00:00", "Inspect\nthe leak"),
             },
         });
         Assert.Equal(
@@ -162,7 +165,7 @@ public sealed class JobsControllerTests
             customerId,
             address = "12 Main St @ the back",
             description = "Fix\nsink",
-            visits = Enumerable.Range(1, 6).Select(day => Visit($"2026-12-0{day}", "08:00:00", "09:00:00", "Inspect the leak")).ToArray(),
+            visits = Enumerable.Range(1, 6).Select(day => Visit(Day(day), "08:00:00", "09:00:00", "Inspect the leak")).ToArray(),
         });
         Assert.Equal(
             [
@@ -187,7 +190,7 @@ public sealed class JobsControllerTests
         {
             customerId,
             description = "Fix kitchen sink",
-            visits = new object?[] { Visit("2026-12-01", "08:00:00", "09:00:00", "Inspect the leak"), null },
+            visits = new object?[] { Visit(Day(1), "08:00:00", "09:00:00", "Inspect the leak"), null },
         });
 
         Assert.Equal(
@@ -202,7 +205,7 @@ public sealed class JobsControllerTests
     }
 
     [Fact]
-    public async Task Two_Visits_in_the_same_slot_come_back_in_the_same_order_from_the_create_and_the_read()
+    public async Task Two_Visits_in_the_same_slot_come_back_in_the_order_they_were_sent_from_the_create_and_the_read()
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
@@ -215,20 +218,46 @@ public sealed class JobsControllerTests
             description = "Fix kitchen sink",
             visits = new object[]
             {
-                Visit("2026-12-01", "09:00:00", "10:00:00", "Replace the valve"),
-                Visit("2026-12-01", "09:00:00", "11:00:00", "Fit the new tap"),
+                Visit(Day(1), "09:00:00", "10:00:00", "Replace the valve"),
+                Visit(Day(1), "09:00:00", "11:00:00", "Fit the new tap"),
             },
         });
 
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var job = await ReadJsonAsync(created);
-        Assert.Equal(
-            ["Fit the new tap", "Replace the valve"],
-            job.GetProperty("visits").EnumerateArray().Select(visit => visit.GetProperty("purpose").GetString()!).Order(StringComparer.Ordinal));
+        Assert.Equal(["Replace the valve", "Fit the new tap"], Purposes(job));
 
-        // The id breaks the tie, so the pair has one order in every answer.
+        // The entered order breaks the tie, so the pair comes back as sent in every answer.
         using var read = await SendAsync(client, provider, HttpMethod.Get, created.Headers.Location!.AbsolutePath);
-        Assert.Equal(job.ToString(), (await AssertOkNoStoreAsync(read)).ToString());
+        var readJob = await AssertOkNoStoreAsync(read);
+        Assert.Equal(["Replace the valve", "Fit the new tap"], Purposes(readJob));
+        Assert.Equal(job.ToString(), readJob.ToString());
+
+        static string[] Purposes(JsonElement job) =>
+            [.. job.GetProperty("visits").EnumerateArray().Select(visit => visit.GetProperty("purpose").GetString()!)];
+    }
+
+    [Fact]
+    public async Task A_Visit_before_today_is_date_in_past_on_its_date_and_saves_nothing()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var customerId = await CreateCustomerAsync(client, provider);
+
+        using var response = await SendAsync(client, provider, HttpMethod.Post, JobsUrl, new
+        {
+            customerId,
+            description = "Fix kitchen sink",
+            visits = new object[]
+            {
+                Visit(Day(1), "08:00:00", "09:00:00", "Inspect the leak"),
+                Visit(Day(-1), "08:00:00", "09:00:00", "Replace the valve"),
+            },
+        });
+
+        Assert.Equal([("visits[1].date", ErrorCodes.VisitDateInPast)], await AssertValidationFailedAsync(response));
+        Assert.Equal(0, await CountJobsAsync(factory, provider));
     }
 
     // Passes with the stub already: model binding refuses the body before the action runs.
@@ -377,7 +406,7 @@ public sealed class JobsControllerTests
         {
             customerId = customerOfB,
             description = "Fix kitchen sink",
-            visits = new object[] { Visit("2026-12-01", "08:00:00", "09:00:00", "Inspect the leak") },
+            visits = new object[] { Visit(Day(1), "08:00:00", "09:00:00", "Inspect the leak") },
             providerId = providerA.Id,
             status = "Canceled",
             version = 5,
@@ -420,7 +449,18 @@ public sealed class JobsControllerTests
         new { date, startTime, endTime, purpose };
 
     private static JobBody ValidJob(Guid customerId) =>
-        new(customerId, null, "Fix kitchen sink", [Visit("2026-12-01", "08:00:00", "09:00:00", "Inspect the leak")]);
+        new(customerId, null, "Fix kitchen sink", [Visit(Day(1), "08:00:00", "09:00:00", "Inspect the leak")]);
+
+    /// <summary>
+    /// Today in <see cref="TimeZoneId"/> on <paramref name="clock"/> (the system clock by default) plus
+    /// <paramref name="offset"/> days, as the API writes a date. The server refuses
+    /// a Visit before today (decision E2), so valid dates use an offset of 1 or more: a day that is still in the future if
+    /// midnight passes during the test.
+    /// </summary>
+    private static string Day(int offset, TimeProvider? clock = null) =>
+        DateOnly.ParseExact(TodayIn(TimeZoneId, clock ?? TimeProvider.System), "yyyy-MM-dd", CultureInfo.InvariantCulture)
+            .AddDays(offset)
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     /// <summary>The day <paramref name="clock"/> shows in <paramref name="timeZoneId"/>, as the API writes a date.</summary>
     private static string TodayIn(string timeZoneId, TimeProvider clock) =>

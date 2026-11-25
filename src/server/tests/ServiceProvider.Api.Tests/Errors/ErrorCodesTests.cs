@@ -55,7 +55,7 @@ public sealed partial class ErrorCodesTests
     {
         var jobCodes = CodesOf(typeof(JobErrorCodes));
 
-        Assert.Equal(16, jobCodes.Length);
+        Assert.Equal(18, jobCodes.Length);
         Assert.All(jobCodes, code => Assert.Contains(code, ErrorCodes.All));
     }
 
