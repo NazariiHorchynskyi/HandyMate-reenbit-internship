@@ -83,13 +83,13 @@ src/client/
         │   │   ├── verify-email/     # verify-email-page/, verify-email.service.ts, verify-email.routes.ts
         │   │   └── reset-password/   # Forgot password and Set a new password: reset-password-page/, service, errors, routes
         │   ├── onboarding/           # P-02 after sign-up (business name and phone): onboarding-page/, service, validators, errors, routes
-        │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts; choose-customer/ (Choose customer
-        │   │                         #   shown by the New Job page: `chosen`, `closed`) and choose-customer-row/ (3.2-T2b stubs)
+        │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts; choose-customer/ (Choose customer, a
+        │   │                         #   full-screen panel shown by the New Job page: `chosen`, `closed`; New customer opens the shared form) and
+        │   │                         #   choose-customer-row/ (name, email, phone, ›)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), _customer-list.scss (search and row styles
-        │   │                         #   of both lists), customer-search.ts (search rules, meta line, counter), customer-page/ (the card,
-        │   │                         #   /customers/:id, archived banner with Restore), customer-form/ (New and Edit sheet, Archive customer),
-        │   │                         #   customer.service.ts, customer-validators.ts, customer-errors.ts, customer-messages.ts, customers.routes.ts
+        │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore),
+        │   │                         #   customers.routes.ts; the form, service and search are in shared/customers/
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
         │   │                         #   service, draft service (kept on ← Back), validators, errors, logo-image.ts (shrinks the logo)
         │   ├── tax-and-time-zone/    # P-23 (/more/tax-and-time-zone): tax-and-time-zone-page/, service (+ draft), tax-rules.ts,
@@ -105,6 +105,10 @@ src/client/
         │
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone; fold.ts (case and accents, shared by the searches)
+            ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
+            │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
+            │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedMessage`,
+            │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── items/                # Catalog item code shared by My Items and the Item picker: item-search.ts,
             │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot;
             │                         #   `selected` makes it a checkbox) and item-row-data.ts (what the row shows), catalog-item.ts
@@ -113,8 +117,9 @@ src/client/
             │                         #   shows Save to My Items, `entered` returns an unsaved item), item-picker/ (the Item picker sheet:
             │                         #   the caller passes the items in, `done` returns them; Add new item shows the form in its place)
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages),
-            │                         #   validation-messages.ts (errorMessages: the words of each form error)
-            └── ui/                   # Reusable components: banner (+ outlet), checkbox (native box with label and hint, 48 px row), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
+            │                         #   validation-messages.ts (errorMessages: the words of each form error), contact-rules.ts (email,
+            │                         #   phone and address rules: isValidEmail, normalizePhone, cleanAddress, phonesToSend)
+            └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet), checkbox (native box with label and hint, 48 px row), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
                                       #   first), field-error, form-footer (Cancel / Save of a form sheet, the close rules and
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon, money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
@@ -129,7 +134,7 @@ The app is organized by feature, not by file type. Everything for one screen or 
 - **A feature is self-contained.** It has its own lazily loaded routes (`<feature>.routes.ts`, plugged in from `app.routes.ts` or `provider-routes.ts` with `loadChildren`), its page components, its service, and its validators and error mapping.
 - **Features don't import from each other.** When two features need the same code, move it to the nearest shared level. Code shared by one feature group goes in `features/<group>/shared/` (for example `features/auth/shared/`), and code shared by the whole app goes in `shared/`.
 - **Dependencies point one way:** `features/` → `shared/`, `auth/`, `api/`, `config/`. `shared/` never imports from `features/`. Only `app.routes.ts` and `layout/provider-shell/provider-routes.ts` reference a feature, and only through a lazy `loadChildren` import.
-- **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. There are two exceptions: `shared/validation/` (pure rules several features must apply the same way, such as the D2 password rules, which mirror a server policy) and `shared/items/`. `shared/items/` is the catalog item code shared by My Items and the Item picker (and through the picker by Estimates and Invoices): the search and sort order, the item row, the item types (`catalog-item.ts`), `CatalogItemService`, the item validators and errors, the Add and Edit item form and the picker. It is the only place in `shared/` that calls the API, through `CatalogItemService` and the generated client; `shared/ui/` never does.
+- **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. There are three exceptions: `shared/validation/` (pure rules several features must apply the same way, such as the D2 password rules, which mirror a server policy, and `contact-rules.ts`, the email, phone and address rules every contact form applies the same way), `shared/items/` and `shared/customers/`. `shared/items/` is the catalog item code shared by My Items and the Item picker (and through the picker by Estimates and Invoices): the search and sort order, the item row, the item types (`catalog-item.ts`), `CatalogItemService`, the item validators and errors, the Add and Edit item form and the picker. `shared/customers/` is the Customer code shared by the Customers tab and Choose customer (from the New Job form): the search, `CustomerService`, the Customer validators, errors and messages, and the New and Edit Customer form. They are the only places in `shared/` that call the API, through their services and the generated client; `shared/ui/` never does.
 - **App-wide services are singletons** (`@Injectable({ providedIn: 'root' })`). Examples are `auth/` (session, guards, interceptor) and `api/` (generated clients, error messages).
 - **Only page components and services talk to the API.** They call the generated clients in `api/generated/`, never `HttpClient` directly. Components in `shared/ui/` never call it.
 - **A new feature has this layout:**

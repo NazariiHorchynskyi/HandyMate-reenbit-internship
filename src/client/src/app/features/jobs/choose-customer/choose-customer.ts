@@ -19,7 +19,10 @@ import {
   CustomersClient,
 } from '../../../api/generated/api-client';
 import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
-import { CUSTOMER_LOAD_ERROR_MESSAGE } from '../../../shared/customers/customer-messages';
+import {
+  CUSTOMER_LOAD_ERROR_MESSAGE,
+  CUSTOMER_SAVED_MESSAGE,
+} from '../../../shared/customers/customer-messages';
 import { counterText, matchCustomers } from '../../../shared/customers/customer-search';
 import { BackHeader } from '../../../shared/ui/back-header/back-header';
 import { Icon } from '../../../shared/ui/icon/icon';
@@ -34,9 +37,6 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { ChooseCustomerRow } from '../choose-customer-row/choose-customer-row';
-
-/** The toast after Save in New customer from this screen (3.2-T2a): not "Saved.", which would read as the Job. */
-export const CUSTOMER_SAVED_MESSAGE = 'Customer saved.';
 
 /**
  * The Customer that Choose customer hands to the New Job form: the part of `CustomerResponse` the form reads (the
@@ -112,6 +112,7 @@ export class ChooseCustomer {
   private readonly destroyRef = inject(DestroyRef);
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
+  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
 
   protected readonly titleId = 'choose-customer-title';
   protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
@@ -130,7 +131,8 @@ export class ChooseCustomer {
   protected readonly search = computed(() => this.text().trim());
 
   protected readonly matches = computed(() =>
-    matchCustomers(this.customers.value()?.items ?? [], this.text()),
+    // A failed list has no value to read (`value()` throws then).
+    matchCustomers(this.customers.hasValue() ? this.customers.value().items : [], this.text()),
   );
 
   protected readonly counter = computed(() =>
@@ -138,6 +140,11 @@ export class ChooseCustomer {
   );
 
   protected readonly formOpen = signal(false);
+  /**
+   * The read of **Choose {name}** on its way (`GET /api/customers/{id}`), as a token of its own: opening, closing or
+   * saving the form drops it, so a late answer never chooses for a form the Provider has left.
+   */
+  private readonly duplicateRead = signal<object | null>(null);
   /** The Name the open form starts with: the search text when the form opened. */
   protected readonly formName = signal('');
 
@@ -157,47 +164,69 @@ export class ChooseCustomer {
     this.chosen.emit(chosenOfItem(item));
   }
 
+  /** Esc: in the search field with text it clears the text (every browser alike); elsewhere it closes the screen. */
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && !event.defaultPrevented && !this.formOpen()) {
-      event.preventDefault();
-      this.closed.emit();
+    if (event.key !== 'Escape' || event.defaultPrevented || this.formOpen()) {
+      return;
     }
+    event.preventDefault();
+    if (event.target === this.searchField()?.nativeElement && this.text() !== '') {
+      this.text.set('');
+      return;
+    }
+    this.closed.emit();
   }
 
   protected openForm(): void {
+    this.duplicateRead.set(null);
     this.formName.set(this.search());
     this.formOpen.set(true);
   }
 
   protected closeForm(): void {
+    this.duplicateRead.set(null);
     this.formOpen.set(false);
     // Some browsers do not focus a button on a click, so the sheet cannot always find its opener.
     afterNextRender(() => this.newButton()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected onSaved(customer: CustomerResponse): void {
+    this.duplicateRead.set(null);
     this.chosen.emit(chosenOfCustomer(customer));
   }
 
   /**
    * **Choose {name}** in the duplicate banner: the 409 names only the id and the name, so the Customer comes from the
    * loaded list, else from `GET /api/customers/{id}` (archived, or added on another device). A failed read keeps the
-   * form open with what was typed and says so in a toast.
+   * form open with what was typed and says so in a toast. While the read is on its way a second tap sends nothing,
+   * and an answer that arrives after the form was closed, opened again or saved chooses nothing.
    */
   protected async onDuplicateChosen(duplicate: { readonly id: string }): Promise<void> {
-    const item = this.customers.value()?.items.find((customer) => customer.id === duplicate.id);
+    if (this.duplicateRead() !== null) {
+      return;
+    }
+    // A failed list has no value to read (`value()` throws then).
+    const items = this.customers.hasValue() ? this.customers.value().items : [];
+    const item = items.find((customer) => customer.id === duplicate.id);
     if (item) {
       this.chosen.emit(chosenOfItem(item));
       return;
     }
+    const read = {};
+    this.duplicateRead.set(read);
+    const current = () => !this.destroyRef.destroyed && this.duplicateRead() === read;
     try {
       const customer = await firstValueFrom(this.client.getCustomer(duplicate.id));
-      if (!this.destroyRef.destroyed) {
+      if (current()) {
         this.chosen.emit(chosenOfCustomer(customer));
       }
     } catch {
-      if (!this.destroyRef.destroyed) {
+      if (current()) {
         this.toast.show(CUSTOMER_LOAD_ERROR_MESSAGE);
+      }
+    } finally {
+      if (this.duplicateRead() === read) {
+        this.duplicateRead.set(null);
       }
     }
   }
