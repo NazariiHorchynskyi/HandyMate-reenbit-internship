@@ -95,16 +95,21 @@ src/client/
         │   ├── tax-and-time-zone/    # P-23 (/more/tax-and-time-zone): tax-and-time-zone-page/, service (+ draft), tax-rules.ts,
         │   │                         #   rate-input.ts, us-time-zones.ts (keep equal to the server's TimeZoneRules), errors, routes
         │   ├── my-items/             # My Items (/more/my-items): my-items-page/ (list, search, states, editing and deleting signals,
-        │   │                         #   one history entry for Back while the form, ⋮ menu or delete dialog is open, Delete item: confirm dialog, failure banner with Try again),
+        │   │                         #   one history entry for Back while the form, ⋮ menu or delete dialog is open (shared/history/), Delete item: confirm dialog, failure banner with Try again),
         │   │                         #   item-menu/ (⋮ menu in a compact sheet), my-items.routes.ts; the form and service are in shared/items/
         │   └── more/                 # "More" screen (Settings card): more-page/, more.routes.ts (lazy-loads company-profile/,
         │                             #   tax-and-time-zone/ and account/)
         │
-        ├── layout/provider-shell/    # Shell for the signed-in Provider: main-nav (tab bar, rail from 1024 px), screen-header (title, ← Back, Notifications bell),
-        │                             #   provider-routes.ts (tabs), app-history.service.ts (← Back through history), viewport.service.ts (1024 px signal)
+        ├── layout/provider-shell/    # Shell for the signed-in Provider: main-nav (tab bar, rail from 1024 px: link tabs and the Add job button),
+        │                             #   screen-header (title, ← Back, Notifications bell), provider-routes.ts (tabs in the order Jobs 2, Add job 3,
+        │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
+        │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
+        │                             #   app-history.service.ts (← Back through history), viewport.service.ts (1024 px signal)
         │
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone; fold.ts (case and accents, shared by the searches)
+            ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
+            │                         #   `onBack`, `onAway`; used by My Items and the provider shell's sheet), history-position.ts (the position key)
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
             │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedMessage`,
@@ -118,7 +123,8 @@ src/client/
             │                         #   the caller passes the items in, `done` returns them; Add new item shows the form in its place)
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages),
             │                         #   validation-messages.ts (errorMessages: the words of each form error), contact-rules.ts (email,
-            │                         #   phone and address rules: isValidEmail, normalizePhone, cleanAddress, phonesToSend)
+            │                         #   phone and address rules: isValidEmail, normalizePhone, cleanAddress, phonesToSend), address-rules.ts
+            │                         #   (ADDRESS_PATTERN and the 250-character limit of a Customer or Job Address)
             └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet), checkbox (native box with label and hint, 48 px row), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
                                       #   first), field-error, form-footer (Cancel / Save of a form sheet, the close rules and
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon, money-field (Unit price,
@@ -133,7 +139,7 @@ The app is organized by feature, not by file type. Everything for one screen or 
 
 - **A feature is self-contained.** It has its own lazily loaded routes (`<feature>.routes.ts`, plugged in from `app.routes.ts` or `provider-routes.ts` with `loadChildren`), its page components, its service, and its validators and error mapping.
 - **Features don't import from each other.** When two features need the same code, move it to the nearest shared level. Code shared by one feature group goes in `features/<group>/shared/` (for example `features/auth/shared/`), and code shared by the whole app goes in `shared/`.
-- **Dependencies point one way:** `features/` → `shared/`, `auth/`, `api/`, `config/`. `shared/` never imports from `features/`. Only `app.routes.ts` and `layout/provider-shell/provider-routes.ts` reference a feature, and only through a lazy `loadChildren` import.
+- **Dependencies point one way:** `features/` → `shared/`, `auth/`, `api/`, `config/`. `shared/` never imports from `features/`. Only `app.routes.ts` and `layout/provider-shell/provider-routes.ts` reference a feature, and only through a lazy `loadChildren` import (or, in `provider-routes.ts`, the lazy `loadSheet` import of a sheet opened by a navigation button; the shell knows that sheet only through the `ProviderSheet` contract).
 - **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. There are three exceptions: `shared/validation/` (pure rules several features must apply the same way, such as the D2 password rules, which mirror a server policy, and `contact-rules.ts`, the email, phone and address rules every contact form applies the same way), `shared/items/` and `shared/customers/`. `shared/items/` is the catalog item code shared by My Items and the Item picker (and through the picker by Estimates and Invoices): the search and sort order, the item row, the item types (`catalog-item.ts`), `CatalogItemService`, the item validators and errors, the Add and Edit item form and the picker. `shared/customers/` is the Customer code shared by the Customers tab and Choose customer (from the New Job form): the search, `CustomerService`, the Customer validators, errors and messages, and the New and Edit Customer form. They are the only places in `shared/` that call the API, through their services and the generated client; `shared/ui/` never does.
 - **App-wide services are singletons** (`@Injectable({ providedIn: 'root' })`). Examples are `auth/` (session, guards, interceptor) and `api/` (generated clients, error messages).
 - **Only page components and services talk to the API.** They call the generated clients in `api/generated/`, never `HttpClient` directly. Components in `shared/ui/` never call it.
