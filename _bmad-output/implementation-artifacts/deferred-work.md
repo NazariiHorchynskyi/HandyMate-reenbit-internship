@@ -201,3 +201,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2c-add-job-button-and-new-job-form.md`
   summary: A `400` that mixes errors of the four parts with a Visit's own error (`visits[0].date`) shows only the parts' texts, and a Visit's error is a banner that does not name which Visit it means.
   evidence: Real (low now, medium once Visits are typed in Story 3.3): `toJobError` returns `fields` and drops the other text; the banner text ("Choose today or a later date.") does not say which of up to 5 Visits. Settle in 3.3 by mapping `visits[n]` to its card.
+
+## Deferred from: Visit endpoints (3.3-T1a, 3.3-T1b)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
+  summary: Add a `JobRepository` test on SQL Server that proves the Visit concurrency rules, and an API test of `409` for add and delete.
+  evidence: Only a mocked `SaveChangesAsync` returning false is tested. Two contexts loading one Job should show the second save returning false after two adds, two updates of one Visit, and a delete after an add, and a delete and an update of the same Visit in either order; `FindAsync` should return null for another Provider's Job. Design note risk 6 records the gap; it needs the 3.3-T1b repository.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
+  summary: Decide what a Provider does with a Job whose 5 Visits are all dated before today.
+  evidence: The 5-Visit limit refuses a 6th Visit and the past lock refuses deleting a past one, so no Visit can be added. A product decision for the BA/QA intern (design note section 7); not verified with the client.

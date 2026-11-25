@@ -38,7 +38,8 @@ public static class JobErrorCodes
     public const string VisitDateRequired = "visit.date_required";
 
     /// <summary>
-    /// A Visit dated before today in the Provider's time zone (field <c>visits[i].date</c>, decision E2); today is fine.
+    /// A Visit dated before today in the Provider's time zone (field <c>visits[i].date</c>, decision E2; <c>date</c> when a
+    /// Visit is added or changed, Story 3.3); today is fine.
     /// </summary>
     public const string VisitDateInPast = "visit.date_in_past";
 
@@ -68,4 +69,7 @@ public static class JobErrorCodes
 
     /// <summary>A Visit purpose with a line break (field <c>visits[i].purpose</c>).</summary>
     public const string VisitPurposeInvalid = "visit.purpose_invalid";
+
+    /// <summary>A Visit dated before today is changed or deleted; it is view only (field <c>visitId</c>; Story 3.3).</summary>
+    public const string VisitPastLocked = "visit.past_locked";
 }

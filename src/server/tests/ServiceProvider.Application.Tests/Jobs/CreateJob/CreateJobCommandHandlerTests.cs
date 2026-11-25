@@ -176,6 +176,6 @@ public sealed class CreateJobCommandHandlerTests
         new JobCustomer(job.CustomerId, "Read back", "read@example.com", null),
         job.Address,
         job.Description,
-        [.. job.Visits.Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose))],
+        [.. job.Visits.Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version))],
         job.Version);
 }

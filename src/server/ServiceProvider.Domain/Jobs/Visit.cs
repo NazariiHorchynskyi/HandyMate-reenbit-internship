@@ -3,7 +3,7 @@
 /// <summary>
 /// One Visit of a <see cref="Job"/> (Story 3.1, Design Note 3.1-T1a/T1b, decisions A2 and B2): a day, a local time window
 /// and a purpose. It has its own id, so 3.3 can edit and delete one Visit, and no Provider of its own: it is reached and
-/// isolated only through its Job. Only <see cref="Job.Create"/> makes one.
+/// isolated only through its Job. Only <see cref="Job.Create"/> and <see cref="Job.AddVisit"/> make one.
 /// </summary>
 public sealed class Visit
 {
@@ -39,6 +39,9 @@ public sealed class Visit
     /// in this order; it is not part of any answer.
     /// </summary>
     public int Position { get; private set; }
+
+    /// <summary>The edit-conflict version of this Visit: 0 for a new one, raised by 1 each time it is updated (Story 3.3).</summary>
+    public int Version { get; private set; }
 
     /// <summary>Makes a Visit of <paramref name="jobId"/> from values <see cref="Job.Create"/> has already checked.</summary>
     internal static Visit Create(
