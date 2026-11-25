@@ -141,3 +141,18 @@
 - source_spec: `docs/design/epic3/story2/design-note-customer-list-email.md`
   summary: The client's `searchCustomers` and `CustomerRow` (`features/customers/customer-search.ts`) ignore the new list email, and no test pins that the Customers and Archived customers screens neither show nor search it.
   evidence: Real (low), from `bmad-review` of 3.2-T1: Choose customer (Story 3.2) will show the email and may search it (open question in the 3.2-T1 note). Settle in the Choose customer task: give it its own row mapping, or extend the shared search on purpose, and add a spec that the Customers screens stay as they are.
+
+## Deferred from: code review of design-note-choose-customer-tests.md (2026-11-25)
+
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: No test for a search made only of formatting characters (`(`, `-`, spaces) or a padded search (`'  ana '`) on Choose customer.
+  evidence: Not in card #221; the shared rule (`searchCustomers`, a text with no digit matches no phone, the text is trimmed) is already tested on the Customers tab. Settle in 3.2-T2c if it gives Choose customer its own search.
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: No test for a failed Save in New customer opened from Choose customer (no signal, 5xx, 400 field errors): the sheet stays open with the values, no `chosen`, no "Customer saved.".
+  evidence: Not in card #221; the shared Customer form's own spec covers its failure states. Settle in 3.2-T2c if it changes what the form does after Save in this flow.
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: **Choose {name}** for a duplicate that is not in the loaded list (archived, or added on another device): the 409 carries only `{ id, name }`.
+  evidence: Unverified (medium if true): the build may then emit a Customer without email or phones. The test allows a `GET /api/customers/{id}` but does not cover this case. Settle with the BA in 3.2-T2c (read the Customer, or not offer Choose for an archived one).
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: Opening Choose customer a second time: whether the list is fetched again and whether the previous search text is cleared is not pinned.
+  evidence: Not in card #221 (low). The Customers tab loads on every visit; settle in 3.2-T2c with one test.

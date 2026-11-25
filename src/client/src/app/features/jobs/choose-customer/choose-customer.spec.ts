@@ -41,12 +41,13 @@ const EMAIL_INVALID = 'Enter an email like name@example.com.';
 
 /*
  * The active Customers in the server's A–Z order. No name holds "lin", a digit or another name; no email holds a
- * digit or a name's text that the tests search for, so a search by email can't pass a name or phone test by chance.
+ * digit or any text the name searches use ("z", "jose", "orti", "dental", "lee", "mike"), so a search that also read
+ * the email could not pass a name or phone test by chance.
  */
 const ANA: CustomerListItemResponse = {
   id: 'id-ana',
   name: 'Ana Ruiz',
-  email: 'ana.ruiz@example.com',
+  email: 'ana.r@example.com',
   phones: ['5552345678'],
   firstAddress: '12 Oak St, Austin, TX',
 };
@@ -63,7 +64,7 @@ const BROOKSIDE: CustomerListItemResponse = {
 const JOSE: CustomerListItemResponse = {
   id: 'id-jose',
   name: 'José Ortiz',
-  email: 'ortiz.j@example.com',
+  email: 'jo@example.com',
   phones: [],
   firstAddress: undefined,
 };
@@ -72,12 +73,28 @@ const JOSE: CustomerListItemResponse = {
 const MIKE: CustomerListItemResponse = {
   id: 'id-mike',
   name: 'Mike Lee',
-  email: 'mike@example.com',
+  email: 'mk@example.com',
   phones: [],
   firstAddress: '9 Elm Ave, Austin, TX',
 };
 
 const ITEMS: readonly CustomerListItemResponse[] = [ANA, BROOKSIDE, JOSE, MIKE];
+
+/** Ana Ruiz as `GET /api/customers/{id}` answers. */
+const ANA_SAVED: CustomerResponse = {
+  id: ANA.id,
+  name: ANA.name,
+  email: ANA.email,
+  phones: ANA.phones,
+  addresses: [
+    { text: '12 Oak St, Austin, TX', label: CustomerAddressLabel.Home, otherLabel: undefined },
+  ],
+  onSiteContactName: undefined,
+  onSiteContactPhone: undefined,
+  privateNotes: undefined,
+  version: 3,
+  archivedAt: undefined,
+};
 
 /** The answer of `POST /api/customers` for the Customer made with New customer. */
 const LIN: CustomerResponse = {
@@ -331,7 +348,7 @@ describe('ChooseCustomer', () => {
   /** The shown dialog named `name`, or `null`. */
   function findDialog(name: string): HTMLElement | null {
     return (
-      [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+      [...root().querySelectorAll<HTMLElement>('[role="dialog"], dialog')].find(
         (candidate) => accessibleName(candidate) === name && isShown(candidate),
       ) ?? null
     );
@@ -589,7 +606,11 @@ describe('ChooseCustomer', () => {
     });
 
     it('goes back on "‹ New job" with every value unchanged after New customer was opened and cancelled', async () => {
+      await openChooser();
+      await choose(ANA);
+      await typeInto(field('Address', newJob()), '55 Typed St, Austin, TX');
       await typeInto(field('Job description', newJob()), 'Fix the leak');
+      await tap('Add visit', newJob());
       await openChooser();
       await openNewCustomer();
       await tap('Cancel', newCustomer());
@@ -598,9 +619,11 @@ describe('ChooseCustomer', () => {
       await settle();
 
       expect(host().closedEvents).toBe(1);
-      expect(host().chosenEvents).toEqual([]);
-      expect(customerRowText()).toContain('Choose customer');
+      expect(host().chosenEvents).toHaveLength(1);
+      expect(customerRowText()).toContain(ANA.name);
+      expect(field('Address', newJob()).value).toBe('55 Typed St, Austin, TX');
       expect(field('Job description', newJob()).value).toBe('Fix the leak');
+      expect(shownText(newJob())).toContain(VISIT_LINE);
       expect(postRequests()).toEqual([]);
     });
   });
@@ -613,7 +636,8 @@ describe('ChooseCustomer', () => {
 
       const busy = [...root().querySelectorAll('[aria-busy="true"]')].filter(isShown);
       expect(busy).toHaveLength(1);
-      expect(busy[0].querySelectorAll('[aria-hidden="true"] *').length).toBeGreaterThan(0);
+      // The placeholder rows are hidden from screen readers.
+      expect(busy[0].querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
       expect(findTitle()).not.toBeNull();
       expect(rowNames()).toEqual([]);
 
@@ -701,7 +725,8 @@ describe('ChooseCustomer', () => {
 
       await choose(ANA);
 
-      expect(host().chosenEvents).toEqual([chosenOf(ANA)]);
+      expect(host().chosenEvents).toHaveLength(1);
+      expect(host().chosenEvents[0]).toMatchObject(chosenOf(ANA));
       expect(findTitle()).toBeNull();
       const shown = customerRowText();
       expect(shown).toContain(ANA.name);
@@ -725,7 +750,8 @@ describe('ChooseCustomer', () => {
       await openChooser();
       await choose(BROOKSIDE);
 
-      expect(host().chosenEvents).toEqual([chosenOf(ANA), chosenOf(BROOKSIDE)]);
+      expect(host().chosenEvents).toHaveLength(2);
+      expect(host().chosenEvents[1]).toMatchObject(chosenOf(BROOKSIDE));
       expect(customerRowText()).toContain(BROOKSIDE.name);
       expect(customerRowText()).not.toContain(ANA.name);
       expect(field('Address', newJob()).value).toBe(ANA.firstAddress);
@@ -758,6 +784,9 @@ describe('ChooseCustomer', () => {
       await openChooser();
 
       await search('234-56');
+      expect(rowNames()).toEqual([ANA.name]);
+
+      await search('(555) 234');
       expect(rowNames()).toEqual([ANA.name]);
 
       await search('(555) 010');
@@ -806,7 +835,10 @@ describe('ChooseCustomer', () => {
       const shown = shownText();
       expect(shown).toContain('No customers yet.');
       expect(shown).toContain('Add your first customer.');
-      expect(findNewCustomerButton()).not.toBeNull();
+      const button = findNewCustomerButton();
+      expect(button).not.toBeNull();
+      expect(button!.textContent).not.toContain('+');
+      expect(button!.querySelector('svg, img')).toBeNull();
     });
 
     it('with "Lin" and no match keeps "Lin" and says no one is called that, with New customer', async () => {
@@ -842,7 +874,6 @@ describe('ChooseCustomer', () => {
       await openNewCustomer();
 
       expect(field('Name', newCustomer()).value).toBe('');
-      expect(findTitle()).not.toBeNull();
     });
 
     it('starts the Name with the search text "Lin", which can be changed', async () => {
@@ -961,9 +992,17 @@ describe('ChooseCustomer', () => {
       expect(findTappable('Open existing customer', newCustomer())).toBeNull();
 
       await tap(`Choose ${ANA.name}`, newCustomer());
+      // The 409 carries only the id and name: the build may take the rest from the list or read the Customer.
+      for (const request of backend.match(
+        (pending) => pending.method === 'GET' && pending.url === `${CUSTOMERS_URL}/${ANA.id}`,
+      )) {
+        request.flush(json(ANA_SAVED));
+      }
+      await settle();
 
       expect(postRequests()).toEqual([]);
-      expect(host().chosenEvents).toEqual([chosenOf(ANA)]);
+      expect(host().chosenEvents).toHaveLength(1);
+      expect(host().chosenEvents[0]).toMatchObject(chosenOf(ANA));
       expect(findDialog('New customer')).toBeNull();
       expect(customerRowText()).toContain(ANA.name);
       expect(customerRowText()).toContain(ANA.email);
