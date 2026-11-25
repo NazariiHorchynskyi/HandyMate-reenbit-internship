@@ -3,8 +3,11 @@
 using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Jobs;
+using ServiceProvider.Application.Jobs.AddVisit;
 using ServiceProvider.Application.Jobs.CreateJob;
+using ServiceProvider.Application.Jobs.DeleteVisit;
 using ServiceProvider.Application.Jobs.GetJob;
+using ServiceProvider.Application.Jobs.UpdateVisit;
 
 namespace ServiceProvider.Api.Controllers;
 
@@ -12,11 +15,15 @@ namespace ServiceProvider.Api.Controllers;
 /// Jobs of the signed-in Provider (Story 3.1, Design Note 3.1-T1a/T1b). The owner is always the signed-in Provider, from
 /// the access token: no route or body names a Provider.
 /// </summary>
+/// <remarks>Stub (3.3-T1a): the Visit actions answer <c>501</c>. 3.3-T1b implements them.</remarks>
 [ApiController]
 [Route("api/jobs")]
 public sealed class JobsController(
     CreateJobCommandHandler createJobHandler,
-    GetJobQueryHandler getJobHandler) : ControllerBase
+    GetJobQueryHandler getJobHandler,
+    AddVisitCommandHandler addVisitHandler,
+    UpdateVisitCommandHandler updateVisitHandler,
+    DeleteVisitCommandHandler deleteVisitHandler) : ControllerBase
 {
     private const string GetJobRoute = "GetJob";
 
@@ -72,6 +79,53 @@ public sealed class JobsController(
         return job is null
             ? ApiProblems.ToResult(ApiProblems.NotFound())
             : JobResponse.From(job);
+    }
+
+    /// <summary>Adds a Visit to a Job of the signed-in Provider (Story 3.3).</summary>
+    /// <remarks>All four fields are required, and the date is today or later (today in the Provider's time zone). The answer is <c>201</c> with the Visit (<c>version</c> 0). A Visit that overlaps another is saved. Invalid fields return <c>validation.failed</c> with every field error at once (<c>visit.*</c> codes, each on the plain field name: <c>date</c>, <c>startTime</c>, <c>endTime</c>, <c>purpose</c>), and nothing is saved. A Job that already has 5 Visits returns <c>400 validation.failed</c> with <c>job.too_many_visits</c> on <c>visits</c>. Adding a Visit raises the Job's <c>version</c> by 1, so the client reads the Job again; a save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. Another Provider's Job returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    [HttpPost("{jobId:guid}/visits", Name = "AddVisit")]
+    [ProducesResponseType<VisitResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public Task<ActionResult<VisitResponse>> PostVisitAsync(Guid jobId, AddVisitRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult<ActionResult<VisitResponse>>(NotImplementedYet());
+
+    /// <summary>Replaces every field of a Visit (Story 3.3).</summary>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The answer is the Visit with <c>version</c> raised by 1; the Job's <c>version</c> does not change. Invalid fields return <c>validation.failed</c> with every field error at once, including a date before today (<c>visit.date_in_past</c> on <c>date</c>). A Visit dated before today is view only: <c>400 validation.failed</c> with <c>visit.past_locked</c> on <c>visitId</c>. A Job or Visit that does not exist, is another Job's, or belongs to another Provider returns the same <c>404 resource.not_found</c>.</remarks>
+    [HttpPut("{jobId:guid}/visits/{visitId:guid}", Name = "UpdateVisit")]
+    [ProducesResponseType<VisitResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public Task<ActionResult<VisitResponse>> PutVisitAsync(
+        Guid jobId,
+        Guid visitId,
+        UpdateVisitRequest request,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<ActionResult<VisitResponse>>(NotImplementedYet());
+
+    /// <summary>Deletes a Visit of a Job for good (Story 3.3).</summary>
+    /// <remarks>No body and no <c>version</c>. The answer is <c>204</c>. The only Visit of a Job cannot be deleted (<c>400 validation.failed</c> with <c>job.visits_required</c> on <c>visits</c>), and neither can a Visit dated before today (<c>visit.past_locked</c> on <c>visitId</c>). Deleting a Visit raises the Job's <c>version</c> by 1, so the client reads the Job again; a save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. A Job or Visit that does not exist, was already deleted, is another Job's, or belongs to another Provider returns the same <c>404 resource.not_found</c>.</remarks>
+    [HttpDelete("{jobId:guid}/visits/{visitId:guid}", Name = "DeleteVisit")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public Task<IActionResult> DeleteVisitAsync(Guid jobId, Guid visitId, CancellationToken cancellationToken) =>
+        Task.FromResult<IActionResult>(NotImplementedYet());
+
+    private ObjectResult NotImplementedYet()
+    {
+        // Keeps the constructor contract without a "parameter is unread" warning until 3.3-T1b uses the handlers.
+        _ = (addVisitHandler, updateVisitHandler, deleteVisitHandler);
+        return StatusCode(StatusCodes.Status501NotImplemented, null);
     }
 
     private CreatedAtRouteResult CreatedJob(JobResponse job) => CreatedAtRoute(GetJobRoute, new { id = job.Id }, job);
