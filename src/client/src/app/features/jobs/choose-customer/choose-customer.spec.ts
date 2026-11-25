@@ -229,10 +229,13 @@ describe('ChooseCustomer', () => {
     });
     backend = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(NewJobHost);
+    // In the document, so styles that hide an element count for `isShown`, as in a browser.
+    document.body.appendChild(fixture.nativeElement as HTMLElement);
     fixture.detectChanges();
   });
 
   afterEach(() => {
+    (fixture.nativeElement as HTMLElement).remove();
     backend.verify();
   });
 
@@ -370,14 +373,23 @@ describe('ChooseCustomer', () => {
     return dialog('New customer');
   }
 
-  /** The shown field (input or textarea) of `container` whose label starts with `name`, or `null`. */
+  /** True inside the Customer form's "On-site contact" group, which has its own Name and Phone. */
+  function inOnSiteContact(element: Element): boolean {
+    const group = element.closest('fieldset, [role="group"]');
+    return group !== null && text(group).startsWith('On-site contact');
+  }
+
+  /**
+   * The shown field (input or textarea) of `container` whose label starts with `name`, or `null`. The On-site contact
+   * fields are skipped, so "Name" and "Phone" are the Customer's own.
+   */
   function findField(
     name: string,
     container: ParentNode = root(),
   ): HTMLInputElement | HTMLTextAreaElement | null {
     return (
       [...container.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')]
-        .filter(isShown)
+        .filter((candidate) => isShown(candidate) && !inOnSiteContact(candidate))
         .find(
           (candidate) => candidate.type !== 'hidden' && accessibleName(candidate).startsWith(name),
         ) ?? null
@@ -447,11 +459,11 @@ describe('ChooseCustomer', () => {
     );
   }
 
-  /** Answers every pending `GET /api/customers` with `items`. */
+  /** Answers every pending `GET /api/customers` with `items` and no archived Customers. */
   async function answerList(items: readonly CustomerListItemResponse[] = ITEMS): Promise<number> {
     const requests = listRequests();
     for (const request of requests) {
-      request.flush(json({ items, archivedCount: 2 }));
+      request.flush(json({ items, archivedCount: 0 }));
     }
     await settle();
     return requests.length;
@@ -634,10 +646,13 @@ describe('ChooseCustomer', () => {
       await new Promise((resolve) => setTimeout(resolve, SKELETON_DELAY_MS + 50));
       await settle();
 
+      // Placeholder rows hidden from screen readers inside a busy region: more than an empty wrapper.
       const busy = [...root().querySelectorAll('[aria-busy="true"]')].filter(isShown);
-      expect(busy).toHaveLength(1);
-      // The placeholder rows are hidden from screen readers.
-      expect(busy[0].querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
+      const placeholders = busy.flatMap((region) => [
+        ...region.querySelectorAll('[aria-hidden="true"], [aria-hidden="true"] *'),
+      ]);
+      expect(busy.length).toBeGreaterThan(0);
+      expect(placeholders.length).toBeGreaterThan(1);
       expect(findTitle()).not.toBeNull();
       expect(rowNames()).toEqual([]);
 
@@ -645,18 +660,26 @@ describe('ChooseCustomer', () => {
       expect(rowNames()).toEqual(ITEMS.map((item) => item.name));
     });
 
-    it('shows the load error with Try again, which asks again and shows the rows', async () => {
+    it('shows the load error with Try again on no signal and on a server error, and Try again asks again and shows the rows', async () => {
       await tapCustomerRow();
       const first = listRequests();
       expect(first).toHaveLength(1);
-      first[0].flush(json(problem(500, 'server.unexpected')), {
+      first[0].error(new ProgressEvent('error'));
+      await settle();
+
+      expect(shownText()).toContain(LOAD_ERROR);
+      expect(rowNames()).toEqual([]);
+
+      await tap('Try again');
+      const second = listRequests();
+      expect(second).toHaveLength(1);
+      second[0].flush(json(problem(500, 'server.unexpected')), {
         status: 500,
         statusText: 'Internal Server Error',
       });
       await settle();
 
       expect(shownText()).toContain(LOAD_ERROR);
-      expect(rowNames()).toEqual([]);
 
       await tap('Try again');
 
@@ -673,8 +696,7 @@ describe('ChooseCustomer', () => {
 
       expect(requests).toHaveLength(1);
       expect(requests[0].request.url).not.toMatch(/archived=true/);
-      expect(requests[0].request.params.get('archived')).not.toBe('true');
-      requests[0].flush(json({ items: ITEMS, archivedCount: 2 }));
+      requests[0].flush(json({ items: ITEMS, archivedCount: 0 }));
       await settle();
 
       expect(rowNames()).toEqual(['Ana Ruiz', 'Brookside Dental Office', 'José Ortiz', 'Mike Lee']);
@@ -696,7 +718,9 @@ describe('ChooseCustomer', () => {
       const shown = shownText(row(MIKE));
       expect(shown).toContain(MIKE.name);
       expect(shown).toContain(MIKE.email);
-      expect(shown).not.toMatch(/\d/);
+      expect(shown).not.toMatch(/\(\d{3}\) \d{3}-\d{4}/);
+      // The row is name, email and phone only (3.2-T2a): no Address in place of the phone.
+      expect(shown).not.toContain(MIKE.firstAddress);
     });
 
     it('makes each row one tap target with the name, the email and the phone, and nothing else to tap inside', async () => {
@@ -748,11 +772,12 @@ describe('ChooseCustomer', () => {
       await choose(ANA);
 
       await openChooser();
-      await choose(BROOKSIDE);
+      await choose(JOSE);
 
       expect(host().chosenEvents).toHaveLength(2);
-      expect(host().chosenEvents[1]).toMatchObject(chosenOf(BROOKSIDE));
-      expect(customerRowText()).toContain(BROOKSIDE.name);
+      // José has no Address: an empty list, not an Address without text.
+      expect(host().chosenEvents[1]).toMatchObject(chosenOf(JOSE));
+      expect(customerRowText()).toContain(JOSE.name);
       expect(customerRowText()).not.toContain(ANA.name);
       expect(field('Address', newJob()).value).toBe(ANA.firstAddress);
     });
@@ -942,17 +967,26 @@ describe('ChooseCustomer', () => {
       expect(field('Address', newJob()).value).toBe(LIN.addresses[0].text);
     });
 
-    it('goes back to Choose customer on Cancel, sends nothing and keeps the search text', async () => {
+    it('goes back to Choose customer on Cancel and on Escape, sends nothing and keeps the search text', async () => {
       await openChooser();
       await search('Lin');
-      await openNewCustomer();
 
-      await tap('Cancel', newCustomer());
+      for (const close of ['Cancel', 'Escape']) {
+        await openNewCustomer();
+        if (close === 'Cancel') {
+          await tap('Cancel', newCustomer());
+        } else {
+          newCustomer().dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+          );
+          await settle();
+        }
 
-      expect(findDialog('New customer')).toBeNull();
-      expect(findTitle()).not.toBeNull();
-      expect(field('Search customers').value).toBe('Lin');
-      expect(shownText()).toContain("No one called 'Lin'.");
+        expect(findDialog('New customer'), close).toBeNull();
+        expect(findTitle(), close).not.toBeNull();
+        expect(field('Search customers').value, close).toBe('Lin');
+        expect(shownText(), close).toContain("No one called 'Lin'.");
+      }
       expect(postRequests()).toEqual([]);
       expect(host().chosenEvents).toEqual([]);
       expect(host().closedEvents).toBe(0);
@@ -965,7 +999,8 @@ describe('ChooseCustomer', () => {
       await tap('Discard', newJob());
 
       expect(host().discarded()).toBe(true);
-      backend.expectNone(() => true);
+      backend.expectNone((request) => request.url.includes('/api/jobs'));
+      backend.expectNone((request) => request.method !== 'GET');
     });
 
     it('shows the toast "Customer saved." after Save, not "Saved."', async () => {

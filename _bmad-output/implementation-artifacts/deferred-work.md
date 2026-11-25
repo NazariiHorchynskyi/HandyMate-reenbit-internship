@@ -156,3 +156,9 @@
 - source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
   summary: Opening Choose customer a second time: whether the list is fetched again and whether the previous search text is cleared is not pinned.
   evidence: Not in card #221 (low). The Customers tab loads on every visit; settle in 3.2-T2c with one test.
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: One `app-choose-customer` and one `ChosenCustomer` after 3.1 and 3.2 meet in `main`: 3.1-T2c should import `ChooseCustomer` and `ChosenCustomer` from `features/jobs/choose-customer/` and not add a placeholder of its own (its spec stands in with a local stub and a local `ChosenCustomer`).
+  evidence: From `bmad-review` of 3.2-T2b: two components with the same selector would not compile in one template. Settle with the 3.1 developer when the contract is confirmed.
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: Choose customer when every Customer is archived (`items: []`, `archivedCount > 0`): "No customers yet." or the Customers tab's "All your customers are archived."?
+  evidence: Not in card #221; the tests answer `archivedCount: 0` so they decide nothing. Settle with the BA in 3.2-T2c.
