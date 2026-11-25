@@ -135,10 +135,30 @@ public sealed class DeleteVisitCommandHandlerTests
         Assert.Equal(expected, result.Status);
     }
 
+    [Fact]
+    public async Task A_Visit_from_11_PM_to_1_AM_yesterday_is_past_locked_at_2_AM()
+    {
+        // 08:00 UTC on Nov 25 is 2:00 AM in Chicago: the Visit from 11:00 PM on Nov 24 ended at 1:00 AM.
+        var overnight = new VisitInput(new DateOnly(2026, 11, 24), new TimeOnly(23, 0), new TimeOnly(1, 0), "Inspect the leak");
+        var twoAm = new FixedTimeProvider(new DateTimeOffset(2026, 11, 25, 8, 0, 0, TimeSpan.Zero));
+        _job = Job.Create(_provider.Id, Guid.NewGuid(), new DateTimeOffset(2026, 11, 24, 8, 0, 0, TimeSpan.Zero), _provider.TimeZoneId, null, "Fix kitchen sink", [overnight, Nov26Visit]);
+        _repository.FindAsync(_job.Id, Arg.Any<CancellationToken>()).Returns(_job);
+        var visit = _job.Visits.Single(each => each.Date == overnight.Date);
+        var handler = new DeleteVisitCommandHandler(_repository, _providerRepository, _currentProvider, twoAm);
+
+        var result = await handler.HandleAsync(new DeleteVisitCommand(_job.Id, visit.Id), CancellationToken.None);
+
+        Assert.Equal(VisitDeleteStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.VisitPastLocked, "visitId")], result.Errors);
+        Assert.Equal(2, _job.Visits.Count);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
     /// <summary>Builds the Provider's Job with these Visits and lets the repository find it.</summary>
     private void Given(params VisitInput[] visits)
     {
-        _job = Job.Create(_provider.Id, Guid.NewGuid(), UtcNow, _provider.TimeZoneId, null, "Fix kitchen sink", visits);
+        // Created a day before the handler's clock: a Job can't be created with a Visit before its own day (3.1-T1b).
+        _job = Job.Create(_provider.Id, Guid.NewGuid(), UtcNow.AddDays(-1), _provider.TimeZoneId, null, "Fix kitchen sink", visits);
         _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(call => call.Arg<Guid>() == _job.Id ? _job : null);
     }

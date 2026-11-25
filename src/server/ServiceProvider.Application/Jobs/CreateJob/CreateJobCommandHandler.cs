@@ -4,9 +4,9 @@ using ServiceProvider.Domain.Jobs;
 namespace ServiceProvider.Application.Jobs.CreateJob;
 
 /// <summary>
-/// Creates a Job of the signed-in Provider with its Visits (Story 3.1, Design Note 3.1-T1a/T1b). Today comes from the
-/// Provider's saved time zone and is read first, because a Visit before it is a field error (Design Note 3.1-T1b, decision E2); the input is
-/// then validated, and only a valid one checks that the Customer is the Provider's own. The Job and its Visits are saved
+/// Creates a Job of the signed-in Provider with its Visits (Story 3.1, Design Note 3.1-T1a/T1b). The local time now comes
+/// from the Provider's saved time zone and is read first, because a Visit already over then is a field error, the same rule
+/// as for an added Visit (Design Note 3.3-T1b); the input is then validated, and only a valid one checks that the Customer is the Provider's own. The Job and its Visits are saved
 /// at once and then read back, so the answer is what a later read returns.
 /// </summary>
 public sealed class CreateJobCommandHandler(
@@ -28,10 +28,10 @@ public sealed class CreateJobCommandHandler(
             ?? throw new InvalidOperationException("The signed-in Provider was not found.");
 
         var utcNow = timeProvider.GetUtcNow();
-        var today = JobRules.TodayIn(utcNow, provider.TimeZoneId);
+        var localNow = JobRules.NowIn(utcNow, provider.TimeZoneId);
 
         var input = command.Job;
-        var errors = JobValidator.Validate(input, today);
+        var errors = JobValidator.Validate(input, localNow);
         if (errors.Count > 0)
         {
             return CreateJobResult.Invalid(errors);

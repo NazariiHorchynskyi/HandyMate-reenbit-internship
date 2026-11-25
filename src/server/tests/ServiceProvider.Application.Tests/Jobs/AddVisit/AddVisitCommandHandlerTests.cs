@@ -60,7 +60,7 @@ public sealed class AddVisitCommandHandlerTests
         Given(FirstVisit);
 
         var result = await _handler.HandleAsync(
-            new AddVisitCommand(_job.Id, new VisitCardInput(null, new TimeOnly(9, 0), new TimeOnly(8, 0), " ")),
+            new AddVisitCommand(_job.Id, new VisitCardInput(null, new TimeOnly(9, 0), new TimeOnly(9, 0), " ")),
             CancellationToken.None);
 
         Assert.Equal(VisitChangeStatus.Invalid, result.Status);
@@ -148,6 +148,24 @@ public sealed class AddVisitCommandHandlerTests
         Assert.Equal(VisitChangeStatus.Saved, result.Status);
         Assert.Equal(2, _job.Visits.Count);
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_Visit_from_11_PM_to_1_AM_yesterday_is_date_in_past_at_2_AM()
+    {
+        Given(FirstVisit);
+
+        // 08:00 UTC on Nov 25 is 2:00 AM in Chicago: a Visit from 11:00 PM on Nov 24 ended at 1:00 AM.
+        var handler = new AddVisitCommandHandler(
+            _repository, _providerRepository, _currentProvider, new FixedTimeProvider(new DateTimeOffset(2026, 11, 25, 8, 0, 0, TimeSpan.Zero)));
+        var result = await handler.HandleAsync(
+            new AddVisitCommand(_job.Id, new VisitCardInput(new DateOnly(2026, 11, 24), new TimeOnly(23, 0), new TimeOnly(1, 0), "Inspect the leak")),
+            CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.VisitDateInPast, "date")], result.Errors);
+        Assert.Single(_job.Visits);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
     private static VisitCardInput ValidInput() => new(new DateOnly(2026, 11, 27), new TimeOnly(14, 30), new TimeOnly(16, 0), "Replace the valve");
