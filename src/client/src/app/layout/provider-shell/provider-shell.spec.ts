@@ -128,6 +128,24 @@ describe('ProviderShell', () => {
     expect(harness.routeNativeElement?.localName).toBe('app-provider-shell');
   });
 
+  it('opens the New Job form at /jobs/new on a tap on Add job in the bar (3.1-T2b)', async () => {
+    await harness.navigateByUrl('/jobs');
+    await answerMe({ email: 'a@example.com', emailVerified: true });
+    const items = [
+      ...(harness.routeNativeElement?.querySelectorAll<HTMLElement>(
+        'app-main-nav a, app-main-nav button',
+      ) ?? []),
+    ];
+    const labels = items.map(
+      (item) => item.getAttribute('aria-label') ?? item.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(labels).toEqual(['Jobs', 'Add job', 'Customers', 'More']);
+
+    items[labels.indexOf('Add job')].click();
+    await waitFor(() => url() === '/jobs/new', 'the New Job form');
+    await settle();
+  });
+
   it('shows the navigation with the Jobs, Customers and More tabs, More active, on /more', async () => {
     await openMore();
 
