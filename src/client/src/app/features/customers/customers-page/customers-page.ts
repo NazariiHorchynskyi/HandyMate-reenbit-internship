@@ -13,10 +13,13 @@ import {
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { CustomerForm } from '../customer-form/customer-form';
+import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
 import { CustomerResponse, CustomersClient } from '../../../api/generated/api-client';
-import { ALL_ARCHIVED_MESSAGE, CUSTOMER_LOAD_ERROR_MESSAGE } from '../customer-messages';
-import { counterText, searchCustomers } from '../customer-search';
+import {
+  ALL_ARCHIVED_MESSAGE,
+  CUSTOMER_LOAD_ERROR_MESSAGE,
+} from '../../../shared/customers/customer-messages';
+import { counterText, searchCustomers } from '../../../shared/customers/customer-search';
 import { Icon } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,

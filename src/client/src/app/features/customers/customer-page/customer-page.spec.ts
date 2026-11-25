@@ -25,7 +25,7 @@ import {
   ScreenHeaderService,
 } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { CustomerForm } from '../customer-form/customer-form';
+import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
 import { CustomerPage } from './customer-page';
 
 const ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';

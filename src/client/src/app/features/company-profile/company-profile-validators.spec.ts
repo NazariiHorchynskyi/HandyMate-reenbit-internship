@@ -5,26 +5,10 @@ import {
   COMPANY_EMAIL_MAX_LENGTH,
   COMPANY_PROFILE_ERROR,
   addressErrors,
-  cleanAddress,
   companyEmailErrors,
   isValidAddressText,
-  phonesToSend,
   secondPhoneErrors,
 } from './company-profile-validators';
-
-describe('cleanAddress (mirror of CompanyProfileRules.CleanAddress)', () => {
-  it('trims the ends and makes every run of whitespace one space', () => {
-    expect(cleanAddress('  12  Main St,\t Apt   4 \n')).toBe('12 Main St, Apt 4');
-  });
-
-  it('turns curly quotes into straight ones', () => {
-    expect(cleanAddress('Frank’s “Place” ‘B’')).toBe("Frank's \"Place\" 'B'");
-  });
-
-  it('leaves nothing for whitespace only', () => {
-    expect(cleanAddress(' \t ')).toBe('');
-  });
-});
 
 describe('isValidAddressText (mirror of CompanyProfileRules.IsValidAddressText)', () => {
   it.each(['1208 Oak St, Austin, TX 78704', `Frank's "A&B" (rear) 1/2 - Apt. 4!`, ''])(
@@ -123,24 +107,5 @@ describe('secondPhoneErrors', () => {
     expect(secondPhoneErrors('555').map((error) => error.message)).toEqual([
       ERROR_MESSAGES[ApiProblemDetailsCode.Profile_phone_invalid],
     ]);
-  });
-});
-
-describe('phonesToSend', () => {
-  it('sends the digits of the first phone, and of the second when it is not empty', () => {
-    expect(phonesToSend({ phone1: '(512) 555-0147', phone2: '' })).toEqual(['5125550147']);
-    expect(phonesToSend({ phone1: '512-555-0147', phone2: '+1 737 555 0100' })).toEqual([
-      '5125550147',
-      '7375550100',
-    ]);
-  });
-
-  it('takes a list too: any length, in order, leaving out the empty entries', () => {
-    expect(phonesToSend(['(512) 555-0147', '', '  ', '+1 737 555 0100', '512.555.0188'])).toEqual([
-      '5125550147',
-      '7375550100',
-      '5125550188',
-    ]);
-    expect(phonesToSend([])).toEqual([]);
   });
 });

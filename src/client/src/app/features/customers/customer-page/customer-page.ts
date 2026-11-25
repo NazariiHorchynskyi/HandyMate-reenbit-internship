@@ -38,8 +38,8 @@ import {
 } from '../../../shared/ui/screen-state/screen-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { CustomerError } from '../customer-errors';
-import { CustomerForm } from '../customer-form/customer-form';
+import { CustomerError } from '../../../shared/customers/customer-errors';
+import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
 import {
   ARCHIVED_CARD_MESSAGE,
   CUSTOMER_LOAD_ERROR_MESSAGE,
@@ -47,8 +47,8 @@ import {
   RESTORE_ERROR_MESSAGE,
   archivedMessage,
   restoredMessage,
-} from '../customer-messages';
-import { CustomerService } from '../customer.service';
+} from '../../../shared/customers/customer-messages';
+import { CustomerService } from '../../../shared/customers/customer.service';
 
 /**
  * The Customer card at `/customers/{id}` (Design Note 2.1-T4): the saved Customer read from the server, with each

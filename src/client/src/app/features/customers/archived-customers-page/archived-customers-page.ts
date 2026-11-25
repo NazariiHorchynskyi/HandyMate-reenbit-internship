@@ -27,7 +27,7 @@ import {
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { CustomerError } from '../customer-errors';
+import { CustomerError } from '../../../shared/customers/customer-errors';
 import {
   ARCHIVED_NOTE,
   CUSTOMER_LOAD_ERROR_MESSAGE,
@@ -36,14 +36,14 @@ import {
   RESTORE_ERROR_MESSAGE,
   noArchivedMatchMessage,
   restoredMessage,
-} from '../customer-messages';
+} from '../../../shared/customers/customer-messages';
 import {
   ARCHIVED_CUSTOMER_NOUN,
   CustomerRow,
   counterText,
   searchCustomers,
-} from '../customer-search';
-import { CustomerService } from '../customer.service';
+} from '../../../shared/customers/customer-search';
+import { CustomerService } from '../../../shared/customers/customer.service';
 
 /** A restore that failed and can be tried again: the row and the text of the banner. */
 interface RestoreFailure {
