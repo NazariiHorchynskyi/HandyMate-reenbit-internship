@@ -70,6 +70,11 @@ src/server/
 │   │   ├── Customer.cs               # A Customer of one Provider (IProviderOwned): name, email, phones, Addresses, On-site contact, private notes, Version
 │   │   ├── CustomerPhone.cs, CustomerAddress.cs, CustomerAddressLabel.cs, CustomerAddressInput.cs  # Owned rows and their input
 │   │   └── CustomerRules.cs          # Customer card field rules (reuses the Company profile phone rule)
+│   ├── Jobs/
+│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits
+│   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose) with its own id; no Provider of its own, reached only through its Job
+│   │   ├── JobStatus.cs              # Active (Completed and Canceled come with Story 3.5)
+│   │   └── JobRules.cs               # Description, purpose and Visit count rules; the address keeps the Customer Address rules
 │   └── Providers/
 │       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version
 │       ├── ProviderPhone.cs, CompanyProfileRules.cs   # Phones and the Company profile field rules
@@ -105,6 +110,10 @@ src/server/
 │   │   ├── ListCustomers/            # ListCustomersQuery + handler, ICustomerListReader port, CustomerListItem (list row, no private data), CustomerList (rows + archived count)
 │   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
 │   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
+│   ├── Jobs/
+│   │   ├── CreateJob/, GetJob/       # Command (or Query) + handler for each use case; create reads the saved Job back
+│   │   ├── JobValidator.cs           # Field errors before anything is loaded, in the order of the request body
+│   │   └── JobInput.cs, JobDetails.cs, CreateJobResult.cs, JobError.cs, JobErrorCodes.cs, IJobRepository.cs
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail
 │   ├── Persistence/IUnitOfWork.cs
 │   └── Status/                       # StatusService and its ports (app info, database status)
@@ -121,6 +130,7 @@ src/server/
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
 │   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
+│   │   ├── JobRepository.cs          # Jobs with their Visits: add, read with the Visits by date, start time and id, Customer check
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
 │   ├── Auth/                         # JwtTokenService, RefreshTokenStore, JwtSettings (+ validator)
@@ -135,7 +145,8 @@ src/server/
 │   ├── Program.cs                    # Startup and middleware pipeline
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # AuthController, EmailConfirmationController, PasswordResetController, MeController,
-│   │                                 #   ProvidersController, CustomersController, CatalogItemsController, StatusController
+│   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
+│   │                                 #   StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims
