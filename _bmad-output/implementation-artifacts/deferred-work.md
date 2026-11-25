@@ -222,6 +222,7 @@
 - source_spec: `docs/design/epic3/story5/design-note-job-statuses.md` (decision D1)
   summary: Add `Cancel_with_the_default_date_throws_an_ArgumentException_and_changes_nothing` to `JobStatusTests`, as the `Complete` one; and reword the 3.5-T1a test summaries that still say the tests fail "until 3.5-T1b" or that the actions answer `501` (`JobStatusTests`, `JobLockedVisitTests`, `CancelJobCommandHandlerTests`, `MoveToActiveCommandHandlerTests`, `JobsControllerTests.Statuses`).
   evidence: From `bmad-code-review` of 3.5-T1b (Verification Gap): removing the `Cancel(default)` guard fails no test. The files are the 3.5-T1a tests (another developer's), which this task must not change; for their author.
+
 ## Deferred from: code review of spec-3-1-t2c-add-job-button-and-new-job-form.md (2026-11-25)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2c-add-job-button-and-new-job-form.md`
