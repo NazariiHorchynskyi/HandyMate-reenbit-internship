@@ -5,9 +5,9 @@ import { ChangeDetectionStrategy, Component, inject, output } from '@angular/cor
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, Route, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, of } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
-import { ERROR_MESSAGES } from '../../../api/error-messages';
+import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
 import {
   API_BASE_URL,
   ApiProblemDetailsCode,
@@ -15,6 +15,7 @@ import {
   CreateVisitRequest,
   JobResponse,
   JobStatus,
+  SwaggerException,
 } from '../../../api/generated/api-client';
 import { MainNav } from '../../../layout/provider-shell/main-nav/main-nav';
 import {
@@ -237,6 +238,9 @@ const CREATED: JobResponse = {
   version: 0,
 };
 
+const NETWORK = (): Observable<never> =>
+  throwError(() => new SwaggerException('Network', 0, '', {}, null));
+
 /** Waits for the browser (jsdom traverses history in a task of its own), up to about a second. */
 async function waitFor(done: () => boolean, what: string): Promise<void> {
   for (let i = 0; i < 100 && !done(); i++) {
@@ -251,9 +255,12 @@ describe('NewJobPage', () => {
   let harness: RouterTestingHarness;
   let backend: HttpTestingController;
   let createJob: Mock<(body: CreateJobRequest) => Observable<JobResponse>>;
+  /** The tests of "the server's answers" use the real `JobService` over `HttpTestingController`; the others stub `create`. */
+  let withServer = false;
 
   beforeEach(async () => {
     visitQueue = [];
+    withServer = false;
     createJob = vi.fn(() => of(CREATED));
     const routes: Route[] = [
       {
@@ -277,7 +284,11 @@ describe('NewJobPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_BASE_URL, useValue: 'http://api.test' },
-        { provide: JobService, useValue: { create: createJob } },
+        {
+          provide: JobService,
+          // Read when the sheet first asks for it, so a nested `beforeEach` can switch to the real service.
+          useFactory: () => (withServer ? new JobService() : { create: createJob }),
+        },
         ToastService,
       ],
     });
@@ -735,6 +746,22 @@ describe('NewJobPage', () => {
       expect(findDialog(SHEET)).not.toBeNull();
     });
 
+    it('is sent without the spaces at its ends, also at exactly 100 characters', async () => {
+      const description = 'a'.repeat(100);
+      await open();
+      // Bob has no Address, so the request must leave it out, not send ''.
+      await chooseCustomer(BOB);
+      await type('Job description', `   ${description}   `);
+      await addVisit(visitOf(1));
+      expect(text(customerRow())).toContain(BOB.name);
+
+      await save();
+
+      expect(createJob).toHaveBeenCalledOnce();
+      expect(createJob.mock.calls[0][0].description).toBe(description);
+      expect(createJob.mock.calls[0][0].address).toBeUndefined();
+    });
+
     it('shows "This is too long. Please shorten it." on Save for 101 characters, and sends nothing', async () => {
       await open();
       await fillValid('a'.repeat(101));
@@ -757,7 +784,7 @@ describe('NewJobPage', () => {
   });
 
   describe('Address rules', () => {
-    it('shows no message for an Address of exactly 250 characters, with its ends trimmed', async () => {
+    it('sends an Address of exactly 250 characters, with its ends trimmed', async () => {
       const address = 'a'.repeat(250);
       await open();
       await fillValid();
@@ -765,9 +792,8 @@ describe('NewJobPage', () => {
 
       await save();
 
-      expect(text(newJob())).not.toContain(TOO_LONG);
-      expect(field('Address').getAttribute('aria-invalid')).toBeNull();
-      expect(field('Address').value).toBe(address);
+      expect(createJob).toHaveBeenCalledOnce();
+      expect(createJob.mock.calls[0][0].address).toBe(address);
     });
 
     it('shows "This is too long. Please shorten it." under an Address of 251 characters, focuses it and sends nothing', async () => {
@@ -798,6 +824,29 @@ describe('NewJobPage', () => {
       );
       expect(document.activeElement).toBe(field('Address'));
       expect(createJob).not.toHaveBeenCalled();
+    });
+
+    it('takes the letters, digits and signs of a Customer Address, and no Address at all', async () => {
+      await open();
+      await fillValid();
+      await type('Address', `Calle Peña 12 (rear) 1/2 - "A&B" Frank's #4!`);
+
+      await save();
+
+      expect(createJob).toHaveBeenCalledOnce();
+      expect(createJob.mock.calls[0][0].address).toBe(
+        `Calle Peña 12 (rear) 1/2 - "A&B" Frank's #4!`,
+      );
+    });
+
+    it('leaves the Address out for an Address of spaces only', async () => {
+      await open();
+      await fillValid();
+      await type('Address', '    ');
+
+      await save();
+
+      expect(createJob.mock.calls[0][0].address).toBeUndefined();
     });
   });
 
@@ -906,6 +955,443 @@ describe('NewJobPage', () => {
       expect(shown).not.toContain(CUSTOMER_REQUIRED);
       expect(shown).not.toContain(VISIT_REQUIRED);
       expect(createJob).not.toHaveBeenCalled();
+    });
+
+    it('sends the Customer id, Address, trimmed description and Visits once, opens /jobs/{id} and shows no toast', async () => {
+      await open();
+      await fillValid(' desc ');
+
+      await save();
+      await waitFor(() => url() === '/jobs/job-1', 'the Job screen');
+
+      expect(createJob).toHaveBeenCalledExactlyOnceWith({
+        customerId: ANN.id,
+        address: ANN.addresses[0].text,
+        description: 'desc',
+        visits: [visitOf(1)],
+      });
+      expect(TestBed.inject(ToastService).toast()).toBeNull();
+      await settle();
+      expect(findDialog(SHEET)).toBeNull();
+      expect(text(root())).toContain('Job screen');
+    });
+
+    it('opens /jobs/{id} in place of the sheet entry, so Back returns to where Add job was tapped', async () => {
+      await harness.navigateByUrl('/customers');
+      await open('/customers');
+      await fillValid();
+
+      await save();
+      await waitFor(() => url() === '/jobs/job-1', 'the Job screen');
+      await backSettle();
+
+      expect(onSheetEntry()).toBe(false);
+      location().back();
+      await waitFor(() => url() === '/customers', 'the Customers screen');
+      await backSettle();
+
+      expect(text(root())).toContain('Customers screen');
+      expect(findDialog(SHEET)).toBeNull();
+    });
+
+    it('sends once on a double tap on Save, with Save busy while the request is on its way', async () => {
+      const answer = new Subject<JobResponse>();
+      createJob.mockReturnValueOnce(answer);
+      await open();
+      await fillValid();
+
+      const button = buttonIn(newJob(), 'Save');
+      button.click();
+      button.click();
+      await settle();
+
+      expect(createJob).toHaveBeenCalledOnce();
+      expect(buttonIn(newJob(), 'Save').disabled).toBe(true);
+      expect(buttonIn(newJob(), 'Save').getAttribute('aria-busy')).toBe('true');
+      expect(buttonIn(newJob(), 'Cancel').disabled).toBe(true);
+
+      answer.next(CREATED);
+      answer.complete();
+      await waitFor(() => url() === '/jobs/job-1', 'the Job screen');
+
+      expect(createJob).toHaveBeenCalledOnce();
+    });
+
+    it('shows "Couldn\'t save…" with Try again on no signal and keeps every value', async () => {
+      createJob.mockReturnValueOnce(NETWORK());
+      await open();
+      await fillValid();
+
+      await save();
+
+      expect(text(newJob())).toContain(SAVE_NETWORK_ERROR_MESSAGE);
+      expect(hasButton(newJob(), 'Try again')).toBe(true);
+      expect(url()).toBe('/jobs');
+      expect(onSheetEntry()).toBe(true);
+      expect(text(customerRow())).toContain(ANN.name);
+      expect(field('Address').value).toBe(ANN.addresses[0].text);
+      expect(field('Job description').value).toBe('Fix the leak');
+      expect(text(newJob())).toContain(shownTime(visitOf(1)));
+    });
+
+    it('sends the same request again on Try again, and opens the Job', async () => {
+      createJob.mockReturnValueOnce(NETWORK());
+      await open();
+      await fillValid();
+      await save();
+      expect(createJob).toHaveBeenCalledOnce();
+
+      await tap(newJob(), 'Try again');
+      await waitFor(() => url() === '/jobs/job-1', 'the Job screen');
+
+      expect(createJob).toHaveBeenCalledTimes(2);
+      expect(createJob.mock.calls[1][0]).toStrictEqual(createJob.mock.calls[0][0]);
+    });
+  });
+
+  describe("the server's answers (the real JobService over HTTP)", () => {
+    const JOBS_URL = 'http://api.test/api/jobs';
+
+    beforeEach(() => {
+      withServer = true;
+    });
+
+    function problem(status: number, code: string, errors?: { field: string; code: string }[]) {
+      return { type: 'about:blank', title: 'x', status, code, errors };
+    }
+
+    /** The one `POST /api/jobs` that is waiting: its body, and a way to answer it. */
+    function sent(): {
+      body: Record<string, unknown>;
+      answer: (body: unknown, status: number) => void;
+    } {
+      const request = backend.expectOne(JOBS_URL);
+      expect(request.request.method).toBe('POST');
+      return {
+        body: JSON.parse(request.request.body as string) as Record<string, unknown>,
+        answer: (body, status) =>
+          request.flush(new Blob([typeof body === 'string' ? body : JSON.stringify(body)]), {
+            status,
+            statusText: 'x',
+          }),
+      };
+    }
+
+    /** Taps Save and answers the request with `status` and `body`; waits (the client reads a Blob, which takes a task) until `handled`. */
+    async function saveAnswered(
+      status: number,
+      body: unknown,
+      handled: () => boolean,
+    ): Promise<Record<string, unknown>> {
+      await save();
+      const request = sent();
+      request.answer(body, status);
+      await waitFor(() => {
+        harness.detectChanges();
+        return handled();
+      }, 'the answer to be handled');
+      await settle();
+      return request.body;
+    }
+
+    /** What stays on the form after a failed Save: every value. */
+    function expectValuesKept(): void {
+      expect(findDialog(SHEET)).not.toBeNull();
+      expect(url()).toBe('/jobs');
+      expect(onSheetEntry()).toBe(true);
+      expect(text(customerRow())).toContain(ANN.name);
+      expect(field('Address').value).toBe(ANN.addresses[0].text);
+      expect(field('Job description').value).toBe('Fix the leak');
+      expect(text(newJob())).toContain(shownTime(visitOf(1)));
+    }
+
+    it('sends POST /api/jobs once with the Customer id, Address, trimmed description and Visits, then opens /jobs/{id}', async () => {
+      await open();
+      await fillValid(' desc ');
+
+      const body = await saveAnswered(201, CREATED, () => url() === '/jobs/job-1');
+
+      expect(body).toEqual({
+        customerId: ANN.id,
+        address: ANN.addresses[0].text,
+        description: 'desc',
+        visits: [visitOf(1)],
+      });
+      await settle();
+      expect(findDialog(SHEET)).toBeNull();
+      expect(text(root())).toContain('Job screen');
+    });
+
+    it('leaves the Address out of the request for a Customer without one', async () => {
+      await open();
+      await chooseCustomer(BOB);
+      await type('Job description', 'Fix the leak');
+      await addVisit(visitOf(1));
+
+      const body = await saveAnswered(201, CREATED, () => url() === '/jobs/job-1');
+
+      expect(body).not.toHaveProperty('address');
+    });
+
+    it('shows each text under its part, focuses the first and keeps every value on a 400 with field errors', async () => {
+      await open();
+      await fillValid();
+
+      await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'visits', code: ApiProblemDetailsCode.Job_too_many_visits },
+          { field: 'description', code: ApiProblemDetailsCode.Job_description_too_long },
+          { field: 'address', code: ApiProblemDetailsCode.Job_address_invalid },
+        ]),
+        () => text(newJob()).includes(ERROR_MESSAGES[ApiProblemDetailsCode.Job_too_many_visits]),
+      );
+
+      const shown = text(newJob());
+      expect(shown).toContain(ERROR_MESSAGES[ApiProblemDetailsCode.Job_address_invalid]);
+      expect(shown).toContain(ERROR_MESSAGES[ApiProblemDetailsCode.Job_description_too_long]);
+      expect(shown).toContain(ERROR_MESSAGES[ApiProblemDetailsCode.Job_too_many_visits]);
+      expect(field('Address').getAttribute('aria-invalid')).toBe('true');
+      expect(field('Job description').getAttribute('aria-invalid')).toBe('true');
+      // Focus goes to the first part in screen order, whatever order the server sent them in.
+      expect(document.activeElement).toBe(field('Address'));
+      expect(hasButton(newJob(), 'Try again')).toBe(false);
+      expectValuesKept();
+    });
+
+    it('focuses Job description for errors of Job description and Visits, and its text goes when it is edited', async () => {
+      const invalid = ERROR_MESSAGES[ApiProblemDetailsCode.Job_description_invalid];
+      await open();
+      await fillValid();
+
+      await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'description', code: ApiProblemDetailsCode.Job_description_invalid },
+          { field: 'visits', code: ApiProblemDetailsCode.Job_visits_required },
+        ]),
+        () => text(newJob()).includes(invalid),
+      );
+
+      expect(text(newJob())).toContain(ERROR_MESSAGES[ApiProblemDetailsCode.Job_visits_required]);
+      expect(document.activeElement).toBe(field('Job description'));
+      expectValuesKept();
+
+      await type('Job description', 'Fix the leak now');
+
+      expect(text(newJob())).not.toContain(invalid);
+    });
+
+    it('shows job.customer_not_found under Customer, focuses the row, keeps every value, and the text goes when a Customer is chosen', async () => {
+      const gone = ERROR_MESSAGES[ApiProblemDetailsCode.Job_customer_not_found];
+      await open();
+      await fillValid();
+
+      await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'customerId', code: ApiProblemDetailsCode.Job_customer_not_found },
+        ]),
+        () => text(newJob()).includes(gone),
+      );
+
+      expect(gone).toBe('This customer is no longer available. Choose another one.');
+      expect(document.activeElement).toBe(customerRow());
+      expect(hasButton(newJob(), 'Try again')).toBe(false);
+      expectValuesKept();
+
+      await chooseCustomer(CARA);
+
+      expect(text(newJob())).not.toContain(gone);
+      expect(text(customerRow())).toContain(CARA.name);
+    });
+
+    it('shows "Couldn\'t save…" with Try again when there is no signal, and keeps every value', async () => {
+      await open();
+      await fillValid();
+
+      await save();
+      backend.expectOne(JOBS_URL).error(new ProgressEvent('error'), { status: 0 });
+      await waitFor(() => {
+        harness.detectChanges();
+        return text(newJob()).includes(SAVE_NETWORK_ERROR_MESSAGE);
+      }, 'the banner');
+
+      expect(hasButton(newJob(), 'Try again')).toBe(true);
+      expectValuesKept();
+    });
+
+    it.each([
+      ['a 503 with no body', 503, ''],
+      ['server.unexpected', 500, problem(500, ApiProblemDetailsCode.Server_unexpected)],
+    ])(
+      'shows "Couldn\'t save…" with Try again on %s, and keeps every value',
+      async (_, status, body) => {
+        await open();
+        await fillValid();
+
+        await saveAnswered(status, body, () => text(newJob()).includes(SAVE_NETWORK_ERROR_MESSAGE));
+
+        expect(hasButton(newJob(), 'Try again')).toBe(true);
+        expectValuesKept();
+      },
+    );
+
+    it('sends the same request again on Try again, and opens the Job', async () => {
+      await open();
+      await fillValid();
+      await save();
+      const first = sent();
+      first.answer('', 502);
+      await waitFor(() => {
+        harness.detectChanges();
+        return hasButton(newJob(), 'Try again');
+      }, 'Try again');
+
+      buttonIn(newJob(), 'Try again').click();
+      await settle();
+      const again = sent();
+      again.answer(CREATED, 201);
+      await waitFor(() => url() === '/jobs/job-1', 'the Job screen');
+
+      expect(again.body).toEqual(first.body);
+    });
+
+    it.each([
+      [
+        'a Visit code (visit.date_in_past)',
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'visits[0].date', code: ApiProblemDetailsCode.Visit_date_in_past },
+        ]),
+        ERROR_MESSAGES[ApiProblemDetailsCode.Visit_date_in_past],
+      ],
+      [
+        'validation.failed with no field errors',
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed),
+        ERROR_MESSAGES[ApiProblemDetailsCode.Validation_failed],
+      ],
+      [
+        'a 429',
+        429,
+        problem(429, ApiProblemDetailsCode.Rate_limit_exceeded),
+        ERROR_MESSAGES[ApiProblemDetailsCode.Rate_limit_exceeded],
+      ],
+    ])(
+      'shows %s as a banner with the text of the code, no Try again, and keeps every value',
+      async (_, status, body, message) => {
+        await open();
+        await fillValid();
+
+        await saveAnswered(status, body, () => text(newJob()).includes(message));
+
+        expect(text(newJob())).not.toContain(SAVE_NETWORK_ERROR_MESSAGE);
+        expect(hasButton(newJob(), 'Try again')).toBe(false);
+        expectValuesKept();
+      },
+    );
+
+    it('focuses Add visit for a visits error, and the text goes when a Visit is added', async () => {
+      const required = ERROR_MESSAGES[ApiProblemDetailsCode.Job_visits_required];
+      await open();
+      await fillValid();
+
+      await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'visits', code: ApiProblemDetailsCode.Job_visits_required },
+        ]),
+        () => text(newJob()).includes(required),
+      );
+
+      expect(document.activeElement).toBe(buttonIn(newJob(), 'Add visit'));
+
+      await addVisit(visitOf(2));
+
+      expect(text(newJob())).not.toContain(required);
+    });
+
+    it('removes the text of an Address server error when the Address is typed in', async () => {
+      const invalid = ERROR_MESSAGES[ApiProblemDetailsCode.Job_address_invalid];
+      await open();
+      await fillValid();
+
+      await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'address', code: ApiProblemDetailsCode.Job_address_invalid },
+        ]),
+        () => text(newJob()).includes(invalid),
+      );
+
+      await type('Address', '14 Oak St, Austin, TX');
+
+      expect(text(newJob())).not.toContain(invalid);
+    });
+
+    it('keeps the Customer text and sends nothing on a second Save that finds the typed fields invalid', async () => {
+      const gone = ERROR_MESSAGES[ApiProblemDetailsCode.Job_customer_not_found];
+      await open();
+      await fillValid();
+      await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'address', code: ApiProblemDetailsCode.Job_address_invalid },
+          { field: 'customerId', code: ApiProblemDetailsCode.Job_customer_not_found },
+        ]),
+        () => text(newJob()).includes(gone),
+      );
+
+      await save();
+
+      backend.expectNone(JOBS_URL);
+      expect(text(newJob())).toContain(gone);
+    });
+
+    it('sends the request again on Save after job.customer_not_found, and drops the old Customer text', async () => {
+      const gone = ERROR_MESSAGES[ApiProblemDetailsCode.Job_customer_not_found];
+      const message = ERROR_MESSAGES[ApiProblemDetailsCode.Visit_date_in_past];
+      await open();
+      await fillValid();
+      await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'customerId', code: ApiProblemDetailsCode.Job_customer_not_found },
+        ]),
+        () => text(newJob()).includes(gone),
+      );
+
+      await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'visits[0].date', code: ApiProblemDetailsCode.Visit_date_in_past },
+        ]),
+        () => text(newJob()).includes(message),
+      );
+
+      expect(text(newJob())).not.toContain(gone);
+    });
+
+    it('sends the request again on Save after a banner with no Try again, and clears the banner', async () => {
+      const message = ERROR_MESSAGES[ApiProblemDetailsCode.Visit_date_in_past];
+      await open();
+      await fillValid();
+      const first = await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'visits[0].date', code: ApiProblemDetailsCode.Visit_date_in_past },
+        ]),
+        () => text(newJob()).includes(message),
+      );
+
+      await save();
+      expect(text(newJob())).not.toContain(message);
+      const again = sent();
+      again.answer(CREATED, 201);
+      await waitFor(() => url() === '/jobs/job-1', 'the Job screen');
+
+      expect(again.body).toEqual(first);
     });
   });
 

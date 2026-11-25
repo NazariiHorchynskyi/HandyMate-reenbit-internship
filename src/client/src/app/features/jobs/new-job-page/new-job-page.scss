@@ -27,3 +27,7 @@
 .description {
   resize: none;
 }
+
+.visually-hidden {
+  @include visually-hidden;
+}

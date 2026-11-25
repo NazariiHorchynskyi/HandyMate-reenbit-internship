@@ -8,8 +8,23 @@
   }
   @default {
     <form [formRoot]="form">
-      <app-sheet heading="New job" [dirty]="dirty()" (closeRequested)="footer.requestClose($event)">
+      <app-sheet
+        heading="New job"
+        [dirty]="dirty() || saving()"
+        (closeRequested)="footer.requestClose($event)"
+      >
         <div class="column">
+          @if (failure(); as failed) {
+            <app-banner
+              variant="danger"
+              announce="alert"
+              [actionLabel]="failed.retry ? 'Try again' : undefined"
+              [busy]="saving()"
+              (action)="retry()"
+              >{{ failed.message }}</app-banner
+            >
+          }
+
           <div>
             <p class="label">Customer <span aria-hidden="true">*</span></p>
             <app-customer-row
@@ -72,9 +87,22 @@
               <app-field-error [errorId]="visitsErrorId" [messages]="visitsErrors()" />
             }
           </div>
+
+          <p class="visually-hidden" role="status">
+            @if (saving()) {
+              Saving the job…
+            }
+          </p>
         </div>
 
-        <app-form-footer #footer appSheetFooter [dirty]="dirty()" (closed)="closed.emit()" />
+        <app-form-footer
+          #footer
+          appSheetFooter
+          [dirty]="dirty()"
+          [busy]="saving()"
+          [saving]="saving()"
+          (closed)="closed.emit()"
+        />
       </app-sheet>
     </form>
   }
