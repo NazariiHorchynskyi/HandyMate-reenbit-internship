@@ -20,8 +20,8 @@ import {
 } from '../../../api/generated/api-client';
 import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
 import {
+  ALL_ARCHIVED_MESSAGE,
   CUSTOMER_LOAD_ERROR_MESSAGE,
-  CUSTOMER_SAVED_MESSAGE,
 } from '../../../shared/customers/customer-messages';
 import { counterText, matchCustomers } from '../../../shared/customers/customer-search';
 import { BackHeader } from '../../../shared/ui/back-header/back-header';
@@ -77,13 +77,15 @@ function chosenOfCustomer(customer: CustomerResponse): ChosenCustomer {
  * The Choose customer screen (Design Note 3.2-T2c, drawn in 3.2-T2a), shown by the New Job page in place of its form,
  * which stays mounted: a full-screen panel with "‹ New job", the title "Choose customer", the search, the active
  * Customers A–Z from `GET /api/customers`, and **New customer** in the sticky action bar, which opens the Customer form
- * over it with Name from the search text.
+ * over it, always empty. With no findings, "Add '{text}' as a new customer" opens it with Name from the search text;
+ * with every Customer archived the empty state says "All your customers are archived." (BA decisions, 25 Nov 2026).
  *
- * - `chosen` returns a Customer from a row, from Save in the form, or from **Choose {name}** in its duplicate banner
- *   (taken from the loaded list, else read with `GET /api/customers/{id}`).
+ * - `chosen` returns a Customer from a row, from Save in the form (with no "Saved." toast: the New Job form shows the
+ *   chosen Customer), or from **Choose {name}** in its duplicate banner (taken from the loaded list, else read with
+ *   `GET /api/customers/{id}`).
  * - `closed` is "‹ New job", or Esc on the screen (not on the form's sheet, which takes its own Esc).
  * - The list is loaded each time the screen opens; the search filters it in the browser (`matchCustomers`).
- * - Focus: the panel when it opens, so no keyboard pops up; **New customer** when the form closes.
+ * - Focus: the panel when it opens, so no keyboard pops up; the button that opened the form when it closes.
  */
 @Component({
   selector: 'app-choose-customer',
@@ -112,17 +114,28 @@ export class ChooseCustomer {
   private readonly destroyRef = inject(DestroyRef);
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
+  private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
   private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
 
   protected readonly titleId = 'choose-customer-title';
   protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
-  protected readonly savedMessage = CUSTOMER_SAVED_MESSAGE;
   protected readonly skeletonRows = [1, 2, 3, 4, 5];
 
   protected readonly customers = rxResource({ stream: () => this.client.listCustomers() });
 
   protected readonly state = computed<ScreenLoadState>(() =>
     screenStateOf(this.customers, (list) => !list?.items.length),
+  );
+
+  /** The empty state: "No customers yet." with a line under it, or, when every Customer is archived, one title. */
+  private readonly allArchived = computed(
+    () => this.state() === 'empty' && (this.customers.value()?.archivedCount ?? 0) > 0,
+  );
+  protected readonly emptyTitle = computed(() =>
+    this.allArchived() ? ALL_ARCHIVED_MESSAGE : 'No customers yet.',
+  );
+  protected readonly emptyText = computed(() =>
+    this.allArchived() ? '' : 'Add your first customer.',
   );
 
   /** What is in the search field, as typed. */
@@ -145,7 +158,7 @@ export class ChooseCustomer {
    * saving the form drops it, so a late answer never chooses for a form the Provider has left.
    */
   private readonly duplicateRead = signal<object | null>(null);
-  /** The Name the open form starts with: the search text when the form opened. */
+  /** The Name the open form starts with: the search text for "Add '{text}'", empty for New customer. */
   protected readonly formName = signal('');
 
   constructor() {
@@ -177,17 +190,21 @@ export class ChooseCustomer {
     this.closed.emit();
   }
 
-  protected openForm(): void {
+  protected openForm(name = ''): void {
     this.duplicateRead.set(null);
-    this.formName.set(this.search());
+    this.formName.set(name);
     this.formOpen.set(true);
   }
 
   protected closeForm(): void {
     this.duplicateRead.set(null);
     this.formOpen.set(false);
-    // Some browsers do not focus a button on a click, so the sheet cannot always find its opener.
-    afterNextRender(() => this.newButton()?.nativeElement.focus(), { injector: this.injector });
+    // Some browsers do not focus a button on a click, so the sheet cannot always find its opener. Only "Add '{text}'"
+    // starts the form with a Name; the search text is kept, so its button is still there.
+    const opener = this.formName() ? this.addButton() : undefined;
+    afterNextRender(() => (opener ?? this.newButton())?.nativeElement.focus(), {
+      injector: this.injector,
+    });
   }
 
   protected onSaved(customer: CustomerResponse): void {

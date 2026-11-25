@@ -308,14 +308,14 @@ describe('CustomerForm', () => {
       expect(savedEvents[0].id).toBe(ID);
     });
 
-    it('says savedMessage instead of Saved. when it is given (Choose customer: "Customer saved.")', async () => {
-      fixture.componentRef.setInput('savedMessage', 'Customer saved.');
+    it('shows no toast when savedToast is off (Choose customer), and still emits saved', async () => {
+      fixture.componentRef.setInput('savedToast', false);
       createCustomer.mockReturnValue(of(bare({ version: 0 })));
       await fillRequired();
 
       await save();
 
-      expect(toast.toast()?.message).toBe('Customer saved.');
+      expect(toast.toast()).toBeNull();
       expect(savedEvents).toHaveLength(1);
     });
 
