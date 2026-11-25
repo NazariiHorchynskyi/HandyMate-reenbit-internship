@@ -1,4 +1,36 @@
-import { ChangeDetectionStrategy, Component, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
+import {
+  CustomerListItemResponse,
+  CustomerResponse,
+  CustomersClient,
+} from '../../../api/generated/api-client';
+import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
+import { CUSTOMER_LOAD_ERROR_MESSAGE } from '../../../shared/customers/customer-messages';
+import { counterText, matchCustomers } from '../../../shared/customers/customer-search';
+import { BackHeader } from '../../../shared/ui/back-header/back-header';
+import { Icon } from '../../../shared/ui/icon/icon';
+import {
+  ScreenContent,
+  ScreenLoadState,
+  ScreenSkeleton,
+  ScreenState,
+  screenStateOf,
+} from '../../../shared/ui/screen-state/screen-state';
+import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
+import { ChooseCustomerRow } from '../choose-customer-row/choose-customer-row';
 
 /**
  * The Customer that Choose customer hands to the New Job form: the part of `CustomerResponse` the form reads (the
@@ -13,18 +45,128 @@ export interface ChosenCustomer {
   readonly addresses: readonly { readonly text: string }[];
 }
 
+/** The Customer of a list row as the New Job form reads it. */
+function chosenOfItem(item: CustomerListItemResponse): ChosenCustomer {
+  return {
+    id: item.id,
+    name: item.name,
+    email: item.email,
+    phones: item.phones,
+    addresses: item.firstAddress ? [{ text: item.firstAddress }] : [],
+  };
+}
+
+/** A saved or read Customer as the New Job form reads it. */
+function chosenOfCustomer(customer: CustomerResponse): ChosenCustomer {
+  return {
+    id: customer.id,
+    name: customer.name,
+    email: customer.email,
+    phones: customer.phones,
+    addresses: customer.addresses.map((address) => ({ text: address.text })),
+  };
+}
+
 /**
- * Stub for 3.2-T2b; 3.2-T2c builds it. The Choose customer screen (Design Note 3.2-T2b), shown by the New Job page in
- * place of its form, which stays mounted: "‹ New job", the title "Choose customer", the search, the active Customers
- * A–Z, and New customer, which opens the Customer form over it. `chosen` returns a Customer from a row, from Save in
- * the form or from **Choose {name}** in its duplicate banner; `closed` is "‹ New job".
+ * The Choose customer screen (Design Note 3.2-T2c, drawn in 3.2-T2a), shown by the New Job page in place of its form,
+ * which stays mounted: a full-screen panel with "‹ New job", the title "Choose customer", the search, the active
+ * Customers A–Z from `GET /api/customers`, and **New customer** in the sticky action bar, which opens the Customer form
+ * over it with Name from the search text.
+ *
+ * - `chosen` returns a Customer from a row, from Save in the form, or from **Choose {name}** in its duplicate banner
+ *   (taken from the loaded list, else read with `GET /api/customers/{id}`).
+ * - `closed` is "‹ New job", or Esc on the screen (not on the form's sheet, which takes its own Esc).
+ * - The list is loaded each time the screen opens; the search filters it in the browser (`matchCustomers`).
+ * - Focus: the panel when it opens, so no keyboard pops up; **New customer** when the form closes.
  */
 @Component({
   selector: 'app-choose-customer',
-  template: '',
+  imports: [
+    BackHeader,
+    ChooseCustomerRow,
+    CustomerForm,
+    Icon,
+    ScreenContent,
+    ScreenSkeleton,
+    ScreenState,
+    Skeleton,
+    StickyActionBar,
+  ],
+  templateUrl: './choose-customer.html',
+  styleUrl: './choose-customer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChooseCustomer {
   readonly chosen = output<ChosenCustomer>();
   readonly closed = output<void>();
+
+  private readonly client = inject(CustomersClient);
+  private readonly injector = inject(Injector);
+  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+  private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
+
+  protected readonly titleId = 'choose-customer-title';
+  protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
+  protected readonly skeletonRows = [1, 2, 3, 4, 5];
+
+  protected readonly customers = rxResource({ stream: () => this.client.listCustomers() });
+
+  protected readonly state = computed<ScreenLoadState>(() =>
+    screenStateOf(this.customers, (list) => !list?.items.length),
+  );
+
+  /** What is in the search field, as typed. */
+  protected readonly text = signal('');
+  /** The search text without the spaces around it; empty when there is no search. */
+  protected readonly search = computed(() => this.text().trim());
+
+  protected readonly matches = computed(() =>
+    matchCustomers(this.customers.value()?.items ?? [], this.text()),
+  );
+
+  protected readonly counter = computed(() =>
+    counterText(this.matches().length, this.search() !== ''),
+  );
+
+  protected readonly formOpen = signal(false);
+  /** The Name the open form starts with: the search text when the form opened. */
+  protected readonly formName = signal('');
+
+  constructor() {
+    afterNextRender(() => this.panel().nativeElement.focus());
+  }
+
+  protected onInput(event: Event): void {
+    this.text.set((event.target as HTMLInputElement).value);
+  }
+
+  protected reload(): void {
+    this.customers.reload();
+  }
+
+  protected choose(item: CustomerListItemResponse): void {
+    this.chosen.emit(chosenOfItem(item));
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && !event.defaultPrevented && !this.formOpen()) {
+      event.preventDefault();
+      this.closed.emit();
+    }
+  }
+
+  protected openForm(): void {
+    this.formName.set(this.search());
+    this.formOpen.set(true);
+  }
+
+  protected closeForm(): void {
+    this.formOpen.set(false);
+    // Some browsers do not focus a button on a click, so the sheet cannot always find its opener.
+    afterNextRender(() => this.newButton()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected onSaved(customer: CustomerResponse): void {
+    this.chosen.emit(chosenOfCustomer(customer));
+  }
 }

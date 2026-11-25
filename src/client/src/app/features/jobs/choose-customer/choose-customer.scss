@@ -1,0 +1,38 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+// layouts/choose-customer/choose_customer_*_360.png (Design Note 3.2-T2a): a whole screen over the New Job sheet,
+// "‹ New job" and the title, the search, the rows, and New customer at the bottom. The New customer sheet opens over
+// it (same z-index as the sheet, later in the DOM).
+:host {
+  display: contents;
+}
+
+.panel {
+  // The action bar sits on the bottom edge here: there is no tab bar under this screen.
+  --sticky-action-bar-offset: 0px;
+  --sticky-action-bar-safe-area: var(--safe-area-bottom, 0px);
+
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background-color: var(--color-surface-subtle);
+  outline: none;
+}
+
+.page {
+  @include page-column;
+
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding-block: var(--spacing-4);
+
+  @include desktop-up {
+    padding-inline: var(--spacing-margin-desktop);
+  }
+}
