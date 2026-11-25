@@ -772,14 +772,16 @@ describe('ChooseCustomer', () => {
       await choose(ANA);
 
       await openChooser();
-      await choose(JOSE);
+      await choose(MIKE);
 
       expect(host().chosenEvents).toHaveLength(2);
-      // José has no Address: an empty list, not an Address without text.
-      expect(host().chosenEvents[1]).toMatchObject(chosenOf(JOSE));
-      expect(customerRowText()).toContain(JOSE.name);
+      // Mike has an Address of his own, so a rule that replaced the Address whenever one exists would fail here.
+      expect(host().chosenEvents[1]).toMatchObject(chosenOf(MIKE));
+      expect(host().chosenEvents[1].addresses[0]?.text).toBe(MIKE.firstAddress);
+      expect(customerRowText()).toContain(MIKE.name);
       expect(customerRowText()).not.toContain(ANA.name);
       expect(field('Address', newJob()).value).toBe(ANA.firstAddress);
+      expect(field('Address', newJob()).value).not.toBe(MIKE.firstAddress);
     });
   });
 
@@ -1006,6 +1008,41 @@ describe('ChooseCustomer', () => {
     it('shows the toast "Customer saved." after Save, not "Saved."', async () => {
       await createLin();
 
+      expect(TestBed.inject(ToastService).toast()?.message).toBe('Customer saved.');
+    });
+
+    it('saves a new Customer with "Save anyway" in the duplicate phone banner: a second POST with saveAnyway, chosen and "Customer saved."', async () => {
+      await openChooser();
+      await openNewCustomer();
+      await fillNewCustomer();
+      await typeInto(field('Phone', newCustomer()), '(555) 234-5678');
+      const first = await saveNewCustomer({
+        body: problem(409, 'customer.duplicate_phone', {
+          duplicate: { id: ANA.id, name: ANA.name },
+        }),
+        status: 409,
+        statusText: 'Conflict',
+      });
+      expect(JSON.parse(String(first.request.body))['saveAnyway']).toBeUndefined();
+
+      await tap('Save anyway', newCustomer());
+      const second = postRequests();
+      expect(second).toHaveLength(1);
+      const body = JSON.parse(String(second[0].request.body)) as Record<string, unknown>;
+      expect(body['saveAnyway']).toBe(true);
+      expect(body['name']).toBe(LIN.name);
+      expect(body['phones']).toEqual(['5552345678']);
+      second[0].flush(json(LIN), { status: 201, statusText: 'Created' });
+      await settle();
+
+      expect(host().chosenEvents).toHaveLength(1);
+      expect(host().chosenEvents[0]).toMatchObject({
+        id: LIN.id,
+        name: LIN.name,
+        email: LIN.email,
+      });
+      expect(findDialog('New customer')).toBeNull();
+      expect(customerRowText()).toContain(LIN.name);
       expect(TestBed.inject(ToastService).toast()?.message).toBe('Customer saved.');
     });
 
