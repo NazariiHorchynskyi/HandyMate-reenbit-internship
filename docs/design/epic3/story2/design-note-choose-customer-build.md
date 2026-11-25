@@ -183,7 +183,7 @@ Commits, each ending with "(3.2-T2c)": (a) the move, (b) the search with the pin
 - Google Chrome headless through the DevTools protocol, for the screenshots (not committed).
 
 ## 7. Questions for the BA/QA intern
-- **Requirements:** when every Customer is archived (`items: []`, `archivedCount > 0`), should Choose customer say "No customers yet." (the card's text, built) or "All your customers are archived." as the Customers tab?
+- **Requirements:** when every Customer is archived (`items: []`, `archivedCount > 0`), should Choose customer say "No customers yet." (the card's text, built) or "All your customers are archived." as the Customers tab? **Answered** by the BA on 25 Nov: "All your customers are archived." (section 10).
 - **Acceptance criteria:** **Choose {name}** drops what was typed without "Discard changes?" (from 3.2-T2a, still open; built as the tests expect).
 
 ## 8. Estimate
@@ -220,3 +220,22 @@ Compared with 2.5-T2c (the move and Add new item in the picker: estimated 2.5 h,
 - **Screenshots** at 360×800 with headless Chrome through the DevTools protocol, from a harness page that was not committed: list, scrolled, search, phone search, no findings, empty, loading, error, New customer prefilled, duplicate, plus the pressed row and 200% text. They match the 3.2-T2a PNGs except: the shared empty state's icon is smaller and higher (the shared `ScreenState`), the duplicate banner's actions are centred with **Save anyway** as a text button (the existing Customer form banner), and long emails break at a different letter (font metrics).
 - **PR size:** three PRs, no history rewrite. **PR 1** this note and the two moves, up to `5642476`: 567 lines. **PR 2** the build with its styles, up to `e8091d5`: about 890. **PR 3** the 3.2-T2b review tests, the review fixes, this progress and the rules: about 480.
 - **Actual:** about 1 h 10 min (2026-11-25, about 13:00–14:10), including the reading, this note and the wait at stop 1; the estimate was 2 h.
+
+## 10. Changes after the BA decisions of 25 Nov
+
+On 25 Nov 2026 the BA changed four things about Choose customer (`epics.md` Story 3.2 and UX-DR18, the P-10, P-28 and Customer picker rows of `EXPERIENCE.md`, on `main`). They win over the 3.2-T2b and 3.2-T2c cards; the developer approved changing the 3.2-T2b tests for exactly these four points. Built on `task/choose-customer-ba-changes-#222` (from `feature/3.2-choose-or-add-customer`, no upstream), issue #222.
+
+- **What changed:**
+  - **No findings:** "No one called '{text}'." and, under it, the secondary button "Add '{text}' as a new customer" (no "+"), which opens the Customer form with the Name from the search text. "Check the spelling or add a new customer." is gone. **New customer** stays at the bottom.
+  - **New customer** always opens an empty form, even with text in the Search field.
+  - **All Customers archived** (`items: []`, `archivedCount > 0`): no Search field, `ALL_ARCHIVED_MESSAGE` ("All your customers are archived.", the text and state of the Customers tab), **New customer** at the bottom. Section 7's question is closed by this.
+  - **No toast after Save** from Choose customer: `CustomerForm` has `savedToast = input(true)` instead of `savedMessage`, and Choose customer passes `false`. The Customers tab sets nothing, so it keeps "Saved."; `CUSTOMER_SAVED_MESSAGE` is removed. **Choose {name}** is unchanged.
+  - **Focus:** when the form closes, the focus goes back to the button that opened it (New customer or "Add '{text}'"), kept in a signal.
+- **Tests changed:**
+  - `choose-customer.spec.ts` (3.2-T2b): the no-findings test (the Add button, no "Check the spelling…"); the "Lin" test split in two (New customer opens an empty Name; the Add button fills in "Lin", which can be changed); a new all-archived test; the Save test and the Save anyway test now check that no toast is shown. 33 tests.
+  - `choose-customer.build.spec.ts`: two focus tests (the Add button gets the focus back; New customer gets it back also when the Add button is on the screen). 9 tests.
+  - `customer-form.spec.ts`: the `savedMessage` test became the `savedToast` test (no toast, `saved` still emitted); "Saved." by default stays covered by its existing tests.
+- **Layouts** (my 3.2-T2a canvas): `choose_customer_no_findings` (the Add button), `new_job_customer_chosen` (no toast) and the new `choose_customer_all_archived` (from the empty artboard), exported to `layouts/choose-customer/` at 360×800, 1x, with headless Chrome as before; the canvas Decisions note is updated.
+- **Review** (`bmad-code-review`, four layers): patched the focus after the form closes (an explicit opener instead of guessing it from the Name, and a test with both buttons on the screen), a long comment line, and two comments. Rejected: a test for "Saved." by default (already covered). Not in these four points: "Add '555' as a new customer" after a phone search fills the Name with digits, as on the Customers tab; the all-archived entry of `deferred-work.md` can be closed there.
+- **Commits:** the failing tests (`87fc097`), the code (`95676fc`), the review fixes (`6787fbb`), these layouts and notes.
+- **Actual:** about 30 min (2026-11-25, about 18:20–18:50), including the reading and the review.

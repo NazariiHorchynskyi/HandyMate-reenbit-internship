@@ -22,7 +22,7 @@ The tests read the screen, the requests the page sends and the outputs it emits.
 1. **Open.** A test host plays the New Job form; a tap on its Customer row hides the form (still mounted) and shows `<app-choose-customer>`.
 2. **List.** The screen asks `GET /api/customers` (never `archived=true`) and shows the Customers in the server's order, skeleton rows while it waits, the error with **Try again** if it fails. Typing filters the rows in the browser, by name or phone digits.
 3. **Choose.** A tap on a row emits `chosen` with that Customer; the host shows it in its Customer row and applies the 3.1 Address rule.
-4. **New customer.** The Customer form opens over the screen with Name from the search text; Save sends `POST /api/customers`, shows "Customer saved." and emits `chosen` with the saved Customer. Cancel goes back to the list with the search kept.
+4. **New customer.** The Customer form opens over the screen with Name from the search text; Save sends `POST /api/customers`, shows "Customer saved." and emits `chosen` with the saved Customer. **Changed after the BA decisions of 25 Nov:** New customer always opens an empty form, only "Add '{text}' as a new customer" fills in the Name, and Save shows no toast. Cancel goes back to the list with the search kept.
 5. **Back.** "‹ New job" emits `closed`; the host shows its form with every value.
 
 ## 3. Alternatives
@@ -78,7 +78,7 @@ The tests read the screen, the requests the page sends and the outputs it emits.
    - **Search (6):** one character filters at once; part of a name, ignoring case and accents ("jose" finds José Ortiz); phone digits whatever the formatting (`234-56`, `(555) 234`); a Customer without a phone by the name; part of an email finds nobody; clearing shows every Customer.
    - **Empty and no findings (2):**
      - no Customers → no Search field, "No customers yet." and "Add your first customer.", New customer;
-     - "Lin" → the field keeps "Lin", "No one called 'Lin'." and "Check the spelling or add a new customer.", New customer, no rows.
+     - "Lin" → the field keeps "Lin", "No one called 'Lin'." and "Check the spelling or add a new customer.", New customer, no rows. **Changed after the BA decisions of 25 Nov:** the button "Add 'Lin' as a new customer" (no "+") instead of the sentence; a new test for all Customers archived.
    - **New customer (10):**
      - no "+" or icon, shown with the list, a search and no findings (the empty state is checked above);
      - an empty Search opens the dialog "New customer" with an empty Name;
@@ -88,21 +88,21 @@ The tests read the screen, the requests the page sends and the outputs it emits.
      - Save sends `POST /api/customers` and emits `chosen` with the saved Customer; the form shows it and its first Address;
      - Cancel returns to Choose customer, nothing is sent, the Search keeps "Lin";
      - a Customer made here, then Discard on New Job → no request after the `POST`: no Job, no archive, no delete;
-     - **from the layouts:** after Save the toast is "Customer saved.", not "Saved.";
+     - **from the layouts:** after Save the toast is "Customer saved.", not "Saved."; **Changed after the BA decisions of 25 Nov:** no toast, in this test and the Save anyway test;
      - **from the layouts:** the duplicate phone banner shows **Choose {name}**, which emits `chosen` with the existing Customer and sends no second `POST`.
 8. **Differences, recorded here:**
    - **The card asks for "the Choose customer route and page";** the tests follow Andriy's component contract (decision 1). The developer is confirming it with Andriy and Nazarii.
    - **"‹ New job" in sentence case,** as the card says (24 Nov); the 3.2-T2a layouts still show "‹ New Job".
    - **The Address rule:** the card and Andriy's tests say choosing again keeps the Address; my 3.2-T2a note (4.8) proposed replacing an untouched previous Address. The tests follow the card.
    - **Add job** is in the bottom bar (Andriy's newest layouts), not on the Jobs screen; New Job is the route `/jobs/new`.
-   - **Two tests from the layouts,** not in the card: "Customer saved." and **Choose {name}**.
+   - **Two tests from the layouts,** not in the card: "Customer saved." and **Choose {name}**. **Changed after the BA decisions of 25 Nov:** the toast test now checks that no toast is shown.
 
 ## 5. Risks and impact
 1. **The contract may still change:** if the team chooses a route, the opening and back tests and the stub change; Andriy's spec would change too.
 2. **Feature imports:** the build reuses `customer-search.ts`, `CustomerForm` and `customer-messages.ts` from `features/customers`; it must move them to `shared/customers/` (and update the Customers imports). The spec needs no change for it: it imports nothing from there.
 3. **Host-only checks:** the Address rule and Discard are played by the host, so these tests prove our side only; the real form's side is in Andriy's spec.
 4. **Payload shape:** the list has only `firstAddress`, so `chosen` from a row carries at most one Address; Andriy's form reads only `addresses[0]`, which is enough.
-5. **The form's texts:** "Customer saved." and **Choose {name}** need options on the shared Customer form without changing the Customers tab (its tests must stay green).
+5. **The form's texts:** "Customer saved." and **Choose {name}** need options on the shared Customer form without changing the Customers tab (its tests must stay green). **Changed after the BA decisions of 25 Nov:** the option is `savedToast` (off here), not a text.
 6. **Red build** on the story branch until 3.2-T2c is merged (the PR is red on purpose).
 
 ## 6. Technologies
@@ -131,6 +131,6 @@ Compared with 2.4-T1a (server tests and stubs, about 1 h 10 min): about twice th
 - **Red check:** all 30 new tests fail on the empty stubs, each on an assertion or a "No … is shown" from a helper (no compile error, crash or timeout); the 1976 existing tests pass; lint, format check and build pass. A throwaway build of the screen (never committed) passed 28 of them; the other two need the Customer form changes of 3.2-T2c ("Customer saved.", **Choose {name}**).
 - **Changed during review:** no `whenStable()` in the tests (it waits for the open request of the loading tests); the emails hold none of the searched texts; `chosen` checked with `toMatchObject` (extra fields allowed); Choose {name} may read `GET /api/customers/{id}`; the empty list answers `archivedCount: 0`; the error test covers no signal and a server error; the New customer sheet also closes on Escape; the "‹ New job" test after Cancel checks every value; the fixture is in the document so CSS hiding counts; the title under the sheet is not checked.
 - **Pinned from the 3.2-T2a layouts, beyond the card:** a row shows the phone that matched the search, else the first (4.5), and no Address in place of the phone; the duplicate banner has **Choose {name}** and **Save anyway**, no **Open existing customer**; **Choose {name}** asks no "Discard changes?" (still a question in section 7).
-- **Deferred** to `deferred-work.md`: formatting-only searches, a failed Save in this flow, Choose {name} for a Customer not in the list, a second opening, one `app-choose-customer` after the merge with 3.1, the all-archived empty state.
+- **Deferred** to `deferred-work.md`: formatting-only searches, a failed Save in this flow, Choose {name} for a Customer not in the list, a second opening, one `app-choose-customer` after the merge with 3.1, the all-archived empty state. **Changed after the BA decisions of 25 Nov:** the all-archived empty state is decided and tested.
 - **PR size:** 5 files, +1238 lines (the spec 1046, this note, two stubs, `deferred-work.md`).
 - **Actual:** about 45 min (2026-11-25, 11:55–12:40), including the wait at stop 1; the estimate was 2.75 h.
