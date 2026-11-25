@@ -79,7 +79,7 @@
         } @else {
           <div class="no-match">
             <h3 class="no-match-title">No one called '{{ search() }}'.</h3>
-            <button #addButton class="add" type="button" (click)="openForm(search())">
+            <button #addButton class="add" type="button" (click)="openForm('add', search())">
               Add '{{ search() }}' as a new customer
             </button>
           </div>
@@ -89,7 +89,7 @@
   </div>
 
   <app-sticky-action-bar>
-    <button #newButton class="primary" type="button" (click)="openForm()">New customer</button>
+    <button #newButton class="primary" type="button" (click)="openForm('new')">New customer</button>
   </app-sticky-action-bar>
 
   @if (formOpen()) {

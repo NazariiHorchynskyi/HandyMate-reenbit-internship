@@ -247,6 +247,20 @@ describe('ChooseCustomer (3.2-T2c)', () => {
     expect(document.activeElement).toBe(button('New customer'));
   });
 
+  it('focuses New customer when the form it opened closes, also with the Add button on the screen', async () => {
+    create(of({ items: [ANA], archivedCount: 0 }));
+    await settle();
+    await type('#choose-customer-search', 'Lin');
+
+    button('New customer').click();
+    await settle();
+    button('Cancel').click();
+    await settle();
+
+    expect(formShown()).toBe(false);
+    expect(document.activeElement).toBe(button('New customer'));
+  });
+
   it('focuses "Add \'Lin\' as a new customer" again when the form it opened closes', async () => {
     create(of({ items: [ANA], archivedCount: 0 }));
     await settle();
