@@ -143,6 +143,7 @@ The card was written on 24 Nov; the BA changed Story 3.3 on 25 Nov (`3cd4ecd`, `
 - **Acceptance criteria:** where "(next day)" sits on the Visit card. Proposed: a fourth line under the end time, grey (4.1).
 - **Acceptance criteria:** Back, ✕ and swiping on the Add visit and Edit visit content of the New Job sheet. Proposed: all go back to the New Job form, "Discard changes?" first after changes; the sheet has no swipe (4.3).
 - **Requirements:** the line on the view-only sheet (a past Visit). Proposed: "This visit is over. It can't be changed." (4.2).
+- **Requirements:** the sentence in "Delete this visit?". Proposed: "It will be removed from this job." (UX-DR15 asks for a title and one sentence; the documents give none).
 - **Requirements:** the texts for a Visit saved after midnight: `visit.date_in_past` (Nazarii proposes "Choose today or a later date.") and `visit.past_locked` (proposed: "This visit is over. It can't be changed.", the same line as on the view-only sheet).
 
 ## 8. Estimate
@@ -154,3 +155,13 @@ Compared with 3.2-T2a (11 Choose customer states, about 55 min including the not
 - canvas, the Visit card and the sheet base – 20 min;
 - the 18 states – 35 min;
 - PNG export and review – 10 min.
+
+## 9. Progress
+- **2026-11-25, done** as in section 4, on `task/visits-design-#225` (from `feature/3.3-visits-on-a-job`):
+  - this note (`8aba0dd`): before the commit, "End time must be after the start." became the final text (agreed with Nazarii; #275 still has "…different from the start.") and the view-only line went to the BA questions;
+  - the new canvas `docs/design/epic3/story3/visits/project/` (its own `canvas.json` with eighteen boards and a Decisions note, eighteen `Visits-*-Phone.dc.html` artboards built from copied parts of Andriy's New Job and Job artboards and my Choose customer artboards; their files unchanged) and the PNGs in `layouts/visits/` (`bb7c855`): all 360×800 at 1x, `new_job_five_visits_360` 360×1100 and `job_visits_360` 360×1080 so every card shows.
+- **Changed during review:** the left column of the Visit card is 96 px, so "Mon, Nov 30" stays on one line; the sentence of "Delete this visit?" went to the BA questions.
+- **Export:** Chrome headless, `--window-size=360,<height> --force-device-scale-factor=1`, as in 2.5-T1a.
+- **Left for 3.3-T2b/T2c, T3, T4:** the New Job values kept under the replaced content; ✕, Cancel, Back and Esc back to the New Job form; "(next day)" on the card and in the End time field; the view-only sheet with Close; the banners only on the Job screen. **Open:** the five BA questions in section 7.
+- **PR size:** 38 files, about +900 lines (this note, `canvas.json`, eighteen artboards, eighteen PNGs).
+- **Actual:** about 35 min (2026-11-25, 19:10–19:45), including the reviews; the estimate was 1.5 h.
