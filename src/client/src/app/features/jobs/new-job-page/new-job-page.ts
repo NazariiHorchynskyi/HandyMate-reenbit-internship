@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   Injector,
   afterNextRender,
   computed,
@@ -16,8 +17,13 @@ import {
   ValidationError,
   apply,
   form,
+  readonly,
+  submit,
 } from '@angular/forms/signals';
-import { CreateVisitRequest } from '../../../api/generated/api-client';
+import { firstValueFrom } from 'rxjs';
+import { SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
+import { CreateJobRequest, CreateVisitRequest } from '../../../api/generated/api-client';
+import { Banner } from '../../../shared/ui/banner/banner';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
@@ -26,8 +32,11 @@ import { errorMessages } from '../../../shared/validation/validation-messages';
 import { AddVisitSheet } from '../add-visit-sheet/add-visit-sheet';
 import { ChooseCustomer, ChosenCustomer } from '../choose-customer/choose-customer';
 import { CustomerRow } from '../customer-row/customer-row';
+import { JobService } from '../job.service';
 import { MAX_VISITS, VisitsPart, compareVisits } from '../visits-part/visits-part';
+import { JOB_FIELDS, JobError, JobField, JobFieldError, toJobError } from './job-errors';
 import {
+  NEW_JOB_ERROR,
   NEW_JOB_MESSAGES,
   NewJobModel,
   cleanDescription,
@@ -37,6 +46,12 @@ import {
 
 /** What shows in place of the New job sheet (one sheet at a time): the form is drawn again when it closes, with every value kept. */
 type Child = 'chooseCustomer' | 'addVisit';
+
+/** The last failure of Save, shown in the danger banner; Try again only when sending the same request can help. */
+interface Failure {
+  readonly message: string;
+  readonly retry: boolean;
+}
 
 /**
  * The New job sheet (Design Note 3.1-T2c; layouts `layouts/new-job/`; Story 3.1): a bottom sheet "New job" with the
@@ -55,7 +70,12 @@ type Child = 'chooseCustomer' | 'addVisit';
  * - **Visits** (`VisitsPart`): at least one and at most 5, kept by date and then start time. **Add visit** opens
  *   `<app-add-visit-sheet>` in place of the sheet, the same way.
  * - Save is always enabled. A bad form sends nothing, shows a message under each wrong part and focuses the first.
- *   A good form does nothing more yet: sending it comes next.
+ *   A good one calls `JobService.create` once (a double tap sends once), then emits `navigated` with `/jobs/{id}`;
+ *   no toast.
+ * - A failed Save keeps every value (`toJobError` tells the answers apart): a `400` with errors of the parts shows each
+ *   text under its part, with the focus on the first (`job.customer_not_found` is the Customer's own error and goes
+ *   when a Customer is chosen); no connection or a server error shows "Couldn't save…" with **Try again** (the same
+ *   request); any other code (`visit.*`, `429`) shows the text of its code in the banner, with no Try again.
  * - Cancel, ✕, Esc and Back (`requestClose()`) close an unchanged form at once and ask "Discard changes?" on a changed
  *   one, in the footer. Back with Choose customer or Add visit open closes that sheet, as its ✕ does.
  */
@@ -63,6 +83,7 @@ type Child = 'chooseCustomer' | 'addVisit';
   selector: 'app-new-job-page',
   imports: [
     AddVisitSheet,
+    Banner,
     ChooseCustomer,
     CustomerRow,
     FieldError,
@@ -82,11 +103,14 @@ export class NewJobPage {
   /** The Job is saved: the screen at this URL opens in place of the sheet's history entry. */
   readonly navigated = output<string>();
 
+  private readonly service = inject(JobService);
   private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
   private readonly footer = viewChild(FormFooter);
   private readonly customerRow = viewChild(CustomerRow);
   private readonly visitsPart = viewChild(VisitsPart);
+  private readonly banner = viewChild(Banner);
 
   protected readonly customerErrorId = 'job-customer-error';
   protected readonly addressErrorId = 'job-address-error';
@@ -101,13 +125,24 @@ export class NewJobPage {
   /** The Address was filled from the first Customer chosen: later Customers keep what is there. */
   private addressFilled = false;
 
+  /** Save is on its way (and stays so once the Job is saved: the sheet is about to go). */
+  protected readonly saving = signal(false);
+  /** Set at once by `send`, before the signal is rendered, so a double tap on Save sends once. */
+  private sending = false;
+  /** The last Save failed in a way that is not a part's error: the danger banner shows. */
+  protected readonly failure = signal<Failure | null>(null);
+  /** What the server said of the Customer and of the Visits (the typed fields keep theirs in Signal Forms). */
+  private readonly serverCustomerErrors = signal<readonly string[]>([]);
+  private readonly serverVisitsErrors = signal<readonly string[]>([]);
+
   private readonly model = signal<NewJobModel>({ address: '', description: '' });
 
-  /** Signal Forms for the two typed fields: the client rules, and what Save does. */
+  /** Signal Forms for the two typed fields: the client rules, read-only while sending, and what Save does. */
   protected readonly form = form(
     this.model,
     (path) => {
       apply(path, newJobSchema);
+      readonly(path, () => this.saving());
     },
     {
       submission: {
@@ -120,16 +155,22 @@ export class NewJobPage {
   /** Errors show after the first Save; from then on they follow what is typed and picked. */
   private readonly submitted = signal(false);
 
-  protected readonly customerErrors = computed(() =>
-    this.submitted() && this.customer() === null ? [NEW_JOB_MESSAGES.customerRequired] : [],
-  );
+  protected readonly customerErrors = computed(() => {
+    if (this.serverCustomerErrors().length > 0) {
+      return this.serverCustomerErrors();
+    }
+    return this.submitted() && this.customer() === null ? [NEW_JOB_MESSAGES.customerRequired] : [];
+  });
   protected readonly addressErrors = computed(() => this.visible(this.form.address().errors()));
   protected readonly descriptionErrors = computed(() =>
     this.visible(this.form.description().errors()),
   );
-  protected readonly visitsErrors = computed(() =>
-    this.submitted() && this.visits().length === 0 ? [NEW_JOB_MESSAGES.visitRequired] : [],
-  );
+  protected readonly visitsErrors = computed(() => {
+    if (this.serverVisitsErrors().length > 0) {
+      return this.serverVisitsErrors();
+    }
+    return this.submitted() && this.visits().length === 0 ? [NEW_JOB_MESSAGES.visitRequired] : [];
+  });
 
   /** Something is typed or picked: closing asks first. */
   protected readonly dirty = computed(() => {
@@ -155,10 +196,17 @@ export class NewJobPage {
   }
 
   protected chooseCustomer(): void {
+    // Not while Save is on its way: the form must stay drawn until the answer.
+    if (this.saving()) {
+      return;
+    }
     this.child.set('chooseCustomer');
   }
 
   protected addVisit(): void {
+    if (this.saving()) {
+      return;
+    }
     this.child.set('addVisit');
   }
 
@@ -169,6 +217,8 @@ export class NewJobPage {
       return;
     }
     this.customer.set(customer);
+    // "This customer is no longer available" is about the Customer that was there.
+    this.serverCustomerErrors.set([]);
     // The first Customer fills an empty Address (a typed one is kept); later ones keep it, even when it is empty.
     if (!this.addressFilled) {
       this.addressFilled = true;
@@ -180,7 +230,7 @@ export class NewJobPage {
     this.closeChild('customer');
   }
 
-  /** The Add visit sheet returned a Visit: the form comes back, the Visits sorted. */
+  /** The Add visit sheet returned a Visit: the form comes back with it, the Visits sorted. */
   protected onVisitAdded(visit: CreateVisitRequest): void {
     // A second `done` before the child is removed is ignored.
     if (this.child() !== 'addVisit') {
@@ -190,6 +240,7 @@ export class NewJobPage {
     this.visits.update((visits) =>
       visits.length >= MAX_VISITS ? visits : [...visits, visit].sort(compareVisits),
     );
+    this.serverVisitsErrors.set([]);
     this.closeChild('visits');
   }
 
@@ -222,6 +273,11 @@ export class NewJobPage {
     }
   }
 
+  /** Try again of the failure banner: the same Save once more. */
+  protected retry(): void {
+    void submit(this.form);
+  }
+
   /** Save with an invalid text field: the first error, in screen order, takes the focus. */
   private onInvalid(): void {
     this.prepare();
@@ -229,7 +285,7 @@ export class NewJobPage {
     this.focusFirstError();
   }
 
-  /** Each Save: cleans the values and shows the errors from now on. */
+  /** Each Save: cleans the values, shows the errors from now on and clears the last failure. */
   private prepare(): void {
     const clean = (
       field: { value: { (): string; set(value: string): void } },
@@ -244,6 +300,7 @@ export class NewJobPage {
     clean(this.form.address(), cleanAddress);
     clean(this.form.description(), cleanDescription);
     this.submitted.set(true);
+    this.failure.set(null);
   }
 
   /** The first part with an error: Customer, Address, Job description, Visits. */
@@ -260,14 +317,107 @@ export class NewJobPage {
   }
 
   /** Save: the text fields are valid; the Customer and the Visits are checked here. */
-  private send(): Promise<TreeValidationResult> {
+  private async send(): Promise<TreeValidationResult> {
+    if (this.sending) {
+      return undefined;
+    }
     this.prepare();
-    if (this.customer() === null || this.visits().length === 0) {
+    const customer = this.customer();
+    if (customer === null || this.visits().length === 0) {
       this.footer()?.reset();
       this.focusFirstError();
+      return undefined;
     }
-    // Everything is valid. Sending the Job (and opening it) is the next part: Save does nothing more here yet.
-    return Promise.resolve(undefined);
+    // What the server said last time is out of date only once a request goes out again.
+    this.serverCustomerErrors.set([]);
+    this.serverVisitsErrors.set([]);
+    this.sending = true;
+    this.saving.set(true);
+    try {
+      const job = await firstValueFrom(this.service.create(this.request(customer)));
+      if (!this.destroyRef.destroyed) {
+        // The sheet goes now: Save stays busy until it does, so nothing is sent twice.
+        this.navigated.emit(`/jobs/${job.id}`);
+      }
+    } catch (error) {
+      // Any failure keeps every value; what it shows depends on the answer.
+      this.sending = false;
+      this.saving.set(false);
+      return this.destroyRef.destroyed ? undefined : this.onFailed(toJobError(error));
+    }
+    return undefined;
+  }
+
+  /** Shows a failed Save where `toJobError` says: under the parts, or in the banner. */
+  private onFailed(error: JobError): TreeValidationResult {
+    switch (error.kind) {
+      case 'fields':
+        return this.showFieldErrors(error.errors);
+      case 'network':
+        this.showFailure({ message: SAVE_NETWORK_ERROR_MESSAGE, retry: true });
+        return undefined;
+      case 'banner':
+        this.showFailure({ message: error.message, retry: false });
+        return undefined;
+    }
+  }
+
+  private showFailure(failure: Failure): void {
+    this.failure.set(failure);
+    afterNextRender(() => this.banner()?.focus(), { injector: this.injector });
+  }
+
+  /**
+   * Puts each text under its part and focuses the first part on screen, whatever order the server sent them in. The
+   * typed fields get theirs from Signal Forms (they go when the field is edited), the Customer and the Visits from
+   * signals (the Customer's goes when a Customer is chosen).
+   */
+  private showFieldErrors(errors: readonly JobFieldError[]): TreeValidationResult {
+    const textsOf = (field: JobField) =>
+      errors.filter((error) => error.field === field).map((error) => error.message);
+    this.serverCustomerErrors.set(textsOf('customerId'));
+    this.serverVisitsErrors.set(textsOf('visits'));
+
+    const first = JOB_FIELDS.find((field) => errors.some((error) => error.field === field));
+    if (first !== undefined) {
+      afterNextRender(() => this.focusField(first), { injector: this.injector });
+    }
+
+    const typed: ValidationError.WithFieldTree[] = [];
+    for (const { field, message } of errors) {
+      if (field === 'address' || field === 'description') {
+        typed.push({ fieldTree: this.form[field], kind: NEW_JOB_ERROR.server, message });
+      }
+    }
+    return typed;
+  }
+
+  private focusField(field: JobField): void {
+    switch (field) {
+      case 'customerId':
+        this.customerRow()?.focus();
+        break;
+      case 'address':
+        this.form.address().focusBoundControl();
+        break;
+      case 'description':
+        this.form.description().focusBoundControl();
+        break;
+      case 'visits':
+        this.visitsPart()?.focus();
+        break;
+    }
+  }
+
+  /** The values to send; the checks above have made sure none is missing. An empty Address is left out. */
+  private request(customer: ChosenCustomer): CreateJobRequest {
+    const { address, description } = this.model();
+    return {
+      customerId: customer.id,
+      address: cleanAddress(address) || undefined,
+      description: cleanDescription(description),
+      visits: [...this.visits()],
+    };
   }
 
   private visible(errors: readonly ValidationError[]): string[] {
