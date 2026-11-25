@@ -55,8 +55,19 @@ public sealed partial class ErrorCodesTests
     {
         var jobCodes = CodesOf(typeof(JobErrorCodes));
 
-        Assert.Equal(16, jobCodes.Length);
+        Assert.Equal(18, jobCodes.Length);
         Assert.All(jobCodes, code => Assert.Contains(code, ErrorCodes.All));
+    }
+
+    [Fact]
+    public void The_Visit_date_and_lock_codes_are_published_with_their_public_strings()
+    {
+        Assert.Equal("visit.date_in_past", ErrorCodes.VisitDateInPast);
+        Assert.Equal("visit.past_locked", ErrorCodes.VisitPastLocked);
+        Assert.Equal(JobErrorCodes.VisitDateInPast, ErrorCodes.VisitDateInPast);
+        Assert.Equal(JobErrorCodes.VisitPastLocked, ErrorCodes.VisitPastLocked);
+        Assert.Contains(ErrorCodes.VisitDateInPast, ErrorCodes.All);
+        Assert.Contains(ErrorCodes.VisitPastLocked, ErrorCodes.All);
     }
 
     [Fact]

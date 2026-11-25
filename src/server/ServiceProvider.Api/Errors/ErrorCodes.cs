@@ -234,6 +234,12 @@ internal static class ErrorCodes
     /// <summary>A Visit purpose with a line break (field error).</summary>
     public const string VisitPurposeInvalid = JobErrorCodes.VisitPurposeInvalid;
 
+    /// <summary>A Visit that is added or changed is dated before today (field error on <c>date</c>).</summary>
+    public const string VisitDateInPast = JobErrorCodes.VisitDateInPast;
+
+    /// <summary>A Visit dated before today is changed or deleted (field error on <c>visitId</c>).</summary>
+    public const string VisitPastLocked = JobErrorCodes.VisitPastLocked;
+
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

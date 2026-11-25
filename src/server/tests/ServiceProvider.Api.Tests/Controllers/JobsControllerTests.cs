@@ -21,7 +21,7 @@ namespace ServiceProvider.Api.Tests.Controllers;
 /// <c>POST /api/jobs</c> and <c>GET /api/jobs/{id}</c> (Story 3.1, Design Note 3.1-T1a/T1b), with the isolation between
 /// Providers. The database tests run on the test SQL Server container (<see cref="SqlServerTestDatabase"/>).
 /// </summary>
-public sealed class JobsControllerTests
+public sealed partial class JobsControllerTests
 {
     private const string SignUpUrl = "/api/auth/sign-up";
     private const string CustomersUrl = "/api/customers";
@@ -85,7 +85,7 @@ public sealed class JobsControllerTests
 
         // Sorted by date and then by start time, whatever the order sent.
         var visits = job.GetProperty("visits").EnumerateArray().ToArray();
-        Assert.All(visits, visit => Assert.Equal(["date", "endTime", "id", "purpose", "startTime"], PropertyNames(visit)));
+        Assert.All(visits, visit => Assert.Equal(["date", "endTime", "id", "purpose", "startTime", "version"], PropertyNames(visit)));
         Assert.Equal(
             [
                 ("2026-12-01", "08:00:00", "09:00:00", "Inspect the leak"),

@@ -1,4 +1,6 @@
-﻿namespace ServiceProvider.Api.Dto;
+﻿using System.Text.Json.Serialization;
+
+namespace ServiceProvider.Api.Dto;
 
 /// <summary>One Visit of a Job, in the Provider's local time, without a time zone.</summary>
 /// <param name="Id">The Visit id.</param>
@@ -6,4 +8,11 @@
 /// <param name="StartTime">The local start time, e.g. <c>14:30:00</c>.</param>
 /// <param name="EndTime">The local end time.</param>
 /// <param name="Purpose">What the Visit is for, trimmed.</param>
-public sealed record VisitResponse(Guid Id, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Purpose);
+/// <param name="Version">The Visit's edit-conflict version: 0 for a new Visit; send it back with <c>PUT</c>.</param>
+public sealed record VisitResponse(
+    Guid Id,
+    DateOnly Date,
+    TimeOnly StartTime,
+    TimeOnly EndTime,
+    string Purpose,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version);
