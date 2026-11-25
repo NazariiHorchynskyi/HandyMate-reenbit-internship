@@ -39,6 +39,7 @@
 
     <app-screen-state
       class="state"
+      [class.after-search]="state() === 'error'"
       [state]="state()"
       emptyIcon="customers"
       emptyTitle="No customers yet."
