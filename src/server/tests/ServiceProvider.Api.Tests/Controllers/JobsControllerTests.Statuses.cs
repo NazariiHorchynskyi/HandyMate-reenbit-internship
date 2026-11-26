@@ -348,12 +348,14 @@ public sealed partial class JobsControllerTests
         var provider = await SignUpAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
         var jobId = created.GetProperty("id").GetGuid();
-        using (await SendAsync(client, provider, HttpMethod.Post, CancelUrl(jobId), new { version = 0 }))
+        using (var canceled = await SendAsync(client, provider, HttpMethod.Post, CancelUrl(jobId), new { version = 0 }))
         {
+            Assert.Equal(HttpStatusCode.OK, canceled.StatusCode);
         }
 
-        using (await SendAsync(client, provider, HttpMethod.Post, MoveToActiveUrl(jobId), new { version = 1 }))
+        using (var reopened = await SendAsync(client, provider, HttpMethod.Post, MoveToActiveUrl(jobId), new { version = 1 }))
         {
+            Assert.Equal(HttpStatusCode.OK, reopened.StatusCode);
         }
 
         using var added = await SendAsync(client, provider, HttpMethod.Post, VisitsUrl(jobId), Visit(DayIn(clock, 2), "09:00:00", "10:00:00", "Fit the new tap"));
