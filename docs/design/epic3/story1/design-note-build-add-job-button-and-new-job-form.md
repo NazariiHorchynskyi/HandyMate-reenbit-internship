@@ -69,3 +69,14 @@ Not here: Choose customer (3.2), Add and Edit visit (3.3), the Job screen (3.4).
 - test rework, history helper out of My Items, Address rule to `shared/` – 1 h;
 - Add job item, shell host, the sheet with its parts, Visits skeleton and placeholder sheets, Save and Close – 2 h;
 - `JobsClient`, the wrapper, error codes and texts, review and checks – 1 h.
+
+## 9. Decisions made during the build
+These were not in the note when it was approved.
+- **Back with a child open:** the phone's Back with Choose customer or the Add visit sheet open closes only that child, and the form comes back with every value. The next Back closes the form.
+- **Save opens the Job with `replaceUrl`:** `/jobs/{id}` replaces the history entry of the sheet, so Back returns to the screen where Add job was tapped and does not show the same screen twice.
+- **History jump:** when history moves to another URL while the sheet is open (Back over several entries), the sheet closes (`onAway` of the shared history helper), because the shell is not destroyed with the screen.
+- **Failed load of the sheet:** a lazy chunk that does not load closes the sheet, takes its history entry away and shows a toast: "Couldn't open. Check your signal and try again."
+- **Address from the first Customer:** the first Customer chosen fills the Address only when it is empty; a typed Address is kept. Later Customers keep what is there, even when it is empty.
+- **Codes with no Try again:** `visit.*` codes, `429` and any other code show a banner with the text of the code and no Try again, because sending the same request again cannot help. Only no connection and 5xx show "Couldn't save…" with Try again. The Visits' own messages surface fully from Story 3.3.
+- **Choose customer is real:** Story 3.2 is merged, so the form uses the real `<app-choose-customer>` (decision 8 now applies to the Add visit sheet only). The Add visit sheet stays a small placeholder until Story 3.3, so Save cannot finish in the real app until then.
+- **`job.customer_not_found`:** it is the Customer's field error, "This customer is no longer available. Choose another one."; it goes away when a Customer is chosen. The server counts an archived Customer as found, so it arises only for a deleted or foreign id (the question in section 7 is answered).
