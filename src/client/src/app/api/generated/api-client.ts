@@ -1635,6 +1635,269 @@ export class JobsClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Adds a Visit to a Job of the signed-in Provider (Story 3.3).
+     * @return Created
+     */
+    addVisit(jobId: string, body: AddVisitRequest): Observable<VisitResponse> {
+        let url_ = this.baseUrl + "/api/jobs/{jobId}/visits";
+        if (jobId === undefined || jobId === null)
+            throw new globalThis.Error("The parameter 'jobId' must be defined.");
+        url_ = url_.replace("{jobId}", encodeURIComponent("" + jobId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processAddVisit(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processAddVisit(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<VisitResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<VisitResponse>;
+        }));
+    }
+
+    protected processAddVisit(response: HttpResponseBase): Observable<VisitResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as VisitResponse;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Replaces every field of a Visit (Story 3.3).
+     * @return OK
+     */
+    updateVisit(jobId: string, visitId: string, body: UpdateVisitRequest): Observable<VisitResponse> {
+        let url_ = this.baseUrl + "/api/jobs/{jobId}/visits/{visitId}";
+        if (jobId === undefined || jobId === null)
+            throw new globalThis.Error("The parameter 'jobId' must be defined.");
+        url_ = url_.replace("{jobId}", encodeURIComponent("" + jobId));
+        if (visitId === undefined || visitId === null)
+            throw new globalThis.Error("The parameter 'visitId' must be defined.");
+        url_ = url_.replace("{visitId}", encodeURIComponent("" + visitId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateVisit(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateVisit(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<VisitResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<VisitResponse>;
+        }));
+    }
+
+    protected processUpdateVisit(response: HttpResponseBase): Observable<VisitResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as VisitResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Deletes a Visit of a Job for good (Story 3.3).
+     * @return No Content
+     */
+    deleteVisit(jobId: string, visitId: string): Observable<void> {
+        let url_ = this.baseUrl + "/api/jobs/{jobId}/visits/{visitId}";
+        if (jobId === undefined || jobId === null)
+            throw new globalThis.Error("The parameter 'jobId' must be defined.");
+        url_ = url_.replace("{jobId}", encodeURIComponent("" + jobId));
+        if (visitId === undefined || visitId === null)
+            throw new globalThis.Error("The parameter 'visitId' must be defined.");
+        url_ = url_.replace("{visitId}", encodeURIComponent("" + visitId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDeleteVisit(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDeleteVisit(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDeleteVisit(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable({
@@ -2538,6 +2801,20 @@ export class StatusClient {
     }
 }
 
+/** Body of `POST /api/jobs/{jobId}/visits`: one new Visit, in the Provider's local time, without a time zone. All four fields are required. */
+export interface AddVisitRequest {
+    /** The day, e.g. `2026-11-25`; required. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past`, so today is fine at any time of day. A value that is not a date makes the whole body unreadable (`validation.failed` without field errors). */
+    date: string | undefined;
+    /** The local start time, e.g. `14:30:00`; required. */
+    startTime: string | undefined;
+    /** The local end time; required and not equal to the start time (`visit.end_not_after_start`). An end earlier than the start means the next day, e.g. `23:00:00` to `01:00:00` is one Visit of two hours. */
+    endTime: string | undefined;
+    /** What the Visit is for; required, trimmed, one line, up to 100 characters, any other characters allowed. */
+    purpose: string | undefined;
+
+    [key: string]: any;
+}
+
 /** The other Customer that has a phone number being saved, so the form can name and open it. */
 export interface ApiDuplicateCustomer {
     /** The other Customer's id. */
@@ -2689,11 +2966,11 @@ export interface CreateJobRequest {
 
 /** One Visit of a new Job, in the Provider's local time, without a time zone. */
 export interface CreateVisitRequest {
-    /** The day, e.g. `2026-11-25`; required, today or later in the Provider's time zone (an earlier day is `visit.date_in_past`). A value that is not a date makes the whole body unreadable (`validation.failed` without field errors). */
+    /** The day, e.g. `2026-11-25`; required. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past`, the same rule as for an added Visit, so today is fine at any time of day. A value that is not a date makes the whole body unreadable (`validation.failed` without field errors). */
     date: string | undefined;
     /** The local start time, e.g. `14:30:00`; required. */
     startTime: string | undefined;
-    /** The local end time; required and not equal to the start time (`visit.end_not_after_start`). An end earlier than the start means the next day, e.g. `23:00:00` to `01:00:00` is one Visit of two hours. At most 23 hours after the start (`visit.duration_too_long`), so `09:00:00` to `08:00:00` is the longest from 9 AM. */
+    /** The local end time; required and not equal to the start time (`visit.end_not_after_start`). An end earlier than the start means the next day, e.g. `23:00:00` to `01:00:00` is one Visit of two hours. */
     endTime: string | undefined;
     /** What the Visit is for; required, trimmed, one line, up to 100 characters, any other characters allowed. */
     purpose: string | undefined;
@@ -3036,6 +3313,22 @@ export interface UpdateTaxAndTimeZoneRequest {
     [key: string]: any;
 }
 
+/** Body of `PUT /api/jobs/{jobId}/visits/{visitId}`: the whole Visit, with the rules of the add body. */
+export interface UpdateVisitRequest {
+    /** Required; a Visit that would already be over is `visit.date_in_past`, see AddVisitRequest. */
+    date: string | undefined;
+    /** Required. */
+    startTime: string | undefined;
+    /** Required and not equal to the start time; an earlier end means the next day. */
+    endTime: string | undefined;
+    /** Required. */
+    purpose: string | undefined;
+    /** Required: the `version` of the Visit as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    version: number;
+
+    [key: string]: any;
+}
+
 /** One Visit of a Job, in the Provider's local time, without a time zone. */
 export interface VisitResponse {
     /** The Visit id. */
@@ -3048,6 +3341,8 @@ export interface VisitResponse {
     endTime: string;
     /** What the Visit is for, trimmed. */
     purpose: string;
+    /** The Visit's edit-conflict version: 0 for a new Visit; send it back with `PUT`. */
+    version: number;
 
     [key: string]: any;
 }
@@ -3119,10 +3414,10 @@ export enum ApiFieldErrorCode {
     Visit_start_time_required = "visit.start_time_required",
     Visit_end_time_required = "visit.end_time_required",
     Visit_end_not_after_start = "visit.end_not_after_start",
-    Visit_duration_too_long = "visit.duration_too_long",
     Visit_purpose_required = "visit.purpose_required",
     Visit_purpose_too_long = "visit.purpose_too_long",
     Visit_purpose_invalid = "visit.purpose_invalid",
+    Visit_past_locked = "visit.past_locked",
 }
 
 export enum ApiProblemDetailsCode {
@@ -3192,10 +3487,10 @@ export enum ApiProblemDetailsCode {
     Visit_start_time_required = "visit.start_time_required",
     Visit_end_time_required = "visit.end_time_required",
     Visit_end_not_after_start = "visit.end_not_after_start",
-    Visit_duration_too_long = "visit.duration_too_long",
     Visit_purpose_required = "visit.purpose_required",
     Visit_purpose_too_long = "visit.purpose_too_long",
     Visit_purpose_invalid = "visit.purpose_invalid",
+    Visit_past_locked = "visit.past_locked",
 }
 
 export interface FileParameter {

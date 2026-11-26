@@ -558,6 +558,11 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                             b1.Property<TimeOnly>("StartTime")
                                 .HasColumnType("time");
 
+                            b1.Property<int>("Version")
+                                .IsConcurrencyToken()
+                                .HasColumnType("int")
+                                .HasDefaultValue(0);
+
                             b1.HasKey("Id");
 
                             b1.HasIndex("JobId");

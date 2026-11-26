@@ -125,17 +125,18 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Job_visits_required]: 'Add at least one visit.',
   [ApiProblemDetailsCode.Job_too_many_visits]: 'Add up to 5 visits.',
   [ApiProblemDetailsCode.Visit_date_required]: 'Choose a date.',
-  // Today in the Provider's saved time zone (decision E2); the date picker also greys out past days.
+  // A Visit that would already be over in the Provider's saved time zone, on a new Job and on an added or changed Visit
+  // alike (Design Note 3.3-T1b, decision E1); the date picker also greys out past days.
   [ApiProblemDetailsCode.Visit_date_in_past]: 'Choose today or a later date.',
   [ApiProblemDetailsCode.Visit_start_time_required]: 'Choose a start time.',
   [ApiProblemDetailsCode.Visit_end_time_required]: 'Choose an end time.',
-  // Only an end equal to the start: an earlier end means the next day (decision F).
-  [ApiProblemDetailsCode.Visit_end_not_after_start]: 'End time must be different from the start.',
-  // Counting an earlier end as the next day: 9:00 AM to 8:00 AM is the longest Visit from 9:00 AM.
-  [ApiProblemDetailsCode.Visit_duration_too_long]: 'A visit can be up to 23 hours.',
+  // Only an end equal to the start: an earlier end means the next day (decision F). The BA text of 25 Nov (Story 3.3).
+  [ApiProblemDetailsCode.Visit_end_not_after_start]: 'End time must be after the start.',
   [ApiProblemDetailsCode.Visit_purpose_required]: 'Add a purpose.',
   [ApiProblemDetailsCode.Visit_purpose_too_long]: 'This is too long. Please shorten it.',
   [ApiProblemDetailsCode.Visit_purpose_invalid]: 'Keep it on one line.',
+  // A Visit whose day and end have both passed is view only (Story 3.3, Design Note 3.3-T1b, decision D1).
+  [ApiProblemDetailsCode.Visit_past_locked]: "This visit is over and can't be changed.",
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

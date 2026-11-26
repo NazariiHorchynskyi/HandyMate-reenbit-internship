@@ -32,6 +32,8 @@ public sealed partial class JobsControllerTests
         using var added = await SendAsync(client, provider, HttpMethod.Post, VisitsUrl(jobId), Visit(DayIn(clock, 1), "08:00", "09:30", "  Inspect the leak "));
 
         Assert.Equal(HttpStatusCode.Created, added.StatusCode);
+        Assert.True(added.Headers.CacheControl?.NoStore);
+        Assert.Equal($"/api/jobs/{jobId}", added.Headers.Location?.AbsolutePath);
         var visit = await ReadJsonAsync(added);
         Assert.Equal(["date", "endTime", "id", "purpose", "startTime", "version"], PropertyNames(visit));
         Assert.Equal((DayIn(clock, 1), "08:00:00", "09:30:00", "Inspect the leak", 0), Summary(visit));
@@ -47,6 +49,23 @@ public sealed partial class JobsControllerTests
             VisitsOf(read).Select(Summary));
         Assert.Equal(visit.GetProperty("id").GetGuid(), VisitsOf(read)[0].GetProperty("id").GetGuid());
         Assert.Equal(1, read.GetProperty("version").GetInt32());
+    }
+
+    // Design Note 3.3-T1b, decision A1: an end earlier than the start is the next day, and the times come back as sent.
+    [Fact]
+    public async Task AddVisit_from_11_PM_to_1_AM_today_returns_201_with_the_times_as_sent()
+    {
+        var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        using var factory = await DatabaseFactoryAsync(clock);
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var job = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Replace the valve"));
+        var jobId = job.GetProperty("id").GetGuid();
+
+        using var added = await SendAsync(client, provider, HttpMethod.Post, VisitsUrl(jobId), Visit(DayIn(clock, 0), "23:00:00", "01:00:00", "Night repair"));
+
+        Assert.Equal(HttpStatusCode.Created, added.StatusCode);
+        Assert.Equal((DayIn(clock, 0), "23:00:00", "01:00:00", "Night repair", 0), Summary(await ReadJsonAsync(added)));
     }
 
     [Fact]
@@ -98,7 +117,7 @@ public sealed partial class JobsControllerTests
         var job = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
         var visitsUrl = VisitsUrl(job.GetProperty("id").GetGuid());
 
-        using var pastDate = await SendAsync(client, provider, HttpMethod.Post, visitsUrl, Visit(DayIn(clock, -1), "14:00:00", "13:00:00", new string('p', 101)));
+        using var pastDate = await SendAsync(client, provider, HttpMethod.Post, visitsUrl, Visit(DayIn(clock, -1), "14:00:00", "14:00:00", new string('p', 101)));
         Assert.Equal(
             [
                 ("date", ErrorCodes.VisitDateInPast),
@@ -175,6 +194,7 @@ public sealed partial class JobsControllerTests
             client, provider, HttpMethod.Put, VisitUrl(jobId, visitIds[2]), VisitWithVersion(DayIn(clock, 2), "13:00", "14:30", "  Fit the new tap ", 0));
 
         Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        Assert.True(updated.Headers.CacheControl?.NoStore);
         var visit = await ReadJsonAsync(updated);
         Assert.Equal(["date", "endTime", "id", "purpose", "startTime", "version"], PropertyNames(visit));
         Assert.Equal(visitIds[2], visit.GetProperty("id").GetGuid());
@@ -238,6 +258,26 @@ public sealed partial class JobsControllerTests
             new { date = "2030-01-01", startTime = "08:00:00", endTime = "09:00:00", purpose = "Inspect the leak", version = "0" });
 
         await AssertUnreadableBodyAsync(response);
+    }
+
+    [Fact]
+    public async Task UpdateVisit_without_the_version_is_refused_and_changes_nothing()
+    {
+        var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        using var factory = await DatabaseFactoryAsync(clock);
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var job = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
+
+        using var response = await SendAsync(
+            client,
+            provider,
+            HttpMethod.Put,
+            VisitUrl(job.GetProperty("id").GetGuid(), VisitIdsOf(job)[0]),
+            Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Fit the new tap"));
+
+        await AssertUnreadableBodyAsync(response);
+        await AssertJobUnchangedAsync(client, provider, job);
     }
 
     [Fact]
@@ -345,6 +385,7 @@ public sealed partial class JobsControllerTests
         using var deleted = await SendAsync(client, provider, HttpMethod.Delete, VisitUrl(jobId, visitIds[0]));
 
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.True(deleted.Headers.CacheControl?.NoStore);
         Assert.Equal(string.Empty, await deleted.Content.ReadAsStringAsync());
         var read = await GetJobAsync(client, provider, jobId);
         Assert.Equal(visitIds[1], Assert.Single(VisitsOf(read)).GetProperty("id").GetGuid());

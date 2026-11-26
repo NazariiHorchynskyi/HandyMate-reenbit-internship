@@ -65,6 +65,10 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 
             // The order the Visits were entered in: the tie-break for two Visits on the same date at the same start time.
             visits.Property(visit => visit.Position).IsRequired();
+
+            // Raised by the Domain on every change of this Visit (Story 3.3) and checked by EF Core on its UPDATE, as on
+            // the Job; existing rows start at 0.
+            visits.Property(visit => visit.Version).IsConcurrencyToken().HasDefaultValue(0).ValueGeneratedNever();
         });
         builder.Navigation(job => job.Visits).HasField("_visits").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
