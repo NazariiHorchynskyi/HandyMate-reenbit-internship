@@ -5,6 +5,7 @@ import {
   formatMoney,
   groupThousands,
   insertedText,
+  isDecimalComma,
   isInsertable,
   isMoneyText,
   parseMoney,
@@ -32,6 +33,15 @@ describe('money text rules', () => {
     expect(isInsertable('$5')).toBe(false);
     expect(isInsertable('1,234')).toBe(false);
     expect(isInsertable('twelve')).toBe(false);
+  });
+
+  it('sees a decimal comma only in a single inserted ","', () => {
+    expect(isDecimalComma(',')).toBe(true);
+    expect(isDecimalComma('')).toBe(false);
+    expect(isDecimalComma('.')).toBe(false);
+    expect(isDecimalComma(',,')).toBe(false);
+    expect(isDecimalComma('12,49')).toBe(false);
+    expect(isDecimalComma('1,234.50')).toBe(false);
   });
 
   it('drops leading zeros before another digit and says how many', () => {
