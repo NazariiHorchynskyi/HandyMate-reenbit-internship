@@ -48,8 +48,14 @@ export class VisitsPart {
   readonly errorId = input<string>();
   /** The error under the part shows. */
   readonly invalid = input(false);
+  /**
+   * Every Visit is view only (a Completed or Canceled Job): no Add visit. Stub for 3.3-T2b; 3.3-T2c builds it.
+   */
+  readonly readOnly = input(false);
 
   readonly addPressed = output<void>();
+  /** A card was tapped: the Visit to open in the Visit sheet. Stub for 3.3-T2b; 3.3-T2c builds it. */
+  readonly opened = output<CreateVisitRequest>();
 
   private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
 
