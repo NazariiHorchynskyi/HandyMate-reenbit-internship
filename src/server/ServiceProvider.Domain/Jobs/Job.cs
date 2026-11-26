@@ -42,6 +42,12 @@ public sealed class Job : IProviderOwned
     /// <summary>The day the Job was created, in the Provider's time zone.</summary>
     public DateOnly CreatedOn { get; private set; }
 
+    /// <summary>The day the Provider canceled the Job, in the Provider's time zone; null unless the Job is Canceled.</summary>
+    public DateOnly? CanceledOn { get; private set; }
+
+    /// <summary>The day the Job was paid; null unless the Job is Completed.</summary>
+    public DateOnly? PaidOn { get; private set; }
+
     /// <summary>The edit-conflict version: 0 for a new Job.</summary>
     public int Version { get; private set; }
 
@@ -209,6 +215,41 @@ public sealed class Job : IProviderOwned
 
         _visits.Remove(stored);
         Version++;
+    }
+
+    /// <summary>
+    /// Cancels an Active Job: <see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
+    /// <see cref="Version"/> rises by 1. The Visits are not touched.
+    /// </summary>
+    /// <param name="today">Today in the Provider's time zone (<see cref="JobRules.TodayIn"/>), worked out by the caller.</param>
+    /// <exception cref="JobStatusRuleException">
+    /// <see cref="JobStatusRule.CompletedLocked"/> for a Completed Job; <see cref="JobStatusRule.AlreadyCanceled"/> for a Canceled one.
+    /// </exception>
+    public void Cancel(DateOnly today)
+    {
+        throw new NotImplementedException("Job.Cancel is written in 3.5-T1b.");
+    }
+
+    /// <summary>
+    /// Moves a Canceled Job back to Active: <see cref="CanceledOn"/> is cleared and <see cref="Version"/> rises by 1. The
+    /// Visits are not touched.
+    /// </summary>
+    /// <exception cref="JobStatusRuleException"><see cref="JobStatusRule.NotCanceled"/> for an Active or a Completed Job.</exception>
+    public void MoveToActive()
+    {
+        throw new NotImplementedException("Job.MoveToActive is written in 3.5-T1b.");
+    }
+
+    /// <summary>
+    /// Completes an Active Job once it is paid (Epic 8 calls it directly): <see cref="Status"/> becomes Completed,
+    /// <see cref="PaidOn"/> is <paramref name="paidOn"/> and <see cref="Version"/> rises by 1. The Visits are not touched.
+    /// </summary>
+    /// <param name="paidOn">The day the payment was made; any real date.</param>
+    /// <exception cref="JobStatusRuleException"><see cref="JobStatusRule.NotActive"/> for a Canceled or a Completed Job.</exception>
+    /// <exception cref="ArgumentException"><paramref name="paidOn"/> is <c>default</c>.</exception>
+    public void Complete(DateOnly paidOn)
+    {
+        throw new NotImplementedException("Job.Complete is written in 3.5-T1b.");
     }
 
     private static bool IsOver(Visit visit, DateTime localNow) =>

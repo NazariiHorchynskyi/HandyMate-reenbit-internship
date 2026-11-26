@@ -14,7 +14,7 @@ The branch starts from `feature/3.3-visits-on-a-job`, which holds both dependenc
 1. The client sends `POST .../cancel` or `.../move-to-active` with `{ version }`; the Provider comes from the token.
 2. For cancel, the handler works out today in the Provider's time zone.
 3. The handler loads the Job (tracked, isolated by Provider): missing or another Provider's → `404`; `version` ≠ `Job.Version` → `409`.
-4. The Job applies `Cancel(today)` (`CanceledOn` = today) or `MoveToActive()` (`CanceledOn` cleared). A refused change throws `JobRuleException` → `400` with its code. `Job.Version` + 1; Visits are untouched.
+4. The Job applies `Cancel(today)` (`CanceledOn` = today) or `MoveToActive()` (`CanceledOn` cleared). A refused change throws `JobStatusRuleException` → `400` with its code. `Job.Version` + 1; Visits are untouched.
 5. One save; a lost race → `409`. The answer is `200` with the Job (`status`, `canceledOn`, `paidOn`, `version`); nothing is sent to the Customer.
 6. On the Visit endpoints the order is: validation, not found, stale `PUT` version, then the Job rules with `job.locked` first (`400`).
 7. Epic 8 calls `Job.Complete(paidOn)` directly: Active → Completed, `PaidOn` recorded, `Job.Version` + 1.
@@ -26,12 +26,12 @@ The branch starts from `feature/3.3-visits-on-a-job`, which holds both dependenc
 - **A2: after the other rules.** Con: the answer depends on the Visits.
 
 ### B. How the Domain reports the new rules
-- **B1: `JobRuleException` + `JobRule` for status changes, `VisitRule.JobLocked` for Visit methods.** Pro: follows `VisitRuleException`; Visit handlers only get one more case. Con: one new type.
-- **B2: one `JobRuleException` for all.** Con: Visit handlers must catch two exceptions.
+- **B1: `JobStatusRuleException` + `JobStatusRule` for status changes, `VisitRule.JobLocked` for Visit methods.** Pro: follows `VisitRuleException`; Visit handlers only get one more case. Con: one new type.
+- **B2: one `JobStatusRuleException` for all.** Con: Visit handlers must catch two exceptions.
 - **B3: `InvalidOperationException`.** Con: rules can't be told apart; Customer and catalog rules sit in validators, which does not fit a status change.
 
 ### C. What `Complete(paidOn)` refuses
-- **C1: one `JobRule.NotActive` for Canceled and Completed; `paidOn` = `default` is an `ArgumentException`.** Pro: no endpoint, so no public code; Epic 8 knows the date's source. Con: a future date is accepted.
+- **C1: one `JobStatusRule.NotActive` for Canceled and Completed; `paidOn` = `default` is an `ArgumentException`.** Pro: no endpoint, so no public code; Epic 8 knows the date's source. Con: a future date is accepted.
 - **C2: `CompletedLocked` and a new `CanceledLocked`.** Con: two values no screen reaches.
 
 ### D. Stale version or Job state first
@@ -68,7 +68,7 @@ Proposed, to be agreed:
 7. **One PR** (about 900 lines) from a branch cut from `feature/3.3-visits-on-a-job`; the target branch is for the developer to confirm.
 
 ### 4.1 Contract (3.5-T1b keeps it)
-- **Domain:** `JobStatus`; `Job.CanceledOn`, `Job.PaidOn` (`DateOnly?`); `Cancel(DateOnly today)`, `MoveToActive()`, `Complete(DateOnly paidOn)`; `JobRuleException`, `JobRule { CompletedLocked, AlreadyCanceled, NotCanceled, NotActive }`; `VisitRule.JobLocked` thrown first by `AddVisit`, `UpdateVisit`, `RemoveVisit`.
+- **Domain:** `JobStatus`; `Job.CanceledOn`, `Job.PaidOn` (`DateOnly?`); `Cancel(DateOnly today)`, `MoveToActive()`, `Complete(DateOnly paidOn)`; `JobStatusRuleException`, `JobStatusRule { CompletedLocked, AlreadyCanceled, NotCanceled, NotActive }`; `VisitRule.JobLocked` thrown first by `AddVisit`, `UpdateVisit`, `RemoveVisit`.
 - **Application:** `CancelJob/`, `MoveToActive/` commands (`JobId`, `Version`) and handlers; `JobStatusChangeResult` (Changed, Invalid, NotFound, ChangedElsewhere); `JobDetails.CanceledOn`, `PaidOn`; codes `job.completed_locked`, `job.already_canceled`, `job.not_canceled`, `job.locked`.
 - **Infrastructure:** the `Ignore` lines (H1). **Api:** two `501` actions, their requests (`version`), `JobResponse.CanceledOn`, `PaidOn`, the four codes in `ErrorCodes`.
 
@@ -97,7 +97,7 @@ Already passing: the 401 theory, the new-Job-is-Active test, the architecture te
 4. **Completed Job in API tests** depends on `Job.Complete`, so those tests fail until it is written.
 5. **`Job.Version` on status changes** is in neither #236 nor #237; a Job edit open elsewhere gets `409`, which is intended.
 6. **The `CHECK`:** a status added in a later epic needs a new migration.
-7. **Epic 8 calls `Complete` directly** and must handle `JobRuleException` (canceled a moment before the payment).
+7. **Epic 8 calls `Complete` directly** and must handle `JobStatusRuleException` (canceled a moment before the payment).
 8. **Wire format:** shipped tests use `Active`; new tests expect `Canceled`, `Completed`; #236 writes lower case.
 9. **Time zone test:** the instant is fixed, away from a daylight saving change.
 

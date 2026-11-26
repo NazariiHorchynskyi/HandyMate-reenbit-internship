@@ -26,6 +26,8 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
              job.Id,
              job.Status,
              job.CreatedOn,
+             null, // CanceledOn and PaidOn: not mapped until 3.5-T1b
+             null,
              new JobCustomer(
                  customer.Id,
                  customer.Name,

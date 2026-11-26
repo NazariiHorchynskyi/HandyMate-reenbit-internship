@@ -237,6 +237,100 @@ public sealed class UpdateVisitCommandHandlerTests
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
+    [Theory]
+    [InlineData(JobStatus.Canceled)]
+    [InlineData(JobStatus.Completed)]
+    public async Task A_Visit_of_a_Completed_or_Canceled_Job_is_job_locked_on_jobId_and_saves_nothing(JobStatus status)
+    {
+        Given(Nov26Visit);
+        Lock(status);
+        var visit = _job.Visits.Single();
+
+        var result = await _handler.HandleAsync(new UpdateVisitCommand(_job.Id, visit.Id, ValidInput(), Version: 0), CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.JobLocked, "jobId")], result.Errors);
+        Assert.Equal("Replace the valve", visit.Purpose);
+        Assert.Equal(0, visit.Version);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Canceled)]
+    [InlineData(JobStatus.Completed)]
+    public async Task job_locked_comes_before_the_past_lock(JobStatus status)
+    {
+        // Nov 24 is yesterday in New York, so the Visit is over there; the locked Job still answers first.
+        _provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/New_York");
+        Given(Nov24Visit);
+        Lock(status);
+
+        var result = await _handler.HandleAsync(
+            new UpdateVisitCommand(_job.Id, _job.Visits.Single().Id, ValidInput(), Version: 0),
+            CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.JobLocked, "jobId")], result.Errors);
+    }
+
+    [Fact]
+    public async Task An_older_version_is_checked_before_job_locked()
+    {
+        Given(Nov26Visit);
+
+        // Another device changed the Visit first, so it is at version 1 and a request with version 0 is the older one.
+        var visit = _job.Visits.Single();
+        _job.UpdateVisit(visit.Id, Nov26Visit with { Purpose = "Replace the valve again" }, JobRules.NowIn(UtcNow, _provider.TimeZoneId));
+        Assert.Equal(1, visit.Version);
+        Lock(JobStatus.Canceled);
+
+        var result = await _handler.HandleAsync(
+            new UpdateVisitCommand(_job.Id, visit.Id, ValidInput(), Version: 0),
+            CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.ChangedElsewhere, result.Status);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task Invalid_input_for_a_locked_Job_is_still_a_field_error_and_loads_nothing()
+    {
+        Given(Nov26Visit);
+        Lock(JobStatus.Canceled);
+
+        var result = await _handler.HandleAsync(
+            new UpdateVisitCommand(_job.Id, _job.Visits.Single().Id, new VisitCardInput(null, new TimeOnly(9, 0), new TimeOnly(10, 0), "Fit the new tap"), Version: 0),
+            CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.VisitDateRequired, "date")], result.Errors);
+        await _repository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
+    }
+
+    [Fact]
+    public async Task A_Visit_that_is_not_the_Jobs_is_not_found_before_job_locked()
+    {
+        Given(Nov26Visit);
+        Lock(JobStatus.Canceled);
+
+        var result = await _handler.HandleAsync(new UpdateVisitCommand(_job.Id, Guid.NewGuid(), ValidInput(), Version: 0), CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.NotFound, result.Status);
+    }
+
+    // Completes or cancels the Job the way the Domain does it, as of the handler's today in Chicago.
+    private void Lock(JobStatus status)
+    {
+        if (status == JobStatus.Canceled)
+        {
+            _job.Cancel(new DateOnly(2026, 11, 24));
+        }
+        else
+        {
+            _job.Complete(new DateOnly(2026, 11, 24));
+        }
+    }
+
     private static VisitCardInput ValidInput() => new(new DateOnly(2026, 11, 27), new TimeOnly(14, 30), new TimeOnly(16, 0), "Replace the valve");
 
     /// <summary>Builds the Provider's Job with these Visits and lets the repository find it.</summary>
