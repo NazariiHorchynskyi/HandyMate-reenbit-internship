@@ -84,7 +84,7 @@ public sealed class JobsController(
     }
 
     /// <summary>Adds a Visit to a Job of the signed-in Provider (Story 3.3).</summary>
-    /// <remarks>All four fields are required. An end time earlier than the start time means the next day, so only an end equal to the start is <c>visit.end_not_after_start</c>. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is <c>visit.date_in_past</c> on <c>date</c>, so today is fine at any time of day. The answer is <c>201</c> with the Visit (<c>version</c> 0) and the Job's address in <c>Location</c>. A Visit that overlaps another is saved. Invalid fields return <c>validation.failed</c> with every field error at once (<c>visit.*</c> codes, each on the plain field name: <c>date</c>, <c>startTime</c>, <c>endTime</c>, <c>purpose</c>), and nothing is saved. A Job that already has 5 Visits returns <c>400 validation.failed</c> with <c>job.too_many_visits</c> on <c>visits</c>. Adding a Visit raises the Job's <c>version</c> by 1, so the client reads the Job again; a save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. Another Provider's Job returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    /// <remarks>All four fields are required. An end time earlier than the start time means the next day, so only an end equal to the start is <c>visit.end_not_after_start</c>. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is <c>visit.date_in_past</c> on <c>date</c>, so today is fine at any time of day. The answer is <c>201</c> with the Visit (<c>version</c> 0) and the Job's address in <c>Location</c>. A Visit that overlaps another is saved. Invalid fields return <c>validation.failed</c> with every field error at once (<c>visit.*</c> codes, each on the plain field name: <c>date</c>, <c>startTime</c>, <c>endTime</c>, <c>purpose</c>), and nothing is saved. A Job that already has 5 Visits returns <c>400 validation.failed</c> with <c>job.too_many_visits</c> on <c>visits</c>. Adding a Visit raises the Job's <c>version</c> by 1, so the client reads the Job again; a save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. Another Provider's Job returns the same <c>404 resource.not_found</c> as a missing one. A Completed or Canceled Job locks its Visits: <c>400 validation.failed</c> with <c>job.locked</c> on <c>jobId</c>, answered after field validation, not found and before every other Job rule.</remarks>
     [HttpPost("{jobId:guid}/visits", Name = "AddVisit")]
     [ProducesResponseType<VisitResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
@@ -112,7 +112,7 @@ public sealed class JobsController(
     }
 
     /// <summary>Replaces every field of a Visit (Story 3.3).</summary>
-    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The answer is the Visit with <c>version</c> raised by 1; the Job's <c>version</c> does not change. Invalid fields return <c>validation.failed</c> with every field error at once, with the rules of the add body (a Visit that would already be over is <c>visit.date_in_past</c> on <c>date</c>). A Visit that is over (its day and its end have both passed in the Provider's time zone; 11:00 PM to 1:00 AM stays editable until 1:00 AM the next day) is view only: <c>400 validation.failed</c> with <c>visit.past_locked</c> on <c>visitId</c>. A Job or Visit that does not exist, is another Job's, or belongs to another Provider returns the same <c>404 resource.not_found</c>.</remarks>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The answer is the Visit with <c>version</c> raised by 1; the Job's <c>version</c> does not change. Invalid fields return <c>validation.failed</c> with every field error at once, with the rules of the add body (a Visit that would already be over is <c>visit.date_in_past</c> on <c>date</c>). A Visit that is over (its day and its end have both passed in the Provider's time zone; 11:00 PM to 1:00 AM stays editable until 1:00 AM the next day) is view only: <c>400 validation.failed</c> with <c>visit.past_locked</c> on <c>visitId</c>. A Job or Visit that does not exist, is another Job's, or belongs to another Provider returns the same <c>404 resource.not_found</c>. A Completed or Canceled Job locks its Visits: <c>400 validation.failed</c> with <c>job.locked</c> on <c>jobId</c>, answered after field validation, not found, an older <c>version</c> and before <c>visit.past_locked</c>.</remarks>
     [HttpPut("{jobId:guid}/visits/{visitId:guid}", Name = "UpdateVisit")]
     [ProducesResponseType<VisitResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
@@ -142,7 +142,7 @@ public sealed class JobsController(
     }
 
     /// <summary>Deletes a Visit of a Job for good (Story 3.3).</summary>
-    /// <remarks>No body and no <c>version</c>. The answer is <c>204</c>. The only Visit of a Job cannot be deleted (<c>400 validation.failed</c> with <c>job.visits_required</c> on <c>visits</c>), and neither can a Visit that is over, its day and its end having both passed in the Provider's time zone (<c>visit.past_locked</c> on <c>visitId</c>, answered first). Deleting a Visit raises the Job's <c>version</c> by 1, so the client reads the Job again; a save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. A Job or Visit that does not exist, was already deleted, is another Job's, or belongs to another Provider returns the same <c>404 resource.not_found</c>.</remarks>
+    /// <remarks>No body and no <c>version</c>. The answer is <c>204</c>. The only Visit of a Job cannot be deleted (<c>400 validation.failed</c> with <c>job.visits_required</c> on <c>visits</c>), and neither can a Visit that is over, its day and its end having both passed in the Provider's time zone (<c>visit.past_locked</c> on <c>visitId</c>, answered first). Deleting a Visit raises the Job's <c>version</c> by 1, so the client reads the Job again; a save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. A Job or Visit that does not exist, was already deleted, is another Job's, or belongs to another Provider returns the same <c>404 resource.not_found</c>. A Completed or Canceled Job locks its Visits: <c>400 validation.failed</c> with <c>job.locked</c> on <c>jobId</c>, answered after not found and before <c>visit.past_locked</c> and <c>job.visits_required</c>.</remarks>
     [HttpDelete("{jobId:guid}/visits/{visitId:guid}", Name = "DeleteVisit")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
@@ -175,8 +175,14 @@ public sealed class JobsController(
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public Task<ActionResult<JobResponse>> CancelAsync(Guid id, CancelJobRequest request, CancellationToken cancellationToken) =>
-        Task.FromResult<ActionResult<JobResponse>>(NotImplementedYet());
+    public async Task<ActionResult<JobResponse>> CancelAsync(Guid id, CancelJobRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Response.Headers.CacheControl = "no-store";
+
+        return ToActionResult(await cancelJobHandler.HandleAsync(new CancelJobCommand(id, request.Version), cancellationToken));
+    }
 
     /// <summary>Moves a Canceled Job of the signed-in Provider back to Active (Story 3.5).</summary>
     /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The answer is <c>200</c> with the whole Job: <c>status</c> <c>Active</c>, <c>canceledOn</c> null, <c>version</c> raised by 1; the Visits are not changed. A Job that is not Canceled (Active or Completed) is <c>400 validation.failed</c> with <c>job.not_canceled</c> on <c>id</c>; nothing is saved. A save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. Another Provider's Job returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
@@ -187,15 +193,25 @@ public sealed class JobsController(
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public Task<ActionResult<JobResponse>> MoveToActiveAsync(Guid id, MoveToActiveRequest request, CancellationToken cancellationToken) =>
-        Task.FromResult<ActionResult<JobResponse>>(NotImplementedYet());
-
-    private ObjectResult NotImplementedYet()
+    public async Task<ActionResult<JobResponse>> MoveToActiveAsync(Guid id, MoveToActiveRequest request, CancellationToken cancellationToken)
     {
-        // Keeps the constructor contract without a "parameter is unread" warning until 3.5-T1b uses the handlers.
-        _ = (cancelJobHandler, moveToActiveHandler);
-        return StatusCode(StatusCodes.Status501NotImplemented, null);
+        ArgumentNullException.ThrowIfNull(request);
+
+        Response.Headers.CacheControl = "no-store";
+
+        return ToActionResult(await moveToActiveHandler.HandleAsync(new MoveToActiveCommand(id, request.Version), cancellationToken));
     }
+
+    private static ActionResult<JobResponse> ToActionResult(JobStatusChangeResult result) =>
+        result.Status switch
+        {
+            JobStatusChangeStatus.Changed => JobResponse.From(result.Job!),
+            // A refused status change names id, the route parameter.
+            JobStatusChangeStatus.Invalid => ValidationFailed(result.Errors),
+            JobStatusChangeStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            JobStatusChangeStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(JobStatusChangeStatus)}: {result.Status}."),
+        };
 
     private static ObjectResult ValidationFailed(IReadOnlyList<JobError> errors) =>
         ApiProblems.ToResult(ApiProblems.ValidationFailed([.. errors.Select(error => new ApiFieldError(error.Field, error.Code))]));
