@@ -208,6 +208,9 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<DateOnly?>("CanceledOn")
+                        .HasColumnType("date");
+
                     b.Property<DateOnly>("CreatedOn")
                         .HasColumnType("date");
 
@@ -218,6 +221,9 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateOnly?>("PaidOn")
+                        .HasColumnType("date");
 
                     b.Property<Guid>("ProviderId")
                         .IsConcurrencyToken()
@@ -239,7 +245,10 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("ProviderId", "CreatedOn");
 
-                    b.ToTable("Jobs", (string)null);
+                    b.ToTable("Jobs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Jobs_Status", "[Status] IN (N'Active', N'Completed', N'Canceled')");
+                        });
                 });
 
             modelBuilder.Entity("ServiceProvider.Domain.Providers.Provider", b =>
