@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ERROR_MESSAGES } from '../../../api/error-messages';
-import { ApiProblemDetailsCode, CreateVisitRequest } from '../../../api/generated/api-client';
+import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
 import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
+import { DIALOG_SELECTOR, accessibleName, findDialogIn, text, textOfIds } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VisitView } from '../visit-view';
 import { VisitSheet } from './visit-sheet';
 
 /*
@@ -26,8 +28,10 @@ const END_REQUIRED = ERROR_MESSAGES[ApiProblemDetailsCode.Visit_end_time_require
 const END_NOT_AFTER_START = ERROR_MESSAGES[ApiProblemDetailsCode.Visit_end_not_after_start];
 const PURPOSE_REQUIRED = ERROR_MESSAGES[ApiProblemDetailsCode.Visit_purpose_required];
 const TOO_LONG = ERROR_MESSAGES[ApiProblemDetailsCode.Visit_purpose_too_long];
+const DATE_IN_PAST = ERROR_MESSAGES[ApiProblemDetailsCode.Visit_date_in_past];
+const PAST_LOCKED = ERROR_MESSAGES[ApiProblemDetailsCode.Visit_past_locked];
 
-const LATER_VISIT: CreateVisitRequest = {
+const LATER_VISIT: VisitView = {
   date: '2026-11-27',
   startTime: '10:00:00',
   endTime: '12:00:00',
@@ -35,11 +39,19 @@ const LATER_VISIT: CreateVisitRequest = {
 };
 
 /** Yesterday, 10:00 PM to 1:00 AM today: over at 1:00 AM. */
-const OVERNIGHT_VISIT: CreateVisitRequest = {
+const OVERNIGHT_VISIT: VisitView = {
   date: '2026-11-24',
   startTime: '22:00:00',
   endTime: '01:00:00',
   purpose: 'Check the boiler',
+};
+
+/** Nov 30, 10:00 PM to 1:00 AM on Dec 1: over at 1:00 AM on Dec 1. */
+const MONTH_END_OVERNIGHT_VISIT: VisitView = {
+  date: '2026-11-30',
+  startTime: '22:00:00',
+  endTime: '01:00:00',
+  purpose: 'Check the heat pump',
 };
 
 let now: VisitNow = NINE_AM;
@@ -60,10 +72,10 @@ let now: VisitNow = NINE_AM;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class Host {
-  readonly visit = signal<CreateVisitRequest | null>(null);
+  readonly visit = signal<VisitView | null>(null);
   readonly canDelete = signal(false);
   readonly locked = signal(false);
-  readonly saved: CreateVisitRequest[] = [];
+  readonly saved: VisitView[] = [];
   deleted = 0;
   closed = 0;
 }
@@ -82,7 +94,7 @@ describe('VisitSheet', () => {
 
   /** Opens the sheet for `visit` (`null`: Add visit). */
   async function open(
-    visit: CreateVisitRequest | null = null,
+    visit: VisitView | null = null,
     { canDelete = false, locked = false } = {},
   ): Promise<void> {
     fixture = TestBed.createComponent(Host);
@@ -108,55 +120,19 @@ describe('VisitSheet', () => {
     }
   }
 
-  /** Visible text with runs of whitespace as one space. */
-  function text(element: Element): string {
-    return (element.textContent ?? '').replace(/\s+/g, ' ').trim();
-  }
-
-  function textOfIds(attribute: string | null): string {
-    return (attribute ?? '')
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((id) => document.getElementById(id))
-      .map((element) => (element ? text(element) : ''))
-      .join(' ')
-      .trim();
-  }
-
-  /** The accessible name: `aria-labelledby`, else `aria-label`, else the `<label>`, else the text. */
-  function accessibleName(element: Element): string {
-    const labelled = textOfIds(element.getAttribute('aria-labelledby'));
-    if (labelled) {
-      return labelled;
-    }
-    const aria = element.getAttribute('aria-label');
-    if (aria) {
-      return aria;
-    }
-    const labels = (element as HTMLInputElement).labels;
-    if (labels?.length) {
-      return [...labels].map(text).join(' ');
-    }
-    return text(element);
-  }
-
   /** What `aria-describedby` of the element says: the errors under a field. */
   function description(element: Element): string {
     return textOfIds(element.getAttribute('aria-describedby'));
   }
 
-  /** The dialog named `name`, or `null`. */
+  /** The dialog named `name` (`role="dialog"` or a native `<dialog>`), or `null`. */
   function findDialog(name: string): HTMLElement | null {
-    return (
-      [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
-        (candidate) => accessibleName(candidate) === name,
-      ) ?? null
-    );
+    return findDialogIn(root(), name);
   }
 
-  /** The Visit sheet, whatever its title. */
+  /** The Visit sheet, whatever its title (`role="dialog"` or a native `<dialog>`). */
   function sheet(): HTMLElement {
-    const found = root().querySelector<HTMLElement>('[role="dialog"]');
+    const found = root().querySelector<HTMLElement>(DIALOG_SELECTOR);
     if (!found) {
       throw new Error('No Visit sheet is shown');
     }
@@ -182,6 +158,15 @@ describe('VisitSheet', () => {
   async function tap(container: ParentNode, name: string): Promise<void> {
     button(container, name).click();
     await settle();
+  }
+
+  /** The confirm dialog named `name` (such as "Delete this visit?"), or `null`. */
+  function findAlertDialog(name: string): HTMLElement | null {
+    return (
+      [...root().querySelectorAll<HTMLElement>('[role="alertdialog"]')].find(
+        (candidate) => accessibleName(candidate) === name,
+      ) ?? null
+    );
   }
 
   /** The field of the sheet whose label starts with `name`: Date, Start time, End time or Purpose. */
@@ -298,13 +283,19 @@ describe('VisitSheet', () => {
 
       expect(description(field('End time'))).toContain(END_NOT_AFTER_START);
       expect(description(field('Start time'))).not.toContain(END_NOT_AFTER_START);
+      expect(document.activeElement).toBe(field('End time'));
       expect(host().saved).toEqual([]);
     });
 
     it('takes an end earlier than the start as the next day: no error, "(next day)" shown, and it saves', async () => {
       await open();
-      await fill({ start: '22:00', end: '01:00', purpose: 'Night check' });
+      expect(text(sheet())).not.toContain('(next day)');
 
+      await fill({ start: '08:00', end: '10:00', purpose: 'Night check' });
+      expect(text(sheet())).not.toContain('(next day)');
+
+      await type('Start time', '22:00');
+      await type('End time', '01:00');
       expect(text(sheet())).toContain('(next day)');
 
       await save();
@@ -330,6 +321,8 @@ describe('VisitSheet', () => {
       await open();
       await fill({ start: '08:00', end: '10:00', purpose: long });
 
+      const maxLength = field('Purpose').getAttribute('maxlength');
+      expect(maxLength === null || Number(maxLength) > 100).toBe(true);
       expect(field('Purpose').value).toBe(long);
       expect(description(field('Purpose'))).not.toContain(TOO_LONG);
 
@@ -350,7 +343,49 @@ describe('VisitSheet', () => {
 
       expect(notPrevented).toBe(false);
       expect(field('Purpose').value).toBe('Mow the lawn');
+
+      // A pasted line break is removed too: the value becomes one line.
+      await type('Purpose', 'Mow\nthe lawn');
+
+      expect(field('Purpose').value).not.toMatch(/[\n\r]/);
+      expect(field('Purpose').value).toBe('Mow the lawn');
       expect(host().saved).toEqual([]);
+    });
+
+    it('refuses a date before today for a Visit that is over, under Date', async () => {
+      await open();
+      await fill({ date: '2026-11-23', start: '10:00', end: '12:00', purpose: 'Mow the lawn' });
+
+      await save();
+
+      expect(description(field('Date'))).toContain(DATE_IN_PAST);
+      expect(host().saved).toEqual([]);
+    });
+
+    it('saves once the errors of an empty Save are fixed', async () => {
+      await open();
+      await save();
+      expect(host().saved).toEqual([]);
+
+      await fill({ start: '08:00', end: '10:00', purpose: 'Mow the lawn' });
+      await save();
+
+      expect(host().saved).toEqual([
+        { date: TODAY, startTime: '08:00:00', endTime: '10:00:00', purpose: 'Mow the lawn' },
+      ]);
+    });
+
+    it('saves a Purpose of exactly 100 characters whole', async () => {
+      const purpose = 'b'.repeat(100);
+      await open();
+      await fill({ start: '08:00', end: '10:00', purpose });
+
+      await save();
+
+      expect(description(field('Purpose'))).not.toContain(TOO_LONG);
+      expect(host().saved).toEqual([
+        { date: TODAY, startTime: '08:00:00', endTime: '10:00:00', purpose },
+      ]);
     });
 
     it('emits the Visit as the request takes it: yyyy-MM-dd, HH:mm:ss and the trimmed Purpose', async () => {
@@ -378,6 +413,44 @@ describe('VisitSheet', () => {
       expect(field('Purpose').value).toBe(LATER_VISIT.purpose);
     });
 
+    it('emits the changed Visit as the request takes it on Save', async () => {
+      await open(LATER_VISIT, { canDelete: true });
+      await type('End time', '13:30');
+      await type('Purpose', '  Paint the gate  ');
+
+      await save();
+
+      expect(host().saved).toEqual([
+        {
+          date: LATER_VISIT.date,
+          startTime: '10:00:00',
+          endTime: '13:30:00',
+          purpose: 'Paint the gate',
+        },
+      ]);
+      expect(host().closed).toBe(0);
+    });
+
+    it('shows "Choose a start time." under a cleared Start time and emits nothing', async () => {
+      await open(LATER_VISIT, { canDelete: true });
+      await type('Start time', '');
+
+      await save();
+
+      expect(description(field('Start time'))).toContain(START_REQUIRED);
+      expect(findDialog('Edit visit')).not.toBeNull();
+      expect(host().saved).toEqual([]);
+    });
+
+    it('lets a Visit from yesterday that is not over yet keep its own Date', async () => {
+      now = { date: TODAY, time: '00:59' };
+      await open(OVERNIGHT_VISIT, { canDelete: true });
+
+      expect(findDialog('Edit visit')).not.toBeNull();
+      const min = field('Date').getAttribute('min');
+      expect(min === null || min <= OVERNIGHT_VISIT.date).toBe(true);
+    });
+
     it('has Delete visit above Save with canDelete, and none without it', async () => {
       await open(LATER_VISIT, { canDelete: true });
 
@@ -396,10 +469,8 @@ describe('VisitSheet', () => {
       await open(LATER_VISIT, { canDelete: true });
 
       await tap(sheet(), 'Delete visit');
-      const confirm = [...root().querySelectorAll('[role="alertdialog"]')].find(
-        (candidate) => accessibleName(candidate) === 'Delete this visit?',
-      );
-      expect(confirm).toBeDefined();
+      const confirm = findAlertDialog('Delete this visit?');
+      expect(confirm).not.toBeNull();
 
       await tap(confirm!, 'Keep visit');
 
@@ -411,16 +482,20 @@ describe('VisitSheet', () => {
       expect(host().closed).toBe(0);
 
       await tap(sheet(), 'Delete visit');
-      await tap(root().querySelector('[role="alertdialog"]')!, 'Delete');
+      const again = findAlertDialog('Delete this visit?');
+      expect(again).not.toBeNull();
+      await tap(again!, 'Delete');
 
+      expect(root().querySelector('[role="alertdialog"]')).toBeNull();
       expect(host().deleted).toBe(1);
       expect(host().saved).toEqual([]);
+      expect(host().closed).toBe(0);
     });
   });
 
   describe('View only', () => {
     it('shows a Visit dated two days ago with its values, no Save, no Delete visit and no field to type in', async () => {
-      const old: CreateVisitRequest = {
+      const old: VisitView = {
         date: '2026-11-23',
         startTime: '10:00:00',
         endTime: '12:00:00',
@@ -433,6 +508,22 @@ describe('VisitSheet', () => {
       expect(shown()).toMatch(/11\/23\/2026|Nov 23|2026-11-23/);
       expect(shown()).toContain('10:00');
       expect(shown()).toContain('12:00');
+
+      await tap(sheet(), 'Close');
+
+      expect(discardDialog(root())).toBeNull();
+      expect(host().closed).toBe(1);
+    });
+
+    it('opens a Visit dated today whose end has passed as Edit visit, with fields to type in', async () => {
+      await open(
+        { date: TODAY, startTime: '07:00:00', endTime: '08:00:00', purpose: 'Water the plants' },
+        { canDelete: true },
+      );
+
+      expect(findDialog('Edit visit')).not.toBeNull();
+      expect(editableFields().length).toBeGreaterThan(0);
+      expect(findButton(sheet(), 'Save')).not.toBeNull();
     });
 
     it('opens a Visit from yesterday that ends at 1:00 AM as Edit visit at 12:59 AM, and saves it with its own date', async () => {
@@ -455,6 +546,37 @@ describe('VisitSheet', () => {
       expect(shown()).toContain(OVERNIGHT_VISIT.purpose);
     });
 
+    it('opens a Visit from yesterday that ended at noon view only at 12:30 AM', async () => {
+      now = { date: TODAY, time: '00:30' };
+      const yesterday: VisitView = {
+        date: '2026-11-24',
+        startTime: '10:00:00',
+        endTime: '12:00:00',
+        purpose: 'Rake the leaves',
+      };
+      await open(yesterday, { canDelete: true });
+
+      expectViewOnly();
+      expect(shown()).toContain(yesterday.purpose);
+    });
+
+    it('opens a Visit of Nov 30 that ends at 1:00 AM as Edit visit on Dec 1 at 12:59 AM', async () => {
+      now = { date: '2026-12-01', time: '00:59' };
+      await open(MONTH_END_OVERNIGHT_VISIT, { canDelete: true });
+
+      expect(findDialog('Edit visit')).not.toBeNull();
+      expect(editableFields().length).toBeGreaterThan(0);
+      expect(findButton(sheet(), 'Save')).not.toBeNull();
+    });
+
+    it('opens the same Visit of Nov 30 view only on Dec 1 at 1:00 AM', async () => {
+      now = { date: '2026-12-01', time: '01:00' };
+      await open(MONTH_END_OVERNIGHT_VISIT, { canDelete: true });
+
+      expectViewOnly();
+      expect(shown()).toContain(MONTH_END_OVERNIGHT_VISIT.purpose);
+    });
+
     it('opens a Visit dated today or later view only when locked', async () => {
       await open({ ...LATER_VISIT, date: TODAY }, { canDelete: true, locked: true });
 
@@ -465,6 +587,33 @@ describe('VisitSheet', () => {
       await settle();
 
       expectViewOnly();
+    });
+  });
+
+  describe('"Now" read again on Save', () => {
+    it('saves nothing and says the Visit is over when it ends between opening the sheet and Save', async () => {
+      now = { date: TODAY, time: '00:59' };
+      await open(OVERNIGHT_VISIT, { canDelete: true });
+      expect(findDialog('Edit visit')).not.toBeNull();
+
+      now = { date: TODAY, time: '01:00' };
+      await save();
+
+      expect(host().saved).toEqual([]);
+      expect(text(sheet())).toContain(PAST_LOCKED);
+    });
+
+    it('refuses the date it opened on in Add visit once midnight has passed, under Date', async () => {
+      now = { date: TODAY, time: '23:59' };
+      await open();
+      expect(field('Date').value).toBe(TODAY);
+
+      now = { date: '2026-11-26', time: '00:01' };
+      await fill({ start: '08:00', end: '09:00', purpose: 'Mow the lawn' });
+      await save();
+
+      expect(description(field('Date'))).toContain(DATE_IN_PAST);
+      expect(host().saved).toEqual([]);
     });
   });
 
@@ -487,12 +636,28 @@ describe('VisitSheet', () => {
       expect(host().closed).toBe(0);
     });
 
+    it('asks "Discard changes?" for an edit typed back to its original value', async () => {
+      await open(LATER_VISIT, { canDelete: true });
+      await type('Purpose', 'Paint the gate');
+      await type('Purpose', LATER_VISIT.purpose);
+
+      await tap(sheet(), 'Close');
+
+      const dialog = discardDialog(root());
+      expect(dialog).not.toBeNull();
+      expect(accessibleName(dialog!)).toBe('Discard changes?');
+      expect(host().closed).toBe(0);
+    });
+
     it('emits closed and nothing else on Discard', async () => {
       await open(LATER_VISIT, { canDelete: true });
       await type('Purpose', 'Paint the gate');
 
       await tap(sheet(), 'Cancel');
-      await tap(discardDialog(root())!, 'Discard');
+      const dialog = discardDialog(root());
+      expect(dialog).not.toBeNull();
+      expect(accessibleName(dialog!)).toBe('Discard changes?');
+      await tap(dialog!, 'Discard');
 
       expect(host().closed).toBe(1);
       expect(host().saved).toEqual([]);

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { CreateVisitRequest } from '../../../api/generated/api-client';
+import { VisitView } from '../visit-view';
 
 /**
  * The Visit card (Story 3.3, BA documents of 25 Nov; one card for Home, the Job screen and New job): the day in blue
@@ -15,7 +15,7 @@ import { CreateVisitRequest } from '../../../api/generated/api-client';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VisitCard {
-  readonly visit = input.required<CreateVisitRequest>();
+  readonly visit = input.required<VisitView>();
 
   readonly pressed = output<void>();
 }
