@@ -1,67 +1,53 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CreateVisitRequest } from '../../../api/generated/api-client';
+import { accessibleName, text } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VisitView } from '../visit-view';
 import { VisitCard } from './visit-card';
 
 /*
  * The Visit card (Design Note 3.3-T2b, section 1; BA documents of 25 Nov and answers of 26 Nov): the day in blue, the
- * start time, "–end", the Purpose and ›, as one button. "Now" is fixed to Wed, 11/25/2026, 9:00 AM. Everything is
- * found by role, accessible name and visible text only; where "(next day)" sits is not decided, so only its presence
- * is checked.
+ * start time, "–end", the Purpose and ›, as one button. "Now" is Wed, 11/25/2026, 9:00 AM unless a test sets another
+ * (always before the card is created). Everything is found by role, accessible name and visible text only; where
+ * "(next day)" sits is not decided, so only its presence is checked.
  */
 
 const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
 
-const TODAY_VISIT: CreateVisitRequest = {
+const TODAY_VISIT: VisitView = {
   date: '2026-11-25',
   startTime: '08:00:00',
   endTime: '12:00:00',
   purpose: 'Fix the kitchen sink',
 };
 
+let now: VisitNow = NOW;
+
 describe('VisitCard', () => {
   let fixture: ComponentFixture<VisitCard>;
 
   beforeEach(() => {
+    now = NOW;
     TestBed.configureTestingModule({
-      providers: [{ provide: VISIT_NOW, useValue: () => NOW }],
+      providers: [{ provide: VISIT_NOW, useValue: () => now }],
     });
   });
 
   afterEach(() => (fixture?.nativeElement as HTMLElement | undefined)?.remove());
 
-  function create(visit: CreateVisitRequest): void {
+  function create(visit: VisitView): void {
     fixture = TestBed.createComponent(VisitCard);
     document.body.appendChild(fixture.nativeElement as HTMLElement);
     fixture.componentRef.setInput('visit', visit);
     fixture.detectChanges();
   }
 
-  function show(visit: CreateVisitRequest): void {
+  function show(visit: VisitView): void {
     fixture.componentRef.setInput('visit', visit);
     fixture.detectChanges();
   }
 
   function root(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
-  }
-
-  /** Visible text with runs of whitespace as one space. */
-  function text(element: Element): string {
-    return (element.textContent ?? '').replace(/\s+/g, ' ').trim();
-  }
-
-  /** The accessible name: `aria-labelledby`, else `aria-label`, else the text. */
-  function accessibleName(element: Element): string {
-    const ids = (element.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
-    if (ids.length > 0) {
-      return ids
-        .map((id) => document.getElementById(id))
-        .map((labeller) => (labeller ? text(labeller) : ''))
-        .join(' ')
-        .trim();
-    }
-    return element.getAttribute('aria-label') ?? text(element);
   }
 
   /** The card: the one button. */
@@ -89,7 +75,7 @@ describe('VisitCard', () => {
     create(TODAY_VISIT);
 
     const shown = text(card());
-    expect(appearsInOrder(shown, ['Today', '8:00 AM', '–12:00 PM', TODAY_VISIT.purpose!])).toBe(
+    expect(appearsInOrder(shown, ['Today', '8:00 AM', '–12:00 PM', TODAY_VISIT.purpose])).toBe(
       true,
     );
     expect(shown).not.toContain('11/25/2026');
@@ -106,10 +92,45 @@ describe('VisitCard', () => {
     expect(text(card())).not.toContain('2026');
   });
 
+  it('shows "Tomorrow" for the first day of the next month', () => {
+    now = { date: '2026-11-30', time: '09:00' };
+    create({ ...TODAY_VISIT, date: '2026-12-01' });
+
+    expect(text(card())).toContain('Tomorrow');
+    expect(text(card())).not.toContain('Dec 1');
+  });
+
+  it('shows "Tomorrow" and no year for the first day of the next year', () => {
+    now = { date: '2026-12-31', time: '09:00' };
+    create({ ...TODAY_VISIT, date: '2027-01-01' });
+
+    expect(text(card())).toContain('Tomorrow');
+    expect(text(card())).not.toContain('2027');
+  });
+
+  it('shows "Yesterday" for the day before', () => {
+    create({ ...TODAY_VISIT, date: '2026-11-24' });
+
+    expect(text(card())).toContain('Yesterday');
+    expect(text(card())).not.toContain('Nov 24');
+    expect(text(card())).not.toContain('Today');
+  });
+
+  it('shows the weekday, month and day for an earlier day of this year', () => {
+    create({ ...TODAY_VISIT, date: '2026-11-23' });
+
+    expect(text(card())).toContain('Mon, Nov 23');
+    expect(text(card())).not.toContain('Yesterday');
+    expect(text(card())).not.toContain('2026');
+  });
+
   it('adds the year for a Visit in another year', () => {
     create({ ...TODAY_VISIT, date: '2027-01-07' });
 
     expect(text(card())).toContain('Thu, Jan 7, 2027');
+
+    show({ ...TODAY_VISIT, date: '2025-12-30' });
+    expect(text(card())).toContain('Tue, Dec 30, 2025');
   });
 
   it('shows "(next day)" for an end earlier than the start, and not for a Visit within one day', () => {
@@ -119,11 +140,14 @@ describe('VisitCard', () => {
     expect(shown).toContain('10:00 PM');
     expect(shown).toContain('1:00 AM');
     expect(shown).toContain('(next day)');
+    expect(accessibleName(card())).toContain('(next day)');
 
     show(TODAY_VISIT);
     expect(text(card())).not.toContain('(next day)');
   });
 
+  // jsdom lays nothing out, so CSS truncation (`text-overflow`, `line-clamp`) can't be seen here: the text is checked
+  // whole, and the build checks by hand that a long Purpose wraps and is never cut off.
   it('shows a 100-character Purpose whole', () => {
     const purpose = `Replace ${'the old pipes '.repeat(7)}`.slice(0, 99) + 'X';
     expect(purpose).toHaveLength(100);

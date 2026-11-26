@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { CreateVisitRequest } from '../../../api/generated/api-client';
+import { VisitView } from '../visit-view';
 
 /**
  * The Visit sheet (Story 3.3, Design Note 3.3-T2b, decision B1): one sheet for Add visit (`visit` is `null`), Edit
@@ -20,13 +20,13 @@ import { CreateVisitRequest } from '../../../api/generated/api-client';
 })
 export class VisitSheet {
   /** The Visit to edit or view; `null` for Add visit. */
-  readonly visit = input<CreateVisitRequest | null>(null);
+  readonly visit = input<VisitView | null>(null);
   /** Delete visit shows (not on the only Visit of a Job). */
   readonly canDelete = input(false);
   /** Every Visit is view only (a Completed or Canceled Job). */
   readonly locked = input(false);
 
-  readonly saved = output<CreateVisitRequest>();
+  readonly saved = output<VisitView>();
   readonly deleted = output<void>();
   readonly closed = output<void>();
 }

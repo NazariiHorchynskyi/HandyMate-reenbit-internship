@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CreateVisitRequest } from '../../../api/generated/api-client';
+import { accessibleName, text } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../visit-now';
 import { VisitsPart } from './visits-part';
 
 /*
  * The Visits part (Design Note 3.3-T2b, section 1): the Visits as cards by date, then start time, Add visit below them
- * while there are fewer than 5 and the part isn't `readOnly`, and `opened` with the tapped Visit. A host binds the
- * inputs and records the outputs. "Now" is fixed to Wed, 11/25/2026, 9:00 AM. Everything is found by role, accessible
- * name and visible text only.
+ * while there are fewer than 5 and the part isn't `readOnly`, and `opened` with the index of the tapped Visit in the
+ * `visits` given (not its place on screen). A host binds the inputs and records the outputs. "Now" is fixed to Wed,
+ * 11/25/2026, 9:00 AM. Everything is found by role, accessible name and visible text only.
  *
  * The Add visit test passes before 3.3-T2c: the part built in 3.1-T2c already puts Add visit below the list and hides
  * it at 5. It stays as a check for 3.3-T2c.
@@ -17,7 +18,7 @@ import { VisitsPart } from './visits-part';
 const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
 
 function visit(date: string, start: string, purpose: string): CreateVisitRequest {
-  const end = `${String(Number(start.slice(0, 2)) + 1).padStart(2, '0')}:00:00`;
+  const end = `${String((Number(start.slice(0, 2)) + 1) % 24).padStart(2, '0')}:00:00`;
   return { date, startTime: `${start}:00`, endTime: end, purpose };
 }
 
@@ -37,7 +38,7 @@ function visit(date: string, start: string, purpose: string): CreateVisitRequest
 class Host {
   readonly visits = signal<readonly CreateVisitRequest[]>([]);
   readonly readOnly = signal(false);
-  readonly opened: CreateVisitRequest[] = [];
+  readonly opened: number[] = [];
   adds = 0;
 }
 
@@ -70,22 +71,6 @@ describe('VisitsPart', () => {
     fixture.detectChanges();
   }
 
-  function text(element: Element): string {
-    return (element.textContent ?? '').replace(/\s+/g, ' ').trim();
-  }
-
-  function accessibleName(element: Element): string {
-    const ids = (element.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean);
-    if (ids.length > 0) {
-      return ids
-        .map((id) => document.getElementById(id))
-        .map((labeller) => (labeller ? text(labeller) : ''))
-        .join(' ')
-        .trim();
-    }
-    return element.getAttribute('aria-label') ?? text(element);
-  }
-
   function addVisitButton(): HTMLButtonElement | null {
     return (
       [...root().querySelectorAll('button')].find(
@@ -103,6 +88,22 @@ describe('VisitsPart', () => {
       throw new Error(`No card for "${purpose}"`);
     }
     return found;
+  }
+
+  /** The cards whose name includes `purpose`, in the order the part shows them. */
+  function cards(purpose: string): HTMLButtonElement[] {
+    return [...root().querySelectorAll('button')].filter((candidate) =>
+      accessibleName(candidate).includes(purpose),
+    );
+  }
+
+  /** The innermost elements whose text includes `shown`: found by text only, whatever the card is built of. */
+  function elementsShowing(shown: string): Element[] {
+    return [...root().querySelectorAll('*')].filter(
+      (candidate) =>
+        text(candidate).includes(shown) &&
+        ![...candidate.children].some((child) => text(child).includes(shown)),
+    );
   }
 
   /** The Purposes in the order the part shows them. */
@@ -143,7 +144,13 @@ describe('VisitsPart', () => {
     const add = addVisitButton();
     expect(add).not.toBeNull();
     const whole = text(root());
+    expect(whole).toContain('Visit 4');
     expect(whole.indexOf('Add visit')).toBeGreaterThan(whole.indexOf('Visit 4'));
+    const visit4 = elementsShowing('Visit 4');
+    expect(visit4.length).toBeGreaterThan(0);
+    for (const shown of visit4) {
+      expect(shown.compareDocumentPosition(add!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
 
     await show(five);
     expect(addVisitButton()).toBeNull();
@@ -152,20 +159,40 @@ describe('VisitsPart', () => {
     expect(addVisitButton()).not.toBeNull();
   });
 
-  it('emits opened with the tapped Visit', async () => {
-    const first = visit('2026-11-26', '09:00', 'Visit Alpha');
-    const second = visit('2026-11-27', '09:00', 'Visit Bravo');
-    await show([first, second]);
+  it('emits opened with the index of the tapped Visit in the Visits given, not its place on screen', async () => {
+    await show([
+      visit('2026-11-27', '09:00', 'Visit Bravo'),
+      visit('2026-11-26', '09:00', 'Visit Alpha'),
+    ]);
+    expect(shownOrder(['Visit Alpha', 'Visit Bravo'])).toEqual(['Visit Alpha', 'Visit Bravo']);
 
     card('Visit Bravo').click();
 
-    expect(host().opened).toEqual([second]);
+    expect(host().opened).toEqual([0]);
   });
 
-  it('has no Add visit when readOnly, and still shows the cards', async () => {
+  it('keeps Visits with the same date, times and Purpose in the order given, and emits the index of each', async () => {
+    await show([
+      visit('2026-11-26', '09:00', 'Visit Twin'),
+      visit('2026-11-26', '09:00', 'Visit Twin'),
+    ]);
+    expect(cards('Visit Twin')).toHaveLength(2);
+    const [first, second] = cards('Visit Twin');
+
+    second.click();
+    first.click();
+
+    expect(host().opened).toEqual([1, 0]);
+  });
+
+  it('has no Add visit when readOnly, and a tap on a card still emits opened', async () => {
     await show([visit('2026-11-26', '09:00', 'Visit Alpha')], true);
 
     expect(addVisitButton()).toBeNull();
     expect(text(root())).toContain('Visit Alpha');
+
+    card('Visit Alpha').click();
+
+    expect(host().opened).toEqual([0]);
   });
 });
