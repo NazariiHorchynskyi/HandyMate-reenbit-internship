@@ -35,6 +35,7 @@ import { PhoneList } from '../../../shared/ui/phone-list/phone-list';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { cleanAddress, phonesToSend } from '../../../shared/validation/contact-rules';
 import { errorMessages } from '../../../shared/validation/validation-messages';
 import { CompanyProfileDraftService, StagedLogo } from '../company-profile-draft.service';
 import { CompanyProfileField } from '../company-profile-errors';
@@ -47,9 +48,7 @@ import {
 import {
   COMPANY_PROFILE_ERROR,
   CompanyProfileModel,
-  cleanAddress,
   companyProfileSchema,
-  phonesToSend,
 } from '../company-profile-validators';
 import { DocumentPreview } from '../document-preview/document-preview';
 import { LOGO_ACCEPT, LOGO_HINT, initialsOf, prepareLogo } from '../logo-image';

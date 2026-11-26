@@ -13,14 +13,27 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { ArchivedCustomersPage } from './archived-customers-page';
 
 const ITEMS: CustomerListItemResponse[] = [
-  { id: 'id-ana', name: 'Ana Ruiz', phones: ['5550101111'], firstAddress: undefined },
+  {
+    id: 'id-ana',
+    name: 'Ana Ruiz',
+    email: 'ana@example.com',
+    phones: ['5550101111'],
+    firstAddress: undefined,
+  },
   {
     id: 'id-jose',
     name: 'José Ortiz',
+    email: 'jose@example.com',
     phones: ['5550104417', '5552345678'],
     firstAddress: '1 Elm St',
   },
-  { id: 'id-mike', name: 'Mike Lee', phones: [], firstAddress: '12 Oak St' },
+  {
+    id: 'id-mike',
+    name: 'Mike Lee',
+    email: 'mike@example.com',
+    phones: [],
+    firstAddress: '12 Oak St',
+  },
 ];
 
 function restored(id: string, name: string): CustomerResponse {
@@ -144,6 +157,21 @@ describe('ArchivedCustomersPage', () => {
     );
     expect(note.querySelector('app-icon')).not.toBeNull();
     expect(query('.rows')!.compareDocumentPosition(note)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('shows no email in a row, and finds nobody by an email (3.2-T2c: only Choose customer shows it)', async () => {
+    create(of({ items: ITEMS, archivedCount: 3 }));
+    await settle();
+
+    const rows = root().querySelector('.rows')?.textContent ?? '';
+    for (const item of ITEMS) {
+      expect(rows).not.toContain(item.email);
+    }
+    // "example" is in every email and in no name: an email search would find them all.
+    await search('ana@example');
+    expect(rowNames()).toEqual([]);
+    await search('example');
+    expect(rowNames()).toEqual([]);
   });
 
   it('counts one archived customer in the singular', async () => {

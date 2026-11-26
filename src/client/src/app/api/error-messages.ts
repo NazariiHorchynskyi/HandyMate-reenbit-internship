@@ -1,5 +1,9 @@
 import { ApiProblemDetailsCode, SwaggerException } from './generated/api-client';
 
+// The Customer Address rule, which the Job address keeps: lists every allowed character besides letters and numbers.
+const ADDRESS_INVALID_MESSAGE =
+  'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! - #';
+
 /**
  * Texts shown to the user for the stable error codes the API returns in `ApiProblemDetails.code`.
  * `ApiProblemDetailsCode` is generated from the server's `ErrorCodes`, so a new server code
@@ -87,8 +91,7 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Customer_too_many_addresses]: 'You can add up to 3 addresses.',
   [ApiProblemDetailsCode.Customer_address_required]: 'Add the address or remove this line.',
   // Lists every allowed character besides letters and numbers; also on the Other label.
-  [ApiProblemDetailsCode.Customer_address_invalid]:
-    'Use only letters, numbers, spaces and these signs: . , \' " & / ( ) ! - #',
+  [ApiProblemDetailsCode.Customer_address_invalid]: ADDRESS_INVALID_MESSAGE,
   [ApiProblemDetailsCode.Customer_address_label_required]:
     'Pick a label: Home, Rental, Work or Other.',
   [ApiProblemDetailsCode.Customer_other_label_required]: 'Add a label.',
@@ -108,6 +111,31 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
     'Enter a price from $0.00 to $999,999.99.',
   [ApiProblemDetailsCode.Catalog_item_type_required]: 'Choose Service or Material.',
   [ApiProblemDetailsCode.Catalog_item_tax_status_required]: 'Choose Taxable or Not taxable.',
+  // New Job (Story 3.1, Design Note 3.1-T1b, section 4): the texts agreed on 24 and 25 Nov (#212, OQ-72).
+  // customer_not_found comes only when every other field is valid; the *_invalid codes are seen only with pasted text.
+  [ApiProblemDetailsCode.Job_customer_required]: 'Choose a customer.',
+  [ApiProblemDetailsCode.Job_customer_not_found]:
+    'This customer is no longer available. Choose another one.',
+  [ApiProblemDetailsCode.Job_description_required]: 'Add a job description.',
+  [ApiProblemDetailsCode.Job_description_too_long]: 'This is too long. Please shorten it.',
+  [ApiProblemDetailsCode.Job_description_invalid]: 'Keep it on one line.',
+  [ApiProblemDetailsCode.Job_address_too_long]: 'This is too long. Please shorten it.',
+  // The same text as customer.address_invalid: the Job address keeps the Customer Address rules.
+  [ApiProblemDetailsCode.Job_address_invalid]: ADDRESS_INVALID_MESSAGE,
+  [ApiProblemDetailsCode.Job_visits_required]: 'Add at least one visit.',
+  [ApiProblemDetailsCode.Job_too_many_visits]: 'Add up to 5 visits.',
+  [ApiProblemDetailsCode.Visit_date_required]: 'Choose a date.',
+  // Today in the Provider's saved time zone (decision E2); the date picker also greys out past days.
+  [ApiProblemDetailsCode.Visit_date_in_past]: 'Choose today or a later date.',
+  [ApiProblemDetailsCode.Visit_start_time_required]: 'Choose a start time.',
+  [ApiProblemDetailsCode.Visit_end_time_required]: 'Choose an end time.',
+  // Only an end equal to the start: an earlier end means the next day (decision F).
+  [ApiProblemDetailsCode.Visit_end_not_after_start]: 'End time must be different from the start.',
+  // Counting an earlier end as the next day: 9:00 AM to 8:00 AM is the longest Visit from 9:00 AM.
+  [ApiProblemDetailsCode.Visit_duration_too_long]: 'A visit can be up to 23 hours.',
+  [ApiProblemDetailsCode.Visit_purpose_required]: 'Add a purpose.',
+  [ApiProblemDetailsCode.Visit_purpose_too_long]: 'This is too long. Please shorten it.',
+  [ApiProblemDetailsCode.Visit_purpose_invalid]: 'Keep it on one line.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

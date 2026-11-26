@@ -873,8 +873,8 @@
         "tags": [
           "Customers"
         ],
-        "summary": "Lists the signed-in Provider's active or archived Customers, A to Z by name, with the archived count (Stories 2.2 and 2.3).",
-        "description": "Without `archived`, or with `archived=false`, only the active Customers; with `archived=true`, only the archived ones. All of them in one answer: the id, the name, every phone and the first Address. The email, the On-site contact and the private notes are never included. Names are ordered ignoring case, and equal names by id. There are no search or paging parameters: the client searches these rows itself. A Provider with no matching Customers gets an empty `items` list. Every answer carries `archivedCount`, the number of the Provider's archived Customers, whatever `archived` says. A value of `archived` that is not a boolean returns `400 validation.failed`.",
+        "summary": "Lists the signed-in Provider's active or archived Customers, A to Z by name, with the archived count (Stories 2.2, 2.3 and 3.2).",
+        "description": "Without `archived`, or with `archived=false`, only the active Customers; with `archived=true`, only the archived ones. All of them in one answer: the id, the name, the email, every phone and the first Address. The On-site contact and the private notes are never included. Names are ordered ignoring case, and equal names by id. There are no search or paging parameters: the client searches these rows itself. A Provider with no matching Customers gets an empty `items` list. Every answer carries `archivedCount`, the number of the Provider's archived Customers, whatever `archived` says. A value of `archived` that is not a boolean returns `400 validation.failed`.",
         "operationId": "ListCustomers",
         "parameters": [
           {
@@ -1445,6 +1445,161 @@
           },
           "429": {
             "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs": {
+      "post": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Creates a Job of the signed-in Provider with its Visits (Story 3.1).",
+        "description": "The answer is `201` with the Job (`status` `Active`, `version` 0, `createdOn` today in the Provider's time zone, the Visits sorted by date, then start time, then the order they were entered in) and its address in `Location`. Invalid fields return `validation.failed` with every field error at once (`job.*` and `visit.*` codes, each on the field it belongs to), and nothing is saved. A Visit dated before today in the Provider's time zone is `visit.date_in_past`; an end time earlier than the start time means the next day, so only an end equal to the start is `visit.end_not_after_start`, and a Visit longer than 23 hours is `visit.duration_too_long`. A missing or another Provider's Customer is `job.customer_not_found` on `customerId`, checked only when every other field is valid.",
+        "operationId": "CreateJob",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{id}": {
+      "get": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Returns one Job with its Visits; only the signed-in Provider's own Jobs (Story 3.1).",
+        "description": "The same body as the create answer. Another Provider's Job returns the same `404 resource.not_found` as an id that does not exist: the response never confirms that an id exists. An id that is not a GUID matches no route (empty `404`).",
+        "operationId": "GetJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2468,7 +2623,25 @@
               "catalog_item.price_required",
               "catalog_item.price_out_of_range",
               "catalog_item.type_required",
-              "catalog_item.tax_status_required"
+              "catalog_item.tax_status_required",
+              "job.customer_required",
+              "job.customer_not_found",
+              "job.description_required",
+              "job.description_too_long",
+              "job.description_invalid",
+              "job.address_too_long",
+              "job.address_invalid",
+              "job.visits_required",
+              "job.too_many_visits",
+              "visit.date_required",
+              "visit.date_in_past",
+              "visit.start_time_required",
+              "visit.end_time_required",
+              "visit.end_not_after_start",
+              "visit.duration_too_long",
+              "visit.purpose_required",
+              "visit.purpose_too_long",
+              "visit.purpose_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -2551,7 +2724,25 @@
               "catalog_item.price_required",
               "catalog_item.price_out_of_range",
               "catalog_item.type_required",
-              "catalog_item.tax_status_required"
+              "catalog_item.tax_status_required",
+              "job.customer_required",
+              "job.customer_not_found",
+              "job.description_required",
+              "job.description_too_long",
+              "job.description_invalid",
+              "job.address_too_long",
+              "job.address_invalid",
+              "job.visits_required",
+              "job.too_many_visits",
+              "visit.date_required",
+              "visit.date_in_past",
+              "visit.start_time_required",
+              "visit.end_time_required",
+              "visit.end_not_after_start",
+              "visit.duration_too_long",
+              "visit.purpose_required",
+              "visit.purpose_too_long",
+              "visit.purpose_invalid"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -2822,6 +3013,77 @@
         },
         "description": "Body of `POST /api/customers`: a new Customer card. Only the name and the email are required."
       },
+      "CreateJobRequest": {
+        "required": [
+          "customerId",
+          "address",
+          "description",
+          "visits"
+        ],
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "description": "One of the signed-in Provider's Customers, archived ones included; any other id returns `job.customer_not_found` on this field.",
+            "format": "uuid",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "description": "Where the work is done; optional. The Customer Address rules: cleaned up first, up to 250 characters, made of letters (accents included), digits, the space, the ampersand and `. , ' \" / ( ) ! - #`. Saved as a copy: editing the Customer's Address later does not change it.",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "A short description; required, trimmed, one line, up to 100 characters, any other characters allowed.",
+            "nullable": true
+          },
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateVisitRequest"
+            },
+            "description": "1 to 5 Visits, in any order; the answer sorts them by date, then start time, then the order they were entered in.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/jobs`: a new Job with its Visits. The Customer, the description and 1 to 5 Visits are required."
+      },
+      "CreateVisitRequest": {
+        "required": [
+          "date",
+          "startTime",
+          "endTime",
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The day, e.g. `2026-11-25`; required, today or later in the Provider's time zone (an earlier day is `visit.date_in_past`). A value that is not a date makes the whole body unreadable (`validation.failed` without field errors).",
+            "format": "date",
+            "nullable": true
+          },
+          "startTime": {
+            "type": "string",
+            "description": "The local start time, e.g. `14:30:00`; required.",
+            "format": "time",
+            "nullable": true
+          },
+          "endTime": {
+            "type": "string",
+            "description": "The local end time; required and not equal to the start time (`visit.end_not_after_start`). An end earlier than the start means the next day, e.g. `23:00:00` to `01:00:00` is one Visit of two hours. At most 23 hours after the start (`visit.duration_too_long`), so `09:00:00` to `08:00:00` is the longest from 9 AM.",
+            "format": "time",
+            "nullable": true
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What the Visit is for; required, trimmed, one line, up to 100 characters, any other characters allowed.",
+            "nullable": true
+          }
+        },
+        "description": "One Visit of a new Job, in the Provider's local time, without a time zone."
+      },
       "CustomerAddressLabel": {
         "enum": [
           "Home",
@@ -2892,6 +3154,7 @@
         "required": [
           "id",
           "name",
+          "email",
           "phones",
           "firstAddress"
         ],
@@ -2906,6 +3169,10 @@
             "type": "string",
             "description": "A person's first and last name, or a business name, in its cleaned-up form."
           },
+          "email": {
+            "type": "string",
+            "description": "The email as saved (trimmed, case kept); always set. Choose customer shows it (Story 3.2)."
+          },
           "phones": {
             "type": "array",
             "items": {
@@ -2919,7 +3186,7 @@
             "nullable": true
           }
         },
-        "description": "One row of the Customer list. It never carries the email, the On-site contact or the private notes."
+        "description": "One row of the Customer list. It never carries the On-site contact or the private notes."
       },
       "CustomerListResponse": {
         "required": [
@@ -2941,7 +3208,7 @@
             "format": "int32"
           }
         },
-        "description": "The signed-in Provider's active or archived Customers for the Customers tab and the Archived customers screen (Stories 2.2 and 2.3), in an object so later fields do not break the contract."
+        "description": "The signed-in Provider's active or archived Customers for the Customers tab, the Archived customers screen and Choose customer (Stories 2.2, 2.3 and 3.2), in an object so later fields do not break the contract."
       },
       "CustomerResponse": {
         "required": [
@@ -3027,6 +3294,95 @@
           }
         },
         "description": "Body of `POST /api/auth/forgot-password`."
+      },
+      "JobCustomerResponse": {
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Customer id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The Customer's name."
+          },
+          "email": {
+            "type": "string",
+            "description": "The Customer's email."
+          },
+          "phone": {
+            "type": "string",
+            "description": "The Customer's first phone as 10 digits, e.g. `5552345678`; null when none. The client formats it.",
+            "nullable": true
+          }
+        },
+        "description": "The Customer of a Job: contact details only, never the private notes."
+      },
+      "JobResponse": {
+        "required": [
+          "id",
+          "status",
+          "createdOn",
+          "customer",
+          "address",
+          "description",
+          "visits",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Job id.",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "createdOn": {
+            "type": "string",
+            "description": "The day the Job was created in the Provider's time zone, e.g. `2026-11-24`.",
+            "format": "date"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/JobCustomerResponse"
+          },
+          "address": {
+            "type": "string",
+            "description": "The Job's own address, in its cleaned-up form; null when none.",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "description": "The short description, trimmed."
+          },
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VisitResponse"
+            },
+            "description": "The Visits, sorted by date, then start time, then the order they were entered in."
+          },
+          "version": {
+            "type": "integer",
+            "description": "The edit-conflict version: 0 for a new Job.",
+            "format": "int32"
+          }
+        },
+        "description": "A Job, as `POST /api/jobs` and `GET /api/jobs/{id}` return it."
+      },
+      "JobStatus": {
+        "enum": [
+          "Active"
+        ],
+        "description": "The status of a Job (Story 3.1): a new Job is Active; Completed and Canceled come with Story 3.5."
       },
       "MeResponse": {
         "required": [
@@ -3513,6 +3869,43 @@
           }
         },
         "description": "Body of `PUT /api/providers/{id}/tax-and-time-zone`: the Tax settings and the time zone, saved together."
+      },
+      "VisitResponse": {
+        "required": [
+          "id",
+          "date",
+          "startTime",
+          "endTime",
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Visit id.",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "The day, e.g. `2026-11-25`.",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string",
+            "description": "The local start time, e.g. `14:30:00`.",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "The local end time; earlier than the start time when the Visit ends the next day.",
+            "format": "time"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What the Visit is for, trimmed."
+          }
+        },
+        "description": "One Visit of a Job, in the Provider's local time, without a time zone."
       }
     }
   },
@@ -3528,6 +3921,9 @@
     },
     {
       "name": "EmailConfirmation"
+    },
+    {
+      "name": "Jobs"
     },
     {
       "name": "Me"

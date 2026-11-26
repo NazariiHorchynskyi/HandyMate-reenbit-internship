@@ -8,9 +8,9 @@ import {
   NavigationError,
   Router,
 } from '@angular/router';
+import { HISTORY_POSITION_KEY } from '../../shared/history/history-position';
 
-/** The key of the position in `history.state`, next to the router's own fields (`navigationId`). */
-export const HISTORY_POSITION_KEY = 'appHistoryPosition';
+export { HISTORY_POSITION_KEY };
 
 /**
  * Knows whether the current browser history entry has an in-app screen before it, for ← Back in the screen header

@@ -15,8 +15,8 @@ public sealed class ListCustomersQueryHandlerTests
     {
         var list = new CustomerList(
             [
-                new CustomerListItem(Guid.NewGuid(), "Anna", ["5552345678"], "12 Main St"),
-                new CustomerListItem(Guid.NewGuid(), "bob", [], null),
+                new CustomerListItem(Guid.NewGuid(), "Anna", "anna@example.com", ["5552345678"], "12 Main St"),
+                new CustomerListItem(Guid.NewGuid(), "bob", "bob@example.com", [], null),
             ],
             ArchivedCount: 3);
         _reader.ListAsync(archived, Arg.Any<CancellationToken>()).Returns(list);
@@ -45,7 +45,7 @@ public sealed class ListCustomersQueryHandlerTests
     public void The_row_ToString_shows_the_id_only()
     {
         var id = Guid.NewGuid();
-        var row = new CustomerListItem(id, "Linda Carter", ["5552345678"], "12 Main St");
+        var row = new CustomerListItem(id, "Linda Carter", "linda@example.com", ["5552345678"], "12 Main St");
 
         Assert.Equal($"CustomerListItem {{ Id = {id} }}", row.ToString());
     }

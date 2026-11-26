@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choose customer · no Customers yet, no Search field (360 px)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#1F5FBF}a:hover{color:#174A94}
+.f:focus-visible{outline:none;box-shadow:0 0 0 2px #FFFFFF,0 0 0 5px #14171C}
+.in:focus{outline:none;border-color:#1F5FBF !important;box-shadow:inset 0 0 0 1px #1F5FBF,0 0 0 2px #FFFFFF,0 0 0 5px #14171C}
+.in::placeholder{color:#4A5361;opacity:1}
+.pb:active{background:#174A94 !important}
+.rw:active{background:#E8F0FC !important}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+main,.sb{scrollbar-width:none;-ms-overflow-style:none}
+main::-webkit-scrollbar,.sb::-webkit-scrollbar{display:none;width:0;height:0}
+</style>
+</helmet>
+<div style="width: 360px; height: 800px; box-sizing: border-box; position: relative; display: flex; flex-direction: column; background: #F4F5F7; color: #14171C; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; overflow: hidden">
+<header style="flex: none; display: flex; flex-direction: column; padding: 8px 16px 12px 4px; box-sizing: border-box; background: #FFFFFF; border-bottom: 1px solid #C3C9D2"><a href="#" class="f" style="align-self: flex-start; min-height: 48px; display: flex; align-items: center; gap: 2px; padding: 0 12px 0 4px; color: #1F5FBF; text-decoration: none; font-size: 18px; font-weight: 600; line-height: 1.2; border-radius: 10px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M15 5l-7 7 7 7"/></svg>New Job</a><h1 style="margin: 4px 0 0 12px; font-size: 22px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere">Choose customer</h1></header><main style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 16px 16px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px"><div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 0 8px 48px"><span style="width: 80px; height: 80px; border-radius: 9999px; background: #EBEEF2; color: #4A5361; display: flex; align-items: center; justify-content: center; margin-bottom: 8px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><h2 style="margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3">No customers yet.</h2><p style="margin: 0; font-size: 18px; line-height: 1.5; color: #4A5361">Add your first customer.</p></div></main><div style="flex: none; padding: 12px 16px; background: #FFFFFF; border-top: 1px solid #C3C9D2; box-shadow: 0 -2px 8px rgba(20, 23, 28, 0.08)"><button type="button" class="f pb" style="width: 100%; height: 56px; display: flex; align-items: center; justify-content: center; background: #1F5FBF; color: #FFFFFF; border: 0; border-radius: 10px; font-family: inherit; font-size: 18px; font-weight: 600; line-height: 1.2; cursor: pointer">New customer</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return { noop: function () {} }; }
+}
+</script>
+</body>
+</html>

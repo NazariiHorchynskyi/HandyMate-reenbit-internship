@@ -435,7 +435,7 @@ public sealed class CustomersControllerTests
     }
 
     [Fact]
-    public async Task List_returns_the_Providers_Customers_A_to_Z_with_their_phones_and_first_Address_only()
+    public async Task List_returns_the_Providers_Customers_A_to_Z_with_their_email_phones_and_first_Address_only()
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
@@ -463,19 +463,24 @@ public sealed class CustomersControllerTests
         Assert.Equal([anna, bob, mary], items.Select(item => item.GetProperty("id").GetGuid()));
         foreach (var item in items)
         {
-            // Never the email, the On-site contact or the private notes.
+            // Never the On-site contact or the private notes.
             Assert.Equal(
-                ["firstAddress", "id", "name", "phones"],
+                ["email", "firstAddress", "id", "name", "phones"],
                 item.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         }
 
         Assert.Equal("Anna", items[0].GetProperty("name").GetString());
+        Assert.Equal("anna@example.com", items[0].GetProperty("email").GetString());
         Assert.Equal(["5559998888", "5557771212"], Strings(items[0].GetProperty("phones")));
         Assert.Equal("7 Oak Ave", items[0].GetProperty("firstAddress").GetString());
         Assert.Equal("bob", items[1].GetProperty("name").GetString());
+        Assert.Equal("bob@example.com", items[1].GetProperty("email").GetString());
         Assert.Empty(items[1].GetProperty("phones").EnumerateArray());
         Assert.Equal(JsonValueKind.Null, items[1].GetProperty("firstAddress").ValueKind);
         Assert.Equal("Mary-Jane O'Brien", items[2].GetProperty("name").GetString());
+
+        // Created through FullCard() as " mj@example.com ": the list returns it trimmed, as saved.
+        Assert.Equal("mj@example.com", items[2].GetProperty("email").GetString());
         Assert.Equal(["5552345678", "5553456789"], Strings(items[2].GetProperty("phones")));
         Assert.Equal("12 Main St, Apt #4", items[2].GetProperty("firstAddress").GetString());
     }
@@ -488,13 +493,17 @@ public sealed class CustomersControllerTests
         var providerA = await SignUpAsync(client);
         var providerB = await SignUpAsync(client);
         var customerOfA = await CreateAsync(client, providerA);
-        var customerOfB = await CreateAsync(client, providerB);
+        var customerOfB = await CreateAsync(client, providerB, new { name = "Mary-Jane O'Brien", email = "other.provider@example.com", phones = SharedPhone });
 
         using var listA = await SendAsync(client, providerA, HttpMethod.Get, CustomersUrl);
         using var listB = await SendAsync(client, providerB, HttpMethod.Get, CustomersUrl);
 
-        Assert.Equal(customerOfA, Assert.Single((await AssertOkNoStoreAsync(listA)).GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+        var bodyA = await AssertOkNoStoreAsync(listA);
+        Assert.Equal(customerOfA, Assert.Single(bodyA.GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
         Assert.Equal(customerOfB, Assert.Single((await AssertOkNoStoreAsync(listB)).GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
+
+        // Provider B's email never reaches Provider A.
+        Assert.DoesNotContain("other.provider@example.com", bodyA.GetRawText(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -538,6 +547,9 @@ public sealed class CustomersControllerTests
         var archived = await AssertOkNoStoreAsync(archivedList);
         Assert.Equal([carl], Ids(archived));
         Assert.Equal(1, archived.GetProperty("archivedCount").GetInt32());
+
+        // The archived rows carry the email too.
+        Assert.Equal("carl@example.com", Assert.Single(archived.GetProperty("items").EnumerateArray()).GetProperty("email").GetString());
 
         // An archived Customer is still read by id.
         using var card = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}/{carl}");

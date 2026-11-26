@@ -1,0 +1,21 @@
+<button
+  #button
+  class="row"
+  type="button"
+  [attr.aria-invalid]="invalid() ? 'true' : null"
+  [attr.aria-describedby]="invalid() ? errorId() : null"
+  (click)="pressed.emit()"
+>
+  <span class="text">
+    @if (customer(); as chosen) {
+      <span class="name">{{ chosen.name }}</span>
+      <span class="detail">{{ chosen.email }}</span>
+      @if (phoneOf(chosen); as phone) {
+        <span class="detail">{{ phone }}</span>
+      }
+    } @else {
+      <span class="hint">Choose customer</span>
+    }
+  </span>
+  <app-icon name="chevron-right" />
+</button>

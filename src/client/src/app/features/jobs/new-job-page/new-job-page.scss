@@ -1,0 +1,33 @@
+@use 'fields' as *;
+
+// Layouts: layouts/new-job/ (new_job_empty_360, new_job_filled_360, new_job_errors_360, new_job_save_error_360). The
+// footer is the shared `app-form-footer`.
+
+:host {
+  display: contents;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-5);
+}
+
+.label {
+  @include field-label;
+
+  margin-block-start: 0;
+}
+
+.input {
+  @include field-input;
+}
+
+// The Job description wraps on a phone; it grows by its rows, not by a drag.
+.description {
+  resize: none;
+}
+
+.visually-hidden {
+  @include visually-hidden;
+}

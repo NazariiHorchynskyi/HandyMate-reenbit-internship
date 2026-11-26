@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
+using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
 
@@ -45,6 +46,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     /// <summary>Catalog items, My Items (Story 2.4): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/> entity.</summary>
     public DbSet<CatalogItem> CatalogItems => Set<CatalogItem>();
+
+    /// <summary>
+    /// Jobs with their Visits (Story 3.1): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/>
+    /// entity. The Visits are owned by their Job and have no set of their own, so they are only ever read through it.
+    /// </summary>
+    public DbSet<Job> Jobs => Set<Job>();
 
     /// <summary>Refresh tokens as SHA-256 hashes (Story 1.3).</summary>
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

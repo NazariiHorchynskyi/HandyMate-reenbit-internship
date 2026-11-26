@@ -132,3 +132,72 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-t2c-add-item-from-picker.md`
   summary: The Item picker's list scroll position is lost after the Add new item form closes; a long list starts at the top again.
   evidence: Real (low): the picker's sheet is destroyed while the form shows (one sheet at a time) and created again on return; the search text is kept, the scroll offset is not. Settle by keeping the offset in a signal and restoring it after render.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
+  summary: The New Job tests have no case for a Save tapped twice while `create` is still on its way, a pending state, or a server error other than "no signal".
+  evidence: Real (medium): every test answers `create` at once with `of()` or `throwError`, so a build that forgets `busy` and `saving` on the footer, or sends twice on a double tap, passes all 29. The design note fixes the set at 29 tests, so add these to 3.1-T2c (with a `Subject` as the answer) or a follow-up tests task.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
+  summary: The New Job tests do not cover closing Choose customer or the Add visit sheet without choosing, a message going away after the field is fixed, focus on the Job description or Visits when only they are invalid, or a Customer with several phones or no email.
+  evidence: Real (low to medium): a build that clears the Customer or drops values when a sheet is closed, or leaves a stale message, passes all 29. The rule for choosing a Customer without an Address first and one with an Address second is also not settled by the design note (ask the BA/QA intern).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
+  summary: When Stories 3.2 and 3.3 add the real `app-choose-customer` and `app-add-visit-sheet` to `NewJobPage`, the spec stand-ins added with `overrideComponent({ add })` will match the same selectors.
+  evidence: Unverified (medium if true): two components matching one selector is Angular's NG0300 error, which would break all 27 form tests. Settle in 3.2 or 3.3 by removing the real components in the override (`remove` then `add`) or by using a shared testing helper.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
+  summary: `sign-up-page.spec.ts` "shows the layout: title, lead, both fields, hint, sign-in link and button" is flaky in the full client run.
+  evidence: Unverified cause (medium if true). It failed once in a full `ng test` on 2026-11-24 and passed in the next run of its folder (62 of 62); the 3.1-T2b diff touches no sign-up file. Settle by running the full suite several times and reading the failure message.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2b-add-job-button-and-new-job-form-tests.md`
+  summary: The New Job tests do not pin the Address rules: only the characters letters, digits and `. , ' " & / ( ) ! - #`, and up to 250 characters ("Use up to 250 characters.").
+  evidence: Real (medium): the Job Address keeps the Customer Address rules, but no test sends a 251-character or invalid Address, so a form that accepts them passes all 29. Add the tests in 3.1-T2c, or a follow-up. The feature code for these rules is in `features/customers/`, and features must not import from each other, so the rule needs moving to a shared level first.
+
+## Deferred from: code review of design-note-customer-list-email.md (2026-11-24)
+
+- source_spec: `docs/design/epic3/story2/design-note-customer-list-email.md`
+  summary: The server README's endpoint table has no row for `GET /api/customers` (`?archived`, `archivedCount`, the row `{ id, name, email, phones, firstAddress }`); only `POST /api/customers` and `GET /api/customers/{id}` are listed.
+  evidence: Pre-existing since Story 2.2 (low): the contract is documented only in the controller remarks and `openapi.json`. Settle by adding the row to `src/server/README.md`.
+- source_spec: `docs/design/epic3/story2/design-note-customer-list-email.md`
+  summary: The client's `searchCustomers` and `CustomerRow` (`features/customers/customer-search.ts`) ignore the new list email, and no test pins that the Customers and Archived customers screens neither show nor search it.
+  evidence: Real (low), from `bmad-review` of 3.2-T1: Choose customer (Story 3.2) will show the email and may search it (open question in the 3.2-T1 note). Settle in the Choose customer task: give it its own row mapping, or extend the shared search on purpose, and add a spec that the Customers screens stay as they are.
+  closed: Done in 3.2-T2c (`design-note-choose-customer-build.md`, 4.2): `matchCustomers` (now `shared/customers/customer-search.ts`) gives Choose customer the Customer and its phone; `searchCustomers` maps it to the same `{ id, name, meta }` rows. Pinned by `customer-search.spec.ts` (no email in a row, an email finds nobody) and one test each in `customers-page.spec.ts` and `archived-customers-page.spec.ts`.
+
+## Deferred from: code review of design-note-choose-customer-tests.md (2026-11-25)
+
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: No test for a search made only of formatting characters (`(`, `-`, spaces) or a padded search (`'  ana '`) on Choose customer.
+  evidence: Not in card #221; the shared rule (`searchCustomers`, a text with no digit matches no phone, the text is trimmed) is already tested on the Customers tab. Settle in 3.2-T2c if it gives Choose customer its own search.
+  closed: 3.2-T2c reuses the same rule through `matchCustomers`, and `customer-search.spec.ts` checks that both functions find the same Customers; no own search.
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: No test for a failed Save in New customer opened from Choose customer (no signal, 5xx, 400 field errors): the sheet stays open with the values, no `chosen`, no "Customer saved.".
+  evidence: Not in card #221; the shared Customer form's own spec covers its failure states. Settle in 3.2-T2c if it changes what the form does after Save in this flow.
+  closed: 3.2-T2c changes only the toast text and the duplicate banner's first action (`savedMessage`, `chooseDuplicate`); a failed Save behaves as on the Customers tab, covered by `customer-form.spec.ts`.
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: **Choose {name}** for a duplicate that is not in the loaded list (archived, or added on another device): the 409 carries only `{ id, name }`.
+  evidence: Unverified (medium if true): the build may then emit a Customer without email or phones. The test allows a `GET /api/customers/{id}` but does not cover this case. Settle with the BA in 3.2-T2c (read the Customer, or not offer Choose for an archived one).
+  closed: Done in 3.2-T2c (4.6): from the loaded list, else `GET /api/customers/{id}` (an archived Customer can be chosen, the card's Open 2); a failed read keeps the form open with a toast. Tested in `choose-customer.build.spec.ts` (read, failed read, double tap, late answer after Discard, failed list).
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: Opening Choose customer a second time: whether the list is fetched again and whether the previous search text is cleared is not pinned.
+  evidence: Not in card #221 (low). The Customers tab loads on every visit; settle in 3.2-T2c with one test.
+  closed: 3.2-T2c (4.4): the host removes the screen on `chosen` and `closed`, so each opening is a new component that loads the list with an empty search; no test, as decided in the design note.
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: One `app-choose-customer` and one `ChosenCustomer` after 3.1 and 3.2 meet in `main`: 3.1-T2c should import `ChooseCustomer` and `ChosenCustomer` from `features/jobs/choose-customer/` and not add a placeholder of its own (its spec stands in with a local stub and a local `ChosenCustomer`).
+  evidence: From `bmad-review` of 3.2-T2b: two components with the same selector would not compile in one template. Settle with the 3.1 developer when the contract is confirmed.
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-tests.md`
+  summary: Choose customer when every Customer is archived (`items: []`, `archivedCount > 0`): "No customers yet." or the Customers tab's "All your customers are archived."?
+  evidence: Not in card #221; the tests answer `archivedCount: 0` so they decide nothing. Settle with the BA in 3.2-T2c.
+  closed: Decided by the BA on 25 Nov 2026 (`epics.md` Story 3.2): "All your customers are archived.", no Search field, New customer at the bottom, as on the Customers tab. Built and tested in the 3.2-T2c follow-up (`design-note-choose-customer-build.md`, section 10; the all-archived test in `choose-customer.spec.ts`).
+
+## Deferred from: code review of design-note-choose-customer-build.md (2026-11-25)
+
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-build.md`
+  summary: The Choose customer panel is `aria-modal` but does not keep Tab inside: keyboard and screen-reader users can Tab to the page behind it (the shell, the New Job page).
+  evidence: Real (medium for keyboard users), from `bmad-code-review` and `bmad-review` of 3.2-T2c. The New Job page (3.1-T2c) hides its form while the panel shows; a focus trap like `Sheet`'s, or `inert` on the page behind, belongs with wiring the panel into that page.
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-build.md`
+  summary: **Choose {name}** shows no busy state while `GET /api/customers/{id}` reads a Customer not in the list; a second tap is ignored, Save and Save anyway stay enabled (a save then wins and the late read chooses nothing).
+  evidence: From `bmad-review` of 3.2-T2c (low). The read happens only for a Customer archived or added elsewhere; a spinner needs a new `CustomerForm` input for the banner's first action.
+- source_spec: `docs/design/epic3/story2/design-note-choose-customer-build.md`
+  summary: The shared Customer form still builds the Customers tab route `/customers/{id}` for **Open existing customer**, so `shared/customers/` knows a feature's URL.
+  evidence: Pre-existing (moved as is in 3.2-T2c, low). Settle by passing the link in from the Customers screens when the form gets another host that needs the link.
+
+## Deferred from: code review of spec-3-1-t2c-add-job-button-and-new-job-form.md (2026-11-25)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2c-add-job-button-and-new-job-form.md`
+  summary: A `400` that mixes errors of the four parts with a Visit's own error (`visits[0].date`) shows only the parts' texts, and a Visit's error is a banner that does not name which Visit it means.
+  evidence: Real (low now, medium once Visits are typed in Story 3.3): `toJobError` returns `fields` and drops the other text; the banner text ("Choose today or a later date.") does not say which of up to 5 Visits. Settle in 3.3 by mapping `visits[n]` to its card.

@@ -42,27 +42,30 @@ public sealed class CustomerListReaderTests
     }
 
     [Fact]
-    public async Task A_row_has_the_phones_in_saved_order_and_the_first_Address_or_none()
+    public async Task A_row_has_the_email_the_phones_in_saved_order_and_the_first_Address_or_none()
     {
         var provider = await SeedProviderAsync();
         var full = await SaveNewAsync(
             provider.Id,
             "Anna",
+            email: "Anna.R@Example.com",
             phones: ["5559998888", "5552345678"],
             addresses:
             [
                 new CustomerAddressInput("7 Oak Ave", CustomerAddressLabel.Rental),
                 new CustomerAddressInput("12 Main St", CustomerAddressLabel.Home),
             ]);
-        var empty = await SaveNewAsync(provider.Id, "Bob", phones: [], addresses: []);
+        var empty = await SaveNewAsync(provider.Id, "Bob", email: "bob@example.com", phones: [], addresses: []);
 
         var rows = await ListAsync(provider.Id);
 
         Assert.Equal(2, rows.Count);
         Assert.Equal(full.Id, rows[0].Id);
+        Assert.Equal("Anna.R@Example.com", rows[0].Email);
         Assert.Equal(["5559998888", "5552345678"], rows[0].Phones);
         Assert.Equal("7 Oak Ave", rows[0].FirstAddress);
         Assert.Equal(empty.Id, rows[1].Id);
+        Assert.Equal("bob@example.com", rows[1].Email);
         Assert.Empty(rows[1].Phones);
         Assert.Null(rows[1].FirstAddress);
     }
@@ -127,7 +130,7 @@ public sealed class CustomerListReaderTests
     [Theory]
     [InlineData(false, "[ArchivedAt] IS NULL")]
     [InlineData(true, "[ArchivedAt] IS NOT NULL")]
-    public async Task The_queries_never_select_the_email_the_On_site_contact_or_the_private_notes(bool archived, string condition)
+    public async Task The_queries_select_the_email_but_never_the_On_site_contact_or_the_private_notes(bool archived, string condition)
     {
         var provider = await SeedProviderAsync();
         var customer = await SaveNewAsync(provider.Id, "Zorvan Pellicott");
@@ -147,11 +150,11 @@ public sealed class CustomerListReaderTests
 
         var sql = string.Join(Environment.NewLine, commands);
         Assert.Contains("[Name]", sql, StringComparison.Ordinal);
+        Assert.Contains("[Email]", sql, StringComparison.Ordinal);
         Assert.Contains(condition, sql, StringComparison.Ordinal);
 
         // The active list counts the archived Customers in a second query; the archived list counts its own rows.
         Assert.Equal(!archived, sql.Contains("COUNT(*)", StringComparison.Ordinal));
-        Assert.DoesNotContain("[Email]", sql, StringComparison.Ordinal);
         Assert.DoesNotContain("[OnSiteContact", sql, StringComparison.Ordinal);
         Assert.DoesNotContain("[PrivateNotes]", sql, StringComparison.Ordinal);
     }
@@ -162,8 +165,8 @@ public sealed class CustomerListReaderTests
         var provider = await SeedProviderAsync();
         var bob = await SaveNewAsync(provider.Id, "bob");
         var anna = await SaveNewAsync(provider.Id, "Anna");
-        var dana = await SaveNewAsync(provider.Id, "Dana");
-        var carl = await SaveNewAsync(provider.Id, "Carl");
+        var dana = await SaveNewAsync(provider.Id, "Dana", email: "dana@example.com");
+        var carl = await SaveNewAsync(provider.Id, "Carl", email: "carl@example.com");
         await SetArchivedAsync(dana, archived: true);
         await SetArchivedAsync(carl, archived: true);
 
@@ -172,6 +175,7 @@ public sealed class CustomerListReaderTests
 
         Assert.Equal([anna.Id, bob.Id], active.Items.Select(row => row.Id));
         Assert.Equal([carl.Id, dana.Id], archived.Items.Select(row => row.Id));
+        Assert.Equal(["carl@example.com", "dana@example.com"], archived.Items.Select(row => row.Email));
         Assert.Equal(2, active.ArchivedCount);
         Assert.Equal(2, archived.ArchivedCount);
     }
@@ -281,13 +285,14 @@ public sealed class CustomerListReaderTests
         Guid providerId,
         string name,
         IReadOnlyList<string>? phones = null,
-        IReadOnlyList<CustomerAddressInput>? addresses = null)
+        IReadOnlyList<CustomerAddressInput>? addresses = null,
+        string email = "customer@example.com")
     {
         var customer = Customer.Create(
             providerId,
             UtcNow,
             name,
-            "customer@example.com",
+            email,
             phones ?? ["5552345678"],
             addresses ?? [new CustomerAddressInput("12 Main St", CustomerAddressLabel.Home)],
             "Mike",

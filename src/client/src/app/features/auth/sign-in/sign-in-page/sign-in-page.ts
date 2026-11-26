@@ -17,7 +17,7 @@ import { FieldError } from '../../../../shared/ui/field-error/field-error';
 import { PasswordField } from '../../../../shared/ui/password-field/password-field';
 import { Spinner } from '../../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../../shared/ui/sticky-action-bar/sticky-action-bar';
-import { normalizeEmail } from '../../shared/auth-validators';
+import { normalizeEmail } from '../../../../shared/validation/contact-rules';
 import { errorMessages } from '../../../../shared/validation/validation-messages';
 import { SignInService } from '../sign-in.service';
 import { SignInModel, signInSchema } from '../sign-in-validators';
