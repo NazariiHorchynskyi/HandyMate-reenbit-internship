@@ -31,6 +31,15 @@ export function isInsertable(inserted: string): boolean {
   return INSERTABLE.test(inserted);
 }
 
+/**
+ * True when the change put in a single "," and nothing else: a decimal comma, taken as the decimal point. A phone whose
+ * region uses a decimal comma has only "," on the decimal keypad (#292). Any other comma (a pasted "1,234.50", or the
+ * field's own separators) is not this: the field shows "," as the thousands separator.
+ */
+export function isDecimalComma(inserted: string): boolean {
+  return inserted === ',';
+}
+
 /** Drops zeros before another digit: "007" → "7", "00" → "0"; "0" and "0.5" stay. `dropped` counts what went. */
 export function dropLeadingZeros(plain: string): { text: string; dropped: number } {
   const dropped = /^0+(?=\d)/.exec(plain)?.[0].length ?? 0;

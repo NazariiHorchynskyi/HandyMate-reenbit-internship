@@ -374,6 +374,126 @@ describe('MoneyField', () => {
     });
   });
 
+  /**
+   * A phone whose region uses a decimal comma (Ukraine: "1 234 567,89") has only "," on the decimal keypad; each key
+   * comes as `beforeinput` and `input` with `insertText` (#292).
+   */
+  describe('a decimal comma', () => {
+    it('is taken as the decimal point: "12", "," and "49" show "12.49", and the value is 12.49', async () => {
+      await type('12,');
+      expect(field().value).toBe('12.');
+      expect(caret()).toEqual([3, 3]);
+      expect(price()).toBe(12);
+
+      await type('49');
+      expect(field().value).toBe('12.49');
+      expect(price()).toBe(12.49);
+
+      await leave();
+      expect(field().value).toBe('12.49');
+      expect(price()).toBe(12.49);
+    });
+
+    it('in an empty field behaves as a typed ".": shows ".", the value stays null, and leaving empties it', async () => {
+      await type(',');
+      expect(field().value).toBe('.');
+      expect(price()).toBeNull();
+
+      await type('5');
+      expect(field().value).toBe('.5');
+      expect(price()).toBe(0.5);
+
+      await change('', 0, 'deleteContentBackward');
+      await type(',');
+      await leave();
+      expect(field().value).toBe('');
+      expect(price()).toBeNull();
+    });
+
+    it.each([
+      ['12.5', 4, 'at the end'],
+      ['12.5', 1, 'before the point'],
+    ])(
+      'is ignored when %j already has a point (%s), as a second "." is',
+      async (start, position) => {
+        await type(start);
+        moveCaret(position);
+
+        await type(',');
+
+        expect(field().value).toBe(start);
+        expect(caret()).toEqual([position, position]);
+        expect(price()).toBe(Number(start));
+      },
+    );
+
+    it('never turns the separators into the point: "1234" shows "1,234", and "," gives "1,234."', async () => {
+      await type('1234');
+      expect(field().value).toBe('1,234');
+
+      await type(',');
+
+      expect(field().value).toBe('1,234.');
+      expect(caret()).toEqual([6, 6]);
+      expect(price()).toBe(1234);
+
+      await type('5');
+      expect(field().value).toBe('1,234.5');
+      expect(price()).toBe(1234.5);
+    });
+
+    it('typed in the middle works as a typed ".": "1,2|34" and "," give "12.|34"', async () => {
+      await type('1234');
+      moveCaret(3);
+
+      await type(',');
+
+      expect(field().value).toBe('12.34');
+      expect(caret()).toEqual([3, 3]);
+      expect(price()).toBe(12.34);
+    });
+
+    it('is ignored when it would give a third decimal place: "12|,345" and ","', async () => {
+      await type('12345');
+      moveCaret(2);
+
+      await type(',');
+
+      expect(field().value).toBe('12,345');
+      expect(caret()).toEqual([2, 2]);
+      expect(price()).toBe(12345);
+    });
+
+    it('replaces a selected price, as a typed "." does', async () => {
+      await setPrice(1234.5);
+      selectAll();
+
+      await type(',');
+
+      expect(field().value).toBe('.');
+      expect(price()).toBeNull();
+    });
+
+    it('keeps the US keypad as it is: "12.49" typed with "."', async () => {
+      await type('12.49');
+
+      expect(field().value).toBe('12.49');
+      expect(price()).toBe(12.49);
+    });
+
+    it.each(['12,49', '1,234.50'])(
+      'does not change a pasted amount with a comma: %j is still ignored',
+      async (pasted) => {
+        await type('12');
+
+        await paste(pasted);
+
+        expect(field().value).toBe('12');
+        expect(price()).toBe(12);
+      },
+    );
+  });
+
   describe('paste', () => {
     it('lets "1234.5" through and shows it with separators', async () => {
       await paste('1234.5');
