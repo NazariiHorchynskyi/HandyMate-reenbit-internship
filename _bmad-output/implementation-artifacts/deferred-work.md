@@ -213,3 +213,17 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1b-visit-endpoints.md`
   summary: Update `.claude/rules/server.md` for 3.3-T1b (no 23-hour limit, the Visit lock, `VisitRuleErrors.cs`, `JobRepository.FindAsync`, `AddVisitVersion`).
   evidence: The rules file still describes Visits as "up to 23 hours" and misses the new file and method; agent-context edits are done in flow step 6.
+
+## Deferred from: code review of design-note-job-statuses.md (2026-11-26)
+
+- source_spec: `docs/design/epic3/story5/design-note-job-statuses.md` (risk 1)
+  summary: A Visit `PUT` loaded before a cancel (or a payment) on another device still saves on the now Canceled or Completed Job: `Job.UpdateVisit` checks `job.locked` on the loaded Job but raises only the Visit's version, so the Job row and its concurrency token are not part of the save.
+  evidence: Real (medium), from `bmad-code-review` of 3.5-T1b (Blind Hunter, Edge Case Hunter); the same as 3.5-T1a triage row 22, judged not critical then. A fix need not change the 3.3 contract: mark the Job's `Version` as modified with its current value on a Visit update, so the save becomes `UPDATE Jobs SET Version = @same WHERE Id = @id AND Version = @read` and a Job canceled meanwhile gives `409` (found by `bmad-review`, adversarial lens). It changes the 3.3 Visit update path and needs a repository race test, so it is left for a separate task.
+- source_spec: `docs/design/epic3/story5/design-note-job-statuses.md` (decision D1)
+  summary: Add `Cancel_with_the_default_date_throws_an_ArgumentException_and_changes_nothing` to `JobStatusTests`, as the `Complete` one; and reword the 3.5-T1a test summaries that still say the tests fail "until 3.5-T1b" or that the actions answer `501` (`JobStatusTests`, `JobLockedVisitTests`, `CancelJobCommandHandlerTests`, `MoveToActiveCommandHandlerTests`, `JobsControllerTests.Statuses`).
+  evidence: From `bmad-code-review` of 3.5-T1b (Verification Gap): removing the `Cancel(default)` guard fails no test. The files are the 3.5-T1a tests (another developer's), which this task must not change; for their author.
+## Deferred from: code review of spec-3-1-t2c-add-job-button-and-new-job-form.md (2026-11-25)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2c-add-job-button-and-new-job-form.md`
+  summary: A `400` that mixes errors of the four parts with a Visit's own error (`visits[0].date`) shows only the parts' texts, and a Visit's error is a banner that does not name which Visit it means.
+  evidence: Real (low now, medium once Visits are typed in Story 3.3): `toJobError` returns `fields` and drops the other text; the banner text ("Choose today or a later date.") does not say which of up to 5 Visits. Settle in 3.3 by mapping `visits[n]` to its card.
