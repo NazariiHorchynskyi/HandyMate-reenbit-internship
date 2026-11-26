@@ -154,6 +154,80 @@ public sealed class DeleteVisitCommandHandlerTests
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
+    [Theory]
+    [InlineData(JobStatus.Canceled)]
+    [InlineData(JobStatus.Completed)]
+    public async Task A_Visit_of_a_Completed_or_Canceled_Job_is_job_locked_on_jobId_and_saves_nothing(JobStatus status)
+    {
+        Given(Nov26Visit, Nov27Visit);
+        Lock(status);
+        var version = _job.Version;
+
+        var result = await _handler.HandleAsync(new DeleteVisitCommand(_job.Id, _job.Visits[0].Id), CancellationToken.None);
+
+        Assert.Equal(VisitDeleteStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.JobLocked, "jobId")], result.Errors);
+        Assert.Equal(2, _job.Visits.Count);
+        Assert.Equal(version, _job.Version);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Canceled)]
+    [InlineData(JobStatus.Completed)]
+    public async Task job_locked_comes_before_visits_required(JobStatus status)
+    {
+        Given(Nov26Visit);
+        Lock(status);
+
+        var result = await _handler.HandleAsync(new DeleteVisitCommand(_job.Id, _job.Visits.Single().Id), CancellationToken.None);
+
+        Assert.Equal(VisitDeleteStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.JobLocked, "jobId")], result.Errors);
+        Assert.Single(_job.Visits);
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Canceled)]
+    [InlineData(JobStatus.Completed)]
+    public async Task job_locked_comes_before_the_past_lock(JobStatus status)
+    {
+        // Nov 24 is yesterday in New York, so the Visit is over there; the locked Job still answers first.
+        _provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/New_York");
+        Given(Nov24Visit, Nov27Visit);
+        Lock(status);
+        var past = _job.Visits.Single(visit => visit.Date == Nov24Visit.Date);
+
+        var result = await _handler.HandleAsync(new DeleteVisitCommand(_job.Id, past.Id), CancellationToken.None);
+
+        Assert.Equal(VisitDeleteStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.JobLocked, "jobId")], result.Errors);
+    }
+
+    [Fact]
+    public async Task A_Visit_that_is_not_the_Jobs_is_not_found_before_job_locked()
+    {
+        Given(Nov26Visit, Nov27Visit);
+        Lock(JobStatus.Canceled);
+
+        var result = await _handler.HandleAsync(new DeleteVisitCommand(_job.Id, Guid.NewGuid()), CancellationToken.None);
+
+        Assert.Equal(VisitDeleteStatus.NotFound, result.Status);
+    }
+
+    // Completes or cancels the Job the way the Domain does it, as of the handler's today in Chicago.
+    private void Lock(JobStatus status)
+    {
+        if (status == JobStatus.Canceled)
+        {
+            _job.Cancel(new DateOnly(2026, 11, 24));
+        }
+        else
+        {
+            _job.Complete(new DateOnly(2026, 11, 24));
+        }
+    }
+
     /// <summary>Builds the Provider's Job with these Visits and lets the repository find it.</summary>
     private void Given(params VisitInput[] visits)
     {

@@ -20,6 +20,8 @@ public sealed class GetJobQueryHandlerTests
             Guid.NewGuid(),
             JobStatus.Active,
             new DateOnly(2026, 11, 24),
+            null,
+            null,
             new JobCustomer(Guid.NewGuid(), "Mary-Jane O'Brien", "mj@example.com", "5552345678"),
             "12 Main St, Apt #4",
             "Fix kitchen sink",

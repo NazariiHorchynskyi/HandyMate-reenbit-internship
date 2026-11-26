@@ -55,7 +55,7 @@ public sealed partial class ErrorCodesTests
     {
         var jobCodes = CodesOf(typeof(JobErrorCodes));
 
-        Assert.Equal(18, jobCodes.Length);
+        Assert.Equal(22, jobCodes.Length);
         Assert.All(jobCodes, code => Assert.Contains(code, ErrorCodes.All));
     }
 
@@ -68,6 +68,23 @@ public sealed partial class ErrorCodesTests
         Assert.Equal(JobErrorCodes.VisitPastLocked, ErrorCodes.VisitPastLocked);
         Assert.Contains(ErrorCodes.VisitDateInPast, ErrorCodes.All);
         Assert.Contains(ErrorCodes.VisitPastLocked, ErrorCodes.All);
+    }
+
+    [Fact]
+    public void The_Job_status_and_lock_codes_are_published_with_their_public_strings()
+    {
+        Assert.Equal("job.completed_locked", ErrorCodes.JobCompletedLocked);
+        Assert.Equal("job.already_canceled", ErrorCodes.JobAlreadyCanceled);
+        Assert.Equal("job.not_canceled", ErrorCodes.JobNotCanceled);
+        Assert.Equal("job.locked", ErrorCodes.JobLocked);
+        Assert.Equal(JobErrorCodes.CompletedLocked, ErrorCodes.JobCompletedLocked);
+        Assert.Equal(JobErrorCodes.AlreadyCanceled, ErrorCodes.JobAlreadyCanceled);
+        Assert.Equal(JobErrorCodes.NotCanceled, ErrorCodes.JobNotCanceled);
+        Assert.Equal(JobErrorCodes.JobLocked, ErrorCodes.JobLocked);
+        Assert.Contains(ErrorCodes.JobCompletedLocked, ErrorCodes.All);
+        Assert.Contains(ErrorCodes.JobAlreadyCanceled, ErrorCodes.All);
+        Assert.Contains(ErrorCodes.JobNotCanceled, ErrorCodes.All);
+        Assert.Contains(ErrorCodes.JobLocked, ErrorCodes.All);
     }
 
     [Fact]
