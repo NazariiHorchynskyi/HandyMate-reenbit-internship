@@ -23,10 +23,12 @@ public sealed class AddJobsMigrationTests
         Assert.Equal(
             [
                 new ColumnRow("Address", "nvarchar", 250, "YES", null),
+                new ColumnRow("CanceledOn", "date", null, "YES", null),
                 new ColumnRow("CreatedOn", "date", null, "NO", null),
                 new ColumnRow("CustomerId", "uniqueidentifier", null, "NO", null),
                 new ColumnRow("Description", "nvarchar", 100, "NO", null),
                 new ColumnRow("Id", "uniqueidentifier", null, "NO", null),
+                new ColumnRow("PaidOn", "date", null, "YES", null),
                 new ColumnRow("ProviderId", "uniqueidentifier", null, "NO", null),
                 new ColumnRow("Status", "nvarchar", 20, "NO", null),
                 new ColumnRow("Version", "int", null, "NO", "((0))"),

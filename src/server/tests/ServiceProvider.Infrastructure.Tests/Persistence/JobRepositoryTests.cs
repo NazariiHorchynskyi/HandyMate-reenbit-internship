@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
+using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Jobs;
@@ -133,6 +134,114 @@ public sealed class JobRepositoryTests
         Assert.Equal(["Fix the leak", "First"], stored.Visits.OrderBy(visit => visit.Position).Select(visit => visit.Purpose));
         Assert.Equal(1, stored.Visits.Single(visit => visit.Id == visitId).Version);
         Assert.Equal(0, stored.Version);
+    }
+
+    [Fact]
+    public async Task A_canceled_Job_is_read_back_Canceled_with_its_day_the_next_version_and_the_same_Visits()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id, "Check the pump");
+
+        await ChangeAsync(provider.Id, job.Id, stored => stored.Cancel(new DateOnly(2026, 11, 25)));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal(JobStatus.Canceled, details.Status);
+        Assert.Equal(new DateOnly(2026, 11, 25), details.CanceledOn);
+        Assert.Null(details.PaidOn);
+        Assert.Equal(1, details.Version);
+        Assert.Equal(2, details.Visits.Count);
+        Assert.All(details.Visits, visit => Assert.Equal(0, visit.Version));
+    }
+
+    [Fact]
+    public async Task A_Job_moved_back_to_Active_is_read_back_Active_without_CanceledOn()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        await ChangeAsync(provider.Id, job.Id, stored => stored.Cancel(new DateOnly(2026, 11, 25)));
+
+        await ChangeAsync(provider.Id, job.Id, stored => stored.MoveToActive());
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal(JobStatus.Active, details.Status);
+        Assert.Null(details.CanceledOn);
+        Assert.Null(details.PaidOn);
+        Assert.Equal(2, details.Version);
+    }
+
+    [Fact]
+    public async Task A_completed_Job_is_read_back_Completed_with_its_payment_day()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+
+        await ChangeAsync(provider.Id, job.Id, stored => stored.Complete(new DateOnly(2026, 11, 26)));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal(JobStatus.Completed, details.Status);
+        Assert.Equal(new DateOnly(2026, 11, 26), details.PaidOn);
+        Assert.Null(details.CanceledOn);
+        Assert.Equal(1, details.Version);
+    }
+
+    [Fact]
+    public async Task A_cancel_after_another_device_canceled_the_same_Job_returns_false_and_keeps_the_first_day()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var firstRepository = new JobRepository(first);
+        var secondRepository = new JobRepository(second);
+        var firstCopy = (await firstRepository.FindAsync(job.Id, CancellationToken.None))!;
+        var secondCopy = (await secondRepository.FindAsync(job.Id, CancellationToken.None))!;
+
+        firstCopy.Cancel(new DateOnly(2026, 11, 25));
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.Cancel(new DateOnly(2026, 11, 26));
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal(new DateOnly(2026, 11, 25), details.CanceledOn);
+        Assert.Equal(1, details.Version);
+    }
+
+    [Fact]
+    public async Task A_Visit_add_after_another_device_canceled_the_Job_returns_false_and_saves_nothing()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var firstRepository = new JobRepository(first);
+        var secondRepository = new JobRepository(second);
+        var firstCopy = (await firstRepository.FindAsync(job.Id, CancellationToken.None))!;
+        var secondCopy = (await secondRepository.FindAsync(job.Id, CancellationToken.None))!;
+
+        firstCopy.Cancel(new DateOnly(2026, 11, 25));
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondCopy.AddVisit(Visit("Second"), DateTimeOffset.UtcNow, LocalNow());
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal(JobStatus.Canceled, details.Status);
+        Assert.Single(details.Visits);
+    }
+
+    // Loads the Job tracked, applies the change the way a handler does and saves it.
+    private static async Task ChangeAsync(Guid providerId, Guid jobId, Action<Job> change)
+    {
+        await using var dbContext = await CreateContextAsync(providerId);
+        var repository = new JobRepository(dbContext);
+        var stored = (await repository.FindAsync(jobId, CancellationToken.None))!;
+        change(stored);
+        Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+    }
+
+    private static async Task<JobDetails> ReadAsync(Guid providerId, Guid jobId)
+    {
+        await using var dbContext = await CreateContextAsync(providerId);
+        return (await new JobRepository(dbContext).GetAsync(jobId, CancellationToken.None))!;
     }
 
     private static DateTime LocalNow() => JobRules.NowIn(DateTimeOffset.UtcNow, Chicago);
