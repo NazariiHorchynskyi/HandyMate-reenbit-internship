@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { Location, PlatformLocation } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -128,22 +128,95 @@ describe('ProviderShell', () => {
     expect(harness.routeNativeElement?.localName).toBe('app-provider-shell');
   });
 
-  it('opens the New Job form at /jobs/new on a tap on Add job in the bar (3.1-T2b)', async () => {
-    await harness.navigateByUrl('/jobs');
-    await answerMe({ email: 'a@example.com', emailVerified: true });
-    const items = [
-      ...(harness.routeNativeElement?.querySelectorAll<HTMLElement>(
-        'app-main-nav a, app-main-nav button',
-      ) ?? []),
-    ];
-    const labels = items.map(
-      (item) => item.getAttribute('aria-label') ?? item.textContent?.replace(/\s+/g, ' ').trim(),
-    );
-    expect(labels).toEqual(['Jobs', 'Add job', 'Customers', 'More']);
+  describe('Add job (3.1-T2c)', () => {
+    async function openJobs(): Promise<HTMLElement[]> {
+      await harness.navigateByUrl('/jobs');
+      await answerMe({ email: 'a@example.com', emailVerified: true });
+      return [
+        ...(harness.routeNativeElement?.querySelectorAll<HTMLElement>(
+          'app-main-nav a, app-main-nav button',
+        ) ?? []),
+      ];
+    }
 
-    items[labels.indexOf('Add job')].click();
-    await waitFor(() => url() === '/jobs/new', 'the New Job form');
-    await settle();
+    function nameOf(item: HTMLElement): string | undefined {
+      return item.getAttribute('aria-label') ?? item.textContent?.replace(/\s+/g, ' ').trim();
+    }
+
+    function newJobDialog(): HTMLElement | null {
+      return query<HTMLElement>('[role="dialog"]');
+    }
+
+    it('shows the button Add job between the Jobs and Customers links', async () => {
+      const items = await openJobs();
+
+      expect(items.map(nameOf)).toEqual(['Jobs', 'Add job', 'Customers', 'More']);
+      expect(items.map((item) => item.localName)).toEqual(['a', 'button', 'a', 'a']);
+    });
+
+    it('opens the New job sheet over the Jobs screen on a tap, with no route change and one history entry', async () => {
+      const items = await openJobs();
+      const pushed = vi.spyOn(TestBed.inject(PlatformLocation), 'pushState');
+      expect(newJobDialog()).toBeNull();
+
+      items.find((item) => nameOf(item) === 'Add job')!.click();
+      await waitFor(() => (harness.detectChanges(), newJobDialog() !== null), 'the New job sheet');
+      await settle();
+
+      expect(url()).toBe('/jobs');
+      expect(pushed).toHaveBeenCalledOnce();
+      expect(TestBed.inject(Location).path()).toBe('/jobs');
+      expect(query('h1')?.textContent?.trim()).toBe('Jobs');
+      expect(query('[role="dialog"] h2')?.textContent?.trim()).toBe('New job');
+      // The sheet comes after the navigation, so the reading order of <main> and the bar is unchanged.
+      expect(harness.routeNativeElement?.lastElementChild?.localName).toBe('app-new-job-page');
+    });
+
+    it('opens the sheet from the rail too, from 1024 px', async () => {
+      stubWindowWidth(1024);
+      try {
+        const items = await openJobs();
+        const add = items.find((item) => nameOf(item) === 'Add job')!;
+        expect(add.closest('app-main-nav')?.nextElementSibling?.localName).toBe('main');
+
+        add.click();
+        await waitFor(
+          () => (harness.detectChanges(), newJobDialog() !== null),
+          'the New job sheet',
+        );
+
+        expect(url()).toBe('/jobs');
+        expect(query('[role="dialog"] h2')?.textContent?.trim()).toBe('New job');
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('closes the sheet on Cancel, leaves Jobs as it was and gives the focus back to Add job', async () => {
+      const items = await openJobs();
+      const add = items.find((item) => nameOf(item) === 'Add job')!;
+      add.focus();
+      add.click();
+      await waitFor(() => (harness.detectChanges(), newJobDialog() !== null), 'the New job sheet');
+      await settle();
+
+      [...newJobDialog()!.querySelectorAll('button')]
+        .find((button) => button.textContent?.trim() === 'Cancel')!
+        .click();
+      await waitFor(() => (harness.detectChanges(), newJobDialog() === null), 'the sheet to close');
+
+      expect(url()).toBe('/jobs');
+      expect(query('h1')?.textContent?.trim()).toBe('Jobs');
+      expect(document.activeElement).toBe(add);
+    });
+
+    it('does not open the sheet on the sign-up page, which has no navigation', async () => {
+      TestBed.inject(AuthService).clear();
+      await harness.navigateByUrl('/sign-up');
+
+      expect(query('app-main-nav')).toBeNull();
+      expect(newJobDialog()).toBeNull();
+    });
   });
 
   it('shows the navigation with the Jobs, Customers and More tabs, More active, on /more', async () => {

@@ -10,8 +10,10 @@ import { CompanyProfileDraftService } from '../../features/company-profile/compa
 import { TaxAndTimeZoneService } from '../../features/tax-and-time-zone/tax-and-time-zone.service';
 import { AppHistoryService } from './app-history.service';
 import { MainNav } from './main-nav/main-nav';
-import { PROVIDER_ROUTES, tabsOf } from './provider-routes';
+import { PROVIDER_ROUTES, ProviderAction, navItemsOf } from './provider-routes';
+import { ProviderSheetService } from './provider-sheet.service';
 import { ScreenHeader } from './screen-header/screen-header';
+import { SheetHost } from './sheet-host/sheet-host';
 import { ViewportService } from './viewport.service';
 
 /**
@@ -28,11 +30,13 @@ import { ViewportService } from './viewport.service';
  * user, and `show` works on signed-in screens only. `<app-toast-outlet>` is its live region. `AppHistoryService`
  * (positions for ← Back) is created with the shell, inside its first navigation, so it sees that navigation end.
  * `CompanyProfileDraftService` (the unsaved Company profile form, so ← Back keeps what was typed) is provided here for
- * the same reason as the toast: it dies with the shell, so Sign out clears it.
+ * the same reason as the toast: it dies with the shell, so Sign out clears it. `ProviderSheetService` (the sheet that
+ * the navigation opens over the live screen, with its history entry) is created with the shell for the same reason, and
+ * `<ng-container appSheetHost>` shows that sheet after the navigation, over everything.
  */
 @Component({
   selector: 'app-provider-shell',
-  imports: [BannerOutlet, MainNav, RouterOutlet, ScreenHeader, ToastOutlet],
+  imports: [BannerOutlet, MainNav, RouterOutlet, ScreenHeader, SheetHost, ToastOutlet],
   providers: [
     // "A new version is ready." with Reload; reads the root AppUpdateService (Design Note 1.1-T12).
     APP_UPDATE_BANNER_SOURCE,
@@ -40,13 +44,15 @@ import { ViewportService } from './viewport.service';
     CompanyProfileDraftService,
     CurrentUserService,
     EMAIL_UNVERIFIED_BANNER_SOURCE,
+    // The sheet over the live screen (New job) and its history entry; destroyed with the shell (Design Note 3.1-T2c).
+    ProviderSheetService,
     // P-23 keeps unsaved values after Back; destroyed with the shell on Sign out (Design Note 1.8-T3).
     TaxAndTimeZoneService,
     ToastService,
   ],
   template: `
     @if (isDesktop()) {
-      <app-main-nav [tabs]="tabs" />
+      <app-main-nav [items]="items" (activated)="openSheet($event)" />
     }
     <main class="content">
       <app-screen-header />
@@ -55,17 +61,24 @@ import { ViewportService } from './viewport.service';
       <router-outlet />
     </main>
     @if (!isDesktop()) {
-      <app-main-nav [tabs]="tabs" />
+      <app-main-nav [items]="items" (activated)="openSheet($event)" />
     }
+    <ng-container appSheetHost />
   `,
   styleUrl: './provider-shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProviderShell {
-  protected readonly tabs = tabsOf(PROVIDER_ROUTES);
+  protected readonly items = navItemsOf(PROVIDER_ROUTES);
   protected readonly isDesktop = inject(ViewportService).isDesktop;
+  private readonly sheets = inject(ProviderSheetService);
 
   constructor() {
     inject(AppHistoryService);
+  }
+
+  /** A tap on Add job: its sheet opens over the current screen. */
+  protected openSheet(action: ProviderAction): void {
+    void this.sheets.open(action.loadSheet);
   }
 }

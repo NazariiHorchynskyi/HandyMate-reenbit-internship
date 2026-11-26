@@ -84,3 +84,55 @@
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+
+// Add job: a blue pill with a plus icon and the label, the one item that is a button (it opens a sheet, no screen).
+// On the bar it sits in its own column, as wide as its words; on the rail it fills the width, like a tab.
+.action {
+  @include typography('meta');
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  align-self: center;
+  justify-self: center;
+  min-width: min(100%, rem(84px));
+  max-width: 100%;
+  min-height: rem(52px);
+  margin: 0;
+  padding-block: var(--spacing-1);
+  padding-inline: var(--spacing-3);
+  border: 0;
+  border-radius: var(--rounded-full);
+  color: var(--color-ink-on-primary);
+  background-color: var(--color-primary);
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-primary-pressed);
+    }
+  }
+
+  &:active {
+    background-color: var(--color-primary-pressed);
+  }
+
+  // The focus ring is drawn inside the pill, so the screen edge never cuts it.
+  &:focus-visible {
+    outline-offset: calc(var(--focus-ring-width) * -1);
+    box-shadow: inset 0 0 0 calc(var(--focus-ring-width) + var(--focus-ring-offset-width))
+      var(--focus-ring-offset-color);
+  }
+
+  @include desktop-up {
+    align-self: stretch;
+    justify-self: auto;
+    min-height: var(--spacing-row-min-height);
+    border-radius: var(--rounded-md);
+  }
+}

@@ -1,21 +1,29 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
-import { ProviderTabLink } from '../provider-routes';
+import { ProviderAction, ProviderNavItem, ProviderTabLink } from '../provider-routes';
 import { MainNav } from './main-nav';
 
 @Component({ template: '' })
 class Empty {}
 
 const TABS: readonly ProviderTabLink[] = [
-  { path: 'jobs', label: 'Jobs', icon: 'info', order: 1 },
-  { path: 'more', label: 'More', icon: 'more', order: 4 },
+  { path: 'jobs', label: 'Jobs', icon: 'info', order: 2 },
+  { path: 'more', label: 'More', icon: 'more', order: 5 },
 ];
 
-const THREE_TABS: readonly ProviderTabLink[] = [
-  { path: 'jobs', label: 'Jobs', icon: 'info', order: 1 },
-  { path: 'customers', label: 'Customers', icon: 'customers', order: 3 },
-  { path: 'more', label: 'More', icon: 'more', order: 4 },
+const ADD_JOB: ProviderAction = {
+  label: 'Add job',
+  icon: 'plus',
+  order: 3,
+  loadSheet: () => Promise.reject(new Error('not loaded in this test')),
+};
+
+const ALL_ITEMS: readonly ProviderNavItem[] = [
+  { path: 'jobs', label: 'Jobs', icon: 'jobs', order: 2 },
+  ADD_JOB,
+  { path: 'customers', label: 'Customers', icon: 'customers', order: 4 },
+  { path: 'more', label: 'More', icon: 'more', order: 5 },
 ];
 
 describe('MainNav', () => {
@@ -37,13 +45,23 @@ describe('MainNav', () => {
     });
   });
 
-  async function render(url: string, tabs: readonly ProviderTabLink[] = TABS) {
+  async function render(url: string, items: readonly ProviderNavItem[] = TABS) {
     const fixture = TestBed.createComponent(MainNav);
-    fixture.componentRef.setInput('tabs', tabs);
+    fixture.componentRef.setInput('items', items);
     await TestBed.inject(Router).navigateByUrl(url);
     fixture.detectChanges();
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
+  }
+
+  /** Renders and returns the fixture too, to listen to the output. */
+  async function renderFixture(url: string, items: readonly ProviderNavItem[]) {
+    const fixture = TestBed.createComponent(MainNav);
+    fixture.componentRef.setInput('items', items);
+    await TestBed.inject(Router).navigateByUrl(url);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return fixture;
   }
 
   function links(host: HTMLElement): HTMLAnchorElement[] {
@@ -101,14 +119,54 @@ describe('MainNav', () => {
     expect(jobs.getAttribute('aria-current')).toBeNull();
   });
 
-  it('shows Add job between Jobs and Customers, and the three tabs keep their names and links (3.1-T2b)', async () => {
-    const host = await render('/jobs', THREE_TABS);
+  describe('Add job', () => {
+    function nameOf(item: HTMLElement): string | undefined {
+      return item.getAttribute('aria-label') ?? item.textContent?.replace(/\s+/g, ' ').trim();
+    }
 
-    const items = [...host.querySelectorAll<HTMLElement>('nav a, nav button')];
-    const nameOf = (item: HTMLElement) =>
-      item.getAttribute('aria-label') ?? item.textContent?.replace(/\s+/g, ' ').trim();
-    expect(items.map(nameOf)).toEqual(['Jobs', 'Add job', 'Customers', 'More']);
-    const hrefs = items.map((item) => item.getAttribute('href'));
-    expect([hrefs[0], hrefs[2], hrefs[3]]).toEqual(['/jobs', '/customers', '/more']);
+    it('is a button between the Jobs and Customers links, and the tabs keep their names and links', async () => {
+      const host = await render('/jobs', ALL_ITEMS);
+
+      const items = [...host.querySelectorAll<HTMLElement>('nav a, nav button')];
+      expect(items.map(nameOf)).toEqual(['Jobs', 'Add job', 'Customers', 'More']);
+      expect(items.map((item) => item.localName)).toEqual(['a', 'button', 'a', 'a']);
+      const hrefs = items.map((item) => item.getAttribute('href'));
+      expect([hrefs[0], hrefs[2], hrefs[3]]).toEqual(['/jobs', '/customers', '/more']);
+      expect(hrefs[1]).toBeNull();
+    });
+
+    it('has the plus icon and its words, and goes nowhere', async () => {
+      const host = await render('/jobs', ALL_ITEMS);
+      const button = host.querySelector<HTMLButtonElement>('nav button')!;
+
+      expect(button.type).toBe('button');
+      expect(button.querySelector('app-icon svg')).not.toBeNull();
+      expect(button.textContent?.trim()).toBe('Add job');
+      button.click();
+      await Promise.resolve();
+
+      expect(TestBed.inject(Router).url).toBe('/jobs');
+    });
+
+    it('is never marked as the current page', async () => {
+      const host = await render('/jobs', ALL_ITEMS);
+      const button = host.querySelector<HTMLButtonElement>('nav button')!;
+
+      expect(button.getAttribute('aria-current')).toBeNull();
+      expect(button.classList).not.toContain('active');
+    });
+
+    it('emits its action on a tap, and a tab link emits nothing', async () => {
+      const fixture = await renderFixture('/jobs', ALL_ITEMS);
+      const activated: ProviderAction[] = [];
+      fixture.componentInstance.activated.subscribe((action) => activated.push(action));
+      const host = fixture.nativeElement as HTMLElement;
+
+      host.querySelector<HTMLAnchorElement>('nav a[href="/customers"]')!.click();
+      expect(activated).toEqual([]);
+
+      host.querySelector<HTMLButtonElement>('nav button')!.click();
+      expect(activated).toEqual([ADD_JOB]);
+    });
   });
 });

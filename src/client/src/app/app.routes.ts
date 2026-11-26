@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './auth/auth.guard';
 import { SIGN_IN_ROUTE } from './auth/auth.service';
 import { guestGuard } from './auth/guest.guard';
-import { PROVIDER_ROUTES, firstTabUrl } from './layout/provider-shell/provider-routes';
+import { PROVIDER_ROUTES, firstTabUrl, screensOf } from './layout/provider-shell/provider-routes';
 
 export const routes: Routes = [
   {
@@ -46,7 +46,7 @@ export const routes: Routes = [
       import('./layout/provider-shell/provider-shell').then((m) => m.ProviderShell),
     children: [
       { path: '', pathMatch: 'full', redirectTo: () => firstTabUrl(PROVIDER_ROUTES) },
-      ...PROVIDER_ROUTES,
+      ...screensOf(PROVIDER_ROUTES),
     ],
   },
   { path: '**', redirectTo: '' },
