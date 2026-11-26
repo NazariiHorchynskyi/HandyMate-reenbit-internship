@@ -137,6 +137,12 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Visit_purpose_invalid]: 'Keep it on one line.',
   // A Visit whose day and end have both passed is view only (Story 3.3, Design Note 3.3-T1b, decision D1).
   [ApiProblemDetailsCode.Visit_past_locked]: "This visit is over and can't be changed.",
+  // Job statuses (Story 3.5, Design Note 3.5-T1b, decision 8): the texts the card #237 proposes, to confirm with the BA.
+  // No screen uses them yet; the card plans that the Job screen (3.5-T2c) reloads the Job on these, so they become a fallback.
+  [ApiProblemDetailsCode.Job_completed_locked]: "This job is completed and can't be changed.",
+  [ApiProblemDetailsCode.Job_already_canceled]: 'This job is already canceled.',
+  [ApiProblemDetailsCode.Job_not_canceled]: "This job isn't canceled.",
+  [ApiProblemDetailsCode.Job_locked]: "This job can't be changed now.",
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';
