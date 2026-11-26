@@ -168,6 +168,81 @@ public sealed class AddVisitCommandHandlerTests
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
+    [Theory]
+    [InlineData(JobStatus.Canceled)]
+    [InlineData(JobStatus.Completed)]
+    public async Task A_Visit_added_to_a_Completed_or_Canceled_Job_is_job_locked_on_jobId_and_saves_nothing(JobStatus status)
+    {
+        Given(FirstVisit);
+        Lock(status);
+        var version = _job.Version;
+
+        var result = await _handler.HandleAsync(new AddVisitCommand(_job.Id, ValidInput()), CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.JobLocked, "jobId")], result.Errors);
+        Assert.Single(_job.Visits);
+        Assert.Equal(version, _job.Version);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Canceled)]
+    [InlineData(JobStatus.Completed)]
+    public async Task job_locked_comes_before_too_many_visits(JobStatus status)
+    {
+        Given(Visits(5));
+        Lock(status);
+
+        var result = await _handler.HandleAsync(new AddVisitCommand(_job.Id, ValidInput()), CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.JobLocked, "jobId")], result.Errors);
+        Assert.Equal(5, _job.Visits.Count);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task Invalid_input_for_a_locked_Job_is_still_a_field_error_and_loads_nothing()
+    {
+        Given(FirstVisit);
+        Lock(JobStatus.Canceled);
+
+        var result = await _handler.HandleAsync(
+            new AddVisitCommand(_job.Id, new VisitCardInput(null, new TimeOnly(9, 0), new TimeOnly(10, 0), "Fit the new tap")),
+            CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.Invalid, result.Status);
+        Assert.Equal([new JobError(JobErrorCodes.VisitDateRequired, "date")], result.Errors);
+        await _repository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
+    }
+
+    [Fact]
+    public async Task A_Visit_added_to_a_Job_moved_back_to_Active_is_saved()
+    {
+        Given(FirstVisit);
+        Lock(JobStatus.Canceled);
+        _job.MoveToActive();
+
+        var result = await _handler.HandleAsync(new AddVisitCommand(_job.Id, ValidInput()), CancellationToken.None);
+
+        Assert.Equal(VisitChangeStatus.Saved, result.Status);
+        Assert.Equal(2, _job.Visits.Count);
+    }
+
+    // Completes or cancels the Job the way the Domain does it, as of the handler's today in Chicago.
+    private void Lock(JobStatus status)
+    {
+        if (status == JobStatus.Canceled)
+        {
+            _job.Cancel(new DateOnly(2026, 11, 24));
+        }
+        else
+        {
+            _job.Complete(new DateOnly(2026, 11, 24));
+        }
+    }
+
     private static VisitCardInput ValidInput() => new(new DateOnly(2026, 11, 27), new TimeOnly(14, 30), new TimeOnly(16, 0), "Replace the valve");
 
     private static VisitInput[] Visits(int count) =>

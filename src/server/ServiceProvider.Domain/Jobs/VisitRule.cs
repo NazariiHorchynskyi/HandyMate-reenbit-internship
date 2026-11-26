@@ -17,4 +17,10 @@ public enum VisitRule
     /// changed or removed.
     /// </summary>
     PastLocked,
+
+    /// <summary>
+    /// The Job is Completed or Canceled (Story 3.5, Design Note 3.5-T1a, decision A1), so none of its Visits can be added,
+    /// changed or removed. Checked before every other rule.
+    /// </summary>
+    JobLocked,
 }

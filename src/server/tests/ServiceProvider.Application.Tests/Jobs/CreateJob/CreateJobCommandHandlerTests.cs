@@ -192,6 +192,8 @@ public sealed class CreateJobCommandHandlerTests
         job.Id,
         job.Status,
         job.CreatedOn,
+        job.CanceledOn,
+        job.PaidOn,
         new JobCustomer(job.CustomerId, "Read back", "read@example.com", null),
         job.Address,
         job.Description,

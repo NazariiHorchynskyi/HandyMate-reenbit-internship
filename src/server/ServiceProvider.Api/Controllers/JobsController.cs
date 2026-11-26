@@ -4,9 +4,11 @@ using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.AddVisit;
+using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Jobs.CreateJob;
 using ServiceProvider.Application.Jobs.DeleteVisit;
 using ServiceProvider.Application.Jobs.GetJob;
+using ServiceProvider.Application.Jobs.MoveToActive;
 using ServiceProvider.Application.Jobs.UpdateVisit;
 
 namespace ServiceProvider.Api.Controllers;
@@ -22,7 +24,9 @@ public sealed class JobsController(
     GetJobQueryHandler getJobHandler,
     AddVisitCommandHandler addVisitHandler,
     UpdateVisitCommandHandler updateVisitHandler,
-    DeleteVisitCommandHandler deleteVisitHandler) : ControllerBase
+    DeleteVisitCommandHandler deleteVisitHandler,
+    CancelJobCommandHandler cancelJobHandler,
+    MoveToActiveCommandHandler moveToActiveHandler) : ControllerBase
 {
     private const string GetJobRoute = "GetJob";
 
@@ -160,6 +164,37 @@ public sealed class JobsController(
             VisitDeleteStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             _ => throw new InvalidOperationException($"Unknown {nameof(VisitDeleteStatus)}: {result.Status}."),
         };
+    }
+
+    /// <summary>Cancels an Active Job of the signed-in Provider (Story 3.5).</summary>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The answer is <c>200</c> with the whole Job: <c>status</c> <c>Canceled</c>, <c>canceledOn</c> today in the Provider's time zone, <c>version</c> raised by 1; the Visits are not changed and nothing is sent to the Customer. A Completed Job is <c>400 validation.failed</c> with <c>job.completed_locked</c> on <c>id</c>, a Job that is already Canceled with <c>job.already_canceled</c> on <c>id</c>; nothing is saved. A save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. Another Provider's Job returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    [HttpPost("{id:guid}/cancel", Name = "CancelJob")]
+    [ProducesResponseType<JobResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public Task<ActionResult<JobResponse>> CancelAsync(Guid id, CancelJobRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult<ActionResult<JobResponse>>(NotImplementedYet());
+
+    /// <summary>Moves a Canceled Job of the signed-in Provider back to Active (Story 3.5).</summary>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The answer is <c>200</c> with the whole Job: <c>status</c> <c>Active</c>, <c>canceledOn</c> null, <c>version</c> raised by 1; the Visits are not changed. A Job that is not Canceled (Active or Completed) is <c>400 validation.failed</c> with <c>job.not_canceled</c> on <c>id</c>; nothing is saved. A save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. Another Provider's Job returns the same <c>404 resource.not_found</c> as a missing one.</remarks>
+    [HttpPost("{id:guid}/move-to-active", Name = "MoveToActive")]
+    [ProducesResponseType<JobResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public Task<ActionResult<JobResponse>> MoveToActiveAsync(Guid id, MoveToActiveRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult<ActionResult<JobResponse>>(NotImplementedYet());
+
+    private ObjectResult NotImplementedYet()
+    {
+        // Keeps the constructor contract without a "parameter is unread" warning until 3.5-T1b uses the handlers.
+        _ = (cancelJobHandler, moveToActiveHandler);
+        return StatusCode(StatusCodes.Status501NotImplemented, null);
     }
 
     private static ObjectResult ValidationFailed(IReadOnlyList<JobError> errors) =>

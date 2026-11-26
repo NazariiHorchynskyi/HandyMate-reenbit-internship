@@ -14,7 +14,7 @@ namespace ServiceProvider.Infrastructure.Persistence.Configurations;
 /// </summary>
 internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 {
-    // "Active" today; room for "Completed" and "Canceled" (Story 3.5) and a longer one later.
+    // "Active", "Completed" or "Canceled" (Story 3.5), and room for a longer one later.
     private const int StatusMaxLength = 20;
 
     public void Configure(EntityTypeBuilder<Job> builder)
@@ -51,6 +51,11 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
         // Raised by the Domain on every edit (3.3) and checked by EF Core on every UPDATE (WHERE Version = @read), as on
         // Customers and catalog items.
         builder.Property(job => job.Version).IsConcurrencyToken().HasDefaultValue(0).ValueGeneratedNever();
+
+        // Stub (3.5-T1a, decision H1): the Domain has the two dates, but the columns come with the migration of 3.5-T1b, which removes
+        // these lines, so no model change is pending and the existing Job tests keep passing.
+        builder.Ignore(job => job.CanceledOn);
+        builder.Ignore(job => job.PaidOn);
 
         // Owned rows in their own table (Design Note 3.1-T1b, decision A1): they load and save with the Job and are covered by its isolation
         // filter, because an owned type cannot be queried on its own. Each Visit has its own id, so 3.3 can edit and

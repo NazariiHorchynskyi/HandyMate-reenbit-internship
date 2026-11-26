@@ -240,6 +240,18 @@ internal static class ErrorCodes
     /// <summary>A Visit that is over (its day and its end have both passed) is changed or deleted (field error on <c>visitId</c>).</summary>
     public const string VisitPastLocked = JobErrorCodes.VisitPastLocked;
 
+    /// <summary>Cancel of a Completed Job (field error on <c>id</c>, Story 3.5).</summary>
+    public const string JobCompletedLocked = JobErrorCodes.CompletedLocked;
+
+    /// <summary>Cancel of a Job that is already Canceled (field error on <c>id</c>).</summary>
+    public const string JobAlreadyCanceled = JobErrorCodes.AlreadyCanceled;
+
+    /// <summary>Move to Active of a Job that is not Canceled (field error on <c>id</c>).</summary>
+    public const string JobNotCanceled = JobErrorCodes.NotCanceled;
+
+    /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>).</summary>
+    public const string JobLocked = JobErrorCodes.JobLocked;
+
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)
