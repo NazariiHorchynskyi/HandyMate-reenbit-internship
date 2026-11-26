@@ -87,7 +87,10 @@ src/client/
         │   │                         #   new-job-page/ (the New job sheet, opened by Add job in the bar over the live screen with no route:
         │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
         │   │                         #   banner; new-job-validators.ts), customer-row/ (the Customer part), visits-part/ (Visits, at most 5, by date and
-        │   │                         #   start time), add-visit-sheet/ (placeholder until Story 3.3: `done`, `closed`); choose-customer/ (Choose customer,
+        │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: day, start, –end, Purpose, ›),
+        │   │                         #   visit-sheet/ (Add visit, Edit visit and view only: `saved`, `deleted`, `closed`), visit-view.ts (VisitView, what
+        │   │                         #   the card and sheet show), visit-now.ts (VISIT_NOW: the Provider's date and time now), jobs.testing.ts (spec
+        │   │                         #   helpers), add-visit-sheet/ (placeholder until Story 3.3: `done`, `closed`); choose-customer/ (Choose customer,
         │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; New customer opens the shared form) and
         │   │                         #   choose-customer-row/ (name, email, phone, ›)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),

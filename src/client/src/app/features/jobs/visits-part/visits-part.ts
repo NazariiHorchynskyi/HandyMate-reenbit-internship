@@ -31,10 +31,12 @@ export function compareVisits(a: CreateVisitRequest, b: CreateVisitRequest): num
 }
 
 /**
- * The Visits part of the New job form (Design Note 3.1-T2c): the Visits as cards, in the order they are given (the
- * form keeps them by date and start time), each with the date and the time range in bold and the purpose under them,
- * and **Add visit** until there are `MAX_VISITS`. A tap on Add visit emits `addPressed`; the form opens the Add visit
- * sheet. Story 3.3 extends this component (Edit and Delete visit); it must not create another.
+ * The Visits part of the New job form (Design Notes 3.1-T2c and 3.3-T2b): the Visits as Visit cards, sorted by date,
+ * then start time (`compareVisits`, a stable sort: Visits that tie keep the order they are given in), and **Add visit**
+ * below them until there are `MAX_VISITS`. A tap on Add visit emits `addPressed`; the form opens the Add visit sheet.
+ * A tap on a card emits `opened` with the Visit's index in `visits`; the form opens Edit visit. `readOnly` hides Add
+ * visit, and the page passes it on to the Visit sheet's `locked`. Story 3.3 extends this component; it must not
+ * create another.
  */
 @Component({
   selector: 'app-visits-part',
@@ -48,8 +50,18 @@ export class VisitsPart {
   readonly errorId = input<string>();
   /** The error under the part shows. */
   readonly invalid = input(false);
+  /**
+   * Every Visit is view only (a Completed or Canceled Job): no Add visit; the page passes it on to the Visit sheet's
+   * `locked`. Stub for 3.3-T2b; 3.3-T2c builds it.
+   */
+  readonly readOnly = input(false);
 
   readonly addPressed = output<void>();
+  /**
+   * A card was tapped: the index of its Visit in `visits` (not its place on screen, which is sorted), to open in the
+   * Visit sheet. Stub for 3.3-T2b; 3.3-T2c builds it.
+   */
+  readonly opened = output<number>();
 
   private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
 
