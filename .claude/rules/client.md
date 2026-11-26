@@ -116,7 +116,7 @@ src/client/
             │                         #   `onBack`, `onAway`; used by My Items and the provider shell's sheet), history-position.ts (the position key)
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
-            │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedMessage`,
+            │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── items/                # Catalog item code shared by My Items and the Item picker: item-search.ts,
             │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot;

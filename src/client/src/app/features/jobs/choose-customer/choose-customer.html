@@ -43,8 +43,8 @@
       [class.after-search]="state() === 'error'"
       [state]="state()"
       emptyIcon="customers"
-      emptyTitle="No customers yet."
-      emptyText="Add your first customer."
+      [emptyTitle]="emptyTitle()"
+      [emptyText]="emptyText()"
       [errorText]="loadErrorText"
       (retry)="reload()"
     >
@@ -79,7 +79,9 @@
         } @else {
           <div class="no-match">
             <h3 class="no-match-title">No one called '{{ search() }}'.</h3>
-            <p class="no-match-text">Check the spelling or add a new customer.</p>
+            <button #addButton class="add" type="button" (click)="openForm('add', search())">
+              Add '{{ search() }}' as a new customer
+            </button>
           </div>
         }
       </ng-template>
@@ -87,13 +89,13 @@
   </div>
 
   <app-sticky-action-bar>
-    <button #newButton class="primary" type="button" (click)="openForm()">New customer</button>
+    <button #newButton class="primary" type="button" (click)="openForm('new')">New customer</button>
   </app-sticky-action-bar>
 
   @if (formOpen()) {
     <app-customer-form
       [initialName]="formName()"
-      [savedMessage]="savedMessage"
+      [savedToast]="false"
       [chooseDuplicate]="true"
       (saved)="onSaved($event)"
       (closed)="closeForm()"
