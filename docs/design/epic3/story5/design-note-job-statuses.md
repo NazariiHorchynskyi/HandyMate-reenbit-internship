@@ -130,3 +130,14 @@ In both `Cancel` and `Complete` the date guard runs before the status rule (an a
 - migration with the `CHECK`, mapping – 0.5 h;
 - two actions, `openapi.json`, client and texts – 0.5 h;
 - checks, code review and review, fixes – 1.5 h.
+
+## 9. Progress
+- **2026-11-26, done** as in section 4, on `task/job-statuses-#237` (from `task/job-statuses-api-and-infrastructure-tests`, whose last commit is in `feature/3.5-job-statuses`):
+  - this note (`052e53d`): before the commit the card #237 was compared with it (no new scope, no conflict with the 3.5-T1a contract) and its four texts replaced mine;
+  - Domain and Application (`f2647ad`): the bodies of `Cancel`, `MoveToActive`, `Complete`, `job.locked` first in the three Visit methods, the two handlers, `JobStatusRuleErrors`, `JobStatusChange`;
+  - Infrastructure, Api and client (`c0fbebc`): the `AddJobStatuses` migration with `CK_Jobs_Status`, the real mapping of `CanceledOn` and `PaidOn`, the two actions, `job.locked` in the remarks of the three Visit actions, `openapi.json`, the regenerated client and the four texts.
+- **Tests:** all the 3.5-T1a tests pass, none changed; server Domain 399, Application 656, Infrastructure 328 (1 skipped), Api 549 (9 skipped), Architecture 18, 0 failed. Client 2098 passed; the same 29 `new-job-page` and `provider-shell` tests fail on a clean checkout of `052e53d` too, not from this task.
+- **Changed during review:** `job.locked` added to the Visit action remarks (the OpenAPI text said `visit.past_locked` came first); two comments made true (`error-messages.ts`, the `CHECK` on a renamed status).
+- **Deferred** (`deferred-work.md`): the Visit `PUT` racing a cancel (risk 1, with a fix that keeps the 3.3 contract); a `Cancel(default)` test and the stale "until 3.5-T1b" summaries in the 3.5-T1a tests, for their author.
+- **PR size:** PR 1 into `feature/3.5-job-statuses`: this note and Domain and Application, about +340 lines; PR 2 stacked on PR 1: Infrastructure, Api and client, about +950 lines (the migration Designer about 640, the client about 210).
+- **Actual:** about 30 min (2026-11-26, 19:29–19:58), including both reviews and the two stops; the estimate was 4 h.
