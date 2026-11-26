@@ -22,6 +22,9 @@ public static class VisitValidator
     /// <summary>The Visit named in the route of a Visit change or delete: where <see cref="JobErrorCodes.VisitPastLocked"/> goes.</summary>
     public const string VisitIdField = "visitId";
 
+    /// <summary>The Job named in the route of a Visit action: where <see cref="JobErrorCodes.JobLocked"/> goes (Story 3.5).</summary>
+    public const string JobIdField = "jobId";
+
     /// <param name="visit">The Visit as typed.</param>
     /// <param name="localNow">The local date and time now in the Provider's time zone (<see cref="JobRules.NowIn"/>).</param>
     public static IReadOnlyList<JobError> Validate(VisitCardInput visit, DateTime localNow)

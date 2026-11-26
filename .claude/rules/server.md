@@ -73,8 +73,9 @@ src/server/
 │   ├── Jobs/
 │   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits
 │   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Position = entered order, Version) with its own id; no Provider of its own, reached only through its Job
-│   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: too many Visits, the only Visit, a Visit that is over
-│   │   ├── JobStatus.cs              # Active (Completed and Canceled come with Story 3.5)
+│   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: a Completed or Canceled Job (job.locked, first), too many Visits, the only Visit, a Visit that is over
+│   │   ├── JobStatus.cs              # Active, Completed (only Job.Complete, Epic 8) or Canceled; the database CHECK CK_Jobs_Status allows only these
+│   │   ├── JobStatusRule.cs, JobStatusRuleException.cs  # The rules a status change can break (cancel, move to Active, complete)
 │   │   └── JobRules.cs               # Description, purpose and Visit rules (an earlier end is the next day; NowIn gives the Provider's local time,
 │   │                                 #   IsVisitLocked: a Visit is over once its day and its end have passed); the address keeps the Customer Address rules
 │   └── Providers/
@@ -113,7 +114,9 @@ src/server/
 │   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
 │   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
 │   ├── Jobs/
-│   │   ├── CreateJob/, GetJob/, AddVisit/, UpdateVisit/, DeleteVisit/  # Command (or Query) + handler for each use case; create reads the saved Job back
+│   │   ├── CreateJob/, GetJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/  # Command (or Query) + handler for each use case; create and the status changes read the saved Job back
+│   │   ├── JobStatusRuleErrors.cs, JobStatusChange.cs  # A broken status rule to its code on id; the shared save and read back of a status change
+│   │   ├── JobStatusChangeResult.cs, JobStatusChangeStatus.cs  # Outcomes of canceling a Job or moving it to Active
 │   │   ├── JobValidator.cs, VisitValidator.cs  # Field errors before anything is loaded; the Job one in the order of the request body; VisitValidator
 │   │   │                             #   holds the checks of one Visit (used by both) and refuses a Visit that is already over
 │   │   ├── OneLineTextValidator.cs   # The one-line text check shared by the description and the Visit purpose
