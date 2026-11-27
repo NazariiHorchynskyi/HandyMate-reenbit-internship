@@ -44,8 +44,8 @@ Sample data: Active states use the Job of 3.4 (a 100-character description, a lo
 7. **Canceled and Completed:** the same Job screen with the chip changed; Visit cards keep ›, a tap opens the view-only sheet of 3.3; no **Add visit**. Canceled has **…**, Completed has none.
 8. **C: Option C1, banners at the top.** Danger banner with **Try again**, warning banner with **Reload**, both as on My Items; the Job keeps its old status and chip. **Try again** repeats the last action (Cancel job or Move to Active); **Reload** loads the Job again.
 9. **Differences, recorded here:**
-   - **From the client's screens:** no **…** on Completed (the story and DESIGN.md say so); Estimate, Invoice, Expenses and Profit are not drawn.
-   - **From the first version of these layouts:** the Job screen of 3.4-T1a replaced the client's full screen; the Visit card of 25 Nov; Visit rows keep ›; **Add job** has no "+".
+   - **From the client's screens:** no **…** on Completed (the story and DESIGN.md say so); Estimate, Invoice, Expenses and Profit are not drawn. The Visit card is the same as theirs.
+   - **From the first version of these layouts:** the Job screen of 3.4-T1a replaced the client's full screen; the Visit card of the client's screens (the date and time window in bold, the purpose in grey below, ›); Visit rows keep ›; **Add job** has no "+".
 
 ## 5. Risks and impact
 1. **"Its estimate and invoice will be canceled too"** is only in the dialog: the Estimate and Invoice parts are not on the screen yet (4.2, 5.2), so their Canceled chips are not shown here.
