@@ -95,7 +95,7 @@ src/server/
 │   │   └── AuthErrorCodes.cs         # Error codes the Api turns into responses
 │   ├── Providers/
 │   │   ├── ICurrentProvider.cs       # The signed-in Provider (implemented in Api)
-│   │   ├── GetProvider/              # GetProviderQuery + handler, IProviderReader port, ProviderProfile
+│   │   ├── GetProvider/              # GetProviderQuery + handler, IProviderReader port (profile; FindTimeZoneAsync for GET /api/me), ProviderProfile
 │   │   ├── CompleteOnboarding/, UpdateProfile/, UploadLogo/, RemoveLogo/, UpdateTaxAndTimeZone/
 │   │   │                             # Command + handler + result for each profile change
 │   │   ├── CompanyProfileValidator.cs, TaxAndTimeZoneValidator.cs  # Field errors before anything is loaded
@@ -165,7 +165,8 @@ src/server/
 │
 └── tests/
     ├── Directory.Build.props         # Shared test settings and packages
-    ├── Shared/                       # Linked into the test projects that need it: SqlServerTestDatabase (Testcontainers), FakeFileStorage
+    ├── Shared/                       # Linked into the test projects that need it: SqlServerTestDatabase (Testcontainers), FakeFileStorage,
+    │                                 #   FixedCurrentProvider
     ├── ServiceProvider.Domain.Tests/
     ├── ServiceProvider.Application.Tests/
     ├── ServiceProvider.Infrastructure.Tests/
