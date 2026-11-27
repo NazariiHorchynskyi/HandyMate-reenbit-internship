@@ -9,6 +9,7 @@
       [canDelete]="canDeleteVisit()"
       [locked]="visitsReadOnly"
       [unsaved]="true"
+      [otherVisits]="otherVisits()"
       (saved)="onVisitSaved($event)"
       (deleted)="onVisitDeleted()"
       (closed)="closeChild()"
