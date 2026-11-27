@@ -33,6 +33,7 @@ using ServiceProvider.Application.Jobs.DeleteVisit;
 using ServiceProvider.Application.Jobs.GetJob;
 using ServiceProvider.Application.Jobs.ListJobs;
 using ServiceProvider.Application.Jobs.MoveToActive;
+using ServiceProvider.Application.Jobs.ListVisitsOnDate;
 using ServiceProvider.Application.Jobs.UpdateVisit;
 using ServiceProvider.Application.Providers.CompleteOnboarding;
 using ServiceProvider.Application.Providers.GetProvider;
@@ -94,6 +95,7 @@ public static class DependencyInjection
         services.AddScoped<MoveToActiveCommandHandler>();
         services.AddScoped<CreateEstimateCommandHandler>();
         services.AddScoped<GetEstimateQueryHandler>();
+        services.AddScoped<ListVisitsOnDateQueryHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
 

@@ -130,6 +130,7 @@ src/server/
 │   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit), JobList (today + rows)
 │   │   ├── JobStatusRuleErrors.cs, JobStatusChange.cs  # A broken status rule to its code on id; the shared save and read back of a status change
 │   │   ├── JobStatusChangeResult.cs, JobStatusChangeStatus.cs  # Outcomes of canceling a Job or moving it to Active
+│   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
 │   │   ├── JobValidator.cs, VisitValidator.cs  # Field errors before anything is loaded; the Job one in the order of the request body; VisitValidator
 │   │   │                             #   holds the checks of one Visit (used by both) and refuses a Visit that is already over
 │   │   ├── OneLineTextValidator.cs   # The one-line text check shared by the description and the Visit purpose
@@ -159,6 +160,7 @@ src/server/
 │   │   │                             #   for Visit changes), Customer check; it also loads the Job's Estimate and adds the Estimate summary (number, status, subtotal) to the Job read
 │   │   ├── EstimateRepository.cs     # Adds an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider version are told apart
 │   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description and the company block live from the profile (logo link signed)
+│   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
 │   ├── Auth/                         # JwtTokenService, RefreshTokenStore, JwtSettings (+ validator)
@@ -174,7 +176,7 @@ src/server/
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # AuthController, EmailConfirmationController, PasswordResetController, MeController,
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
-│   │                                 #   EstimatesController, HomeController, StatusController
+│   │                                 #   EstimatesController, HomeController, StatusController, VisitsController (GET /api/visits?date=)
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims

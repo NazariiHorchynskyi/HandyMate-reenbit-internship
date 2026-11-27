@@ -168,6 +168,7 @@ class VisitSheetStub {
   readonly canDelete = input(false);
   readonly locked = input(false);
   readonly unsaved = input(false);
+  readonly otherVisits = input<unknown>([]);
 
   readonly saved = output<CreateVisitRequest>();
   readonly closed = output<void>();

@@ -315,3 +315,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
   summary: `OVERLAY_EXIT_FALLBACK_MS` (3 s) is a judgment call with no log: a router that goes silent after an Angular update would be hidden behind it. Add a log line when the app has client logging.
   evidence: bmad-review (adversarial lens). The client has no logging or telemetry yet.
+
+## Deferred from: overlapping Visits warning (3.3-T4)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: Leave the Visits of Canceled Jobs out of `GET /api/visits?date=` (`VisitListReader`: `job.Status != JobStatus.Canceled`) and add its test (reader and API).
+  evidence: Decision B2 of `docs/design/epic3/story3/design-note-overlapping-visits-warning.md`. `JobStatus.Canceled` comes with Story 3.5 (`feature/3.5-job-statuses`) and does not exist on this branch, so every status counts for now. Whichever of 3.3-T4 and 3.5 merges second adds the filter and the test; until then a Canceled Job's Visit would still warn (harmless, but wrong).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: The Job screen (3.3-T3) must pass the edited Visit's id as `visitId` to `app-visit-sheet`, or every Edit visit there warns about itself.
+  evidence: `GET /api/visits?date=` returns the saved Visit being edited too, and the sheet leaves out only the Visit whose id equals `visitId` (review finding B3).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: The server keeps sub-second Visit times sent by a hand-made API call, and the client's `formatTime` throws on them (the Visit card and the overlap warning).
+  evidence: Neither `VisitValidator` nor `JobRules` truncates `TimeOnly` to the minute, and `TIME_PATTERN` in `shared/formatting/time.ts` accepts only `HH:mm` or `HH:mm:ss`; the app itself always sends `HH:mm:ss` (review findings E1, E2).

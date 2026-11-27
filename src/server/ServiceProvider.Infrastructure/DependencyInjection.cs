@@ -21,6 +21,7 @@ using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Home.GetHome;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.ListJobs;
+using ServiceProvider.Application.Jobs.ListVisitsOnDate;
 using ServiceProvider.Application.Persistence;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Application.Providers.GetProvider;
@@ -75,6 +76,7 @@ public static class DependencyInjection
         services.AddScoped<IEstimateReader, EstimateReader>();
         services.AddScoped<IJobListReader, JobListReader>();
         services.AddScoped<IHomeReader, HomeReader>();
+        services.AddScoped<IVisitListReader, VisitListReader>();
         services.AddHealthChecks()
             .AddCheck<DatabaseReadyHealthCheck>(DatabaseReadyHealthCheck.Name, tags: [HealthCheckTags.Ready]);
 

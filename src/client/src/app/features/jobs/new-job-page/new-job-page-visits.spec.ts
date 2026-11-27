@@ -53,7 +53,7 @@ describe('NewJobPage with the real Visits part and Visit sheet', () => {
     return [
       provideRouter([]),
       ToastService,
-      { provide: JobService, useValue: { create } },
+      { provide: JobService, useValue: { create, visitsOn: () => of([]) } },
       {
         provide: CustomersClient,
         useValue: { listCustomers: () => of({ items: [ANA], archivedCount: 0 }) },
@@ -306,6 +306,27 @@ describe('NewJobPage with the real Visits part and Visit sheet', () => {
     expect(cards('Mow lawn')).toHaveLength(4);
     expect(findButton(newJob(), 'Add visit')).not.toBeNull();
     expect(toast()).toBeNull();
+  });
+
+  // 3.3-T4: the overlap warning compares the form's other unsaved Visits, never the one being edited.
+  it('passes its other Visits to the Visit sheet for the overlap warning, without the one being edited', async () => {
+    await addVisit({ date: NOW.date, start: '10:00', end: '12:00', purpose: 'Fix the gate' });
+
+    await tap(newJob(), 'Add visit');
+    await type(dialog('Add visit'), 'Start time', '11:00');
+    await type(dialog('Add visit'), 'End time', '13:00');
+    expect(text(dialog('Add visit'))).toContain(
+      'You have another visit 10:00 AM–12:00 PM that day.',
+    );
+    await type(dialog('Add visit'), 'Purpose', 'Paint the fence');
+    await tap(dialog('Add visit'), 'Save');
+    expect(cards('Paint the fence')).toHaveLength(1);
+
+    // Compared with itself, the gate would be named: it starts earlier.
+    await tapCard('Fix the gate');
+    expect(text(dialog('Edit visit'))).toContain(
+      'You have another visit 11:00 AM–1:00 PM that day.',
+    );
   });
 
   it('has no Delete visit on the only Visit', async () => {
