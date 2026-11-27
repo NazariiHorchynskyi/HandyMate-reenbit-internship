@@ -3,6 +3,8 @@
 **Author:** Andriy Kravchenko  
 **Date:** 2026-11-27
 
+**Changed 27 Nov (3.4-T1c, BA decision, variant В):** the header of the eight layouts is now **←**, "Selected job" and **…** (empty on the right where there was no **…**), as on the Customer card, instead of "‹ Jobs", "Job" and **…**. Sections 4 and 5 below are the history of 3.4-T1a. See `design-note-job-screen-build.md`.
+
 ## 1. What this touches
 **Design only.** Whole-screen 360 px layouts of the Job screen (Job card, Customer, Visits), drawn before the tests (3.4-T1b) and the build (3.4-T1c). Eight states in `layouts/job/`: `job_new`, `job_no_phone_no_address`, `job_five_visits`, `job_canceled`, `job_completed`, `job_loading`, `job_error`, `job_not_found`. Sources: plain HTML artboards in `docs/design/epic3/story4/job-screen/project/`. No code or API changes.
 

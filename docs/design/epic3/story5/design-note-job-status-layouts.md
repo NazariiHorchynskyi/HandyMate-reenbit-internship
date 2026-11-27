@@ -3,6 +3,8 @@
 **Author:** Andriy Kravchenko  
 **Date:** 2026-11-27
 
+**Changed 27 Nov (3.4-T1c, BA decision, variant В):** the header of the eight layouts is now **←**, "Selected job" and **…** (empty on the right on Completed). "‹ Jobs" below is the history of 3.5-T2a. See `design-note-job-screen-build.md` of Story 3.4.
+
 ## 1. What this touches
 **Design only.** Whole-screen 360 px layouts of the Job screen in each status, of the … menu, of the "Cancel this job?" dialog and of the two failures, drawn before the tests (3.5-T2b) and the build (3.5-T2c). Eight states in `layouts/job-status/`: `job_active`, `job_active_menu`, `job_cancel_confirm`, `job_canceled`, `job_canceled_menu`, `job_completed`, `job_status_save_error`, `job_status_conflict`. Sources: plain HTML artboards in `docs/design/epic3/story5/job-status/project/`. No code or API changes.
 

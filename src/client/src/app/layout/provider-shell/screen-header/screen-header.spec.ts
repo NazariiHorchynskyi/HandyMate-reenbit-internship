@@ -225,9 +225,9 @@ describe('ScreenHeader', () => {
     });
   });
 
-  // The Job screen's "‹ Jobs" and **…** (Design Note 3.4-T1b, decision A1). Found by accessible name only.
-  describe('a worded back and a menu given by a screen', () => {
-    /** The button or link in the header whose accessible name (`aria-label`, else its text) is `name`. */
+  // The Job screen's **…** and hidden bell (Design Note 3.4-T1c). Found by accessible name only.
+  describe('a menu and a hidden bell given by a screen', () => {
+    /** The button in the header whose accessible name (`aria-label`, else its text) is `name`. */
     function named(element: HTMLElement, name: string): HTMLElement | null {
       return (
         [...element.querySelectorAll<HTMLElement>('a, button')].find((candidate) => {
@@ -238,30 +238,10 @@ describe('ScreenHeader', () => {
           )
             .replace(/\s+/g, ' ')
             .trim();
-          // A visible mark such as the "‹" of "‹ Jobs" may be part of the name.
-          return candidateName === name || candidateName.replace(/^[^\w]+/, '') === name;
+          return candidateName === name;
         }) ?? null
       );
     }
-
-    it('shows "‹ Jobs" in place of ← Back, and a tap opens its URL', async () => {
-      const element = await open('/tab/inner');
-      expect(back(element)).not.toBeNull();
-
-      TestBed.inject(ScreenHeaderService).setBack({ label: 'Jobs', url: '/plain' });
-      harness.detectChanges();
-
-      expect(back(element)).toBeNull();
-      const link = named(element, 'Jobs')!;
-      expect(link).not.toBeNull();
-      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
-
-      link.click();
-      await settle();
-      harness.detectChanges();
-
-      expect(url()).toBe('/plain');
-    });
 
     it('shows **…** named "More actions" in place of the bell, and a tap runs it', async () => {
       const element = await open('/tab/inner');
@@ -273,34 +253,47 @@ describe('ScreenHeader', () => {
       expect(bell(element)).toBeNull();
       const menu = named(element, 'More actions')!;
       expect(menu).not.toBeNull();
+      expect(menu.classList.contains('icon-button')).toBe(true);
+      expect(menu.querySelector('app-icon')).not.toBeNull();
       menu.click();
       expect(run).toHaveBeenCalledOnce();
     });
 
-    it('goes back to ← Back and the bell when the screen clears what it gave', async () => {
+    it('hides the bell when the screen turns it off, and leaves the right side empty', async () => {
+      const element = await open('/tab/inner');
+
+      TestBed.inject(ScreenHeaderService).setBell(false);
+      harness.detectChanges();
+
+      expect(bell(element)).toBeNull();
+      expect(named(element, 'Notifications')).toBeNull();
+      expect(named(element, 'More actions')).toBeNull();
+      expect(back(element)).not.toBeNull();
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
+    });
+
+    it('goes back to the bell when the screen clears what it gave', async () => {
       const element = await open('/tab/inner');
       const header = TestBed.inject(ScreenHeaderService);
-      header.setBack({ label: 'Jobs', url: '/plain' });
+      header.setBell(false);
       header.setMenu({ label: 'More actions', run: vi.fn() });
       harness.detectChanges();
-      expect(named(element, 'Jobs')).not.toBeNull();
       expect(named(element, 'More actions')).not.toBeNull();
+      expect(bell(element)).toBeNull();
 
       header.clear();
       harness.detectChanges();
 
-      expect(back(element)).not.toBeNull();
+      expect(header.bell()).toBe(true);
       expect(bell(element)).not.toBeNull();
-      expect(named(element, 'Jobs')).toBeNull();
       expect(named(element, 'More actions')).toBeNull();
     });
 
-    it('without them is the header as before: ← Back below a tab, the bell, no "Jobs" and no "More actions"', async () => {
+    it('without them is the header as before: ← Back below a tab, the bell and no "More actions"', async () => {
       const element = await open('/tab/inner');
 
       expect(back(element)).not.toBeNull();
       expect(bell(element)).not.toBeNull();
-      expect(named(element, 'Jobs')).toBeNull();
       expect(named(element, 'More actions')).toBeNull();
     });
   });

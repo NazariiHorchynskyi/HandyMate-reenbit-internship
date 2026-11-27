@@ -9,6 +9,7 @@ import {
   CreateJobRequest,
   JobResponse,
   JobStatus,
+  SwaggerException,
 } from '../../api/generated/api-client';
 import { JobService } from './job.service';
 
@@ -65,6 +66,46 @@ describe('JobService', () => {
     request.flush(new Blob([JSON.stringify(JOB)]), { status: 201, statusText: 'Created' });
 
     expect(await answer).toEqual(JOB);
+  });
+
+  it('sends GET /api/jobs/{id} and answers with the Job', async () => {
+    const answer = firstValueFrom(service.get('job-1'));
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1`);
+    expect(request.request.method).toBe('GET');
+    request.flush(new Blob([JSON.stringify(JOB)]), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(JOB);
+  });
+
+  it('fails with the problem body of a 404 for a Job the Provider does not have', async () => {
+    const problem = {
+      type: 'about:blank',
+      title: 'x',
+      status: 404,
+      code: ApiProblemDetailsCode.Resource_not_found,
+    };
+    const answer = firstValueFrom(service.get('job-1'));
+
+    backend
+      .expectOne(`${API}/api/jobs/job-1`)
+      .flush(new Blob([JSON.stringify(problem)]), { status: 404, statusText: 'Not Found' });
+
+    await expect(answer).rejects.toMatchObject({
+      status: 404,
+      code: ApiProblemDetailsCode.Resource_not_found,
+    });
+  });
+
+  it('fails with a SwaggerException of status 404 when the 404 has no body, as for an id that is not a GUID', async () => {
+    const answer = firstValueFrom(service.get('not-a-guid'));
+
+    backend
+      .expectOne(`${API}/api/jobs/not-a-guid`)
+      .flush(new Blob([]), { status: 404, statusText: 'Not Found' });
+
+    await expect(answer).rejects.toBeInstanceOf(SwaggerException);
+    await expect(answer).rejects.toMatchObject({ status: 404 });
   });
 
   it('fails with the problem body of a 400', async () => {
