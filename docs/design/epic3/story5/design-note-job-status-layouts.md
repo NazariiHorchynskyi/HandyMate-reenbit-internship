@@ -16,7 +16,7 @@ The screens are drawn on the Job screen of 3.4-T1a ([#229](https://github.com/Re
 3. **Cancel job** opens "Cancel this job?" with "Its estimate and invoice will be canceled too.". **Keep job** closes it with nothing changed. **Cancel job** makes the Job Canceled at once: the same screen shows the red chip, no banner, and no notification.
 4. A Canceled Job has **…**; its sheet has **Move to Active** and **Back to job**. **Move to Active** makes the Job Active at once, with no confirmation.
 5. A Completed Job (its Invoice was paid) shows the green chip and has no **…**. Visits of a Completed or Canceled Job are view only, with no **Add visit**.
-6. With no signal the Job screen shows the danger banner "Couldn't save. Check your signal and try again. Nothing you typed is lost." with **Try again**; if another device changed the Job first, the warning banner "This was changed on another device. Reload to see the latest." with **Reload**.
+6. With no signal the Job screen shows the danger banner "Couldn't save. Check your signal and try again." with **Try again**; if another device changed the Job first, the warning banner "This was changed on another device. Reload to see the latest." with **Reload**.
 
 Sample data: Active states use the Job of 3.4 (a 100-character description, a long Customer name, 3 Visits); Canceled and Completed use a shorter Job with 3 past Visits.
 
