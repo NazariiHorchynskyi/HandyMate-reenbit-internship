@@ -5,20 +5,20 @@
 
 ## 1. What this touches
 **Client, plus one field on the server.** Build what the 3.3-T2b tests pin (56 tests, 55 failing now; one of them changes, decision D) and wire it into the New Job form:
-- **Visit card** (`visit-card/`): one button, at least 72 px high (the layouts; the issue asks for 64). On the left, in a 96 px column: the day in blue, the start time in bold and "–end" in grey, with "(next day)" on a fourth line in grey (the layouts' proposal). Then a thin vertical line, the Purpose in bold, centred vertically (wraps, never cut off), and ›. Its accessible name has the day, both times, "(next day)" when it applies, and the Purpose.
+- **Visit card** (`visit-card/`, developer decision, 27 Nov): one button, at least 64 px high: on the first line the date and the window in bold ("11/19/2026, 9:00 AM–10:00 AM"), under it the Purpose in grey (wraps, never cut off), and › on the right. No "Today" or "Tomorrow" and no "(next day)". Its accessible name is the same text. The card with "Today" in a left column is Home's (Story 3.8), not this task's.
 - **Visits part** (`visits-part/`): cards sorted by date, then start time (stable), **Add visit** below and hidden at 5 or when `readOnly`; a tap on a card emits `opened` with the Visit's index in `visits`.
 - **Visit sheet** (`visit-sheet/`), one component on the shared sheet for three modes:
-  - **Add visit:** Date (today by default, `min` today), then Start time, End time and Purpose, one under the other, labelled with *. The empty times show the grey hint "Choose time". When the end is earlier than the start, the End time field shows "(next day)" in grey after the time.
+  - **Add visit:** Date (today by default, `min` today), then Start time, End time and Purpose, one under the other, labelled with *. The empty times show the grey hint "Choose time". An end earlier than the start is the next day; nothing on screen says "(next day)" (developer decision, 27 Nov).
   - **Edit visit:** filled from the Visit; **Delete visit** (white, red border and text, full width) above the footer when `canDelete`.
-  - **View only:** for a Visit that is over, or any Visit while `locked`. The title is "Visit" with ✕; the four values show as text (a grey label above each value; the date as MM/DD/YYYY, the times as "8:00 AM"); then a lock icon and the line "This visit is over. It can't be changed."; the only footer button is **Close** (white, blue border, full width).
+  - **View only:** for a saved Visit that is over, or any Visit while `locked`. On the New Job form (`unsaved`), a Visit that is over still opens as Edit visit, with Delete visit, and its Save shows "Choose today or a later date." under Date: nothing is saved yet, so it must stay fixable (developer decision, 27 Nov, after `bmad-review`). The title is "Visit" with ✕; the four values show as text (a grey label above each value; the date as MM/DD/YYYY, the times as "8:00 AM"); then a lock icon and the line "This visit is over. It can't be changed."; the only footer button is **Close** (white, blue border, full width).
 
   Add and Edit visit have ✕, **Cancel** and **Save**.
-- **Shared formatting** (`shared/formatting/`): `formatVisitDay(date, today)` gives "Today", "Tomorrow", "Yesterday", "Mon, Nov 23", or "Thu, Jan 7, 2027" in another year. `formatTime` is exported for one 12-hour time.
+- **Shared formatting** (`shared/formatting/`): `formatVisitDay(date, today)` gives "Today", "Tomorrow", "Yesterday", "Mon, Nov 23", or "Thu, Jan 7, 2027" in another year; kept for the Home card (3.8), the Visit card doesn't use it. `formatTime` is exported for one 12-hour time.
 - **Visit rules** (`features/jobs/visit-rules.ts`): the sheet's field checks; `isVisitOver(visit, now)`, copied from `JobRules.IsVisitLocked` (over once the Visit's day and its end have both passed); and the conversions between `VisitView`, the generated `CreateVisitRequest` and the field values (`HH:mm` ↔ `HH:mm:ss`).
 - **"Now" in the Provider's time zone** (`VISIT_NOW`, decision A):
-  - **Server:** `GET /api/me` also returns the Provider's `timeZoneId` (IANA, e.g. "America/Chicago"). `GetMeQueryHandler` reads it through the existing `IProviderReader`; `MeResponse` and `GetMeResult` get the field; `openapi.json` and the generated client are rebuilt.
-  - **Client:** `CurrentUserService` exposes `timeZoneId`; saving the Tax and time zone screen reloads it. `visit-now.ts` gets a provider factory that reads it from `CurrentUserService` (the browser's zone until `/api/me` answers); the New Job page provides `VISIT_NOW` with it, since `CurrentUserService` lives in the shell, not in root.
-- **New Job page:** the Visit sheet replaces the 3.1 `AddVisitSheet` placeholder, which is deleted. A card opens Edit visit (or view only); Save adds the Visit or puts it in place, and Delete removes it. Nothing is sent until the Job is saved. Back and Esc on the Visit sheet do what ✕ does.
+  - **Server:** `GET /api/me` also returns the Provider's `timeZoneId` (IANA, e.g. "America/Chicago"). `GetMeQueryHandler` reads it through the existing `IProviderReader` (null when it can't be read, so a missing zone never signs the user out); `MeResponse` and `GetMeResult` get the field; `openapi.json` and the generated client are rebuilt.
+  - **Client:** `CurrentUserService` exposes `timeZoneId`; saving the Tax and time zone screen reloads it. `visit-now.ts` gets a provider factory that reads it from `CurrentUserService` (the browser's zone until `/api/me` answers); the New Job page provides `VISIT_NOW` with it, since `CurrentUserService` lives in the shell, not in root. When two reads of `/api/me` overlap, only the latest answer is used.
+- **New Job page:** the Visit sheet replaces the 3.1 `AddVisitSheet` placeholder, which is deleted. A card opens Edit visit (`unsaved`, so never view only because it is over); Save adds the Visit or puts it in place, and Delete removes it. Nothing is sent until the Job is saved. Back and Esc on the Visit sheet do what ✕ does.
 - **3.1 specs:** the stand-in in `new-job-page.spec.ts` becomes `app-visit-sheet` (`saved`, `closed`), and the placeholder test in `new-job-page-real-children.spec.ts` closes the real sheet.
 - **3.3-T2b spec, one test changes (decision D):** the test that asks "Discard changes?" for an edit typed back to its original value (`visit-sheet.spec.ts`) becomes one that closes at once: no dialog, `closed` emitted once.
 - **Other specs:** the specs that build a `MeResponse` get `timeZoneId`; `GetMeQueryHandlerTests` and `MeControllerTests` check the new field.
@@ -26,12 +26,12 @@
 **Not in this task:** saving Visits on the Job screen (3.3-T3), the overlap warning (3.3-T4), Home (3.8), and showing a server error for one Visit (`visits[n]`) on its card (deferred from 3.1-T2c; it stays the banner).
 
 ## 2. Data flow
-1. **List.** The New Job page holds the Visits (`CreateVisitRequest[]`) and gives them to the part. The part maps each to a `VisitView`, sorts them, and shows a card each with the day from `formatVisitDay` and "now".
+1. **List.** The New Job page holds the Visits (`CreateVisitRequest[]`) and gives them to the part. The part maps each to a `VisitView`, sorts them, and shows a card each with `formatDate` and `formatTimeRange`.
 2. **Open.** **Add visit** opens the sheet with `visit` `null`. A card emits its index, and the page opens the sheet with that Visit, `canDelete` when there is more than one Visit, and `locked` from the part's `readOnly`. The sheet replaces the New job sheet, which keeps every value.
-3. **Edit.** The sheet decides its mode from `locked` and `isVisitOver(visit, now())`. It counts as changed while any value differs from the one it opened with (today and empty fields for Add visit); a value typed back is no change. "(next day)" shows in the End time field as soon as the end is earlier than the start.
+3. **Edit.** The sheet decides its mode from `locked`, `unsaved` and `isVisitOver(visit, now())`, read once when it opens. It counts as changed while any value differs from the one it opened with (today and empty fields for Add visit); a value typed back is no change.
 4. **Save.** The sheet reads "now" again and checks the four fields.
    - Errors go under each field (linked with `aria-describedby`), and focus moves to the first one.
-   - A Visit that is over is refused: "Choose today or a later date." on Date for a new date, or "This visit is over and can't be changed." for an edited Visit that became over.
+   - A Visit that is over is refused: "Choose today or a later date." on Date for a new date, or "This visit is over and can't be changed." for an edited saved Visit that became over; on the New Job form an over Visit gets "Choose today or a later date." under Date instead.
    - A valid Visit is emitted as a `VisitView` (`yyyy-MM-dd`, `HH:mm:ss`, trimmed Purpose). The page adds it or puts it in place, clears "Add at least one visit.", and the New job sheet comes back with no toast.
 5. **Delete.** **Delete visit** asks "Delete this visit?" (**Keep visit** / **Delete**). Delete emits `deleted`, and the page removes the Visit at that index.
 6. **Close.** ✕, Cancel, Back or Esc close the sheet at once when nothing changed; otherwise the footer asks "Discard changes?". Discard emits `closed` and the list stays as it was.
@@ -56,7 +56,7 @@ The service reads `GET /api/providers/{id}` with the id from `CurrentUserService
 
 ### B. The time and date fields
 #### Option B1: native `<input type="date">` and `<input type="time">` with labels, styled as the layouts' text fields
-Each field sits in a box with our calendar or clock icon on the right; the browser's own picker button is made invisible and stretched over the box, so a tap anywhere opens the phone's picker. The hint "Choose time" and "(next day)" are grey text inside the box, hidden from screen readers (the hint shows only while the field is empty; "(next day)" is also in the field's description).
+Each field sits in a box with our calendar or clock icon on the right; the browser's own picker button is made invisible and stretched over the box, so a tap anywhere opens the phone's picker. The hint "Choose time" is grey text inside the box, hidden from screen readers, shown only while the field is empty.
 - **Pros:**
   - The phone's own pickers (BA decision); the time follows the phone's 12- or 24-hour setting (BA answer); `min` greys out past days; the tests set these values.
 - **Cons:**
@@ -115,7 +115,7 @@ Each field sits in a box with our calendar or clock icon on the right; the brows
 
 
 ## 5. Risks and impact
-1. **The layouts' field look over native fields:** the icon, the hint "Choose time" and "(next day)" sit over the phone's own field; a phone that draws its field differently can show them out of place. Checked by hand on iOS and Android.
+1. **The layouts' field look over native fields:** the icon and the hint "Choose time" sit over the phone's own field; a phone that draws its field differently can show them out of place. Checked by hand on iOS and Android.
 2. **The New Job page changes:** the 3.1 tests (stand-in, real children, Back) must stay green with the new sheet.
 3. **The time zone answer:** until `/api/me` answers, or when it fails, the browser's zone is used. Near midnight that can show the wrong "Today"; Save reads "now" again, and the server still checks.
 4. **The API contract changes:** `MeResponse` gains a field. Old clients ignore it; every client spec that builds a `MeResponse` must add it, and `openapi.json` with the generated client must be committed together.
@@ -136,7 +136,6 @@ Each field sits in a box with our calendar or clock icon on the right; the brows
 ## 7. Questions for the BA/QA intern
 - **Requirements:** the line on the view-only sheet. Proposed: "This visit is over. It can't be changed."
 - **Requirements:** the sentence in "Delete this visit?". Proposed: "It will be removed from this job."
-- **Acceptance criteria:** where "(next day)" sits on the card. Built as the layouts propose: a fourth line under the end time, grey.
 - **Acceptance criteria:** Back, Esc and swiping on the Add visit and Edit visit content of the New Job sheet. Built as the layouts propose: back to the form, "Discard changes?" first after changes, no swipe.
 
 ## 8. Estimate
