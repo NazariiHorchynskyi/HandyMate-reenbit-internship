@@ -14,7 +14,6 @@ const TABS: readonly ProviderTabLink[] = [
 
 const ADD_JOB: ProviderAction = {
   label: 'Add job',
-  icon: 'plus',
   order: 3,
   loadSheet: () => Promise.reject(new Error('not loaded in this test')),
 };
@@ -94,12 +93,16 @@ describe('MainNav', () => {
     expect(more.classList).not.toContain('active');
   });
 
-  it('puts the icon of every tab in the oval marker, which only the active tab fills', async () => {
+  it('puts nothing behind the icon of any tab: the icon is right in the link, above the label', async () => {
     const [jobs, more] = links(await render('/jobs'));
 
-    expect(jobs.querySelector('.indicator > app-icon')).not.toBeNull();
-    expect(more.querySelector('.indicator > app-icon')).not.toBeNull();
-    expect(jobs.firstElementChild?.classList.contains('indicator')).toBe(true);
+    [jobs, more].forEach((link) => {
+      expect(link.querySelector('.indicator')).toBeNull();
+      expect([...link.children].map((child) => child.localName)).toEqual(['app-icon', 'span']);
+      expect(link.lastElementChild?.classList).toContain('label');
+    });
+    expect(jobs.classList).toContain('active');
+    expect(jobs.getAttribute('aria-current')).toBe('page');
   });
 
   it('keeps the tab active on an inner screen of the tab', async () => {
@@ -135,12 +138,12 @@ describe('MainNav', () => {
       expect(hrefs[1]).toBeNull();
     });
 
-    it('has the plus icon and its words, and goes nowhere', async () => {
+    it('has only its words, no icon, and goes nowhere', async () => {
       const host = await render('/jobs', ALL_ITEMS);
       const button = host.querySelector<HTMLButtonElement>('nav button')!;
 
       expect(button.type).toBe('button');
-      expect(button.querySelector('app-icon svg')).not.toBeNull();
+      expect(button.querySelector('app-icon')).toBeNull();
       expect(button.textContent?.trim()).toBe('Add job');
       button.click();
       await Promise.resolve();
