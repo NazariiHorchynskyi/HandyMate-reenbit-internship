@@ -52,6 +52,8 @@ describe('CompanyProfileForm', () => {
   let toast: ToastService;
 
   beforeEach(() => {
+    // Spec files can share one localStorage, and these tests check that the form puts nothing in it.
+    localStorage.clear();
     updateProvider = vi.fn();
     uploadProviderLogo = vi.fn();
     removeProviderLogo = vi.fn();

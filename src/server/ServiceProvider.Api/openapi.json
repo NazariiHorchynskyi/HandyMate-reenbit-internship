@@ -1944,8 +1944,8 @@
         "tags": [
           "Me"
         ],
-        "summary": "Returns the signed-in user: the email, whether it is verified (Story 1.2), and the Provider id (Story 1.5).",
-        "description": "The user comes from the access token. Never cached (`Cache-Control: no-store`): the client reads it when the app shell starts and decides from `emailVerified` whether to show the confirm-your-email banner. `providerId` comes from the access token and is the id for the `/api/providers/{id}` endpoints. A missing or invalid token, or a user that no longer exists, returns `auth.unauthorized`.",
+        "summary": "Returns the signed-in user: the email, whether it is verified (Story 1.2), the Provider id (Story 1.5) and the Provider's time zone (Story 3.3).",
+        "description": "The user comes from the access token. Never cached (`Cache-Control: no-store`): the client reads it when the app shell starts and decides from `emailVerified` whether to show the confirm-your-email banner. `providerId` comes from the access token and is the id for the `/api/providers/{id}` endpoints. `timeZoneId` is the Provider's IANA time zone, in which the client tells today and a Visit that is over; null when the Provider row is missing or the read fails (the client then uses the browser's zone). A missing or invalid token, or a user that no longer exists, returns `auth.unauthorized`.",
         "operationId": "GetMe",
         "responses": {
           "200": {
@@ -3741,7 +3741,8 @@
         "required": [
           "email",
           "emailVerified",
-          "providerId"
+          "providerId",
+          "timeZoneId"
         ],
         "type": "object",
         "properties": {
@@ -3757,6 +3758,11 @@
             "type": "string",
             "description": "The user's Provider: the `{id}` of the `/api/providers/{id}` endpoints.",
             "format": "uuid"
+          },
+          "timeZoneId": {
+            "type": "string",
+            "description": "The Provider's IANA time zone, e.g. `America/Chicago`: the client tells \"today\" and a Visit that is over in it. Null when the Provider row is missing or the read fails; the client then uses the browser's zone.",
+            "nullable": true
           }
         },
         "description": "The signed-in user, as returned by `GET /api/me`."

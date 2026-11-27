@@ -1,5 +1,21 @@
 import { formatDate } from './date';
-import { formatDateTime, formatTimeRange } from './time';
+import { formatDateTime, formatTime, formatTimeRange } from './time';
+
+describe('formatTime', () => {
+  it.each([
+    ['00:00', '12:00 AM'],
+    ['08:00:00', '8:00 AM'],
+    ['12:00', '12:00 PM'],
+    ['13:05:00', '1:05 PM'],
+    ['23:59', '11:59 PM'],
+  ])('formats %s as %s', (value, expected) => {
+    expect(formatTime(value)).toBe(expected);
+  });
+
+  it('throws for an invalid time', () => {
+    expect(() => formatTime('24:00')).toThrow(RangeError);
+  });
+});
 
 describe('formatTimeRange', () => {
   it.each([

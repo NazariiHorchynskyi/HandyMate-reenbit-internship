@@ -22,4 +22,12 @@ internal sealed class ProviderReader(AppDbContext dbContext, IFileStorage fileSt
 
         return provider is null ? null : await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken);
     }
+
+    public Task<string?> FindTimeZoneAsync(Guid providerId, CancellationToken cancellationToken) =>
+        // One column: no phones and no logo link to sign.
+        dbContext.Providers
+            .AsNoTracking()
+            .Where(p => p.Id == providerId)
+            .Select(p => (string?)p.TimeZoneId)
+            .SingleOrDefaultAsync(cancellationToken);
 }

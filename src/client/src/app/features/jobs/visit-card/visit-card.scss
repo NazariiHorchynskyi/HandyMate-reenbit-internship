@@ -1,0 +1,55 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// The Visit card (Design Note 3.3-T2c, section 1, developer decision of 27 Nov; the Job screen layout): at least 64 px
+// high; the date and the window in bold, the Purpose in grey under it, and › centred on the right.
+
+:host {
+  display: block;
+}
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  width: 100%;
+  min-height: var(--spacing-row-min-height);
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  // Every button shows that the tap registered (EXPERIENCE.md Accessibility Floor).
+  &:active {
+    background-color: var(--color-surface-subtle);
+  }
+}
+
+.text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.when {
+  @include typography('body-strong');
+}
+
+// Wraps, never cut off.
+.purpose {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+.chevron {
+  color: var(--color-ink-secondary);
+}

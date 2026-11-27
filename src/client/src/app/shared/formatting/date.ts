@@ -86,6 +86,51 @@ export function dateText({ year, month, day }: DateParts): string {
   return `${pad(month)}/${pad(day)}/${pad(year, 4)}`;
 }
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MONTHS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+] as const;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The whole days from 1 Jan 1970 to the day, with no time zone (a calendar day, not an instant). */
+function dayNumber({ year, month, day }: DateParts): number {
+  const utc = new Date(0);
+  utc.setUTCFullYear(year, month - 1, day);
+  return Math.round(utc.getTime() / DAY_MS);
+}
+
+/**
+ * The day of a Visit as the Visit card shows it (Story 3.3), counted from `today` (both `YYYY-MM-DD`): "Today",
+ * "Tomorrow", "Yesterday" (across month and year ends too), else the weekday, month and day ("Mon, Nov 23"), with the
+ * year when it is not this year ("Thu, Jan 7, 2027").
+ */
+export function formatVisitDay(date: string, today: string): string {
+  const parts = parseDateParts(date);
+  const now = parseDateParts(today);
+  switch (dayNumber(parts) - dayNumber(now)) {
+    case 0:
+      return 'Today';
+    case 1:
+      return 'Tomorrow';
+    case -1:
+      return 'Yesterday';
+  }
+  const weekday = WEEKDAYS[(((dayNumber(parts) + 4) % 7) + 7) % 7];
+  const shown = `${weekday}, ${MONTHS[parts.month - 1]} ${parts.day}`;
+  return parts.year === now.year ? shown : `${shown}, ${parts.year}`;
+}
+
 /** `MM/DD/YYYY`. A `YYYY-MM-DD` string ignores `timeZone`; a `Date` is shown in it. */
 export function formatDate(value: Date | string, timeZone?: string): string {
   if (typeof value === 'string') {
