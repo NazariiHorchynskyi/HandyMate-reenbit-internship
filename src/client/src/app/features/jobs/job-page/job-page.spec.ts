@@ -28,8 +28,7 @@ import { VISIT_NOW, VisitNow } from '../visit-now';
  * 9:00 AM. Everything is found by role, accessible name and visible text only; the Visits by their Purpose, so the
  * tests hold for either Visit card. Colours, line clamp and 200% text are not testable in jsdom.
  *
- * Red by design until 3.4-T1c builds the page; the Visits tests also wait for 3.3-T2c (the real Visit card and Visits
- * part).
+ * The header is the shell's (Design Note 3.4-T1c, variant В): ← named "Back", the title "Selected job", no bell.
  */
 
 const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
@@ -98,7 +97,7 @@ describe('JobPage', () => {
   let location: SpyLocation;
   let get: ReturnType<typeof vi.fn<(id: string) => Observable<JobResponse>>>;
 
-  // The real routes of the Jobs tab, with the Jobs list replaced by a placeholder: "‹ Jobs" opens `/jobs`.
+  // The real routes of the Jobs tab, with the Jobs list replaced by a placeholder: ← opens `/jobs` when the Job was opened directly.
   const jobsRoutes: Routes = JOBS_ROUTES.map((route) =>
     route.path === '' ? { path: '', title: 'Jobs', component: Other } : route,
   );
@@ -148,6 +147,14 @@ describe('JobPage', () => {
     }
   }
 
+  /** Lets the router handle a popstate (browser Back): it reacts to it in a `setTimeout`. */
+  async function settleAfterBack(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    await settle();
+  }
+
   /** Opens the Job screen and lets the read finish; `wait: false` for a read that never answers. */
   async function open(wait = true): Promise<void> {
     await harness.navigateByUrl(`/jobs/${ID}`);
@@ -158,13 +165,12 @@ describe('JobPage', () => {
     }
   }
 
-  /** The link or button named `name`; `pattern` also accepts a visible mark in the name, such as "‹ Jobs". */
-  function named(scope: ParentNode, name: string, pattern?: RegExp): HTMLElement | null {
+  /** The link or button named `name`. */
+  function named(scope: ParentNode, name: string): HTMLElement | null {
     return (
-      [...scope.querySelectorAll<HTMLElement>('a, button')].find((candidate) => {
-        const candidateName = accessibleName(candidate);
-        return pattern ? pattern.test(candidateName) : candidateName === name;
-      }) ?? null
+      [...scope.querySelectorAll<HTMLElement>('a, button')].find(
+        (candidate) => accessibleName(candidate) === name,
+      ) ?? null
     );
   }
 
@@ -176,9 +182,13 @@ describe('JobPage', () => {
     );
   }
 
-  /** "‹ Jobs" in the header. */
-  function backToJobs(): HTMLElement | null {
-    return named(header(), 'Jobs', /^\W*Jobs$/);
+  /** **←** in the header: the shell's Back button. */
+  function back(): HTMLElement | null {
+    return named(header(), 'Back');
+  }
+
+  function bell(): HTMLElement | null {
+    return named(header(), 'Notifications');
   }
 
   function moreActions(): HTMLElement | null {
@@ -210,34 +220,46 @@ describe('JobPage', () => {
     return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
   }
 
-  it('reads the Job of the URL once, and the browser title is "Job"', async () => {
+  it('reads the Job of the URL once, and the browser title is "Selected job"', async () => {
     get.mockReturnValue(of(job()));
 
     await open();
 
     expect(get).toHaveBeenCalledOnce();
     expect(get).toHaveBeenCalledWith(ID);
-    expect(TestBed.inject(Title).getTitle()).toBe('Job');
+    expect(TestBed.inject(Title).getTitle()).toBe('Selected job');
     expect(text(root())).toContain('Replace the kitchen faucet');
   });
 
-  it('shows "‹ Jobs" and the title "Job", and "‹ Jobs" opens /jobs also when the Job was opened from another screen', async () => {
+  it('shows ← named "Back" and the title "Selected job", and ← returns to the screen the Job was opened from', async () => {
     get.mockReturnValue(of(job()));
     await harness.navigateByUrl('/customers');
 
     await open();
 
-    expect(header().querySelector('h1')?.textContent?.trim()).toBe('Job');
-    expect(named(header(), 'Back')).toBeNull();
-    const link = backToJobs()!;
-    expect(link).not.toBeNull();
+    expect(header().querySelector('h1')?.textContent?.trim()).toBe('Selected job');
+    const button = back()!;
+    expect(button).not.toBeNull();
     const historyBack = vi.spyOn(location, 'back');
 
-    link.click();
+    button.click();
+    await settleAfterBack();
+
+    expect(historyBack).toHaveBeenCalledOnce();
+    expect(url()).toBe('/customers');
+  });
+
+  it('opened directly, ← opens the Jobs tab', async () => {
+    get.mockReturnValue(of(job()));
+
+    await open();
+
+    const historyBack = vi.spyOn(location, 'back');
+    back()!.click();
     await settle();
 
-    expect(url()).toBe('/jobs');
     expect(historyBack).not.toHaveBeenCalled();
+    expect(url()).toBe('/jobs');
   });
 
   it('shows **…** named "More actions" in the header for an Active and for a Canceled Job', async () => {
@@ -261,18 +283,20 @@ describe('JobPage', () => {
 
     expect(text(root())).toContain('Completed');
     expect(moreActions()).toBeNull();
-    expect(backToJobs()).not.toBeNull();
+    expect(back()).not.toBeNull();
+    expect(bell()).toBeNull();
   });
 
-  it('while it loads is busy, shows no skeleton for the first 300 ms and a skeleton after, with "‹ Jobs", the title and no **…** or part', async () => {
+  it('while it loads is busy, shows no skeleton for the first 300 ms and a skeleton after, with ←, the title and no **…** or part', async () => {
     vi.useFakeTimers();
     get.mockReturnValue(new Subject<JobResponse>());
 
     await open(false);
 
     expect(root().querySelector('app-screen-state')?.getAttribute('aria-busy')).toBe('true');
-    expect(backToJobs()).not.toBeNull();
-    expect(header().querySelector('h1')?.textContent?.trim()).toBe('Job');
+    expect(back()).not.toBeNull();
+    expect(bell()).toBeNull();
+    expect(header().querySelector('h1')?.textContent?.trim()).toBe('Selected job');
     expect(moreActions()).toBeNull();
     expect(showsAnyPart()).toBe(false);
 
@@ -302,8 +326,9 @@ describe('JobPage', () => {
       expect(text(root())).toContain(LOAD_ERROR);
       expect(showsAnyPart()).toBe(false);
       expect(moreActions()).toBeNull();
-      expect(backToJobs()).not.toBeNull();
-      expect(header().querySelector('h1')?.textContent?.trim()).toBe('Job');
+      expect(back()).not.toBeNull();
+      expect(bell()).toBeNull();
+      expect(header().querySelector('h1')?.textContent?.trim()).toBe('Selected job');
 
       get.mockReturnValue(of(job()));
       named(root(), 'Try again')!.click();
@@ -324,13 +349,14 @@ describe('JobPage', () => {
 
       expect(text(root())).toContain(NOT_FOUND);
       expect(text(root())).not.toContain(LOAD_ERROR);
-      const back = named(root(), 'Back to jobs');
-      expect(back, 'Back to jobs').not.toBeNull();
+      const toJobs = named(root(), 'Back to jobs');
+      expect(toJobs, 'Back to jobs').not.toBeNull();
       expect(showsAnyPart()).toBe(false);
       expect(moreActions()).toBeNull();
-      expect(backToJobs()).not.toBeNull();
+      expect(back()).not.toBeNull();
+      expect(bell()).toBeNull();
 
-      back!.click();
+      toJobs!.click();
       await settle();
 
       expect(url()).toBe('/jobs');
@@ -419,32 +445,47 @@ describe('JobPage', () => {
     }
   });
 
-  it('clears what it gave the header when it is left', async () => {
+  it('reads the other Job when the URL changes from one Job to another', async () => {
+    get.mockImplementation((id) => of(job({ id, description: `Description of ${id}` })));
+    await open();
+    expect(text(root())).toContain(`Description of ${ID}`);
+
+    await harness.navigateByUrl('/jobs/job-2');
+    await settle();
+
+    expect(get).toHaveBeenLastCalledWith('job-2');
+    expect(text(root())).toContain('Description of job-2');
+    expect(text(root())).not.toContain(`Description of ${ID}`);
+  });
+
+  it('clears what it gave the header when it is left, and the bell comes back', async () => {
     get.mockReturnValue(of(job()));
     await open();
     const service = TestBed.inject(ScreenHeaderService);
-    expect(service.back()).not.toBeNull();
     expect(service.menu()).not.toBeNull();
+    expect(service.bell()).toBe(false);
+    expect(bell()).toBeNull();
 
     await harness.navigateByUrl('/customers');
     await settle();
 
-    expect(service.back()).toBeNull();
     expect(service.menu()).toBeNull();
+    expect(service.bell()).toBe(true);
     expect(moreActions()).toBeNull();
-    expect(backToJobs()).toBeNull();
+    expect(bell()).not.toBeNull();
     expect(header().querySelector('h1')?.textContent?.trim()).toBe('Customers');
 
     // Also when it is left before the Job has arrived.
     get.mockReturnValue(new Subject<JobResponse>());
     await open(false);
-    expect(service.back()).not.toBeNull();
+    expect(service.bell()).toBe(false);
+    expect(bell()).toBeNull();
 
     await harness.navigateByUrl('/customers');
     await settle();
 
-    expect(service.back()).toBeNull();
     expect(service.menu()).toBeNull();
-    expect(backToJobs()).toBeNull();
+    expect(service.bell()).toBe(true);
+    expect(bell()).not.toBeNull();
   });
 });

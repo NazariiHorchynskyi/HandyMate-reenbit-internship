@@ -22,10 +22,8 @@ export class JobService {
   /**
    * `GET /api/jobs/{id}`: the Job with its Visits. A failed call fails the Observable as `create` does; a `404` is the
    * problem body `resource.not_found` or, for an id that is not a GUID, a `SwaggerException` with status 404 and no body.
-   *
-   * Stub for 3.4-T1b; 3.4-T1c builds it.
    */
   get(id: string): Observable<JobResponse> {
-    throw new Error(`JobService.get(${id}) is not built`);
+    return this.client.getJob(id);
   }
 }

@@ -3,6 +3,8 @@
 **Author:** Andriy Kravchenko  
 **Date:** 2026-11-27
 
+**Changed 27 Nov (3.4-T1c, BA decision, variant В):** the header tests now expect **←** named "Back" (the history, or the Jobs tab when opened directly), the title "Selected job" and no bell on any state; `ScreenHeaderService` has no `back` but a `bell` value. "‹ Jobs" and "Job" below are the history of 3.4-T1b. See `design-note-job-screen-build.md`.
+
 ## 1. What this touches
 **Client only, tests first.** The failing Vitest component tests for 3.4-T1c ([#232](https://github.com/Reenbit/camp-2026-mmartsinko/issues/232)), written against the approved 3.4-T1a layouts (`layouts/job/`, `design-note-job-screen-layouts.md`): the `/jobs/:id` route and page, the screen header of the Job screen, the loading, error and not found states, the Job card, the Customer part and the Visits part with the Job's Visits. Every new test compiles and fails; no behaviour is built.
 
