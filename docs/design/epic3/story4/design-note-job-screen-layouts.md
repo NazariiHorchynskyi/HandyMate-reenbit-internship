@@ -28,8 +28,8 @@ Sample data: a 100-character description, a long Customer name and email, 5 Visi
 - **Option B2: centered icon and a filled button.** Pros: easier to notice. Cons: a second look for one state.
 
 ### C. Visit card
-- **Option C1: the card of 25 Nov (day, start and end on the left, line, purpose, ›).** Pros: one card on Home, the Job screen and the New Job form (DESIGN.md). Cons: differs from the client's screens.
-- **Option C2: the card of 24 Nov ("11/23/2026, 8:00 AM–12:00 PM" in bold, purpose below).** Pros: what the client saw. Cons: replaced by the BA.
+- **Option C1: the card of 25 Nov (day, start and end on the left, line, purpose, ›).** Pros: one card on Home, the Job screen and the New Job form (`epics.md` and DESIGN.md, commit `3cd4ecd`). Cons: differs from the client's screens and from the text of Story 3.3 on GitHub.
+- **Option C2: the card of 24 Nov and of the client's screens ("11/23/2026, 8:00 AM–12:00 PM" in bold, the purpose in grey below, ›).** Pros: what the client saw; what Story 3.3 and 3.3-T2a on GitHub describe. Cons: differs from `epics.md` and DESIGN.md of 25 Nov and from the 3.3-T2a layouts.
 
 ### D. **…** while there is no Job
 - **Option D1: hidden in loading, error and not found.** Pros: the menu depends on the status. Cons: the header changes on load.
@@ -39,15 +39,16 @@ Sample data: a 100-character description, a long Customer name and email, 5 Visi
 1. **Header:** "‹ Jobs", the title "Job", **…** (48 px, name "More actions"); bottom bar with Jobs active and **Add job** as a word-only pill, no "+" (developer's decision, 27 Nov). **Reason:** the story and EXPERIENCE.md.
 2. **Job card:** description 22 px bold, a line, "Created …" grey, the chip (Active light blue, Completed green, Canceled red, always with the word).
 3. **A: Option A1.** Name bold, the phone shown is the first (default) one, in blue with a small phone icon; email and address plain, each on its own line and wrapped; a missing phone or address leaves no line. **Reason:** the BA documents; no links (developer's decision, 27 Nov).
-4. **C: Option C1.** The same card for upcoming and past Visits; › stays on Completed and Canceled (a tap opens the view-only sheet of 3.3). **Reason:** DESIGN.md and 3.3-T2a.
+4. **C: Option C2.** The date and the time window in bold (a long one wraps after the comma, never inside the time), the purpose in grey below, ›; the same card for upcoming and past Visits; › stays on Completed and Canceled (a tap opens the view-only sheet of 3.3). **Reason:** the client's screens and Story 3.3 on GitHub (developer's decision, 27 Nov).
 5. **Loading:** skeleton blocks in the shape of the three parts. **Error:** the shared danger banner. **B: Option B1** for not found. **D: Option D1.** **Reason:** the app's shared patterns.
 6. **Differences, recorded here:**
-   - **From the client's screens:** the Visit card (C1); no **…** on Completed; no Home in the bar (Story 3.8); the parts below Visits are not drawn.
+   - **From the client's screens:** no **…** on Completed; no Home in the bar (Story 3.8); the parts below Visits are not drawn.
+   - **From `epics.md` and DESIGN.md (BA, 25 Nov) and the 3.3-T2a layouts:** the Visit card (C2).
    - **From `job_created` and `job_visits`:** "‹ Jobs" and **…** instead of the arrow and the bell; no "+" on **Add job**.
    - **From EXPERIENCE.md:** the empty states of Estimate–Profit are "built now with Epic 3", but the task says not to draw them.
 
 ## 5. Risks and impact
-1. **Old Visit card text:** Story 3.3 on GitHub (#207, #225) still describes the card of 24 Nov; the tests must follow `epics.md` and DESIGN.md.
+1. **Two Visit cards in the documents:** `epics.md` and DESIGN.md (25 Nov) describe the card with the day, start and end on the left; Story 3.3 on GitHub (#207, #225), the client's screens and these layouts show the card of 24 Nov. The tests and the build must use one card on all screens.
 2. **Long values:** a 100-character description wraps to 4 lines; with 5 Visits the screen is 1100 px tall and scrolls; the build checks 200% text.
 3. **Add job without "+"** differs from the 3.1 layouts; one look must be used everywhere.
 4. **Parts added later** below Visits change the length of the screen.
@@ -59,7 +60,7 @@ Sample data: a 100-character description, a long Customer name and email, 5 Visi
 
 ## 7. Questions for the BA/QA intern
 - **Requirements:** a Customer archived after the Job was created: show anything on the Job screen? Proposed: nothing.
-- **Requirements:** update Story 3.3 on GitHub (#207, #225) to the Visit card of 25 Nov, so the tests don't follow the old one.
+- **Requirements:** which Visit card is final: the date and time window in bold with the purpose below (Story 3.3 on GitHub, the client's screens, these layouts) or the one with the day, start and end on the left (`epics.md`, DESIGN.md of 25 Nov, the 3.3-T2a layouts)? The documents and the layouts must match.
 
 ## 8. Estimate
 1 Hour.
