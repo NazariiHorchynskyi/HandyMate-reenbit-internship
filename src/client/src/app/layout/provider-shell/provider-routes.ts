@@ -30,8 +30,11 @@ export interface ProviderSheet {
 /** A sheet is named only in `PROVIDER_ROUTES`, as a lazy import, so the shell never imports a feature. */
 export type ProviderSheetLoader = () => Promise<Type<ProviderSheet>>;
 
-/** A button of the navigation that opens a sheet over the current screen, with no route of its own. */
-export interface ProviderAction extends ProviderTab {
+/** A button of the navigation that opens a sheet over the current screen, with no route of its own. Only words, no icon. */
+export interface ProviderAction {
+  readonly label: string;
+  /** Its place among the tabs, in the order of `ProviderTab.order`. */
+  readonly order: number;
   readonly loadSheet: ProviderSheetLoader;
 }
 
@@ -62,7 +65,6 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
     data: {
       action: {
         label: 'Add job',
-        icon: 'plus',
         order: 3,
         loadSheet: () =>
           import('../../features/jobs/new-job-page/new-job-page').then((m) => m.NewJobPage),
