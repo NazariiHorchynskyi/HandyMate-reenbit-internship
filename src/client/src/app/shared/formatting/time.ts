@@ -23,7 +23,8 @@ export function formatTimeRange(
   return `${formatTime(start, timeZone)}${EN_DASH}${formatTime(end, timeZone)}`;
 }
 
-function formatTime(value: Date | string, timeZone?: string): string {
+/** One time of day, `8:00 AM`, from an `HH:mm` or `HH:mm:ss` string or a `Date` (shown in `timeZone`). */
+export function formatTime(value: Date | string, timeZone?: string): string {
   if (typeof value !== 'string') {
     const { hours, minutes } = wallClock(value, timeZone);
     return timeText(hours, minutes);

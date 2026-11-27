@@ -1,4 +1,30 @@
-import { formatDate, parseDate } from './date';
+import { formatDate, formatVisitDay, parseDate } from './date';
+
+describe('formatVisitDay', () => {
+  it.each([
+    ['2026-11-25', '2026-11-25', 'Today'],
+    ['2026-11-26', '2026-11-25', 'Tomorrow'],
+    ['2026-11-24', '2026-11-25', 'Yesterday'],
+    ['2026-12-01', '2026-11-30', 'Tomorrow'],
+    ['2026-11-30', '2026-12-01', 'Yesterday'],
+    ['2027-01-01', '2026-12-31', 'Tomorrow'],
+    ['2026-12-31', '2027-01-01', 'Yesterday'],
+    ['2028-03-01', '2028-02-29', 'Tomorrow'],
+    ['2026-11-23', '2026-11-25', 'Mon, Nov 23'],
+    ['2026-11-30', '2026-11-25', 'Mon, Nov 30'],
+    ['2026-11-27', '2026-11-25', 'Fri, Nov 27'],
+    ['2026-01-01', '2026-11-25', 'Thu, Jan 1'],
+    ['2027-01-07', '2026-11-25', 'Thu, Jan 7, 2027'],
+    ['2025-12-30', '2026-11-25', 'Tue, Dec 30, 2025'],
+    ['1969-12-31', '2026-11-25', 'Wed, Dec 31, 1969'],
+  ])('shows %s as seen on %s as "%s"', (date, today, expected) => {
+    expect(formatVisitDay(date, today)).toBe(expected);
+  });
+
+  it('throws for an invalid date', () => {
+    expect(() => formatVisitDay('2026-02-30', '2026-11-25')).toThrow(RangeError);
+  });
+});
 
 describe('formatDate', () => {
   it.each([
