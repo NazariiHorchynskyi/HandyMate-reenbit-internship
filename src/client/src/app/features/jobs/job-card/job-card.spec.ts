@@ -74,4 +74,29 @@ describe('JobCard', () => {
       }
     }
   });
+
+  // Design Note 3.5-T2b, section 4.1: the word is a status chip in the family of its status (one place: the registry).
+  it('shows the status word as a chip of its family: Active info, Completed success, Canceled danger', () => {
+    show({});
+    const families: Record<JobStatus, string> = {
+      [JobStatus.Active]: 'chip-info',
+      [JobStatus.Completed]: 'chip-success',
+      [JobStatus.Canceled]: 'chip-danger',
+    };
+
+    for (const [status, family] of Object.entries(families)) {
+      set({ status });
+
+      const chip = [...root().querySelectorAll('*')].find(
+        (element) => text(element) === status && element.classList.contains(family),
+      );
+      expect(chip, status).toBeDefined();
+      expect(
+        root().querySelectorAll(
+          '.chip-neutral, .chip-info, .chip-success, .chip-warning, .chip-danger',
+        ),
+        status,
+      ).toHaveLength(1);
+    }
+  });
 });
