@@ -152,3 +152,14 @@ The Job screen and the Jobs list (3.7) are in `features/jobs/`; Home (3.8) will 
 - registry, chip and menu stubs and their tests – 0.75 h;
 - `JobService` stubs and the page flow tests – 1 h;
 - checks, code review and review, fixes – 0.75 h.
+
+## 9. Progress
+- **2026-11-27, done** as in section 4, on `task/job-status-chips-tests-#239`, rebased on 2026-11-27 onto `origin/feature/3.4-the-job-screen` (`14dd47b`, with the 3.4-T1b tests and the latest 3.3 and 3.5):
+  - this note (`9dcfcdb`);
+  - the registry, the chip and the Job menu with their tests and the card test (`43d381b`);
+  - the `JobService` stubs and tests and the page flow tests (`aac1cc8`).
+- **Tests: 21 new, all red by design** (one more than section 4.1: a `JobService` test that the `409`, the `400` and no connection come out of `cancel` and `moveToActive` as they are, added in review). 18 fail on assertions; the 3 `JobService` tests fail on the stubs' "not built" error, as `get` of 3.4-T1b. None passes at once. A throwaway registry, chip and menu made their 8 tests pass; it was removed. After the rebase the other 2369 tests pass, as on `14dd47b` without this task, and none that was green turned red; Andriy's 20 of 3.4-T1b stay red for their own reasons (the 3.3-T2b tests are green on the new base). Type check of the specs, lint and `format:check` pass.
+- **Changed during review** (`bmad-code-review`, `bmad-review`): the failure tests check that the dialog and the menu are closed and that the old status was shown before; after **Reload** the next action sends the reloaded version; `job.not_canceled` with a Job completed elsewhere; Move to Active makes no second read; the menu also closes on Esc and ✕, and its swipe has a sheet height as in `sheet.spec.ts`; the registry is checked in `JOB_STATUSES` itself (and `toString`, `active` throw); the chip has no `aria-label` or `aria-labelledby`; the card counts the five family classes exactly; invented Customer data.
+- **Deferred** (`deferred-work.md`), for 3.5-T2c and the BA/QA intern: a double tap while a status change is on its way; the screen after a `404`, another `400`, a failed reload or a second failed **Try again** (with the `500` of section 7).
+- **PR size and base:** PR 1 (this note and `43d381b`) about +470 lines, into `feature/3.4-the-job-screen`; PR 2 (`aac1cc8` and the last commit with this section and the `client.md` lines) about +600 lines, into PR 1's branch.
+- **Actual:** about 50 min (2026-11-27, about 15:35–16:25), including the stop for the note; the estimate was 3 h.
