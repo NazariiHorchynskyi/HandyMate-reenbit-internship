@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import {
   API_BASE_URL,
+  ApiFieldErrorCode,
   ApiProblemDetailsCode,
   CreateJobRequest,
   JobResponse,
@@ -93,5 +94,74 @@ describe('JobService', () => {
 
     await expect(answer).rejects.toMatchObject({ status: 0 });
     await expect(answer).rejects.not.toHaveProperty('code');
+  });
+
+  // Design Note 3.5-T2b, section 4.1: the two status actions send the version of the Job as last read.
+  it('cancel sends POST /api/jobs/{id}/cancel with the version and answers with the Job', async () => {
+    const canceled: JobResponse = {
+      ...JOB,
+      status: JobStatus.Canceled,
+      canceledOn: '2026-11-27',
+      version: 4,
+    };
+    const answer = firstValueFrom(service.cancel('job-1', 3));
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1/cancel`);
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body as string)).toEqual({ version: 3 });
+    request.flush(new Blob([JSON.stringify(canceled)]), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(canceled);
+  });
+
+  it('moveToActive sends POST /api/jobs/{id}/move-to-active with the version and answers with the Job', async () => {
+    const active: JobResponse = { ...JOB, version: 5 };
+    const answer = firstValueFrom(service.moveToActive('job-1', 4));
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1/move-to-active`);
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body as string)).toEqual({ version: 4 });
+    request.flush(new Blob([JSON.stringify(active)]), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(active);
+  });
+
+  it('cancel and moveToActive fail with the problem body of a 409 and a 400 as it is, and with status 0 and no code offline', async () => {
+    const calls = [
+      { name: 'cancel', path: 'cancel', run: () => service.cancel('job-1', 3) },
+      { name: 'moveToActive', path: 'move-to-active', run: () => service.moveToActive('job-1', 3) },
+    ];
+    const conflict = {
+      type: 'about:blank',
+      title: 'x',
+      status: 409,
+      code: ApiProblemDetailsCode.Resource_changed_elsewhere,
+    };
+    const refused = {
+      type: 'about:blank',
+      title: 'x',
+      status: 400,
+      code: ApiProblemDetailsCode.Validation_failed,
+      errors: [{ field: 'id', code: ApiFieldErrorCode.Job_not_canceled }],
+    };
+
+    for (const call of calls) {
+      const url = `${API}/api/jobs/job-1/${call.path}`;
+      for (const [problem, statusText] of [
+        [conflict, 'Conflict'],
+        [refused, 'Bad Request'],
+      ] as const) {
+        const answer = firstValueFrom(call.run());
+        backend
+          .expectOne(url)
+          .flush(new Blob([JSON.stringify(problem)]), { status: problem.status, statusText });
+        await expect(answer, call.name).rejects.toMatchObject(problem);
+      }
+
+      const offline = firstValueFrom(call.run());
+      backend.expectOne(url).error(new ProgressEvent('error'), { status: 0 });
+      await expect(offline, call.name).rejects.toMatchObject({ status: 0 });
+      await expect(offline, call.name).rejects.not.toHaveProperty('code');
+    }
   });
 });
