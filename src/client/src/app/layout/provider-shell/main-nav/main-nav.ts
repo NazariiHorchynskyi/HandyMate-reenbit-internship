@@ -4,10 +4,10 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { ProviderAction, ProviderNavItem, ProviderTabLink, isTabLink } from '../provider-routes';
 
 /**
- * The main navigation: a bottom tab bar, or a left rail from 1024 px. The active tab is blue, with a light-blue oval
- * behind its icon; its label keeps the normal weight.
+ * The main navigation: a bottom tab bar, or a left rail from 1024 px. The active tab is blue, icon and label, with
+ * nothing behind its icon on the bar; on the rail the whole active item is tinted. Its label keeps the normal weight.
  *
- * **Add job** is not a tab: it is a button, a blue pill with a plus icon and its label, between Jobs and Customers. It
+ * **Add job** is not a tab: it is a button, a blue pill with only its label, between Jobs and Customers. It
  * goes nowhere; a tap emits `activated` with the action, and the shell opens its sheet over the current screen.
  */
 @Component({
@@ -23,12 +23,11 @@ import { ProviderAction, ProviderNavItem, ProviderTabLink, isTabLink } from '../
             routerLinkActive="active"
             ariaCurrentWhenActive="page"
           >
-            <span class="indicator"><app-icon [name]="tab.icon" /></span>
+            <app-icon [name]="tab.icon" />
             <span class="label">{{ tab.label }}</span>
           </a>
         } @else {
           <button class="action" type="button" (click)="activated.emit(actionOf(item))">
-            <app-icon [name]="item.icon" />
             <span class="label">{{ item.label }}</span>
           </button>
         }

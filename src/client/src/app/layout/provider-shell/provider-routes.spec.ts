@@ -16,7 +16,7 @@ const jobs: ProviderRoute = {
   data: { tab: { label: 'Jobs', icon: 'info', order: 2 } },
 };
 const addJob: ProviderRoute = {
-  data: { action: { label: 'Add job', icon: 'plus', order: 3, loadSheet } },
+  data: { action: { label: 'Add job', order: 3, loadSheet } },
 };
 const calendar: ProviderRoute = {
   path: 'calendar',
@@ -39,12 +39,12 @@ describe('provider routes', () => {
     expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.path)).toEqual(['jobs', 'customers', 'more']);
   });
 
-  it('has the Add job button, with the plus icon, between Jobs and Customers (order 3)', () => {
+  it('has the Add job button, with no icon, between Jobs and Customers (order 3)', () => {
     const items = navItemsOf(PROVIDER_ROUTES);
 
     expect(items.map((item) => item.label)).toEqual(['Jobs', 'Add job', 'Customers', 'More']);
     expect(items.map((item) => item.order)).toEqual([2, 3, 4, 5]);
-    expect(items[1].icon).toBe('plus');
+    expect('icon' in items[1]).toBe(false);
     expect(items.map(isTabLink)).toEqual([true, false, true, true]);
   });
 

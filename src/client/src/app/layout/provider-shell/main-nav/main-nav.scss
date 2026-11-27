@@ -52,32 +52,23 @@
       var(--focus-ring-offset-color);
   }
 
-  // Not only colour: a heavier icon line and the oval behind the icon. The label keeps its 400 weight, so the
-  // words do not shift when the tab changes.
+  // Not only colour: a heavier icon line, and `aria-current="page"` for screen readers. Nothing sits behind the icon
+  // on the bar (DESIGN.md Tab bar). The label keeps its 400 weight, so the words do not shift when the tab changes.
   &.active {
     --icon-stroke-width: 2.5;
 
     color: var(--color-primary);
-
-    .indicator {
-      background-color: var(--color-primary-tint);
-    }
   }
 
+  // On the rail the active item is blue on a blue tint: the whole item, rounded like a card, never a pill.
   @include desktop-up {
     min-height: var(--spacing-row-min-height);
     border-radius: var(--rounded-md);
-  }
-}
 
-// The oval marker of the active tab: 56 × 32 px, fully rounded, behind the 24 px icon (same on the bar and the rail).
-.indicator {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: rem(56px);
-  height: var(--spacing-6);
-  border-radius: var(--rounded-full);
+    &.active {
+      background-color: var(--color-primary-tint);
+    }
+  }
 }
 
 .label {
@@ -85,7 +76,7 @@
   overflow-wrap: anywhere;
 }
 
-// Add job: a blue pill with a plus icon and the label, the one item that is a button (it opens a sheet, no screen).
+// Add job: a blue pill with only its label, like every other button, the one item that is a button (it opens a sheet, no screen).
 // On the bar it sits in its own column, as wide as its words; on the rail it fills the width, like a tab.
 .action {
   @include typography('meta');
@@ -100,7 +91,7 @@
   justify-self: center;
   min-width: min(100%, rem(84px));
   max-width: 100%;
-  min-height: rem(52px);
+  min-height: var(--spacing-tap-target);
   margin: 0;
   padding-block: var(--spacing-1);
   padding-inline: var(--spacing-3);
@@ -108,7 +99,7 @@
   border-radius: var(--rounded-full);
   color: var(--color-ink-on-primary);
   background-color: var(--color-primary);
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
   cursor: pointer;
 
