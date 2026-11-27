@@ -76,6 +76,8 @@ describe('AuthService', () => {
     TestBed.inject(HttpTestingController).verify();
     vi.restoreAllMocks();
     vi.useRealTimers();
+    // Spec files can share one localStorage: leave no session behind for the next file.
+    localStorage.clear();
   });
 
   /** Records what the "session ended" marker was at the moment the refresh token was removed. */
