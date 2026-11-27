@@ -214,6 +214,15 @@
   summary: Update `.claude/rules/server.md` for 3.3-T1b (no 23-hour limit, the Visit lock, `VisitRuleErrors.cs`, `JobRepository.FindAsync`, `AddVisitVersion`).
   evidence: The rules file still describes Visits as "up to 23 hours" and misses the new file and method; agent-context edits are done in flow step 6.
 
+## Deferred from: code review of design-note-job-status-chips-tests.md (2026-11-27)
+
+- source_spec: `docs/design/epic3/story5/design-note-job-status-chips-tests.md` (section 4.1)
+  summary: No test pins that Cancel job in the dialog, Move to Active, Try again or Reload sends one request when tapped twice while the first is on its way (busy state on the dialog and the banner buttons).
+  evidence: Real (medium for 3.5-T2c), from `bmad-code-review` of 3.5-T2b (Blind Hunter, Edge Case Hunter). A second tap would send a stale version and get `409` or a refusal. Not in the story, the card or the approved test list; `ConfirmDialog` and `Banner` already have `busy`. Add a test with a `Subject` that never answers in 3.5-T2c, or as a follow-up test task.
+- source_spec: `docs/design/epic3/story5/design-note-job-status-chips-tests.md` (section 4.1)
+  summary: What the Job screen shows when Cancel job or Move to Active answers `404 resource.not_found` (the Job was deleted on another device), a `400` with any other code or no errors, or when the reload after a refused change fails or Try again fails again.
+  evidence: Unverified (medium if left undefined), from `bmad-code-review` and `bmad-review` of 3.5-T2b: the server documents the `404` (3.5-T1b, data flow 3); neither the story nor the card says what the screen does. Proposed: the "This job no longer exists." state of 3.4-T1b for the `404`; the "Couldn't save…" banner for another `400` and for a second failed Try again; the load error with Try again for a failed reload. A question for the BA/QA intern, with the `500` of section 7; 3.5-T2c should read this entry with the note.
+
 ## Deferred from: code review of design-note-job-statuses.md (2026-11-26)
 
 - source_spec: `docs/design/epic3/story5/design-note-job-statuses.md` (risk 1)
