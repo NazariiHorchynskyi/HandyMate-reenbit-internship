@@ -11,7 +11,7 @@
     },
     "Visits-NewJob-NextDay-Phone.dc.html": {
       "h": 800,
-      "title": "New Job · a Visit past midnight marked \"(next day)\" (scrolled to Visits) (360 px)",
+      "title": "New Job · a Visit past midnight, \"10:00 PM–1:00 AM\" (scrolled to Visits) (360 px)",
       "w": 360,
       "x": 440,
       "y": 0
@@ -46,7 +46,7 @@
     },
     "Visits-Add-NextDay-Phone.dc.html": {
       "h": 800,
-      "title": "Add visit · an earlier end is the next day: \"1:00 AM (next day)\" (360 px)",
+      "title": "Add visit · an earlier end is the next day: End time \"1:00 AM\" (360 px)",
       "w": 360,
       "x": 0,
       "y": 2260
@@ -134,7 +134,7 @@
       "w": 460,
       "size": "s",
       "fill": "blue",
-      "text": "Decisions (Design Note 3.3-T2a)\n• Visit card (BA, 25 Nov): left column 96 px with the day in blue, the start 18 px bold, the end 16 px grey; a 1 px line; the Purpose 18 px bold, centred, wraps; ›. One card on New Job and the Job screen.\n• \"(next day)\": a fourth grey line under the end time (proposal, question for the BA). In the End time field: \"1:00 AM (next day)\".\n• A past Visit card looks the same (the past style is Release 2); it opens view only: \"Visit\", values as text, the lock line \"This visit is over. It can't be changed.\" (proposed text), one Close.\n• On New Job, Add visit and Edit visit replace the content of the same sheet. ✕, Cancel, the phone's Back and Esc all go back to the New Job form, \"Discard changes?\" first after changes; no swipe (proposal, question for the BA). On the Job screen the same form is a sheet over the screen.\n• Fields one under the other; Date and times as text (MM/DD/YYYY, 12-hour) with a calendar or clock icon; a tap opens the phone's picker. The pickers drawn here are generic: the real ones follow the phone.\n• Errors under each field; \"End time must be after the start.\" only for an equal end. Overlap: amber warning under End time, Save active.\n• No signal and changed on another device only on the Job screen (Save on New Job sends nothing).\n• New Job states are scrolled to the Visits part. Heights: 360×800; five Visits 1100; the Job screen 1080."
+      "text": "Decisions (Design Note 3.3-T2a)\n• Visit card (developer decision, 27 Nov, replaces the BA card of 25 Nov): at least 64 px; the date and the window in bold 18 px (\"11/25/2026, 8:00 AM–12:00 PM\"), the Purpose in grey 16 px under it (wraps); ›. One card on New Job and the Job screen. The card with the day in a left column is the Home card (Story 3.8).\n• No \"(next day)\" anywhere: an earlier end is the next day with no mark (developer decision, 27 Nov).\n• A past Visit card looks the same (the past style is Release 2); it opens view only: \"Visit\", values as text, the lock line \"This visit is over. It can't be changed.\" (proposed text), one Close.\n• On New Job, Add visit and Edit visit replace the content of the same sheet. ✕, Cancel, the phone's Back and Esc all go back to the New Job form, \"Discard changes?\" first after changes; no swipe (proposal, question for the BA). On the Job screen the same form is a sheet over the screen.\n• Fields one under the other; Date and times as text (MM/DD/YYYY, 12-hour) with a calendar or clock icon; a tap opens the phone's picker. The pickers drawn here are generic: the real ones follow the phone.\n• Errors under each field; \"End time must be after the start.\" only for an equal end. Overlap: amber warning under End time, Save active.\n• No signal and changed on another device only on the Job screen (Save on New Job sends nothing).\n• New Job states are scrolled to the Visits part. Heights: 360×800; five Visits 1100; the Job screen 1080."
     }
   },
   "order": [

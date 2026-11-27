@@ -111,7 +111,7 @@ Each field sits in a box with our calendar or clock icon on the right; the brows
 5. **The view-only sheet** follows the layouts: the values as text, the line "This visit is over. It can't be changed." (proposed; question in section 7) and **Close**. ✕ and Close close it at once.
 6. **"Delete this visit?": E1.** The shared confirm dialog with `actionVariant="danger"`, **Keep visit** and **Delete**, and the proposed sentence "It will be removed from this job." (question in section 7). **Reason:** the same dialog as Delete item and Discard; moving every destructive dialog to side-by-side buttons is one shared change for later, not part of this task.
 7. **Back and Esc** on the Visit sheet do what ✕ does: back to the New Job form, asking "Discard changes?" first after changes. This is the layouts' proposal D1, as in the Item picker.
-8. **Styles** follow the layouts (`layouts/visits/`) and the design tokens.
+8. **Styles** follow the layouts (`layouts/visits/`) and the design tokens. On 27 Nov the boards with Visit cards (`new_job_visits`, `new_job_visit_next_day`, `new_job_five_visits`, `job_visits`) were redrawn with the new card, and `add_visit_next_day` without "(next day)".
 
 
 ## 5. Risks and impact
