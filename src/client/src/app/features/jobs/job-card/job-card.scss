@@ -1,7 +1,7 @@
 @use 'fields' as *;
 
 // The Job card (layouts/job/job_new_360): a white bordered card, the description in bold, a line, then "Created …"
-// and the status word.
+// and the status chip.
 :host {
   display: block;
 }
@@ -38,28 +38,4 @@
   @include typography('meta');
 
   color: var(--color-ink-secondary);
-}
-
-// A plain styled word until the shared status chip (3.5-T2c).
-.status {
-  @include typography('label');
-
-  flex: none;
-  padding: 2px var(--spacing-3);
-  border-radius: var(--rounded-full);
-}
-
-.status-active {
-  color: var(--color-primary);
-  background-color: var(--color-primary-tint);
-}
-
-.status-completed {
-  color: var(--color-success);
-  background-color: var(--color-success-tint);
-}
-
-.status-canceled {
-  color: var(--color-danger);
-  background-color: var(--color-danger-tint);
 }

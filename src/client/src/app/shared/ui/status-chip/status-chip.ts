@@ -6,12 +6,13 @@ export type StatusFamily = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
 /**
  * A status chip (DESIGN.md "Status chip"): a pill with the word, in one family's colours. The host gets the class
  * `chip-<family>`; the word is its text, so the accessible name always has it and the colour is never the only signal.
- *
- * Stub for 3.5-T2b; 3.5-T2c builds it.
+ * Built in 3.5-T2c; Estimates and Invoices reuse it.
  */
 @Component({
   selector: 'app-status-chip',
-  template: '',
+  template: '{{ word() }}',
+  styleUrl: './status-chip.scss',
+  host: { '[class]': "'chip-' + family()" },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatusChip {
