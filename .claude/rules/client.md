@@ -87,7 +87,7 @@ src/client/
         │   │                         #   new-job-page/ (the New job sheet, opened by Add job in the bar over the live screen with no route:
         │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
         │   │                         #   banner; new-job-validators.ts), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Selected job": ← Back, **…** for an Active or Canceled Job, no bell; loading, error and not found states), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet:
-        │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; stub until 3.5-T2c), visits-part/ (Visits, at most 5, by date and
+        │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; Cancel job and Move to Active with the confirm dialog and the failure banners on job-page/), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: date and window in bold, the
         │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only: `unsaved`, `locked`; `saved`, `deleted`,
         │   │                         #   `closed`), visit-rules.ts (the Visit field rules, `isVisitOver` as the server's lock, conversions),
@@ -126,7 +126,7 @@ src/client/
             │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── jobs/                 # Job code shared by every screen that shows a Job: job-statuses.ts (JOB_STATUSES, jobStatusLook:
-            │                         #   the three statuses with their word and chip family, in one place; stub until 3.5-T2c)
+            │                         #   the three statuses with their word and chip family, in one place)
             ├── items/                # Catalog item code shared by My Items and the Item picker: item-search.ts,
             │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot;
             │                         #   `selected` makes it a checkbox) and item-row-data.ts (what the row shows), catalog-item.ts
@@ -144,7 +144,7 @@ src/client/
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it),
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
-                                      #   `chip-<family>`; stub until 3.5-T2c), sticky-action-bar, toast
+                                      #   `chip-<family>`; the Job card uses it), sticky-action-bar, toast
 ```
 
 ## Feature-Based Architecture

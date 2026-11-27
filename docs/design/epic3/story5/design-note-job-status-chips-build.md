@@ -104,3 +104,15 @@
 - registry, chip, menu and card – 15 min;
 - service, page flow, banners and the second-tap and `404` tests – 25 min;
 - checks, `bmad-code-review`, `bmad-review`, fixes, manual check – 30 min.
+
+## 9. Progress
+- **2026-11-27, done** as in section 4, on `task/job-status-chips-#240` from `origin/feature/3.4-the-job-screen` (`4d05d58`):
+  - this note (`1440b9a`);
+  - the registry, the status chip, the Job menu and the chip on the Job card (`5f557f8`);
+  - `JobService.cancel` and `moveToActive`, the page flow, the banners and `JOB_STATUS_SAVE_ERROR_MESSAGE` (`3b43c75`).
+- **Tests:** the 21 tests of 3.5-T2b pass with no change to what they expect; 5 tests added to `job-page-status.spec.ts`: a second tap while a change is on its way, a `404` that shows "This job no longer exists.", another `400` (and a rule code on another field) with the banner taking the focus, **…** and Reload doing nothing while the Job is read again, and an answer after the screen is left. 2420 tests pass (127 files), Andriy's 3.4 tests included; `npm run check` and `npm audit --omit=dev` (0 vulnerabilities) pass.
+- **Changed during review** (`bmad-code-review`, `bmad-review`): `busy` covers a read of the Job on its way too (**…**, Try again and Reload wait), Reload is busy while a change is sent, an answer after the page is left changes nothing (it threw `NG0911` before), the focus banner is found by a template reference, `STATUS_RULE_CODES` is typed. The names differ from decision 3: the failure kind is `'save'` (no signal, a `500` or anything else), the actions are `'cancel' | 'moveToActive'` and the method is `send(action)`.
+- **Deferred** (`deferred-work.md`): the phone's Back with the menu open (risk 3); no busy sign on the screen while Move to Active is on its way. The two 3.5-T2b entries (the second tap; the `404`, other `400` and `500`) are marked resolved.
+- **Manual check** at 360 px on the local stack, against `layouts/job-status/`: the Active chip, the Active menu, "Cancel this job?", the Canceled Job and its menu, Move to Active back to Active, and a Completed Job (set in the database, then set back) with the green chip and no **…** match the layouts. Differences: the menu sheet has the shared sheet's ✕ (as My Items; the 3.5-T2b tests expect it); the **…** in the header is ink, not blue (the header of 3.4-T1c, not this task).
+- **PR size and base:** about +580 / −60 lines with this note, one PR into `feature/3.4-the-job-screen`.
+- **Actual:** about 55 min (2026-11-27, about 20:28–21:22), including the stop for the note and the manual check; the estimate was 1.5 h.
