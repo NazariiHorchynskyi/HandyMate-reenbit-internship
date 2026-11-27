@@ -109,55 +109,46 @@ Before the rebase of 27 Nov, `JobStatus` had only `Active` and `JobResponse` had
 5. **Added to the issue's list (proposed):** **Add visit** is hidden for a Completed and a Canceled Job and at 5 Visits; **Add visit** is there for an Active Job with fewer than 5 (Story 3.3).
 6. **Data.** Invented, no real names; "now" is Wed, 11/25/2026, 9:00 AM through `VISIT_NOW`, as in 3.3-T2b. The status word is read from the chip, never from colour.
 
-### 4.1 Tests (about 40)
+### 4.1 Tests (21)
+The first plan had about 40 tests. The developer trimmed it on 27 Nov: similar cases are one test with a loop, and four tests that were not worth their lines were dropped (the absent Estimate–Profit parts, which 3.4-T2b replaces; no banner for Canceled; and **Add visit** below the list and hidden at 5 Visits, which `visits-part.spec.ts` of 3.3-T2b already covers).
 
-**Job screen (`job-page/job-page.spec.ts`, about 20)**
-- **Opening:**
-  - the URL the New Job form gives, `/jobs/{id}`, opens the Job screen of that id and reads the Job once (the form's own `navigated` is tested in `new-job-page.spec.ts`);
-  - the browser title is "Job".
+**Job screen (`job-page/job-page.spec.ts`, 11)**
+- **Opening:** the URL the New Job form gives, `/jobs/{id}`, opens the Job screen of that id, reads the Job once, and the browser title is "Job" (the form's own `navigated` is tested in `new-job-page.spec.ts`).
 - **Header:**
   - "‹ Jobs" and the title "Job" show, and "‹ Jobs" opens `/jobs`, also when the Job was opened from another screen;
-  - **…** (named "More actions") shows for an Active and for a Canceled Job;
+  - **…** (named "More actions") shows for an Active and for a Canceled Job (one test, a loop);
   - a Completed Job has no **…**;
-  - while it loads, in error and not found: "‹ Jobs", the title and no **…**;
-  - what the page gave the header is cleared when it is left.
-- **Loading:** busy, no skeleton for the first 300 ms and a skeleton after (as the Customer card); no part shows.
-- **Error:**
-  - on no connection and on a `500`: "Couldn't load. Check your signal and try again." with **Try again**, which reads again and then shows the Job;
-  - no part shows meanwhile.
-- **Not found:**
-  - a `404` with the problem body and a `404` with an empty body (a malformed id): "This job no longer exists." and "Back to jobs" to `/jobs`;
-  - no part shows.
-- **Order:** the Job card, Customer, Visits from top to bottom; the Customer and Visits parts have the headings "Customer" and "Visits"; no Estimate, Invoice, Expenses or Profit part.
-- **Canceled:** no banner (nothing but the chip says "Canceled").
-- **Visits:**
-  - the Job's Visits come out of order and show by date, then start time (found by their Purpose, so the tests hold for either Visit card, see risk 3);
-  - **Add visit** is below the list;
-  - **Add visit** is hidden at 5 Visits;
-  - **Add visit** is hidden for a Completed and for a Canceled Job, whose Visits still show.
-- **Customer address:** the address shown is the Job's own.
+  - what the page gave the header is cleared when it is left, also when it is left while loading.
+- **Loading:** busy, no skeleton for the first 300 ms and a skeleton after (as the Customer card); "‹ Jobs", the title, no **…** and no part.
+- **Error:** on no connection and on a `500` (a loop): "Couldn't load. Check your signal and try again." with **Try again**, which reads again and then shows the Job; no part and no **…** meanwhile.
+- **Not found:** a `404` with the problem body and a `404` with an empty body (a malformed id), as a loop: "This job no longer exists." and "Back to jobs", which opens `/jobs`; no part and no **…**.
+- **Order:** the Job card, Customer, Visits from top to bottom, with the headings "Customer" and "Visits", the Job's own address under Customer, and **Add visit** below Visits for an Active Job.
+- **Visits:** the Job's Visits come out of order and show by date, then start time (found by their Purpose, so the tests hold for either Visit card, see risk 3).
+- **Completed and Canceled:** **Add visit** is hidden (a loop); their Visits still show.
 
-**Job card (`job-card/job-card.spec.ts`, about 8)**
-- the whole description shows (100 characters, with the end of it), and its style has no line clamp or ellipsis;
+**Job card (`job-card/job-card.spec.ts`, 3)**
+- the whole description shows (100 characters, with the end of it);
 - "Created 11/18/2026" is from `createdOn` (not today), and a date like `2026-01-05` shows as "01/05/2026";
-- the status word is right of "Created …", for Active, Completed and Canceled; only one chip.
+- the status word is right of "Created …", for Active, Completed and Canceled (a loop); only one chip.
 
-**Customer part (`job-customer-part/job-customer-part.spec.ts`, about 8)**
-- name, phone, email and address show; the phone is `(555) 234-5678` and a link to `tel:+15552345678`;
-- no phone: no phone line and no `tel:` link; no address: no address line;
-- the name, email and address are plain text (the phone is the only link).
+A CSS line clamp or ellipsis is not tested: jsdom does not show it, so it is for the manual check of 3.4-T1c.
+
+**Customer part (`job-customer-part/job-customer-part.spec.ts`, 3)**
+- name, email and the Job's address show;
+- the phone is `(555) 234-5678` and a link to `tel:+15552345678`; nothing else is a link or a button;
+- no phone and no address: no phone line, no `tel:` link, no address line.
 
 **Screen header (`screen-header.spec.ts`, 4, added to the existing spec)**
-- with `back`, "‹ Jobs" shows in place of ← Back and opens its URL; with `menu`, **…** (named "More actions") shows in place of the bell, and a tap runs it; without them the header is as before.
+- with `back`, "‹ Jobs" shows in place of ← Back and opens its URL; with `menu`, **…** (named "More actions") shows in place of the bell, and a tap runs it; clearing them brings back ← Back and the bell; without them the header is as before.
 
-Already passing: nothing is expected to pass except the header test "without them the header is as before".
+Already passing: nothing is expected to pass except the header test "without them the header is as before" (1 of 21; the other 20 fail).
 
 ## 5. Risks and impact
 1. **CI red by design** until 3.4-T1c and 3.3-T2c: the Visits tests need the real Visit card and `VisitsPart`; the PR must not reach a long-lived branch alone.
 2. **Later changes to the generated client:** `JobResponse` now needs `canceledOn` and `paidOn`, so every new `JobResponse` builder in a spec must set them.
 3. **Two Visit cards in the documents:** after the change of 27 Nov the Job screen layouts (and the 3.5-T2a layouts) show the card of 24 Nov (date and time window in bold, the Purpose in grey below, as Story 3.3 on GitHub), while `epics.md`, `DESIGN.md` and the 3.3-T2b card tests describe the card of 25 Nov (day, start and end on the left). These tests do not check the card's look (Visits are found by Purpose), but the build (3.3-T2c, 3.4-T1c) must use one card on all screens.
 4. **The header service is shared:** A1 changes a shell service used by every screen; the default header must not change (one test).
-5. **jsdom:** colours, line clamp, the 200% text and the look of the chip are not tested; they are for the manual check of 3.4-T1c.
+5. **jsdom:** colours, a CSS line clamp or ellipsis, the 200% text and the look of the chip are not tested; they are for the manual check of 3.4-T1c.
 6. **Tests of "no Estimate, Invoice, Expenses or Profit part"** are replaced when 3.4-T2b adds the empty states.
 7. **`job_five_visits` PNG** is scrolled (no Job card or "Customer" heading), so the tests use it only for the 5 Visits.
 8. **Back after Save:** the shell opens the Job screen in place of the sheet's history entry, so the system Back returns to where Add job was tapped; "‹ Jobs" always opens `/jobs`. Not tested here.
