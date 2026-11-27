@@ -1914,7 +1914,7 @@ export class MeClient {
     }
 
     /**
-     * Returns the signed-in user: the email, whether it is verified (Story 1.2), and the Provider id (Story 1.5).
+     * Returns the signed-in user: the email, whether it is verified (Story 1.2), the Provider id (Story 1.5) and the Provider's time zone (Story 3.3).
      * @return OK
      */
     getMe(): Observable<MeResponse> {
@@ -3115,6 +3115,8 @@ export interface MeResponse {
     emailVerified: boolean;
     /** The user's Provider: the `{id}` of the `/api/providers/{id}` endpoints. */
     providerId: string;
+    /** The Provider's IANA time zone, e.g. `America/Chicago`: the client tells "today" and a Visit that is over in it. Null when the Provider row is missing or the read fails; the client then uses the browser's zone. */
+    timeZoneId: string | undefined;
 
     [key: string]: any;
 }

@@ -60,6 +60,41 @@ describe('CurrentUserService', () => {
     expect(service.loaded()).toBe(true);
   });
 
+  it("gives the Provider's time zone once GET /api/me answers, and null before and for an empty one", async () => {
+    const service = create();
+    expect(service.timeZoneId()).toBeNull();
+    await settle();
+
+    backend
+      .expectOne(ME_URL)
+      .flush(
+        asBlob({ email: 'a@example.com', emailVerified: true, timeZoneId: 'America/Los_Angeles' }),
+      );
+    await settle();
+    expect(service.timeZoneId()).toBe('America/Los_Angeles');
+
+    const reload = service.reload();
+    await settle();
+    backend
+      .expectOne(ME_URL)
+      .flush(asBlob({ email: 'a@example.com', emailVerified: true, timeZoneId: '' }));
+    await reload;
+    expect(service.timeZoneId()).toBeNull();
+  });
+
+  it('has no time zone when GET /api/me fails', async () => {
+    const service = create();
+    await settle();
+
+    backend.expectOne(ME_URL).flush(asBlob({ code: 'internal.error' }), {
+      status: 500,
+      statusText: 'Server Error',
+    });
+    await settle();
+
+    expect(service.timeZoneId()).toBeNull();
+  });
+
   it('is not "unverified" for a verified email', async () => {
     const service = create();
 
@@ -117,6 +152,27 @@ describe('CurrentUserService', () => {
 
     backend.expectNone(ME_URL);
     expect(service.emailUnverified()).toBe(true);
+  });
+
+  it('keeps the newer user when an older reload answers after a newer one', async () => {
+    const service = create();
+    await answerMe(false);
+
+    const older = service.reload();
+    const newer = service.reload();
+    await settle();
+    const [olderRequest, newerRequest] = backend.match(ME_URL);
+    newerRequest.flush(
+      asBlob({ email: 'a@example.com', emailVerified: true, timeZoneId: 'America/Los_Angeles' }),
+    );
+    await newer;
+    olderRequest.flush(
+      asBlob({ email: 'a@example.com', emailVerified: false, timeZoneId: 'America/New_York' }),
+    );
+    await older;
+
+    expect(service.user()?.emailVerified).toBe(true);
+    expect(service.timeZoneId()).toBe('America/Los_Angeles');
   });
 
   it('keeps the previous user when a reload fails', async () => {

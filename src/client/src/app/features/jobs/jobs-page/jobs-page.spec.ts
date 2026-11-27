@@ -15,7 +15,12 @@ import {
 import { JobsPage } from './jobs-page';
 
 const PROVIDER_ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
-const ME: MeResponse = { email: 'frank@x.com', emailVerified: true, providerId: PROVIDER_ID };
+const ME: MeResponse = {
+  email: 'frank@x.com',
+  emailVerified: true,
+  providerId: PROVIDER_ID,
+  timeZoneId: 'America/Chicago',
+};
 
 function profile(businessName: string | undefined): ProviderProfileResponse {
   return {

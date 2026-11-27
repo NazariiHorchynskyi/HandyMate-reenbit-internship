@@ -58,7 +58,8 @@ export class TaxAndTimeZoneService {
   /**
    * Sends `PUT /api/providers/{id}/tax-and-time-zone`. Only one request is sent at a time. The rate is the number
    * parsed from the typed text; at 0% the name is left out (the server stores no name). A successful save drops the
-   * draft; a failure is returned as field, conflict or form errors.
+   * draft and reads the current user again, so the new time zone reaches `CurrentUserService.timeZoneId` (the Visits'
+   * "now"); a failure is returned as field, conflict or form errors.
    */
   async save(values: TaxAndTimeZoneModel, version: number): Promise<TaxAndTimeZoneSaveResult> {
     if (this.sending()) {
@@ -77,6 +78,8 @@ export class TaxAndTimeZoneService {
         this.providersClient.updateTaxAndTimeZone(providerId, toRequest(values, version)),
       );
       this.drop();
+      // Not awaited: the save is done, and a failed read keeps the old user (it never throws).
+      void this.currentUser.reload();
       return { kind: 'success', profile };
     } catch (error) {
       return toTaxAndTimeZoneError(error);
