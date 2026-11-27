@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
@@ -490,6 +490,141 @@ describe('JobPage: Cancel job and Move to Active', () => {
       expect(get, code).toHaveBeenCalledWith(ID);
       expect(shownStatus(), code).toBe(latest.status);
       expect(moreActions() === null, code).toBe(latest.status === JobStatus.Completed);
+      showsNoBanner();
+    }
+  });
+
+  // Design Note 3.5-T2c, decision 4 (option B1): while a status change is on its way a second tap sends nothing.
+  it('while a status change is on its way, a second tap on Cancel job or on **…** sends nothing', async () => {
+    for (const action of ACTIONS) {
+      await open(action.from);
+      const answer = new Subject<JobResponse>();
+      action.call().mockReturnValue(answer);
+
+      await action.run();
+      if (action.name === 'Cancel job') {
+        // The dialog stays, busy, until the answer is in.
+        await tap(named(confirmDialog(), 'Cancel job'), 'Cancel job again');
+      }
+      await tap(moreActions(), 'More actions while saving');
+
+      expect(action.call(), action.name).toHaveBeenCalledOnce();
+      expect(menu(), action.name).toBeNull();
+
+      answer.next(action.to);
+      answer.complete();
+      await settle();
+
+      expect(anyConfirmDialog(), action.name).toBe(false);
+      expect(shownStatus(), action.name).toBe(action.to.status);
+      expect(action.call(), action.name).toHaveBeenCalledOnce();
+    }
+  });
+
+  // Design Note 3.5-T2c, decision 4 (option C2, agreed with the developer): a 404 means the Job is gone.
+  it('when the Job is gone (404) reads it again and shows "This job no longer exists.", with no banner', async () => {
+    const gone = {
+      type: 't',
+      title: 'x',
+      status: 404,
+      code: ApiProblemDetailsCode.Resource_not_found,
+    };
+    for (const action of ACTIONS) {
+      await open(action.from);
+      action.call().mockReturnValue(throwError(() => gone));
+      get.mockReset();
+      get.mockReturnValue(throwError(() => gone));
+
+      await action.run();
+
+      expect(get, action.name).toHaveBeenCalledOnce();
+      expect(get, action.name).toHaveBeenCalledWith(ID);
+      expect(text(root()), action.name).toContain('This job no longer exists.');
+      expect(moreActions(), action.name).toBeNull();
+      showsNoBanner();
+    }
+  });
+
+  // Design Note 3.5-T2c, decision 4 (from its code review): only the three status rules reload; the banner the last
+  // action caused takes the focus, so a screen reader reads it.
+  it(`a 400 that is not a status rule shows "Couldn't save" with no new read, and each banner takes the focus`, async () => {
+    const other = {
+      type: 't',
+      title: 'x',
+      status: 400,
+      code: ApiProblemDetailsCode.Validation_failed,
+      errors: [{ field: 'version', code: ApiFieldErrorCode.Job_locked }],
+    };
+    // A status rule code on another field is not a status rule either.
+    const ruleOnOtherField = {
+      ...other,
+      errors: [{ field: 'version', code: ApiFieldErrorCode.Job_already_canceled }],
+    };
+    const failures: [string, () => unknown, string][] = [
+      ['another 400', () => other, SAVE_ERROR],
+      ['a status rule code on another field', () => ruleOnOtherField, SAVE_ERROR],
+      ['no signal', offline, SAVE_ERROR],
+      ['a 409', changedElsewhere, CONFLICT],
+    ];
+
+    for (const action of ACTIONS) {
+      for (const [failure, error, message] of failures) {
+        const name = `${action.name}, ${failure}`;
+        await open(action.from);
+        action.call().mockReturnValue(throwError(error));
+
+        await action.run();
+
+        expect(get, name).toHaveBeenCalledOnce();
+        expect(shownStatus(), name).toBe(action.from.status);
+        const banner = document.activeElement?.closest('app-banner');
+        expect(banner ? text(banner) : '', name).toContain(message);
+      }
+    }
+  });
+
+  // Design Note 3.5-T2c, decision 4 (from its review): while the Job is read again, nothing is sent with its old version.
+  it('while Reload reads the Job again, **…** and Reload do nothing until the Job is in', async () => {
+    await open(activeJob());
+    cancel.mockReturnValue(throwError(changedElsewhere));
+    await cancelJob();
+    const latest = new Subject<JobResponse>();
+    get.mockReturnValue(latest);
+
+    // A read on its way keeps the app unstable, so these taps only render (no `whenStable`).
+    named(root(), 'Reload')!.click();
+    harness.detectChanges();
+    expect(named(root(), 'Reload')).toBeNull();
+    moreActions()!.click();
+    harness.detectChanges();
+
+    expect(menu()).toBeNull();
+    expect(get).toHaveBeenCalledTimes(2);
+
+    latest.next(activeJob({ version: 7 }));
+    latest.complete();
+    await settle();
+    await openMenu();
+
+    expect(menu()).not.toBeNull();
+  });
+
+  // Design Note 3.5-T2c, decision 4 (from its review): an answer after the Job screen is left changes nothing.
+  it('an answer that comes after the Job screen is left shows nothing and throws nothing', async () => {
+    for (const late of [
+      (answer: Subject<JobResponse>) => answer.error(offline()),
+      (answer: Subject<JobResponse>) => answer.next(canceledJob(3)),
+    ]) {
+      await open(activeJob());
+      const answer = new Subject<JobResponse>();
+      cancel.mockReturnValue(answer);
+      await cancelJob();
+
+      await harness.navigateByUrl('/customers');
+      late(answer);
+      await settle();
+
+      expect(text(root())).toContain('Other screen');
       showsNoBanner();
     }
   });
