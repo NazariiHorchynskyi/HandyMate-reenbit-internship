@@ -413,7 +413,7 @@ describe('JobPage: Cancel job and Move to Active', () => {
     }
   });
 
-  it('when another device changed the Job shows the conflict banner with Reload and keeps the status; Reload reads the Job again', async () => {
+  it('when another device changed the Job shows the conflict banner with Reload and keeps the status; Reload reads the Job again and shows it, even Completed by another device', async () => {
     for (const action of ACTIONS) {
       await open(action.from);
       action.call().mockReturnValue(throwError(() => changedElsewhere()));
@@ -446,6 +446,23 @@ describe('JobPage: Cancel job and Move to Active', () => {
 
       expect(action.call(), action.name).toHaveBeenLastCalledWith(ID, 7);
       expect(shownStatus(), action.name).toBe(action.to.status);
+
+      // Another device paid the Job: after Reload it is Completed, and its status can't be changed any more.
+      await open(action.from);
+      action.call().mockReturnValue(throwError(() => changedElsewhere()));
+
+      await action.run();
+
+      expect(text(root()), action.name).toContain(CONFLICT);
+
+      get.mockReturnValue(of(completedJob(8)));
+      await tap(named(root(), 'Reload'), `Reload after ${action.name} on a Job paid elsewhere`);
+
+      expect(get, action.name).toHaveBeenCalledTimes(2);
+      expect(shownStatus(), action.name).toBe(JobStatus.Completed);
+      expect(moreActions(), action.name).toBeNull();
+      expect(addVisit(), action.name).toBeNull();
+      showsNoBanner();
     }
   });
 
@@ -454,9 +471,9 @@ describe('JobPage: Cancel job and Move to Active', () => {
       [ACTIONS[0], ApiFieldErrorCode.Job_completed_locked, completedJob(5)],
       [ACTIONS[0], ApiFieldErrorCode.Job_already_canceled, canceledJob(5)],
       [ACTIONS[1], ApiFieldErrorCode.Job_not_canceled, activeJob({ version: 5 })],
-      // Moved back and paid on another device: the server says the same code.
-      [ACTIONS[1], ApiFieldErrorCode.Job_not_canceled, completedJob(5)],
     ];
+    // The server checks the version before the status rule (3.5-T1b), so these three codes come only when the version
+    // sent matches: a screen left stale by another device gets the `409` instead. The reload here is a safety net.
 
     for (const [action, code, latest] of cases) {
       await open(action.from);
