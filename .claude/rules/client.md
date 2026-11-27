@@ -86,7 +86,7 @@ src/client/
         │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts; job.service.ts (JobsClient.createJob);
         │   │                         #   new-job-page/ (the New job sheet, opened by Add job in the bar over the live screen with no route:
         │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
-        │   │                         #   banner; new-job-validators.ts), customer-row/ (the Customer part), visits-part/ (Visits, at most 5, by date and
+        │   │                         #   banner; new-job-validators.ts), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, stub until 3.4-T1c), job-card/ and job-customer-part/ (its Job card and Customer part, stubs), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: day, start, –end, Purpose, ›),
         │   │                         #   visit-sheet/ (Add visit, Edit visit and view only: `saved`, `deleted`, `closed`), visit-view.ts (VisitView, what
         │   │                         #   the card and sheet show), visit-now.ts (VISIT_NOW: the Provider's date and time now), jobs.testing.ts (spec
@@ -108,7 +108,7 @@ src/client/
         │                             #   tax-and-time-zone/ and account/)
         │
         ├── layout/provider-shell/    # Shell for the signed-in Provider: main-nav (tab bar, rail from 1024 px: link tabs and the Add job button),
-        │                             #   screen-header (title, ← Back, Notifications bell), provider-routes.ts (tabs in the order Jobs 2, Add job 3,
+        │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a worded `back` "‹ Jobs" and a `menu` "…", the last two drawn from 3.4-T1c), provider-routes.ts (tabs in the order Jobs 2, Add job 3,
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
         │                             #   app-history.service.ts (← Back through history), viewport.service.ts (1024 px signal)

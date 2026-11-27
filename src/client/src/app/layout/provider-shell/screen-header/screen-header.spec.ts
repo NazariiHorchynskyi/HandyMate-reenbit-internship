@@ -224,4 +224,84 @@ describe('ScreenHeader', () => {
       expect(url()).toBe('/tab');
     });
   });
+
+  // The Job screen's "‹ Jobs" and **…** (Design Note 3.4-T1b, decision A1). Found by accessible name only.
+  describe('a worded back and a menu given by a screen', () => {
+    /** The button or link in the header whose accessible name (`aria-label`, else its text) is `name`. */
+    function named(element: HTMLElement, name: string): HTMLElement | null {
+      return (
+        [...element.querySelectorAll<HTMLElement>('a, button')].find((candidate) => {
+          const candidateName = (
+            candidate.getAttribute('aria-label') ??
+            candidate.textContent ??
+            ''
+          )
+            .replace(/\s+/g, ' ')
+            .trim();
+          // A visible mark such as the "‹" of "‹ Jobs" may be part of the name.
+          return candidateName === name || candidateName.replace(/^[^\w]+/, '') === name;
+        }) ?? null
+      );
+    }
+
+    it('shows "‹ Jobs" in place of ← Back, and a tap opens its URL', async () => {
+      const element = await open('/tab/inner');
+      expect(back(element)).not.toBeNull();
+
+      TestBed.inject(ScreenHeaderService).setBack({ label: 'Jobs', url: '/plain' });
+      harness.detectChanges();
+
+      expect(back(element)).toBeNull();
+      const link = named(element, 'Jobs')!;
+      expect(link).not.toBeNull();
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
+
+      link.click();
+      await settle();
+      harness.detectChanges();
+
+      expect(url()).toBe('/plain');
+    });
+
+    it('shows **…** named "More actions" in place of the bell, and a tap runs it', async () => {
+      const element = await open('/tab/inner');
+      const run = vi.fn();
+
+      TestBed.inject(ScreenHeaderService).setMenu({ label: 'More actions', run });
+      harness.detectChanges();
+
+      expect(bell(element)).toBeNull();
+      const menu = named(element, 'More actions')!;
+      expect(menu).not.toBeNull();
+      menu.click();
+      expect(run).toHaveBeenCalledOnce();
+    });
+
+    it('goes back to ← Back and the bell when the screen clears what it gave', async () => {
+      const element = await open('/tab/inner');
+      const header = TestBed.inject(ScreenHeaderService);
+      header.setBack({ label: 'Jobs', url: '/plain' });
+      header.setMenu({ label: 'More actions', run: vi.fn() });
+      harness.detectChanges();
+      expect(named(element, 'Jobs')).not.toBeNull();
+      expect(named(element, 'More actions')).not.toBeNull();
+
+      header.clear();
+      harness.detectChanges();
+
+      expect(back(element)).not.toBeNull();
+      expect(bell(element)).not.toBeNull();
+      expect(named(element, 'Jobs')).toBeNull();
+      expect(named(element, 'More actions')).toBeNull();
+    });
+
+    it('without them is the header as before: ← Back below a tab, the bell, no "Jobs" and no "More actions"', async () => {
+      const element = await open('/tab/inner');
+
+      expect(back(element)).not.toBeNull();
+      expect(bell(element)).not.toBeNull();
+      expect(named(element, 'Jobs')).toBeNull();
+      expect(named(element, 'More actions')).toBeNull();
+    });
+  });
 });
