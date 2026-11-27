@@ -18,6 +18,7 @@ import {
   formatMoney,
   groupThousands,
   insertedText,
+  isDecimalComma,
   isInsertable,
   isMoneyText,
   parseMoney,
@@ -149,7 +150,15 @@ export class MoneyField implements FormValueControl<number | null> {
       }
     }
 
-    const inserted = inputType.startsWith('delete') ? '' : insertedBetween(previous, typed, before);
+    let inserted = inputType.startsWith('delete') ? '' : insertedBetween(previous, typed, before);
+    // A phone whose region uses a decimal comma has only "," on the decimal keypad: take a typed comma as the decimal
+    // point. Only the comma that went in at the caret becomes ".", never the field's own separators. The length does
+    // not change, so the caret stays where it was.
+    const kept = [previous.slice(0, before.start), previous.slice(before.end)];
+    if (isDecimalComma(inserted) && typed === kept.join(',')) {
+      next = kept.join('.');
+      inserted = '.';
+    }
     const plain = stripSeparators(next);
     if (!isInsertable(inserted) || !isMoneyText(plain)) {
       // Refused: the previous text, with the caret or selection where it was.
