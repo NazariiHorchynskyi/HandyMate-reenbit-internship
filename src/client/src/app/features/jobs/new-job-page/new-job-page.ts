@@ -29,23 +29,23 @@ import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
 import { cleanAddress } from '../../../shared/validation/contact-rules';
 import { errorMessages } from '../../../shared/validation/validation-messages';
-import { AddVisitSheet } from '../add-visit-sheet/add-visit-sheet';
 import { ChooseCustomer, ChosenCustomer } from '../choose-customer/choose-customer';
 import { CustomerRow } from '../customer-row/customer-row';
 import { JobService } from '../job.service';
+import { cleanOneLine, oneLine } from '../one-line-text';
+import { provideVisitNow } from '../visit-now';
+import { requestOf, visitViewOf } from '../visit-rules';
+import { VisitSheet } from '../visit-sheet/visit-sheet';
+import { VisitView } from '../visit-view';
 import { MAX_VISITS, VisitsPart, compareVisits } from '../visits-part/visits-part';
 import { JOB_FIELDS, JobError, JobField, JobFieldError, toJobError } from './job-errors';
-import {
-  NEW_JOB_ERROR,
-  NEW_JOB_MESSAGES,
-  NewJobModel,
-  cleanDescription,
-  newJobSchema,
-  oneLine,
-} from './new-job-validators';
+import { NEW_JOB_ERROR, NEW_JOB_MESSAGES, NewJobModel, newJobSchema } from './new-job-validators';
 
-/** What shows in place of the New job sheet (one sheet at a time): the form is drawn again when it closes, with every value kept. */
-type Child = 'chooseCustomer' | 'addVisit';
+/**
+ * What shows in place of the New job sheet (one sheet at a time): Choose customer or the Visit sheet (Add visit, Edit
+ * visit or view only). The form is drawn again when it closes, with every value kept.
+ */
+type Child = 'chooseCustomer' | 'visit';
 
 /** The last failure of Save, shown in the danger banner; Try again only when sending the same request can help. */
 interface Failure {
@@ -68,7 +68,10 @@ interface Failure {
  * - **Job description** is one trimmed line (a `<textarea>` so it wraps): Enter does nothing and pasted line breaks
  *   become a space. There is no limit while typing; over 100 characters shows an error on Save.
  * - **Visits** (`VisitsPart`): at least one and at most 5, kept by date and then start time. **Add visit** opens
- *   `<app-add-visit-sheet>` in place of the sheet, the same way.
+ *   `<app-visit-sheet>` (Add visit) in place of the sheet, the same way, and a tap on a card opens it for that Visit
+ *   as Edit visit (`unsaved`: nothing is saved yet, so a Visit that is over stays fixable). Its Save adds the Visit or puts it in place, its Delete removes
+ *   it (only when there is more than one); nothing is sent until the Job is saved, and no toast shows. "Now" for the
+ *   Visits is the Provider's time zone (`provideVisitNow()`).
  * - Save is always enabled. A bad form sends nothing, shows a message under each wrong part and focuses the first.
  *   A good one calls `JobService.create` once (a double tap sends once), then emits `navigated` with `/jobs/{id}`;
  *   no toast.
@@ -77,12 +80,12 @@ interface Failure {
  *   when a Customer is chosen); no connection or a server error shows "Couldn't save…" with **Try again** (the same
  *   request); any other code (`visit.*`, `429`) shows the text of its code in the banner, with no Try again.
  * - Cancel, ✕, Esc and Back (`requestClose()`) close an unchanged form at once and ask "Discard changes?" on a changed
- *   one, in the footer. Back with Choose customer or Add visit open closes that sheet, as its ✕ does.
+ *   one, in the footer. Back with Choose customer or the Visit sheet open closes that sheet, as its ✕ does (the Visit
+ *   sheet asks "Discard changes?" first after changes).
  */
 @Component({
   selector: 'app-new-job-page',
   imports: [
-    AddVisitSheet,
     Banner,
     ChooseCustomer,
     CustomerRow,
@@ -91,8 +94,10 @@ interface Failure {
     FormFooter,
     FormRoot,
     Sheet,
+    VisitSheet,
     VisitsPart,
   ],
+  providers: [provideVisitNow()],
   templateUrl: './new-job-page.html',
   styleUrl: './new-job-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,6 +115,7 @@ export class NewJobPage {
   private readonly footer = viewChild(FormFooter);
   private readonly customerRow = viewChild(CustomerRow);
   private readonly visitsPart = viewChild(VisitsPart);
+  private readonly visitSheet = viewChild(VisitSheet);
   private readonly banner = viewChild(Banner);
 
   protected readonly customerErrorId = 'job-customer-error';
@@ -122,6 +128,21 @@ export class NewJobPage {
 
   protected readonly customer = signal<ChosenCustomer | null>(null);
   protected readonly visits = signal<readonly CreateVisitRequest[]>([]);
+  /** The index in `visits` of the Visit open in the Visit sheet; `null` for Add visit. */
+  private readonly editedIndex = signal<number | null>(null);
+  /** The Visit open in the Visit sheet; `null` for Add visit. */
+  protected readonly editedVisit = computed(() => {
+    const index = this.editedIndex();
+    const visit = index === null ? undefined : this.visits()[index];
+    return visit === undefined ? null : visitViewOf(visit);
+  });
+  /** Delete visit shows: never on the only Visit. */
+  protected readonly canDeleteVisit = computed(() => this.visits().length > 1);
+  /**
+   * Every Visit is view only (a Completed or Canceled Job, Story 3.5): never on a new Job. The Visits part hides Add
+   * visit with it, and the Visit sheet shows every Visit view only.
+   */
+  protected readonly visitsReadOnly = false;
   /** The Address was filled from the first Customer chosen: later Customers keep what is there. */
   private addressFilled = false;
 
@@ -184,14 +205,26 @@ export class NewJobPage {
   });
 
   /**
-   * What Back does (the shell calls it): closes Choose customer or Add visit, else asks the footer, which closes an
-   * unchanged form and asks "Discard changes?" on a changed one.
+   * What Back does (the shell calls it): closes Choose customer; on the Visit sheet does what its ✕ does; else asks the
+   * footer, which closes an unchanged form and asks "Discard changes?" on a changed one.
    */
   requestClose(): void {
-    if (this.child() !== null) {
-      this.closeChild();
-    } else {
-      this.footer()?.requestClose();
+    switch (this.child()) {
+      case 'chooseCustomer':
+        this.closeChild();
+        break;
+      case 'visit': {
+        // Its ✕ (Discard first after changes); with no sheet rendered, the form simply comes back.
+        const sheet = this.visitSheet();
+        if (sheet) {
+          sheet.requestClose();
+        } else {
+          this.closeChild();
+        }
+        break;
+      }
+      default:
+        this.footer()?.requestClose();
     }
   }
 
@@ -207,7 +240,17 @@ export class NewJobPage {
     if (this.saving()) {
       return;
     }
-    this.child.set('addVisit');
+    this.editedIndex.set(null);
+    this.child.set('visit');
+  }
+
+  /** A Visit card was tapped: the Visit sheet opens for the Visit at `index` in `visits`. */
+  protected openVisit(index: number): void {
+    if (this.saving() || this.visits()[index] === undefined) {
+      return;
+    }
+    this.editedIndex.set(index);
+    this.child.set('visit');
   }
 
   /** Choose customer returned a Customer: the form comes back with it. */
@@ -230,30 +273,62 @@ export class NewJobPage {
     this.closeChild('customer');
   }
 
-  /** The Add visit sheet returned a Visit: the form comes back with it, the Visits sorted. */
-  protected onVisitAdded(visit: CreateVisitRequest): void {
-    // A second `done` before the child is removed is ignored.
-    if (this.child() !== 'addVisit') {
+  /**
+   * The Visit sheet saved a Visit: Add visit adds it, Edit visit puts it in place; the form comes back with the Visits
+   * sorted, "Add at least one visit." gone, and no toast.
+   */
+  protected onVisitSaved(visit: VisitView): void {
+    // A second `saved` before the child is removed is ignored.
+    if (this.child() !== 'visit') {
       return;
     }
-    // Never past the limit.
-    this.visits.update((visits) =>
-      visits.length >= MAX_VISITS ? visits : [...visits, visit].sort(compareVisits),
-    );
+    const index = this.editedIndex();
+    const request = requestOf(visit);
+    this.visits.update((visits) => {
+      if (index === null) {
+        // Never past the limit.
+        return visits.length >= MAX_VISITS ? visits : [...visits, request].sort(compareVisits);
+      }
+      return visits.map((old, i) => (i === index ? request : old)).sort(compareVisits);
+    });
     this.serverVisitsErrors.set([]);
-    this.closeChild('visits');
+    // Edit visit: back to the saved Visit's card, at its new place in the sorted list. Add visit: back to Add visit.
+    this.closeChild('visits', index === null ? null : this.visits().indexOf(request));
   }
 
-  /** Choose customer or Add visit closed: the form comes back, and the focus goes to what opened it. */
-  protected closeChild(focusOn: 'customer' | 'visits' | null = null): void {
+  /** Delete in "Delete this visit?": the Visit goes from the list (never the only one), and the form comes back. */
+  protected onVisitDeleted(): void {
+    const index = this.editedIndex();
+    if (this.child() !== 'visit' || index === null) {
+      return;
+    }
+    this.visits.update((visits) =>
+      visits.length > 1 ? visits.filter((_, i) => i !== index) : visits,
+    );
+    this.serverVisitsErrors.set([]);
+    this.closeChild('visits', null);
+  }
+
+  /**
+   * Choose customer or the Visit sheet closed: the form comes back, and the focus goes to what opened it (the card of
+   * the Visit at `visitIndex` in `visits` for Edit visit; Add visit, or the first card when it is hidden, otherwise).
+   */
+  protected closeChild(
+    focusOn: 'customer' | 'visits' | null = null,
+    visitIndex: number | null = this.editedIndex(),
+  ): void {
     const was = this.child();
     if (was === null) {
       return;
     }
     this.child.set(null);
+    this.editedIndex.set(null);
     const target = focusOn ?? (was === 'chooseCustomer' ? 'customer' : 'visits');
     afterNextRender(
-      () => (target === 'customer' ? this.customerRow() : this.visitsPart())?.focus(),
+      () =>
+        target === 'customer'
+          ? this.customerRow()?.focus()
+          : this.visitsPart()?.focus(visitIndex ?? undefined),
       { injector: this.injector },
     );
   }
@@ -298,7 +373,7 @@ export class NewJobPage {
       }
     };
     clean(this.form.address(), cleanAddress);
-    clean(this.form.description(), cleanDescription);
+    clean(this.form.description(), cleanOneLine);
     this.submitted.set(true);
     this.failure.set(null);
   }
@@ -415,7 +490,7 @@ export class NewJobPage {
     return {
       customerId: customer.id,
       address: cleanAddress(address) || undefined,
-      description: cleanDescription(description),
+      description: cleanOneLine(description),
       visits: [...this.visits()],
     };
   }

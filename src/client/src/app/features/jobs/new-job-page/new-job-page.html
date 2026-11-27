@@ -1,10 +1,18 @@
-<!-- The form is drawn again when Choose customer or Add visit closes; the page's signals keep every value. -->
+<!-- The form is drawn again when Choose customer or the Visit sheet closes; the page's signals keep every value. -->
 @switch (child()) {
   @case ('chooseCustomer') {
     <app-choose-customer (chosen)="onChosen($event)" (closed)="closeChild()" />
   }
-  @case ('addVisit') {
-    <app-add-visit-sheet (done)="onVisitAdded($event)" (closed)="closeChild()" />
+  @case ('visit') {
+    <app-visit-sheet
+      [visit]="editedVisit()"
+      [canDelete]="canDeleteVisit()"
+      [locked]="visitsReadOnly"
+      [unsaved]="true"
+      (saved)="onVisitSaved($event)"
+      (deleted)="onVisitDeleted()"
+      (closed)="closeChild()"
+    />
   }
   @default {
     <form [formRoot]="form">
@@ -81,7 +89,9 @@
               [visits]="visits()"
               [invalid]="visitsErrors().length > 0"
               [errorId]="visitsErrorId"
+              [readOnly]="visitsReadOnly"
               (addPressed)="addVisit()"
+              (opened)="openVisit($event)"
             />
             @if (visitsErrors().length > 0) {
               <app-field-error [errorId]="visitsErrorId" [messages]="visitsErrors()" />

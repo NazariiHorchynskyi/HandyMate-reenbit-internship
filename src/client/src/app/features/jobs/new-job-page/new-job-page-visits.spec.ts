@@ -1,6 +1,7 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ERROR_MESSAGES } from '../../../api/error-messages';
 import {
   ApiProblemDetailsCode,
@@ -8,9 +9,10 @@ import {
   CustomersClient,
 } from '../../../api/generated/api-client';
 import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
+import { CurrentUserService } from '../../../auth/current-user.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
-import { DIALOG_SELECTOR, accessibleName, findDialogIn, text } from '../jobs.testing';
+import { DIALOG_SELECTOR, accessibleName, findDialogIn, text, textOfIds } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../visit-now';
 import { NewJobPage } from './new-job-page';
 
@@ -46,26 +48,37 @@ describe('NewJobPage with the real Visits part and Visit sheet', () => {
   let fixture: ComponentFixture<NewJobPage>;
   let create: ReturnType<typeof vi.fn>;
 
-  beforeEach(async () => {
-    create = vi.fn(() => of());
-    TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        ToastService,
-        { provide: JobService, useValue: { create } },
-        {
-          provide: CustomersClient,
-          useValue: { listCustomers: () => of({ items: [ANA], archivedCount: 0 }) },
-        },
-        { provide: VISIT_NOW, useValue: () => NOW },
-      ],
-    });
+  /** The providers every test has; `VISIT_NOW` is added by `beforeEach`, not by the time zone tests. */
+  function pageProviders() {
+    return [
+      provideRouter([]),
+      ToastService,
+      { provide: JobService, useValue: { create } },
+      {
+        provide: CustomersClient,
+        useValue: { listCustomers: () => of({ items: [ANA], archivedCount: 0 }) },
+      },
+    ];
+  }
+
+  async function createPage(): Promise<void> {
     fixture = TestBed.createComponent(NewJobPage);
     document.body.appendChild(fixture.nativeElement as HTMLElement);
     await settle();
+  }
+
+  beforeEach(async () => {
+    create = vi.fn(() => of());
+    TestBed.configureTestingModule({
+      providers: [...pageProviders(), { provide: VISIT_NOW, useValue: () => NOW }],
+    });
+    await createPage();
   });
 
-  afterEach(() => (fixture.nativeElement as HTMLElement).remove());
+  afterEach(() => {
+    (fixture.nativeElement as HTMLElement).remove();
+    vi.useRealTimers();
+  });
 
   function root(): HTMLElement {
     return fixture.nativeElement as HTMLElement;
@@ -320,5 +333,172 @@ describe('NewJobPage with the real Visits part and Visit sheet', () => {
     expect(cards(GATE.purpose)).toHaveLength(1);
     expect(text(newJob())).not.toContain('Paint the gate');
     expect(field(newJob(), 'Job description').value).toBe('Fix the leak');
+  });
+
+  it('opens Edit visit with the focus back on the edited card after its Save', async () => {
+    await addVisit(GATE);
+    await addVisit(GUTTERS);
+
+    await tapCard(GATE.purpose);
+    await type(dialog('Edit visit'), 'Date', '2026-11-28');
+    await type(dialog('Edit visit'), 'Purpose', 'Paint the gate');
+    await tap(dialog('Edit visit'), 'Save');
+
+    expect(document.activeElement).toBe(cards('Paint the gate')[0]);
+  });
+
+  it('puts the focus on a Visit card after the fifth Visit, as Add visit is gone', async () => {
+    for (let n = 1; n <= 5; n++) {
+      await addVisit({
+        date: `2026-11-${25 + n}`,
+        start: '09:00',
+        end: '10:00',
+        purpose: `Mow lawn ${n}`,
+      });
+    }
+
+    expect(findButton(newJob(), 'Add visit')).toBeNull();
+    expect(cards('Mow lawn')).toContain(document.activeElement);
+  });
+
+  it('clears a server error of the Visits when a Visit is deleted', async () => {
+    const tooMany = ERROR_MESSAGES[ApiProblemDetailsCode.Job_too_many_visits];
+    create.mockReturnValueOnce(
+      throwError(() => ({
+        status: 400,
+        code: ApiProblemDetailsCode.Validation_failed,
+        errors: [{ field: 'visits', code: ApiProblemDetailsCode.Job_too_many_visits }],
+      })),
+    );
+    await tap(newJob(), 'Choose customer');
+    await tapRow(dialog('Choose customer'), ANA.name);
+    await type(newJob(), 'Job description', 'Fix the leak');
+    await addVisit(GATE);
+    await addVisit(GUTTERS);
+
+    await tap(newJob(), 'Save');
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(text(newJob())).toContain(tooMany);
+
+    await tapCard(GATE.purpose);
+    await tap(dialog('Edit visit'), 'Delete visit');
+    const confirm = [...root().querySelectorAll<HTMLElement>('[role="alertdialog"]')].find(
+      (candidate) => accessibleName(candidate) === 'Delete this visit?',
+    );
+    await tap(confirm!, 'Delete');
+
+    expect(cards(GATE.purpose)).toHaveLength(0);
+    expect(text(newJob())).not.toContain(tooMany);
+  });
+
+  describe('Back on the Visit sheet', () => {
+    function back(): Promise<void> {
+      fixture.componentInstance.requestClose();
+      return settle();
+    }
+
+    it('asks "Discard changes?" on a changed Visit, and nothing closes', async () => {
+      await addVisit(GATE);
+      await tapCard(GATE.purpose);
+      await type(dialog('Edit visit'), 'Purpose', 'Paint the gate');
+
+      await back();
+
+      const discard = discardDialog(root());
+      expect(discard).not.toBeNull();
+      expect(accessibleName(discard!)).toBe('Discard changes?');
+      expect(findDialog('Edit visit')).not.toBeNull();
+      expect(field(dialog('Edit visit'), 'Purpose').value).toBe('Paint the gate');
+    });
+
+    it('closes only "Delete this visit?" when it is open', async () => {
+      await addVisit(GATE);
+      await addVisit(GUTTERS);
+      await tapCard(GATE.purpose);
+      await tap(dialog('Edit visit'), 'Delete visit');
+      expect(root().querySelector('[role="alertdialog"]')).not.toBeNull();
+
+      await back();
+
+      expect(root().querySelector('[role="alertdialog"]')).toBeNull();
+      expect(findDialog('Edit visit')).not.toBeNull();
+      expect(field(dialog('Edit visit'), 'Purpose').value).toBe(GATE.purpose);
+    });
+  });
+
+  // The page provides VISIT_NOW in the Provider's time zone (provideVisitNow): no fixed "now" here, the clock is fixed
+  // at 1:30 AM on Nov 26 in New York (10:30 PM on Nov 25 in Los Angeles), whatever the runner's zone.
+  describe("in the Provider's time zone", () => {
+    const OVERNIGHT: VisitValues = {
+      date: '2026-11-25',
+      start: '22:00',
+      end: '01:00',
+      purpose: 'Check the boiler',
+    };
+    let timeZoneId: ReturnType<typeof signal<string | null>>;
+
+    beforeEach(async () => {
+      (fixture.nativeElement as HTMLElement).remove();
+      TestBed.resetTestingModule();
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-11-26T06:30:00Z'));
+      timeZoneId = signal<string | null>('America/Los_Angeles');
+      TestBed.configureTestingModule({
+        providers: [...pageProviders(), { provide: CurrentUserService, useValue: { timeZoneId } }],
+      });
+      await createPage();
+    });
+
+    /** The errors under Date in the Visit sheet named `name`. */
+    function dateErrors(name: string): string {
+      return textOfIds(field(dialog(name), 'Date').getAttribute('aria-describedby'));
+    }
+
+    /** The date Add visit opens on: today where the Provider works. */
+    async function addVisitOpensOn(): Promise<string> {
+      await tap(newJob(), 'Add visit');
+      const date = field(dialog('Add visit'), 'Date').value;
+      await tap(dialog('Add visit'), 'Close');
+      return date;
+    }
+
+    it('opens Add visit on Nov 25 in Los Angeles, and saves the Visit of Nov 25, 10 PM to 1 AM there', async () => {
+      expect(await addVisitOpensOn()).toBe('2026-11-25');
+      await addVisit(OVERNIGHT);
+      expect(text(cards(OVERNIGHT.purpose)[0])).toContain('11/25/2026, 10:00 PM–1:00 AM');
+
+      await tapCard(OVERNIGHT.purpose);
+      await tap(dialog('Edit visit'), 'Save');
+
+      expect(dialogNames()).toEqual(['New job']);
+      expect(cards(OVERNIGHT.purpose)).toHaveLength(1);
+    });
+
+    it('opens Add visit on Nov 26 in New York, and refuses the same Visit there as over', async () => {
+      await addVisit(OVERNIGHT);
+      timeZoneId.set('America/New_York');
+      await settle();
+      expect(await addVisitOpensOn()).toBe('2026-11-26');
+
+      await tapCard(OVERNIGHT.purpose);
+      await tap(dialog('Edit visit'), 'Save');
+
+      expect(dialogNames()).toEqual(['Edit visit']);
+      expect(dateErrors('Edit visit')).toContain(
+        ERROR_MESSAGES[ApiProblemDetailsCode.Visit_date_in_past],
+      );
+    });
+
+    it('keeps Edit visit and what was typed when the time zone changes while it is open', async () => {
+      await addVisit(OVERNIGHT);
+      await tapCard(OVERNIGHT.purpose);
+      await type(dialog('Edit visit'), 'Purpose', 'Check the heater');
+
+      timeZoneId.set('America/New_York');
+      await settle();
+
+      expect(dialogNames()).toEqual(['Edit visit']);
+      expect(field(dialog('Edit visit'), 'Purpose').value).toBe('Check the heater');
+    });
   });
 });
