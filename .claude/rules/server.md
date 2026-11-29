@@ -115,6 +115,7 @@ src/server/
 │   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
 │   ├── Jobs/
 │   │   ├── CreateJob/, GetJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/  # Command (or Query) + handler for each use case; create and the status changes read the saved Job back
+│   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit), JobList (today + rows)
 │   │   ├── JobStatusRuleErrors.cs, JobStatusChange.cs  # A broken status rule to its code on id; the shared save and read back of a status change
 │   │   ├── JobStatusChangeResult.cs, JobStatusChangeStatus.cs  # Outcomes of canceling a Job or moving it to Active
 │   │   ├── JobValidator.cs, VisitValidator.cs  # Field errors before anything is loaded; the Job one in the order of the request body; VisitValidator
@@ -138,6 +139,7 @@ src/server/
 │   │   │                             # Global query filter and write guard for IProviderOwned entities
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
 │   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
+│   │   ├── JobListReader.cs          # The Jobs list in one query: next Visit not yet over and last Visit by TOP(1) id + OUTER APPLY, newest creation day first
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
 │   │   ├── JobRepository.cs          # Jobs with their Visits: add, read with the Visits by date, start time and the entered order, find (tracked,
 │   │   │                             #   for Visit changes), Customer check
