@@ -38,7 +38,7 @@ One read endpoint for the Jobs screen, `GET /api/jobs`. It returns all of the si
 
 A Visit summary is `{ date, startTime, endTime, purpose }`, written like `VisitResponse`: `2026-11-30`, `08:00:00`, `09:00:00`, and an end earlier than the start means the next day. There is no Visit id or version: the row only opens the Job screen.
 
-**When a Visit is over.** A Visit ends at `date + endTime`, or a day later when `endTime < startTime`. It is over once its end is **at or before** the local now; a Visit that ends at 9:00 is over at 9:00:00. This is the same boundary as `IsVisitLocked` (`localNow >= end`). As a condition SQL can run, with today `T`, yesterday `Y` and the time now `t`, a Visit is **not over** when:
+**When a Visit is over.** A Visit ends at `date + endTime`, or a day later when `endTime < startTime`. It is over once its end is **at or before** the local now; a Visit that ends at 9:00 is over at 9:00:00. Only this `>=` comparison is shared with `IsVisitLocked`, which also waits for midnight after the Visit's day (section 1). As a condition SQL can run, with today `T`, yesterday `Y` and the time now `t`, a Visit is **not over** when:
 
 - `Date > T` (any later day);
 - or `Date = T` and (`EndTime < StartTime` (it ends tomorrow) or `EndTime > t`);
@@ -89,7 +89,7 @@ The last ordering columns (`[c0].[Id]`, `[c1].[Position]`) are added by EF Core 
 
 #### Option A: over at its end (`end <= now`)
 - **Pros:**
-  - The same boundary as `IsVisitLocked`; at 9:00 the 8:00–9:00 Visit has ended.
+  - The same `>=` comparison as `IsVisitLocked`; at 9:00 the 8:00–9:00 Visit has ended.
 - **Cons:**
   - None found.
 
@@ -158,7 +158,7 @@ The last ordering columns (`[c0].[Id]`, `[c1].[Position]`) are added by EF Core 
 
 ## 4. Chosen approach and why
 1. **A. Option A, over at its end.**  
-   **Reason:** one boundary in the whole app, the one `IsVisitLocked` already uses; a test checks a Visit ending exactly now.
+   **Reason:** the same `>=` comparison `IsVisitLocked` already uses at a Visit's end; a test checks a Visit ending exactly now.
 2. **B. Option A, by date, start time and order entered.**  
    **Reason:** the row shows the same Visit as the last card on the Job screen; for the BA (section 7).
 3. **C. Option A, `lastVisit` only when every Visit is over.**  
@@ -228,3 +228,14 @@ Nothing new.
 - handoff and summary – 0.25 h.
 
 **PR size:** about 1,600 lines in all: tests about 650, stubs and contract types about 250, this note about 200, the bodies about 150, `openapi.json` about 130, the generated client about 250. That is over the 1,000-line limit, and the QA test file adds to it. **Split into two stacked PRs along the two commits:** PR 1 with this note and commit (a) (about 1,000 lines), PR 2 with commit (b), `openapi.json`, the client, the spec and the QA test file (about 600 lines plus the QA file).
+
+## 9. Progress
+- **2026-11-29, done** as in section 4, on `task/jobs-list-endpoint-#309` (from `origin/feature/3.4-the-job-screen`):
+  - this note (`d8b9089`);
+  - failing tests and stubs (`53f6eb9`): 26 new tests failed for the right reason (Application 4, Infrastructure 17, Api 5; the `401` test passed already), every older test passed;
+  - the handler, the reader and the action, `openapi.json` and the regenerated client (`bd08ca1`), with the spec `spec-3-7-t1-jobs-list-endpoint.md`.
+- **Tests:** server Domain 399, Application 664, Architecture 18, Infrastructure 348 (1 skipped), Api 560 (9 skipped), 0 failed. Client: format and lint pass; 21 tests fail in 6 files of the 3.5-T2b status chip and Job menu stubs, which fail on the base branch too (their build, 3.5-T2c, is not merged into it), not from this task.
+- **Changed during review:** docs say "by creation day, newest first; Jobs of the same day in a stable order" (Jobs of one day come in id order, not by time); comments without decision labels; `ToString()` tests for the list records (no personal data); "the same boundary as `IsVisitLocked`" reworded here, as only the `>=` comparison is shared.
+- **Deferred** (`deferred-work.md`): paging or a server filter by tab once a Provider has a few thousand Jobs (risk 4).
+- **PR size:** PR 1, this note and the failing tests, +1,065 lines; PR 2, stacked on PR 1, the code, `openapi.json`, the client, the spec and `deferred-work.md`, +584 / −30, plus the QA test file.
+- **Actual:** about 50 min (2026-11-29, 19:58–20:48), including the three stops; the estimate was 3 h.
