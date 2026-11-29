@@ -1,0 +1,349 @@
+﻿using System.Data.SqlTypes;
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+
+using ServiceProvider.Application.Jobs.ListJobs;
+using ServiceProvider.Application.Providers;
+using ServiceProvider.Domain.Customers;
+using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Domain.Providers;
+using ServiceProvider.Infrastructure.Identity;
+using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
+
+namespace ServiceProvider.Infrastructure.Tests.Persistence;
+
+/// <summary>
+/// <see cref="JobListReader"/> on the test SQL Server container (<see cref="SqlServerTestDatabase"/>), Design Note 3.7-T1:
+/// the next and the last Visit at a fixed local now, the row content, the order, the isolation between Providers and the
+/// shape of the one SQL query.
+/// </summary>
+/// <remarks>
+/// Every test seeds Providers of its own, so tests share the database. The Jobs are created on <see cref="CreatedAt"/>,
+/// days before the local now the reader gets, so Visits on "yesterday" are valid when the Job is made.
+/// </remarks>
+public sealed class JobListReaderTests
+{
+    private const string Chicago = "America/Chicago";
+
+    private static readonly DateTimeOffset CreatedAt = new(2026, 11, 20, 18, 0, 0, TimeSpan.Zero);
+    private static readonly DateOnly Today = new(2026, 11, 29);
+    private static readonly DateOnly Yesterday = Today.AddDays(-1);
+    private static readonly DateOnly Tomorrow = Today.AddDays(1);
+
+    [Fact]
+    public async Task A_Provider_with_no_Jobs_gets_an_empty_list()
+    {
+        var provider = await SeedProviderAsync();
+
+        Assert.Empty(await ListAsync(provider.Id, At(10, 0)));
+    }
+
+    [Theory]
+    [InlineData(10, 0, 1)]
+    [InlineData(8, 30, 0)]
+    public async Task The_next_Visit_is_the_earliest_one_not_yet_over_and_the_last_Visit_is_null(int hour, int minute, int nextDayOffset)
+    {
+        var provider = await SeedProviderAsync();
+        await SaveJobAsync(
+            provider.Id,
+            visits:
+            [
+                new VisitInput(Tomorrow, new TimeOnly(8, 0), new TimeOnly(9, 0), "Tomorrow"),
+                new VisitInput(Yesterday, new TimeOnly(8, 0), new TimeOnly(9, 0), "Yesterday"),
+                new VisitInput(Today, new TimeOnly(8, 0), new TimeOnly(9, 0), "Today"),
+            ]);
+
+        var row = Assert.Single(await ListAsync(provider.Id, At(hour, minute)));
+
+        var expected = Today.AddDays(nextDayOffset);
+        Assert.Equal(
+            new JobListVisit(expected, new TimeOnly(8, 0), new TimeOnly(9, 0), nextDayOffset == 0 ? "Today" : "Tomorrow"),
+            row.NextVisit);
+        Assert.Null(row.LastVisit);
+    }
+
+    [Fact]
+    public async Task A_Visit_that_ends_exactly_now_is_over()
+    {
+        var provider = await SeedProviderAsync();
+        await SaveJobAsync(provider.Id, visits: [new VisitInput(Today, new TimeOnly(8, 0), new TimeOnly(9, 0), "Inspect the leak")]);
+
+        var running = Assert.Single(await ListAsync(provider.Id, At(8, 59, 59)));
+        var over = Assert.Single(await ListAsync(provider.Id, At(9, 0)));
+
+        var visit = new JobListVisit(Today, new TimeOnly(8, 0), new TimeOnly(9, 0), "Inspect the leak");
+        Assert.Equal(visit, running.NextVisit);
+        Assert.Null(running.LastVisit);
+        Assert.Null(over.NextVisit);
+        Assert.Equal(visit, over.LastVisit);
+    }
+
+    [Fact]
+    public async Task With_every_Visit_over_the_next_Visit_is_null_and_the_last_is_the_latest_by_date_and_start_time()
+    {
+        var provider = await SeedProviderAsync();
+        await SaveJobAsync(
+            provider.Id,
+            visits:
+            [
+                new VisitInput(Today, new TimeOnly(7, 0), new TimeOnly(8, 0), "Short one"),
+                new VisitInput(Today, new TimeOnly(6, 0), new TimeOnly(17, 0), "All day"),
+                new VisitInput(Yesterday, new TimeOnly(9, 0), new TimeOnly(10, 0), "Yesterday"),
+            ]);
+
+        var row = Assert.Single(await ListAsync(provider.Id, At(18, 0)));
+
+        // Decision B: the 7:00 Visit starts later, so it is the latest, although the 6:00 one ends later.
+        Assert.Null(row.NextVisit);
+        Assert.Equal(new JobListVisit(Today, new TimeOnly(7, 0), new TimeOnly(8, 0), "Short one"), row.LastVisit);
+    }
+
+    [Fact]
+    public async Task Two_Visits_at_the_same_date_and_start_time_are_ordered_by_the_order_entered()
+    {
+        var provider = await SeedProviderAsync();
+        await SaveJobAsync(
+            provider.Id,
+            visits:
+            [
+                new VisitInput(Tomorrow, new TimeOnly(8, 0), new TimeOnly(9, 0), "First entered"),
+                new VisitInput(Tomorrow, new TimeOnly(8, 0), new TimeOnly(10, 0), "Second entered"),
+            ]);
+
+        var next = Assert.Single(await ListAsync(provider.Id, At(10, 0)));
+        var last = Assert.Single(await ListAsync(provider.Id, new DateTime(2026, 12, 1, 0, 0, 0)));
+
+        Assert.Equal("First entered", next.NextVisit?.Purpose);
+        Assert.Null(next.LastVisit);
+        Assert.Null(last.NextVisit);
+        Assert.Equal("Second entered", last.LastVisit?.Purpose);
+    }
+
+    [Theory]
+    [InlineData(-1, 0, 30, true)]
+    [InlineData(-1, 1, 0, false)]
+    [InlineData(-1, 0, 59, true)]
+    [InlineData(0, 23, 30, true)]
+    [InlineData(-2, 0, 30, false)]
+    public async Task A_Visit_past_midnight_is_over_only_at_its_end_the_next_day(int dayOffset, int hour, int minute, bool isNext)
+    {
+        var provider = await SeedProviderAsync();
+        var visit = new VisitInput(Today.AddDays(dayOffset), new TimeOnly(22, 0), new TimeOnly(1, 0), "Emergency call");
+        await SaveJobAsync(provider.Id, visits: [visit]);
+
+        var row = Assert.Single(await ListAsync(provider.Id, At(hour, minute)));
+
+        var expected = new JobListVisit(visit.Date, visit.StartTime, visit.EndTime, visit.Purpose);
+        Assert.Equal(isNext ? expected : null, row.NextVisit);
+        Assert.Equal(isNext ? null : expected, row.LastVisit);
+    }
+
+    [Fact]
+    public async Task A_row_has_the_status_the_payment_and_the_cancel_days()
+    {
+        var provider = await SeedProviderAsync();
+        var active = await SaveJobAsync(provider.Id);
+        var canceled = await SaveJobAsync(provider.Id);
+        var completed = await SaveJobAsync(provider.Id);
+        await ChangeAsync(provider.Id, canceled.Id, job => job.Cancel(new DateOnly(2026, 11, 27)));
+        await ChangeAsync(provider.Id, completed.Id, job => job.Complete(new DateOnly(2026, 11, 26)));
+
+        var rows = (await ListAsync(provider.Id, At(10, 0))).ToDictionary(row => row.Id);
+
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(JobStatus.Active, rows[active.Id].Status);
+        Assert.Null(rows[active.Id].PaidOn);
+        Assert.Null(rows[active.Id].CanceledOn);
+        Assert.Equal(JobStatus.Canceled, rows[canceled.Id].Status);
+        Assert.Equal(new DateOnly(2026, 11, 27), rows[canceled.Id].CanceledOn);
+        Assert.Null(rows[canceled.Id].PaidOn);
+        Assert.Equal(JobStatus.Completed, rows[completed.Id].Status);
+        Assert.Equal(new DateOnly(2026, 11, 26), rows[completed.Id].PaidOn);
+        Assert.Null(rows[completed.Id].CanceledOn);
+    }
+
+    [Fact]
+    public async Task A_row_has_the_description_the_address_and_the_Customers_name_and_phones_in_saved_order_or_none()
+    {
+        var provider = await SeedProviderAsync();
+        var full = await SaveJobAsync(
+            provider.Id,
+            address: "12 Main St, Apt #4",
+            customerName: "Anna Rivers",
+            phones: ["5559998888", "5552345678"],
+            description: "Fix kitchen sink");
+        var empty = await SaveJobAsync(provider.Id, address: null, customerName: "Bob Stone", phones: [], description: "Mow the lawn");
+
+        var rows = (await ListAsync(provider.Id, At(10, 0))).ToDictionary(row => row.Id);
+
+        Assert.Equal("Fix kitchen sink", rows[full.Id].Description);
+        Assert.Equal("12 Main St, Apt #4", rows[full.Id].Address);
+        Assert.Equal("Anna Rivers", rows[full.Id].CustomerName);
+        Assert.Equal(["5559998888", "5552345678"], rows[full.Id].CustomerPhones);
+        Assert.Equal("Mow the lawn", rows[empty.Id].Description);
+        Assert.Null(rows[empty.Id].Address);
+        Assert.Equal("Bob Stone", rows[empty.Id].CustomerName);
+        Assert.Empty(rows[empty.Id].CustomerPhones);
+    }
+
+    [Fact]
+    public async Task Rows_are_ordered_newest_Job_first_and_Jobs_of_the_same_day_by_id()
+    {
+        var provider = await SeedProviderAsync();
+        var oldest = await SaveJobAsync(provider.Id, createdAt: CreatedAt.AddDays(-2));
+        var firstOfDay = await SaveJobAsync(provider.Id, createdAt: CreatedAt);
+        var secondOfDay = await SaveJobAsync(provider.Id, createdAt: CreatedAt.AddMinutes(5));
+        var middle = await SaveJobAsync(provider.Id, createdAt: CreatedAt.AddDays(-1));
+
+        var rows = await ListAsync(provider.Id, At(10, 0));
+
+        // SQL Server orders uniqueidentifier values its own way; SqlGuid compares them the same way.
+        Guid[] sameDay = [.. new[] { firstOfDay.Id, secondOfDay.Id }.OrderBy(id => new SqlGuid(id))];
+        Assert.Equal([sameDay[0], sameDay[1], middle.Id, oldest.Id], rows.Select(row => row.Id));
+    }
+
+    [Fact]
+    public async Task A_Job_with_no_Visits_has_neither_a_next_nor_a_last_Visit()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveJobAsync(provider.Id);
+
+        // No endpoint can delete the last Visit; only the database can leave a Job without one.
+        await using (var dbContext = await CreateContextAsync(provider.Id))
+        {
+            await dbContext.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM Visits WHERE JobId = {job.Id}");
+        }
+
+        var row = Assert.Single(await ListAsync(provider.Id, At(10, 0)));
+
+        Assert.Equal(job.Id, row.Id);
+        Assert.Null(row.NextVisit);
+        Assert.Null(row.LastVisit);
+    }
+
+    [Fact]
+    public async Task Each_Provider_sees_only_its_own_Jobs_and_nobody_signed_in_sees_none()
+    {
+        var providerA = await SeedProviderAsync();
+        var providerB = await SeedProviderAsync();
+        var jobOfA = await SaveJobAsync(providerA.Id);
+        var jobOfB = await SaveJobAsync(providerB.Id);
+
+        Assert.Equal(jobOfA.Id, Assert.Single(await ListAsync(providerA.Id, At(10, 0))).Id);
+        Assert.Equal(jobOfB.Id, Assert.Single(await ListAsync(providerB.Id, At(10, 0))).Id);
+        Assert.Empty(await ListAsync(currentProviderId: null, At(10, 0)));
+    }
+
+    [Fact]
+    public async Task The_list_is_read_by_one_SQL_command_with_OUTER_APPLY_and_no_ROW_NUMBER()
+    {
+        var provider = await SeedProviderAsync();
+        await SaveJobAsync(
+            provider.Id,
+            visits:
+            [
+                new VisitInput(Yesterday, new TimeOnly(8, 0), new TimeOnly(9, 0), "Yesterday"),
+                new VisitInput(Tomorrow, new TimeOnly(8, 0), new TimeOnly(9, 0), "Tomorrow"),
+            ]);
+
+        var commands = new List<string>();
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(await SqlServerTestDatabase.GetConnectionStringAsync())
+            .LogTo(commands.Add, [RelationalEventId.CommandExecuting])
+            .Options;
+        await using var dbContext = new AppDbContext(options, new FixedCurrentProvider(provider.Id));
+
+        Assert.Single(await new JobListReader(dbContext).ListAsync(At(10, 0), CancellationToken.None));
+
+        var sql = Assert.Single(commands);
+        Assert.Contains("OUTER APPLY", sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("ROW_NUMBER", sql, StringComparison.Ordinal);
+    }
+
+    private static DateTime At(int hour, int minute, int second = 0) => Today.ToDateTime(new TimeOnly(hour, minute, second));
+
+    private static async Task<IReadOnlyList<JobListItem>> ListAsync(Guid? currentProviderId, DateTime localNow)
+    {
+        await using var dbContext = await CreateContextAsync(currentProviderId);
+        return await new JobListReader(dbContext).ListAsync(localNow, CancellationToken.None);
+    }
+
+    // Loads the Job tracked, applies the change the way a handler does and saves it.
+    private static async Task ChangeAsync(Guid providerId, Guid jobId, Action<Job> change)
+    {
+        await using var dbContext = await CreateContextAsync(providerId);
+        var repository = new JobRepository(dbContext);
+        var stored = (await repository.FindAsync(jobId, CancellationToken.None))!;
+        change(stored);
+        Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+    }
+
+    /// <summary>A Customer and a Job of it, created at <paramref name="createdAt"/> (<see cref="CreatedAt"/> by default).</summary>
+    private static async Task<Job> SaveJobAsync(
+        Guid providerId,
+        IReadOnlyList<VisitInput>? visits = null,
+        string? address = null,
+        string customerName = "Test Customer",
+        IReadOnlyList<string>? phones = null,
+        string description = "Fix kitchen sink",
+        DateTimeOffset? createdAt = null)
+    {
+        var utcNow = createdAt ?? CreatedAt;
+        await using var dbContext = await CreateContextAsync(providerId);
+        var customer = Customer.Create(
+            providerId,
+            utcNow,
+            customerName,
+            "customer@example.com",
+            phones ?? ["5552345678"],
+            [new CustomerAddressInput("12 Main St", CustomerAddressLabel.Home)],
+            null,
+            null,
+            null);
+        dbContext.Customers.Add(customer);
+        var job = Job.Create(
+            providerId,
+            customer.Id,
+            utcNow,
+            Chicago,
+            address,
+            description,
+            visits ?? [new VisitInput(Tomorrow, new TimeOnly(9, 0), new TimeOnly(10, 0), "Fix the leak")]);
+        var repository = new JobRepository(dbContext);
+        repository.Add(job);
+        Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+        return job;
+    }
+
+    private static async Task<AppDbContext> CreateContextAsync(Guid? currentProviderId)
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(await SqlServerTestDatabase.GetConnectionStringAsync())
+            .Options;
+        ICurrentProvider currentProvider = currentProviderId is { } id ? new FixedCurrentProvider(id) : NoCurrentProvider.Instance;
+        return new AppDbContext(options, currentProvider);
+    }
+
+    /// <summary>A new user with a Provider. The database is shared, so the rows are unique to the test.</summary>
+    private static async Task<Provider> SeedProviderAsync()
+    {
+        await using var dbContext = await CreateContextAsync(currentProviderId: null);
+        var email = $"job-list.{Guid.NewGuid():N}@example.com";
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            NormalizedUserName = email.ToUpperInvariant(),
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+        };
+        var provider = Provider.Create(user.Id, DateTimeOffset.UtcNow, Chicago);
+        dbContext.Users.Add(user);
+        dbContext.Providers.Add(provider);
+        await dbContext.SaveChangesAsync();
+        return provider;
+    }
+
+    private sealed record FixedCurrentProvider(Guid? ProviderId) : ICurrentProvider;
+}

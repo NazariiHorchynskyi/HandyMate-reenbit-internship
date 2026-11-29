@@ -8,6 +8,7 @@ using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Jobs.CreateJob;
 using ServiceProvider.Application.Jobs.DeleteVisit;
 using ServiceProvider.Application.Jobs.GetJob;
+using ServiceProvider.Application.Jobs.ListJobs;
 using ServiceProvider.Application.Jobs.MoveToActive;
 using ServiceProvider.Application.Jobs.UpdateVisit;
 
@@ -26,7 +27,8 @@ public sealed class JobsController(
     UpdateVisitCommandHandler updateVisitHandler,
     DeleteVisitCommandHandler deleteVisitHandler,
     CancelJobCommandHandler cancelJobHandler,
-    MoveToActiveCommandHandler moveToActiveHandler) : ControllerBase
+    MoveToActiveCommandHandler moveToActiveHandler,
+    ListJobsQueryHandler listJobsHandler) : ControllerBase
 {
     private const string GetJobRoute = "GetJob";
 
@@ -63,6 +65,15 @@ public sealed class JobsController(
             _ => throw new InvalidOperationException($"Unknown {nameof(CreateJobStatus)}: {result.Status}."),
         };
     }
+
+    /// <summary>Returns every Job of the signed-in Provider with the Provider's local date, for the Jobs screen (Story 3.7).</summary>
+    /// <remarks>No paging and no search: <c>items</c> holds every Job, newest first, each with <c>nextVisit</c> (the earliest Visit not yet over in the Provider's time zone; a Visit is over once its end, a day later when the end is earlier than the start, is at or before now) or, when every Visit is over, <c>lastVisit</c> (the latest by date, start time and the order entered); <c>today</c> is the Provider's local date.</remarks>
+    [HttpGet(Name = "ListJobs")]
+    [ProducesResponseType<JobListResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public Task<ActionResult<JobListResponse>> ListAsync(CancellationToken cancellationToken) =>
+        Task.FromResult<ActionResult<JobListResponse>>(NotImplementedYet(cancellationToken));
 
     /// <summary>Returns one Job with its Visits; only the signed-in Provider's own Jobs (Story 3.1).</summary>
     /// <remarks>The same body as the create answer. Another Provider's Job returns the same <c>404 resource.not_found</c> as an id that does not exist: the response never confirms that an id exists. An id that is not a GUID matches no route (empty <c>404</c>).</remarks>
@@ -227,6 +238,13 @@ public sealed class JobsController(
             VisitChangeStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             _ => throw new InvalidOperationException($"Unknown {nameof(VisitChangeStatus)}: {result.Status}."),
         };
+
+    private ObjectResult NotImplementedYet(CancellationToken cancellationToken)
+    {
+        // Keeps the constructor contract without a "parameter is unread" warning until commit (b) uses the handler.
+        _ = (listJobsHandler, cancellationToken);
+        return StatusCode(StatusCodes.Status501NotImplemented, null);
+    }
 
     private CreatedAtRouteResult CreatedJob(JobResponse job) => CreatedAtRoute(GetJobRoute, new { id = job.Id }, job);
 }
