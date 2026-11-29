@@ -1,5 +1,6 @@
 ﻿using ServiceProvider.Application.Providers;
 using ServiceProvider.Application.Providers.GetProvider;
+using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Jobs.ListJobs;
 
@@ -14,12 +15,22 @@ public sealed class ListJobsQueryHandler(
     ICurrentProvider currentProvider,
     TimeProvider timeProvider)
 {
-    public Task<JobList> HandleAsync(ListJobsQuery query, CancellationToken cancellationToken)
+    /// <returns>Today in the Provider's time zone and the rows, by creation day, newest first; Jobs of the same day in a stable order (empty when there are none).</returns>
+    public async Task<JobList> HandleAsync(ListJobsQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        // Keeps the constructor contract without a "parameter is unread" warning until commit (b) uses them.
-        _ = (reader, providerReader, currentProvider, timeProvider, cancellationToken);
-        throw new NotImplementedException();
+        // Every endpoint requires a token with a valid provider_id, so a missing one is a bug, not an expected outcome.
+        var providerId = currentProvider.ProviderId
+            ?? throw new InvalidOperationException("Jobs can be listed only by a signed-in Provider.");
+
+        // The signed-in Provider's own row always exists; only a deleted account could miss it.
+        var timeZoneId = await providerReader.FindTimeZoneAsync(providerId, cancellationToken)
+            ?? throw new InvalidOperationException("The signed-in Provider was not found.");
+
+        var localNow = JobRules.NowIn(timeProvider.GetUtcNow(), timeZoneId);
+        var items = await reader.ListAsync(localNow, cancellationToken);
+
+        return new JobList(DateOnly.FromDateTime(localNow), items);
     }
 }

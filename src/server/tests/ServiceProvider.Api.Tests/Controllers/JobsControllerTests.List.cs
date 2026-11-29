@@ -10,8 +10,8 @@ namespace ServiceProvider.Api.Tests.Controllers;
 /// <summary>
 /// <c>GET /api/jobs</c> (Story 3.7, Design Note 3.7-T1): the Provider's local date and every Job with its next or last
 /// Visit, with the isolation between Providers. The Jobs are made through <c>POST /api/jobs</c>, so their Visits are in the
-/// future; the time rules are checked by the reader tests. The action answers <c>501</c> until commit (b). The database
-/// tests run on the test SQL Server container (<see cref="SqlServerTestDatabase"/>).
+/// future; the time rules are checked by the reader tests. The database tests run on the test SQL Server container
+/// (<see cref="SqlServerTestDatabase"/>).
 /// </summary>
 public sealed partial class JobsControllerTests
 {
@@ -151,7 +151,6 @@ public sealed partial class JobsControllerTests
         Assert.Equal(jobOfB.GetProperty("id").GetGuid(), row.GetProperty("id").GetGuid());
     }
 
-    // Passes with the stub already: the fallback authorization policy answers before any action runs.
     [Fact]
     public async Task List_without_a_token_returns_401()
     {
