@@ -28,6 +28,7 @@ using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Jobs.CreateJob;
 using ServiceProvider.Application.Jobs.DeleteVisit;
 using ServiceProvider.Application.Jobs.GetJob;
+using ServiceProvider.Application.Jobs.ListJobs;
 using ServiceProvider.Application.Jobs.MoveToActive;
 using ServiceProvider.Application.Jobs.UpdateVisit;
 using ServiceProvider.Application.Providers.CompleteOnboarding;
@@ -81,6 +82,7 @@ public static class DependencyInjection
         services.AddScoped<DeleteCatalogItemCommandHandler>();
         services.AddScoped<CreateJobCommandHandler>();
         services.AddScoped<GetJobQueryHandler>();
+        services.AddScoped<ListJobsQueryHandler>();
         services.AddScoped<AddVisitCommandHandler>();
         services.AddScoped<UpdateVisitCommandHandler>();
         services.AddScoped<DeleteVisitCommandHandler>();
