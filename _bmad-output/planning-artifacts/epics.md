@@ -1399,9 +1399,9 @@ So that I stop forgetting appointments.
 
 **Given** a Visit card
 **When** it renders
-**Then** on the left it shows the day in blue ("Today", "Tomorrow", or the weekday and date, for example "Mon, Nov 30"), the start time in bold below it, for example "9:00 AM", and the end time in grey below that, for example "–10:00 AM"; then a thin vertical line, the purpose in bold, centred vertically, and › on the right (FR22; UX-DR4; BA decision, 25 Nov 2026; was: "11/23/2026, 8:00 AM–12:00 PM" in bold with the purpose below, BA decision, 24 Nov 2026)
+**Then** the first line shows the date and the time window in bold, for example "11/30/2026, 9:00 AM–10:00 AM": always the date, never "Today" or "Tomorrow", also for today's Visit; the purpose is in grey below it, and › is on the right; the card is the same on the Job screen and on the New Job form (FR22; UX-DR4; BA decision, 30 Nov 2026; was: the day in blue on the left, the start and end time below it, a thin vertical line and the purpose in bold, BA decision, 25 Nov 2026)
 **And** a long purpose wraps onto more lines and is never cut off (BA decision, 25 Nov 2026)
-**And** a Visit that runs past midnight is one Visit: when its end time is earlier than its start time, the end is on the next day and the card marks it "(next day)" (FR22; BA decision, 25 Nov 2026); where the mark sits on the card isn't decided yet
+**And** a Visit that runs past midnight is one Visit: when its end time is earlier than its start time, the end is on the next day and the card shows the end time on its own line: "12/01/2026, 10:00 PM", then "–1:00 AM next day" (FR22; BA decision, 25 Nov 2026; mark: BA decision, 30 Nov 2026)
 
 **Given** I tap **Add visit**
 **When** the "Add visit" sheet (P-08) opens
@@ -1422,6 +1422,7 @@ So that I stop forgetting appointments.
 **Then** the Visit isn't saved and a short message is shown under the field: all four fields are required (BA decision, 24 Nov 2026)
 **And** the messages are: no date, "Choose a date."; no start time, "Choose a start time."; no end time, "Choose an end time."; the end equal to the start, "End time must be after the start."; no purpose, "Add a purpose." (BA decision, 24 Nov 2026; end equal to the start: BA decision, 25 Nov 2026)
 **And** an end time earlier than the start time isn't an error: the Visit ends on the next day (FR22; BA decision, 25 Nov 2026)
+**And** a grey line under End time then says when the Visit ends, for example "Ends the next day, 12/02/2026" for a Visit on 12/01/2026 (BA decision, 30 Nov 2026)
 
 **Given** a valid Visit
 **When** I tap **Save**
