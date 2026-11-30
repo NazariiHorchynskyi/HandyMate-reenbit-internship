@@ -138,3 +138,20 @@
 - Domain and Application, with `JobRule` and the rename to `JobChange` – 1 h;
 - repository, actions, DTOs, `openapi.json`, client, text and client fixtures – 0.5 h;
 - checks, code review and review, fixes – 1 h.
+
+## 9. Progress
+- **2026-11-30, done** as in section 4, in two stacked PRs instead of three commits in one (decision 9):
+  - PR 1 (`task/delete-edit-api-#307`, into `feature/3.6-delete-edit-job`): this note (`4828c33`); the Domain, the shared Application parts and the persistence (`834608c`): `Job.Update`, `GuardDelete`, `JobRule`, `JobRules.IsLocked` and `CanBeDeleted`, `ValidateEdit`, `JobRuleErrors`, the `JobChange` rename, `JobRepository.Remove` and the three read flags, the text of `job.cannot_be_deleted`. About +1,190 / −125 lines.
+  - PR 2 (`task/delete-edit-api-endpoints-#307`, on PR 1): the `UpdateJob` and `DeleteJob` handlers, `PUT` and `DELETE /api/jobs/{id}`, the three fields in `JobResponse`, `openapi.json`, the client and its spec fixtures, `.claude/rules/server.md` and this section. About +1,100 / −20 lines, plus about 420 generated.
+  - Built with `bmad-build` (spec `_bmad-output/implementation-artifacts/spec-3-6-t1-edit-and-delete-job-endpoints.md`), tests first: with the stubs only the new tests failed, then all passed.
+- **Choices this note left open, made in the build:** `JobRuleErrors` is public, so the mapping of `CannotBeDeleted` (no Job reaches it before Epic 4) is tested; the three new fields come after `Version`; `Job.Update` checks its values before the status, as `Cancel`.
+- **Changed after review** (build review and `bmad-review`):
+  - **One lock rule:** `JobRules.IsLocked(status)` (every status but Active) is the only place that decides a Job is locked; the Visit guards, `Update` and `GuardDelete` use it, and `CanBeDeleted` is `!IsLocked` until Epics 4–5. Each guard keeps its code. `JobLockTests` checks every `JobStatus` against every guard. `Cancel` keeps its own check (Canceled there is "already canceled").
+  - **Read back:** a Job deleted on another device right after a save is not found (`404`), not an `InvalidOperationException` (`500`); this changes 3.5-T1b decision E1 for cancel and move to Active too.
+  - **Errors on `id`:** `JobChangeStatus.Invalid` and the `PUT` remarks say an error on `id` is the Job's state (the client reloads), not a field to fix.
+  - **The two "has" flags:** a TODO in `JobRepository.GetAsync` and a `deferred-work.md` entry for Epics 4–6.
+  - **New tests:** races through a wrapped repository (a Visit added before an edit's save → `409`; a Visit added or edited before a delete's save → `409`; a delete right after an edit's save → `404`), a `PUT` with a `null` body → `400`, a `PUT` without `address` clears it.
+  - Two `ErrorCodes` summaries name the edit and the delete.
+- **Accepted, not changed:** two deletes, or an edit and a delete, racing on one Job answer `409`, not `404` (Reload then shows not found); an edit that changes nothing still raises `version` (the Edit sheet sends nothing without changes); a delete takes no version (decision D2, risk 8).
+- **Tests:** server Domain 437, Application 693, Infrastructure 336 (1 skipped), Api 579 (9 skipped), Architecture 18, 0 failed. Client format, lint and build pass; `npm test` has 21 failures from commit `43d381b` (the 3.5-T2b stubs with their failing tests) on the base branch, none from this task; merging `feature/3.4-the-job-screen` (PR #312) fixes them.
+- **Actual:** about 2 h 15 min (2026-11-30, 10:28–12:41), including both reviews and the PR split; the estimate was 3.5 h.
