@@ -31,6 +31,7 @@ import {
   UpdateVisitRequest,
   VisitResponse,
 } from '../../../api/generated/api-client';
+import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import {
@@ -45,6 +46,8 @@ import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog'
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { JobCard } from '../job-card/job-card';
 import { JobCustomerPart } from '../job-customer-part/job-customer-part';
+import { jobDeleteText } from '../job-delete-text';
+import { JobForm } from '../job-form/job-form';
 import { JobMenu } from '../job-menu/job-menu';
 import { JobService } from '../job.service';
 import { VisitError, toVisitError } from '../visit-errors';
@@ -60,13 +63,13 @@ export const JOB_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try 
 /** A Job that is gone, or never was this Provider's (the API does not tell the two apart). */
 export const JOB_NOT_FOUND_MESSAGE = 'This job no longer exists.';
 
-/** The two status changes of the Job menu. */
-type StatusAction = 'cancel' | 'moveToActive';
+/** The actions of the Job menu that the page sends itself: the two status changes and Delete job. */
+type JobAction = 'cancel' | 'moveToActive' | 'delete';
 
-/** A status change that failed and shows a banner: "Couldn't save…" with Try again, or the conflict with Reload. */
-interface StatusFailure {
+/** A Job action that failed and shows a banner: "Couldn't save…" with Try again, or the conflict with Reload. */
+interface JobFailure {
   readonly kind: 'save' | 'conflict';
-  readonly action: StatusAction;
+  readonly action: JobAction;
 }
 
 /** The `400` codes of a status rule (Design Note 3.5-T1b): the Job is not in the status the screen showed. */
@@ -76,7 +79,23 @@ const STATUS_RULE_CODES: readonly ApiFieldErrorCode[] = [
   ApiFieldErrorCode.Job_not_canceled,
 ];
 
-/** The key the page adds to `history.state` on the history entry of the Visit sheet that is open over the Job. */
+/**
+ * The `400` codes that refuse a delete (Design Note 3.6-T1): the Job can't be deleted now (no longer Active, or locked by
+ * a document). The Job is read again and the menu shows what is allowed.
+ */
+const DELETE_RULE_CODES: readonly ApiFieldErrorCode[] = [
+  ApiFieldErrorCode.Job_cannot_be_deleted,
+  ApiFieldErrorCode.Job_locked,
+  ApiFieldErrorCode.Job_completed_locked,
+];
+
+/** The Jobs list, where the Provider lands after a delete. */
+const JOBS_URL = '/jobs';
+
+/**
+ * The key the page adds to `history.state` on the history entry of the Visit sheet or the Edit job sheet that is open
+ * over the Job.
+ */
 const OVERLAY_ENTRY_KEY = 'jobVisitSheet';
 
 /** The request the Visit sheet sent last: what **Try again** sends once more. */
@@ -117,6 +136,15 @@ type Attempt =
  * reads the Job again with no banner (a `404` then shows "This job no longer exists."); no signal, a `500` or anything
  * else shows "Couldn't save…" with **Try again**, which sends the same action again.
  *
+ * Edit and Delete job (Design Note 3.6-T2; `layouts/job-edit/`): **Edit** in the menu opens the Edit job sheet
+ * (`JobForm` with `job`) over the screen, with one history entry (Back acts as its ✕). It sends its own Save; its
+ * `saved` Job is set into the resource (no new read) and the sheet closes; `reloadRequested` closes it and reads the
+ * Job again. **Delete job** (only when `canBeDeleted`) asks "Delete this job?" with the text of `jobDeleteText`
+ * (danger, Keep job first); the delete is sent once with no version. A `204` or a `404` opens the Jobs list with
+ * `AppHistoryService.backTo('/jobs')` (the menu and the dialog hold no history entry); no toast. No signal or a `500`
+ * shows "Couldn't save…" with **Try again** in the status banner's place, which sends the delete again with no dialog;
+ * a `409` or a delete rule `400` reads the Job again, with no banner.
+ *
  * States, as on the Customer card: a skeleton after 300 ms, "Couldn't load. Check your signal and try again." with
  * **Try again**, and a `404` (a problem body or a bare `404`) as "This job no longer exists." with "Back to jobs".
  */
@@ -127,6 +155,7 @@ type Attempt =
     ConfirmDialog,
     JobCard,
     JobCustomerPart,
+    JobForm,
     JobMenu,
     RouterLink,
     ScreenContent,
@@ -145,10 +174,12 @@ export class JobPage {
   private readonly jobs = inject(JobService);
   private readonly route = inject(ActivatedRoute);
   private readonly header = inject(ScreenHeaderService);
+  private readonly appHistory = inject(AppHistoryService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly visitSheet = viewChild(VisitSheet);
   private readonly visitsPart = viewChild(VisitsPart);
+  private readonly jobForm = viewChild(JobForm);
 
   protected readonly loadErrorText = JOB_LOAD_ERROR_MESSAGE;
   protected readonly notFoundText = JOB_NOT_FOUND_MESSAGE;
@@ -161,18 +192,20 @@ export class JobPage {
   protected readonly menuOpen = signal(false);
   /** "Cancel this job?" is open. */
   protected readonly confirming = signal(false);
-  /** A status change is on its way. */
-  protected readonly statusSaving = signal(false);
+  /** "Delete this job?" is open. */
+  protected readonly confirmingDelete = signal(false);
+  /** A status change or a delete is on its way (and stays so once the Job is deleted: the page is about to go). */
+  protected readonly actionSaving = signal(false);
   /**
-   * A status change, a request of the Visit sheet or a read of the Job (the status Reload or the sheet's) is on its
-   * way: **…**, the dialog, Try again and Reload do nothing, so nothing is sent with the version of a Job that is about
-   * to change.
+   * A Job action, a request of the Visit sheet or a read of the Job (the status Reload or the sheet's) is on its
+   * way: **…**, the dialogs, Try again and Reload do nothing, so nothing is sent with the version of a Job that is
+   * about to change.
    */
   protected readonly busy = computed(
-    () => this.statusSaving() || this.saving() || this.reloading() || this.job.isLoading(),
+    () => this.actionSaving() || this.saving() || this.reloading() || this.job.isLoading(),
   );
-  /** The last status change failed and shows a banner. */
-  protected readonly failure = signal<StatusFailure | null>(null);
+  /** The last Job action failed and shows a banner. */
+  protected readonly failure = signal<JobFailure | null>(null);
   private readonly failureBanner = viewChild<Banner>('failureBanner');
 
   private readonly id = toSignal(
@@ -197,8 +230,16 @@ export class JobPage {
   /** Completed and Canceled Jobs cannot change their Visits. */
   protected readonly visitsReadOnly = computed(() => this.job.value()?.status !== JobStatus.Active);
 
+  /** The second sentence of "Delete this job?", if any. */
+  protected readonly deleteText = computed(() => {
+    const job = this.job.hasValue() ? this.job.value() : undefined;
+    return (job && jobDeleteText(job)) ?? undefined;
+  });
+
   /** The Visit sheet shows over the screen. */
   protected readonly sheetOpen = linkedSignal({ source: this.id, computation: () => false });
+  /** The Edit job sheet shows over the screen. */
+  protected readonly editOpen = linkedSignal({ source: this.id, computation: () => false });
   /** The index in the Job's `visits` of the Visit open in the sheet; `null` for Add visit. */
   private readonly editedIndex = signal<number | null>(null);
   /** The Visit open in the sheet; `null` for Add visit. */
@@ -221,12 +262,18 @@ export class JobPage {
   /** The request sent last: Try again sends it once more. */
   private attempt: Attempt | null = null;
 
-  /** The one history entry for the sheet that is open over the Job (the helper is shared with My Items). */
+  /**
+   * The one history entry for the sheet that is open over the Job, the Visit sheet or Edit job (the helper is shared
+   * with My Items). The menu and the dialogs have none.
+   */
   private readonly history = new OverlayHistory({
     key: OVERLAY_ENTRY_KEY,
-    isOpen: () => this.sheetOpen(),
+    isOpen: () => this.sheetOpen() || this.editOpen(),
     onBack: () => this.onBack(),
-    onAway: () => this.closeSheet(),
+    onAway: () => {
+      this.closeSheet();
+      this.closeEdit();
+    },
   });
 
   constructor() {
@@ -246,7 +293,7 @@ export class JobPage {
   }
 
   protected addVisit(): void {
-    if (this.saving() || this.reloading() || this.statusSaving()) {
+    if (this.saving() || this.reloading() || this.actionSaving()) {
       return;
     }
     this.openSheet(null);
@@ -257,7 +304,7 @@ export class JobPage {
     if (
       this.saving() ||
       this.reloading() ||
-      this.statusSaving() ||
+      this.actionSaving() ||
       this.job.value()?.visits[index] === undefined
     ) {
       return;
@@ -301,6 +348,16 @@ export class JobPage {
    * entry back.
    */
   private onBack(): void {
+    if (this.editOpen()) {
+      // Its ✕: closes an unchanged form, asks "Discard changes?" on a changed one, nothing while it saves.
+      const form = this.jobForm();
+      if (form) {
+        form.requestClose();
+      } else {
+        this.closeEdit();
+      }
+      return;
+    }
     const sheet = this.visitSheet();
     if (sheet) {
       sheet.requestClose();
@@ -521,6 +578,56 @@ export class JobPage {
     this.menuOpen.set(false);
   }
 
+  /** **Edit** in the menu: the menu closes and the Edit job sheet opens over the Job, with its history entry. */
+  protected openEdit(): void {
+    this.menuOpen.set(false);
+    if (this.busy() || !this.job.hasValue()) {
+      return;
+    }
+    this.editOpen.set(true);
+    this.history.enter();
+  }
+
+  /** The Edit job sheet closed (✕, Cancel, Esc, Discard, or Save with nothing changed); its history entry is given back. */
+  protected closeEdit(): void {
+    if (!this.editOpen()) {
+      return;
+    }
+    this.editOpen.set(false);
+    this.history.leave();
+  }
+
+  /** Edit job saved the Job: the screen shows the returned Job (and its next `version`), and the sheet closes. */
+  protected onEdited(job: JobResponse): void {
+    if (!this.editOpen()) {
+      return;
+    }
+    this.failure.set(null);
+    this.job.set(job);
+    this.closeEdit();
+  }
+
+  /** Edit job asks for a new read (Reload, a locked Job, a `404`): the sheet closes and the Job is read again. */
+  protected reloadAfterEdit(): void {
+    if (!this.editOpen()) {
+      return;
+    }
+    this.closeEdit();
+    this.failure.set(null);
+    this.job.reload();
+  }
+
+  /** **Delete job** in the menu: the menu closes and the dialog asks first. */
+  protected askToDelete(): void {
+    this.menuOpen.set(false);
+    this.confirmingDelete.set(true);
+  }
+
+  /** **Keep job**, Esc or the scrim of "Delete this job?" (the dialog ignores them while busy). */
+  protected keepJobFromDelete(): void {
+    this.confirmingDelete.set(false);
+  }
+
   /** **Cancel job** in the menu: the menu closes and the dialog asks first. */
   protected askToCancel(): void {
     this.menuOpen.set(false);
@@ -535,14 +642,14 @@ export class JobPage {
   /** **Move to Active** in the menu: the menu closes and the move is sent at once. */
   protected moveToActive(): void {
     this.menuOpen.set(false);
-    void this.sendStatus('moveToActive');
+    void this.sendAction('moveToActive');
   }
 
   /** **Try again** in the "Couldn't save…" banner: the same action, with the version of the Job shown. */
   protected retry(): void {
     const failure = this.failure();
     if (failure) {
-      void this.sendStatus(failure.action);
+      void this.sendAction(failure.action);
     }
   }
 
@@ -555,30 +662,59 @@ export class JobPage {
     this.job.reload();
   }
 
-  /** Sends `action` with the version of the Job shown; the dialog closes when the answer is in. */
-  protected async sendStatus(action: StatusAction): Promise<void> {
+  /**
+   * Sends `action`: a status change with the version of the Job shown, a delete with none. The dialog closes when the
+   * answer is in.
+   */
+  protected async sendAction(action: JobAction): Promise<void> {
     const job = this.job.value();
     if (!job || this.busy()) {
       return;
     }
-    this.statusSaving.set(true);
+    this.actionSaving.set(true);
+    let deleted = false;
     try {
-      const changed = await firstValueFrom(
-        action === 'cancel'
-          ? this.jobs.cancel(job.id, job.version)
-          : this.jobs.moveToActive(job.id, job.version),
-      );
-      if (!this.destroyRef.destroyed) {
-        this.failure.set(null);
-        this.job.set(changed);
+      if (action === 'delete') {
+        await this.deleteJob(job.id);
+        deleted = true;
+      } else {
+        const changed = await firstValueFrom(
+          action === 'cancel'
+            ? this.jobs.cancel(job.id, job.version)
+            : this.jobs.moveToActive(job.id, job.version),
+        );
+        if (!this.destroyRef.destroyed) {
+          this.failure.set(null);
+          this.job.set(changed);
+        }
       }
     } catch (error: unknown) {
       if (!this.destroyRef.destroyed) {
-        this.onStatusFailed(action, error);
+        this.onActionFailed(action, error);
       }
     } finally {
-      this.statusSaving.set(false);
+      // A deleted Job keeps the page busy: it is about to go, and nothing may be sent for it.
+      if (!deleted) {
+        this.actionSaving.set(false);
+      }
       this.confirming.set(false);
+      this.confirmingDelete.set(false);
+    }
+    if (deleted && !this.destroyRef.destroyed) {
+      this.failure.set(null);
+      // The menu and the dialog hold no history entry, so the Job's own entry is the current one.
+      this.appHistory.backTo(JOBS_URL);
+    }
+  }
+
+  /** `DELETE` of the Job; a Job already gone (`404`) is deleted too. */
+  private async deleteJob(id: string): Promise<void> {
+    try {
+      await firstValueFrom(this.jobs.delete(id), { defaultValue: undefined });
+    } catch (error: unknown) {
+      if (!isNotFound(error)) {
+        throw error;
+      }
     }
   }
 
@@ -589,29 +725,44 @@ export class JobPage {
     }
   }
 
-  private onStatusFailed(action: StatusAction, error: unknown): void {
-    if (isStatusRuleRefusal(error) || isNotFound(error)) {
+  private onActionFailed(action: JobAction, error: unknown): void {
+    const refused =
+      action === 'delete'
+        ? isConflict(error) || isRuleRefusal(error, DELETE_RULE_CODES)
+        : isRuleRefusal(error, STATUS_RULE_CODES) || isNotFound(error);
+    if (refused) {
       // The Job is not what the screen showed, or is gone: it is read again and shown as it is, with no banner.
       this.failure.set(null);
       this.job.reload();
       return;
     }
-    const conflict =
-      (error as Partial<ApiProblemDetails> | undefined)?.code ===
-      ApiProblemDetailsCode.Resource_changed_elsewhere;
-    this.failure.set({ kind: conflict ? 'conflict' : 'save', action });
+    this.failure.set({ kind: isConflict(error) ? 'conflict' : 'save', action });
     afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });
   }
 }
 
-/** A `400 validation.failed` with a status rule code on `id` (Design Note 3.5-T1b, `JobStatusRuleErrors`). */
-function isStatusRuleRefusal(error: unknown): boolean {
+/**
+ * A `400 validation.failed` with one of `codes` on `id`: a status rule (Design Note 3.5-T1b, `JobStatusRuleErrors`) or
+ * a delete rule (Design Note 3.6-T1).
+ */
+function isRuleRefusal(error: unknown, codes: readonly ApiFieldErrorCode[]): boolean {
   const problem = error as Partial<ApiProblemDetails> | undefined;
   return (
     problem?.code === ApiProblemDetailsCode.Validation_failed &&
     (problem.errors ?? []).some(
-      (fieldError) => fieldError.field === 'id' && STATUS_RULE_CODES.includes(fieldError.code),
+      (fieldError) => fieldError.field === 'id' && codes.includes(fieldError.code),
     )
+  );
+}
+
+/**
+ * `409 resource.changed_elsewhere` (or a bare `409`, as `toJobError` reads it): the Job was changed on another
+ * device.
+ */
+function isConflict(error: unknown): boolean {
+  const problem = error as { code?: unknown; status?: unknown } | undefined;
+  return (
+    problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere || problem?.status === 409
   );
 }
 

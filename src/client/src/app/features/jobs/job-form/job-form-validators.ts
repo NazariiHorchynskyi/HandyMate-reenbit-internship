@@ -14,7 +14,7 @@ export const JOB_DESCRIPTION_MAX_LENGTH = 100;
 /** The longest Address of a Job: the Customer Address rule. */
 export const JOB_ADDRESS_MAX_LENGTH = CUSTOMER_ADDRESS_MAX_LENGTH;
 
-/** The texts of the New job form: the texts of the server's `job.*` codes, from `error-messages.ts`. */
+/** The texts of the Job form (New job and Edit job): the texts of the server's `job.*` codes, from `error-messages.ts`. */
 export const JOB_FORM_MESSAGES = {
   customerRequired: errorMessageFor(ApiProblemDetailsCode.Job_customer_required),
   descriptionRequired: errorMessageFor(ApiProblemDetailsCode.Job_description_required),

@@ -1,6 +1,7 @@
 @use 'fields' as *;
 
-// Layouts: layouts/job-status/job_active_menu_360.png and job_canceled_menu_360.png. The buttons sit in the compact
+// Layouts: layouts/job-status/job_active_menu_360.png, job_canceled_menu_360.png and
+// layouts/job-edit/job_menu_full_360.png (Edit, Delete job, Cancel job, Back to job). The buttons sit in the compact
 // sheet's body, 12 px apart, as on the item menu.
 .actions {
   display: flex;
@@ -9,6 +10,11 @@
   padding-block-end: var(--safe-area-bottom, 0px);
 }
 
+.edit {
+  @include button-primary;
+}
+
+.delete,
 .cancel {
   @include button-danger;
 }
