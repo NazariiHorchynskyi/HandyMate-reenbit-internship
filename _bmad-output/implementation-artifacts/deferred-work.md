@@ -333,3 +333,13 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t1-edit-and-delete-job-endpoints.md`
   summary: Epics 4–6 must replace the constant `false` of `hasDraftDocuments` and `hasExpenses` in `JobRepository.GetAsync` and extend `JobRules.CanBeDeleted` with the documents' statuses, and add their rows to the Job delete.
   evidence: Real (high once documents or Expenses exist): the 3.6-T2 delete dialog names what a delete also removes from these two flags; left as they are, a delete removes Drafts or Expenses without the Provider being told. Marked with a TODO in `JobRepository.GetAsync` (bmad-review of 3.6-T1, adversarial finding 5).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: The `shared/history/` entry in `.claude/rules/client.md` should list the Job page (Visit sheet and Edit job) among the `OverlayHistory` users.
+  evidence: Review row 24; the entry names only My Items and the provider shell's sheet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: The dependency rule in `.claude/rules/client.md` should allow (or the code should avoid) features injecting shell services from `layout/provider-shell/` (`ScreenHeaderService`, now `AppHistoryService` in `job-page.ts`).
+  evidence: Review row 25; the rule lists only `shared/`, `auth/`, `api/` and `config/` as targets, while the Job page already used `ScreenHeaderService`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: Archiving a Customer opened from the Customers list leaves the list twice in history; `customer-page.ts` `onArchived` could use `AppHistoryService.backTo('/customers')`.
+  evidence: Review row 26; `onArchived` calls `navigateByUrl('/customers', { replaceUrl: true })` (pre-existing, not caused by 3.6-T2).
