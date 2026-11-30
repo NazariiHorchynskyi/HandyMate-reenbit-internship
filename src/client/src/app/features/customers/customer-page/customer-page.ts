@@ -42,7 +42,6 @@ import { CustomerError } from '../../../shared/customers/customer-errors';
 import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
 import {
   ARCHIVED_CARD_MESSAGE,
-  CUSTOMER_LOAD_ERROR_MESSAGE,
   CUSTOMER_NOT_FOUND_MESSAGE,
   RESTORE_ERROR_MESSAGE,
   archivedMessage,
@@ -93,7 +92,6 @@ export class CustomerPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly restoreMessage = viewChild<Banner>('restoreMessage');
 
-  protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
   protected readonly notFoundText = CUSTOMER_NOT_FOUND_MESSAGE;
   protected readonly archivedText = ARCHIVED_CARD_MESSAGE;
   /** Restore is on its way. */

@@ -133,7 +133,6 @@ export class TaxAndTimeZonePage {
   private readonly noticeBanner = viewChild<Banner>('notice');
 
   protected readonly zones = US_TIME_ZONES;
-  protected readonly couldNotLoad = COULD_NOT_LOAD_MESSAGE;
   protected readonly defaultedMessage = DEFAULTED_TIME_ZONE_MESSAGE;
   protected readonly zeroRateHint = ZERO_RATE_HINT;
   protected readonly taxNameHintId = 'tax-name-hint';
