@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CreateVisitRequest } from '../../../api/generated/api-client';
 import { accessibleName, text } from '../jobs.testing';
-import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { VisitsPart } from './visits-part';
 
 /*

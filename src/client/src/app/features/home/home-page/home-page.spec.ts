@@ -26,7 +26,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { accessibleName, text } from '../../jobs/jobs.testing';
-import { VISIT_NOW, VisitNow } from '../../jobs/visit-now';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { FIT_CARDS } from '../fit-cards';
 import { HomeService } from '../home.service';
 import { HomePage } from './home-page';

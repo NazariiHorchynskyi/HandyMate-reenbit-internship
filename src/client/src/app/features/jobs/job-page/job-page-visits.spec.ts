@@ -23,7 +23,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
 import { accessibleName, text, textOfIds } from '../jobs.testing';
-import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { JobPage } from './job-page';
 import { VisitSheet } from '../visit-sheet/visit-sheet';
 
