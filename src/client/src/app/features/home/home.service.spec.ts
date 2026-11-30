@@ -6,8 +6,7 @@ import { API_BASE_URL, HomeResponse } from '../../api/generated/api-client';
 import { HomeService } from './home.service';
 
 /*
- * `HomeService` over the generated `HomeClient` (Design Note 3.8-T2 tests, section 4.1). Red by design until the
- * build: the stub throws.
+ * `HomeService` over the generated `HomeClient` (Design Note 3.8-T2 tests, section 4.1).
  */
 
 const API = 'http://api.test';
