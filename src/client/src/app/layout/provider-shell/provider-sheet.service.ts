@@ -1,6 +1,5 @@
 import { Injectable, Type, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { OVERLAY_REPLACED_KEY } from '../../shared/history/history-position';
 import { OverlayHistory } from '../../shared/history/overlay-history';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { ProviderSheet, ProviderSheetLoader } from './provider-routes';
@@ -90,11 +89,8 @@ export class ProviderSheetService {
    */
   private navigate(url: string): void {
     this.hide();
-    this.history.release();
-    void this.router.navigateByUrl(url, {
-      replaceUrl: true,
-      state: { [OVERLAY_REPLACED_KEY]: true },
-    });
+    // The extras of `release()` replace the sheet's entry and mark it, so the shell history counts the screen as new.
+    void this.router.navigateByUrl(url, this.history.release());
   }
 
   /** Back from the sheet's entry: closes what is on top of the sheet, and asks first when something would be lost. */
