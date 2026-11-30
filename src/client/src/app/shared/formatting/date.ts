@@ -110,6 +110,16 @@ function dayNumber({ year, month, day }: DateParts): number {
   return Math.round(utc.getTime() / DAY_MS);
 }
 
+/** `dayNumber` of a `YYYY-MM-DD` string; throws a `RangeError` for anything else. */
+export function dayNumberOf(value: string): number {
+  return dayNumber(parseDateParts(value));
+}
+
+/** The weekday of a `dayNumber`, counted from Monday: 0 is Monday and 6 is Sunday (weeks start on Monday). */
+export function mondayWeekday(day: number): number {
+  return (((day + 3) % 7) + 7) % 7;
+}
+
 /**
  * The day of a Visit as the Visit card shows it (Story 3.3), counted from `today` (both `YYYY-MM-DD`): "Today",
  * "Tomorrow", "Yesterday" (across month and year ends too), else the weekday, month and day ("Mon, Nov 23"), with the
