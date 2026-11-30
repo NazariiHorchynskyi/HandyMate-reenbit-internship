@@ -1,0 +1,70 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+// White band under the header with a bottom border (layouts/jobs-list/jobs_active_360); it stays at the top of the
+// screen while the list scrolls. `container-type` lets the tabs stack by the width of the band, in `em`, so it follows
+// the text size: three tabs fit a 360 px phone at normal size and stack at 18em or less, which is 125% text or more on a 360 px phone (the same 18em as in jobs-page.scss).
+:host {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: block;
+  container-type: inline-size;
+  border-block-end: 1px solid var(--color-border-default);
+  background-color: var(--color-surface-base);
+}
+
+.tabs {
+  display: flex;
+
+  @include desktop-up {
+    max-width: var(--spacing-content-max);
+    margin-inline: auto;
+  }
+}
+
+.tab {
+  @include typography('body-strong');
+
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--spacing-row-min-height);
+  margin: 0;
+  padding: var(--spacing-2);
+  border: 0;
+  border-block-end: 3px solid transparent;
+  color: var(--color-ink-secondary);
+  background: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+
+  &:active {
+    background-color: var(--color-surface-sunken);
+  }
+
+  &[aria-selected='true'] {
+    border-block-end-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+}
+
+// At large text: one tab to a row, the selected one marked on its left side.
+@container (max-width: 18em) {
+  .tabs {
+    flex-direction: column;
+  }
+
+  .tab {
+    flex: none;
+    padding-inline: var(--spacing-5);
+    border-block-end: 0;
+    border-inline-start: 4px solid transparent;
+    text-align: start;
+
+    &[aria-selected='true'] {
+      border-inline-start-color: var(--color-primary);
+      background-color: var(--color-primary-tint);
+    }
+  }
+}

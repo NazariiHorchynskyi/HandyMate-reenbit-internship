@@ -31,7 +31,7 @@ function session(name: string): AuthSessionResponse {
 
 /**
  * Answers the GET /api/me that the signed-in shell sends when it starts (the banner has its own tests), and the
- * GET /api/providers/{id} of the Jobs tab's greeting (its own tests are in the Jobs page spec).
+ * GET /api/jobs of the Jobs tab with no Jobs (its own tests are in the Jobs page spec).
  */
 async function answerMe(backend: HttpTestingController): Promise<void> {
   await settle();
@@ -39,8 +39,8 @@ async function answerMe(backend: HttpTestingController): Promise<void> {
     request.flush(json({ email: 'a@example.com', emailVerified: true, providerId: 'p-1' }));
   }
   await settle();
-  for (const request of backend.match(`${API}/api/providers/p-1`)) {
-    request.flush(json({ id: 'p-1', businessName: 'Frank', phones: [] }));
+  for (const request of backend.match(`${API}/api/jobs`)) {
+    request.flush(json({ today: '2026-11-30', items: [] }));
   }
   await settle();
 }
@@ -147,9 +147,14 @@ describe('routes', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Jobs');
     expect(shell.querySelector('app-screen-header h1')?.textContent?.trim()).toBe('Jobs');
     expect(shell.querySelectorAll('h1')).toHaveLength(1);
-    expect(shell.querySelector('app-jobs-page .greeting')?.textContent?.trim()).toBe(
-      'Welcome, Frank.',
-    );
+    expect(
+      [...shell.querySelectorAll('app-jobs-page [role="tab"]')].map((tab) =>
+        tab.textContent?.trim(),
+      ),
+    ).toEqual(['Active', 'Completed', 'Canceled']);
+    expect(
+      shell.querySelector('app-jobs-page [role="tab"][aria-selected="true"]')?.textContent?.trim(),
+    ).toBe('Active');
     expect(
       [...shell.querySelectorAll('app-main-nav a')].map((link) => link.textContent?.trim()),
     ).toEqual(['Jobs', 'Customers', 'More']);
