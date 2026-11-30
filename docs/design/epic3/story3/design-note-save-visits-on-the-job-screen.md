@@ -35,7 +35,7 @@
 - **A2: the sheet injects `JobService`.** Pros: all in one place. Cons: it needs the Job id and must know which screen it is on.
 
 ### B. After a success
-- **B1: apply the answer to the Job.** Pros: one request, no flicker or second failure; the answer has the new `version`. Cons: the Job's own `version` is stale after add and delete (nothing sends it yet).
+- **B1: apply the answer to the Job.** Pros: one request, no flicker or second failure; the answer has the new `version`. Cons: the Job's own `version` is not in the answer, so the page must raise it itself after add and delete (the server does, an edit does not).
 - **B2: read the Job again.** Pros: always what the server has. Cons: a second request that can fail after a save that worked; the list jumps.
 
 ### C. Changed without a `409` (`visit.past_locked`, `job.visits_required`, `job.too_many_visits`)
@@ -44,7 +44,7 @@
 
 ## 4. Chosen approach and why
 1. **A1.** **Reason:** the sheet is shared with the New Job form; the page decides what to call, apply or reload.
-2. **B1.** **Reason:** the issue wants the card to show the change; one request does it. The stale Job `version` is harmless until a Job edit exists, which reads the Job when it opens.
+2. **B1.** **Reason:** the issue wants the card to show the change; one request does it. The server raises the Job's `version` by one for an add and a delete, so `apply` does the same on the Job on screen (reviewer request, 30 Nov): Cancel job and Move to Active of 3.5 send that `version`, and a stale one would give a false `409`. An edit and a delete that found the Visit gone (`404`) change nothing on the server, so they leave it.
 3. **C1** (developer, 27 Nov: consistent with the other screens). **Reason:** the project already protects against changes from two devices with `version`, `409` and the amber banner; these codes mean the same for the Provider. This turns the issue's "reloads the Job" into "reloads on Reload" (question in section 7).
 4. **`toVisitError`** returns `fields` (the server's `date`, `startTime`, `endTime`, `purpose` map to the sheet's fields), `network` (status 0, 5xx, `server.unexpected`), `conflict` (`409` and the three `400` codes of C), `gone` (`404`) and `banner`. It reads `code` and `status` without `instanceof`, as `toJobError` does.
 5. **Banners** are the shared `app-banner` with the shared texts: danger with **Try again** for no signal, amber with **Reload** for a conflict (developer, 27 Nov). A new banner takes the focus.
@@ -53,7 +53,7 @@
 
 ## 5. Risks and impact
 1. **Open PR as base:** #311 is not merged; a change to the Job screen in review can conflict with this branch.
-2. **Stale Job `version`** after add and delete: a later Job edit must read the Job when it opens, or its first save gets `409`.
+2. **Job `version` kept by hand:** the page raises it by one after add and delete to match the server. If the server rule changes (for example an edit also raises it), `apply` must change too; the tests in `job-page-visits.spec.ts` pin the current rule.
 3. **Retry after a lost answer:** Try again can add the same Visit twice (an edit gets `409`, a delete `404`, which is done). Visible and deletable; the server has no idempotency key.
 4. **Banner text:** "on another device" also shows when the day changed (`visit.past_locked`). A `404` drops what was typed, as the item form does.
 5. **Time zone:** `VISIT_NOW` is the browser's zone until `GET /api/me` answers; the server decides.

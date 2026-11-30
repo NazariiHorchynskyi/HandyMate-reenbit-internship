@@ -329,9 +329,11 @@ export class JobPage {
 
   /**
    * The request worked (or a delete found the Visit already gone): the Visit is added, replaced or removed in the Job
-   * on screen, the Visits are sorted, and the sheet closes.
+   * on screen, the Visits are sorted, and the sheet closes. The server raises the Job's `version` by one for an add and
+   * a delete, not for an edit, so the Job on screen is raised the same way (`done` is false for a delete that found the
+   * Visit gone: that request changed nothing). The Job actions send this `version`, so a stale one gives a false 409.
    */
-  private apply(attempt: Attempt, answer: VisitResponse | void): void {
+  private apply(attempt: Attempt, answer: VisitResponse | void, done = true): void {
     const current = this.job.value();
     if (current === undefined) {
       this.closeSheet(null);
@@ -355,7 +357,8 @@ export class JobPage {
         break;
     }
     visits.sort(compareVisits);
-    this.job.set({ ...current, visits });
+    const raised = done && attempt.kind !== 'update';
+    this.job.set({ ...current, visits, version: raised ? current.version + 1 : current.version });
     // Edit visit: back to the saved Visit's card, at its new place in the sorted list. Add and Delete: Add visit.
     const index =
       attempt.kind === 'update' && saved !== undefined
@@ -386,7 +389,7 @@ export class JobPage {
       case 'gone':
         if (attempt.kind === 'delete') {
           // Already gone: what Delete wanted.
-          this.apply(attempt, undefined);
+          this.apply(attempt, undefined, false);
         } else {
           this.closeSheet(null);
           this.job.reload();

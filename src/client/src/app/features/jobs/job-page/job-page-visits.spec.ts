@@ -24,6 +24,7 @@ import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
 import { accessibleName, text, textOfIds } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../visit-now';
+import { JobPage } from './job-page';
 import { VisitSheet } from '../visit-sheet/visit-sheet';
 
 /*
@@ -302,6 +303,14 @@ describe('JobPage: Visits', () => {
     return textOfIds(element.getAttribute('aria-describedby'));
   }
 
+  /** The `version` of the Job the page holds (nothing shows it; the Job actions of 3.5 will send it). */
+  function heldJobVersion(): number | undefined {
+    const page = harness.fixture.debugElement.query(By.directive(JobPage)).componentInstance as {
+      job: { value(): JobResponse | undefined };
+    };
+    return page.job.value()?.version;
+  }
+
   /** Opens Add visit and fills it with a Visit named `purpose` on today. */
   async function addNew(purpose = 'Visit New'): Promise<void> {
     await tap(root(), 'Add visit');
@@ -337,6 +346,26 @@ describe('JobPage: Visits', () => {
       expect(toast).not.toHaveBeenCalled();
       // The focus goes back to Add visit, which opened the sheet.
       expect(document.activeElement).toBe(addVisitButton());
+    });
+
+    it('raises the version of the Job on screen by one, as the server does', async () => {
+      await open(job({ version: 4 }));
+      addVisit.mockReturnValue(of(visit('2026-11-25', '10:00', 'Visit New', { id: 'v-new' })));
+
+      await addNew();
+      await save();
+
+      expect(heldJobVersion()).toBe(5);
+    });
+
+    it('keeps the version of the Job when the Add fails', async () => {
+      await open(job({ version: 4 }));
+      addVisit.mockReturnValue(throwError(NO_SIGNAL));
+
+      await addNew();
+      await save();
+
+      expect(heldJobVersion()).toBe(4);
     });
 
     it('hides Add visit once the Job has 5 Visits', async () => {
@@ -401,6 +430,17 @@ describe('JobPage: Visits', () => {
       expect(toast).not.toHaveBeenCalled();
     });
 
+    it('leaves the version of the Job as it is, because an edit does not raise it on the server', async () => {
+      await open(job({ version: 4 }));
+      updateVisit.mockReturnValue(of({ ...ALPHA, purpose: 'Visit Alpha 2', version: 4 }));
+
+      await openCard('Visit Alpha');
+      await type('Purpose', 'Visit Alpha 2');
+      await save();
+
+      expect(heldJobVersion()).toBe(4);
+    });
+
     it('sends the version of the answer on the next edit of the same Visit', async () => {
       await open();
       updateVisit.mockReturnValueOnce(of({ ...ALPHA, purpose: 'Visit Alpha 2', version: 4 }));
@@ -460,8 +500,8 @@ describe('JobPage: Visits', () => {
       expect(toast).not.toHaveBeenCalled();
     });
 
-    it('takes a 404 as done', async () => {
-      await open();
+    it('takes a 404 as done and leaves the version of the Job as it is', async () => {
+      await open(job({ version: 4 }));
       deleteVisit.mockReturnValue(
         throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
       );
@@ -473,6 +513,19 @@ describe('JobPage: Visits', () => {
       expect(sheet()).toBeNull();
       expect(card('Visit Bravo')).toBeNull();
       expect(card('Visit Alpha')).not.toBeNull();
+      // This delete changed nothing on the server, so the Job was not raised by it.
+      expect(heldJobVersion()).toBe(4);
+    });
+
+    it('raises the version of the Job on screen by one, as the server does', async () => {
+      await open(job({ version: 4 }));
+      deleteVisit.mockReturnValue(of(undefined));
+
+      await openCard('Visit Bravo');
+      await tap(openSheet(), 'Delete visit');
+      await tap(root().querySelector<HTMLElement>('[role="alertdialog"]')!, 'Delete');
+
+      expect(heldJobVersion()).toBe(5);
     });
 
     it('closes the dialog first, then shows the sheet busy while the DELETE is on its way', async () => {
