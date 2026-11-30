@@ -33,6 +33,10 @@ async function settle(): Promise<void> {
   }
 }
 
+/** The guard of `/slow`: resolved by `openSlow`. */
+let slowGate: Promise<boolean>;
+let openSlow: (open: boolean) => void;
+
 describe('AppHistoryService', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
@@ -52,6 +56,10 @@ describe('AppHistoryService', () => {
               { path: 'jobs', component: Screen },
               { path: 'jobs/:id', component: Screen },
               { path: 'customers', component: Screen },
+              // A screen the router refuses (a guard says no): its navigation is cancelled.
+              { path: 'blocked', component: Screen, canActivate: [() => false] },
+              // A screen whose guard waits for the test: its navigation stays on its way until `openSlow` is called.
+              { path: 'slow', component: Screen, canActivate: [() => slowGate] },
             ],
           },
         ]),
@@ -64,6 +72,7 @@ describe('AppHistoryService', () => {
   }
 
   beforeEach(async () => {
+    slowGate = new Promise((resolve) => (openSlow = resolve));
     configure();
     harness = await RouterTestingHarness.create();
   });
@@ -221,7 +230,80 @@ describe('AppHistoryService', () => {
    * After a Job is deleted (Design Note 3.6-T2, decision E2): back to the Jobs list when it is the entry before, else
    * the Jobs list in place of the current entry, so Back never returns to the deleted Job.
    */
+  describe('the double-tap guard', () => {
+    it('is not cleared by a navigation that was already on its way when Back was tapped', async () => {
+      await harness.navigateByUrl('/more');
+      await harness.navigateByUrl('/more/account');
+      const back = vi.spyOn(location, 'back').mockImplementation(() => undefined);
+      // A navigation that started before the tap, and ends after it.
+      const earlier = router.navigateByUrl('/slow');
+      await settle();
+
+      service().back('/more');
+      openSlow(true);
+      await earlier;
+      await settle();
+      service().back('/more');
+
+      expect(back).toHaveBeenCalledOnce();
+    });
+
+    it('is cleared by the navigation the tap started, also when it is skipped (the same URL)', async () => {
+      await harness.navigateByUrl('/more');
+      await harness.navigateByUrl('/more/account');
+      const back = vi.spyOn(location, 'back').mockImplementation(() => undefined);
+
+      service().back('/more');
+      await router.navigateByUrl('/more/account');
+      service().back('/more');
+
+      expect(back).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('backTo', () => {
+    it('resolves true once the screen is open, both ways', async () => {
+      await harness.navigateByUrl('/jobs');
+      await harness.navigateByUrl('/jobs/job-1');
+      const wentBack = service().backTo('/jobs');
+      await settle();
+      await expect(wentBack).resolves.toBe(true);
+
+      await harness.navigateByUrl('/more');
+      await harness.navigateByUrl('/jobs/job-2');
+      const replaced = service().backTo('/jobs');
+      await settle();
+      await expect(replaced).resolves.toBe(true);
+      expect(router.url).toBe('/jobs');
+    });
+
+    it('resolves false when the navigation is cancelled, and the next Back works again', async () => {
+      await harness.navigateByUrl('/more');
+      await harness.navigateByUrl('/jobs/job-1');
+
+      const opened = service().backTo('/blocked');
+      await settle();
+
+      await expect(opened).resolves.toBe(false);
+      expect(router.url).toBe('/jobs/job-1');
+      const back = vi.spyOn(location, 'back');
+      service().back('/jobs');
+      expect(back).toHaveBeenCalledOnce();
+    });
+
+    it('resolves false at once while a Back is already on its way, and does nothing', async () => {
+      await harness.navigateByUrl('/jobs');
+      await harness.navigateByUrl('/jobs/job-1');
+      const back = vi.spyOn(location, 'back').mockImplementation(() => undefined);
+      const navigate = vi.spyOn(router, 'navigateByUrl');
+      service().back('/jobs');
+
+      await expect(service().backTo('/jobs')).resolves.toBe(false);
+
+      expect(back).toHaveBeenCalledOnce();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
     it('goes back in the browser history when the entry before is that screen (/jobs → /jobs/1 → backTo /jobs)', async () => {
       await harness.navigateByUrl('/jobs');
       await harness.navigateByUrl('/jobs/job-1');

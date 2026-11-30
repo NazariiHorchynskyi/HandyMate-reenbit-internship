@@ -14,6 +14,7 @@ import {
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -82,7 +83,11 @@ function notFoundWithoutBody(): unknown {
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    ToastService,
+  ],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -43,6 +43,10 @@
                 (action)="reloadAfterStatusFailure()"
                 >{{ conflictText }}</app-banner
               >
+            } @else if (f.kind === 'refused') {
+              <app-banner #failureBanner class="block" variant="warning" announce="alert">{{
+                f.message
+              }}</app-banner>
             } @else {
               <app-banner
                 #failureBanner
@@ -141,11 +145,15 @@
     />
   }
   @if (editOpen()) {
-    <app-job-form
-      [job]="j"
-      (saved)="onEdited($event)"
-      (reloadRequested)="reloadAfterEdit()"
-      (closed)="closeEdit()"
-    />
+    <!-- The Job form's code (with New job's Customer and Visit parts) loads only when Edit is tapped. -->
+    @defer (on immediate) {
+      <app-job-form
+        #jobForm
+        [job]="j"
+        (saved)="onEdited($event)"
+        (reloadRequested)="reloadAfterEdit()"
+        (closed)="closeEdit()"
+      />
+    }
   }
 }

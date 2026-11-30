@@ -32,8 +32,8 @@ import {
   UpdateVisitRequest,
   VisitResponse,
 } from '../../../api/generated/api-client';
-import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import {
   ScreenContent,
@@ -68,11 +68,13 @@ export const JOB_NOT_FOUND_MESSAGE = 'This job no longer exists.';
 /** The actions of the Job menu that the page sends itself: the two status changes and Delete job. */
 type JobAction = 'cancel' | 'moveToActive' | 'delete';
 
-/** A Job action that failed and shows a banner: "Couldn't save…" with Try again, or the conflict with Reload. */
-interface JobFailure {
-  readonly kind: 'save' | 'conflict';
-  readonly action: JobAction;
-}
+/**
+ * A Job action that failed and shows a banner: "Couldn't save…" with Try again, the conflict with Reload, or a delete
+ * the server refused, with the reason (the Job is read again at the same time).
+ */
+type JobFailure =
+  | { readonly kind: 'save' | 'conflict'; readonly action: JobAction }
+  | { readonly kind: 'refused'; readonly message: string };
 
 /** The `400` codes of a status rule (Design Note 3.5-T1b): the Job is not in the status the screen showed. */
 const STATUS_RULE_CODES: readonly ApiFieldErrorCode[] = [
@@ -145,13 +147,15 @@ type Attempt =
  * else shows "Couldn't save…" with **Try again**, which sends the same action again.
  *
  * Edit and Delete job (Design Note 3.6-T2; `layouts/job-edit/`): **Edit** in the menu opens the Edit job sheet
- * (`JobForm` with `job`) over the screen, with one history entry (Back acts as its ✕). It sends its own Save; its
- * `saved` Job is set into the resource (no new read) and the sheet closes; `reloadRequested` closes it and reads the
- * Job again. **Delete job** (only when `canBeDeleted`) asks "Delete this job?" with the text of `jobDeleteText`
- * (danger, Keep job first); the delete is sent once with no version. A `204` or a `404` opens the Jobs list with
- * `AppHistoryService.backTo('/jobs')` (the menu and the dialog hold no history entry); no toast. No signal or a `500`
- * shows "Couldn't save…" with **Try again** in the status banner's place, which sends the delete again with no dialog;
- * a `409` or a delete rule `400` reads the Job again, with no banner.
+ * (`JobForm` with `job`, loaded only then with `@defer`) over the screen, with one history entry (Back acts as its ✕).
+ * It sends its own Save; its `saved` Job is set into the resource (no new read) and the sheet closes;
+ * `reloadRequested` closes it and reads the Job again. **Delete job** (only when `canBeDeleted`) asks "Delete this
+ * job?" with the text of `jobDeleteText` (danger, Keep job first); the delete is sent once with no version. A `204` or
+ * a `404` opens the Jobs list with `APP_HISTORY.backTo('/jobs')` (the menu and the dialog hold no history entry); no
+ * toast. When the Jobs list could not open (no signal for its code, a Back already on its way) the screen shows "This
+ * job no longer exists." with Back to jobs. No signal or a `500` shows "Couldn't save…" with **Try again** in the status
+ * banner's place, which sends the delete again with no dialog; a `409` shows the conflict banner with **Reload**, as for
+ * Cancel job; a delete rule `400` reads the Job again and says why in an amber banner (the text of its code).
  *
  * States, as on the Customer card: a skeleton after 300 ms, "Couldn't load. Check your signal and try again." with
  * **Try again**, and a `404` (a problem body or a bare `404`) as "This job no longer exists." with "Back to jobs".
@@ -183,14 +187,15 @@ export class JobPage {
   private readonly jobs = inject(JobService);
   private readonly route = inject(ActivatedRoute);
   private readonly header = inject(ScreenHeaderService);
-  private readonly appHistory = inject(AppHistoryService);
+  private readonly appHistory = inject(APP_HISTORY);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly visitSheet = viewChild(VisitSheet);
   private readonly visitsPart = viewChild(VisitsPart);
-  private readonly jobForm = viewChild(JobForm);
+  /** The Edit job sheet, once its `@defer` block has loaded it. */
+  private readonly jobForm = viewChild<JobForm>('jobForm');
 
   protected readonly activeStatus = JobStatus.Active;
   protected readonly loadErrorText = JOB_LOAD_ERROR_MESSAGE;
@@ -698,7 +703,7 @@ export class JobPage {
   /** **Try again** in the "Couldn't save…" banner: the same action, with the version of the Job shown. */
   protected retry(): void {
     const failure = this.failure();
-    if (failure) {
+    if (failure && failure.kind !== 'refused') {
       void this.sendAction(failure.action);
     }
   }
@@ -753,7 +758,12 @@ export class JobPage {
     if (deleted && !this.destroyRef.destroyed) {
       this.failure.set(null);
       // The menu and the dialog hold no history entry, so the Job's own entry is the current one.
-      this.appHistory.backTo(JOBS_URL);
+      const left = await this.appHistory.backTo(JOBS_URL);
+      if (!left && !this.destroyRef.destroyed) {
+        // The Jobs list did not open: the Job is gone, so the screen says so, with Back to jobs, and is usable again.
+        this.actionSaving.set(false);
+        this.gone.set(true);
+      }
     }
   }
 
@@ -776,11 +786,16 @@ export class JobPage {
   }
 
   private onActionFailed(action: JobAction, error: unknown): void {
-    const refused =
-      action === 'delete'
-        ? isConflict(error) || isRuleRefusal(error, DELETE_RULE_CODES)
-        : isRuleRefusal(error, STATUS_RULE_CODES) || isNotFound(error);
-    if (refused) {
+    if (action === 'delete') {
+      const code = refusalCode(error, DELETE_RULE_CODES);
+      if (code !== undefined) {
+        // The Job can't be deleted now: it is read again, so the menu shows what is allowed, and the banner says why.
+        this.failure.set({ kind: 'refused', message: errorMessageFor(code) });
+        this.job.reload();
+        afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });
+        return;
+      }
+    } else if (refusalCode(error, STATUS_RULE_CODES) !== undefined || isNotFound(error)) {
       // The Job is not what the screen showed, or is gone: it is read again and shown as it is, with no banner.
       this.failure.set(null);
       this.job.reload();
@@ -792,17 +807,20 @@ export class JobPage {
 }
 
 /**
- * A `400 validation.failed` with one of `codes` on `id`: a status rule (Design Note 3.5-T1b, `JobStatusRuleErrors`) or
- * a delete rule (Design Note 3.6-T1).
+ * The code of a `400 validation.failed` with one of `codes` on `id`: a status rule (Design Note 3.5-T1b,
+ * `JobStatusRuleErrors`) or a delete rule (Design Note 3.6-T1); `undefined` for any other answer.
  */
-function isRuleRefusal(error: unknown, codes: readonly ApiFieldErrorCode[]): boolean {
+function refusalCode(
+  error: unknown,
+  codes: readonly ApiFieldErrorCode[],
+): ApiFieldErrorCode | undefined {
   const problem = error as Partial<ApiProblemDetails> | undefined;
-  return (
-    problem?.code === ApiProblemDetailsCode.Validation_failed &&
-    (problem.errors ?? []).some(
-      (fieldError) => fieldError.field === 'id' && codes.includes(fieldError.code),
-    )
-  );
+  if (problem?.code !== ApiProblemDetailsCode.Validation_failed) {
+    return undefined;
+  }
+  return (problem.errors ?? []).find(
+    (fieldError) => fieldError.field === 'id' && codes.includes(fieldError.code),
+  )?.code;
 }
 
 /**

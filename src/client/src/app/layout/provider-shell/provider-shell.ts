@@ -11,6 +11,7 @@ import { ToastService } from '../../shared/ui/toast/toast.service';
 import { CompanyProfileDraftService } from '../../features/company-profile/company-profile-draft.service';
 import { TaxAndTimeZoneService } from '../../features/tax-and-time-zone/tax-and-time-zone.service';
 import { AppHistoryService } from './app-history.service';
+import { APP_HISTORY } from '../../shared/history/app-history';
 import { MainNav } from './main-nav/main-nav';
 import { PROVIDER_ROUTES, ProviderAction, navItemsOf } from './provider-routes';
 import { ProviderSheetService } from './provider-sheet.service';
@@ -46,6 +47,8 @@ import { ViewportService } from './viewport.service';
     // "A new version is ready." with Reload; reads the root AppUpdateService (Design Note 1.1-T12).
     APP_UPDATE_BANNER_SOURCE,
     AppHistoryService,
+    // What features see of it (Design Note 3.6-T2): they never import the shell.
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
     CompanyProfileDraftService,
     CurrentUserService,
     EMAIL_UNVERIFIED_BANNER_SOURCE,

@@ -15,6 +15,7 @@ import {
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
@@ -108,7 +109,11 @@ function refused(code: ApiFieldErrorCode): unknown {
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    ToastService,
+  ],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -455,32 +460,77 @@ describe('JobPage: Delete job', () => {
     },
   );
 
-  it('when the server refuses the delete (409, job.cannot_be_deleted, job.locked, job.completed_locked) the dialog closes and the Job is read again, with no banner', async () => {
+  it('when the Job was changed on another device (409, also bare) the dialog closes and the conflict banner shows with Reload, which reads the Job again', async () => {
     const cases: [string, () => unknown][] = [
       ['a 409', changedElsewhere],
       ['a bare 409', () => new SwaggerException('x', 409, '', {}, null)],
-      ['job.cannot_be_deleted', () => refused(ApiFieldErrorCode.Job_cannot_be_deleted)],
-      ['job.locked', () => refused(ApiFieldErrorCode.Job_locked)],
-      ['job.completed_locked', () => refused(ApiFieldErrorCode.Job_completed_locked)],
     ];
 
     for (const [name, error] of cases) {
       await open(activeJob());
       deleteJob.mockReturnValue(throwError(error));
-      get.mockReturnValue(of(canceledJob(3)));
 
       await deleteTheJob();
 
       expect(anyConfirmDialog(), name).toBe(false);
-      expect(get, name).toHaveBeenCalledTimes(2);
       expect(url(), name).toBe(`/jobs/${ID}`);
+      expect(text(root()), name).toContain(CONFLICT);
+      expect(named(root(), 'Try again'), name).toBeNull();
+      expect(get, name).toHaveBeenCalledOnce();
+
+      get.mockReturnValue(of(canceledJob(3)));
+      await tap(named(root(), 'Reload'), 'Reload');
+
+      expect(get, name).toHaveBeenCalledTimes(2);
       expect(text(root()), name).toContain('Canceled');
       showsNoBanner();
+    }
+  });
+
+  it('when the server refuses the delete (job.cannot_be_deleted, job.locked, job.completed_locked) the Job is read again and an amber banner says why', async () => {
+    const cases: [ApiFieldErrorCode, string][] = [
+      [ApiFieldErrorCode.Job_cannot_be_deleted, "This job can't be deleted anymore."],
+      [ApiFieldErrorCode.Job_locked, "This job can't be changed now."],
+      [ApiFieldErrorCode.Job_completed_locked, "This job is completed and can't be changed."],
+    ];
+
+    for (const [code, reason] of cases) {
+      await open(activeJob());
+      deleteJob.mockReturnValue(throwError(refused(code)));
+      get.mockReturnValue(of(canceledJob(3)));
+
+      await deleteTheJob();
+
+      expect(anyConfirmDialog(), code).toBe(false);
+      expect(get, code).toHaveBeenCalledTimes(2);
+      expect(url(), code).toBe(`/jobs/${ID}`);
+      expect(text(root()), code).toContain('Canceled');
+      const banner = root().querySelector('app-banner');
+      expect(banner?.classList.contains('banner-warning'), code).toBe(true);
+      expect(banner ? text(banner) : '', code).toContain(reason);
+      expect(named(root(), 'Try again'), code).toBeNull();
+      expect(named(root(), 'Reload'), code).toBeNull();
 
       // The menu shows what is allowed now.
       await openMenu();
-      expect(menuActions(), name).toEqual(['Move to Active', 'Back to job']);
+      expect(menuActions(), code).toEqual(['Move to Active', 'Back to job']);
     }
+  });
+
+  it('when the Jobs list does not open after the delete, the screen says the Job no longer exists, with Back to jobs', async () => {
+    await open(activeJob());
+    deleteJob.mockReturnValue(of(undefined));
+    const history = harness.routeDebugElement!.injector.get(AppHistoryService);
+    const backTo = vi.spyOn(history, 'backTo').mockResolvedValue(false);
+
+    await deleteTheJob();
+    await settle();
+
+    expect(backTo).toHaveBeenCalledWith('/jobs');
+    expect(url()).toBe(`/jobs/${ID}`);
+    expect(text(root())).toContain('This job no longer exists.');
+    expect(named(root(), 'Back to jobs')).not.toBeNull();
+    expect(moreActions()).toBeNull();
   });
 
   it('while the delete is on its way, a second tap on Delete job or on **…** sends nothing', async () => {
