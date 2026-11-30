@@ -6,6 +6,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  input,
   output,
   signal,
   viewChild,
@@ -22,7 +23,11 @@ import {
 } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
 import { SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
-import { CreateJobRequest, CreateVisitRequest } from '../../../api/generated/api-client';
+import {
+  CreateJobRequest,
+  CreateVisitRequest,
+  JobResponse,
+} from '../../../api/generated/api-client';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
@@ -108,6 +113,12 @@ interface Failure {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobForm {
+  /** The Job to edit: "Edit job" (Story 3.6). Not built yet. */
+  readonly job = input<JobResponse>();
+  /** Edit job saved the Job: the page shows the returned Job. Not built yet. */
+  readonly saved = output<JobResponse>();
+  /** Edit job: the page reads the Job again and closes the sheet. Not built yet. */
+  readonly reloadRequested = output<void>();
   /** The sheet is to go: Cancel, ✕, Esc or Discard. */
   readonly closed = output<void>();
   /** The Job is saved: the screen at this URL opens in place of the sheet's history entry. */
@@ -445,6 +456,9 @@ export class JobForm {
         return undefined;
       case 'banner':
         this.showFailure({ message: error.message, retry: false });
+        return undefined;
+      case 'conflict':
+      case 'reload':
         return undefined;
     }
   }

@@ -129,4 +129,76 @@ describe('toJobError', () => {
     expect(toJobError(exception(400))).toEqual({ kind: 'banner', message: FALLBACK_ERROR_MESSAGE });
     expect(toJobError(new Error('x'))).toEqual({ kind: 'banner', message: FALLBACK_ERROR_MESSAGE });
   });
+
+  /*
+   * Edit job (Design Note 3.6-T2, decision B1): the answers only `PUT /api/jobs/{id}` gives. A create never gets a 409, a
+   * 404 or a Job rule on `id`.
+   */
+  describe('Edit job answers', () => {
+    it('maps resource.changed_elsewhere and a bare 409 to conflict', () => {
+      expect(toJobError(problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere))).toEqual({
+        kind: 'conflict',
+      });
+      expect(toJobError(exception(409))).toEqual({ kind: 'conflict' });
+    });
+
+    it('maps resource.not_found and a bare 404 to reload', () => {
+      expect(toJobError(problem(404, ApiProblemDetailsCode.Resource_not_found))).toEqual({
+        kind: 'reload',
+      });
+      expect(toJobError(exception(404))).toEqual({ kind: 'reload' });
+    });
+
+    it.each([ApiProblemDetailsCode.Job_locked, ApiProblemDetailsCode.Job_completed_locked])(
+      'maps a 400 with %s on id to reload, even next to a field error',
+      (code) => {
+        expect(
+          toJobError(
+            problem(400, ApiProblemDetailsCode.Validation_failed, {
+              errors: [{ field: 'id', code }],
+            }),
+          ),
+        ).toEqual({ kind: 'reload' });
+        expect(
+          toJobError(
+            problem(400, ApiProblemDetailsCode.Validation_failed, {
+              errors: [
+                { field: 'description', code: ApiProblemDetailsCode.Job_description_required },
+                { field: 'Id', code },
+              ],
+            }),
+          ),
+        ).toEqual({ kind: 'reload' });
+      },
+    );
+
+    it('keeps another code on id, and job.locked on another field, as a banner', () => {
+      expect(
+        toJobError(
+          problem(400, ApiProblemDetailsCode.Validation_failed, {
+            errors: [{ field: 'id', code: ApiProblemDetailsCode.Job_already_canceled }],
+          }),
+        ),
+      ).toEqual({
+        kind: 'banner',
+        message: ERROR_MESSAGES[ApiProblemDetailsCode.Job_already_canceled],
+      });
+      expect(
+        toJobError(
+          problem(400, ApiProblemDetailsCode.Validation_failed, {
+            errors: [{ field: 'version', code: ApiProblemDetailsCode.Job_locked }],
+          }),
+        ),
+      ).toEqual({ kind: 'banner', message: ERROR_MESSAGES[ApiProblemDetailsCode.Job_locked] });
+    });
+
+    it('keeps no signal and a 5xx as network, whatever the code', () => {
+      expect(toJobError(problem(503, ApiProblemDetailsCode.Resource_changed_elsewhere))).toEqual({
+        kind: 'network',
+      });
+      expect(toJobError(problem(500, ApiProblemDetailsCode.Resource_not_found))).toEqual({
+        kind: 'network',
+      });
+    });
+  });
 });

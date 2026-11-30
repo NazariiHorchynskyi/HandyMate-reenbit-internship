@@ -7,6 +7,7 @@ import {
   JobListResponse,
   JobResponse,
   JobsClient,
+  UpdateJobRequest,
   UpdateVisitRequest,
   VisitResponse,
   VisitsClient,
@@ -90,6 +91,16 @@ export class JobService {
    */
   moveToActive(id: string, version: number): Observable<JobResponse> {
     return this.client.moveToActive(id, { version });
+  }
+
+  /** `PUT /api/jobs/{id}`. Not built yet. */
+  update(_id: string, _body: UpdateJobRequest): Observable<JobResponse> {
+    throw new Error('not built');
+  }
+
+  /** `DELETE /api/jobs/{id}`. Not built yet. */
+  delete(_id: string): Observable<void> {
+    throw new Error('not built');
   }
 
   /**

@@ -33,6 +33,10 @@ import { Sheet } from '../../../shared/ui/sheet/sheet';
 export class JobMenu {
   readonly description = input.required<string>();
   readonly status = input.required<JobStatus>();
+  /** Delete job shows (an Active Job the server allows to delete). Not built yet. */
+  readonly canBeDeleted = input(false);
+  readonly editRequested = output<void>();
+  readonly deleteRequested = output<void>();
   readonly cancelRequested = output<void>();
   readonly moveToActiveRequested = output<void>();
   readonly closed = output<void>();

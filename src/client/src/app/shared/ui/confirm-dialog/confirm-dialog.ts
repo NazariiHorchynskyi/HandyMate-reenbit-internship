@@ -86,7 +86,7 @@ export class ConfirmDialog {
   /** The question, such as "Archive Linda Carter?": it labels the dialog. */
   readonly heading = input.required<string>();
   /** The one sentence that says what will happen: it describes the dialog. */
-  readonly text = input.required<string>();
+  readonly text = input<string>();
   /** The verb on the action button, such as "Archive customer". */
   readonly actionLabel = input.required<string>();
   /** The words on the keep button; "Keep it" unless the parent says otherwise, such as "Keep item". */
