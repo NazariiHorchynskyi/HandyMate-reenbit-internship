@@ -1252,13 +1252,10 @@ So that each piece of work has one place instead of a note in the van.
 **Then** the Customer row shows the name in bold and the email in grey, plus the Customer's first phone if there is one (BA decision, 25 Nov 2026; phone not required: client decision, 24 Nov 2026; BA decision, 24 Nov 2026)
 **And** a tap on the row opens Choose customer again to change the Customer
 
-**Given** I choose a Customer for the first time
-**When** the form is filled in
-**Then** the Address is pre-filled with the Customer's first Address; if the Customer has no Address, the field stays empty (FR18; MVP Scope v1.1 Job card; M20 1:57)
-
-**Given** a Customer is chosen and the Address is filled in
-**When** I change the Customer
-**Then** nothing else is filled in automatically: the Address stays as it is, and I change it by hand if needed (BA decision, 24 Nov 2026)
+**Given** I choose a Customer, for the first time or to change the Customer
+**When** the form comes back
+**Then** the Address is replaced with the Customer's first Address; if the Customer has no Address, the field is cleared (FR18; MVP Scope v1.1 Job card; M20 1:57; on a change: BA decision, 30 Nov 2026; was: changing the Customer kept the Address, BA decision, 24 Nov 2026)
+**And** an Address typed or changed by hand before that is replaced too; nothing else in the form changes (BA decision, 30 Nov 2026)
 
 **Given** the Address field
 **When** I change it
