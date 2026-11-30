@@ -40,7 +40,7 @@
                 announce="alert"
                 actionLabel="Reload"
                 [busy]="busy()"
-                (action)="reload()"
+                (action)="reloadAfterStatusFailure()"
                 >{{ conflictText }}</app-banner
               >
             } @else {
@@ -68,8 +68,28 @@
           </section>
           <section class="block">
             <h2 class="label">Visits</h2>
-            <app-visits-part [visits]="j.visits" [readOnly]="visitsReadOnly()" />
+            <app-visits-part
+              [visits]="j.visits"
+              [readOnly]="visitsReadOnly()"
+              (addPressed)="addVisit()"
+              (opened)="openVisit($event)"
+            />
           </section>
+          @if (sheetOpen()) {
+            <app-visit-sheet
+              [visit]="editedVisit()"
+              [canDelete]="canDeleteVisit()"
+              [locked]="visitsReadOnly()"
+              [saving]="saving()"
+              [reloading]="reloading()"
+              [error]="error()"
+              (saved)="onVisitSaved($event)"
+              (deleted)="onVisitDeleted()"
+              (closed)="onSheetClosed()"
+              (retried)="onRetried()"
+              (reloaded)="reload()"
+            />
+          }
         }
       </ng-template>
     </app-screen-state>
@@ -93,8 +113,8 @@
       actionLabel="Cancel job"
       keepLabel="Keep job"
       actionVariant="danger"
-      [busy]="saving()"
-      (confirmed)="send('cancel')"
+      [busy]="statusSaving()"
+      (confirmed)="sendStatus('cancel')"
       (cancelled)="keepJob()"
     />
   }

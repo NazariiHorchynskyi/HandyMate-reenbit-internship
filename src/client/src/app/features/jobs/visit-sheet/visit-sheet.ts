@@ -4,6 +4,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -19,6 +20,8 @@ import {
   ValidationError,
   apply,
   form,
+  readonly,
+  submit,
 } from '@angular/forms/signals';
 import { formatDate, formatTime } from '../../../shared/formatting/formatting';
 import { Banner } from '../../../shared/ui/banner/banner';
@@ -32,12 +35,31 @@ import { oneLine } from '../one-line-text';
 import { VISIT_NOW } from '../visit-now';
 import {
   VISIT_MESSAGES,
+  VisitModel,
   isVisitOver,
   visitModelOf,
   visitOfModel,
   visitSchema,
 } from '../visit-rules';
+import { VisitField, VisitFieldError } from '../visit-errors';
 import { VisitView } from '../visit-view';
+
+/**
+ * What a failed request shows in the sheet (Design Note 3.3-T3), given by the page:
+ * - `fields`: each text under its field (it goes when that field is changed);
+ * - `banner`: the danger or amber banner on top, with the action that can help: `retry-save` (Try again: the sheet
+ *   saves again with what the fields hold now, re-checked, so `saved` is emitted again), `retry` (Try again: `retried`,
+ *   the page sends the same request, for a Delete), `reload` (Reload: `reloaded`) or `reload-again` (Try again after
+ *   a failed Reload: `reloaded`).
+ */
+export type VisitSheetError =
+  | { readonly kind: 'fields'; readonly errors: readonly VisitFieldError[] }
+  | {
+      readonly kind: 'banner';
+      readonly variant: 'danger' | 'warning';
+      readonly message: string;
+      readonly action?: 'retry-save' | 'retry' | 'reload' | 'reload-again';
+    };
 
 /** Add visit (no Visit), Edit visit, or the view-only sheet of a Visit that is over or `locked`. */
 type VisitSheetMode = 'add' | 'edit' | 'view';
@@ -55,7 +77,8 @@ interface PastAttempt {
 /**
  * The Visit sheet (Story 3.3, Design Notes 3.3-T2b and 3.3-T2c; layouts `layouts/visits/`): one sheet on the shared
  * bottom sheet for Add visit (`visit` is `null`), Edit visit, and view only (a Visit that is over, as
- * `JobRules.IsVisitLocked`, or any Visit while `locked`). Nothing is sent: the parent keeps the Visits.
+ * `JobRules.IsVisitLocked`, or any Visit while `locked`). Nothing is sent: the parent keeps the Visits, and on the Job
+ * screen sends each change (`saving`, `error`, `retried`, `reloaded`; Design Note 3.3-T3).
  *
  * - **Add visit and Edit visit:** Date (the phone's date picker; today by default, `min` today, or the Visit's own date
  *   when that is earlier), Start time and End time (the phone's time pickers; an end earlier than the start is the next
@@ -92,6 +115,15 @@ export class VisitSheet {
    * is. Only `locked` makes it view only. Off (a saved Job), a Visit that is over is view only.
    */
   readonly unsaved = input(false);
+  /**
+   * The page's request is on its way (Design Note 3.3-T3): Save is busy with a spinner, Cancel and ✕ do nothing, the
+   * fields and **Delete visit** wait. Off on the New job form.
+   */
+  readonly saving = input(false);
+  /** The page reads the Job again (Reload): the footer is busy too, and the banner's action shows its spinner. */
+  readonly reloading = input(false);
+  /** What the last request failed with, to show; `null` for none. A new one takes the focus. */
+  readonly error = input<VisitSheetError | null>(null);
 
   /** A valid Visit as the request takes it (`yyyy-MM-dd`, `HH:mm:ss`, trimmed Purpose). */
   readonly saved = output<VisitView>();
@@ -99,11 +131,16 @@ export class VisitSheet {
   readonly deleted = output<void>();
   /** ✕, Cancel, Esc or Back with no changes, Discard, or Close of the view-only sheet. */
   readonly closed = output<void>();
+  /** **Try again** of the banner: the page sends the same request once more. */
+  readonly retried = output<void>();
+  /** **Reload** (and **Try again** after a failed Reload) of the banner: the page reads the Job again. */
+  readonly reloaded = output<void>();
 
   private readonly now = inject(VISIT_NOW);
   private readonly injector = inject(Injector);
   private readonly footer = viewChild(FormFooter);
   private readonly overMessage = viewChild<Banner>('overMessage');
+  private readonly failureMessage = viewChild<Banner>('failureMessage');
 
   /** The day the sheet opened on: Add visit starts on it, even after midnight passes. */
   private readonly openedOn = this.now().date;
@@ -140,12 +177,22 @@ export class VisitSheet {
   private readonly model = linkedSignal(() => this.initial());
 
   /** Signal Forms: the field rules, and what Save does. */
-  protected readonly form = form(this.model, (path) => apply(path, visitSchema), {
-    submission: {
-      action: () => this.save(),
-      onInvalid: () => this.onInvalid(),
+  protected readonly form = form(
+    this.model,
+    (path) => {
+      apply(path, visitSchema);
+      readonly(path, () => this.busy());
     },
-  });
+    {
+      submission: {
+        action: () => this.save(),
+        onInvalid: () => this.onInvalid(),
+      },
+    },
+  );
+
+  /** A request is on its way: nothing closes and nothing is sent twice. */
+  protected readonly busy = computed(() => this.saving() || this.reloading());
 
   /**
    * The earliest day the date picker offers: today, or the Visit's own date when that is earlier and the Visit is not
@@ -174,6 +221,44 @@ export class VisitSheet {
   protected readonly becameOver = signal(false);
   protected readonly pastLockedText = VISIT_MESSAGES.pastLocked;
 
+  /** The values of the last Save that went out: a server text under a field goes once that field is changed. */
+  private readonly sentValues = signal<VisitModel | null>(null);
+
+  /** The banner of the failure, if it is one. */
+  protected readonly banner = computed(() => {
+    const error = this.error();
+    return error?.kind === 'banner' ? error : null;
+  });
+  protected readonly bannerActionLabel = computed(() => {
+    switch (this.banner()?.action) {
+      case 'reload':
+        return 'Reload';
+      case 'reload-again':
+      case 'retry':
+      case 'retry-save':
+        return 'Try again';
+      default:
+        return undefined;
+    }
+  });
+
+  /** The texts the server gave for each field, while the field still holds what was sent. */
+  private readonly serverErrors = computed<Readonly<Record<VisitField, string[]>>>(() => {
+    const result: Record<VisitField, string[]> = { date: [], start: [], end: [], purpose: [] };
+    const error = this.error();
+    if (error?.kind !== 'fields') {
+      return result;
+    }
+    const model = this.model();
+    const sent = this.sentValues();
+    for (const { field, message } of error.errors) {
+      if ((sent === null || model[field] === sent[field]) && !result[field].includes(message)) {
+        result[field].push(message);
+      }
+    }
+    return result;
+  });
+
   protected readonly dateErrors = computed(() => {
     const errors = this.visible(this.form.date().errors());
     const past = this.pastAttempt();
@@ -185,13 +270,22 @@ export class VisitSheet {
       past.start === start &&
       past.end === end
     ) {
-      return [VISIT_MESSAGES.dateInPast];
+      return [VISIT_MESSAGES.dateInPast, ...this.serverErrors().date];
     }
-    return errors;
+    return [...errors, ...this.serverErrors().date];
   });
-  protected readonly startErrors = computed(() => this.visible(this.form.start().errors()));
-  protected readonly endErrors = computed(() => this.visible(this.form.end().errors()));
-  protected readonly purposeErrors = computed(() => this.visible(this.form.purpose().errors()));
+  protected readonly startErrors = computed(() => [
+    ...this.visible(this.form.start().errors()),
+    ...this.serverErrors().start,
+  ]);
+  protected readonly endErrors = computed(() => [
+    ...this.visible(this.form.end().errors()),
+    ...this.serverErrors().end,
+  ]);
+  protected readonly purposeErrors = computed(() => [
+    ...this.visible(this.form.purpose().errors()),
+    ...this.serverErrors().purpose,
+  ]);
 
   /** "Delete this visit?" shows. */
   protected readonly confirmingDelete = signal(false);
@@ -210,6 +304,16 @@ export class VisitSheet {
       over: isVisitOver(visit, untracked(this.now)),
     };
   });
+
+  constructor() {
+    // A new failure takes the focus (the banner, or the first field with a server text): a DOM side effect.
+    effect(() => {
+      const error = this.error();
+      if (error !== null) {
+        afterNextRender(() => this.focusError(error), { injector: this.injector });
+      }
+    });
+  }
 
   /**
    * What Back does (the page calls it), as ✕: closes "Delete this visit?" (as Keep visit), closes the view-only sheet,
@@ -231,6 +335,37 @@ export class VisitSheet {
       this.closed.emit();
     } else {
       this.footer()?.requestClose(reason);
+    }
+  }
+
+  /**
+   * The action of the banner: Try again after a Save is Save once more with the fields as they are now; Try again after
+   * a Delete sends the same request; Reload reads the Job again.
+   */
+  protected onBannerAction(): void {
+    if (this.busy()) {
+      return;
+    }
+    switch (this.banner()?.action) {
+      case 'retry-save':
+        void submit(this.form);
+        break;
+      case 'retry':
+        this.retried.emit();
+        break;
+      default:
+        this.reloaded.emit();
+    }
+  }
+
+  private focusError(error: VisitSheetError): void {
+    if (error.kind === 'banner') {
+      this.failureMessage()?.focus();
+      return;
+    }
+    const first = FIELD_ORDER.find((field) => error.errors.some((e) => e.field === field));
+    if (first !== undefined) {
+      this.form[first]().focusBoundControl();
     }
   }
 
@@ -294,6 +429,7 @@ export class VisitSheet {
       this.form.date().focusBoundControl();
       return undefined;
     }
+    this.sentValues.set(model);
     this.saved.emit(visit);
     return undefined;
   }

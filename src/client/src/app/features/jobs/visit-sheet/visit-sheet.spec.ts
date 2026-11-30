@@ -6,7 +6,7 @@ import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testin
 import { DIALOG_SELECTOR, accessibleName, findDialogIn, text, textOfIds } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../visit-now';
 import { VisitView } from '../visit-view';
-import { VisitSheet } from './visit-sheet';
+import { VisitSheet, VisitSheetError } from './visit-sheet';
 
 /*
  * The Visit sheet (Design Note 3.3-T2b, sections 1 and 2): Add visit, Edit visit and view only in one sheet. A host
@@ -14,6 +14,8 @@ import { VisitSheet } from './visit-sheet';
  * Wed, 11/25/2026, 9:00 AM unless a test sets another. The Date and time fields are the phone's own (`type="date"`
  * and `type="time"`): the tests set `yyyy-MM-dd` and `HH:mm` values and fire `input`. Everything is found by role,
  * accessible name and visible text only; an error is "under" a field when the field's `aria-describedby` names it.
+ *
+ * The failures of a request the page sent (Design Note 3.3-T3): `saving`, `reloading`, `error`, `retried`, `reloaded`.
  *
  * No "(next day)" shows anywhere (developer decision of 27 Nov). Not pinned (no BA decision yet): the line of the
  * view-only sheet, the sentence in "Delete this visit?".
@@ -65,9 +67,14 @@ let now: VisitNow = NINE_AM;
       [canDelete]="canDelete()"
       [locked]="locked()"
       [unsaved]="unsaved()"
+      [saving]="saving()"
+      [reloading]="reloading()"
+      [error]="error()"
       (saved)="saved.push($event)"
       (deleted)="deleted = deleted + 1"
       (closed)="closed = closed + 1"
+      (retried)="retried = retried + 1"
+      (reloaded)="reloaded = reloaded + 1"
     />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,10 +84,15 @@ class Host {
   readonly canDelete = signal(false);
   readonly locked = signal(false);
   readonly unsaved = signal(false);
+  readonly saving = signal(false);
+  readonly reloading = signal(false);
+  readonly error = signal<VisitSheetError | null>(null);
   readonly sheet = viewChild.required(VisitSheet);
   readonly saved: VisitView[] = [];
   deleted = 0;
   closed = 0;
+  retried = 0;
+  reloaded = 0;
 }
 
 describe('VisitSheet', () => {
@@ -864,6 +876,245 @@ describe('VisitSheet', () => {
       expect(discardDialog(root())).toBeNull();
       expect(host().closed).toBe(1);
       expect(host().saved).toEqual([]);
+    });
+  });
+
+  describe('A request on its way and its failures (Design Note 3.3-T3)', () => {
+    const NETWORK_TEXT =
+      "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
+    const NETWORK: VisitSheetError = {
+      kind: 'banner',
+      variant: 'danger',
+      message: NETWORK_TEXT,
+      action: 'retry',
+    };
+    const CONFLICT_TEXT = 'This was changed on another device. Reload to see the latest.';
+    const CONFLICT: VisitSheetError = {
+      kind: 'banner',
+      variant: 'warning',
+      message: CONFLICT_TEXT,
+      action: 'reload',
+    };
+    const ONE_LINE = 'Keep it on one line.';
+
+    /** The banner on top of the sheet: the element that holds `message`. */
+    function banner(message: string): HTMLElement | null {
+      return (
+        [...sheet().querySelectorAll<HTMLElement>('app-banner')].find((candidate) =>
+          text(candidate).includes(message),
+        ) ?? null
+      );
+    }
+
+    async function show(error: VisitSheetError | null): Promise<void> {
+      host().error.set(error);
+      await settle();
+    }
+
+    it('has a busy footer while saving: Save spins, Cancel, Save and Delete are disabled, ✕ and Esc close nothing', async () => {
+      await open(LATER_VISIT, { canDelete: true });
+      await type('Purpose', 'Paint the gate');
+      host().saving.set(true);
+      await settle();
+
+      expect(button(sheet(), 'Save').disabled).toBe(true);
+      expect(button(sheet(), 'Save').getAttribute('aria-busy')).toBe('true');
+      expect(button(sheet(), 'Cancel').disabled).toBe(true);
+      expect(button(sheet(), 'Delete visit').disabled).toBe(true);
+
+      await tap(sheet(), 'Close');
+      sheet().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+
+      expect(discardDialog(root())).toBeNull();
+      expect(host().closed).toBe(0);
+      expect(field('Purpose').value).toBe('Paint the gate');
+    });
+
+    // A browser takes no typing in a read-only field; jsdom would still take a scripted `input` event, so the
+    // attribute is what is pinned.
+    it('makes the four fields read-only while saving or reloading, and editable again after', async () => {
+      await open(LATER_VISIT, { canDelete: true });
+      expect(editableFields()).toHaveLength(4);
+
+      for (const busy of [host().saving, host().reloading]) {
+        busy.set(true);
+        await settle();
+
+        expect(editableFields()).toEqual([]);
+        for (const name of ['Date', 'Start time', 'End time', 'Purpose']) {
+          expect(field(name).readOnly, name).toBe(true);
+        }
+
+        busy.set(false);
+        await settle();
+
+        expect(editableFields()).toHaveLength(4);
+      }
+    });
+
+    it('is busy with no spinner on Save while it only reloads', async () => {
+      await open(LATER_VISIT);
+      host().reloading.set(true);
+      await settle();
+
+      expect(button(sheet(), 'Save').disabled).toBe(true);
+      expect(button(sheet(), 'Save').getAttribute('aria-busy')).toBeNull();
+      expect(button(sheet(), 'Cancel').disabled).toBe(true);
+    });
+
+    it('shows the danger banner with Try again, keeps the values, takes the focus; Try again emits `retried`', async () => {
+      await open(LATER_VISIT);
+      await type('Purpose', 'Paint the gate');
+
+      await show(NETWORK);
+
+      const failure = banner(NETWORK_TEXT)!;
+      expect(failure).not.toBeNull();
+      expect(failure.classList.contains('banner-danger')).toBe(true);
+      expect(document.activeElement).toBe(failure);
+      expect(field('Purpose').value).toBe('Paint the gate');
+
+      await tap(failure, 'Try again');
+
+      expect(host().retried).toBe(1);
+      expect(host().reloaded).toBe(0);
+    });
+
+    it('saves again with the current fields on `retry-save`, and not when they are invalid', async () => {
+      await open(LATER_VISIT);
+      await save();
+      expect(host().saved).toHaveLength(1);
+      await show({ ...NETWORK, action: 'retry-save' } as VisitSheetError);
+      await type('Purpose', 'Paint the gate again');
+
+      await tap(banner(NETWORK_TEXT)!, 'Try again');
+
+      expect(host().saved).toHaveLength(2);
+      expect(host().saved[1]).toEqual({ ...LATER_VISIT, purpose: 'Paint the gate again' });
+      expect(host().retried).toBe(0);
+      expect(host().reloaded).toBe(0);
+
+      await type('Purpose', '');
+      await tap(banner(NETWORK_TEXT)!, 'Try again');
+
+      expect(host().saved).toHaveLength(2);
+      expect(description(field('Purpose'))).toContain(PURPOSE_REQUIRED);
+    });
+
+    it('shows the amber banner with Reload, and Reload emits `reloaded`, not `retried`', async () => {
+      await open(LATER_VISIT);
+
+      await show(CONFLICT);
+
+      const conflict = banner(CONFLICT_TEXT)!;
+      expect(conflict).not.toBeNull();
+      expect(conflict.classList.contains('banner-warning')).toBe(true);
+      expect(document.activeElement).toBe(conflict);
+
+      await tap(conflict, 'Reload');
+
+      expect(host().reloaded).toBe(1);
+      expect(host().retried).toBe(0);
+    });
+
+    it('shows Try again for a failed Reload, and it emits `reloaded`', async () => {
+      await open(LATER_VISIT);
+
+      await show({
+        kind: 'banner',
+        variant: 'danger',
+        message: "Couldn't load. Check your signal and try again.",
+        action: 'reload-again',
+      });
+      await tap(banner("Couldn't load.")!, 'Try again');
+
+      expect(host().reloaded).toBe(1);
+      expect(host().retried).toBe(0);
+    });
+
+    it('shows a banner with no action for any other code', async () => {
+      await open(LATER_VISIT);
+
+      await show({ kind: 'banner', variant: 'danger', message: 'Too many attempts.' });
+
+      const failure = banner('Too many attempts.')!;
+      expect(failure).not.toBeNull();
+      expect(failure.querySelector('button')).toBeNull();
+    });
+
+    it('does nothing on the banner action while a request is on its way, and the action shows busy', async () => {
+      await open(LATER_VISIT);
+      await show(NETWORK);
+      host().saving.set(true);
+      await settle();
+
+      const action = button(banner(NETWORK_TEXT)!, 'Try again');
+      expect(action.disabled).toBe(true);
+      expect(action.getAttribute('aria-busy')).toBe('true');
+      action.click();
+      await settle();
+
+      expect(host().retried).toBe(0);
+    });
+
+    it('shows each server text under its field, focuses the first, and a text goes when its field changes', async () => {
+      await open(LATER_VISIT);
+      await save();
+      expect(host().saved).toHaveLength(1);
+
+      await show({
+        kind: 'fields',
+        errors: [
+          { field: 'purpose', message: ONE_LINE },
+          { field: 'end', message: END_NOT_AFTER_START },
+          { field: 'date', message: DATE_IN_PAST },
+        ],
+      });
+
+      expect(description(field('Purpose'))).toContain(ONE_LINE);
+      expect(description(field('End time'))).toContain(END_NOT_AFTER_START);
+      expect(description(field('Date'))).toContain(DATE_IN_PAST);
+      expect(description(field('Start time'))).toBe('');
+      expect(document.activeElement).toBe(field('Date'));
+      expect(field('Purpose').getAttribute('aria-invalid')).toBe('true');
+
+      await type('Purpose', 'Paint the gate');
+
+      expect(description(field('Purpose'))).not.toContain(ONE_LINE);
+      expect(description(field('End time'))).toContain(END_NOT_AFTER_START);
+      expect(field('Purpose').getAttribute('aria-invalid')).toBeNull();
+    });
+
+    it('shows no server text once the page clears the error', async () => {
+      await open(LATER_VISIT);
+      await show({ kind: 'fields', errors: [{ field: 'purpose', message: ONE_LINE }] });
+      expect(description(field('Purpose'))).toContain(ONE_LINE);
+
+      await show(null);
+
+      expect(description(field('Purpose'))).not.toContain(ONE_LINE);
+    });
+
+    it('keeps every typed value across a failure', async () => {
+      await open();
+      await fill({ date: '2026-11-27', start: '14:30', end: '16:00', purpose: 'Fix the gate' });
+      await save();
+      expect(host().saved).toHaveLength(1);
+
+      await show(NETWORK);
+
+      expect(field('Date').value).toBe('2026-11-27');
+      expect(field('Start time').value).toBe('14:30');
+      expect(field('End time').value).toBe('16:00');
+      expect(field('Purpose').value).toBe('Fix the gate');
+    });
+
+    it('is not busy and has no banner where the page gives nothing (the New job form)', async () => {
+      await open(LATER_VISIT, { unsaved: true });
+
+      expect(button(sheet(), 'Save').disabled).toBe(false);
+      expect(sheet().querySelector('app-banner')).toBeNull();
     });
   });
 });
