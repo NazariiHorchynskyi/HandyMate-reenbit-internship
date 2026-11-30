@@ -1,8 +1,6 @@
-import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -11,8 +9,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { rxResource } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
 import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
 import { CustomerResponse, CustomersClient } from '../../../api/generated/api-client';
 import {
@@ -30,9 +28,10 @@ import {
 } from '../../../shared/ui/screen-state/screen-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
+import { SEARCH_URL_DELAY_MS, injectUrlSearch } from '../../../shared/url-search/url-search';
 
-/** How long after the last key the search text is written into the URL as `?q=` (Design Note 2.3-T4, decision 3). */
-export const SEARCH_URL_DELAY_MS = 300;
+// The timing moved to the shared helper (3.7-T2); the Customers tests and callers still import it from here.
+export { SEARCH_URL_DELAY_MS };
 
 /**
  * The Customers tab (Design Note 2.3-T4): the Provider's Customers A–Z from `GET /api/customers`, the search that
@@ -71,8 +70,6 @@ export const SEARCH_URL_DELAY_MS = 300;
 export class CustomersPage {
   private readonly client = inject(CustomersClient);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  private readonly location = inject(Location);
   private readonly injector = inject(Injector);
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
 
@@ -85,10 +82,12 @@ export class CustomersPage {
     screenStateOf(this.customers, (list) => !list?.items.length),
   );
 
+  /** The search text, kept in the URL as `?q=` (the shared helper has the timing). */
+  private readonly urlSearch = injectUrlSearch();
   /** What is in the search field, as typed. */
-  protected readonly text = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
+  protected readonly text = this.urlSearch.text;
   /** The search text without the spaces around it; empty when there is no search. */
-  protected readonly search = computed(() => this.text().trim());
+  protected readonly search = this.urlSearch.search;
 
   protected readonly rows = computed(() =>
     searchCustomers(this.customers.value()?.items ?? [], this.text()),
@@ -125,51 +124,13 @@ export class CustomersPage {
   /** The Name the open form starts with: the search text for "Add 'Greg'", empty for New customer. */
   protected readonly formName = signal('');
 
-  /** The URL write waiting for the end of typing. */
-  private urlTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The last `q` this page wrote: its own navigation, which may end after more keys, never replaces the text. */
-  private writtenQ: string | undefined;
-
-  constructor() {
-    // Another `q` in the URL (the tab bar's `/customers` while a search is on) replaces the text. The page's own
-    // writes are skipped, so they change nothing while the Provider types.
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      const q = params.get('q') ?? '';
-      if (q !== this.search() && q !== this.writtenQ) {
-        this.cancelUrlWrite();
-        this.text.set(q);
-      }
-    });
-    inject(DestroyRef).onDestroy(() => this.cancelUrlWrite());
-  }
-
   protected onInput(event: Event): void {
-    this.text.set((event.target as HTMLInputElement).value);
-    this.cancelUrlWrite();
-    this.urlTimer = setTimeout(() => {
-      this.urlTimer = undefined;
-      this.writtenQ = this.search();
-      void this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { q: this.writtenQ || null },
-        replaceUrl: true,
-      });
-    }, SEARCH_URL_DELAY_MS);
+    this.urlSearch.type((event.target as HTMLInputElement).value);
   }
 
-  /**
-   * A row is tapped: a text still waiting for the URL goes into the current entry now, without a navigation of its
-   * own (it would cancel the row's), so ← Back from the card finds it.
-   */
+  /** A row is tapped: a text still waiting for the URL goes into the current entry now, so ← Back finds it. */
   protected writePendingSearch(): void {
-    if (this.urlTimer === undefined) {
-      return;
-    }
-    this.cancelUrlWrite();
-    const url = this.router
-      .createUrlTree([], { relativeTo: this.route, queryParams: { q: this.search() || null } })
-      .toString();
-    this.location.replaceState(url, '', this.location.getState());
+    this.urlSearch.writePending();
   }
 
   protected reload(): void {
@@ -190,10 +151,5 @@ export class CustomersPage {
   protected onSaved(customer: CustomerResponse): void {
     this.formOpen.set(false);
     void this.router.navigate(['/customers', customer.id]);
-  }
-
-  private cancelUrlWrite(): void {
-    clearTimeout(this.urlTimer);
-    this.urlTimer = undefined;
   }
 }

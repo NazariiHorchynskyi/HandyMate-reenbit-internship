@@ -1,10 +1,10 @@
 @use 'fields' as *;
 @use 'functions' as *;
 @use 'tab-page' as *;
-@use '../customer-list';
+@use 'list-page';
 
 // Layout: layouts/customers/customers_list_archived_360.png. The search, the counter row and the rows come from
-// _customer-list.scss.
+// _list-page.scss.
 
 .page {
   @include tab-page-column;

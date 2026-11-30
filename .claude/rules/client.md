@@ -55,7 +55,7 @@ src/client/
     ├── main.ts                       # Bootstrap; loads runtime config first
     ├── index.html
     ├── styles.scss                   # Global styles
-    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields, _focus, _auth-card, _tab-page, _functions
+    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields, _focus, _auth-card, _tab-page, _list-page, _functions
     ├── environments/                 # Build-time settings (environment.ts, environment.development.ts)
     │
     └── app/
@@ -100,7 +100,7 @@ src/client/
         │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; New customer opens the shared form) and
         │   │                         #   choose-customer-row/ (name, email, phone, ›)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
-        │   │                         #   archived-customers-page/ (/customers/archived, Restore), _customer-list.scss (search and row styles
+        │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
         │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore),
         │   │                         #   customers.routes.ts; the form, service and search are in shared/customers/
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
