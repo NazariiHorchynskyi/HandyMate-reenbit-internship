@@ -118,13 +118,14 @@ src/client/
         │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…" and turn the bell off with `bell`; the Job screen uses the last two), provider-routes.ts (tabs in the order Jobs 2, Add job 3,
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
-        │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place), viewport.service.ts (1024 px signal)
+        │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place, resolving whether it opened; provided as APP_HISTORY for features), viewport.service.ts (1024 px signal)
         │
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone; formatVisitDay (Today, Tomorrow, "Mon, Nov 23"; for the Home card);
             │                         #   fold.ts (case and accents, shared by the searches)
             ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
-            │                         #   `onBack`, `onAway`; used by My Items and the provider shell's sheet), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)
+            │                         #   `onBack`, `onAway`; used by My Items, the provider shell's sheet and the Job screen's Visit and Edit job sheets), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)
+            │                         #   app-history.ts (APP_HISTORY: the shell's AppHistoryService as features see it, `backTo`); `release()` returns the replacing navigation's extras
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
             │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedToast`,

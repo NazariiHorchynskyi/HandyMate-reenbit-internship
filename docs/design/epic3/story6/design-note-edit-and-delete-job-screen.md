@@ -12,7 +12,9 @@
 - **`features/jobs/job-delete-text.ts` (new):** a pure function that picks the dialog text from `hasDraftDocuments` and `hasExpenses`.
 - **`features/jobs/job.service.ts`:** `update(id, body)` → `updateJob`, `delete(id)` → `deleteJob`.
 - **`features/jobs/job-page/`:** opens the menu actions, shows the sheet in edit mode, sends the delete, shows the failures, and opens the Jobs list after a delete.
-- **`layout/provider-shell/app-history.service.ts`:** remembers the URL of each history position it records, and gets `backTo(url)`: back to the previous entry when it is `url`, else `url` in place of the current entry (decision E).
+- **`layout/provider-shell/app-history.service.ts`:** remembers the URL of each history position it records, and gets `backTo(url)`: back to the previous entry when it is `url`, else `url` in place of the current entry; it resolves whether the screen opened (decision E). Its double-tap guard is cleared only by the navigation the tap started.
+- **`shared/history/app-history.ts` (new):** the `APP_HISTORY` token (`backTo`), which the shell provides with its `AppHistoryService`, so the Job page doesn't import `layout/`.
+- **`shared/history/overlay-history.ts`, `layout/provider-shell/provider-sheet.service.ts`:** `release()` returns the options of the navigation that replaces a sheet's history entry (`replaceUrl` and the `OVERLAY_REPLACED_KEY` mark), so the shell's history counts the new screen as a new entry; the Add job sheet navigates with them.
 - **`shared/ui/confirm-dialog/`:** `text` becomes optional, because "Delete this job?" has no second sentence (decision D).
 
 **Base.** The branch `task/delete-edit-job-client-#308` (`2dce313`) has the four 3.6-T1 commits on top of `main` (`93b6c46`). `main` already has the Job screen (3.4, PR #332), Job statuses with the built Job menu, the status banners and the cancel dialog (3.5, PR #334), and the Visits with the overlap warning (3.3, PR #331). So the menu, the banners and `JobService.cancel` and `moveToActive` are there to extend.
@@ -25,7 +27,7 @@
 2. **Back to job**, the scrim or a swipe down close the menu, and nothing is sent.
 
 **Edit**
-1. **Edit** closes the menu and opens the New job sheet in edit mode (`<app-job-form [job]>`) over the Job screen, with one history entry (`OverlayHistory`, as the Visit sheet). The title is "Edit job". **Address** and **Job description *** are filled in from the Job shown, in the order of the New job form. There is no Customer and no Visits part.
+1. **Edit** closes the menu and opens the New job sheet in edit mode (`<app-job-form [job]>`, loaded with `@defer` only then) over the Job screen, with one history entry (`OverlayHistory`, as the Visit sheet). The title is "Edit job". **Address** and **Job description *** are filled in from the Job shown, in the order of the New job form. There is no Customer and no Visits part.
 2. On **Save** the client checks the fields with the New job rules: empty or spaces only gives "Add a job description.", and over 100 characters gives "This is too long. Please shorten it." The focus goes to the first field with an error, and typing is never cut off. Enter adds no line break and doesn't save.
 3. Valid, unchanged values close the sheet and send nothing. Changed values make the sheet send `PUT /api/jobs/{id}` with `{ description: cleanOneLine(…), address: cleanAddress(…) or null, version }`, using the `version` of the Job it was given.
 4. `200`: the sheet emits `saved` with the returned `JobResponse`, and the page sets it into its resource, so the card, the address and the next `version` follow it. The sheet closes, and there is no toast.
@@ -44,12 +46,14 @@
    - expenses only: "Its expenses will be deleted too.";
    - both: "Its draft documents and expenses will be deleted too.".
 2. **Keep job**, Esc and the scrim close the dialog, and nothing is sent.
-3. **Delete job** sends `DELETE /api/jobs/{id}` once, with the dialog busy. A `204` or a `404` (already gone) opens the Jobs list with `AppHistoryService.backTo('/jobs')`, after any history entry an overlay added has been given back, and there is no toast:
+3. **Delete job** sends `DELETE /api/jobs/{id}` once, with the dialog busy. A `204` or a `404` (already gone) opens the Jobs list with `backTo('/jobs')` of the `APP_HISTORY` token (the menu and the dialog hold no history entry), and there is no toast:
    - the entry before the Job is the Jobs list: `location.back()`, so the Provider returns to it and there is no second Jobs entry;
-   - anything else (Home, a Customer card, a link, a reload): `/jobs` replaces the Job's entry, so Back never returns to the deleted Job.
+   - anything else (Home, a Customer card, a link, a reload): `/jobs` replaces the Job's entry, so Back never returns to the deleted Job;
+   - the Jobs list did not open (`backTo` resolves `false`: its code couldn't load with no signal, the navigation was cancelled, or a Back was already on its way): the screen shows "This job no longer exists." with **Back to jobs** and is no longer busy.
 4. Failures close the dialog:
    - no signal or a `500`: the danger banner "Couldn't save. Check your signal and try again." with **Try again** at the top of the Job screen, the same slot as the status banners. **Try again** sends the same `DELETE` without asking again.
-   - `409` or `400` `job.cannot_be_deleted` (or `job.locked`, `job.completed_locked`): the Job is read again. The menu then shows what is allowed now.
+   - `409` (also with no body): the amber banner "This was changed on another device. Reload to see the latest." with **Reload**, which reads the Job again, as for Cancel job;
+   - `400` `job.cannot_be_deleted`, `job.locked` or `job.completed_locked` on `id`: the Job is read again, so the menu shows what is allowed now, and an amber banner with no action says why, with the text of the code (for example "This job can't be deleted anymore.").
 
 ## 3. Alternatives
 
@@ -142,7 +146,7 @@ The app's rule so far: one component for creating and editing a record. `Custome
    **Reason:** one Save contract for both modes, as `CustomerForm`.
 3. **C1**, with the rename to `JobAction`. **Reason:** one banner and one set of busy rules for every Job action.
 4. **D1.** **Reason:** the same look as the Cancel dialog. The three longer texts are written next to `delete_job_confirm`.
-5. **E2** (developer's decision, 30 Nov 2026). `AppHistoryService` keeps a list of URLs by position, filled in `record` (a replaced entry overwrites its position, a new one cuts the list after it). `backTo(url)` compares the path of the entry at `position - 1` with `url`; on a match it goes back as `back()` does (with its double-tap guard), else it calls `navigateByUrl(url, { replaceUrl: true })`. The Job page gives back the history entry of any overlay (the menu, the dialog) before it calls `backTo`, so `location.back()` leaves the Job and not only the overlay.  
+5. **E2** (developer's decision, 30 Nov 2026). `AppHistoryService` keeps a list of URLs by position, filled in `record` (a replaced entry overwrites its position, a new one cuts the list after it; a navigation that replaces a sheet's entry with the `OVERLAY_REPLACED_KEY` mark counts as a new entry). `backTo(url)` compares the path of the entry at `position - 1` with `url`; on a match it goes back as `back()` does (with its double-tap guard), else it calls `navigateByUrl(url, { replaceUrl: true })`. It resolves `true` when that navigation ends and `false` when none happened, and the page then shows the not-found state instead of staying busy. The page reaches it through the `APP_HISTORY` token in `shared/history/`. The menu and the delete dialog hold no history entry, so `backTo` runs straight after the `DELETE`.  
    **Reason:** the story's "the Jobs list opens" in every case, and no extra Back tap in the usual one.
 6. **F2** (developer's decision, 30 Nov 2026). Renamed with `git mv`, in a commit of its own before the tests, with no change in behaviour:
    - the folder `new-job-page/` → `job-form/`; `new-job-page.ts`, `.html`, `.scss` → `job-form.*`; the three specs → `job-form.spec.ts`, `job-form-visits.spec.ts`, `job-form-real-children.spec.ts`; `new-job-validators.ts` → `job-form-validators.ts`; `job-errors.ts` and its spec move as they are;
@@ -160,11 +164,12 @@ The app's rule so far: one component for creating and editing a record. `Custome
 1. **`canBeDeleted` is always `true` for an Active Job until Epic 4**, so `job_menu_no_delete` and the "hidden" test use a hand-made fixture. No real Job reaches it yet.
 2. **`hasDraftDocuments` and `hasExpenses` are always `false`** until Epics 4–6, so the dialog shows only "Delete this job?" in the app. The function's tests cover the other three texts.
 3. **Delete is permanent and takes no version:** a Job changed on another device after the screen loaded is deleted with a dialog that may not mention it (3.6-T1, risk 8). The dialog and the guard are the only protection.
-4. **History after a delete:** after a reload of the Job screen the service doesn't know the earlier URLs, so `backTo` replaces the entry and the Jobs list can be in the history twice (one extra Back tap). The deleted Job stays one entry ahead, so the browser's Forward shows "This job no longer exists.". A wrong overlay order would only close the overlay; the page specs check that the Jobs list opens.
-5. **Many overlays on one page:** the menu, the Edit sheet, the Visit sheet, two confirm dialogs and the banner. Only one may be open at a time, and Back must close the one on top. The page specs check Back with the Edit sheet open.
-6. **The New job sheet changes:** the rename and the edit mode touch a built and tested form, the shell's Add job and Choose customer. The rename commit must pass every spec before the edit mode starts, and the New job specs keep their cases, so a broken New job flow shows at once. Open branches that touch `new-job-page/` (for example the Jobs list and Home work of 3.7 and 3.8) will need to follow the rename when they merge.
-7. **The `ConfirmDialog` change** reaches every dialog in the app, but only when `text` is empty, which no current caller passes. Its spec pins it.
-8. **Accessibility:** a 100-character description wraps in the menu title and in the sheet field. The build checks 200% text size and 48 px targets.
+4. **History after a delete:** after a reload of the Job screen the service doesn't know the earlier URLs, so `backTo` replaces the entry and the Jobs list can be in the history twice (one extra Back tap). The deleted Job stays one entry ahead, so the browser's Forward shows "This job no longer exists.". When the Jobs list can't open (no signal for its code), the screen shows the same not-found state with **Back to jobs**.
+5. **The Edit sheet loads on demand:** the Job form is in its own chunk (`@defer`), loaded when **Edit** is tapped. With no signal and no cached copy of the app's files it can't open, as the New job sheet.
+6. **Many overlays on one page:** the menu, the Edit sheet, the Visit sheet, two confirm dialogs and the banner. Only one may be open at a time, and Back must close the one on top. The page specs check Back with the Edit sheet open.
+7. **The New job sheet changes:** the rename and the edit mode touch a built and tested form, the shell's Add job and Choose customer. The rename commit must pass every spec before the edit mode starts, and the New job specs keep their cases, so a broken New job flow shows at once. Open branches that touch `new-job-page/` (for example the Jobs list and Home work of 3.7 and 3.8) will need to follow the rename when they merge.
+8. **The `ConfirmDialog` change** reaches every dialog in the app, but only when `text` is empty, which no current caller passes. Its spec pins it.
+9. **Accessibility:** a 100-character description wraps in the menu title and in the sheet field. The build checks 200% text size and 48 px targets.
 
 ## 6. Technologies
 - Angular 22.2.4 (signals, Signal Forms, `rxResource`), TypeScript 6.0.3, RxJS 7.8.2.
@@ -178,6 +183,7 @@ The app's rule so far: one component for creating and editing a record. `Custome
 - **Acceptance criteria:** `DELETE` takes no `?version=N` (3.6-T1, decision D2). The card #308 should drop it.
 - **Acceptance criteria:** **Save** with nothing changed closes the sheet and sends nothing (decision 6). Is that right?
 - **Acceptance criteria:** a `404` on **Save** (the Job was deleted on another device) closes the sheet and shows "This job no longer exists.". The card doesn't say.
+- **Acceptance criteria:** the card says a delete refused with `409` or `job.cannot_be_deleted` only reloads the Job. Now a `409` shows the conflict banner with **Reload**, and a rule refusal reloads and shows an amber banner with the reason (developer's decision, 1 Dec 2026, after `bmad-review`). The card should say so.
 - **Testing:** `canBeDeleted` false, drafts and expenses can't be produced with real data before Epics 4–6. Are the fixture tests enough for now?
 
 ## 8. Estimate
