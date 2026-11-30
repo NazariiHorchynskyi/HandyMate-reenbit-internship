@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,8 +12,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, firstValueFrom, map } from 'rxjs';
 import {
   ERROR_MESSAGES,
@@ -52,7 +53,7 @@ import { JobForm } from '../job-form/job-form';
 import { JobMenu } from '../job-menu/job-menu';
 import { JobService } from '../job.service';
 import { VisitError, toVisitError } from '../visit-errors';
-import { provideVisitNow } from '../visit-now';
+import { provideVisitNow } from '../../../shared/time/visit-now';
 import { requestOf, visitViewOf } from '../visit-rules';
 import { VisitSheet, VisitSheetError } from '../visit-sheet/visit-sheet';
 import { VisitView } from '../visit-view';
@@ -107,10 +108,13 @@ type Attempt =
 /**
  * The Job screen at `/jobs/:id` (Design Note 3.4-T1c): the Job card, the Customer part and the Visits part of one Job.
  *
- * The header is the shell's: ← Back (the history, or the Jobs tab when opened directly) and the route title "Selected
- * job". There is no bell on this screen. **…** (`ScreenHeaderService.setMenu`) is given to the header only for a loaded
- * Active or Canceled Job, never while loading, on an error, when the Job is not found, or for a Completed Job; it opens
- * the Job menu (3.5-T2c; 3.6 adds Edit and Delete job). The page clears what it gave the header when it is left.
+ * The header is the shell's, with the route title "Job" centred and a worded back (Design Note 3.8-T2 build, A1 and
+ * B1): "‹ Home" when the Job was opened from a Home card (router state `{ from: 'home' }`, kept in `history.state`, so
+ * it survives a reload), which goes back through the history or to `/home`; else "‹ Jobs", which always opens `/jobs`
+ * (developer decision). It is set again for each Job the page shows. There is no bell on this screen. **…**
+ * (`ScreenHeaderService.setMenu`) is given to the header only for a loaded Active or Canceled Job, never while
+ * loading, on an error, when the Job is not found, or for a Completed Job; it opens the Job menu (3.5-T2c; 3.6 adds
+ * Edit and Delete job). The page clears what it gave the header when it is left.
  *
  * The Visits are `readOnly` for a Completed or Canceled Job.
  *
@@ -184,6 +188,8 @@ export class JobPage {
   private readonly appHistory = inject(APP_HISTORY);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
   private readonly visitSheet = viewChild(VisitSheet);
   private readonly visitsPart = viewChild(VisitsPart);
   /** The Edit job sheet, once its `@defer` block has loaded it. */
@@ -304,6 +310,16 @@ export class JobPage {
   constructor() {
     // No bell on this screen in any state; the right side is empty where there is no **…**.
     this.header.setBell(false);
+    // The back word of each Job shown: the page is reused from one `/jobs/:id` to another.
+    this.route.paramMap
+      .pipe(takeUntilDestroyed())
+      .subscribe(() =>
+        this.header.setBack(
+          this.openedFromHome()
+            ? { label: 'Home', url: '/home' }
+            : { label: 'Jobs', url: '/jobs', alwaysUrl: true },
+        ),
+      );
 
     // **…** only for a loaded Active or Canceled Job.
     effect(() => {
@@ -327,6 +343,21 @@ export class JobPage {
         afterNextRender(() => this.refocusVisits(), { injector: this.injector });
       }
     });
+  }
+
+  /**
+   * Whether a Home card opened this Job. An in-app navigation (a tap, not the first navigation) carries its own state
+   * only: the browser entry is still the previous screen's. The first navigation (a reload), a Back or Forward, or no
+   * navigation at all also read the state of the browser entry.
+   */
+  private openedFromHome(): boolean {
+    const navigation = this.router.currentNavigation();
+    const fromNavigation = navigation?.extras.state;
+    const state =
+      navigation?.trigger === 'imperative' && this.router.navigated
+        ? fromNavigation
+        : (fromNavigation ?? this.location.getState());
+    return isObject(state) && state['from'] === 'home';
   }
 
   protected addVisit(): void {
@@ -811,4 +842,8 @@ function isNotFound(error: unknown): boolean {
   return (
     (cause as { code?: unknown } | undefined)?.code === ApiProblemDetailsCode.Resource_not_found
   );
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }

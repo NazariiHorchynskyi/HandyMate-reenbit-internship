@@ -26,7 +26,7 @@ import {
   shownLoadError,
   text,
 } from '../jobs.testing';
-import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 
 /*
  * Cancel job and Move to Active on the Job screen (Design Note 3.5-T2b, section 4.1; `layouts/job-status/`), with the

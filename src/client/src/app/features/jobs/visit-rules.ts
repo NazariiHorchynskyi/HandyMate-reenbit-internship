@@ -3,7 +3,7 @@ import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode, CreateVisitRequest } from '../../api/generated/api-client';
 import { formatTimeRange } from '../../shared/formatting/formatting';
 import { cleanOneLine } from './one-line-text';
-import { VisitNow } from './visit-now';
+import { VisitNow } from '../../shared/time/visit-now';
 import { VisitView } from './visit-view';
 
 /** The longest Purpose (the server's `JobRules.PurposeMaxLength`), counted after trimming. */

@@ -136,9 +136,15 @@ export function formatVisitDay(date: string, today: string): string {
     case -1:
       return 'Yesterday';
   }
-  const weekday = WEEKDAYS[(((dayNumber(parts) + 4) % 7) + 7) % 7];
-  const shown = `${weekday}, ${MONTHS[parts.month - 1]} ${parts.day}`;
+  const shown = formatWeekdayDate(date);
   return parts.year === now.year ? shown : `${shown}, ${parts.year}`;
+}
+
+/** The weekday, month and day of a `YYYY-MM-DD` date, with no year: "Mon, Nov 23" (the Home header). */
+export function formatWeekdayDate(date: string): string {
+  const parts = parseDateParts(date);
+  const weekday = WEEKDAYS[(((dayNumber(parts) + 4) % 7) + 7) % 7];
+  return `${weekday}, ${MONTHS[parts.month - 1]} ${parts.day}`;
 }
 
 /** `MM/DD/YYYY`. A `YYYY-MM-DD` string ignores `timeZone`; a `Date` is shown in it. */

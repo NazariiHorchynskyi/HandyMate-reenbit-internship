@@ -16,11 +16,23 @@ export interface HeaderMenu {
 }
 
 /**
+ * A worded back in place of ← Back: a chevron and `label` ("‹ Home", accessible name "Back to Home"). It goes back
+ * through the history, or to `url` when there is no in-app screen before (Design Note 3.8-T2 build, decision B1);
+ * with `alwaysUrl` it always opens `url` ("‹ Jobs" always opens the Jobs tab, developer decision).
+ */
+export interface HeaderBack {
+  readonly label: string;
+  readonly url: string;
+  readonly alwaysUrl?: boolean;
+}
+
+/**
  * Lets one screen put its own title and one action in the screen header (Design Note 2.1-T4: the Customer card shows
  * the name and **Edit**). Without a title and an action the header is as it always was: the route title and the bell.
  * The Job screen also gives a `menu` and turns the `bell` off, so the right side is empty where there is no **…**
- * (Design Note 3.4-T1c). The screen sets the values when its data is there and calls `clear` when it is left, so no
- * other screen shows them.
+ * (Design Note 3.4-T1c), and a worded `back` with a centred title ("‹ Home" or "‹ Jobs", Design Note 3.8-T2
+ * build). The screen sets the values when its data is there and calls `clear` when it is left, so no other screen
+ * shows them.
  */
 @Injectable({ providedIn: 'root' })
 export class ScreenHeaderService {
@@ -28,12 +40,15 @@ export class ScreenHeaderService {
   private readonly currentAction = signal<HeaderAction | null>(null);
   private readonly currentMenu = signal<HeaderMenu | null>(null);
   private readonly currentBell = signal(true);
+  private readonly currentBack = signal<HeaderBack | null>(null);
 
   readonly title = this.currentTitle.asReadonly();
   readonly action = this.currentAction.asReadonly();
   readonly menu = this.currentMenu.asReadonly();
   /** Whether the Notifications bell shows when there is no action and no menu; on by default. */
   readonly bell = this.currentBell.asReadonly();
+  /** The worded back; `null` (the default) keeps ← Back on a screen below a tab. */
+  readonly back = this.currentBack.asReadonly();
 
   set(title: string | null, action: HeaderAction | null): void {
     this.currentTitle.set(title);
@@ -48,9 +63,14 @@ export class ScreenHeaderService {
     this.currentBell.set(bell);
   }
 
+  setBack(back: HeaderBack | null): void {
+    this.currentBack.set(back);
+  }
+
   clear(): void {
     this.set(null, null);
     this.setMenu(null);
     this.setBell(true);
+    this.setBack(null);
   }
 }

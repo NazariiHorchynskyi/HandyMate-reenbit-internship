@@ -34,7 +34,7 @@ import { Sheet, SheetCloseReason } from '../../../shared/ui/sheet/sheet';
 import { errorMessages } from '../../../shared/validation/validation-messages';
 import { JobService } from '../job.service';
 import { oneLine } from '../one-line-text';
-import { VISIT_NOW } from '../visit-now';
+import { VISIT_NOW } from '../../../shared/time/visit-now';
 import {
   VISIT_MESSAGES,
   VisitModel,

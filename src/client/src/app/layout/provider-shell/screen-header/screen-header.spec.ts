@@ -157,6 +157,50 @@ describe('ScreenHeader', () => {
     expect(bell(element)).not.toBeNull();
   });
 
+  it('shows a worded back named "Back to Home" with a centred title when a screen gives one, and ← after clear', async () => {
+    const element = await open('/tab/inner');
+    const service = TestBed.inject(ScreenHeaderService);
+
+    service.setBack({ label: 'Home', url: '/home' });
+    harness.detectChanges();
+
+    const worded = [...element.querySelectorAll<HTMLElement>('a, button')].find(
+      (control) => control.textContent?.trim() === 'Home',
+    );
+    expect(worded?.getAttribute('aria-label')).toBe('Back to Home');
+    expect(back(element)).toBeNull();
+    expect(element.querySelector('.bar')?.classList).toContain('centred');
+    expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
+
+    service.clear();
+    harness.detectChanges();
+
+    expect(service.back()).toBeNull();
+    expect(
+      [...element.querySelectorAll('a, button')].some((c) => c.textContent?.trim() === 'Home'),
+    ).toBe(false);
+    expect(element.querySelector('.bar')?.classList).not.toContain('centred');
+    expect(back(element)?.getAttribute('aria-label')).toBe('Back');
+    expect(bell(element)).not.toBeNull();
+  });
+
+  it('with `alwaysUrl`, the worded back opens its URL and does not go back in the history', async () => {
+    await open('/tab');
+    const element = await open('/tab/inner');
+    TestBed.inject(ScreenHeaderService).setBack({ label: 'Jobs', url: '/plain', alwaysUrl: true });
+    harness.detectChanges();
+    const historyBack = vi.spyOn(location, 'back');
+
+    [...element.querySelectorAll<HTMLElement>('button')]
+      .find((control) => control.textContent?.trim() === 'Jobs')!
+      .click();
+    await settle();
+    harness.detectChanges();
+
+    expect(historyBack).not.toHaveBeenCalled();
+    expect(url()).toBe('/plain');
+  });
+
   it('shows no Back outside a tab', async () => {
     const element = await open('/plain');
 
