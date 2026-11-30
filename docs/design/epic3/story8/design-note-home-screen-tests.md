@@ -43,11 +43,13 @@ The card asks for a "stubbed `fitCards`" in the page tests; jsdom has no layout,
 ### B. How a fixed "now" reaches the page
 Home must wait for `GET /api/me` (the time zone), so the tests provide a stub `CurrentUserService`; but `provideVisitNow()` reads the clock in that zone as soon as `CurrentUserService` is there, so a root `VISIT_NOW` from the test would be ignored.
 
-#### Option B1: `TestBed.overrideProvider(VISIT_NOW, { useValue: () => now })`
+#### Option B1: `TestBed.overrideComponent(HomePage, { add: { providers: [{ provide: VISIT_NOW, useValue: () => now }] } })`
 - **Pros:**
-  - Replaces `VISIT_NOW` everywhere, the page's own `provideVisitNow()` included; the test owns the clock as in the 3.3 tests (`{ date, time }`), and changing `now` moves it.
+  - Added after the page's own `provideVisitNow()`, so it wins in the page's injector; the test owns the clock as in the 3.3 tests (`{ date, time }`), and changing `now` moves it.
 - **Cons:**
+  - The page must be where `VISIT_NOW` is read (the card gets `today` as an input).
   - When the build renames the token (for example `PROVIDER_NOW` in `shared/`), the import in these specs changes with it.
+  - (`TestBed.overrideProvider(VISIT_NOW, …)`, the first idea, does not reach a standalone component's own `providers`: checked with a throwaway spec, it read the real clock.)
 
 #### Option B2: fake system time and a real time zone
 - **Pros:**
@@ -74,7 +76,7 @@ Home must wait for `GET /api/me` (the time zone), so the tests provide a stub `C
    - `home-page/home-page.ts`: `HomePage`, `app-home-page`, an empty template.
    - `home-visit-card/home-visit-card.ts`: `HomeVisitCard`, `app-home-visit-card`, inputs `visit: HomeVisitResponse` and `today: string` (`yyyy-MM-dd`, the page gives `VISIT_NOW().date`), an empty template.  
    **Reason:** the tests compile and fail on an assertion or on the stub's error, never on a missing name; no route, tab or header change, so no existing test turns red.
-2. **Time: B1.** `VISIT_NOW` is fixed at Mon, 11/23/2026, 9:00 AM through `TestBed.overrideProvider`, imported from `features/jobs/visit-now` where it is now (the build moves it and changes the import). `GET /api/home` answers `today: '2026-11-23'`, the same day. "A Visit ends while Home is open": `vi.useFakeTimers()` before Home opens, the first Visit 8:00–10:00 AM (going on), then `now` is set to 10:00 AM and the timers are advanced by 60 minutes; the Visit leaves and "3 of 4" becomes "3 of 3". This holds for a timer at the Visit's end and for a minute check alike.
+2. **Time: B1.** `VISIT_NOW` is fixed at Mon, 11/23/2026, 9:00 AM through `TestBed.overrideComponent(HomePage, { add })`, imported from `features/jobs/visit-now` where it is now (the build moves it and changes the import). `GET /api/home` answers `today: '2026-11-23'`, the same day. "A Visit ends while Home is open": `vi.useFakeTimers()` before Home opens, the first Visit 8:00–10:00 AM (going on), then `now` is set to 10:00 AM and the timers are advanced by 60 minutes; the Visit leaves and "3 of 4" becomes "3 of 3". This holds for a timer at the Visit's end and for a minute check alike.
 3. **Opening: C1.**
 4. **What the tests look at:** visible text, roles and accessible names, as the 3.3 and 3.5 specs (`jobs.testing.ts`). The card's parts are read as the texts of its leaf elements in order (day, time, purpose, "customer · address", job name), so the build is free in its markup. The page tests run in a host with the real `ScreenHeader` and a router (`/home`, and `/jobs` with the real `JOBS_ROUTES` and a stub `JobService.get`), as `job-page-status.spec.ts`. `CurrentUserService` is a stub with `user`, `loaded` and `timeZoneId` signals, as `jobs-page.spec.ts`. The size change uses a fake `ResizeObserver` (as `sticky-action-bar.spec.ts`) and a window `resize` event, both fired.
 5. **Two tests beyond the card's list**, as both are build items of the card: the Job screen opened another way shows "‹ Jobs" (so "‹ Home" is not always shown), and Home reads again when the app comes back to the foreground.
@@ -131,14 +133,14 @@ Not changed in this task: the requirement changed, so the build (step 3) updates
 ## 5. Risks and impact
 1. **CI red by design** until the build: the PRs must not reach a long-lived branch alone.
 2. **Based on unmerged branches:** the layouts PR and 3.8-T1 (#327, #329). If the Home contract changes before it is merged, these tests follow.
-3. **`overrideProvider` and the token's move:** the build moves `VISIT_NOW` to `shared/`; the specs' import changes with it, what they expect does not.
+3. **The page's `VISIT_NOW` override and the token's move:** the build moves `VISIT_NOW` to `shared/`; the specs' import changes with it, what they expect does not.
 4. **jsdom has no layout:** real heights, "1 of 5" at 200% text and the vertical card are not testable; `fitCards` is tested pure and stubbed in the page. The look is for the manual check of the build.
 5. **The page tests fix some build choices:** `FIT_CARDS`, `HomeService.get`, `HomeVisitCard`'s `visit` and `today` inputs, the "‹ Home" control in the shell header found by its text. The markup inside is free.
 6. **Fake timers in one test:** the router and the stubs must settle with `vi.advanceTimersByTimeAsync`; the other tests use real timers.
 
 ## 6. Technologies
 - Angular – 22.2.4, TypeScript – 6.0.3, RxJS – 7.8.2.
-- Vitest – 5.0.5 (fake timers), jsdom – 30.1.3; Angular `RouterTestingHarness`, `HttpTestingController`, `TestBed.overrideProvider`.
+- Vitest – 5.0.5 (fake timers), jsdom – 30.1.3; Angular `RouterTestingHarness`, `HttpTestingController`, `TestBed.overrideComponent`.
 - NSwag-generated client (`HomeClient.getHome`, `HomeResponse`, `HomeVisitResponse`) – with the Home endpoint of 3.8-T1.
 
 ## 7. Questions for the BA/QA intern
