@@ -1,5 +1,6 @@
 import { Injectable, Type, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { OVERLAY_REPLACED_KEY } from '../../shared/history/history-position';
 import { OverlayHistory } from '../../shared/history/overlay-history';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { ProviderSheet, ProviderSheetLoader } from './provider-routes';
@@ -82,11 +83,18 @@ export class ProviderSheetService {
     this.history.leave();
   }
 
-  /** The sheet is done: `url` opens in place of the sheet's history entry, so Back returns to where it was opened. */
+  /**
+   * The sheet is done: `url` opens in place of the sheet's history entry, so Back returns to where it was opened. The
+   * navigation is marked (`OVERLAY_REPLACED_KEY`): the sheet's entry had no router navigation, so `AppHistoryService`
+   * counts `url` as a new entry after the screen under the sheet.
+   */
   private navigate(url: string): void {
     this.hide();
     this.history.release();
-    void this.router.navigateByUrl(url, { replaceUrl: true });
+    void this.router.navigateByUrl(url, {
+      replaceUrl: true,
+      state: { [OVERLAY_REPLACED_KEY]: true },
+    });
   }
 
   /** Back from the sheet's entry: closes what is on top of the sheet, and asks first when something would be lost. */

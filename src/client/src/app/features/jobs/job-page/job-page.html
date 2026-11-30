@@ -108,6 +108,9 @@
     <app-job-menu
       [description]="j.description"
       [status]="j.status"
+      [canBeDeleted]="j.canBeDeleted"
+      (editRequested)="openEdit()"
+      (deleteRequested)="askToDelete()"
       (cancelRequested)="askToCancel()"
       (moveToActiveRequested)="moveToActive()"
       (closed)="closeMenu()"
@@ -120,9 +123,29 @@
       actionLabel="Cancel job"
       keepLabel="Keep job"
       actionVariant="danger"
-      [busy]="statusSaving()"
-      (confirmed)="sendStatus('cancel')"
+      [busy]="actionSaving()"
+      (confirmed)="sendAction('cancel')"
       (cancelled)="keepJob()"
+    />
+  }
+  @if (confirmingDelete()) {
+    <app-confirm-dialog
+      heading="Delete this job?"
+      [text]="deleteText()"
+      actionLabel="Delete job"
+      keepLabel="Keep job"
+      actionVariant="danger"
+      [busy]="actionSaving()"
+      (confirmed)="sendAction('delete')"
+      (cancelled)="keepJobFromDelete()"
+    />
+  }
+  @if (editOpen()) {
+    <app-job-form
+      [job]="j"
+      (saved)="onEdited($event)"
+      (reloadRequested)="reloadAfterEdit()"
+      (closed)="closeEdit()"
     />
   }
 }

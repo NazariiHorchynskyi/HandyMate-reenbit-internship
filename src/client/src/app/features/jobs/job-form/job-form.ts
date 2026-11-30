@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
@@ -22,12 +23,15 @@ import {
   submit,
 } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
-import { SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
+import { SAVE_NETWORK_ERROR_MESSAGE, errorMessageFor } from '../../../api/error-messages';
 import {
+  ApiProblemDetailsCode,
   CreateJobRequest,
   CreateVisitRequest,
   JobResponse,
+  UpdateJobRequest,
 } from '../../../api/generated/api-client';
+import { BannerVariant } from '../../../shared/ui/banner/app-banner';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
@@ -52,15 +56,32 @@ import {
 } from './job-form-validators';
 
 /**
- * What shows in place of the New job sheet (one sheet at a time): Choose customer or the Visit sheet (Add visit, Edit
- * visit or view only). The form is drawn again when it closes, with every value kept.
+ * What shows in place of the Job form in New job (one sheet at a time; Edit job has neither): Choose customer or the
+ * Visit sheet (Add visit, Edit visit or view only). The form is drawn again when it closes, with every value kept.
  */
 type Child = 'chooseCustomer' | 'visit';
 
-/** The last failure of Save, shown in the danger banner; Try again only when sending the same request can help. */
+/**
+ * The last failure of Save, shown in the banner: danger, with Try again only when sending the same request can help;
+ * warning with Reload when the Job was changed on another device (Edit job).
+ */
 interface Failure {
   readonly message: string;
-  readonly retry: boolean;
+  readonly variant: Extract<BannerVariant, 'danger' | 'warning'>;
+  readonly action: 'retry' | 'reload' | null;
+}
+
+/** What the two text fields start with: the Job's values in Edit job, empty in New job. */
+function startOf(job: JobResponse | undefined): JobFormModel {
+  return { address: job?.address ?? '', description: job?.description ?? '' };
+}
+
+/** Two sets of values are the same once cleaned as Save cleans them. */
+function sameValues(a: JobFormModel, b: JobFormModel): boolean {
+  return (
+    cleanAddress(a.address) === cleanAddress(b.address) &&
+    cleanOneLine(a.description) === cleanOneLine(b.description)
+  );
 }
 
 /**
@@ -88,10 +109,20 @@ interface Failure {
  * - A failed Save keeps every value (`toJobError` tells the answers apart): a `400` with errors of the parts shows each
  *   text under its part, with the focus on the first (`job.customer_not_found` is the Customer's own error and goes
  *   when a Customer is chosen); no connection or a server error shows "Couldn't save…" with **Try again** (the same
- *   request); any other code (`visit.*`, `429`) shows the text of its code in the banner, with no Try again.
+ *   request); any other code (`visit.*`, `429`) shows the text of its code in the banner, with no Try again. A
+ *   `409` or a `404`, which only Edit job gets, shows "Something went wrong…" in the banner, with no action.
  * - Cancel, ✕, Esc and Back (`requestClose()`) close an unchanged form at once and ask "Discard changes?" on a changed
  *   one, in the footer. Back with Choose customer or the Visit sheet open closes that sheet, as its ✕ does (the Visit
  *   sheet asks "Discard changes?" first after changes).
+ *
+ * **Edit job** (Design Note 3.6-T2, decisions A1 and B1; `layouts/job-edit/edit_job*`; Story 3.6): with `job` set, the
+ * title is "Edit job", Address and Job description start with the Job's values, and the Customer and Visits parts are
+ * hidden. The Job page renders it over the Job screen and keeps its history entry. Save checks the same rules; values
+ * equal to the Job's (once cleaned) send nothing and emit `closed`, changed ones send `JobService.update` once with the
+ * Job's `version` and emit `saved` with the returned Job; no toast. A failure keeps what was typed: no signal or a
+ * server error shows "Couldn't save…" with **Try again**; a `409` the amber banner with **Reload**, which emits
+ * `reloadRequested`; a locked Job (`job.locked`, `job.completed_locked` on `id`) or a `404` emits `reloadRequested`
+ * at once, with no banner; field codes show under their field. `navigated` is New job's only.
  */
 @Component({
   selector: 'app-job-form',
@@ -113,11 +144,11 @@ interface Failure {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JobForm {
-  /** The Job to edit: "Edit job" (Story 3.6). Not built yet. */
+  /** The Job to edit: the sheet is "Edit job". Left out, it is "New job". */
   readonly job = input<JobResponse>();
-  /** Edit job saved the Job: the page shows the returned Job. Not built yet. */
+  /** Edit job saved the Job: the page shows the returned Job and closes the sheet. */
   readonly saved = output<JobResponse>();
-  /** Edit job: the page reads the Job again and closes the sheet. Not built yet. */
+  /** Edit job: the Job changed elsewhere, is locked or is gone; the page reads it again and closes the sheet. */
   readonly reloadRequested = output<void>();
   /** The sheet is to go: Cancel, ✕, Esc or Discard. */
   readonly closed = output<void>();
@@ -138,6 +169,13 @@ export class JobForm {
   protected readonly addressErrorId = 'job-address-error';
   protected readonly descriptionErrorId = 'job-description-error';
   protected readonly visitsErrorId = 'job-visits-error';
+
+  /** Edit job: the sheet edits `job`, with no Customer or Visits part. */
+  protected readonly editing = computed(() => this.job() !== undefined);
+  protected readonly heading = computed(() => (this.editing() ? 'Edit job' : 'New job'));
+  protected readonly conflictText = errorMessageFor(
+    ApiProblemDetailsCode.Resource_changed_elsewhere,
+  );
 
   /** What shows in place of the sheet, if anything. */
   protected readonly child = signal<Child | null>(null);
@@ -179,7 +217,10 @@ export class JobForm {
   private readonly serverCustomerErrors = signal<readonly string[]>([]);
   private readonly serverVisitsErrors = signal<readonly string[]>([]);
 
-  private readonly model = signal<JobFormModel>({ address: '', description: '' });
+  /** The values the fields start with; Edit job compares with them. */
+  private readonly startModel = computed(() => startOf(this.job()));
+  /** What is typed; it starts again from the Job when the page gives another one. */
+  private readonly model = linkedSignal<JobFormModel>(() => this.startModel());
 
   /** Signal Forms for the two typed fields: the client rules, read-only while sending, and what Save does. */
   protected readonly form = form(
@@ -216,8 +257,11 @@ export class JobForm {
     return this.submitted() && this.visits().length === 0 ? [JOB_FORM_MESSAGES.visitRequired] : [];
   });
 
-  /** Something is typed or picked: closing asks first. */
+  /** Something is typed or picked (Edit job: the values differ from the Job's): closing asks first. */
   protected readonly dirty = computed(() => {
+    if (this.editing()) {
+      return !sameValues(this.model(), this.startModel());
+    }
     const { address, description } = this.model();
     return (
       this.customer() !== null ||
@@ -371,9 +415,14 @@ export class JobForm {
     }
   }
 
-  /** Try again of the failure banner: the same Save once more. */
-  protected retry(): void {
-    void submit(this.form);
+  /** The action of the failure banner: Try again saves once more, Reload asks the page to read the Job. */
+  protected onBannerAction(): void {
+    const action = this.failure()?.action;
+    if (action === 'retry') {
+      void submit(this.form);
+    } else if (action === 'reload' && !this.saving()) {
+      this.reloadRequested.emit();
+    }
   }
 
   /** Save with an invalid text field: the first error, in screen order, takes the focus. */
@@ -401,15 +450,16 @@ export class JobForm {
     this.failure.set(null);
   }
 
-  /** The first part with an error: Customer, Address, Job description, Visits. */
+  /** The first part with an error: Customer, Address, Job description, Visits (Edit job has the two fields only). */
   private focusFirstError(): void {
-    if (this.customer() === null) {
+    const editing = this.editing();
+    if (!editing && this.customer() === null) {
       this.customerRow()?.focus();
     } else if (this.form.address().errors().length > 0) {
       this.form.address().focusBoundControl();
     } else if (this.form.description().errors().length > 0) {
       this.form.description().focusBoundControl();
-    } else if (this.visits().length === 0) {
+    } else if (!editing && this.visits().length === 0) {
       this.visitsPart()?.focus();
     }
   }
@@ -420,6 +470,10 @@ export class JobForm {
       return undefined;
     }
     this.prepare();
+    const job = this.job();
+    if (job !== undefined) {
+      return this.sendEdit(job);
+    }
     const customer = this.customer();
     if (customer === null || this.visits().length === 0) {
       this.footer()?.reset();
@@ -446,19 +500,61 @@ export class JobForm {
     return undefined;
   }
 
-  /** Shows a failed Save where `toJobError` says: under the parts, or in the banner. */
+  /**
+   * Save of Edit job: the values the Job already has send nothing and close the sheet (the server would raise the
+   * `version` for nothing); changed ones are sent once with the Job's `version`.
+   */
+  private async sendEdit(job: JobResponse): Promise<TreeValidationResult> {
+    if (sameValues(this.model(), startOf(job))) {
+      this.footer()?.reset();
+      this.closed.emit();
+      return undefined;
+    }
+    this.sending = true;
+    this.saving.set(true);
+    try {
+      const saved = await firstValueFrom(this.service.update(job.id, this.updateRequest(job)));
+      if (!this.destroyRef.destroyed) {
+        // The page closes the sheet now: Save stays busy until it does, so nothing is sent twice.
+        this.saved.emit(saved);
+      }
+    } catch (error) {
+      this.sending = false;
+      this.saving.set(false);
+      return this.destroyRef.destroyed ? undefined : this.onFailed(toJobError(error));
+    }
+    return undefined;
+  }
+
+  /** Shows a failed Save where `toJobError` says: under the parts, or in the banner, or asks for a new read. */
   private onFailed(error: JobError): TreeValidationResult {
     switch (error.kind) {
       case 'fields':
         return this.showFieldErrors(error.errors);
       case 'network':
-        this.showFailure({ message: SAVE_NETWORK_ERROR_MESSAGE, retry: true });
+        this.showFailure({
+          message: SAVE_NETWORK_ERROR_MESSAGE,
+          variant: 'danger',
+          action: 'retry',
+        });
         return undefined;
       case 'banner':
-        this.showFailure({ message: error.message, retry: false });
+        this.showFailure({ message: error.message, variant: 'danger', action: null });
         return undefined;
       case 'conflict':
       case 'reload':
+        if (this.job() === undefined) {
+          // A create never gets these, and nothing listens to `reloadRequested` there: the plain banner.
+          this.showFailure({
+            message: errorMessageFor(undefined),
+            variant: 'danger',
+            action: null,
+          });
+        } else if (error.kind === 'conflict') {
+          this.showFailure({ message: this.conflictText, variant: 'warning', action: 'reload' });
+        } else {
+          this.reloadRequested.emit();
+        }
         return undefined;
     }
   }
@@ -518,6 +614,16 @@ export class JobForm {
       address: cleanAddress(address) || undefined,
       description: cleanOneLine(description),
       visits: [...this.visits()],
+    };
+  }
+
+  /** The values of Edit job, cleaned as the server keeps them; an empty Address is none. */
+  private updateRequest(job: JobResponse): UpdateJobRequest {
+    const { address, description } = this.model();
+    return {
+      description: cleanOneLine(description),
+      address: cleanAddress(address) || undefined,
+      version: job.version,
     };
   }
 
