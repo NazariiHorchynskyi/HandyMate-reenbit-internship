@@ -110,8 +110,9 @@ type Attempt =
  * Status changes (Design Note 3.5-T2c): **Cancel job** in the menu asks "Cancel this job?" first; **Move to Active**
  * runs at once. Each sends the `version` of the Job shown; the returned Job is set into the resource (no new read), so
  * the chip, **Add visit**, **…** and the next version follow it. No toast, no banner; the Provider stays here. While a
- * change or a read of the Job is on its way the dialog, Try again and Reload are busy and **…** does nothing, so a
- * second tap never sends a version that is about to change; an answer after the page is left changes nothing. A
+ * change, a Visit request or a read of the Job is on its way the dialog, Try again and Reload are busy and **…** does
+ * nothing, and while a status change is on its way **Add visit** and the Visit cards open nothing, so a second tap
+ * never sends a version that is about to change; an answer after the page is left changes nothing. A
  * failure keeps the Job as shown: a `409` shows the conflict banner with **Reload**; a status rule `400` or a `404`
  * reads the Job again with no banner (a `404` then shows "This job no longer exists."); no signal, a `500` or anything
  * else shows "Couldn't save…" with **Try again**, which sends the same action again.
@@ -163,10 +164,13 @@ export class JobPage {
   /** A status change is on its way. */
   protected readonly statusSaving = signal(false);
   /**
-   * A status change or a read of the Job is on its way: **…**, Try again and Reload do nothing, so nothing is sent
-   * with the version of a Job that is about to change.
+   * A status change, a request of the Visit sheet or a read of the Job (the status Reload or the sheet's) is on its
+   * way: **…**, the dialog, Try again and Reload do nothing, so nothing is sent with the version of a Job that is about
+   * to change.
    */
-  protected readonly busy = computed(() => this.statusSaving() || this.job.isLoading());
+  protected readonly busy = computed(
+    () => this.statusSaving() || this.saving() || this.reloading() || this.job.isLoading(),
+  );
   /** The last status change failed and shows a banner. */
   protected readonly failure = signal<StatusFailure | null>(null);
   private readonly failureBanner = viewChild<Banner>('failureBanner');
@@ -242,7 +246,7 @@ export class JobPage {
   }
 
   protected addVisit(): void {
-    if (this.saving() || this.reloading()) {
+    if (this.saving() || this.reloading() || this.statusSaving()) {
       return;
     }
     this.openSheet(null);
@@ -250,7 +254,12 @@ export class JobPage {
 
   /** A Visit card was tapped: the sheet opens for the Visit at `index` in the Job's `visits`. */
   protected openVisit(index: number): void {
-    if (this.saving() || this.reloading() || this.job.value()?.visits[index] === undefined) {
+    if (
+      this.saving() ||
+      this.reloading() ||
+      this.statusSaving() ||
+      this.job.value()?.visits[index] === undefined
+    ) {
       return;
     }
     this.openSheet(index);
@@ -573,7 +582,7 @@ export class JobPage {
     }
   }
 
-  /** **…** in the header; nothing while a status change or a read is on its way. */
+  /** **…** in the header; nothing while a status change, a Visit request or a read is on its way. */
   private openMenu(): void {
     if (!this.busy()) {
       this.menuOpen.set(true);

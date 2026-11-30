@@ -628,4 +628,133 @@ describe('JobPage: Cancel job and Move to Active', () => {
       showsNoBanner();
     }
   });
+
+  /*
+   * Status changes and Visit saves on one screen (3.5-T2c, merged with 3.3-T3). The Visit calls are added to the same
+   * `JobService` stub here, so the setup above stays as it is. The Job is Active, version 2, with the past Visit Alpha
+   * and the future Visit Bravo; "now" is 11/25/2026, 9:00 AM.
+   */
+  describe('with the Visit sheet', () => {
+    let addVisitCall: ReturnType<typeof vi.fn<JobService['addVisit']>>;
+    let updateVisitCall: ReturnType<typeof vi.fn<JobService['updateVisit']>>;
+    let deleteVisitCall: ReturnType<typeof vi.fn<JobService['deleteVisit']>>;
+
+    beforeEach(() => {
+      addVisitCall = vi.fn();
+      updateVisitCall = vi.fn();
+      deleteVisitCall = vi.fn();
+      Object.assign(TestBed.inject(JobService), {
+        addVisit: addVisitCall,
+        updateVisit: updateVisitCall,
+        deleteVisit: deleteVisitCall,
+      });
+    });
+
+    /** The Visit sheet (`role="dialog"`), or `null` when it is closed. */
+    function visitSheet(): HTMLElement | null {
+      return root().querySelector<HTMLElement>('app-visit-sheet [role="dialog"]');
+    }
+
+    async function type(name: string, value: string): Promise<void> {
+      const input = [
+        ...(visitSheet()?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          'input, textarea',
+        ) ?? []),
+      ].find((candidate) => accessibleName(candidate).startsWith(name));
+      expect(input, name).toBeDefined();
+      input!.value = value;
+      input!.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    }
+
+    /** **Add visit**, filled with a Visit today at 10:00 AM, and Save. */
+    async function addAVisit(): Promise<void> {
+      await tap(addVisit(), 'Add visit');
+      await type('Start time', '10:00');
+      await type('End time', '11:00');
+      await type('Purpose', 'Visit New');
+      await tap(named(visitSheet(), 'Save'), 'Save');
+    }
+
+    /** Opens the card of the future Visit Bravo. */
+    async function openBravo(): Promise<void> {
+      const card =
+        [...root().querySelectorAll<HTMLElement>('app-visits-part app-visit-card button')].find(
+          (candidate) => text(candidate).includes('Visit Bravo'),
+        ) ?? null;
+      await tap(card, 'the card of Visit Bravo');
+      expect(visitSheet(), 'Visit sheet').not.toBeNull();
+    }
+
+    const NEW_VISIT: VisitResponse = {
+      ...visit('2026-11-25', 'Visit New'),
+      startTime: '10:00:00',
+      endTime: '11:00:00',
+    };
+
+    it('after Add visit is saved, Cancel job sends the version of the Job raised by 1', async () => {
+      await open(activeJob());
+      addVisitCall.mockReturnValue(of(NEW_VISIT));
+      cancel.mockReturnValue(of(canceledJob(4)));
+
+      await addAVisit();
+      expect(visitSheet()).toBeNull();
+      await cancelJob();
+
+      expect(cancel).toHaveBeenCalledExactlyOnceWith(ID, 3);
+      expect(shownStatus()).toBe('Canceled');
+    });
+
+    it('after a Visit is deleted, Cancel job sends the version of the Job raised by 1', async () => {
+      await open(activeJob());
+      deleteVisitCall.mockReturnValue(of(undefined));
+      cancel.mockReturnValue(of(canceledJob(4)));
+
+      await openBravo();
+      await tap(named(visitSheet(), 'Delete visit'), 'Delete visit');
+      await tap(
+        named(root().querySelector<HTMLElement>('[role="alertdialog"]'), 'Delete'),
+        'Delete in "Delete this visit?"',
+      );
+      expect(visitSheet()).toBeNull();
+      await cancelJob();
+
+      expect(cancel).toHaveBeenCalledExactlyOnceWith(ID, 3);
+    });
+
+    it('after a Visit is edited, Cancel job sends the same version of the Job', async () => {
+      await open(activeJob());
+      updateVisitCall.mockReturnValue(
+        of({ ...visit('2026-11-26', 'Visit Bravo moved'), version: 1 }),
+      );
+      cancel.mockReturnValue(of(canceledJob(3)));
+
+      await openBravo();
+      await type('Purpose', 'Visit Bravo moved');
+      await tap(named(visitSheet(), 'Save'), 'Save');
+      expect(visitSheet()).toBeNull();
+      await cancelJob();
+
+      expect(cancel).toHaveBeenCalledExactlyOnceWith(ID, 2);
+    });
+
+    it('**…** does nothing while a Visit save is on its way', async () => {
+      await open(activeJob());
+      const answer = new Subject<VisitResponse>();
+      addVisitCall.mockReturnValue(answer);
+
+      await addAVisit();
+      await tap(moreActions(), 'More actions while a Visit is saved');
+
+      expect(menu()).toBeNull();
+
+      answer.next(NEW_VISIT);
+      answer.complete();
+      await settle();
+      expect(visitSheet()).toBeNull();
+      await openMenu();
+
+      expect(menu()).not.toBeNull();
+    });
+  });
 });

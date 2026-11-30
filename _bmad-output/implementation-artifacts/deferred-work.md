@@ -214,6 +214,12 @@
   summary: Update `.claude/rules/server.md` for 3.3-T1b (no 23-hour limit, the Visit lock, `VisitRuleErrors.cs`, `JobRepository.FindAsync`, `AddVisitVersion`).
   evidence: The rules file still describes Visits as "up to 23 hours" and misses the new file and method; agent-context edits are done in flow step 6.
 
+## Deferred from: merging 3.3-T3 into 3.5-T2c on the Job screen (2026-11-30)
+
+- source_spec: `docs/design/epic3/story3/design-note-save-visits-on-the-job-screen.md` (risk 6) and `docs/design/epic3/story5/design-note-job-status-chips-build.md`
+  summary: A Visit save that gets `400 validation.failed` with `job.locked` on `jobId` (the Job was completed or canceled on another device) shows a plain danger banner with the code's text and no action, and the Job screen still shows the Job as Active with **Add visit**. It should read the Job again, as a status rule `400` of Cancel job or Move to Active does (no banner, the screen then shows the Job as it is), or show the amber banner with **Reload**.
+  evidence: Real (medium), found when merging `feature/3.4-the-job-screen` (3.3-T3) into `task/job-status-chips-#240` (3.5-T2c): `toVisitError` maps `job.locked` to `banner` (`features/jobs/visit-errors.ts`), and `JobPage.onFailed` sets the banner only. Not in this task; it changes the 3.3-T3 mapping and its tests, so it needs its own small task, agreed with the 3.3-T3 author.
+
 ## Deferred from: code review of design-note-job-status-chips-build.md (2026-11-27)
 
 - source_spec: `docs/design/epic3/story5/design-note-job-status-chips-build.md` (risk 3, section 7)
