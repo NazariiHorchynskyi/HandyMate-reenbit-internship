@@ -33,6 +33,21 @@ public static class JobRules
     // name (Design Note 3.1-T1b, decision D1).
     private static readonly char[] LineBreaks = ['\r', '\n', '\x0085', '\x2028', '\x2029'];
 
+    /// <summary>
+    /// The one lock rule (Story 3.6, review of 3.6-T1): whether a Job in this status is locked, so its Visits cannot be
+    /// changed and the Job cannot be edited or deleted. Every status but Active is locked, so a status added later is locked
+    /// until this rule says otherwise. Used by every guard of <see cref="Job"/> that refuses a locked Job; each guard still
+    /// picks its own code.
+    /// </summary>
+    public static bool IsLocked(JobStatus status) => status != JobStatus.Active;
+
+    /// <summary>
+    /// The one delete guard (Story 3.6, Design Note 3.6-T1, decision C1): whether a Job in this status can be deleted. Only
+    /// a Job that is not locked (<see cref="IsLocked"/>) can; Epics 4 and 5 add the facts of their documents here. Used by
+    /// <see cref="Job.GuardDelete"/> and by the read of a Job (<c>canBeDeleted</c>).
+    /// </summary>
+    public static bool CanBeDeleted(JobStatus status) => !IsLocked(status);
+
     /// <summary>Trims a description or a Visit purpose and puts it in Unicode form C; spaces inside are kept.</summary>
     /// <returns>The cleaned text; null when nothing is left.</returns>
     public static string? CleanText(string? value)

@@ -26,7 +26,10 @@ public sealed class GetJobQueryHandlerTests
             "12 Main St, Apt #4",
             "Fix kitchen sink",
             [new VisitDetails(Guid.NewGuid(), new DateOnly(2026, 11, 25), new TimeOnly(9, 0), new TimeOnly(11, 30), "Inspect the leak", 0)],
-            0);
+            0,
+            CanBeDeleted: true,
+            HasDraftDocuments: false,
+            HasExpenses: false);
         _repository.GetAsync(job.Id, Arg.Any<CancellationToken>()).Returns(job);
 
         Assert.Same(job, await _handler.HandleAsync(new GetJobQuery(job.Id), CancellationToken.None));

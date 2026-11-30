@@ -14,7 +14,7 @@ public sealed class CancelJobCommandHandler(
     ICurrentProvider currentProvider,
     TimeProvider timeProvider)
 {
-    public async Task<JobStatusChangeResult> HandleAsync(CancelJobCommand command, CancellationToken cancellationToken)
+    public async Task<JobChangeResult> HandleAsync(CancelJobCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
 
@@ -33,13 +33,13 @@ public sealed class CancelJobCommandHandler(
         var job = await repository.FindAsync(command.JobId, cancellationToken);
         if (job is null)
         {
-            return JobStatusChangeResult.NotFound();
+            return JobChangeResult.NotFound();
         }
 
         // Before the rule (Design Note 3.5-T1a, decision D1): a screen that missed a change reloads and sees the Job as it is.
         if (job.Version != command.Version)
         {
-            return JobStatusChangeResult.ChangedElsewhere();
+            return JobChangeResult.ChangedElsewhere();
         }
 
         try
@@ -48,9 +48,9 @@ public sealed class CancelJobCommandHandler(
         }
         catch (JobStatusRuleException exception)
         {
-            return JobStatusChangeResult.Invalid([JobStatusRuleErrors.From(exception.Rule)]);
+            return JobChangeResult.Invalid([JobStatusRuleErrors.From(exception.Rule)]);
         }
 
-        return await JobStatusChange.SaveAndReadBackAsync(repository, job.Id, cancellationToken);
+        return await JobChange.SaveAndReadBackAsync(repository, job.Id, cancellationToken);
     }
 }

@@ -143,6 +143,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Job_already_canceled]: 'This job is already canceled.',
   [ApiProblemDetailsCode.Job_not_canceled]: "This job isn't canceled.",
   [ApiProblemDetailsCode.Job_locked]: "This job can't be changed now.",
+  // Edit and delete a Job (Story 3.6, Design Note 3.6-T1, decision 8): no Job reaches it before Epic 4; the client reloads on it (3.6-T2).
+  [ApiProblemDetailsCode.Job_cannot_be_deleted]: "This job can't be deleted anymore.",
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

@@ -36,7 +36,7 @@ public sealed class MoveToActiveCommandHandlerTests
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(_job.Id, _job.Version), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.Changed, result.Status);
+        Assert.Equal(JobChangeStatus.Changed, result.Status);
         Assert.Same(readBack, result.Job);
         Assert.Equal(JobStatus.Active, _job.Status);
         Assert.Null(_job.CanceledOn);
@@ -55,7 +55,7 @@ public sealed class MoveToActiveCommandHandlerTests
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(Guid.NewGuid(), Version: 1), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.NotFound, result.Status);
+        Assert.Equal(JobChangeStatus.NotFound, result.Status);
         Assert.Null(result.Job);
         Assert.Equal(JobStatus.Canceled, _job.Status);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
@@ -70,7 +70,7 @@ public sealed class MoveToActiveCommandHandlerTests
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(_job.Id, Version: 0), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.ChangedElsewhere, result.Status);
+        Assert.Equal(JobChangeStatus.ChangedElsewhere, result.Status);
         Assert.Equal(JobStatus.Canceled, _job.Status);
         Assert.Equal(CanceledDay, _job.CanceledOn);
         Assert.Equal(1, _job.Version);
@@ -87,7 +87,7 @@ public sealed class MoveToActiveCommandHandlerTests
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(_job.Id, Version: 1), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.ChangedElsewhere, result.Status);
+        Assert.Equal(JobChangeStatus.ChangedElsewhere, result.Status);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
@@ -98,7 +98,7 @@ public sealed class MoveToActiveCommandHandlerTests
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(_job.Id, Version: 0), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.Invalid, result.Status);
+        Assert.Equal(JobChangeStatus.Invalid, result.Status);
         Assert.Equal([new JobError(JobErrorCodes.NotCanceled, "id")], result.Errors);
         Assert.Equal(0, _job.Version);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
@@ -113,7 +113,7 @@ public sealed class MoveToActiveCommandHandlerTests
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(_job.Id, _job.Version), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.Invalid, result.Status);
+        Assert.Equal(JobChangeStatus.Invalid, result.Status);
         Assert.Equal([new JobError(JobErrorCodes.NotCanceled, "id")], result.Errors);
         Assert.Equal(JobStatus.Completed, _job.Status);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
@@ -129,7 +129,7 @@ public sealed class MoveToActiveCommandHandlerTests
 
         var result = await _handler.HandleAsync(new MoveToActiveCommand(_job.Id, _job.Version), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.ChangedElsewhere, result.Status);
+        Assert.Equal(JobChangeStatus.ChangedElsewhere, result.Status);
         Assert.Null(result.Job);
         await _repository.DidNotReceiveWithAnyArgs().GetAsync(default, default);
     }
@@ -147,7 +147,10 @@ public sealed class MoveToActiveCommandHandlerTests
             _job.Address,
             _job.Description,
             [],
-            2);
+            2,
+            CanBeDeleted: true,
+            HasDraftDocuments: false,
+            HasExpenses: false);
         _repository.GetAsync(_job.Id, Arg.Any<CancellationToken>()).Returns(readBack);
         return readBack;
     }

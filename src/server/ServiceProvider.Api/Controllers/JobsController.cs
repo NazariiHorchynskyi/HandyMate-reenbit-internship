@@ -202,15 +202,15 @@ public sealed class JobsController(
         return ToActionResult(await moveToActiveHandler.HandleAsync(new MoveToActiveCommand(id, request.Version), cancellationToken));
     }
 
-    private static ActionResult<JobResponse> ToActionResult(JobStatusChangeResult result) =>
+    private static ActionResult<JobResponse> ToActionResult(JobChangeResult result) =>
         result.Status switch
         {
-            JobStatusChangeStatus.Changed => JobResponse.From(result.Job!),
+            JobChangeStatus.Changed => JobResponse.From(result.Job!),
             // A refused status change names id, the route parameter.
-            JobStatusChangeStatus.Invalid => ValidationFailed(result.Errors),
-            JobStatusChangeStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
-            JobStatusChangeStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
-            _ => throw new InvalidOperationException($"Unknown {nameof(JobStatusChangeStatus)}: {result.Status}."),
+            JobChangeStatus.Invalid => ValidationFailed(result.Errors),
+            JobChangeStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            JobChangeStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(JobChangeStatus)}: {result.Status}."),
         };
 
     private static ObjectResult ValidationFailed(IReadOnlyList<JobError> errors) =>

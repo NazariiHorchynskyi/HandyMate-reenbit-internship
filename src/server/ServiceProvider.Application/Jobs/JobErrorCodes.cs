@@ -71,7 +71,10 @@ public static class JobErrorCodes
     /// </summary>
     public const string VisitPastLocked = "visit.past_locked";
 
-    /// <summary>Cancel is refused because the Job is Completed (field <c>id</c>; Story 3.5, Design Note 3.5-T1a).</summary>
+    /// <summary>
+    /// Cancel, an edit or a delete is refused because the Job is Completed (field <c>id</c>; Stories 3.5 and 3.6, Design Notes
+    /// 3.5-T1a and 3.6-T1).
+    /// </summary>
     public const string CompletedLocked = "job.completed_locked";
 
     /// <summary>Cancel is refused because the Job is already Canceled (field <c>id</c>).</summary>
@@ -82,7 +85,13 @@ public static class JobErrorCodes
 
     /// <summary>
     /// A Visit is added, changed or deleted on a Completed or Canceled Job (field <c>jobId</c>); answered before every other
-    /// Job rule (decision A1).
+    /// Job rule (decision A1). Also a Canceled Job that is edited or deleted (field <c>id</c>; Story 3.6).
     /// </summary>
     public const string JobLocked = "job.locked";
+
+    /// <summary>
+    /// A Job the delete guard refuses (field <c>id</c>; Story 3.6, Design Note 3.6-T1). No Job reaches it before Epic 4: a
+    /// Completed or Canceled Job answers its lock code first, and every Active Job can be deleted.
+    /// </summary>
+    public const string CannotBeDeleted = "job.cannot_be_deleted";
 }

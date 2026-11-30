@@ -3726,6 +3726,7 @@ export enum ApiFieldErrorCode {
     Job_already_canceled = "job.already_canceled",
     Job_not_canceled = "job.not_canceled",
     Job_locked = "job.locked",
+    Job_cannot_be_deleted = "job.cannot_be_deleted",
 }
 
 export enum ApiProblemDetailsCode {
@@ -3803,6 +3804,7 @@ export enum ApiProblemDetailsCode {
     Job_already_canceled = "job.already_canceled",
     Job_not_canceled = "job.not_canceled",
     Job_locked = "job.locked",
+    Job_cannot_be_deleted = "job.cannot_be_deleted",
 }
 
 export interface FileParameter {
