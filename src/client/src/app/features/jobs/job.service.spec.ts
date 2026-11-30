@@ -36,6 +36,9 @@ const JOB: JobResponse = {
   description: 'Fix the leak',
   visits: [],
   version: 0,
+  canBeDeleted: true,
+  hasDraftDocuments: false,
+  hasExpenses: false,
 };
 
 describe('JobService', () => {

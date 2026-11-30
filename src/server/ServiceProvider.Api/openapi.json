@@ -1619,6 +1619,191 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Edits the description and the address of a Job of the signed-in Provider (Story 3.6).",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The answer is `200` with the whole Job: the trimmed description, the cleaned-up address (null when empty), `version` raised by 1; the Customer, the Visits and the status are not changed. Invalid fields return `validation.failed` with every field error at once (the rules of a new Job: `job.description_*` on `description`, `job.address_*` on `address`), checked before anything is loaded. A Canceled Job is `400 validation.failed` with `job.locked` on `id`, a Completed Job with `job.completed_locked` on `id`, answered after not found and an older `version`; nothing is saved. An error on `id` is the Job's state, not the Provider's input: the client reads the Job again instead of showing it on a field. A save that lost a race with another device returns `409 resource.changed_elsewhere`. Another Provider's Job returns the same `404 resource.not_found` as a missing one, and so does a Job deleted on another device right after the edit was saved.",
+        "operationId": "UpdateJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJobRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJobRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Deletes a Job of the signed-in Provider with its Visits, for good (Story 3.6).",
+        "description": "No body and no `version`. The answer is `204`; the Job and its Visits are deleted in one save, and the Customer is kept. A Canceled Job is `400 validation.failed` with `job.locked` on `id`, a Completed Job with `job.completed_locked` on `id`, and a Job the delete guard refuses with `job.cannot_be_deleted` on `id` (the lock codes come first); nothing is deleted. The read's `canBeDeleted` tells beforehand whether the delete is allowed. A save that lost a race with another device returns `409 resource.changed_elsewhere`. A Job that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`.",
+        "operationId": "DeleteJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/jobs/{jobId}/visits": {
@@ -3939,7 +4124,10 @@
           "address",
           "description",
           "visits",
-          "version"
+          "version",
+          "canBeDeleted",
+          "hasDraftDocuments",
+          "hasExpenses"
         ],
         "type": "object",
         "properties": {
@@ -3991,9 +4179,21 @@
             "type": "integer",
             "description": "The edit-conflict version: 0 for a new Job.",
             "format": "int32"
+          },
+          "canBeDeleted": {
+            "type": "boolean",
+            "description": "Whether the Job can be deleted now: only an Active Job can (Story 3.6)."
+          },
+          "hasDraftDocuments": {
+            "type": "boolean",
+            "description": "Whether a delete also removes a Draft Estimate or Invoice; always false until Epics 4–5."
+          },
+          "hasExpenses": {
+            "type": "boolean",
+            "description": "Whether a delete also removes Expenses; always false until Epic 6."
           }
         },
-        "description": "A Job, as `POST /api/jobs` and `GET /api/jobs/{id}` return it."
+        "description": "A Job, as `POST /api/jobs`, `GET /api/jobs/{id}`, `PUT /api/jobs/{id}` and the status actions return it."
       },
       "JobStatus": {
         "enum": [
@@ -4434,6 +4634,32 @@
           }
         },
         "description": "Body of `PUT /api/customers/{id}`: the whole Customer card, with the rules of the create body; an optional field left out is cleared, and the lists are replaced as sent."
+      },
+      "UpdateJobRequest": {
+        "required": [
+          "description",
+          "address",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Required: one line, up to 100 characters after trimming.",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "description": "Optional: up to 250 characters, the Customer address rules; empty or missing means none.",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Job as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/jobs/{id}`: the two fields of the Job card a Provider can edit."
       },
       "UpdateProfileRequest": {
         "required": [
