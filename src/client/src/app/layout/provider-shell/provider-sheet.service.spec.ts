@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OutputEmitterRef, Type } from '@ang
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { ProviderSheet } from './provider-routes';
+import { OVERLAY_REPLACED_KEY } from '../../shared/history/history-position';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { SHEET_OPEN_ERROR_MESSAGE, ProviderSheetService } from './provider-sheet.service';
 
@@ -123,6 +124,21 @@ describe('ProviderSheetService', () => {
     expect(pushed).not.toHaveBeenCalled();
     expect(replaced).toHaveBeenCalledWith(expect.anything(), '', '/jobs/job-1');
     expect(marked()).toBe(false);
+  });
+
+  it('marks the navigation that replaces its entry, so the shell history counts the screen as a new entry', async () => {
+    await router.navigateByUrl('/jobs');
+    const service = TestBed.inject(ProviderSheetService);
+    const sheet = fakeSheet();
+    await service.open(loader());
+    service.attach(sheet);
+
+    sheet.navigated.emit('/jobs/job-1');
+    await waitFor(() => router.url === '/jobs/job-1', 'the screen to open');
+
+    expect(router.lastSuccessfulNavigation()?.extras).toEqual(
+      expect.objectContaining({ replaceUrl: true, state: { [OVERLAY_REPLACED_KEY]: true } }),
+    );
   });
 
   it('asks the sheet to close on Back, and adds the entry again while the sheet stays open', async () => {

@@ -83,6 +83,11 @@ export class AppHistoryService {
     }
   }
 
+  /** Opens `url` after a delete. Not built yet. */
+  backTo(_url: string): void {
+    throw new Error('not built');
+  }
+
   private record(navigation: Navigation | null): void {
     if (!navigation || navigation.extras.skipLocationChange) {
       return;

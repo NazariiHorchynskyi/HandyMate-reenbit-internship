@@ -21,7 +21,9 @@ export interface JobFieldError {
 export type JobError =
   | { readonly kind: 'fields'; readonly errors: readonly JobFieldError[] }
   | { readonly kind: 'network' }
-  | { readonly kind: 'banner'; readonly message: string };
+  | { readonly kind: 'banner'; readonly message: string }
+  | { readonly kind: 'conflict' }
+  | { readonly kind: 'reload' };
 
 /**
  * Maps anything `JobService.create` fails with to what the form shows. The generated client throws the problem body

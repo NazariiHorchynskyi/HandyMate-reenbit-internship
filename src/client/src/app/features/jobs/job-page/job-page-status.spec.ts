@@ -578,6 +578,7 @@ describe('JobPage: Cancel job and Move to Active', () => {
       ['a status rule code on another field', () => ruleOnOtherField, SAVE_ERROR],
       ['no signal', offline, SAVE_ERROR],
       ['a 409', changedElsewhere, CONFLICT],
+      ['a bare 409', () => new SwaggerException('x', 409, '', {}, null), CONFLICT],
     ];
 
     for (const action of ACTIONS) {

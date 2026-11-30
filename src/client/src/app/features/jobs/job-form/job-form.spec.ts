@@ -7,7 +7,11 @@ import { Router, RouterOutlet, Route, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
-import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
+import {
+  ERROR_MESSAGES,
+  FALLBACK_ERROR_MESSAGE,
+  SAVE_NETWORK_ERROR_MESSAGE,
+} from '../../../api/error-messages';
 import {
   API_BASE_URL,
   ApiProblemDetailsCode,
@@ -1251,6 +1255,36 @@ describe('JobForm', () => {
         await saveAnswered(status, body, () => text(newJob()).includes(SAVE_NETWORK_ERROR_MESSAGE));
 
         expect(hasButton(newJob(), 'Try again')).toBe(true);
+        expectValuesKept();
+      },
+    );
+
+    /*
+     * Only Edit job gets a conflict or a gone Job (`toJobError` maps them for any caller): a create that ever got one
+     * shows the plain banner, and asks no one to read a Job (nothing listens to `reloadRequested` here).
+     */
+    it.each([
+      [
+        'resource.changed_elsewhere',
+        409,
+        problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere),
+      ],
+      ['a bare 409', 409, ''],
+      ['resource.not_found', 404, problem(404, ApiProblemDetailsCode.Resource_not_found)],
+      ['a bare 404', 404, ''],
+    ])(
+      'shows "Something went wrong…" with no Try again or Reload on %s, and keeps every value',
+      async (_, status, body) => {
+        await open();
+        await fillValid();
+
+        await saveAnswered(status, body, () => text(newJob()).includes(FALLBACK_ERROR_MESSAGE));
+
+        expect(hasButton(newJob(), 'Try again')).toBe(false);
+        expect(hasButton(newJob(), 'Reload')).toBe(false);
+        expect(text(newJob())).not.toContain(
+          ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere],
+        );
         expectValuesKept();
       },
     );
