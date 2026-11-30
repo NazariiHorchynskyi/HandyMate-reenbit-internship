@@ -61,6 +61,9 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     description: 'Replace the kitchen faucet',
     visits: [visit('2026-11-26', '09:00', 'Visit Alpha')],
     version: 0,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
     ...overrides,
   };
 }

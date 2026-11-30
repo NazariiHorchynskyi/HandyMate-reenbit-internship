@@ -83,6 +83,9 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     description: 'Replace the kitchen faucet',
     visits: [ALPHA, BRAVO],
     version: 0,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
     ...overrides,
   };
 }

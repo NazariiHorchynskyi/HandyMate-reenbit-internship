@@ -69,16 +69,29 @@ function activeJob(overrides: Partial<JobResponse> = {}): JobResponse {
     description: DESCRIPTION,
     visits: [visit('2026-11-24', 'Visit Alpha'), visit('2026-11-26', 'Visit Bravo')],
     version: 2,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
     ...overrides,
   };
 }
 
 function canceledJob(version: number): JobResponse {
-  return activeJob({ status: JobStatus.Canceled, canceledOn: '2026-11-25', version });
+  return activeJob({
+    status: JobStatus.Canceled,
+    canceledOn: '2026-11-25',
+    version,
+    canBeDeleted: false,
+  });
 }
 
 function completedJob(version: number): JobResponse {
-  return activeJob({ status: JobStatus.Completed, paidOn: '2026-11-24', version });
+  return activeJob({
+    status: JobStatus.Completed,
+    paidOn: '2026-11-24',
+    version,
+    canBeDeleted: false,
+  });
 }
 
 /** No connection: the generated client throws a `SwaggerException` with status 0. */
