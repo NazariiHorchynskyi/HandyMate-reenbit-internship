@@ -10,7 +10,7 @@ namespace ServiceProvider.Api.Dto;
 // The summaries stay on one line on purpose: a line break reaches openapi.json as \r\n on Windows and \n on Linux.
 /// <summary>Every Job of the signed-in Provider for the Jobs screen (Story 3.7), with the Provider's local date, in an object so later fields do not break the contract.</summary>
 /// <param name="Today">Today in the Provider's time zone, e.g. <c>2026-11-29</c>.</param>
-/// <param name="Items">The rows, newest Job first; empty when there are none.</param>
+/// <param name="Items">The rows, by creation day, newest first; Jobs of the same day in a stable order; empty when there are none.</param>
 public sealed record JobListResponse(DateOnly Today, IReadOnlyList<JobListItemResponse> Items)
 {
     public static JobListResponse From(JobList list)

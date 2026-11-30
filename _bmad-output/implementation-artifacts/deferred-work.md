@@ -237,3 +237,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2c-add-job-button-and-new-job-form.md`
   summary: A `400` that mixes errors of the four parts with a Visit's own error (`visits[0].date`) shows only the parts' texts, and a Visit's error is a banner that does not name which Visit it means.
   evidence: Real (low now, medium once Visits are typed in Story 3.3): `toJobError` returns `fields` and drops the other text; the banner text ("Choose today or a later date.") does not say which of up to 5 Visits. Settle in 3.3 by mapping `visits[n]` to its card.
+
+## Deferred from: review of spec-3-7-t1-jobs-list-endpoint.md (2026-11-29)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t1-jobs-list-endpoint.md`
+  summary: `GET /api/jobs` returns every Job a Provider ever made, with no paging; add paging or a server filter by tab (or a date window for Completed and Canceled) once a Provider's list grows to a few thousand Jobs.
+  evidence: The card asks for no paging (design note risk 4). At about 1,000 Jobs the answer is about 300 KB, fine on 4G; it grows by roughly 1,000 to 1,500 Jobs a year per Provider.

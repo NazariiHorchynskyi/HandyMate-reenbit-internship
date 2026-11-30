@@ -9,7 +9,7 @@ namespace ServiceProvider.Application.Tests.Jobs.ListJobs;
 
 /// <summary>
 /// Listing the Jobs (Story 3.7, Design Note 3.7-T1): the handler turns the clock and the Provider's time zone into the
-/// local now and today, and returns the reader's rows. The handler is a stub, so these tests fail until commit (b).
+/// local now and today, and returns the reader's rows.
 /// </summary>
 public sealed class ListJobsQueryHandlerTests
 {
@@ -82,5 +82,16 @@ public sealed class ListJobsQueryHandlerTests
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.HandleAsync(new ListJobsQuery(), CancellationToken.None));
         await _reader.DidNotReceiveWithAnyArgs().ListAsync(default, default);
+    }
+
+    [Fact]
+    public void The_row_ToString_shows_the_id_only_and_a_Visit_shows_no_purpose()
+    {
+        var id = Guid.NewGuid();
+        var visit = new JobListVisit(new DateOnly(2026, 11, 30), new TimeOnly(8, 0), new TimeOnly(9, 0), "Inspect the leak");
+        var row = new JobListItem(id, "Fix kitchen sink", JobStatus.Active, "12 Main St", "Zorvan Pellicott", ["5552345678"], visit, null, null, null);
+
+        Assert.Equal($"JobListItem {{ Id = {id} }}", row.ToString());
+        Assert.DoesNotContain("leak", visit.ToString(), StringComparison.Ordinal);
     }
 }

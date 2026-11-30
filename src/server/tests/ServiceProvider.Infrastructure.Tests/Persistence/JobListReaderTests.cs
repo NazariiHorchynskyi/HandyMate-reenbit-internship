@@ -95,7 +95,7 @@ public sealed class JobListReaderTests
 
         var row = Assert.Single(await ListAsync(provider.Id, At(18, 0)));
 
-        // Decision B: the 7:00 Visit starts later, so it is the latest, although the 6:00 one ends later.
+        // The last Visit is the latest by date and start time: the 7:00 Visit starts later, so it is the latest, although the 6:00 one ends later.
         Assert.Null(row.NextVisit);
         Assert.Equal(new JobListVisit(Today, new TimeOnly(7, 0), new TimeOnly(8, 0), "Short one"), row.LastVisit);
     }
