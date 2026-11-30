@@ -9,12 +9,15 @@ import {
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 import { formatPhone } from '../../shared/formatting/phone';
+import {
+  ADDRESS_PATTERN,
+  CUSTOMER_ADDRESS_MAX_LENGTH,
+} from '../../shared/validation/address-rules';
 import { cleanAddress, isValidEmail, normalizePhone } from '../../shared/validation/contact-rules';
 
 /** Mirror `CustomerRules` of the server (Design Note 2.1-T2). */
 export const CUSTOMER_NAME_MAX_LENGTH = 100;
 export const CUSTOMER_EMAIL_MAX_LENGTH = 254;
-export const CUSTOMER_ADDRESS_MAX_LENGTH = 250;
 export const CUSTOMER_OTHER_LABEL_MAX_LENGTH = 20;
 export const CUSTOMER_NOTES_MAX_LENGTH = 1000;
 export const CUSTOMER_MAX_PHONES = 3;
@@ -100,7 +103,6 @@ export function cleanName(value: string): string {
 // (BA decision, 16.11), an Address and an Other label also `#`.
 const NAME_PATTERN = /^[\p{L}\p{M}0-9 .,'"&/()!-]+$/u;
 const LETTER_OR_DIGIT_PATTERN = /[\p{L}0-9]/u;
-const ADDRESS_PATTERN = /^[\p{L}\p{M}0-9 .,'"&/()!#-]*$/u;
 
 function error(kind: string, code: ApiProblemDetailsCode): ValidationError.WithoutFieldTree {
   return { kind, message: errorMessageFor(code) };

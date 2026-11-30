@@ -1,0 +1,44 @@
+@use 'fields' as *;
+
+:host {
+  display: block;
+}
+
+// A field-looking card (new_job_filled_360, new_job_errors_360): the name in bold, the email and the phone under it.
+.row {
+  @include field-input;
+
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--spacing-3);
+  text-align: start;
+  cursor: pointer;
+}
+
+.text {
+  display: grid;
+  gap: var(--spacing-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  @include typography('label');
+}
+
+.detail {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}
+
+.hint {
+  color: var(--color-ink-secondary);
+}
+
+app-icon {
+  flex: none;
+  color: var(--color-ink-secondary);
+}

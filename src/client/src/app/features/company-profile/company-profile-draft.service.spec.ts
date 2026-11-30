@@ -16,6 +16,8 @@ describe('CompanyProfileDraftService', () => {
   let service: CompanyProfileDraftService;
 
   beforeEach(() => {
+    // Spec files can share one localStorage, and one test checks that the service puts nothing in it.
+    localStorage.clear();
     service = new CompanyProfileDraftService();
   });
 

@@ -1,0 +1,26 @@
+@use 'fields' as *;
+
+// Layouts: layouts/visits/new_job_visits_360, new_job_five_visits_360. The cards are `app-visit-card`.
+
+:host {
+  display: block;
+}
+
+.visits {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.visits + .add {
+  margin-block-start: var(--spacing-2);
+}
+
+.add {
+  @include text-action;
+
+  // Left-aligned under the cards, as a text link (new_job_visits_360).
+  margin-inline-start: calc(var(--spacing-1) * -1);
+}

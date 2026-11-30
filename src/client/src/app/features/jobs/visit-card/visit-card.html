@@ -1,0 +1,7 @@
+<button class="card" type="button" [attr.aria-label]="label()" (click)="pressed.emit()">
+  <span class="text">
+    <span class="when">{{ when() }}</span>
+    <span class="purpose">{{ visit().purpose }}</span>
+  </span>
+  <app-icon class="chevron" name="chevron-right" />
+</button>

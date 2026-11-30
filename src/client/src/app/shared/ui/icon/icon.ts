@@ -21,7 +21,9 @@ export type IconName =
   | 'plus'
   | 'archive'
   | 'more-vertical'
-  | 'tag';
+  | 'tag'
+  | 'calendar'
+  | 'clock';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -73,6 +75,16 @@ export type IconName =
         @case ('tag') {
           <path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z" />
           <path d="M7 7h.01" />
+        }
+        @case ('calendar') {
+          <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+          <path d="M3.5 10h17" />
+          <path d="M8 3v4" />
+          <path d="M16 3v4" />
+        }
+        @case ('clock') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
         }
         @case ('chevron-right') {
           <path d="M9 6l6 6-6 6" />

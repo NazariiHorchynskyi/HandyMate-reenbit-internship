@@ -4,9 +4,6 @@ export const CUSTOMER_NOT_FOUND_MESSAGE = 'This customer no longer exists.';
 /** The banner when Reload cannot read the Customer. */
 export const CUSTOMER_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try again.";
 
-/** The toast after Save in New customer from Choose customer (3.2-T2a): not "Saved.", which would read as the Job. */
-export const CUSTOMER_SAVED_MESSAGE = 'Customer saved.';
-
 /** The amber banner under Phone (2.1-T1): the existing Customer's name is the one the server sent. */
 export function duplicatePhoneMessage(name: string): string {
   return `${name} already has this phone number.`;

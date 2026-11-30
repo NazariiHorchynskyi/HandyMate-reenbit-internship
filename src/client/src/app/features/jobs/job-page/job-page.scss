@@ -1,0 +1,98 @@
+@use 'fields' as *;
+@use 'tab-page' as *;
+
+// Layouts: layouts/job/ (job_new_360 and the other seven). The three parts are siblings inside the screen state's
+// content, 20 px apart.
+:host {
+  display: block;
+}
+
+.page {
+  @include tab-page-column;
+
+  // 16 px below the header bar, as on the Customer card.
+  padding-block-start: var(--spacing-4);
+}
+
+.block {
+  display: block;
+  margin-block-end: 20px;
+}
+
+// The grey heading over a part (Customer, Visits).
+.label {
+  @include typography('label');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-secondary);
+}
+
+.message {
+  @include tab-page-text;
+  @include typography('body');
+
+  margin-block-start: 0;
+}
+
+// A text link under the message, pulled up as in job_not_found_360.
+.back {
+  @include text-action;
+
+  margin-block-start: calc(var(--spacing-3) * -1);
+}
+
+// Loading (job_loading_360): blocks in the shape of the three parts.
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.line {
+  display: block;
+  height: 20px;
+
+  &.wide {
+    width: 85%;
+  }
+
+  &.medium {
+    width: 60%;
+  }
+
+  &.short {
+    width: 45%;
+  }
+
+  &.created {
+    width: 40%;
+    height: 18px;
+  }
+}
+
+.rule {
+  border-block-start: 1px solid var(--color-border-default);
+}
+
+.meta {
+  display: flex;
+  justify-content: space-between;
+}
+
+.chip {
+  display: block;
+  width: 24%;
+  height: 26px;
+  border-radius: var(--rounded-full);
+}
+
+.heading {
+  display: block;
+  width: 88px;
+  height: 16px;
+  margin-block-end: var(--spacing-2);
+}

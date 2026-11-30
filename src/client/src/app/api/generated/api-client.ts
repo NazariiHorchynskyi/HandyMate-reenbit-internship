@@ -2090,7 +2090,7 @@ export class MeClient {
     }
 
     /**
-     * Returns the signed-in user: the email, whether it is verified (Story 1.2), and the Provider id (Story 1.5).
+     * Returns the signed-in user: the email, whether it is verified (Story 1.2), the Provider id (Story 1.5) and the Provider's time zone (Story 3.3).
      * @return OK
      */
     getMe(): Observable<MeResponse> {
@@ -2977,6 +2977,94 @@ export class StatusClient {
     }
 }
 
+@Injectable({
+    providedIn: 'root'
+})
+export class VisitsClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Lists the signed-in Provider's Visits dated the day before, the given day and the next day, on every Job (Story 3.3).
+     * @param date The picked day, e.g. `2026-11-25`.
+     * @return OK
+     */
+    listVisits(date: string): Observable<DayVisitResponse[]> {
+        let url_ = this.baseUrl + "/api/visits?";
+        if (date === undefined || date === null)
+            throw new globalThis.Error("The parameter 'date' must be defined and cannot be null.");
+        else
+            url_ += "date=" + encodeURIComponent("" + date) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processListVisits(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processListVisits(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<DayVisitResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<DayVisitResponse[]>;
+        }));
+    }
+
+    protected processListVisits(response: HttpResponseBase): Observable<DayVisitResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as DayVisitResponse[];
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
 /** Body of `POST /api/jobs/{jobId}/visits`: one new Visit, in the Provider's local time, without a time zone. All four fields are required. */
 export interface AddVisitRequest {
     /** The day, e.g. `2026-11-25`; required. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past`, so today is fine at any time of day. A value that is not a date makes the whole body unreadable (`validation.failed` without field errors). */
@@ -3244,6 +3332,22 @@ export interface CustomerResponse {
     [key: string]: any;
 }
 
+/** One Visit of the signed-in Provider around the picked day, in the Provider's local time, without a time zone (Story 3.3, the overlap warning). */
+export interface DayVisitResponse {
+    /** The Visit id. */
+    visitId: string;
+    /** The Job the Visit belongs to. */
+    jobId: string;
+    /** The day of the Visit, e.g. `2026-11-25`: the picked day, the day before or the next day. */
+    date: string;
+    /** The local start time, e.g. `14:30:00`. */
+    startTime: string;
+    /** The local end time; earlier than the start time when the Visit ends the next day. */
+    endTime: string;
+
+    [key: string]: any;
+}
+
 /** Body of `POST /api/auth/forgot-password`. */
 export interface ForgotPasswordRequest {
     /** The email of the account. */
@@ -3305,6 +3409,8 @@ export interface MeResponse {
     emailVerified: boolean;
     /** The user's Provider: the `{id}` of the `/api/providers/{id}` endpoints. */
     providerId: string;
+    /** The Provider's IANA time zone, e.g. `America/Chicago`: the client tells "today" and a Visit that is over in it. Null when the Provider row is missing or the read fails; the client then uses the browser's zone. */
+    timeZoneId: string | undefined;
 
     [key: string]: any;
 }

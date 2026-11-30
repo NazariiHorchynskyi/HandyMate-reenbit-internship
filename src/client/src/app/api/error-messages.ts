@@ -157,6 +157,12 @@ export const NETWORK_ERROR_MESSAGE =
 export const SAVE_NETWORK_ERROR_MESSAGE =
   "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
 
+/**
+ * The danger banner of the Job screen when Cancel job or Move to Active fails with no signal (or a `500`), with Try
+ * again (Story 3.5, layout `job_status_save_error`). Nothing is typed there, so it drops "Nothing you typed is lost.".
+ */
+export const JOB_STATUS_SAVE_ERROR_MESSAGE = "Couldn't save. Check your signal and try again.";
+
 export function errorMessageFor(code: string | undefined): string {
   const messages: Readonly<Record<string, string | undefined>> = ERROR_MESSAGES;
   return (code !== undefined ? messages[code] : undefined) ?? FALLBACK_ERROR_MESSAGE;

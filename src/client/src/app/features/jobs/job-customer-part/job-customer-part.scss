@@ -1,0 +1,44 @@
+@use 'fields' as *;
+
+// The Customer card of the Job screen (layouts/job/job_new_360): name in bold, the phone in blue with a small
+// phone icon, the email and the address as plain text, each on its own line and wrapped.
+:host {
+  display: block;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.name {
+  @include typography('body-strong');
+
+  margin: 0;
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.text {
+  @include typography('body');
+
+  margin: 0;
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+// A tap-to-call row: icon and number in blue, as high as a tap target needs.
+.phone {
+  @include text-action;
+
+  gap: var(--spacing-2);
+  justify-content: flex-start;
+  align-self: flex-start;
+  padding: 0;
+  font-weight: 400;
+}

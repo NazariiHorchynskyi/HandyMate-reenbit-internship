@@ -1,0 +1,121 @@
+<div class="page">
+  @if (notFound()) {
+    <p class="message" role="alert">{{ notFoundText }}</p>
+    <a class="back" routerLink="/jobs">Back to jobs</a>
+  } @else {
+    <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="job.reload()">
+      <ng-template appScreenSkeleton>
+        <div class="card block">
+          <app-skeleton class="line wide" />
+          <app-skeleton class="line medium" />
+          <div class="rule"></div>
+          <div class="meta">
+            <app-skeleton class="line created" />
+            <app-skeleton class="chip" />
+          </div>
+        </div>
+        <div class="block">
+          <app-skeleton class="heading" />
+          <div class="card">
+            <app-skeleton class="line wide" />
+            <app-skeleton class="line short" />
+            <app-skeleton class="line wide" />
+          </div>
+        </div>
+        <div class="block">
+          <app-skeleton class="heading" />
+          <div class="card">
+            <app-skeleton class="line wide" /><app-skeleton class="line short" />
+          </div>
+        </div>
+      </ng-template>
+      <ng-template appScreenContent>
+        @if (job.value(); as j) {
+          @if (failure(); as f) {
+            @if (f.kind === 'conflict') {
+              <app-banner
+                #failureBanner
+                class="block"
+                variant="warning"
+                announce="alert"
+                actionLabel="Reload"
+                [busy]="busy()"
+                (action)="reloadAfterStatusFailure()"
+                >{{ conflictText }}</app-banner
+              >
+            } @else {
+              <app-banner
+                #failureBanner
+                class="block"
+                variant="danger"
+                announce="alert"
+                actionLabel="Try again"
+                [busy]="busy()"
+                (action)="retry()"
+                >{{ saveErrorText }}</app-banner
+              >
+            }
+          }
+          <app-job-card
+            class="block"
+            [description]="j.description"
+            [createdOn]="j.createdOn"
+            [status]="j.status"
+          />
+          <section class="block">
+            <h2 class="label">Customer</h2>
+            <app-job-customer-part [customer]="j.customer" [address]="j.address" />
+          </section>
+          <section class="block">
+            <h2 class="label">Visits</h2>
+            <app-visits-part
+              [visits]="j.visits"
+              [readOnly]="visitsReadOnly()"
+              (addPressed)="addVisit()"
+              (opened)="openVisit($event)"
+            />
+          </section>
+          @if (sheetOpen()) {
+            <app-visit-sheet
+              [visit]="editedVisit()"
+              [canDelete]="canDeleteVisit()"
+              [locked]="visitsReadOnly()"
+              [saving]="saving()"
+              [reloading]="reloading()"
+              [error]="error()"
+              (saved)="onVisitSaved($event)"
+              (deleted)="onVisitDeleted()"
+              (closed)="onSheetClosed()"
+              (retried)="onRetried()"
+              (reloaded)="reload()"
+            />
+          }
+        }
+      </ng-template>
+    </app-screen-state>
+  }
+</div>
+
+@if (job.hasValue() ? job.value() : undefined; as j) {
+  @if (menuOpen()) {
+    <app-job-menu
+      [description]="j.description"
+      [status]="j.status"
+      (cancelRequested)="askToCancel()"
+      (moveToActiveRequested)="moveToActive()"
+      (closed)="closeMenu()"
+    />
+  }
+  @if (confirming()) {
+    <app-confirm-dialog
+      heading="Cancel this job?"
+      text="Its estimate and invoice will be canceled too."
+      actionLabel="Cancel job"
+      keepLabel="Keep job"
+      actionVariant="danger"
+      [busy]="statusSaving()"
+      (confirmed)="sendStatus('cancel')"
+      (cancelled)="keepJob()"
+    />
+  }
+}

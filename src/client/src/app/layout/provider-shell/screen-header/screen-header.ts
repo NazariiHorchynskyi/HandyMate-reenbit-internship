@@ -20,7 +20,8 @@ interface HeaderState {
 /**
  * The header of every signed-in screen (Story 1.6): the screen title as the only `<h1>`, ← Back on a screen below a
  * tab, and the Notifications bell at the right end. The title comes from the route `title`, so a new screen gets its
- * header by setting `title` on its route. The title has the same `title` size on every screen.
+ * header by setting `title` on its route. The title has the same `title` size on every screen. A screen can put **…**
+ * (`menu`) in the bell's place or turn the bell off (`ScreenHeaderService`), which leaves the right side empty.
  *
  * Back goes to the previous screen through the browser history, or to the screen's tab when there is no in-app
  * screen before it (`AppHistoryService`). The bell shows "Coming soon" until Epic 4.
@@ -41,7 +42,16 @@ interface HeaderState {
           <button [id]="actionId" type="button" class="action" (click)="action.run()">
             {{ action.label }}
           </button>
-        } @else {
+        } @else if (override.menu(); as menu) {
+          <button
+            type="button"
+            class="icon-button menu"
+            [attr.aria-label]="menu.label"
+            (click)="menu.run()"
+          >
+            <app-icon name="more" />
+          </button>
+        } @else if (override.bell()) {
           <button
             type="button"
             class="icon-button bell"
