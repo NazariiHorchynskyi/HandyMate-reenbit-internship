@@ -261,3 +261,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t1-jobs-list-endpoint.md`
   summary: `GET /api/jobs` returns every Job a Provider ever made, with no paging; add paging or a server filter by tab (or a date window for Completed and Canceled) once a Provider's list grows to a few thousand Jobs.
   evidence: The card asks for no paging (design note risk 4). At about 1,000 Jobs the answer is about 300 KB, fine on 4G; it grows by roughly 1,000 to 1,500 Jobs a year per Provider.
+
+## Deferred from: spec-3-8-t1-home-endpoint.md (2026-11-30)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-8-t1-home-endpoint.md`
+  summary: Add an index on Jobs `(ProviderId, Status)` (one migration) if `GET /api/home` turns out slow for a Provider with several thousand Jobs; the query does not change. Measure Home first.
+  evidence: Design note 3.8-T1 (decision G, risk 5): the query checks the Active status for every Job of the Provider, so its work grows with the whole history; at 1,000 to 1,500 Jobs a year this is not measurable now.
