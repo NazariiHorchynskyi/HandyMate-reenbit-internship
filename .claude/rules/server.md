@@ -71,13 +71,16 @@ src/server/
 │   │   ├── CustomerPhone.cs, CustomerAddress.cs, CustomerAddressLabel.cs, CustomerAddressInput.cs  # Owned rows and their input
 │   │   └── CustomerRules.cs          # Customer card field rules (reuses the Company profile phone rule)
 │   ├── Jobs/
-│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits
+│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits;
+│   │   │                             #   Update (description and address), CanBeDeleted and GuardDelete (Story 3.6)
 │   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Position = entered order, Version) with its own id; no Provider of its own, reached only through its Job
 │   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: a Completed or Canceled Job (job.locked, first), too many Visits, the only Visit, a Visit that is over
 │   │   ├── JobStatus.cs              # Active, Completed (only Job.Complete, Epic 8) or Canceled; the database CHECK CK_Jobs_Status allows only these
 │   │   ├── JobStatusRule.cs, JobStatusRuleException.cs  # The rules a status change can break (cancel, move to Active, complete)
+│   │   ├── JobRule.cs, JobRuleException.cs  # The rules an edit or a delete of a Job can break: locked (Canceled), completed locked, the delete guard
 │   │   └── JobRules.cs               # Description, purpose and Visit rules (an earlier end is the next day; NowIn gives the Provider's local time,
-│   │                                 #   IsVisitLocked: a Visit is over once its day and its end have passed); the address keeps the Customer Address rules
+│   │                                 #   IsVisitLocked: a Visit is over once its day and its end have passed); the address keeps the Customer Address rules;
+│   │                                 #   IsLocked (every status but Active: the one lock rule of every guard) and CanBeDeleted (the one delete guard)
 │   └── Providers/
 │       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version
 │       ├── ProviderPhone.cs, CompanyProfileRules.cs   # Phones and the Company profile field rules
@@ -114,11 +117,15 @@ src/server/
 │   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
 │   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
 │   ├── Jobs/
-│   │   ├── CreateJob/, GetJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/  # Command (or Query) + handler for each use case; create and the status changes read the saved Job back
-│   │   ├── JobStatusRuleErrors.cs, JobStatusChange.cs  # A broken status rule to its code on id; the shared save and read back of a status change
-│   │   ├── JobStatusChangeResult.cs, JobStatusChangeStatus.cs  # Outcomes of canceling a Job or moving it to Active
+│   │   ├── CreateJob/, GetJob/, UpdateJob/, DeleteJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/
+│   │   │                             # Command (or Query) + handler for each use case; create, edit and the status changes read the saved Job back
 │   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
-│   │   ├── JobValidator.cs, VisitValidator.cs  # Field errors before anything is loaded; the Job one in the order of the request body; VisitValidator
+│   │   ├── JobStatusRuleErrors.cs, JobRuleErrors.cs  # A broken status rule, or a broken edit or delete rule (public), to its code on id
+│   │   ├── JobChange.cs              # The shared save and read back of an edit or a status change (a Job deleted meanwhile is not found)
+│   │   ├── JobChangeResult.cs, JobChangeStatus.cs  # Outcomes of editing a Job, canceling it or moving it to Active (an error on id is the Job's state)
+│   │   ├── JobDeleteResult.cs, JobDeleteStatus.cs  # Outcomes of deleting a Job
+│   │   ├── JobValidator.cs, VisitValidator.cs  # Field errors before anything is loaded; the Job one in the order of the request body (ValidateEdit:
+│   │   │                             #   description, then address); VisitValidator
 │   │   │                             #   holds the checks of one Visit (used by both) and refuses a Visit that is already over
 │   │   ├── OneLineTextValidator.cs   # The one-line text check shared by the description and the Visit purpose
 │   │   ├── VisitRuleErrors.cs        # Turns a broken Job rule (VisitRuleException) into its error code and field
@@ -140,8 +147,8 @@ src/server/
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
 │   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
-│   │   ├── JobRepository.cs          # Jobs with their Visits: add, read with the Visits by date, start time and the entered order, find (tracked,
-│   │   │                             #   for Visit changes), Customer check
+│   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits), read with the Visits by date, start time and the
+│   │   │                             #   entered order and the delete facts, find (tracked, for changes), Customer check
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken

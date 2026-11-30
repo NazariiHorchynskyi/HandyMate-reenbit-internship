@@ -5,7 +5,7 @@ using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Api.Dto;
 
-/// <summary>A Job, as <c>POST /api/jobs</c> and <c>GET /api/jobs/{id}</c> return it.</summary>
+/// <summary>A Job, as <c>POST /api/jobs</c>, <c>GET /api/jobs/{id}</c>, <c>PUT /api/jobs/{id}</c> and the status actions return it.</summary>
 /// <param name="Id">The Job id.</param>
 /// <param name="Status"><c>Active</c> for a new Job, later <c>Completed</c> or <c>Canceled</c>.</param>
 /// <param name="CreatedOn">The day the Job was created in the Provider's time zone, e.g. <c>2026-11-24</c>.</param>
@@ -16,6 +16,9 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Description">The short description, trimmed.</param>
 /// <param name="Visits">The Visits, sorted by date, then start time, then the order they were entered in.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new Job.</param>
+/// <param name="CanBeDeleted">Whether the Job can be deleted now: only an Active Job can (Story 3.6).</param>
+/// <param name="HasDraftDocuments">Whether a delete also removes a Draft Estimate or Invoice; always false until Epics 4–5.</param>
+/// <param name="HasExpenses">Whether a delete also removes Expenses; always false until Epic 6.</param>
 public sealed record JobResponse(
     Guid Id,
     [property: JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))] JobStatus Status,
@@ -26,7 +29,10 @@ public sealed record JobResponse(
     string? Address,
     string Description,
     IReadOnlyList<VisitResponse> Visits,
-    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version)
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
+    bool CanBeDeleted,
+    bool HasDraftDocuments,
+    bool HasExpenses)
 {
     public static JobResponse From(JobDetails job)
     {
@@ -42,6 +48,9 @@ public sealed record JobResponse(
             job.Address,
             job.Description,
             [.. job.Visits.Select(VisitResponse.From)],
-            job.Version);
+            job.Version,
+            job.CanBeDeleted,
+            job.HasDraftDocuments,
+            job.HasExpenses);
     }
 }
