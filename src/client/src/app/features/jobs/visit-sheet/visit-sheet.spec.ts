@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { ERROR_MESSAGES } from '../../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
 import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
+import { JobService } from '../job.service';
 import { DIALOG_SELECTOR, accessibleName, findDialogIn, text, textOfIds } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../visit-now';
 import { VisitView } from '../visit-view';
@@ -89,7 +91,10 @@ describe('VisitSheet', () => {
   beforeEach(() => {
     now = NINE_AM;
     TestBed.configureTestingModule({
-      providers: [{ provide: VISIT_NOW, useValue: () => now }],
+      providers: [
+        { provide: VISIT_NOW, useValue: () => now },
+        { provide: JobService, useValue: { visitsOn: () => of([]) } },
+      ],
     });
   });
 

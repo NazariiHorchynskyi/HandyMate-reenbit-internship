@@ -27,6 +27,7 @@ using ServiceProvider.Application.Jobs.AddVisit;
 using ServiceProvider.Application.Jobs.CreateJob;
 using ServiceProvider.Application.Jobs.DeleteVisit;
 using ServiceProvider.Application.Jobs.GetJob;
+using ServiceProvider.Application.Jobs.ListVisitsOnDate;
 using ServiceProvider.Application.Jobs.UpdateVisit;
 using ServiceProvider.Application.Providers.CompleteOnboarding;
 using ServiceProvider.Application.Providers.GetProvider;
@@ -82,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<AddVisitCommandHandler>();
         services.AddScoped<UpdateVisitCommandHandler>();
         services.AddScoped<DeleteVisitCommandHandler>();
+        services.AddScoped<ListVisitsOnDateQueryHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
 

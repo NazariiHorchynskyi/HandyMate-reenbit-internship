@@ -29,7 +29,7 @@ describe('NewJobPage with the real Choose customer and Visit sheet', () => {
       providers: [
         provideRouter([]),
         ToastService,
-        { provide: JobService, useValue: { create: () => of() } },
+        { provide: JobService, useValue: { create: () => of(), visitsOn: () => of([]) } },
         {
           provide: CustomersClient,
           useValue: { listCustomers: () => of({ items: [ANA], archivedCount: 0 }) },

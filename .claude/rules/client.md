@@ -83,13 +83,16 @@ src/client/
         │   │   ├── verify-email/     # verify-email-page/, verify-email.service.ts, verify-email.routes.ts
         │   │   └── reset-password/   # Forgot password and Set a new password: reset-password-page/, service, errors, routes
         │   ├── onboarding/           # P-02 after sign-up (business name and phone): onboarding-page/, service, validators, errors, routes
-        │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts; job.service.ts (JobsClient.createJob);
+        │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts; job.service.ts (JobsClient.createJob;
+        │   │                         #   `visitsOn`: VisitsClient.listVisits, the Visits of the day before, that day and the next day);
         │   │                         #   new-job-page/ (the New job sheet, opened by Add job in the bar over the live screen with no route:
         │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
         │   │                         #   banner; new-job-validators.ts), customer-row/ (the Customer part), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: date and window in bold, the
-        │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only: `unsaved`, `locked`; `saved`, `deleted`,
-        │   │                         #   `closed`), visit-rules.ts (the Visit field rules, `isVisitOver` as the server's lock, conversions),
+        │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only: `unsaved`, `locked`, `otherVisits` (the form's
+        │   │                         #   unsaved Visits), `visitId` (left out of the loaded ones); `saved`, `deleted`, `closed`; the overlap warning
+        │   │                         #   banner, which never blocks Save), visit-rules.ts (the Visit field rules, `isVisitOver` as the server's lock,
+        │   │                         #   conversions, `visitWindow`, `firstOverlap` and `overlapWarning` for the overlap warning),
         │   │                         #   one-line-text.ts (one-line Job description and Purpose), visit-view.ts (VisitView, what the card and sheet show),
         │   │                         #   visit-now.ts (VISIT_NOW: the Provider's date and time now; `provideVisitNow()` reads the zone from
         │   │                         #   CurrentUserService), jobs.testing.ts (spec helpers); choose-customer/ (Choose customer,
@@ -135,7 +138,7 @@ src/client/
             │                         #   validation-messages.ts (errorMessages: the words of each form error), contact-rules.ts (email,
             │                         #   phone and address rules: isValidEmail, normalizePhone, cleanAddress, phonesToSend), address-rules.ts
             │                         #   (ADDRESS_PATTERN and the 250-character limit of a Customer or Job Address)
-            └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet), checkbox (native box with label and hint, 48 px row), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
+            └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet; `announce` null leaves the role to a live region around it), checkbox (native box with label and hint, 48 px row), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
                                       #   first), field-error, form-footer (Cancel / Save of a form sheet, the close rules and
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. calendar, clock), money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
