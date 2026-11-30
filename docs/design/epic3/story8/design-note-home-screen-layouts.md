@@ -68,3 +68,13 @@ None.
 - base screen, Home Visit card and the bar – 25 min;
 - eight more states, Job screen copy, PNG export – 20 min;
 - changes after review – 10 min.
+
+## 9. Progress
+### 3.8-T2, step 1 (layouts)
+- **2026-11-30, done** as in section 4, on `task/home-screen-layouts-#319` (from `feature/3.8-home-upcoming-visits`): this note (`d50d226`), nine HTML artboards in `docs/design/epic3/story8/home/project/` (the Job screen one copied from `job_new.html`; the 3.4 files unchanged) and the PNGs in `layouts/home/` (`0f8af52`): `home_more_than_fit`, `home_all_fit`, `home_no_visits`, `home_no_jobs`, `home_error`, `home_long_name`, `home_overnight` at 360×800; `home_large_text` at 360×1347 (it scrolls); `home_job_from_home` at 360×909, as `job_new`.
+- **Counts checked on the artboards:** three cards with the long first one fill 800 px exactly, and a fourth makes it 908 px, so "3 of 5" is real; at 200% not even one card fits, so "1 of 5" with scrolling.
+- **Changed during review:** "Job" is centred in the Job screen header, with "‹ Home" on the left and **…** on the right (BA's Job screen mockup of 30 Nov); without a business name "Here's what's next" is a grey 16 px line, as in the mockup; the sample texts were shortened so three cards fit.
+- **Known problem, not fixed here:** the shared bottom bar (`main-nav`) at 200% text: in five equal columns the labels break inside words ("Ho/me", "Cus/to/mers") and Add job wraps; drawn as it is built in `home_large_text`. A separate bug for `main-nav`. At normal text five equal 72 px columns are also narrower than Add job (84 px) and "Customers", so the layouts draw each item as wide as its words.
+- **Left for the build (3.8-T2, step 3):** the Job screen title changes from "Selected job" to "Job", centred, with "‹ Home" from Home and "‹ Jobs" otherwise instead of ←; the vertical Home Visit card at large text (our proposal). **Open:** none.
+- **Export:** Chrome headless at 360 px wide, scale 1, the height from the artboard's `data-h`.
+- **Actual:** about 20 min (2026-11-30, 18:01–18:20), including the reviews and this note; the estimate was 1 h 15 min.
