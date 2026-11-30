@@ -23,6 +23,7 @@ using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Customers.RestoreCustomer;
 using ServiceProvider.Application.Customers.UpdateCustomer;
+using ServiceProvider.Application.Home.GetHome;
 using ServiceProvider.Application.Jobs.AddVisit;
 using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Jobs.CreateJob;
@@ -83,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<CreateJobCommandHandler>();
         services.AddScoped<GetJobQueryHandler>();
         services.AddScoped<ListJobsQueryHandler>();
+        services.AddScoped<GetHomeQueryHandler>();
         services.AddScoped<AddVisitCommandHandler>();
         services.AddScoped<UpdateVisitCommandHandler>();
         services.AddScoped<DeleteVisitCommandHandler>();
