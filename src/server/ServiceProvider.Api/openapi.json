@@ -3080,6 +3080,89 @@
           }
         }
       }
+    },
+    "/api/visits": {
+      "get": {
+        "tags": [
+          "Visits"
+        ],
+        "summary": "Lists the signed-in Provider's Visits dated the day before, the given day and the next day, on every Job (Story 3.3).",
+        "description": "The answer covers three days, not one: the Visits dated the day before `date`, on `date` and the next day, so a Visit that runs past midnight is found from either day. Each Visit has its `visitId`, its `jobId`, its own `date` and its local start and end times; an end time earlier than the start time means the next day. They are sorted by date, then start time, then Job id and Visit id. A Provider with no Visits in those days gets an empty list. A missing or malformed `date` returns `400 validation.failed`.",
+        "operationId": "ListVisits",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "The picked day, e.g. `2026-11-25`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayVisitResponse"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayVisitResponse"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayVisitResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3882,6 +3965,44 @@
         },
         "description": "A Customer card (P-10), with the private notes. Only the Customer card endpoints return it."
       },
+      "DayVisitResponse": {
+        "required": [
+          "visitId",
+          "jobId",
+          "date",
+          "startTime",
+          "endTime"
+        ],
+        "type": "object",
+        "properties": {
+          "visitId": {
+            "type": "string",
+            "description": "The Visit id.",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "The Job the Visit belongs to.",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "The day of the Visit, e.g. `2026-11-25`: the picked day, the day before or the next day.",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string",
+            "description": "The local start time, e.g. `14:30:00`.",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "The local end time; earlier than the start time when the Visit ends the next day.",
+            "format": "time"
+          }
+        },
+        "description": "One Visit of the signed-in Provider around the picked day, in the Provider's local time, without a time zone (Story 3.3, the overlap warning)."
+      },
       "ForgotPasswordRequest": {
         "required": [
           "email"
@@ -4620,6 +4741,9 @@
     },
     {
       "name": "Status"
+    },
+    {
+      "name": "Visits"
     }
   ]
 }

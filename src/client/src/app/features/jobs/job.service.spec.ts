@@ -7,6 +7,7 @@ import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
   CreateJobRequest,
+  DayVisitResponse,
   JobResponse,
   JobStatus,
   SwaggerException,
@@ -309,5 +310,34 @@ describe('JobService', () => {
       await expect(offline, call.name).rejects.toMatchObject({ status: 0 });
       await expect(offline, call.name).rejects.not.toHaveProperty('code');
     }
+  });
+
+  it('sends GET /api/visits?date= with the picked day and answers with the Visits', async () => {
+    const visits: DayVisitResponse[] = [
+      {
+        visitId: 'visit-1',
+        jobId: 'job-1',
+        date: '2026-11-26',
+        startTime: '22:00:00',
+        endTime: '01:00:00',
+      },
+    ];
+    const answer = firstValueFrom(service.visitsOn('2026-11-27'));
+
+    const request = backend.expectOne(`${API}/api/visits?date=2026-11-27`);
+    expect(request.request.method).toBe('GET');
+    request.flush(new Blob([JSON.stringify(visits)]), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(visits);
+  });
+
+  it('answers with no Visits when the body is empty', async () => {
+    const answer = firstValueFrom(service.visitsOn('2026-11-27'));
+
+    backend
+      .expectOne(`${API}/api/visits?date=2026-11-27`)
+      .flush(new Blob(['']), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual([]);
   });
 });

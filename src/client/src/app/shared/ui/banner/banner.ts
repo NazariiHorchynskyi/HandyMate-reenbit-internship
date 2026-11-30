@@ -92,8 +92,11 @@ export class Banner {
   readonly actionLink = input<string>();
   /** The button is working: a spinner, `disabled` and `aria-busy`, and taps send nothing. */
   readonly busy = input(false);
-  /** `status` (default) for a banner that is there when the page opens; `alert` for one the user's last action caused. */
-  readonly announce = input<BannerAnnounce>('status');
+  /**
+   * `status` (default) for a banner that is there when the page opens; `alert` for one the user's last action caused;
+   * `null` for no role, for a banner inside a live region of its own (one live region, read once).
+   */
+  readonly announce = input<BannerAnnounce | null>('status');
 
   /**
    * Opt in: the sentence takes the whole line and the actions are centred under it (the duplicate phone banner of

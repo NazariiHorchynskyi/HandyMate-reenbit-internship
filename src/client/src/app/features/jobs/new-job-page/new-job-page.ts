@@ -136,6 +136,13 @@ export class NewJobPage {
     const visit = index === null ? undefined : this.visits()[index];
     return visit === undefined ? null : visitViewOf(visit);
   });
+  /** The form's other Visits for the overlap warning of the Visit sheet: every Visit but the one open in it. */
+  protected readonly otherVisits = computed(() => {
+    const index = this.editedIndex();
+    return this.visits()
+      .filter((_, i) => i !== index)
+      .map(visitViewOf);
+  });
   /** Delete visit shows: never on the only Visit. */
   protected readonly canDeleteVisit = computed(() => this.visits().length > 1);
   /**

@@ -117,6 +117,7 @@ src/server/
 │   │   ├── CreateJob/, GetJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/  # Command (or Query) + handler for each use case; create and the status changes read the saved Job back
 │   │   ├── JobStatusRuleErrors.cs, JobStatusChange.cs  # A broken status rule to its code on id; the shared save and read back of a status change
 │   │   ├── JobStatusChangeResult.cs, JobStatusChangeStatus.cs  # Outcomes of canceling a Job or moving it to Active
+│   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
 │   │   ├── JobValidator.cs, VisitValidator.cs  # Field errors before anything is loaded; the Job one in the order of the request body; VisitValidator
 │   │   │                             #   holds the checks of one Visit (used by both) and refuses a Visit that is already over
 │   │   ├── OneLineTextValidator.cs   # The one-line text check shared by the description and the Visit purpose
@@ -141,6 +142,7 @@ src/server/
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
 │   │   ├── JobRepository.cs          # Jobs with their Visits: add, read with the Visits by date, start time and the entered order, find (tracked,
 │   │   │                             #   for Visit changes), Customer check
+│   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
 │   ├── Auth/                         # JwtTokenService, RefreshTokenStore, JwtSettings (+ validator)
@@ -156,7 +158,7 @@ src/server/
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # AuthController, EmailConfirmationController, PasswordResetController, MeController,
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
-│   │                                 #   StatusController
+│   │                                 #   VisitsController (GET /api/visits?date=), StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims

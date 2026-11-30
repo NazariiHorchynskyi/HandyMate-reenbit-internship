@@ -13,6 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import {
   FormField,
   FormRoot,
@@ -31,15 +32,20 @@ import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Sheet, SheetCloseReason } from '../../../shared/ui/sheet/sheet';
 import { errorMessages } from '../../../shared/validation/validation-messages';
+import { JobService } from '../job.service';
 import { oneLine } from '../one-line-text';
 import { VISIT_NOW } from '../visit-now';
 import {
   VISIT_MESSAGES,
   VisitModel,
+  VisitSlot,
+  firstOverlap,
   isVisitOver,
+  overlapWarning,
   visitModelOf,
   visitOfModel,
   visitSchema,
+  visitWindow,
 } from '../visit-rules';
 import { VisitField, VisitFieldError } from '../visit-errors';
 import { VisitView } from '../visit-view';
@@ -94,6 +100,12 @@ interface PastAttempt {
  * - **View only:** the title "Visit", the values as text, the line "This visit is over. It can't be changed." for a
  *   Visit that is over, and **Close**. ✕, Close, Esc and Back close it at once. With `unsaved` (the New job form) a
  *   Visit that is over opens as Edit visit instead, and only `locked` makes it view only.
+ * - **Overlap warning** (Design Note 3.3-T4; layout `add_visit_overlap`): Add visit and Edit visit load the Provider's
+ *   Visits around the Date (`JobService.visitsOn`: the day before, the Date and the next day) once per Date value, and
+ *   compare them, without the one whose id is `visitId`, and `otherVisits` with the window typed. The earliest overlap
+ *   is named in an amber status banner under End time ("You have another visit 10:00 AM–12:00 PM that day."). It is not
+ *   an error: no field is marked, nothing takes the focus and Save emits as before. A failed load compares only
+ *   `otherVisits`.
  */
 @Component({
   selector: 'app-visit-sheet',
@@ -124,6 +136,13 @@ export class VisitSheet {
   readonly reloading = input(false);
   /** What the last request failed with, to show; `null` for none. A new one takes the focus. */
   readonly error = input<VisitSheetError | null>(null);
+  /**
+   * The parent's other Visits that are not on the server yet (the New job form: every unsaved Visit but the one in the
+   * sheet), compared for the overlap warning.
+   */
+  readonly otherVisits = input<readonly VisitSlot[]>([]);
+  /** The id of the saved Visit in Edit visit (the Job screen): the loaded Visit with this id is not compared. */
+  readonly visitId = input<string | null>(null);
 
   /** A valid Visit as the request takes it (`yyyy-MM-dd`, `HH:mm:ss`, trimmed Purpose). */
   readonly saved = output<VisitView>();
@@ -137,6 +156,7 @@ export class VisitSheet {
   readonly reloaded = output<void>();
 
   private readonly now = inject(VISIT_NOW);
+  private readonly jobs = inject(JobService);
   private readonly injector = inject(Injector);
   private readonly footer = viewChild(FormFooter);
   private readonly overMessage = viewChild<Banner>('overMessage');
@@ -211,6 +231,43 @@ export class VisitSheet {
     const model = this.model();
     const initial = this.initial();
     return FIELD_ORDER.some((field) => model[field] !== initial[field]);
+  });
+
+  /**
+   * The Date whose Visits the overlap warning needs: only in Add visit and Edit visit, and only for a non-empty Date.
+   * A string, so a change of the times or the Purpose gives the same value and loads nothing.
+   */
+  private readonly overlapDate = computed(() => {
+    if (this.mode() === 'view') {
+      return undefined;
+    }
+    const date = this.model().date;
+    return date === '' ? undefined : date;
+  });
+  /** The Provider's Visits from the day before the Date to the next day; loaded again only for a new Date. */
+  private readonly dayVisits = rxResource({
+    params: () => this.overlapDate(),
+    stream: ({ params: date }) => this.jobs.visitsOn(date),
+  });
+
+  /** The amber warning under End time: the earliest Visit the typed window overlaps, or `null`. */
+  protected readonly overlapText = computed(() => {
+    const date = this.overlapDate();
+    if (date === undefined) {
+      return null;
+    }
+    const { start, end } = this.model();
+    const window = visitWindow({ date, startTime: start, endTime: end }, date);
+    if (window === null) {
+      return null;
+    }
+    // A failed load (or one on its way) has no value to read (`value()` throws on an error): only `otherVisits` count.
+    const visitId = this.visitId();
+    const loaded = this.dayVisits.hasValue()
+      ? this.dayVisits.value().filter((visit) => visit.visitId !== visitId)
+      : [];
+    const overlap = firstOverlap(window, [...loaded, ...this.otherVisits()], date);
+    return overlap === null ? null : overlapWarning(overlap);
   });
 
   /** Errors show after the first Save; from then on they follow what is typed. */
