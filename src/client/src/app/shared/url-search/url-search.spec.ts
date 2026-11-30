@@ -113,6 +113,23 @@ describe('injectUrlSearch', () => {
     expect(url()).toBe('/list?q=ana');
   });
 
+  it('takes the same ?q= again when Back brings it back after something else cleared the text', async () => {
+    const search = await open('/list');
+    // The page's own write of "abc" (a tab change does the same through take()).
+    search.type('abc');
+    await wait(SEARCH_URL_DELAY_MS);
+    expect(url()).toBe('/list?q=abc');
+
+    await harness.navigateByUrl('/list');
+    await wait(0);
+    expect(search.text()).toBe('');
+
+    TestBed.inject(Location).back();
+    await wait(0);
+    expect(url()).toBe('/list?q=abc');
+    expect(search.text()).toBe('abc');
+  });
+
   it('writes nothing when the page is destroyed while a write is waiting', async () => {
     const search = await open('/list');
     search.type('lee');
