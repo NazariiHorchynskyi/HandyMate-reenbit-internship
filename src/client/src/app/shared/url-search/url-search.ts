@@ -61,6 +61,8 @@ export function injectUrlSearch(): UrlSearch {
     const q = params.get('q') ?? '';
     if (q !== search() && q !== writtenQ) {
       cancelUrlWrite();
+      // What the page wrote before no longer counts: the same `q` coming back later (Back) is a real change.
+      writtenQ = undefined;
       text.set(q);
     }
   });
