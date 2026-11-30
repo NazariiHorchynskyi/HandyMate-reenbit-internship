@@ -32,7 +32,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { ChooseCustomer } from '../choose-customer/choose-customer';
 import { JobService } from '../job.service';
 import { VisitSheet } from '../visit-sheet/visit-sheet';
-import { NewJobPage } from './new-job-page';
+import { JobForm } from './job-form';
 
 /*
  * The Add job button and the New job sheet (Design Note 3.1-T2c, sections 1 and 4). The bar tests are in
@@ -42,7 +42,7 @@ import { NewJobPage } from './new-job-page';
  * CSS class or a child component's tag.
  *
  * The specs stand in for the Choose customer screen (Story 3.2) and the Visit sheet (Story 3.3; its own tests are in
- * `visit-sheet.spec.ts` and `new-job-page-visits.spec.ts`). The contract the page has with them:
+ * `visit-sheet.spec.ts` and `job-form-visits.spec.ts`). The contract the page has with them:
  * - the page shows `<app-choose-customer (chosen)="..." (closed)="...">` and `<app-visit-sheet (saved)="..."
  *   (closed)="...">` in place of the New job form (one sheet at a time, as the Item
  *   picker does); the page keeps every value in its signals and draws the form again when the child closes; `chosen` returns the Customer (id, name, email, phones, addresses), `saved` returns one Visit;
@@ -270,7 +270,7 @@ async function waitFor(done: () => boolean, what: string): Promise<void> {
   }
 }
 
-describe('NewJobPage', () => {
+describe('JobForm', () => {
   let harness: RouterTestingHarness;
   let backend: HttpTestingController;
   let createJob: Mock<(body: CreateJobRequest) => Observable<JobResponse>>;
@@ -311,7 +311,7 @@ describe('NewJobPage', () => {
         ToastService,
       ],
     });
-    TestBed.overrideComponent(NewJobPage, {
+    TestBed.overrideComponent(JobForm, {
       remove: { imports: [ChooseCustomer, VisitSheet] },
       add: { imports: [ChooseCustomerStub, VisitSheetStub] },
     });
@@ -1609,7 +1609,7 @@ describe('NewJobPage', () => {
       await waitFor(() => !onSheetEntry(), 'the new shell to step over the sheet entry');
 
       expect(restarted.nativeElement.querySelector('[role="dialog"]')).toBeNull();
-      expect(document.querySelector('app-new-job-page')).toBeNull();
+      expect(document.querySelector('app-job-form')).toBeNull();
       expect(onSheetEntry()).toBe(false);
       expect(location().path()).toBe('/jobs');
 

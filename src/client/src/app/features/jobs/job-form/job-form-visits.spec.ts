@@ -14,11 +14,11 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { DIALOG_SELECTOR, accessibleName, findDialogIn, text, textOfIds } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
-import { NewJobPage } from './new-job-page';
+import { JobForm } from './job-form';
 
 /*
  * The Visits of the New job form with the real Visits part, Visit card and Visit sheet (Design Note 3.3-T2b,
- * section 1), as `new-job-page-real-children.spec.ts` does for Choose customer. A Visit's Save sends nothing: the
+ * section 1), as `job-form-real-children.spec.ts` does for Choose customer. A Visit's Save sends nothing: the
  * Visits stay on the form and go with the Job. "Now" is fixed to Wed, 11/25/2026, 9:00 AM. The server is stubbed at
  * the client. Everything is found by role, accessible name and visible text only.
  *
@@ -44,8 +44,8 @@ interface VisitValues {
   readonly purpose: string;
 }
 
-describe('NewJobPage with the real Visits part and Visit sheet', () => {
-  let fixture: ComponentFixture<NewJobPage>;
+describe('JobForm with the real Visits part and Visit sheet', () => {
+  let fixture: ComponentFixture<JobForm>;
   let create: ReturnType<typeof vi.fn>;
 
   /** The providers every test has; `VISIT_NOW` is added by `beforeEach`, not by the time zone tests. */
@@ -62,7 +62,7 @@ describe('NewJobPage with the real Visits part and Visit sheet', () => {
   }
 
   async function createPage(): Promise<void> {
-    fixture = TestBed.createComponent(NewJobPage);
+    fixture = TestBed.createComponent(JobForm);
     document.body.appendChild(fixture.nativeElement as HTMLElement);
     await settle();
   }

@@ -39,7 +39,12 @@ import { VisitSheet } from '../visit-sheet/visit-sheet';
 import { VisitView } from '../visit-view';
 import { MAX_VISITS, VisitsPart, compareVisits } from '../visits-part/visits-part';
 import { JOB_FIELDS, JobError, JobField, JobFieldError, toJobError } from './job-errors';
-import { NEW_JOB_ERROR, NEW_JOB_MESSAGES, NewJobModel, newJobSchema } from './new-job-validators';
+import {
+  JOB_FORM_ERROR,
+  JOB_FORM_MESSAGES,
+  JobFormModel,
+  jobFormSchema,
+} from './job-form-validators';
 
 /**
  * What shows in place of the New job sheet (one sheet at a time): Choose customer or the Visit sheet (Add visit, Edit
@@ -84,7 +89,7 @@ interface Failure {
  *   sheet asks "Discard changes?" first after changes).
  */
 @Component({
-  selector: 'app-new-job-page',
+  selector: 'app-job-form',
   imports: [
     Banner,
     ChooseCustomer,
@@ -98,11 +103,11 @@ interface Failure {
     VisitsPart,
   ],
   providers: [provideVisitNow()],
-  templateUrl: './new-job-page.html',
-  styleUrl: './new-job-page.scss',
+  templateUrl: './job-form.html',
+  styleUrl: './job-form.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class NewJobPage {
+export class JobForm {
   /** The sheet is to go: Cancel, ✕, Esc or Discard. */
   readonly closed = output<void>();
   /** The Job is saved: the screen at this URL opens in place of the sheet's history entry. */
@@ -163,13 +168,13 @@ export class NewJobPage {
   private readonly serverCustomerErrors = signal<readonly string[]>([]);
   private readonly serverVisitsErrors = signal<readonly string[]>([]);
 
-  private readonly model = signal<NewJobModel>({ address: '', description: '' });
+  private readonly model = signal<JobFormModel>({ address: '', description: '' });
 
   /** Signal Forms for the two typed fields: the client rules, read-only while sending, and what Save does. */
   protected readonly form = form(
     this.model,
     (path) => {
-      apply(path, newJobSchema);
+      apply(path, jobFormSchema);
       readonly(path, () => this.saving());
     },
     {
@@ -187,7 +192,7 @@ export class NewJobPage {
     if (this.serverCustomerErrors().length > 0) {
       return this.serverCustomerErrors();
     }
-    return this.submitted() && this.customer() === null ? [NEW_JOB_MESSAGES.customerRequired] : [];
+    return this.submitted() && this.customer() === null ? [JOB_FORM_MESSAGES.customerRequired] : [];
   });
   protected readonly addressErrors = computed(() => this.visible(this.form.address().errors()));
   protected readonly descriptionErrors = computed(() =>
@@ -197,7 +202,7 @@ export class NewJobPage {
     if (this.serverVisitsErrors().length > 0) {
       return this.serverVisitsErrors();
     }
-    return this.submitted() && this.visits().length === 0 ? [NEW_JOB_MESSAGES.visitRequired] : [];
+    return this.submitted() && this.visits().length === 0 ? [JOB_FORM_MESSAGES.visitRequired] : [];
   });
 
   /** Something is typed or picked: closing asks first. */
@@ -468,7 +473,7 @@ export class NewJobPage {
     const typed: ValidationError.WithFieldTree[] = [];
     for (const { field, message } of errors) {
       if (field === 'address' || field === 'description') {
-        typed.push({ fieldTree: this.form[field], kind: NEW_JOB_ERROR.server, message });
+        typed.push({ fieldTree: this.form[field], kind: JOB_FORM_ERROR.server, message });
       }
     }
     return typed;
