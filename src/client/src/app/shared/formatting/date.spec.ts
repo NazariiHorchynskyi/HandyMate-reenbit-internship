@@ -1,4 +1,4 @@
-import { formatDate, formatVisitDay, parseDate } from './date';
+import { dayNumberOf, formatDate, formatVisitDay, mondayWeekday, parseDate } from './date';
 
 describe('formatVisitDay', () => {
   it.each([
@@ -73,5 +73,23 @@ describe('formatDate with Date input', () => {
 
   it('throws for an invalid Date', () => {
     expect(() => formatDate(new Date(NaN))).toThrow(RangeError);
+  });
+});
+
+describe('day arithmetic', () => {
+  it('counts calendar days from one date to another, across month, year and leap days', () => {
+    expect(dayNumberOf('2026-12-01') - dayNumberOf('2026-11-30')).toBe(1);
+    expect(dayNumberOf('2027-01-01') - dayNumberOf('2026-12-31')).toBe(1);
+    expect(dayNumberOf('2028-03-01') - dayNumberOf('2028-02-28')).toBe(2);
+    expect(dayNumberOf('2026-11-30') - dayNumberOf('2026-11-24')).toBe(6);
+    expect(() => dayNumberOf('2026-02-30')).toThrow(RangeError);
+  });
+
+  it('numbers the weekday from Monday: Monday 0 to Sunday 6', () => {
+    expect(mondayWeekday(dayNumberOf('2026-11-30'))).toBe(0); // Monday
+    expect(mondayWeekday(dayNumberOf('2026-12-03'))).toBe(3); // Thursday
+    expect(mondayWeekday(dayNumberOf('2026-12-06'))).toBe(6); // Sunday
+    expect(mondayWeekday(dayNumberOf('1969-12-28'))).toBe(6); // Sunday before the epoch
+    expect(mondayWeekday(0)).toBe(3); // 1 Jan 1970 was a Thursday
   });
 });

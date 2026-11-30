@@ -1,0 +1,34 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// jobs_error_360: centred in the column, well below the top of the content.
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: calc(var(--spacing-7) * 2) var(--spacing-7);
+  text-align: center;
+}
+
+.title {
+  @include typography('title');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.text {
+  max-width: rem(340px);
+  margin: 0 0 var(--spacing-5);
+  color: var(--color-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+// An outlined button as wide as its words, at least 200 px.
+.retry {
+  @include button-secondary;
+
+  width: auto;
+  min-width: rem(200px);
+}
