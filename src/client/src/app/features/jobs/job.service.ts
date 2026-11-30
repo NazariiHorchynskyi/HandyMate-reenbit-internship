@@ -1,6 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CreateJobRequest, JobResponse, JobsClient } from '../../api/generated/api-client';
+import {
+  AddVisitRequest,
+  CreateJobRequest,
+  JobResponse,
+  JobsClient,
+  UpdateVisitRequest,
+  VisitResponse,
+} from '../../api/generated/api-client';
 
 /**
  * The Provider's Jobs from the API (Design Note 3.1-T2c, part 2). Provided in root only, so a test's
@@ -25,6 +32,34 @@ export class JobService {
    */
   get(id: string): Observable<JobResponse> {
     return this.client.getJob(id);
+  }
+
+  /**
+   * `POST /api/jobs/{jobId}/visits`: the added Visit (`201`, `version` 0). A failed call fails the Observable as
+   * `create` does: `400 validation.failed` with the `visit.*` codes on `date`, `startTime`, `endTime` and `purpose`, or
+   * `job.too_many_visits` on `visits`; `409 resource.changed_elsewhere`; `404 resource.not_found`. `toVisitError` maps
+   * it.
+   */
+  addVisit(jobId: string, body: AddVisitRequest): Observable<VisitResponse> {
+    return this.client.addVisit(jobId, body);
+  }
+
+  /**
+   * `PUT /api/jobs/{jobId}/visits/{visitId}` with the whole Visit and the `version` of the Visit as last read: the
+   * Visit with its `version` raised by 1 (`200`). A failed call fails as `addVisit` does, with `visit.past_locked` on
+   * `visitId` for a Visit that is over.
+   */
+  updateVisit(jobId: string, visitId: string, body: UpdateVisitRequest): Observable<VisitResponse> {
+    return this.client.updateVisit(jobId, visitId, body);
+  }
+
+  /**
+   * `DELETE /api/jobs/{jobId}/visits/{visitId}`: nothing (`204`). A failed call fails as `addVisit` does: `404` for a
+   * Visit that is already gone, `400 validation.failed` with `job.visits_required` on `visits` for the only Visit or
+   * `visit.past_locked` for one that is over.
+   */
+  deleteVisit(jobId: string, visitId: string): Observable<void> {
+    return this.client.deleteVisit(jobId, visitId);
   }
 
   /**
