@@ -1,4 +1,9 @@
-<app-screen-state [class.padded]="state() !== 'content'" [state]="state()" (retry)="retry()">
+<app-screen-state
+  [class.padded]="state() !== 'content'"
+  errorLook="centered"
+  [state]="state()"
+  (retry)="retry()"
+>
   <ng-template appScreenSkeleton>
     @for (card of skeletonCards; track card) {
       <app-skeleton class="card" />

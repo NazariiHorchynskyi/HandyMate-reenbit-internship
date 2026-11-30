@@ -309,15 +309,15 @@ describe('CustomersPage', () => {
     );
     await settle();
 
-    expect(query('app-banner')?.textContent).toContain(
-      "Couldn't load. Check your signal and try again.",
-    );
+    expect(query('app-load-error')?.textContent).toContain("Couldn't load.");
+    expect(query('app-load-error')?.textContent).toContain('Check your signal and try again.');
+    expect(query('app-banner')).toBeNull();
     expect(counter()).toBeUndefined();
 
     button('Refresh')!.click();
     await settle();
     expect(listCustomers).toHaveBeenCalledTimes(2);
-    expect(query('app-banner')).not.toBeNull();
+    expect(query('app-load-error')).not.toBeNull();
 
     button('Try again')!.click();
     await settle();

@@ -198,7 +198,6 @@ export class JobPage {
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
   protected readonly activeStatus = JobStatus.Active;
-  protected readonly loadErrorText = JOB_LOAD_ERROR_MESSAGE;
   protected readonly notFoundText = JOB_NOT_FOUND_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
   protected readonly conflictText = errorMessageFor(

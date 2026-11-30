@@ -668,6 +668,9 @@ describe('ChooseCustomer', () => {
       await settle();
 
       expect(shownText()).toContain(LOAD_ERROR);
+      // The centred message of `LoadError`, not the banner: the text alone cannot tell them apart.
+      expect(root().querySelector('app-load-error')).not.toBeNull();
+      expect(root().querySelector('app-banner')).toBeNull();
       expect(rowNames()).toEqual([]);
 
       await tap('Try again');

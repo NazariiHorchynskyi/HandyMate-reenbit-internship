@@ -28,10 +28,7 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { CatalogItem } from '../../../shared/items/catalog-item';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
-import {
-  ITEM_DELETE_ERROR_MESSAGE,
-  ITEM_LOAD_ERROR_MESSAGE,
-} from '../../../shared/items/item-errors';
+import { ITEM_DELETE_ERROR_MESSAGE } from '../../../shared/items/item-errors';
 import { ItemForm } from '../../../shared/items/item-form/item-form';
 import { ItemMenu } from '../item-menu/item-menu';
 
@@ -104,7 +101,6 @@ export class MyItemsPage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];
-  protected readonly loadErrorText = ITEM_LOAD_ERROR_MESSAGE;
   protected readonly deleteErrorText = ITEM_DELETE_ERROR_MESSAGE;
 
   private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
