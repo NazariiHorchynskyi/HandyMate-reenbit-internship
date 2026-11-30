@@ -1466,6 +1466,58 @@
         }
       }
     },
+    "/api/home": {
+      "get": {
+        "tags": [
+          "Home"
+        ],
+        "summary": "Returns what the Home screen shows: the Provider's local date, the business name, whether any Job exists and the upcoming Visits (Story 3.8).",
+        "description": "Never cached (`Cache-Control: no-store`). `today` is the Provider's local date; `businessName` is null until the Provider sets one; `hasJobs` is true for a Job in any status; `visits` holds the Visits of Active Jobs from today to the day after tomorrow that are not over (a Visit is over once its end, a day later when the end is earlier than the start, is at or before now), by date, start time, the order entered and id, with no limit; empty when none. There are no parameters.",
+        "operationId": "GetHome",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jobs": {
       "post": {
         "tags": [
@@ -3946,6 +3998,98 @@
         },
         "description": "Body of `POST /api/auth/forgot-password`."
       },
+      "HomeResponse": {
+        "required": [
+          "today",
+          "businessName",
+          "hasJobs",
+          "visits"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "description": "Today in the Provider's time zone, e.g. `2026-11-30`: the day the window starts on.",
+            "format": "date"
+          },
+          "businessName": {
+            "type": "string",
+            "description": "The Company profile's business name; null until the Provider sets one.",
+            "nullable": true
+          },
+          "hasJobs": {
+            "type": "boolean",
+            "description": "True when the Provider has a Job in any status."
+          },
+          "visits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeVisitResponse"
+            },
+            "description": "The Visits of Active Jobs from today to the day after tomorrow that are not over, by date, start time, the order entered and id; empty when none."
+          }
+        },
+        "description": "The Home screen answer (Story 3.8): the Provider's local date, the business name, whether any Job exists and the upcoming Visits, in an object so later fields do not break the contract."
+      },
+      "HomeVisitResponse": {
+        "required": [
+          "visitId",
+          "jobId",
+          "date",
+          "startTime",
+          "endTime",
+          "purpose",
+          "customerName",
+          "address",
+          "jobDescription"
+        ],
+        "type": "object",
+        "properties": {
+          "visitId": {
+            "type": "string",
+            "description": "The Visit id.",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "The Job id: a tap opens the Job.",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "The day, e.g. `2026-11-30`; may be yesterday for a Visit still running past midnight.",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string",
+            "description": "The local start time, e.g. `08:00:00`.",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "The local end time; earlier than the start time when the Visit ends the next day.",
+            "format": "time"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What the Visit is for, trimmed."
+          },
+          "customerName": {
+            "type": "string",
+            "description": "The Customer's name."
+          },
+          "address": {
+            "type": "string",
+            "description": "The Job's own address; null when none.",
+            "nullable": true
+          },
+          "jobDescription": {
+            "type": "string",
+            "description": "The Job description."
+          }
+        },
+        "description": "One upcoming Visit of the Home screen, in the Provider's local time, without a time zone."
+      },
       "JobCustomerResponse": {
         "required": [
           "id",
@@ -4792,6 +4936,9 @@
     },
     {
       "name": "EmailConfirmation"
+    },
+    {
+      "name": "Home"
     },
     {
       "name": "Jobs"
