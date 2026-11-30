@@ -3224,7 +3224,8 @@
               "job.completed_locked",
               "job.already_canceled",
               "job.not_canceled",
-              "job.locked"
+              "job.locked",
+              "job.cannot_be_deleted"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -3329,7 +3330,8 @@
               "job.completed_locked",
               "job.already_canceled",
               "job.not_canceled",
-              "job.locked"
+              "job.locked",
+              "job.cannot_be_deleted"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
