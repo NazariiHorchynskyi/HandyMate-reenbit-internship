@@ -40,8 +40,8 @@ async function answerMe(backend: HttpTestingController): Promise<void> {
     request.flush(json({ email: 'a@example.com', emailVerified: true, providerId: 'p-1' }));
   }
   await settle();
-  for (const request of backend.match(`${API}/api/providers/p-1`)) {
-    request.flush(json({ id: 'p-1', businessName: 'Frank', phones: [] }));
+  for (const request of backend.match(`${API}/api/jobs`)) {
+    request.flush(json({ today: '2026-11-30', items: [] }));
   }
   await settle();
   for (const request of backend.match(`${API}/api/home`)) {

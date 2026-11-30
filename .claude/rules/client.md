@@ -87,7 +87,10 @@ src/client/
         │   │                         #   Visits that fit with "N of M", See all jobs; re-reads at midnight and on return to the foreground),
         │   │                         #   home-visit-card/ (day label incl. Overnight, window, purpose, customer · address, job name; `opened`),
         │   │                         #   fit-cards.ts (fitCards, FIT_CARDS), home.service.ts (HomeClient.getHome), home.routes.ts
-        │   ├── jobs/                 # Jobs tab: jobs-page/ with the greeting, jobs.routes.ts; job.service.ts (JobsClient.createJob);
+        │   ├── jobs/                 # Jobs tab: jobs-page/ (the Jobs list, /jobs: tabs Active, Completed and Canceled, search, groups; tab and
+        │   │                         #   search in the URL as `?tab=` and `?q=`), job-tabs/ (the tabs), job-row/ (a row, with the status chip on Completed and
+        │   │                         #   Canceled), job-groups.ts (groupJobs, matchJobs, tabOf: pure, with the server's `today`), jobs.routes.ts;
+        │   │                         #   job.service.ts (JobsClient: list, createJob, get, visits, cancel, moveToActive);
         │   │                         #   new-job-page/ (the New job sheet, opened by Add job in the bar over the live screen with no route:
         │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
         │   │                         #   banner; new-job-validators.ts), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Job": "‹ Home" when opened from Home, else "‹ Jobs" to /jobs, **…** for an Active or Canceled Job, no bell; loading, error and not found states), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet:
@@ -121,11 +124,14 @@ src/client/
         │
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone; formatVisitDay (Today, Tomorrow, "Mon, Nov 23"; for the Home card), formatWeekdayDate;
-            │                         #   fold.ts (case and accents, shared by the searches)
+            │                         #   fold.ts (case and accents, and phoneDigits, shared by the searches); date.ts also gives dayNumberOf and
+            │                         #   mondayWeekday for the weeks of the Jobs list (weeks start on Monday)
             ├── time/                 # visit-now.ts (VISIT_NOW: the Provider's date and time now; `provideVisitNow()` reads the zone from
             │                         #   CurrentUserService), used by Home and the Job screen
             ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
             │                         #   `onBack`, `onAway`; used by My Items and the provider shell's sheet), history-position.ts (the position key)
+            ├── url-search/           # url-search.ts: injectUrlSearch(), a search text kept in the URL as `?q=` (typing filters at once, the URL
+            │                         #   follows 300 ms later, `writePending`, `take`); used by the Customers and Jobs tabs
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
             │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
@@ -146,7 +152,7 @@ src/client/
             └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet), checkbox (native box with label and hint, 48 px row), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
                                       #   first), field-error, form-footer (Cancel / Save of a form sheet, the close rules and
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. calendar, clock), money-field (Unit price,
-                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
+                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it),
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
                                       #   `chip-<family>`; the Job card uses it), sticky-action-bar, toast

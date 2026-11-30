@@ -28,12 +28,11 @@ export class JobService {
   }
 
   /**
-   * `GET /api/jobs`: every Job of the Provider with the Provider's local date, `{ today, items }` (Story 3.7).
-   *
-   * Stub for 3.7-T2 (tests); the next task builds it.
+   * `GET /api/jobs`: every Job of the Provider with the Provider's local date, `{ today, items }` (Story 3.7). A failed
+   * call fails the Observable as `create` does; the Jobs screen shows "Couldn't load." for any failure.
    */
   list(): Observable<JobListResponse> {
-    throw new Error('JobService.list() is not built');
+    return this.client.listJobs();
   }
 
   /**
