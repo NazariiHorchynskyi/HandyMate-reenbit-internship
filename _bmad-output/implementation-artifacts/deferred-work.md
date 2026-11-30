@@ -327,3 +327,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
   summary: The server keeps sub-second Visit times sent by a hand-made API call, and the client's `formatTime` throws on them (the Visit card and the overlap warning).
   evidence: Neither `VisitValidator` nor `JobRules` truncates `TimeOnly` to the minute, and `TIME_PATTERN` in `shared/formatting/time.ts` accepts only `HH:mm` or `HH:mm:ss`; the app itself always sends `HH:mm:ss` (review findings E1, E2).
+
+## Deferred from: code review of spec-3-6-t1-edit-and-delete-job-endpoints.md (2026-11-30)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t1-edit-and-delete-job-endpoints.md`
+  summary: Epics 4–6 must replace the constant `false` of `hasDraftDocuments` and `hasExpenses` in `JobRepository.GetAsync` and extend `JobRules.CanBeDeleted` with the documents' statuses, and add their rows to the Job delete.
+  evidence: Real (high once documents or Expenses exist): the 3.6-T2 delete dialog names what a delete also removes from these two flags; left as they are, a delete removes Drafts or Expenses without the Provider being told. Marked with a TODO in `JobRepository.GetAsync` (bmad-review of 3.6-T1, adversarial finding 5).

@@ -4233,6 +4233,7 @@ export enum ApiFieldErrorCode {
     Job_locked = "job.locked",
     Estimate_items_required = "estimate.items_required",
     Estimate_already_exists = "estimate.already_exists",
+    Job_cannot_be_deleted = "job.cannot_be_deleted",
 }
 
 export enum ApiProblemDetailsCode {
@@ -4312,6 +4313,7 @@ export enum ApiProblemDetailsCode {
     Job_locked = "job.locked",
     Estimate_items_required = "estimate.items_required",
     Estimate_already_exists = "estimate.already_exists",
+    Job_cannot_be_deleted = "job.cannot_be_deleted",
 }
 
 export interface FileParameter {

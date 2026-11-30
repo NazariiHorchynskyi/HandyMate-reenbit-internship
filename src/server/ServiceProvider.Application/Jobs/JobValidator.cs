@@ -41,12 +41,7 @@ public static class JobValidator
             errors.Add(new JobError(addressError, AddressField));
         }
 
-        if (OneLineTextValidator.Error(
-                job.Description,
-                JobRules.DescriptionMaxLength,
-                JobErrorCodes.DescriptionRequired,
-                JobErrorCodes.DescriptionInvalid,
-                JobErrorCodes.DescriptionTooLong) is { } descriptionError)
+        if (DescriptionError(job.Description) is { } descriptionError)
         {
             errors.Add(new JobError(descriptionError, DescriptionField));
         }
@@ -55,6 +50,35 @@ public static class JobValidator
 
         return errors;
     }
+
+    /// <summary>
+    /// Checks the fields of a Job edit (Story 3.6, Design Note 3.6-T1, decision B1) with the rules of a new Job, before
+    /// anything is loaded: every error at once, in the order of the edit body, <c>description</c> then <c>address</c>.
+    /// </summary>
+    public static IReadOnlyList<JobError> ValidateEdit(string? description, string? address)
+    {
+        List<JobError> errors = [];
+
+        if (DescriptionError(description) is { } descriptionError)
+        {
+            errors.Add(new JobError(descriptionError, DescriptionField));
+        }
+
+        if (AddressError(address) is { } addressError)
+        {
+            errors.Add(new JobError(addressError, AddressField));
+        }
+
+        return errors;
+    }
+
+    private static string? DescriptionError(string? description) =>
+        OneLineTextValidator.Error(
+            description,
+            JobRules.DescriptionMaxLength,
+            JobErrorCodes.DescriptionRequired,
+            JobErrorCodes.DescriptionInvalid,
+            JobErrorCodes.DescriptionTooLong);
 
     private static string? AddressError(string? address)
     {

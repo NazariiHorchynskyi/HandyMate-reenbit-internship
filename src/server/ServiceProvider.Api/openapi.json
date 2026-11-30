@@ -3597,7 +3597,8 @@
               "job.not_canceled",
               "job.locked",
               "estimate.items_required",
-              "estimate.already_exists"
+              "estimate.already_exists",
+              "job.cannot_be_deleted"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -3704,7 +3705,8 @@
               "job.not_canceled",
               "job.locked",
               "estimate.items_required",
-              "estimate.already_exists"
+              "estimate.already_exists",
+              "job.cannot_be_deleted"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."

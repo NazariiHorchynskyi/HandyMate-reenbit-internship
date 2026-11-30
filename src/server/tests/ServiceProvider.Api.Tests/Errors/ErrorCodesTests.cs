@@ -56,7 +56,7 @@ public sealed partial class ErrorCodesTests
     {
         var jobCodes = CodesOf(typeof(JobErrorCodes));
 
-        Assert.Equal(22, jobCodes.Length);
+        Assert.Equal(23, jobCodes.Length);
         Assert.All(jobCodes, code => Assert.Contains(code, ErrorCodes.All));
     }
 
@@ -108,6 +108,14 @@ public sealed partial class ErrorCodesTests
 
         Assert.Equal(9, itemCodes.Length);
         Assert.All(itemCodes, code => Assert.DoesNotContain(code, ErrorCodes.All));
+    }
+
+    [Fact]
+    public void The_Job_delete_guard_code_is_published_with_its_public_string()
+    {
+        Assert.Equal("job.cannot_be_deleted", ErrorCodes.JobCannotBeDeleted);
+        Assert.Equal(JobErrorCodes.CannotBeDeleted, ErrorCodes.JobCannotBeDeleted);
+        Assert.Contains(ErrorCodes.JobCannotBeDeleted, ErrorCodes.All);
     }
 
     [Fact]

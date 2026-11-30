@@ -241,7 +241,7 @@ internal static class ErrorCodes
     /// <summary>A Visit that is over (its day and its end have both passed) is changed or deleted (field error on <c>visitId</c>).</summary>
     public const string VisitPastLocked = JobErrorCodes.VisitPastLocked;
 
-    /// <summary>Cancel of a Completed Job (field error on <c>id</c>, Story 3.5).</summary>
+    /// <summary>Cancel of a Completed Job (Story 3.5), or the edit or delete of one (Story 3.6); field error on <c>id</c>.</summary>
     public const string JobCompletedLocked = JobErrorCodes.CompletedLocked;
 
     /// <summary>Cancel of a Job that is already Canceled (field error on <c>id</c>).</summary>
@@ -250,7 +250,7 @@ internal static class ErrorCodes
     /// <summary>Move to Active of a Job that is not Canceled (field error on <c>id</c>).</summary>
     public const string JobNotCanceled = JobErrorCodes.NotCanceled;
 
-    /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>).</summary>
+    /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>), or a Canceled Job is edited or deleted (on <c>id</c>, Story 3.6).</summary>
     public const string JobLocked = JobErrorCodes.JobLocked;
 
     // Estimate codes (Story 4.1) are produced by Application handlers; the strings are defined once, in EstimateErrorCodes. The
@@ -261,6 +261,9 @@ internal static class ErrorCodes
 
     /// <summary>The Job already has an Estimate, or a second tap tried to make one (409).</summary>
     public const string EstimateAlreadyExists = EstimateErrorCodes.AlreadyExists;
+
+    /// <summary>A Job the delete guard refuses (field error on <c>id</c>, Story 3.6); no Job reaches it before Epic 4.</summary>
+    public const string JobCannotBeDeleted = JobErrorCodes.CannotBeDeleted;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
