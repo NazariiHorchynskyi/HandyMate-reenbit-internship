@@ -104,7 +104,7 @@
 6. **Ended Visits: F1**, cleared through `DestroyRef`.
 7. **Reload on foreground:** a `visibilitychange` listener (`visible` → `rxResource.reload()`), removed on destroy. A reload keeps the cards on screen until the answer.
 8. **The bottom bar:** `main-nav` from five equal columns to items as wide as their words, spread over the bar (`grid-auto-columns: auto`, `justify-content: space-around`), so "Customers" and Add job fit at normal text; the rail from 1024 px is unchanged. The 200% label breaking stays (known `main-nav` bug).
-9. **States, as the layouts:** the greeting ("Here's what's next," / "Welcome," + the name, or the first words alone). The business name is one line with "…" as the Story says, kept as one rule in one place (the `.business-name` style of the Home page), because the developer asked the BA whether it should wrap instead, "Visits in the next 3 days" with "N of M" only when there is a Visit, the two empty texts, See all jobs only with Jobs, and the error (C1 of the layouts: centred texts and a secondary Try again; only the date in the header).
+9. **States, as the layouts:** the greeting ("Here's what's next," / "Welcome," + the name, or the first words alone). **The business name wraps to at most 2 lines, then ends with "…"** (BA decision, 30 Nov, after the Story's one line), kept as one rule in one place (the `.business-name` style of the Home page); `home_long_name` still shows one line until the developer updates the layouts. Then "Visits in the next 3 days" with "N of M" only when there is a Visit, the two empty texts, See all jobs only with Jobs, and the error (C1 of the layouts: centred texts and a secondary Try again; only the date in the header).
 10. **How to check it by hand:** `docker compose up --build` (staging is down until 1 Dec), web `http://localhost:4200`; you sign in as a Provider with Active Jobs and Visits today, tomorrow and the day after (one 10:00 PM–1:00 AM). In Chrome device mode at 360 × 800 and at 200% text (Chrome font size "Very large" / zoom), compared with the PNGs of `layouts/home/`; then a card → "‹ Home" → Home. Screenshots stay in my scratch folder.
 11. **Commits (each compiles, ending "(3.8-T2)"):** (1) the shell: `visit-now` move, the `home` icon, the Home tab and route, the bar, the header back and the Job screen, with the updated tests; (2) the Home page: `fitCards`, `HomeService`, the card and the page.
 
@@ -135,3 +135,21 @@ Your call; comparison from earlier build tasks: Choose customer build (3.2) abou
 - checks, reviews, manual check with screenshots – 30 min.
 
 **PR size:** about +1,000 lines: the shell about +300 (with the updated tests and this note), the Home page about +700. Over the 1,000 limit only a little; if it goes over about 1,200, two stacked PRs: (1) the shell commit, (2) the Home page.
+
+## 9. Progress
+- **2026-11-30, built** as in section 4, on `task/home-screen-build-#319`, with the `bmad-build` spec `_bmad-output/implementation-artifacts/spec-3-8-t2-home-screen.md`:
+  - this note (`e56317e`);
+  - the shell: the Home tab, the bar, the header's worded back, the Job screen "Job" with "‹ Home"/"‹ Jobs", `VISIT_NOW` moved to `shared/time/`, the `home` icon and `formatWeekdayDate`, with the updated tests (`4f61c62`);
+  - the Home page, the Home Visit card, `fitCards` and `HomeService`, with new tests (`22693b4`).
+- **Tests:** 2,539 pass (135 files); all 33 runs of the 25 tests of 3.8-T2 pass with no change to what they expect (only the `visit-now` import path and stale "red by design" comments changed). New: 10 Home page tests, 4 Job screen tests (reload, "‹ Jobs" always to `/jobs`, an imperative navigation, browser Back), 2 header tests. `npm run check` and `npm audit --omit=dev` pass.
+- **Existing tests updated** (only because of the Home tab, the order, the redirect or the Job screen header): `app.routes.spec.ts` (Home first, also answers `/api/home`), `provider-routes.spec.ts` (4 tests), `provider-shell.spec.ts` ("sends / to … Home", "Add job between …", "… More active, on /more", "on /customers … the third tab active"), `job-page.spec.ts` (title "Job", "‹ Jobs", the reload test), `icon.spec.ts` (`home` in the list). `visit-now.spec.ts` was split: its two Visit sheet tests moved unchanged to `features/jobs/visit-sheet/visit-sheet-now.spec.ts`, so `shared/` imports no feature.
+- **Changed from this note:**
+  - The business name wraps to at most 2 lines, then "…" (BA, 30 Nov), in `.business-name`; `home_long_name` is not redrawn here.
+  - "‹ Jobs" always opens `/jobs` (developer decision after review, 30 Nov); "‹ Home" goes back through the history, else `/home`.
+  - The page reads with `firstValueFrom` and a state signal, not `rxResource`: a pending `rxResource` keeps the app unstable and the "draws nothing until both answered" tests could not settle.
+  - The worded back keeps the app unstable (`PendingTasks`) until its navigation ends.
+  - The page also reads `/api/home` again at midnight. A failed foreground read keeps the cards. Only a width change of the window re-measures (not the address bar). The timer re-arms at most every 60 minutes (daylight saving). Bar items are at least 48 px.
+- **Reviews:** the `bmad-build` review (24 findings) and `bmad-review` (adversarial, edge case, verification gap) were fixed within scope. Deferred in `deferred-work.md`: an older test stub with a person's first name in `app.routes.spec.ts`, and "‹ Home" after a browser Back onto a Job reached from another tab.
+- **Manual check:** not done in this session (no browser tools); the developer checks at 360 × 800 and 200% text against `layouts/home/`.
+- **PR size:** about +1,700 lines with this note, over 1,200, so two stacked PRs: (1) this note and the shell commit, about +600 / −130 (with +260 of tests); (2) the Home page commit, about +1,080 / −30 (with +220 of tests; the page and card styles are about 270).
+- **Actual:** about 1 h 10 min (2026-11-30, about 18:40–19:50), including the three stops and both reviews, without the manual check; the estimate was 2 h.
