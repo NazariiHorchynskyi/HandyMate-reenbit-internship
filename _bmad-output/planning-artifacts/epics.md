@@ -1793,80 +1793,34 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 Was Story 3.6 (renumbered on 24 Nov 2026).
 
-As a Provider,
-I want the app to open on my visits for today and the next two days,
-So that I see where I need to be as soon as I open it.
+**User story**
 
-**Acceptance Criteria:**
+As a Provider, I want the app to open on my visits for today and the next two days, so that I see where I need to be as soon as I open it.
 
-**Given** I am signed in
-**When** I open the app
-**Then** Home is the first screen I see and **Home** is active in the bottom bar (FR66, FR68; MVP Scope v1.1 Main page; M20 20:03)
+**Acceptance criteria**
 
-**Given** Home
-**When** it renders
-**Then** the header shows only today's date as a short weekday and date, for example "Mon, Nov 23", in my time zone (NFR6; BA decision, 30 Nov 2026)
-
-**Given** the Company profile has a business name
-**When** Home loads
-**Then** above the Visits it shows "Here's what's next," with the business name under it; a long name stays on one line and is cut with "…" (BA decision, 30 Nov 2026)
-**And** if no business name is set, the greeting is "Here's what's next" alone (BA decision, 30 Nov 2026)
-**And** if I have no Jobs yet, the greeting is "Welcome," with the business name under it, or just "Welcome" if no name is set (UX-DR39; BA decision, 30 Nov 2026)
-
-**Given** I have Visits today, tomorrow or the day after tomorrow
-**When** Home loads
-**Then** it lists them under the heading "Visits in the next 3 days", one under another, nearest first (FR66; MVP Scope v1.1 Main page; M20 1:57, 20:03)
-**And** the days follow my time zone from Settings, not the phone's (NFR6; BA decision, 30 Nov 2026)
-**And** a Visit whose end time has passed isn't shown; a Visit that is going on now is still shown (BA decision, 30 Nov 2026)
-
-**Given** there are more Visits than fit on the screen
-**When** Home renders
-**Then** it shows as many full Visit cards as fit without scrolling, usually 4 on an ordinary phone; no card is cut off and at least one is always shown (BA decision, 30 Nov 2026)
-**And** the number is worked out again on rotation, with large text in the phone settings, and when the Paid card appears (NFR18; BA decision, 30 Nov 2026)
-
-**Given** Visits are shown
-**When** the heading renders
-**Then** next to it Home shows how many Visits are on the screen out of all the Visits in the next 3 days, for example "4 of 5"; when all of them fit, both numbers are the same, for example "3 of 3" (BA decision, 30 Nov 2026)
-**And** with no Visits in the next 3 days the heading has no count (BA decision, 30 Nov 2026)
-
-**Given** a Visit card on Home
-**When** it renders
-**Then** on the left it shows the day ("Today", "Tomorrow" or the weekday and date, for example "Wed, Nov 25") and the time, for example "8:00 AM–12:00 PM"; on the right the purpose, "Customer name · address" and the Job name; a thin vertical line separates the two sides, and the card has no › (BA decision, 30 Nov 2026; was: the start time in bold, the end time in grey and › on the right, BA decision, 25 Nov 2026)
-**And** the purpose and the "Customer name · address" line are shown in full and wrap onto more lines; the Job name takes one line and a longer one ends with "…" (BA decision, 25 Nov 2026)
-**And** a Visit whose end time is earlier than its start time ends the next day: the card shows the start time on one line and the end time with "next day" on the next line, for example "10:00 PM", then "–1:00 AM next day" (FR22; BA decision, 30 Nov 2026)
-
-**Given** a Visit on Home
-**When** I tap it
-**Then** the Job screen of that Visit opens (Story 3.4) with "‹ Home" on the left, which returns to Home (FR62; BA decision, 30 Nov 2026; closes OQ-67)
-
-**Given** Home
-**When** I tap **See all jobs** under the list
-**Then** the Jobs list opens on the **Active** tab (Story 3.7) (BA decision, 30 Nov 2026)
-**And** the button is light blue, as wide as the cards, with space above it, so a Visit is never opened by mistake (UX-DR47; BA decision, 30 Nov 2026)
-
-**Given** I have Jobs but no Visits in the next 3 days
-**When** Home loads
-**Then** it shows "No visits in the next 3 days." and "Tap Add job below to plan one.", with **See all jobs** under them (UX-DR39; BA decision, 30 Nov 2026)
-
-**Given** I have no Jobs at all
-**When** Home loads
-**Then** it shows "No jobs yet." and "Tap Add job below to create your first one."; **See all jobs** isn't shown (UX-DR39; BA decision, 30 Nov 2026)
-
-**Given** Home can't load because there is no internet
-**When** it opens
-**Then** it shows only today's date and "Couldn't load.", "Check your signal and try again." and a **Try again** button, with no greeting and no Paid card (UX-DR39; BA decision, 30 Nov 2026)
-**And** a tap on **Try again** reloads Home
-
-**Given** Home
-**When** it is built
-**Then** it has no button for creating a Job; a Job is created only with **Add job** in the bottom bar (Story 1.6; MVP Scope v1.1 App navigation)
-**And** it shows no Calendar and no weekly or monthly Profit: the month calendar is Release 2 and the Profit overview is out of the MVP (MVP Scope v1.1 Postponed Functionality, Job profit)
-**And** it shows only my own Visits and Invoices, never another Provider's (NFR8; MVP Scope v1.1 Non-functional requirements)
-
-**Given** Invoices paid in the current calendar month, online or marked paid in cash (Epic 8)
-**When** Home loads
-**Then** **Could:** a "Paid in <Month>" card at the bottom, above the bottom bar, shows their total with tax and the number of those Invoices, for example "3 invoices" (FR67; MVP Scope v1.1 Paid invoices total; M20 1:57; period and place: BA decision, 30 Nov 2026; closes OQ-68)
-**And** **Could:** if nothing has been paid this month yet, the card shows "$0.00" and "No invoices paid yet this month."; the total starts again from $0.00 on the 1st of each month (BA decision, 30 Nov 2026)
+- Given the Provider is signed in, when they open the app, then Home is the first screen they see and Home is active in the bottom bar.
+- Given Home, then the header shows only today's date as a short weekday and date, for example "Mon, Nov 23", in the Provider's time zone.
+- Given the company profile has a business name, then above the visits Home shows "Here's what's next," with the business name under it; a long name stays on one line and is cut with "…".
+- Given no business name is set, then the greeting is "Here's what's next" alone.
+- Given the Provider has no jobs yet, then the greeting is "Welcome," with the business name under it, or just "Welcome" if no name is set.
+- Given the Provider has visits today, tomorrow or the day after tomorrow, then Home lists them under the heading "Visits in the next 3 days" one under another, nearest first; the days follow the Provider's time zone from Settings, not the phone's.
+- Given a visit's end time has passed, then Home doesn't show it; a visit that is going on now is still shown.
+- Given there are more visits than fit on the screen, then Home shows as many full cards as fit without scrolling (usually 4 on an ordinary phone); no card is cut off and at least one is always shown. The number is worked out again on rotation, with large text in the phone settings, and when the Paid card appears.
+- Given visits are shown, then next to the heading Home shows how many visits are on the screen out of all the visits in the next 3 days, for example "4 of 5"; when all of them fit, both numbers are the same, for example "3 of 3".
+- Given there are no visits in the next 3 days, then the heading has no count.
+- Given a visit card, then it shows on the left the day ("Today", "Tomorrow" or "Wed, Nov 25") and the time ("8:00 AM–12:00 PM"), and on the right the visit purpose, "customer name · address" and the job name; a thin vertical line separates the two sides, and the card has no arrow; the purpose and "customer name · address" are shown in full and wrap onto more lines, and the job name takes one line, a longer one cut with "…".
+- Given a visit whose end time is earlier than its start time, then it ends the next day, and the card shows the start time on one line and the end time on the next line with "next day", for example "10:00 PM", then "–1:00 AM next day".
+- Given a visit on Home, when the Provider taps it, then the Job screen of that visit opens (Story 3.4) with "‹ Home" on the left, which returns to Home.
+- Given Home, when the Provider taps See all jobs under the list, then the Jobs list opens on the Active tab (Story 3.7). The button is light blue, as wide as the cards, with space above it, so a visit is never opened by mistake.
+- Given the Provider has jobs but no visits in the next 3 days, then Home shows "No visits in the next 3 days." and "Tap Add job below to plan one.", with See all jobs under them.
+- Given the Provider has no jobs at all, then Home shows "No jobs yet." and "Tap Add job below to create your first one."; See all jobs isn't shown.
+- Given Home can't load because there is no internet, then it shows only today's date and "Couldn't load.", "Check your signal and try again." and a Try again button, with no greeting and no Paid card; a tap on Try again reloads Home.
+- Given Home, then it has no button for creating a job; a job is created only with Add job in the bottom bar (Story 1.6).
+- Given Home, then it shows only the signed-in Provider's own visits and invoices, never another Provider's.
+- Given Home, then it shows no calendar and no weekly or monthly profit.
+- (Could) Given invoices paid in the current calendar month, online or marked paid in cash, then a "Paid in &lt;Month&gt;" card at the bottom, above the bar, shows their total with tax and the number of those invoices, for example "3 invoices".
+- (Could) Given nothing has been paid this month yet, then the card shows "$0.00" and "No invoices paid yet this month."; the total starts again from $0.00 on the 1st of each month.
 
 ## Epic 4: Estimates the Customer approves from a link
 
