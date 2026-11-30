@@ -4,11 +4,11 @@ import { of } from 'rxjs';
 import { CustomerListItemResponse, CustomersClient } from '../../../api/generated/api-client';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
-import { NewJobPage } from './new-job-page';
+import { JobForm } from './job-form';
 
 /*
  * The New job page with the real Choose customer and Visit sheet (no `overrideComponent`), so the real `chosen` and
- * `closed` outputs are proven (the Visit sheet's `saved` and `deleted` in `new-job-page-visits.spec.ts`). The
+ * `closed` outputs are proven (the Visit sheet's `saved` and `deleted` in `job-form-visits.spec.ts`). The
  * server is stubbed at the client: the list has one Customer. Everything is found by role, accessible name and visible
  * text only.
  */
@@ -21,8 +21,8 @@ const ANA: CustomerListItemResponse = {
   firstAddress: '12 Oak St, Austin, TX',
 };
 
-describe('NewJobPage with the real Choose customer and Visit sheet', () => {
-  let fixture: ComponentFixture<NewJobPage>;
+describe('JobForm with the real Choose customer and Visit sheet', () => {
+  let fixture: ComponentFixture<JobForm>;
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
@@ -36,7 +36,7 @@ describe('NewJobPage with the real Choose customer and Visit sheet', () => {
         },
       ],
     });
-    fixture = TestBed.createComponent(NewJobPage);
+    fixture = TestBed.createComponent(JobForm);
     document.body.appendChild(fixture.nativeElement as HTMLElement);
     await settle();
   });

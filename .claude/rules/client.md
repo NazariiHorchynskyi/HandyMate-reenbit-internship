@@ -85,9 +85,9 @@ src/client/
         │   ├── onboarding/           # P-02 after sign-up (business name and phone): onboarding-page/, service, validators, errors, routes
         │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts; job.service.ts (JobsClient.createJob;
         │   │                         #   `visitsOn`: VisitsClient.listVisits, the Visits of the day before, that day and the next day);
-        │   │                         #   new-job-page/ (the New job sheet, opened by Add job in the bar over the live screen with no route:
+        │   │                         #   job-form/ (JobForm, the New job sheet, opened by Add job in the bar over the live screen with no route:
         │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
-        │   │                         #   banner; new-job-validators.ts), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Selected job": ← Back, **…** for an Active or Canceled Job, no bell; loading, error and not found states), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet:
+        │   │                         #   banner; job-form-validators.ts), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Selected job": ← Back, **…** for an Active or Canceled Job, no bell; loading, error and not found states), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet:
         │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; Cancel job and Move to Active with the confirm dialog and the failure banners on job-page/), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: date and window in bold, the
         │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only: `unsaved`, `locked`, `otherVisits` (the form's

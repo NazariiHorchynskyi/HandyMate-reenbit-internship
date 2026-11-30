@@ -66,8 +66,7 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
       action: {
         label: 'Add job',
         order: 3,
-        loadSheet: () =>
-          import('../../features/jobs/new-job-page/new-job-page').then((m) => m.NewJobPage),
+        loadSheet: () => import('../../features/jobs/job-form/job-form').then((m) => m.JobForm),
       },
     },
   },

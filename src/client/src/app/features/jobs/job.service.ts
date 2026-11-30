@@ -18,7 +18,7 @@ import {
  *
  * A failed call fails the Observable with what `JobsClient` throws: the plain `ApiProblemDetails` object when the
  * server sends a problem body (`400`, `401`, `429`, `500`), else a `SwaggerException` (status 0 for no connection, or a
- * status with no body). The New job form maps it with `toJobError`.
+ * status with no body). The Job form maps it with `toJobError`.
  */
 @Injectable({ providedIn: 'root' })
 export class JobService {
