@@ -296,3 +296,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-8-t1-home-endpoint.md`
   summary: Add an index on Jobs `(ProviderId, Status)` (one migration) if `GET /api/home` turns out slow for a Provider with several thousand Jobs; the query does not change. Measure Home first.
   evidence: Design note 3.8-T1 (decision G, risk 5): the query checks the Active status for every Job of the Provider, so its work grows with the whole history; at 1,000 to 1,500 Jobs a year this is not measurable now.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-8-t2-home-screen.md`
+  summary: The `/api/providers` stub in `src/client/src/app/app.routes.spec.ts` uses a person's first name as test data; replace it with a business name.
+  evidence: Found in the 3.8-T2 review (finding 15); CLAUDE.md forbids real people's names in the project. The line predates 3.8-T2, which only fixed its own `/api/home` stub.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-8-t2-home-screen.md`
+  summary: "‹ Home" goes back through the history, so after Home → Job → another tab → browser Back to the Job, a tap on "‹ Home" opens that other tab instead of Home.
+  evidence: bmad-review of 3.8-T2 (adversarial lens, finding 1): the Job's history entry keeps `{ from: 'home' }`, and `AppHistoryService.back` steps to the previous entry, whatever it is. Needs the previous in-app URL in `AppHistoryService` (shared shell code) or always navigating to `/home`; rare (browser Back onto a Job), so left for a decision.
