@@ -35,6 +35,17 @@
   <form [formRoot]="form">
     <app-sheet [heading]="heading()" [dirty]="dirty()" (closeRequested)="onCloseRequested($event)">
       <div class="column">
+        @if (banner(); as failed) {
+          <app-banner
+            #failureMessage
+            [variant]="failed.variant"
+            announce="alert"
+            [actionLabel]="bannerActionLabel()"
+            [busy]="busy()"
+            (action)="onBannerAction()"
+            >{{ failed.message }}</app-banner
+          >
+        }
         @if (becameOver()) {
           <app-banner #overMessage variant="danger" announce="alert">{{
             pastLockedText
@@ -125,7 +136,9 @@
         </div>
 
         @if (mode() === 'edit' && canDelete()) {
-          <button class="delete-button" type="button" (click)="askDelete()">Delete visit</button>
+          <button class="delete-button" type="button" [disabled]="busy()" (click)="askDelete()">
+            Delete visit
+          </button>
         }
       </div>
 
@@ -141,7 +154,14 @@
         />
       }
 
-      <app-form-footer #footer appSheetFooter [dirty]="dirty()" (closed)="closed.emit()" />
+      <app-form-footer
+        #footer
+        appSheetFooter
+        [dirty]="dirty()"
+        [busy]="busy()"
+        [saving]="saving()"
+        (closed)="closed.emit()"
+      />
     </app-sheet>
   </form>
 }

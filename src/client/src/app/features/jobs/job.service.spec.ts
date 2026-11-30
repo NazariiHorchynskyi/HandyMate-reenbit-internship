@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import {
   API_BASE_URL,
   ApiFieldErrorCode,
@@ -10,6 +10,7 @@ import {
   JobResponse,
   JobStatus,
   SwaggerException,
+  VisitResponse,
 } from '../../api/generated/api-client';
 import { JobService } from './job.service';
 
@@ -196,6 +197,110 @@ describe('JobService', () => {
         backend
           .expectOne(url)
           .flush(new Blob([JSON.stringify(problem)]), { status: problem.status, statusText });
+        await expect(answer, call.name).rejects.toMatchObject(problem);
+      }
+
+      const offline = firstValueFrom(call.run());
+      backend.expectOne(url).error(new ProgressEvent('error'), { status: 0 });
+      await expect(offline, call.name).rejects.toMatchObject({ status: 0 });
+      await expect(offline, call.name).rejects.not.toHaveProperty('code');
+    }
+  });
+  // Design Note 3.3-T3: the three Visit calls of the Job screen.
+  const VISIT_BODY = {
+    date: '2030-12-01',
+    startTime: '08:00:00',
+    endTime: '09:00:00',
+    purpose: 'Look at it',
+  };
+  const VISIT: VisitResponse = { id: 'v-1', ...VISIT_BODY, version: 0 };
+
+  it('addVisit sends POST /api/jobs/{id}/visits with the body and answers with the Visit', async () => {
+    const answer = firstValueFrom(service.addVisit('job-1', VISIT_BODY));
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1/visits`);
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body as string)).toEqual(VISIT_BODY);
+    request.flush(new Blob([JSON.stringify(VISIT)]), { status: 201, statusText: 'Created' });
+
+    expect(await answer).toEqual(VISIT);
+  });
+
+  it('updateVisit sends PUT /api/jobs/{id}/visits/{visitId} with the body and the version and answers with the Visit', async () => {
+    const changed: VisitResponse = { ...VISIT, purpose: 'Fix it', version: 4 };
+    const answer = firstValueFrom(
+      service.updateVisit('job-1', 'v-1', { ...VISIT_BODY, purpose: 'Fix it', version: 3 }),
+    );
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1/visits/v-1`);
+    expect(request.request.method).toBe('PUT');
+    expect(JSON.parse(request.request.body as string)).toEqual({
+      ...VISIT_BODY,
+      purpose: 'Fix it',
+      version: 3,
+    });
+    request.flush(new Blob([JSON.stringify(changed)]), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(changed);
+  });
+
+  it('deleteVisit sends DELETE /api/jobs/{id}/visits/{visitId} with no body and completes on 204', async () => {
+    const answer = firstValueFrom(service.deleteVisit('job-1', 'v-1'), { defaultValue: 'done' });
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1/visits/v-1`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(new Blob([]), { status: 204, statusText: 'No Content' });
+
+    expect(await answer).toBeNull();
+  });
+
+  it('the Visit calls fail with the problem body of a 409, a 400 and a 404 as it is, and with status 0 and no code offline', async () => {
+    const calls: { name: string; method: string; path: string; run: () => Observable<unknown> }[] =
+      [
+        {
+          name: 'addVisit',
+          method: 'POST',
+          path: 'visits',
+          run: () => service.addVisit('job-1', VISIT_BODY),
+        },
+        {
+          name: 'updateVisit',
+          method: 'PUT',
+          path: 'visits/v-1',
+          run: () => service.updateVisit('job-1', 'v-1', { ...VISIT_BODY, version: 0 }),
+        },
+        {
+          name: 'deleteVisit',
+          method: 'DELETE',
+          path: 'visits/v-1',
+          run: () => service.deleteVisit('job-1', 'v-1'),
+        },
+      ];
+    const problems = [
+      {
+        status: 409,
+        statusText: 'Conflict',
+        code: ApiProblemDetailsCode.Resource_changed_elsewhere,
+      },
+      { status: 404, statusText: 'Not Found', code: ApiProblemDetailsCode.Resource_not_found },
+      {
+        status: 400,
+        statusText: 'Bad Request',
+        code: ApiProblemDetailsCode.Validation_failed,
+        errors: [{ field: 'visitId', code: ApiFieldErrorCode.Visit_past_locked }],
+      },
+    ];
+
+    for (const call of calls) {
+      const url = `${API}/api/jobs/job-1/${call.path}`;
+      for (const { statusText, ...problem } of problems) {
+        const answer = firstValueFrom(call.run());
+        backend
+          .expectOne(url)
+          .flush(new Blob([JSON.stringify({ type: 'about:blank', title: 'x', ...problem })]), {
+            status: problem.status,
+            statusText,
+          });
         await expect(answer, call.name).rejects.toMatchObject(problem);
       }
 
