@@ -1481,6 +1481,83 @@ export class EmailConfirmationClient {
 @Injectable({
     providedIn: 'root'
 })
+export class HomeClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Returns what the Home screen shows: the Provider's local date, the business name, whether any Job exists and the upcoming Visits (Story 3.8).
+     * @return OK
+     */
+    getHome(): Observable<HomeResponse> {
+        let url_ = this.baseUrl + "/api/home";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetHome(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetHome(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<HomeResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<HomeResponse>;
+        }));
+    }
+
+    protected processGetHome(response: HttpResponseBase): Observable<HomeResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as HomeResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class JobsClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -3584,6 +3661,44 @@ export interface DayVisitResponse {
 export interface ForgotPasswordRequest {
     /** The email of the account. */
     email: string | undefined;
+
+    [key: string]: any;
+}
+
+/** The Home screen answer (Story 3.8): the Provider's local date, the business name, whether any Job exists and the upcoming Visits, in an object so later fields do not break the contract. */
+export interface HomeResponse {
+    /** Today in the Provider's time zone, e.g. `2026-11-30`: the day the window starts on. */
+    today: string;
+    /** The Company profile's business name; null until the Provider sets one. */
+    businessName: string | undefined;
+    /** True when the Provider has a Job in any status. */
+    hasJobs: boolean;
+    /** The Visits of Active Jobs from today to the day after tomorrow that are not over, by date, start time, the order entered and id; empty when none. */
+    visits: HomeVisitResponse[];
+
+    [key: string]: any;
+}
+
+/** One upcoming Visit of the Home screen, in the Provider's local time, without a time zone. */
+export interface HomeVisitResponse {
+    /** The Visit id. */
+    visitId: string;
+    /** The Job id: a tap opens the Job. */
+    jobId: string;
+    /** The day, e.g. `2026-11-30`; may be yesterday for a Visit still running past midnight. */
+    date: string;
+    /** The local start time, e.g. `08:00:00`. */
+    startTime: string;
+    /** The local end time; earlier than the start time when the Visit ends the next day. */
+    endTime: string;
+    /** What the Visit is for, trimmed. */
+    purpose: string;
+    /** The Customer's name. */
+    customerName: string;
+    /** The Job's own address; null when none. */
+    address: string | undefined;
+    /** The Job description. */
+    jobDescription: string;
 
     [key: string]: any;
 }
