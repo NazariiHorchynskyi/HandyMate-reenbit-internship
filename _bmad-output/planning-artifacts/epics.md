@@ -1804,16 +1804,17 @@ As a Provider, I want the app to open on my visits for today and the next two da
 - Given the company profile has a business name, then above the visits Home shows "Here's what's next," with the business name under it; a long name stays on one line and is cut with "…".
 - Given no business name is set, then the greeting is "Here's what's next" alone.
 - Given the Provider has no jobs yet, then the greeting is "Welcome," with the business name under it, or just "Welcome" if no name is set.
-- Given the Provider has visits today, tomorrow or the day after tomorrow, then Home lists them under the heading "Visits in the next 3 days" one under another, nearest first; the days follow the Provider's time zone from Settings, not the phone's.
+- Given the Provider has visits **of Active jobs** today, tomorrow or the day after tomorrow, then Home lists them under the heading "Visits in the next 3 days" one under another, nearest first; the days follow the Provider's time zone from Settings, not the phone's.
 - Given a visit's end time has passed, then Home doesn't show it; a visit that is going on now is still shown.
+- **Given a visit belongs to a job that is Completed or Canceled, then Home doesn't show it.**
 - Given there are more visits than fit on the screen, then Home shows as many full cards as fit without scrolling (usually 4 on an ordinary phone); no card is cut off and at least one is always shown. The number is worked out again on rotation, with large text in the phone settings, and when the Paid card appears.
-- Given visits are shown, then next to the heading Home shows how many visits are on the screen out of all the visits in the next 3 days, for example "4 of 5"; when all of them fit, both numbers are the same, for example "3 of 3".
+- Given visits are shown, then next to the heading Home shows how many visits are on the screen out of all the visits **of Active jobs** in the next 3 days, for example "4 of 5"; when all of them fit, both numbers are the same, for example "3 of 3".
 - Given there are no visits in the next 3 days, then the heading has no count.
 - Given a visit card, then it shows on the left the day ("Today", "Tomorrow" or "Wed, Nov 25") and the time ("8:00 AM–12:00 PM"), and on the right the visit purpose, "customer name · address" and the job name; a thin vertical line separates the two sides, and the card has no arrow; the purpose and "customer name · address" are shown in full and wrap onto more lines, and the job name takes one line, a longer one cut with "…".
 - Given a visit whose end time is earlier than its start time, then it ends the next day, and the card shows the start time on one line and the end time on the next line with "next day", for example "10:00 PM", then "–1:00 AM next day".
 - Given a visit on Home, when the Provider taps it, then the Job screen of that visit opens (Story 3.4) with "‹ Home" on the left, which returns to Home.
 - Given Home, when the Provider taps See all jobs under the list, then the Jobs list opens on the Active tab (Story 3.7). The button is light blue, as wide as the cards, with space above it, so a visit is never opened by mistake.
-- Given the Provider has jobs but no visits in the next 3 days, then Home shows "No visits in the next 3 days." and "Tap Add job below to plan one.", with See all jobs under them.
+- Given the Provider has jobs but no visits **of Active jobs** in the next 3 days, then Home shows "No visits in the next 3 days." and "Tap Add job below to plan one.", with See all jobs under them.
 - Given the Provider has no jobs at all, then Home shows "No jobs yet." and "Tap Add job below to create your first one."; See all jobs isn't shown.
 - Given Home can't load because there is no internet, then it shows only today's date and "Couldn't load.", "Check your signal and try again." and a Try again button, with no greeting and no Paid card; a tap on Try again reloads Home.
 - Given Home, then it has no button for creating a job; a job is created only with Add job in the bottom bar (Story 1.6).
