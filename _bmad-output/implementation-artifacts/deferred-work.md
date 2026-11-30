@@ -214,6 +214,24 @@
   summary: Update `.claude/rules/server.md` for 3.3-T1b (no 23-hour limit, the Visit lock, `VisitRuleErrors.cs`, `JobRepository.FindAsync`, `AddVisitVersion`).
   evidence: The rules file still describes Visits as "up to 23 hours" and misses the new file and method; agent-context edits are done in flow step 6.
 
+## Deferred from: merging 3.3-T3 into 3.5-T2c on the Job screen (2026-11-30)
+
+- source_spec: `docs/design/epic3/story3/design-note-save-visits-on-the-job-screen.md` (risk 6) and `docs/design/epic3/story5/design-note-job-status-chips-build.md`
+  summary: A Visit save that gets `400 validation.failed` with `job.locked` on `jobId` (the Job was completed or canceled on another device) shows a plain danger banner with the code's text and no action, and the Job screen still shows the Job as Active with **Add visit**. It should read the Job again, as a status rule `400` of Cancel job or Move to Active does (no banner, the screen then shows the Job as it is), or show the amber banner with **Reload**.
+  evidence: Real (medium), found when merging `feature/3.4-the-job-screen` (3.3-T3) into `task/job-status-chips-#240` (3.5-T2c): `toVisitError` maps `job.locked` to `banner` (`features/jobs/visit-errors.ts`), and `JobPage.onFailed` sets the banner only. Not in this task; it changes the 3.3-T3 mapping and its tests, so it needs its own small task, agreed with the 3.3-T3 author.
+
+## Deferred from: code review of design-note-job-status-chips-build.md (2026-11-27)
+
+- source_spec: `docs/design/epic3/story5/design-note-job-status-chips-build.md` (risk 3, section 7)
+  summary: The phone's Back with the Job menu (or "Cancel this job?") open leaves the Job screen instead of closing the menu, as My Items does with `OverlayHistory`.
+  evidence: Real (low), recorded in the note's risks and as a question for the BA/QA intern; not in the story, the card or the tests. If the BA wants My Items' behaviour, give the Job screen one history entry for its menu and dialog with `shared/history/overlay-history.ts`.
+- source_spec: `docs/design/epic3/story5/design-note-job-status-chips-build.md` (decision 4, option B1)
+  summary: While Move to Active (or Try again, or Reload) is on its way, nothing on the screen shows it: there is no dialog, and **…** does nothing while busy. On a slow signal the Provider may think the tap was lost.
+  evidence: Real (low), from `bmad-review` of 3.5-T2c (adversarial lens). The layouts draw no busy state for it; options: a busy look on the chip or the card, or **…** shown disabled through `ScreenHeaderService.setMenu`. A UX question for the BA/QA intern before building.
+- source_spec: `docs/design/epic3/story5/design-note-job-status-chips-tests.md`
+  summary: The two entries below from 3.5-T2b (a second tap while a status change is on its way; the `404`, another `400` and the `500`) are resolved by 3.5-T2c: the busy state and the reload of a `404` are built and tested; a failed reload shows the screen's load error, as for any read.
+  evidence: Resolved; kept for the history of the decision (agreed with the developer on 2026-11-27).
+
 ## Deferred from: code review of design-note-job-status-chips-tests.md (2026-11-27)
 
 - source_spec: `docs/design/epic3/story5/design-note-job-status-chips-tests.md` (section 4.1)

@@ -65,21 +65,17 @@ export class JobService {
   /**
    * `POST /api/jobs/{id}/cancel` with the `version` of the Job as last read: the Canceled Job (`200`). A failed call
    * fails the Observable as `create` does: `409 resource.changed_elsewhere`, or `400 validation.failed` with
-   * `job.completed_locked` or `job.already_canceled` on `id` (Design Note 3.5-T1b).
-   *
-   * Stub for 3.5-T2b; 3.5-T2c builds it.
+   * `job.completed_locked` or `job.already_canceled` on `id` (Design Note 3.5-T1b), or a `404`.
    */
   cancel(id: string, version: number): Observable<JobResponse> {
-    throw new Error(`JobService.cancel(${id}, ${version}) is not built`);
+    return this.client.cancelJob(id, { version });
   }
 
   /**
    * `POST /api/jobs/{id}/move-to-active` with the `version` of the Job as last read: the Active Job (`200`). A failed
    * call fails the Observable as `cancel` does, with `job.not_canceled` on `id` for a Job that isn't Canceled.
-   *
-   * Stub for 3.5-T2b; 3.5-T2c builds it.
    */
   moveToActive(id: string, version: number): Observable<JobResponse> {
-    throw new Error(`JobService.moveToActive(${id}, ${version}) is not built`);
+    return this.client.moveToActive(id, { version });
   }
 }

@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
@@ -492,5 +492,269 @@ describe('JobPage: Cancel job and Move to Active', () => {
       expect(moreActions() === null, code).toBe(latest.status === JobStatus.Completed);
       showsNoBanner();
     }
+  });
+
+  // Design Note 3.5-T2c, decision 4 (option B1): while a status change is on its way a second tap sends nothing.
+  it('while a status change is on its way, a second tap on Cancel job or on **…** sends nothing', async () => {
+    for (const action of ACTIONS) {
+      await open(action.from);
+      const answer = new Subject<JobResponse>();
+      action.call().mockReturnValue(answer);
+
+      await action.run();
+      if (action.name === 'Cancel job') {
+        // The dialog stays, busy, until the answer is in.
+        await tap(named(confirmDialog(), 'Cancel job'), 'Cancel job again');
+      }
+      await tap(moreActions(), 'More actions while saving');
+
+      expect(action.call(), action.name).toHaveBeenCalledOnce();
+      expect(menu(), action.name).toBeNull();
+
+      answer.next(action.to);
+      answer.complete();
+      await settle();
+
+      expect(anyConfirmDialog(), action.name).toBe(false);
+      expect(shownStatus(), action.name).toBe(action.to.status);
+      expect(action.call(), action.name).toHaveBeenCalledOnce();
+    }
+  });
+
+  // Design Note 3.5-T2c, decision 4 (option C2, agreed with the developer): a 404 means the Job is gone.
+  it('when the Job is gone (404) reads it again and shows "This job no longer exists.", with no banner', async () => {
+    const gone = {
+      type: 't',
+      title: 'x',
+      status: 404,
+      code: ApiProblemDetailsCode.Resource_not_found,
+    };
+    for (const action of ACTIONS) {
+      await open(action.from);
+      action.call().mockReturnValue(throwError(() => gone));
+      get.mockReset();
+      get.mockReturnValue(throwError(() => gone));
+
+      await action.run();
+
+      expect(get, action.name).toHaveBeenCalledOnce();
+      expect(get, action.name).toHaveBeenCalledWith(ID);
+      expect(text(root()), action.name).toContain('This job no longer exists.');
+      expect(moreActions(), action.name).toBeNull();
+      showsNoBanner();
+    }
+  });
+
+  // Design Note 3.5-T2c, decision 4 (from its code review): only the three status rules reload; the banner the last
+  // action caused takes the focus, so a screen reader reads it.
+  it(`a 400 that is not a status rule shows "Couldn't save" with no new read, and each banner takes the focus`, async () => {
+    const other = {
+      type: 't',
+      title: 'x',
+      status: 400,
+      code: ApiProblemDetailsCode.Validation_failed,
+      errors: [{ field: 'version', code: ApiFieldErrorCode.Job_locked }],
+    };
+    // A status rule code on another field is not a status rule either.
+    const ruleOnOtherField = {
+      ...other,
+      errors: [{ field: 'version', code: ApiFieldErrorCode.Job_already_canceled }],
+    };
+    const failures: [string, () => unknown, string][] = [
+      ['another 400', () => other, SAVE_ERROR],
+      ['a status rule code on another field', () => ruleOnOtherField, SAVE_ERROR],
+      ['no signal', offline, SAVE_ERROR],
+      ['a 409', changedElsewhere, CONFLICT],
+    ];
+
+    for (const action of ACTIONS) {
+      for (const [failure, error, message] of failures) {
+        const name = `${action.name}, ${failure}`;
+        await open(action.from);
+        action.call().mockReturnValue(throwError(error));
+
+        await action.run();
+
+        expect(get, name).toHaveBeenCalledOnce();
+        expect(shownStatus(), name).toBe(action.from.status);
+        const banner = document.activeElement?.closest('app-banner');
+        expect(banner ? text(banner) : '', name).toContain(message);
+      }
+    }
+  });
+
+  // Design Note 3.5-T2c, decision 4 (from its review): while the Job is read again, nothing is sent with its old version.
+  it('while Reload reads the Job again, **…** and Reload do nothing until the Job is in', async () => {
+    await open(activeJob());
+    cancel.mockReturnValue(throwError(changedElsewhere));
+    await cancelJob();
+    const latest = new Subject<JobResponse>();
+    get.mockReturnValue(latest);
+
+    // A read on its way keeps the app unstable, so these taps only render (no `whenStable`).
+    named(root(), 'Reload')!.click();
+    harness.detectChanges();
+    expect(named(root(), 'Reload')).toBeNull();
+    moreActions()!.click();
+    harness.detectChanges();
+
+    expect(menu()).toBeNull();
+    expect(get).toHaveBeenCalledTimes(2);
+
+    latest.next(activeJob({ version: 7 }));
+    latest.complete();
+    await settle();
+    await openMenu();
+
+    expect(menu()).not.toBeNull();
+  });
+
+  // Design Note 3.5-T2c, decision 4 (from its review): an answer after the Job screen is left changes nothing.
+  it('an answer that comes after the Job screen is left shows nothing and throws nothing', async () => {
+    for (const late of [
+      (answer: Subject<JobResponse>) => answer.error(offline()),
+      (answer: Subject<JobResponse>) => answer.next(canceledJob(3)),
+    ]) {
+      await open(activeJob());
+      const answer = new Subject<JobResponse>();
+      cancel.mockReturnValue(answer);
+      await cancelJob();
+
+      await harness.navigateByUrl('/customers');
+      late(answer);
+      await settle();
+
+      expect(text(root())).toContain('Other screen');
+      showsNoBanner();
+    }
+  });
+
+  /*
+   * Status changes and Visit saves on one screen (3.5-T2c, merged with 3.3-T3). The Visit calls are added to the same
+   * `JobService` stub here, so the setup above stays as it is. The Job is Active, version 2, with the past Visit Alpha
+   * and the future Visit Bravo; "now" is 11/25/2026, 9:00 AM.
+   */
+  describe('with the Visit sheet', () => {
+    let addVisitCall: ReturnType<typeof vi.fn<JobService['addVisit']>>;
+    let updateVisitCall: ReturnType<typeof vi.fn<JobService['updateVisit']>>;
+    let deleteVisitCall: ReturnType<typeof vi.fn<JobService['deleteVisit']>>;
+
+    beforeEach(() => {
+      addVisitCall = vi.fn();
+      updateVisitCall = vi.fn();
+      deleteVisitCall = vi.fn();
+      Object.assign(TestBed.inject(JobService), {
+        addVisit: addVisitCall,
+        updateVisit: updateVisitCall,
+        deleteVisit: deleteVisitCall,
+      });
+    });
+
+    /** The Visit sheet (`role="dialog"`), or `null` when it is closed. */
+    function visitSheet(): HTMLElement | null {
+      return root().querySelector<HTMLElement>('app-visit-sheet [role="dialog"]');
+    }
+
+    async function type(name: string, value: string): Promise<void> {
+      const input = [
+        ...(visitSheet()?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          'input, textarea',
+        ) ?? []),
+      ].find((candidate) => accessibleName(candidate).startsWith(name));
+      expect(input, name).toBeDefined();
+      input!.value = value;
+      input!.dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    }
+
+    /** **Add visit**, filled with a Visit today at 10:00 AM, and Save. */
+    async function addAVisit(): Promise<void> {
+      await tap(addVisit(), 'Add visit');
+      await type('Start time', '10:00');
+      await type('End time', '11:00');
+      await type('Purpose', 'Visit New');
+      await tap(named(visitSheet(), 'Save'), 'Save');
+    }
+
+    /** Opens the card of the future Visit Bravo. */
+    async function openBravo(): Promise<void> {
+      const card =
+        [...root().querySelectorAll<HTMLElement>('app-visits-part app-visit-card button')].find(
+          (candidate) => text(candidate).includes('Visit Bravo'),
+        ) ?? null;
+      await tap(card, 'the card of Visit Bravo');
+      expect(visitSheet(), 'Visit sheet').not.toBeNull();
+    }
+
+    const NEW_VISIT: VisitResponse = {
+      ...visit('2026-11-25', 'Visit New'),
+      startTime: '10:00:00',
+      endTime: '11:00:00',
+    };
+
+    it('after Add visit is saved, Cancel job sends the version of the Job raised by 1', async () => {
+      await open(activeJob());
+      addVisitCall.mockReturnValue(of(NEW_VISIT));
+      cancel.mockReturnValue(of(canceledJob(4)));
+
+      await addAVisit();
+      expect(visitSheet()).toBeNull();
+      await cancelJob();
+
+      expect(cancel).toHaveBeenCalledExactlyOnceWith(ID, 3);
+      expect(shownStatus()).toBe('Canceled');
+    });
+
+    it('after a Visit is deleted, Cancel job sends the version of the Job raised by 1', async () => {
+      await open(activeJob());
+      deleteVisitCall.mockReturnValue(of(undefined));
+      cancel.mockReturnValue(of(canceledJob(4)));
+
+      await openBravo();
+      await tap(named(visitSheet(), 'Delete visit'), 'Delete visit');
+      await tap(
+        named(root().querySelector<HTMLElement>('[role="alertdialog"]'), 'Delete'),
+        'Delete in "Delete this visit?"',
+      );
+      expect(visitSheet()).toBeNull();
+      await cancelJob();
+
+      expect(cancel).toHaveBeenCalledExactlyOnceWith(ID, 3);
+    });
+
+    it('after a Visit is edited, Cancel job sends the same version of the Job', async () => {
+      await open(activeJob());
+      updateVisitCall.mockReturnValue(
+        of({ ...visit('2026-11-26', 'Visit Bravo moved'), version: 1 }),
+      );
+      cancel.mockReturnValue(of(canceledJob(3)));
+
+      await openBravo();
+      await type('Purpose', 'Visit Bravo moved');
+      await tap(named(visitSheet(), 'Save'), 'Save');
+      expect(visitSheet()).toBeNull();
+      await cancelJob();
+
+      expect(cancel).toHaveBeenCalledExactlyOnceWith(ID, 2);
+    });
+
+    it('**…** does nothing while a Visit save is on its way', async () => {
+      await open(activeJob());
+      const answer = new Subject<VisitResponse>();
+      addVisitCall.mockReturnValue(answer);
+
+      await addAVisit();
+      await tap(moreActions(), 'More actions while a Visit is saved');
+
+      expect(menu()).toBeNull();
+
+      answer.next(NEW_VISIT);
+      answer.complete();
+      await settle();
+      expect(visitSheet()).toBeNull();
+      await openMenu();
+
+      expect(menu()).not.toBeNull();
+    });
   });
 });

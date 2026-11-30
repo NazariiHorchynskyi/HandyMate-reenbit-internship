@@ -31,6 +31,31 @@
       </ng-template>
       <ng-template appScreenContent>
         @if (job.value(); as j) {
+          @if (failure(); as f) {
+            @if (f.kind === 'conflict') {
+              <app-banner
+                #failureBanner
+                class="block"
+                variant="warning"
+                announce="alert"
+                actionLabel="Reload"
+                [busy]="busy()"
+                (action)="reloadAfterStatusFailure()"
+                >{{ conflictText }}</app-banner
+              >
+            } @else {
+              <app-banner
+                #failureBanner
+                class="block"
+                variant="danger"
+                announce="alert"
+                actionLabel="Try again"
+                [busy]="busy()"
+                (action)="retry()"
+                >{{ saveErrorText }}</app-banner
+              >
+            }
+          }
           <app-job-card
             class="block"
             [description]="j.description"
@@ -70,3 +95,27 @@
     </app-screen-state>
   }
 </div>
+
+@if (job.hasValue() ? job.value() : undefined; as j) {
+  @if (menuOpen()) {
+    <app-job-menu
+      [description]="j.description"
+      [status]="j.status"
+      (cancelRequested)="askToCancel()"
+      (moveToActiveRequested)="moveToActive()"
+      (closed)="closeMenu()"
+    />
+  }
+  @if (confirming()) {
+    <app-confirm-dialog
+      heading="Cancel this job?"
+      text="Its estimate and invoice will be canceled too."
+      actionLabel="Cancel job"
+      keepLabel="Keep job"
+      actionVariant="danger"
+      [busy]="statusSaving()"
+      (confirmed)="sendStatus('cancel')"
+      (cancelled)="keepJob()"
+    />
+  }
+}

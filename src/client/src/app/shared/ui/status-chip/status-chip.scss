@@ -1,0 +1,37 @@
+@use 'fields' as *;
+
+// DESIGN.md components.status-chip: a pill with the word, 16/600, the family's text colour on its tint.
+:host {
+  @include typography('label');
+
+  display: inline-block;
+  flex: none;
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--rounded-full);
+  white-space: nowrap;
+}
+
+:host(.chip-neutral) {
+  color: var(--color-neutral-chip);
+  background-color: var(--color-neutral-tint);
+}
+
+:host(.chip-info) {
+  color: var(--color-primary);
+  background-color: var(--color-primary-tint);
+}
+
+:host(.chip-success) {
+  color: var(--color-success);
+  background-color: var(--color-success-tint);
+}
+
+:host(.chip-warning) {
+  color: var(--color-warning);
+  background-color: var(--color-warning-tint);
+}
+
+:host(.chip-danger) {
+  color: var(--color-danger);
+  background-color: var(--color-danger-tint);
+}
