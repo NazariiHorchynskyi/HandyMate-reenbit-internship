@@ -131,7 +131,7 @@ src/client/
         │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…", turn the bell off with `bell`, and a worded `back` with a centred title, its own row at large text, and `run` to let the screen handle it; the Job screen uses the last three), provider-routes.ts (tabs in the order Home 1, Jobs 2, Add job 3,
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
-        │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place), viewport.service.ts (1024 px signal); a route with
+        │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place, resolving whether it opened; provided as APP_HISTORY for features), viewport.service.ts (1024 px signal); a route with
         │                             #   `data.fullScreen` (the new Estimate form) shows no tab bar and no rail
         │
         └── shared/
@@ -141,8 +141,9 @@ src/client/
             ├── time/                 # visit-now.ts (VISIT_NOW: the Provider's date and time now; `provideVisitNow()` reads the zone from
             │                         #   CurrentUserService), used by Home and the Job screen
             ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
-            │                         #   `onBack`, `onAway`, `exit` before a page leaves by its own navigation; used by My Items, the Job screen,
+            │                         #   `onBack`, `onAway`, `exit` before a page leaves by its own navigation; used by My Items, the Job screen (its Visit and Edit job sheets),
             │                         #   the new Estimate form and the provider shell's sheet), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)
+            │                         #   app-history.ts (APP_HISTORY: the shell's AppHistoryService as features see it, `backTo`); `release()` returns the replacing navigation's extras
             ├── url-search/           # url-search.ts: injectUrlSearch(), a search text kept in the URL as `?q=` (typing filters at once, the URL
             │                         #   follows 300 ms later, `writePending`, `take`); used by the Customers and Jobs tabs
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
