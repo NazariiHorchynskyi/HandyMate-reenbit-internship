@@ -7,6 +7,7 @@ import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
   CreateJobRequest,
+  JobListResponse,
   JobResponse,
   JobStatus,
   SwaggerException,
@@ -55,6 +56,18 @@ describe('JobService', () => {
   });
 
   afterEach(() => {
+    backend.verify();
+  });
+
+  it('sends GET /api/jobs and answers with the date and the Jobs', async () => {
+    const answer = firstValueFrom(service.list());
+
+    const request = backend.expectOne(`${API}/api/jobs`);
+    expect(request.request.method).toBe('GET');
+    const body: JobListResponse = { today: '2026-11-30', items: [] };
+    request.flush(new Blob([JSON.stringify(body)]), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(body);
     backend.verify();
   });
 

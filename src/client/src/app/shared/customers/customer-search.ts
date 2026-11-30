@@ -1,5 +1,5 @@
 import { CustomerListItemResponse } from '../../api/generated/api-client';
-import { fold } from '../../shared/formatting/fold';
+import { fold, phoneDigits } from '../../shared/formatting/fold';
 import { formatPhone } from '../../shared/formatting/phone';
 
 /** One row of the Customers list as the screen shows it (Design Note 2.3-T4, data flow 4). */
@@ -31,7 +31,7 @@ export function matchCustomers(
   text: string,
 ): CustomerMatch[] {
   const search = fold(text.trim());
-  const digits = /\p{L}/u.test(search) ? '' : search.replace(/\D/g, '');
+  const digits = phoneDigits(text);
   const matches: CustomerMatch[] = [];
   for (const item of items) {
     const matched = digits ? item.phones.find((p) => p.includes(digits)) : undefined;

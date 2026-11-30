@@ -1,0 +1,16 @@
+<a class="row" [routerLink]="['/jobs', job().id]" (click)="opened.emit()">
+  <span class="text">
+    <span class="description">{{ job().description }}</span>
+    <span class="customer">{{ job().customerName }}</span>
+    @if (job().address) {
+      <span class="address">{{ job().address }}</span>
+    }
+    @if (chip(); as chip) {
+      <app-status-chip class="chip" [word]="chip.text" [family]="chip.family" />
+    } @else if (visit(); as visit) {
+      <span class="when"><app-icon name="calendar" />{{ date() }}</span>
+      <span class="purpose">{{ visit.purpose }}</span>
+    }
+  </span>
+  <app-icon class="chevron" name="chevron-right" />
+</a>

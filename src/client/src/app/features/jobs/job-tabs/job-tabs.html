@@ -1,0 +1,18 @@
+<div class="tabs" role="tablist" aria-label="Jobs">
+  @for (entry of tabs; track entry.tab; let index = $index) {
+    <button
+      #tab
+      class="tab"
+      type="button"
+      role="tab"
+      [id]="'job-tab-' + entry.tab"
+      [attr.aria-selected]="selected() === entry.tab"
+      [attr.aria-controls]="panelId()"
+      [tabindex]="selected() === entry.tab ? 0 : -1"
+      (click)="changed.emit(entry.tab)"
+      (keydown)="onKeydown($event, index)"
+    >
+      {{ entry.label }}
+    </button>
+  }
+</div>

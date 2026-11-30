@@ -15,6 +15,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { map, of, startWith, switchMap, timer } from 'rxjs';
 import { Banner } from '../banner/banner';
 import { Icon, IconName } from '../icon/icon';
+import { LoadError } from '../load-error/load-error';
 
 /** What a screen (or a part of it) shows: its load is running, has nothing to show, failed, or has data. */
 export type ScreenLoadState = 'loading' | 'empty' | 'error' | 'content';
@@ -51,6 +52,7 @@ export class ScreenContent {
  *   `errorText` (announced, `role="alert"`) and a **Try again** text button that emits `retry`, in one row when there
  *   is room (desktop) and under the text when there is not (phone); under it, centred, the optional `errorHint`. Try again first moves the focus to the host (`tabindex="-1"`, no ring), so it does not fall to
  *   `<body>` when the button goes with the error.
+ *   With `errorLook="centered"` the error is the centred `LoadError` instead (3.7-T2).
  * - `content`: the content template.
  *
  * ```html
@@ -71,7 +73,7 @@ export class ScreenContent {
  */
 @Component({
   selector: 'app-screen-state',
-  imports: [Banner, Icon, NgTemplateOutlet],
+  imports: [Banner, Icon, LoadError, NgTemplateOutlet],
   template: `
     @switch (state()) {
       @case ('loading') {
@@ -96,16 +98,20 @@ export class ScreenContent {
         </div>
       }
       @case ('error') {
-        <app-banner
-          class="error"
-          variant="danger"
-          announce="alert"
-          actionLabel="Try again"
-          (action)="tryAgain()"
-          >{{ errorText() }}</app-banner
-        >
-        @if (errorHint()) {
-          <p class="error-hint">{{ errorHint() }}</p>
+        @if (errorLook() === 'centered') {
+          <app-load-error (retry)="tryAgain()" />
+        } @else {
+          <app-banner
+            class="error"
+            variant="danger"
+            announce="alert"
+            actionLabel="Try again"
+            (action)="tryAgain()"
+            >{{ errorText() }}</app-banner
+          >
+          @if (errorHint()) {
+            <p class="error-hint">{{ errorHint() }}</p>
+          }
         }
       }
       @case ('content') {
@@ -129,6 +135,12 @@ export class ScreenState {
   readonly errorText = input(DEFAULT_ERROR_TEXT);
   /** The centred line under the `error` banner, such as "Your jobs will show here once they load."; none by default. */
   readonly errorHint = input('');
+  /**
+   * How the `error` state looks: the `banner` (default, as every screen has it) or the `centered` message of
+   * `LoadError` (layouts/jobs-list/jobs_error_360.png: "Couldn't load.", "Check your signal and try again." and an
+   * outlined Try again). The `centered` look has its own words, so it ignores `errorText` and `errorHint`.
+   */
+  readonly errorLook = input<'banner' | 'centered'>('banner');
   /** Try again was tapped: the page loads again and sets `state` back to `loading`. */
   readonly retry = output();
 

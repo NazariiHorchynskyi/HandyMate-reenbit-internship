@@ -111,6 +111,11 @@ describe('ProviderShell', () => {
       request.flush(asBlob(me));
     }
     await settle();
+    // The Jobs tab, when it is the open screen, asks for its list.
+    for (const jobs of backend.match(`${API}/api/jobs`)) {
+      jobs.flush(asBlob({ today: '2026-11-30', items: [] }));
+    }
+    await settle();
     harness.detectChanges();
   }
 
