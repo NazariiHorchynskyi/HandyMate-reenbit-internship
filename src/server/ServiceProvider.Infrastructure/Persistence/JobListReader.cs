@@ -28,9 +28,8 @@ internal sealed class JobListReader(AppDbContext dbContext) : IJobListReader
             from job in dbContext.Jobs.AsNoTracking()
             join customer in dbContext.Customers.AsNoTracking() on job.CustomerId equals customer.Id
             let nextVisitId = job.Visits
-                .Where(visit => visit.Date > today
-                    || (visit.Date == today && (visit.EndTime < visit.StartTime || visit.EndTime > time))
-                    || (visit.Date == yesterday && visit.EndTime < visit.StartTime && visit.EndTime > time))
+                .AsQueryable()
+                .Where(VisitSql.IsNotOver(today, yesterday, time))
                 .OrderBy(visit => visit.Date)
                 .ThenBy(visit => visit.StartTime)
                 .ThenBy(visit => visit.Position)
