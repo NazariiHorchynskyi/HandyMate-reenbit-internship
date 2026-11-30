@@ -26,6 +26,8 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
              job.Id,
              job.Status,
              job.CreatedOn,
+             job.CanceledOn,
+             job.PaidOn,
              new JobCustomer(
                  customer.Id,
                  customer.Name,

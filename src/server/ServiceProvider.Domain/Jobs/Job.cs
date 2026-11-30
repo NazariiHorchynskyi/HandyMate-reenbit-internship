@@ -36,11 +36,17 @@ public sealed class Job : IProviderOwned
     /// <summary>The short description, trimmed (<see cref="JobRules.CleanText"/>), one line, up to 100 characters.</summary>
     public string Description { get; private set; }
 
-    /// <summary><see cref="JobStatus.Active"/> for a new Job.</summary>
+    /// <summary><see cref="JobStatus.Active"/> for a new Job; changed only by <see cref="Cancel"/>, <see cref="MoveToActive"/> and <see cref="Complete"/>.</summary>
     public JobStatus Status { get; private set; }
 
     /// <summary>The day the Job was created, in the Provider's time zone.</summary>
     public DateOnly CreatedOn { get; private set; }
+
+    /// <summary>The day the Provider canceled the Job, in the Provider's time zone; null unless the Job is Canceled.</summary>
+    public DateOnly? CanceledOn { get; private set; }
+
+    /// <summary>The day the Job was paid; null unless the Job is Completed.</summary>
+    public DateOnly? PaidOn { get; private set; }
 
     /// <summary>The edit-conflict version: 0 for a new Job.</summary>
     public int Version { get; private set; }
@@ -132,10 +138,14 @@ public sealed class Job : IProviderOwned
     /// <param name="utcNow">The current time: the new Visit's id is a version 7 GUID made from it.</param>
     /// <param name="localNow">The local date and time now in the Provider's time zone (<see cref="JobRules.NowIn"/>).</param>
     /// <returns>The new Visit, with its own id and <see cref="Visit.JobId"/> set to <see cref="Id"/>.</returns>
-    /// <exception cref="VisitRuleException"><see cref="VisitRule.TooManyVisits"/>: the Job already has 5 Visits.</exception>
+    /// <exception cref="VisitRuleException">
+    /// <see cref="VisitRule.JobLocked"/>: the Job is Completed or Canceled, checked first; <see cref="VisitRule.TooManyVisits"/>:
+    /// the Job already has 5 Visits.
+    /// </exception>
     /// <exception cref="ArgumentException">A value breaks a rule, or the Visit would already be over.</exception>
     public Visit AddVisit(VisitInput visit, DateTimeOffset utcNow, DateTime localNow)
     {
+        GuardNotLocked();
         var clean = GuardVisit(visit);
         GuardNotOver(clean, localNow);
 
@@ -163,12 +173,16 @@ public sealed class Job : IProviderOwned
     /// The local date and time now in the Provider's time zone (<see cref="JobRules.NowIn"/>). A Visit is locked once its day
     /// and its end have both passed (<see cref="JobRules.IsVisitLocked"/>): a Visit dated today is not.
     /// </param>
-    /// <exception cref="VisitRuleException"><see cref="VisitRule.PastLocked"/>: the stored Visit is over.</exception>
+    /// <exception cref="VisitRuleException">
+    /// <see cref="VisitRule.JobLocked"/>: the Job is Completed or Canceled, checked first; <see cref="VisitRule.PastLocked"/>:
+    /// the stored Visit is over.
+    /// </exception>
     /// <exception cref="ArgumentException">
     /// The id is not a Visit of this Job, a value breaks a rule, or the new values would already be over.
     /// </exception>
     public void UpdateVisit(Guid visitId, VisitInput visit, DateTime localNow)
     {
+        GuardNotLocked();
         var stored = FindVisit(visitId);
         var clean = GuardVisit(visit);
 
@@ -189,12 +203,14 @@ public sealed class Job : IProviderOwned
     /// (<see cref="JobRules.IsVisitLocked"/>) is locked.
     /// </param>
     /// <exception cref="VisitRuleException">
-    /// <see cref="VisitRule.PastLocked"/> for a Visit that is over, checked first (Design Note 3.3-T1b, decision C1);
+    /// <see cref="VisitRule.JobLocked"/> for a Completed or Canceled Job, checked first (Design Note 3.5-T1a, decision A1);
+    /// <see cref="VisitRule.PastLocked"/> for a Visit that is over, checked next (Design Note 3.3-T1b, decision C1);
     /// <see cref="VisitRule.VisitsRequired"/> for the only Visit.
     /// </exception>
     /// <exception cref="ArgumentException">The id is not a Visit of this Job.</exception>
     public void RemoveVisit(Guid visitId, DateTime localNow)
     {
+        GuardNotLocked();
         var stored = FindVisit(visitId);
 
         if (IsOver(stored, localNow))
@@ -209,6 +225,85 @@ public sealed class Job : IProviderOwned
 
         _visits.Remove(stored);
         Version++;
+    }
+
+    /// <summary>
+    /// Cancels an Active Job: <see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
+    /// <see cref="Version"/> rises by 1. The Visits are not touched.
+    /// </summary>
+    /// <param name="today">Today in the Provider's time zone (<see cref="JobRules.TodayIn"/>), worked out by the caller.</param>
+    /// <exception cref="JobStatusRuleException">
+    /// <see cref="JobStatusRule.CompletedLocked"/> for a Completed Job; <see cref="JobStatusRule.AlreadyCanceled"/> for a Canceled one.
+    /// </exception>
+    /// <exception cref="ArgumentException"><paramref name="today"/> is <c>default</c> (Design Note 3.5-T1b, decision D1).</exception>
+    public void Cancel(DateOnly today)
+    {
+        if (today == default)
+        {
+            throw new ArgumentException("The cancel date is required.", nameof(today));
+        }
+
+        switch (Status)
+        {
+            case JobStatus.Completed:
+                throw new JobStatusRuleException(JobStatusRule.CompletedLocked);
+            case JobStatus.Canceled:
+                throw new JobStatusRuleException(JobStatusRule.AlreadyCanceled);
+        }
+
+        Status = JobStatus.Canceled;
+        CanceledOn = today;
+        Version++;
+    }
+
+    /// <summary>
+    /// Moves a Canceled Job back to Active: <see cref="CanceledOn"/> is cleared and <see cref="Version"/> rises by 1. The
+    /// Visits are not touched.
+    /// </summary>
+    /// <exception cref="JobStatusRuleException"><see cref="JobStatusRule.NotCanceled"/> for an Active or a Completed Job.</exception>
+    public void MoveToActive()
+    {
+        if (Status != JobStatus.Canceled)
+        {
+            throw new JobStatusRuleException(JobStatusRule.NotCanceled);
+        }
+
+        Status = JobStatus.Active;
+        CanceledOn = null;
+        Version++;
+    }
+
+    /// <summary>
+    /// Completes an Active Job once it is paid (Epic 8 calls it directly): <see cref="Status"/> becomes Completed,
+    /// <see cref="PaidOn"/> is <paramref name="paidOn"/> and <see cref="Version"/> rises by 1. The Visits are not touched.
+    /// </summary>
+    /// <param name="paidOn">The day the payment was made; any real date.</param>
+    /// <exception cref="JobStatusRuleException"><see cref="JobStatusRule.NotActive"/> for a Canceled or a Completed Job.</exception>
+    /// <exception cref="ArgumentException"><paramref name="paidOn"/> is <c>default</c>.</exception>
+    public void Complete(DateOnly paidOn)
+    {
+        if (paidOn == default)
+        {
+            throw new ArgumentException("The payment date is required.", nameof(paidOn));
+        }
+
+        if (Status != JobStatus.Active)
+        {
+            throw new JobStatusRuleException(JobStatusRule.NotActive);
+        }
+
+        Status = JobStatus.Completed;
+        PaidOn = paidOn;
+        Version++;
+    }
+
+    // A Completed or Canceled Job locks every Visit, checked before every other Visit rule (Design Note 3.5-T1a, decision A1).
+    private void GuardNotLocked()
+    {
+        if (Status != JobStatus.Active)
+        {
+            throw new VisitRuleException(VisitRule.JobLocked);
+        }
     }
 
     private static bool IsOver(Visit visit, DateTime localNow) =>

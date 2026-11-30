@@ -1627,7 +1627,7 @@
           "Jobs"
         ],
         "summary": "Adds a Visit to a Job of the signed-in Provider (Story 3.3).",
-        "description": "All four fields are required. An end time earlier than the start time means the next day, so only an end equal to the start is `visit.end_not_after_start`. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past` on `date`, so today is fine at any time of day. The answer is `201` with the Visit (`version` 0) and the Job's address in `Location`. A Visit that overlaps another is saved. Invalid fields return `validation.failed` with every field error at once (`visit.*` codes, each on the plain field name: `date`, `startTime`, `endTime`, `purpose`), and nothing is saved. A Job that already has 5 Visits returns `400 validation.failed` with `job.too_many_visits` on `visits`. Adding a Visit raises the Job's `version` by 1, so the client reads the Job again; a save that lost a race with another device returns `409 resource.changed_elsewhere`. Another Provider's Job returns the same `404 resource.not_found` as a missing one.",
+        "description": "All four fields are required. An end time earlier than the start time means the next day, so only an end equal to the start is `visit.end_not_after_start`. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past` on `date`, so today is fine at any time of day. The answer is `201` with the Visit (`version` 0) and the Job's address in `Location`. A Visit that overlaps another is saved. Invalid fields return `validation.failed` with every field error at once (`visit.*` codes, each on the plain field name: `date`, `startTime`, `endTime`, `purpose`), and nothing is saved. A Job that already has 5 Visits returns `400 validation.failed` with `job.too_many_visits` on `visits`. Adding a Visit raises the Job's `version` by 1, so the client reads the Job again; a save that lost a race with another device returns `409 resource.changed_elsewhere`. Another Provider's Job returns the same `404 resource.not_found` as a missing one. A Completed or Canceled Job locks its Visits: `400 validation.failed` with `job.locked` on `jobId`, answered after field validation, not found and before every other Job rule.",
         "operationId": "AddVisit",
         "parameters": [
           {
@@ -1740,7 +1740,7 @@
           "Jobs"
         ],
         "summary": "Replaces every field of a Visit (Story 3.3).",
-        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The answer is the Visit with `version` raised by 1; the Job's `version` does not change. Invalid fields return `validation.failed` with every field error at once, with the rules of the add body (a Visit that would already be over is `visit.date_in_past` on `date`). A Visit that is over (its day and its end have both passed in the Provider's time zone; 11:00 PM to 1:00 AM stays editable until 1:00 AM the next day) is view only: `400 validation.failed` with `visit.past_locked` on `visitId`. A Job or Visit that does not exist, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`.",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The answer is the Visit with `version` raised by 1; the Job's `version` does not change. Invalid fields return `validation.failed` with every field error at once, with the rules of the add body (a Visit that would already be over is `visit.date_in_past` on `date`). A Visit that is over (its day and its end have both passed in the Provider's time zone; 11:00 PM to 1:00 AM stays editable until 1:00 AM the next day) is view only: `400 validation.failed` with `visit.past_locked` on `visitId`. A Job or Visit that does not exist, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`. A Completed or Canceled Job locks its Visits: `400 validation.failed` with `job.locked` on `jobId`, answered after field validation, not found, an older `version` and before `visit.past_locked`.",
         "operationId": "UpdateVisit",
         "parameters": [
           {
@@ -1860,7 +1860,7 @@
           "Jobs"
         ],
         "summary": "Deletes a Visit of a Job for good (Story 3.3).",
-        "description": "No body and no `version`. The answer is `204`. The only Visit of a Job cannot be deleted (`400 validation.failed` with `job.visits_required` on `visits`), and neither can a Visit that is over, its day and its end having both passed in the Provider's time zone (`visit.past_locked` on `visitId`, answered first). Deleting a Visit raises the Job's `version` by 1, so the client reads the Job again; a save that lost a race with another device returns `409 resource.changed_elsewhere`. A Job or Visit that does not exist, was already deleted, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`.",
+        "description": "No body and no `version`. The answer is `204`. The only Visit of a Job cannot be deleted (`400 validation.failed` with `job.visits_required` on `visits`), and neither can a Visit that is over, its day and its end having both passed in the Provider's time zone (`visit.past_locked` on `visitId`, answered first). Deleting a Visit raises the Job's `version` by 1, so the client reads the Job again; a save that lost a race with another device returns `409 resource.changed_elsewhere`. A Job or Visit that does not exist, was already deleted, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`. A Completed or Canceled Job locks its Visits: `400 validation.failed` with `job.locked` on `jobId`, answered after not found and before `visit.past_locked` and `job.visits_required`.",
         "operationId": "DeleteVisit",
         "parameters": [
           {
@@ -1885,6 +1885,232 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Cancels an Active Job of the signed-in Provider (Story 3.5).",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The answer is `200` with the whole Job: `status` `Canceled`, `canceledOn` today in the Provider's time zone, `version` raised by 1; the Visits are not changed and nothing is sent to the Customer. A Completed Job is `400 validation.failed` with `job.completed_locked` on `id`, a Job that is already Canceled with `job.already_canceled` on `id`; nothing is saved. A save that lost a race with another device returns `409 resource.changed_elsewhere`. Another Provider's Job returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "CancelJob",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelJobRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelJobRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelJobRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{id}/move-to-active": {
+      "post": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Moves a Canceled Job of the signed-in Provider back to Active (Story 3.5).",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The answer is `200` with the whole Job: `status` `Active`, `canceledOn` null, `version` raised by 1; the Visits are not changed. A Job that is not Canceled (Active or Completed) is `400 validation.failed` with `job.not_canceled` on `id`; nothing is saved. A save that lost a race with another device returns `409 resource.changed_elsewhere`. Another Provider's Job returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "MoveToActive",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveToActiveRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveToActiveRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveToActiveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobResponse"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad Request",
@@ -3077,7 +3303,11 @@
               "visit.purpose_required",
               "visit.purpose_too_long",
               "visit.purpose_invalid",
-              "visit.past_locked"
+              "visit.past_locked",
+              "job.completed_locked",
+              "job.already_canceled",
+              "job.not_canceled",
+              "job.locked"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -3178,7 +3408,11 @@
               "visit.purpose_required",
               "visit.purpose_too_long",
               "visit.purpose_invalid",
-              "visit.past_locked"
+              "visit.past_locked",
+              "job.completed_locked",
+              "job.already_canceled",
+              "job.not_canceled",
+              "job.locked"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -3236,6 +3470,20 @@
           }
         },
         "description": "The user is signed in: returned by sign-up, sign-in and refresh."
+      },
+      "CancelJobRequest": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Job as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `POST /api/jobs/{id}/cancel`."
       },
       "CatalogItemListResponse": {
         "required": [
@@ -3804,6 +4052,8 @@
           "id",
           "status",
           "createdOn",
+          "canceledOn",
+          "paidOn",
           "customer",
           "address",
           "description",
@@ -3824,6 +4074,18 @@
             "type": "string",
             "description": "The day the Job was created in the Provider's time zone, e.g. `2026-11-24`.",
             "format": "date"
+          },
+          "canceledOn": {
+            "type": "string",
+            "description": "The day the Provider canceled the Job in the Provider's time zone; null unless `Canceled`.",
+            "format": "date",
+            "nullable": true
+          },
+          "paidOn": {
+            "type": "string",
+            "description": "The day the Job was paid; null unless `Completed`.",
+            "format": "date",
+            "nullable": true
           },
           "customer": {
             "$ref": "#/components/schemas/JobCustomerResponse"
@@ -3854,9 +4116,11 @@
       },
       "JobStatus": {
         "enum": [
-          "Active"
+          "Active",
+          "Completed",
+          "Canceled"
         ],
-        "description": "The status of a Job (Story 3.1): a new Job is Active; Completed and Canceled come with Story 3.5."
+        "description": "The status of a Job (Stories 3.1 and 3.5): a new Job is Active; Completed is set only by the payment (Epic 8) and Canceled by the Provider."
       },
       "MeResponse": {
         "required": [
@@ -3887,6 +4151,20 @@
           }
         },
         "description": "The signed-in user, as returned by `GET /api/me`."
+      },
+      "MoveToActiveRequest": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Job as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `POST /api/jobs/{id}/move-to-active`."
       },
       "OnboardingRequest": {
         "required": [

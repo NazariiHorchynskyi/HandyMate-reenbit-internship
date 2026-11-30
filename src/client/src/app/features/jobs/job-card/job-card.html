@@ -1,0 +1,7 @@
+<section class="card">
+  <h2 class="description">{{ description() }}</h2>
+  <div class="meta">
+    <span class="created">Created {{ created() }}</span>
+    <app-status-chip [word]="look().word" [family]="look().family" />
+  </div>
+</section>

@@ -1,0 +1,10 @@
+<div class="card">
+  <p class="name">{{ customer().name }}</p>
+  @if (phone(); as phone) {
+    <a class="phone" [href]="phone.href"><app-icon name="phone" />{{ phone.text }}</a>
+  }
+  <p class="text">{{ customer().email }}</p>
+  @if (address()) {
+    <p class="text">{{ address() }}</p>
+  }
+</div>

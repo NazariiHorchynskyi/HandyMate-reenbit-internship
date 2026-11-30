@@ -87,7 +87,8 @@ src/client/
         │   │                         #   `visitsOn`: VisitsClient.listVisits, the Visits of the day before, that day and the next day);
         │   │                         #   new-job-page/ (the New job sheet, opened by Add job in the bar over the live screen with no route:
         │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
-        │   │                         #   banner; new-job-validators.ts), customer-row/ (the Customer part), visits-part/ (Visits, at most 5, by date and
+        │   │                         #   banner; new-job-validators.ts), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Selected job": ← Back, **…** for an Active or Canceled Job, no bell; loading, error and not found states), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet:
+        │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; Cancel job and Move to Active with the confirm dialog and the failure banners on job-page/), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: date and window in bold, the
         │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only: `unsaved`, `locked`, `otherVisits` (the form's
         │   │                         #   unsaved Visits), `visitId` (left out of the loaded ones); `saved`, `deleted`, `closed`; the overlap warning
@@ -113,7 +114,7 @@ src/client/
         │                             #   tax-and-time-zone/ and account/)
         │
         ├── layout/provider-shell/    # Shell for the signed-in Provider: main-nav (tab bar, rail from 1024 px: link tabs and the Add job button),
-        │                             #   screen-header (title, ← Back, Notifications bell), provider-routes.ts (tabs in the order Jobs 2, Add job 3,
+        │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…" and turn the bell off with `bell`; the Job screen uses the last two), provider-routes.ts (tabs in the order Jobs 2, Add job 3,
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
         │                             #   app-history.service.ts (← Back through history), viewport.service.ts (1024 px signal)
@@ -127,6 +128,8 @@ src/client/
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
             │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
+            ├── jobs/                 # Job code shared by every screen that shows a Job: job-statuses.ts (JOB_STATUSES, jobStatusLook:
+            │                         #   the three statuses with their word and chip family, in one place)
             ├── items/                # Catalog item code shared by My Items and the Item picker: item-search.ts,
             │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot;
             │                         #   `selected` makes it a checkbox) and item-row-data.ts (what the row shows), catalog-item.ts
@@ -143,7 +146,8 @@ src/client/
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. calendar, clock), money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it),
-                                      #   skeleton, spinner, sticky-action-bar, toast
+                                      #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
+                                      #   `chip-<family>`; the Job card uses it), sticky-action-bar, toast
 ```
 
 ## Feature-Based Architecture
@@ -153,7 +157,8 @@ The app is organized by feature, not by file type. Everything for one screen or 
 - **A feature is self-contained.** It has its own lazily loaded routes (`<feature>.routes.ts`, plugged in from `app.routes.ts` or `provider-routes.ts` with `loadChildren`), its page components, its service, and its validators and error mapping.
 - **Features don't import from each other.** When two features need the same code, move it to the nearest shared level. Code shared by one feature group goes in `features/<group>/shared/` (for example `features/auth/shared/`), and code shared by the whole app goes in `shared/`.
 - **Dependencies point one way:** `features/` → `shared/`, `auth/`, `api/`, `config/`. `shared/` never imports from `features/`. Only `app.routes.ts` and `layout/provider-shell/provider-routes.ts` reference a feature, and only through a lazy `loadChildren` import (or, in `provider-routes.ts`, the lazy `loadSheet` import of a sheet opened by a navigation button; the shell knows that sheet only through the `ProviderSheet` contract).
-- **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. There are three exceptions: `shared/validation/` (pure rules several features must apply the same way, such as the D2 password rules, which mirror a server policy, and `contact-rules.ts`, the email, phone and address rules every contact form applies the same way), `shared/items/` and `shared/customers/`. `shared/items/` is the catalog item code shared by My Items and the Item picker (and through the picker by Estimates and Invoices): the search and sort order, the item row, the item types (`catalog-item.ts`), `CatalogItemService`, the item validators and errors, the Add and Edit item form and the picker. `shared/customers/` is the Customer code shared by the Customers tab and Choose customer (from the New Job form): the search, `CustomerService`, the Customer validators, errors and messages, and the New and Edit Customer form. They are the only places in `shared/` that call the API, through their services and the generated client; `shared/ui/` never does.
+- **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. There are four exceptions: `shared/validation/` (pure rules several features must apply the same way, such as the D2 password rules, which mirror a server policy, and `contact-rules.ts`, the email, phone and address rules every contact form applies the same way), `shared/items/`, `shared/customers/` and `shared/jobs/`. `shared/items/` is the catalog item code shared by My Items and the Item picker (and through the picker by Estimates and Invoices): the search and sort order, the item row, the item types (`catalog-item.ts`), `CatalogItemService`, the item validators and errors, the Add and Edit item form and the picker. `shared/customers/` is the Customer code shared by the Customers tab and Choose customer (from the New Job form): the search, `CustomerService`, the Customer validators, errors and messages, and the New and Edit Customer form. `shared/jobs/` is the Job status registry (the words and chip families of Active,
+  Completed and Canceled), so the Job screen, the Jobs list and Home show a status the same way; it calls no API. These are the only places in `shared/` that call the API, through their services and the generated client; `shared/ui/` never does.
 - **App-wide services are singletons** (`@Injectable({ providedIn: 'root' })`). Examples are `auth/` (session, guards, interceptor) and `api/` (generated clients, error messages).
 - **Only page components and services talk to the API.** They call the generated clients in `api/generated/`, never `HttpClient` directly. Components in `shared/ui/` never call it.
 - **A new feature has this layout:**

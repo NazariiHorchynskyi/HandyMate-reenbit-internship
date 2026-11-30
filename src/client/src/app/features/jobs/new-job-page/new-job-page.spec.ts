@@ -244,6 +244,8 @@ const CREATED: JobResponse = {
   id: 'job-1',
   status: JobStatus.Active,
   createdOn: '2026-11-24',
+  canceledOn: undefined,
+  paidOn: undefined,
   customer: { id: ANN.id, name: ANN.name, email: ANN.email, phone: ANN.phones[0] },
   address: ANN.addresses[0].text,
   description: 'Fix the leak',

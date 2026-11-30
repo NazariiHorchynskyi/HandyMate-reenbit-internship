@@ -14,12 +14,20 @@ namespace ServiceProvider.Infrastructure.Persistence.Configurations;
 /// </summary>
 internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 {
-    // "Active" today; room for "Completed" and "Canceled" (Story 3.5) and a longer one later.
+    // "Active", "Completed" or "Canceled" (Story 3.5), and room for a longer one later.
     private const int StatusMaxLength = 20;
+
+    private const string StatusCheckName = "CK_Jobs_Status";
+
+    private static readonly string StatusCheckSql =
+        $"[Status] IN ({string.Join(", ", Enum.GetNames<JobStatus>().Select(name => $"N'{name}'"))})";
 
     public void Configure(EntityTypeBuilder<Job> builder)
     {
-        builder.ToTable("Jobs");
+        // The database refuses any status but the JobStatus names (Design Note 3.5-T1b, decision B1). Built from the enum, so a
+        // new or renamed status changes the model and needs a migration that changes the CHECK (and, for a rename, first
+        // rewrites the stored rows).
+        builder.ToTable("Jobs", table => table.HasCheckConstraint(StatusCheckName, StatusCheckSql));
 
         builder.HasKey(job => job.Id);
         builder.Property(job => job.Id).ValueGeneratedNever();

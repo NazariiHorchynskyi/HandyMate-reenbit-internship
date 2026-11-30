@@ -10,6 +10,7 @@ internal static class VisitRuleErrors
         VisitRule.TooManyVisits => new JobError(JobErrorCodes.TooManyVisits, JobValidator.VisitsField),
         VisitRule.VisitsRequired => new JobError(JobErrorCodes.VisitsRequired, JobValidator.VisitsField),
         VisitRule.PastLocked => new JobError(JobErrorCodes.VisitPastLocked, VisitValidator.VisitIdField),
+        VisitRule.JobLocked => new JobError(JobErrorCodes.JobLocked, VisitValidator.JobIdField),
         _ => throw new InvalidOperationException($"Unknown {nameof(VisitRule)}: {rule}."),
     };
 }

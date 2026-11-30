@@ -1898,6 +1898,182 @@ export class JobsClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Cancels an Active Job of the signed-in Provider (Story 3.5).
+     * @return OK
+     */
+    cancelJob(id: string, body: CancelJobRequest): Observable<JobResponse> {
+        let url_ = this.baseUrl + "/api/jobs/{id}/cancel";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCancelJob(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCancelJob(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<JobResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<JobResponse>;
+        }));
+    }
+
+    protected processCancelJob(response: HttpResponseBase): Observable<JobResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as JobResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Moves a Canceled Job of the signed-in Provider back to Active (Story 3.5).
+     * @return OK
+     */
+    moveToActive(id: string, body: MoveToActiveRequest): Observable<JobResponse> {
+        let url_ = this.baseUrl + "/api/jobs/{id}/move-to-active";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processMoveToActive(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processMoveToActive(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<JobResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<JobResponse>;
+        }));
+    }
+
+    protected processMoveToActive(response: HttpResponseBase): Observable<JobResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as JobResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable({
@@ -2954,6 +3130,14 @@ export interface AuthSessionResponse {
     [key: string]: any;
 }
 
+/** Body of `POST /api/jobs/{id}/cancel`. */
+export interface CancelJobRequest {
+    /** Required: the `version` of the Job as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    version: number;
+
+    [key: string]: any;
+}
+
 /** Every item of the signed-in Provider's My Items (Story 2.4), in an object so later fields do not break the contract. */
 export interface CatalogItemListResponse {
     /** The items; empty when there are none. The client sorts and searches them itself. */
@@ -3193,6 +3377,10 @@ export interface JobResponse {
     status: JobStatus;
     /** The day the Job was created in the Provider's time zone, e.g. `2026-11-24`. */
     createdOn: string;
+    /** The day the Provider canceled the Job in the Provider's time zone; null unless `Canceled`. */
+    canceledOn: string | undefined;
+    /** The day the Job was paid; null unless `Completed`. */
+    paidOn: string | undefined;
     customer: JobCustomerResponse;
     /** The Job's own address, in its cleaned-up form; null when none. */
     address: string | undefined;
@@ -3206,9 +3394,11 @@ export interface JobResponse {
     [key: string]: any;
 }
 
-/** The status of a Job (Story 3.1): a new Job is Active; Completed and Canceled come with Story 3.5. */
+/** The status of a Job (Stories 3.1 and 3.5): a new Job is Active; Completed is set only by the payment (Epic 8) and Canceled by the Provider. */
 export enum JobStatus {
     Active = "Active",
+    Completed = "Completed",
+    Canceled = "Canceled",
 }
 
 /** The signed-in user, as returned by `GET /api/me`. */
@@ -3221,6 +3411,14 @@ export interface MeResponse {
     providerId: string;
     /** The Provider's IANA time zone, e.g. `America/Chicago`: the client tells "today" and a Visit that is over in it. Null when the Provider row is missing or the read fails; the client then uses the browser's zone. */
     timeZoneId: string | undefined;
+
+    [key: string]: any;
+}
+
+/** Body of `POST /api/jobs/{id}/move-to-active`. */
+export interface MoveToActiveRequest {
+    /** Required: the `version` of the Job as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    version: number;
 
     [key: string]: any;
 }
@@ -3524,6 +3722,10 @@ export enum ApiFieldErrorCode {
     Visit_purpose_too_long = "visit.purpose_too_long",
     Visit_purpose_invalid = "visit.purpose_invalid",
     Visit_past_locked = "visit.past_locked",
+    Job_completed_locked = "job.completed_locked",
+    Job_already_canceled = "job.already_canceled",
+    Job_not_canceled = "job.not_canceled",
+    Job_locked = "job.locked",
 }
 
 export enum ApiProblemDetailsCode {
@@ -3597,6 +3799,10 @@ export enum ApiProblemDetailsCode {
     Visit_purpose_too_long = "visit.purpose_too_long",
     Visit_purpose_invalid = "visit.purpose_invalid",
     Visit_past_locked = "visit.past_locked",
+    Job_completed_locked = "job.completed_locked",
+    Job_already_canceled = "job.already_canceled",
+    Job_not_canceled = "job.not_canceled",
+    Job_locked = "job.locked",
 }
 
 export interface FileParameter {

@@ -7,8 +7,10 @@ namespace ServiceProvider.Api.Dto;
 
 /// <summary>A Job, as <c>POST /api/jobs</c> and <c>GET /api/jobs/{id}</c> return it.</summary>
 /// <param name="Id">The Job id.</param>
-/// <param name="Status"><c>Active</c> for a new Job.</param>
+/// <param name="Status"><c>Active</c> for a new Job, later <c>Completed</c> or <c>Canceled</c>.</param>
 /// <param name="CreatedOn">The day the Job was created in the Provider's time zone, e.g. <c>2026-11-24</c>.</param>
+/// <param name="CanceledOn">The day the Provider canceled the Job in the Provider's time zone; null unless <c>Canceled</c>.</param>
+/// <param name="PaidOn">The day the Job was paid; null unless <c>Completed</c>.</param>
 /// <param name="Customer">The Customer's contact details.</param>
 /// <param name="Address">The Job's own address, in its cleaned-up form; null when none.</param>
 /// <param name="Description">The short description, trimmed.</param>
@@ -18,6 +20,8 @@ public sealed record JobResponse(
     Guid Id,
     [property: JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))] JobStatus Status,
     DateOnly CreatedOn,
+    DateOnly? CanceledOn,
+    DateOnly? PaidOn,
     JobCustomerResponse Customer,
     string? Address,
     string Description,
@@ -32,6 +36,8 @@ public sealed record JobResponse(
             job.Id,
             job.Status,
             job.CreatedOn,
+            job.CanceledOn,
+            job.PaidOn,
             JobCustomerResponse.From(job.Customer),
             job.Address,
             job.Description,

@@ -70,4 +70,19 @@ public static class JobErrorCodes
     /// view only (field <c>visitId</c>; Story 3.3, Design Note 3.3-T1b, decision D1).
     /// </summary>
     public const string VisitPastLocked = "visit.past_locked";
+
+    /// <summary>Cancel is refused because the Job is Completed (field <c>id</c>; Story 3.5, Design Note 3.5-T1a).</summary>
+    public const string CompletedLocked = "job.completed_locked";
+
+    /// <summary>Cancel is refused because the Job is already Canceled (field <c>id</c>).</summary>
+    public const string AlreadyCanceled = "job.already_canceled";
+
+    /// <summary>Move to Active is refused because the Job is not Canceled (field <c>id</c>).</summary>
+    public const string NotCanceled = "job.not_canceled";
+
+    /// <summary>
+    /// A Visit is added, changed or deleted on a Completed or Canceled Job (field <c>jobId</c>); answered before every other
+    /// Job rule (decision A1).
+    /// </summary>
+    public const string JobLocked = "job.locked";
 }
