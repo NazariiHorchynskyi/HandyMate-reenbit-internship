@@ -74,6 +74,8 @@ describe('authInterceptor', () => {
   afterEach(() => {
     backend.verify();
     vi.useRealTimers();
+    // Spec files can share one localStorage: leave no session behind for the next file.
+    localStorage.clear();
   });
 
   function getJobs(): Promise<unknown> {

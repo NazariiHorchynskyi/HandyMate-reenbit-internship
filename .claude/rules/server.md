@@ -72,9 +72,11 @@ src/server/
 │   │   └── CustomerRules.cs          # Customer card field rules (reuses the Company profile phone rule)
 │   ├── Jobs/
 │   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits
-│   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Position = entered order) with its own id; no Provider of its own, reached only through its Job
+│   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Position = entered order, Version) with its own id; no Provider of its own, reached only through its Job
+│   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: too many Visits, the only Visit, a Visit that is over
 │   │   ├── JobStatus.cs              # Active (Completed and Canceled come with Story 3.5)
-│   │   └── JobRules.cs               # Description, purpose and Visit rules (today or later via TodayIn, an earlier end is the next day, up to 23 hours); the address keeps the Customer Address rules
+│   │   └── JobRules.cs               # Description, purpose and Visit rules (an earlier end is the next day; NowIn gives the Provider's local time,
+│   │                                 #   IsVisitLocked: a Visit is over once its day and its end have passed); the address keeps the Customer Address rules
 │   └── Providers/
 │       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version
 │       ├── ProviderPhone.cs, CompanyProfileRules.cs   # Phones and the Company profile field rules
@@ -93,7 +95,7 @@ src/server/
 │   │   └── AuthErrorCodes.cs         # Error codes the Api turns into responses
 │   ├── Providers/
 │   │   ├── ICurrentProvider.cs       # The signed-in Provider (implemented in Api)
-│   │   ├── GetProvider/              # GetProviderQuery + handler, IProviderReader port, ProviderProfile
+│   │   ├── GetProvider/              # GetProviderQuery + handler, IProviderReader port (profile; FindTimeZoneAsync for GET /api/me), ProviderProfile
 │   │   ├── CompleteOnboarding/, UpdateProfile/, UploadLogo/, RemoveLogo/, UpdateTaxAndTimeZone/
 │   │   │                             # Command + handler + result for each profile change
 │   │   ├── CompanyProfileValidator.cs, TaxAndTimeZoneValidator.cs  # Field errors before anything is loaded
@@ -111,8 +113,13 @@ src/server/
 │   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
 │   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
 │   ├── Jobs/
-│   │   ├── CreateJob/, GetJob/       # Command (or Query) + handler for each use case; create reads the saved Job back
-│   │   ├── JobValidator.cs           # Field errors in the order of the request body; the handler reads the Provider's time zone first (today)
+│   │   ├── CreateJob/, GetJob/, AddVisit/, UpdateVisit/, DeleteVisit/  # Command (or Query) + handler for each use case; create reads the saved Job back
+│   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
+│   │   ├── JobValidator.cs, VisitValidator.cs  # Field errors before anything is loaded; the Job one in the order of the request body; VisitValidator
+│   │   │                             #   holds the checks of one Visit (used by both) and refuses a Visit that is already over
+│   │   ├── OneLineTextValidator.cs   # The one-line text check shared by the description and the Visit purpose
+│   │   ├── VisitRuleErrors.cs        # Turns a broken Job rule (VisitRuleException) into its error code and field
+│   │   ├── VisitChangeResult.cs, VisitChangeStatus.cs, VisitDeleteResult.cs, VisitDeleteStatus.cs  # Outcomes of adding, updating and deleting a Visit
 │   │   └── JobInput.cs, JobDetails.cs, CreateJobResult.cs, JobError.cs, JobErrorCodes.cs, IJobRepository.cs
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail
 │   ├── Persistence/IUnitOfWork.cs
@@ -130,7 +137,9 @@ src/server/
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
 │   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
-│   │   ├── JobRepository.cs          # Jobs with their Visits: add, read with the Visits by date, start time and the entered order, Customer check
+│   │   ├── JobRepository.cs          # Jobs with their Visits: add, read with the Visits by date, start time and the entered order, find (tracked,
+│   │   │                             #   for Visit changes), Customer check
+│   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
 │   ├── Auth/                         # JwtTokenService, RefreshTokenStore, JwtSettings (+ validator)
@@ -146,7 +155,7 @@ src/server/
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # AuthController, EmailConfirmationController, PasswordResetController, MeController,
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
-│   │                                 #   StatusController
+│   │                                 #   VisitsController (GET /api/visits?date=), StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims
@@ -158,7 +167,8 @@ src/server/
 │
 └── tests/
     ├── Directory.Build.props         # Shared test settings and packages
-    ├── Shared/                       # Linked into the test projects that need it: SqlServerTestDatabase (Testcontainers), FakeFileStorage
+    ├── Shared/                       # Linked into the test projects that need it: SqlServerTestDatabase (Testcontainers), FakeFileStorage,
+    │                                 #   FixedCurrentProvider
     ├── ServiceProvider.Domain.Tests/
     ├── ServiceProvider.Application.Tests/
     ├── ServiceProvider.Infrastructure.Tests/

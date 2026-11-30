@@ -149,6 +149,25 @@ public sealed class CreateJobCommandHandlerTests
         }
     }
 
+    // One rule with an added Visit (Design Note 3.3-T1b): a Visit from 11:00 PM yesterday still running is accepted.
+    [Fact]
+    public async Task A_Visit_from_11_PM_yesterday_to_1_AM_is_accepted_at_12_30_AM()
+    {
+        // 06:30 UTC on Nov 25 is 12:30 AM in Chicago.
+        var handler = new CreateJobCommandHandler(
+            _repository, _providerRepository, _currentProvider, new FixedTimeProvider(new DateTimeOffset(2026, 11, 25, 6, 30, 0, TimeSpan.Zero)));
+        var input = ValidInput() with
+        {
+            Visits = [new VisitCardInput(new DateOnly(2026, 11, 24), new TimeOnly(23, 0), new TimeOnly(1, 0), "Inspect the leak")],
+        };
+
+        var result = await handler.HandleAsync(new CreateJobCommand(input), CancellationToken.None);
+
+        Assert.Equal(CreateJobStatus.Created, result.Status);
+        Assert.Equal(new DateOnly(2026, 11, 25), _added!.CreatedOn);
+        Assert.Equal(new DateOnly(2026, 11, 24), Assert.Single(_added.Visits).Date);
+    }
+
     [Fact]
     public async Task A_missing_or_another_Providers_Customer_is_customer_not_found_and_adds_nothing()
     {
@@ -176,6 +195,6 @@ public sealed class CreateJobCommandHandlerTests
         new JobCustomer(job.CustomerId, "Read back", "read@example.com", null),
         job.Address,
         job.Description,
-        [.. job.Visits.Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose))],
+        [.. job.Visits.Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version))],
         job.Version);
 }

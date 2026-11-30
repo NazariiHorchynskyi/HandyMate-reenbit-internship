@@ -1472,7 +1472,7 @@
           "Jobs"
         ],
         "summary": "Creates a Job of the signed-in Provider with its Visits (Story 3.1).",
-        "description": "The answer is `201` with the Job (`status` `Active`, `version` 0, `createdOn` today in the Provider's time zone, the Visits sorted by date, then start time, then the order they were entered in) and its address in `Location`. Invalid fields return `validation.failed` with every field error at once (`job.*` and `visit.*` codes, each on the field it belongs to), and nothing is saved. A Visit dated before today in the Provider's time zone is `visit.date_in_past`; an end time earlier than the start time means the next day, so only an end equal to the start is `visit.end_not_after_start`, and a Visit longer than 23 hours is `visit.duration_too_long`. A missing or another Provider's Customer is `job.customer_not_found` on `customerId`, checked only when every other field is valid.",
+        "description": "The answer is `201` with the Job (`status` `Active`, `version` 0, `createdOn` today in the Provider's time zone, the Visits sorted by date, then start time, then the order they were entered in) and its address in `Location`. Invalid fields return `validation.failed` with every field error at once (`job.*` and `visit.*` codes, each on the field it belongs to), and nothing is saved. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past`, the same rule as for an added Visit; an end time earlier than the start time means the next day, so only an end equal to the start is `visit.end_not_after_start`. A missing or another Provider's Customer is `job.customer_not_found` on `customerId`, checked only when every other field is valid.",
         "operationId": "CreateJob",
         "requestBody": {
           "content": {
@@ -1621,13 +1621,331 @@
         }
       }
     },
+    "/api/jobs/{jobId}/visits": {
+      "post": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Adds a Visit to a Job of the signed-in Provider (Story 3.3).",
+        "description": "All four fields are required. An end time earlier than the start time means the next day, so only an end equal to the start is `visit.end_not_after_start`. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past` on `date`, so today is fine at any time of day. The answer is `201` with the Visit (`version` 0) and the Job's address in `Location`. A Visit that overlaps another is saved. Invalid fields return `validation.failed` with every field error at once (`visit.*` codes, each on the plain field name: `date`, `startTime`, `endTime`, `purpose`), and nothing is saved. A Job that already has 5 Visits returns `400 validation.failed` with `job.too_many_visits` on `visits`. Adding a Visit raises the Job's `version` by 1, so the client reads the Job again; a save that lost a race with another device returns `409 resource.changed_elsewhere`. Another Provider's Job returns the same `404 resource.not_found` as a missing one.",
+        "operationId": "AddVisit",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddVisitRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddVisitRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddVisitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{jobId}/visits/{visitId}": {
+      "put": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Replaces every field of a Visit (Story 3.3).",
+        "description": "Send the `version` last read; an older one returns `409 resource.changed_elsewhere` and the client reloads. The answer is the Visit with `version` raised by 1; the Job's `version` does not change. Invalid fields return `validation.failed` with every field error at once, with the rules of the add body (a Visit that would already be over is `visit.date_in_past` on `date`). A Visit that is over (its day and its end have both passed in the Provider's time zone; 11:00 PM to 1:00 AM stays editable until 1:00 AM the next day) is view only: `400 validation.failed` with `visit.past_locked` on `visitId`. A Job or Visit that does not exist, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`.",
+        "operationId": "UpdateVisit",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVisitRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVisitRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVisitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Deletes a Visit of a Job for good (Story 3.3).",
+        "description": "No body and no `version`. The answer is `204`. The only Visit of a Job cannot be deleted (`400 validation.failed` with `job.visits_required` on `visits`), and neither can a Visit that is over, its day and its end having both passed in the Provider's time zone (`visit.past_locked` on `visitId`, answered first). Deleting a Visit raises the Job's `version` by 1, so the client reads the Job again; a save that lost a race with another device returns `409 resource.changed_elsewhere`. A Job or Visit that does not exist, was already deleted, is another Job's, or belongs to another Provider returns the same `404 resource.not_found`.",
+        "operationId": "DeleteVisit",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "visitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/me": {
       "get": {
         "tags": [
           "Me"
         ],
-        "summary": "Returns the signed-in user: the email, whether it is verified (Story 1.2), and the Provider id (Story 1.5).",
-        "description": "The user comes from the access token. Never cached (`Cache-Control: no-store`): the client reads it when the app shell starts and decides from `emailVerified` whether to show the confirm-your-email banner. `providerId` comes from the access token and is the id for the `/api/providers/{id}` endpoints. A missing or invalid token, or a user that no longer exists, returns `auth.unauthorized`.",
+        "summary": "Returns the signed-in user: the email, whether it is verified (Story 1.2), the Provider id (Story 1.5) and the Provider's time zone (Story 3.3).",
+        "description": "The user comes from the access token. Never cached (`Cache-Control: no-store`): the client reads it when the app shell starts and decides from `emailVerified` whether to show the confirm-your-email banner. `providerId` comes from the access token and is the id for the `/api/providers/{id}` endpoints. `timeZoneId` is the Provider's IANA time zone, in which the client tells today and a Visit that is over; null when the Provider row is missing or the read fails (the client then uses the browser's zone). A missing or invalid token, or a user that no longer exists, returns `auth.unauthorized`.",
         "operationId": "GetMe",
         "responses": {
           "200": {
@@ -2536,10 +2854,128 @@
           }
         }
       }
+    },
+    "/api/visits": {
+      "get": {
+        "tags": [
+          "Visits"
+        ],
+        "summary": "Lists the signed-in Provider's Visits dated the day before, the given day and the next day, on every Job (Story 3.3).",
+        "description": "The answer covers three days, not one: the Visits dated the day before `date`, on `date` and the next day, so a Visit that runs past midnight is found from either day. Each Visit has its `visitId`, its `jobId`, its own `date` and its local start and end times; an end time earlier than the start time means the next day. They are sorted by date, then start time, then Job id and Visit id. A Provider with no Visits in those days gets an empty list. A missing or malformed `date` returns `400 validation.failed`.",
+        "operationId": "ListVisits",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "description": "The picked day, e.g. `2026-11-25`.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayVisitResponse"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayVisitResponse"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DayVisitResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AddVisitRequest": {
+        "required": [
+          "date",
+          "startTime",
+          "endTime",
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The day, e.g. `2026-11-25`; required. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past`, so today is fine at any time of day. A value that is not a date makes the whole body unreadable (`validation.failed` without field errors).",
+            "format": "date",
+            "nullable": true
+          },
+          "startTime": {
+            "type": "string",
+            "description": "The local start time, e.g. `14:30:00`; required.",
+            "format": "time",
+            "nullable": true
+          },
+          "endTime": {
+            "type": "string",
+            "description": "The local end time; required and not equal to the start time (`visit.end_not_after_start`). An end earlier than the start means the next day, e.g. `23:00:00` to `01:00:00` is one Visit of two hours.",
+            "format": "time",
+            "nullable": true
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What the Visit is for; required, trimmed, one line, up to 100 characters, any other characters allowed.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/jobs/{jobId}/visits`: one new Visit, in the Provider's local time, without a time zone. All four fields are required."
+      },
       "ApiDuplicateCustomer": {
         "required": [
           "id",
@@ -2638,10 +3074,10 @@
               "visit.start_time_required",
               "visit.end_time_required",
               "visit.end_not_after_start",
-              "visit.duration_too_long",
               "visit.purpose_required",
               "visit.purpose_too_long",
-              "visit.purpose_invalid"
+              "visit.purpose_invalid",
+              "visit.past_locked"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -2739,10 +3175,10 @@
               "visit.start_time_required",
               "visit.end_time_required",
               "visit.end_not_after_start",
-              "visit.duration_too_long",
               "visit.purpose_required",
               "visit.purpose_too_long",
-              "visit.purpose_invalid"
+              "visit.purpose_invalid",
+              "visit.past_locked"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -3060,7 +3496,7 @@
         "properties": {
           "date": {
             "type": "string",
-            "description": "The day, e.g. `2026-11-25`; required, today or later in the Provider's time zone (an earlier day is `visit.date_in_past`). A value that is not a date makes the whole body unreadable (`validation.failed` without field errors).",
+            "description": "The day, e.g. `2026-11-25`; required. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past`, the same rule as for an added Visit, so today is fine at any time of day. A value that is not a date makes the whole body unreadable (`validation.failed` without field errors).",
             "format": "date",
             "nullable": true
           },
@@ -3072,7 +3508,7 @@
           },
           "endTime": {
             "type": "string",
-            "description": "The local end time; required and not equal to the start time (`visit.end_not_after_start`). An end earlier than the start means the next day, e.g. `23:00:00` to `01:00:00` is one Visit of two hours. At most 23 hours after the start (`visit.duration_too_long`), so `09:00:00` to `08:00:00` is the longest from 9 AM.",
+            "description": "The local end time; required and not equal to the start time (`visit.end_not_after_start`). An end earlier than the start means the next day, e.g. `23:00:00` to `01:00:00` is one Visit of two hours.",
             "format": "time",
             "nullable": true
           },
@@ -3281,6 +3717,44 @@
         },
         "description": "A Customer card (P-10), with the private notes. Only the Customer card endpoints return it."
       },
+      "DayVisitResponse": {
+        "required": [
+          "visitId",
+          "jobId",
+          "date",
+          "startTime",
+          "endTime"
+        ],
+        "type": "object",
+        "properties": {
+          "visitId": {
+            "type": "string",
+            "description": "The Visit id.",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "The Job the Visit belongs to.",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "The day of the Visit, e.g. `2026-11-25`: the picked day, the day before or the next day.",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string",
+            "description": "The local start time, e.g. `14:30:00`.",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "The local end time; earlier than the start time when the Visit ends the next day.",
+            "format": "time"
+          }
+        },
+        "description": "One Visit of the signed-in Provider around the picked day, in the Provider's local time, without a time zone (Story 3.3, the overlap warning)."
+      },
       "ForgotPasswordRequest": {
         "required": [
           "email"
@@ -3388,7 +3862,8 @@
         "required": [
           "email",
           "emailVerified",
-          "providerId"
+          "providerId",
+          "timeZoneId"
         ],
         "type": "object",
         "properties": {
@@ -3404,6 +3879,11 @@
             "type": "string",
             "description": "The user's Provider: the `{id}` of the `/api/providers/{id}` endpoints.",
             "format": "uuid"
+          },
+          "timeZoneId": {
+            "type": "string",
+            "description": "The Provider's IANA time zone, e.g. `America/Chicago`: the client tells \"today\" and a Visit that is over in it. Null when the Provider row is missing or the read fails; the client then uses the browser's zone.",
+            "nullable": true
           }
         },
         "description": "The signed-in user, as returned by `GET /api/me`."
@@ -3870,13 +4350,55 @@
         },
         "description": "Body of `PUT /api/providers/{id}/tax-and-time-zone`: the Tax settings and the time zone, saved together."
       },
+      "UpdateVisitRequest": {
+        "required": [
+          "date",
+          "startTime",
+          "endTime",
+          "purpose",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "Required; a Visit that would already be over is `visit.date_in_past`, see AddVisitRequest.",
+            "format": "date",
+            "nullable": true
+          },
+          "startTime": {
+            "type": "string",
+            "description": "Required.",
+            "format": "time",
+            "nullable": true
+          },
+          "endTime": {
+            "type": "string",
+            "description": "Required and not equal to the start time; an earlier end means the next day.",
+            "format": "time",
+            "nullable": true
+          },
+          "purpose": {
+            "type": "string",
+            "description": "Required.",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Visit as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/jobs/{jobId}/visits/{visitId}`: the whole Visit, with the rules of the add body."
+      },
       "VisitResponse": {
         "required": [
           "id",
           "date",
           "startTime",
           "endTime",
-          "purpose"
+          "purpose",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -3903,6 +4425,11 @@
           "purpose": {
             "type": "string",
             "description": "What the Visit is for, trimmed."
+          },
+          "version": {
+            "type": "integer",
+            "description": "The Visit's edit-conflict version: 0 for a new Visit; send it back with `PUT`.",
+            "format": "int32"
           }
         },
         "description": "One Visit of a Job, in the Provider's local time, without a time zone."
@@ -3936,6 +4463,9 @@
     },
     {
       "name": "Status"
+    },
+    {
+      "name": "Visits"
     }
   ]
 }

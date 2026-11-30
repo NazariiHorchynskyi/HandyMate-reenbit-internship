@@ -1,5 +1,7 @@
 @use 'fields' as *;
 
+// Layouts: layouts/visits/new_job_visits_360, new_job_five_visits_360. The cards are `app-visit-card`.
+
 :host {
   display: block;
 }
@@ -12,28 +14,6 @@
   list-style: none;
 }
 
-// A card (new_job_filled_360): the date and time in bold, the purpose under them.
-.visit {
-  padding: var(--spacing-3) var(--spacing-4);
-  border: 1px solid var(--color-border-default);
-  border-radius: var(--rounded-md);
-  overflow-wrap: anywhere;
-}
-
-.when {
-  @include typography('label');
-
-  margin: 0;
-  color: var(--color-ink-primary);
-}
-
-.purpose {
-  @include typography('body');
-
-  margin: var(--spacing-1) 0 0;
-  color: var(--color-ink-secondary);
-}
-
 .visits + .add {
   margin-block-start: var(--spacing-2);
 }
@@ -41,6 +21,6 @@
 .add {
   @include text-action;
 
-  // Left-aligned under the cards, as a text link (new_job_filled_360).
+  // Left-aligned under the cards, as a text link (new_job_visits_360).
   margin-inline-start: calc(var(--spacing-1) * -1);
 }

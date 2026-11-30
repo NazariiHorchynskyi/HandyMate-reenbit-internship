@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Location, PlatformLocation } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterOutlet, Route, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -29,9 +29,9 @@ import { formatDate, formatTimeRange } from '../../../shared/formatting/formatti
 import { formatPhone } from '../../../shared/formatting/phone';
 import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { AddVisitSheet } from '../add-visit-sheet/add-visit-sheet';
 import { ChooseCustomer } from '../choose-customer/choose-customer';
 import { JobService } from '../job.service';
+import { VisitSheet } from '../visit-sheet/visit-sheet';
 import { NewJobPage } from './new-job-page';
 
 /*
@@ -41,14 +41,15 @@ import { NewJobPage } from './new-job-page';
  * screen or over the Customers screen. Everything is found by role, accessible name and visible text only, never by
  * CSS class or a child component's tag.
  *
- * The Choose customer screen (Story 3.2) and the Add visit sheet (Story 3.3) are placeholders in 3.1-T2c, so the specs
- * stand in for them. The contract the page has with them:
- * - the page shows `<app-choose-customer (chosen)="..." (closed)="...">` and `<app-add-visit-sheet (done)="..."
+ * The specs stand in for the Choose customer screen (Story 3.2) and the Visit sheet (Story 3.3; its own tests are in
+ * `visit-sheet.spec.ts` and `new-job-page-visits.spec.ts`). The contract the page has with them:
+ * - the page shows `<app-choose-customer (chosen)="..." (closed)="...">` and `<app-visit-sheet (saved)="..."
  *   (closed)="...">` in place of the New job form (one sheet at a time, as the Item
- *   picker does); the page keeps every value in its signals and draws the form again when the child closes; `chosen` returns the Customer (id, name, email, phones, addresses), `done` returns one Visit;
- * - the Add visit sheet (Story 3.3) owns turning the 12-hour time the Provider sees into the 24-hour `HH:mm:ss` of the
- *   request, so the stand-in returns finished request strings (`startTime: '09:00:00'`) and no test here converts;
- * - the specs replace the two placeholders in the page's `imports` with the stand-ins (`TestBed.overrideComponent`).
+ *   picker does); the page keeps every value in its signals and draws the form again when the child closes; `chosen` returns the Customer (id, name, email, phones, addresses), `saved` returns one Visit;
+ * - the Visit sheet owns turning what the Provider picks into the `HH:mm:ss` of the request, so the stand-in returns
+ *   finished request strings (`startTime: '09:00:00'`) and no test here converts;
+ * - Back on the Visit sheet calls its `requestClose()`, which the stand-in answers with `closed`;
+ * - the specs replace the two children in the page's `imports` with the stand-ins (`TestBed.overrideComponent`).
  */
 
 /** What Choose customer returns: the part of `CustomerResponse` the form reads. */
@@ -120,7 +121,7 @@ function shownTime(visit: CreateVisitRequest): string {
   return formatTimeRange(visit.startTime ?? '', visit.endTime ?? '');
 }
 
-/** What the Add visit stand-in returns next, in order. */
+/** What the Visit sheet stand-in returns next, in order. */
 let visitQueue: CreateVisitRequest[] = [];
 
 /** Stands in for the Choose customer screen of Story 3.2. */
@@ -148,9 +149,9 @@ class ChooseCustomerStub {
   }
 }
 
-/** Stands in for the Add visit sheet of Story 3.3: one tap returns the next Visit of `visitQueue`. */
+/** Stands in for the Visit sheet of Story 3.3 (Add visit): one tap returns the next Visit of `visitQueue`. */
 @Component({
-  selector: 'app-add-visit-sheet',
+  selector: 'app-visit-sheet',
   template: `
     <div role="dialog" aria-labelledby="add-visit-title" tabindex="-1">
       <h2 id="add-visit-title">Add visit</h2>
@@ -161,26 +162,38 @@ class ChooseCustomerStub {
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-class AddVisitSheetStub {
-  readonly done = output<CreateVisitRequest>();
+class VisitSheetStub {
+  /** The real sheet's inputs; the stand-in always acts as Add visit. */
+  readonly visit = input<unknown>(null);
+  readonly canDelete = input(false);
+  readonly locked = input(false);
+  readonly unsaved = input(false);
+  readonly otherVisits = input<unknown>([]);
+
+  readonly saved = output<CreateVisitRequest>();
   readonly closed = output<void>();
+
+  /** Back: the real sheet closes as its ✕ does. */
+  requestClose(): void {
+    this.closed.emit();
+  }
 
   protected choose(): void {
     const visit = visitQueue.shift();
     if (!visit) {
-      throw new Error('The test queued no Visit for the Add visit stand-in');
+      throw new Error('The test queued no Visit for the Visit sheet stand-in');
     }
-    this.done.emit(visit);
+    this.saved.emit(visit);
   }
 
   /** A double tap: the sheet emits again before the page has removed it. */
   protected chooseTwice(): void {
     const visit = visitQueue.shift();
     if (!visit) {
-      throw new Error('The test queued no Visit for the Add visit stand-in');
+      throw new Error('the The test queued no Visit for the Visit sheet stand-in');
     }
-    this.done.emit(visit);
-    this.done.emit(visit);
+    this.saved.emit(visit);
+    this.saved.emit(visit);
   }
 }
 
@@ -293,8 +306,8 @@ describe('NewJobPage', () => {
       ],
     });
     TestBed.overrideComponent(NewJobPage, {
-      remove: { imports: [ChooseCustomer, AddVisitSheet] },
-      add: { imports: [ChooseCustomerStub, AddVisitSheetStub] },
+      remove: { imports: [ChooseCustomer, VisitSheet] },
+      add: { imports: [ChooseCustomerStub, VisitSheetStub] },
     });
     backend = TestBed.inject(HttpTestingController);
     // The app does this in its initial navigation, which the harness skips: the router follows browser Back.
@@ -502,7 +515,7 @@ describe('NewJobPage', () => {
     await tap(dialog('Choose customer'), customer.name);
   }
 
-  /** Taps Add visit and returns `visit` from the stand-in for the Add visit sheet. */
+  /** Taps Add visit and returns `visit` from the stand-in for the Visit sheet. */
   async function addVisit(visit: CreateVisitRequest): Promise<void> {
     visitQueue.push(visit);
     await tap(newJob(), 'Add visit');

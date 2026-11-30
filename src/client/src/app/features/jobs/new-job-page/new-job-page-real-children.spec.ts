@@ -7,9 +7,10 @@ import { JobService } from '../job.service';
 import { NewJobPage } from './new-job-page';
 
 /*
- * The New job page with the real Choose customer and Add visit sheet (no `overrideComponent`), so the real `chosen` and
- * `closed` outputs are proven. The server is stubbed at the client: the list has one Customer. Everything is found by
- * role, accessible name and visible text only.
+ * The New job page with the real Choose customer and Visit sheet (no `overrideComponent`), so the real `chosen` and
+ * `closed` outputs are proven (the Visit sheet's `saved` and `deleted` in `new-job-page-visits.spec.ts`). The
+ * server is stubbed at the client: the list has one Customer. Everything is found by role, accessible name and visible
+ * text only.
  */
 
 const ANA: CustomerListItemResponse = {
@@ -20,7 +21,7 @@ const ANA: CustomerListItemResponse = {
   firstAddress: '12 Oak St, Austin, TX',
 };
 
-describe('NewJobPage with the real Choose customer and Add visit sheet', () => {
+describe('NewJobPage with the real Choose customer and Visit sheet', () => {
   let fixture: ComponentFixture<NewJobPage>;
 
   beforeEach(async () => {
@@ -28,7 +29,7 @@ describe('NewJobPage with the real Choose customer and Add visit sheet', () => {
       providers: [
         provideRouter([]),
         ToastService,
-        { provide: JobService, useValue: { create: () => of() } },
+        { provide: JobService, useValue: { create: () => of(), visitsOn: () => of([]) } },
         {
           provide: CustomersClient,
           useValue: { listCustomers: () => of({ items: [ANA], archivedCount: 0 }) },
@@ -113,7 +114,7 @@ describe('NewJobPage with the real Choose customer and Add visit sheet', () => {
     expect(text(button(ANA.name))).toContain(ANA.email);
   });
 
-  it('returns to the form on the ✕ of the Add visit placeholder', async () => {
+  it('returns to the form on the ✕ of the real Visit sheet', async () => {
     await tap('Add visit');
     expect(dialogNamed('Add visit')).not.toBeNull();
     expect(dialogNamed('New job')).toBeNull();

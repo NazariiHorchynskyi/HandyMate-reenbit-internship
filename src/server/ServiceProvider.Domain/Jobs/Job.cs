@@ -63,9 +63,9 @@ public sealed class Job : IProviderOwned
     /// <param name="address">Optional; the Customer address rules, up to 250 characters. Empty means none.</param>
     /// <param name="description">Required; trimmed, one line, up to 100 characters.</param>
     /// <param name="visits">
-    /// 1 to 5; each on <see cref="CreatedOn"/> or later, its purpose trimmed, one line, up to 100 characters, and its end
-    /// not equal to its start. An end earlier than the start means the next day (Design Note 3.1-T1b, decision F), so
-    /// 11:00 PM to 1:00 AM is stored as given; at most 23 hours long. Each Visit's Position is its index in this list.
+    /// 1 to 5; each not already over in <paramref name="timeZoneId"/> (<see cref="JobRules.IsVisitLocked"/>, the rule of
+    /// <see cref="AddVisit"/>), its purpose trimmed, one line, up to 100 characters, and its end not equal to its start. An end earlier than the start means the next day (Design Note 3.1-T1b, decision F), so
+    /// 11:00 PM to 1:00 AM is stored as given. Each Visit's Position is its index in this list.
     /// </param>
     /// <exception cref="ArgumentException">
     /// The Provider or Customer id is empty, the time is not UTC, the time zone is unknown, or a value breaks a rule.
@@ -92,13 +92,14 @@ public sealed class Job : IProviderOwned
         }
 
         // Checks the UTC offset and the time zone too.
-        var today = JobRules.TodayIn(utcNow, timeZoneId);
+        var localNow = JobRules.NowIn(utcNow, timeZoneId);
+        var today = DateOnly.FromDateTime(localNow);
 
         // Every value is checked before anything is made, as for the Customer card.
         var cleanAddress = GuardAddress(address);
         var cleanDescription = GuardOneLineText(description, JobRules.DescriptionMaxLength, nameof(description))
             ?? throw new ArgumentException("Description is required.", nameof(description));
-        var cleanVisits = GuardVisits(visits, today);
+        var cleanVisits = GuardVisits(visits, localNow);
 
         var job = new Job
         {
@@ -114,9 +115,116 @@ public sealed class Job : IProviderOwned
         };
         // Each Visit keeps its index in the list as its Position: the entered order.
         job._visits.AddRange(cleanVisits.Select((visit, position) =>
-            Visit.Create(job.Id, position, utcNow, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose)));
+            // A version 7 GUID, made from the creation time.
+            Visit.Create(Guid.CreateVersion7(utcNow), job.Id, position, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose)));
         return job;
     }
+
+    /// <summary>
+    /// Adds a Visit at <see cref="Visit.Version"/> 0, after the others in the entered order (<see cref="Visit.Position"/> one
+    /// above the highest), and raises <see cref="Version"/> by 1, so a second device that read the Job before cannot add a
+    /// 6th Visit (Story 3.3, Design Note 3.3-T1a, decision C1). Overlapping Visits are allowed.
+    /// </summary>
+    /// <param name="visit">
+    /// The Visit as typed: purpose trimmed, one line, up to 100 characters; the end not equal to the start (an earlier end
+    /// is the next day); not already over at <paramref name="localNow"/> (<see cref="JobRules.IsVisitLocked"/>).
+    /// </param>
+    /// <param name="utcNow">The current time: the new Visit's id is a version 7 GUID made from it.</param>
+    /// <param name="localNow">The local date and time now in the Provider's time zone (<see cref="JobRules.NowIn"/>).</param>
+    /// <returns>The new Visit, with its own id and <see cref="Visit.JobId"/> set to <see cref="Id"/>.</returns>
+    /// <exception cref="VisitRuleException"><see cref="VisitRule.TooManyVisits"/>: the Job already has 5 Visits.</exception>
+    /// <exception cref="ArgumentException">A value breaks a rule, or the Visit would already be over.</exception>
+    public Visit AddVisit(VisitInput visit, DateTimeOffset utcNow, DateTime localNow)
+    {
+        var clean = GuardVisit(visit);
+        GuardNotOver(clean, localNow);
+
+        if (_visits.Count >= JobRules.MaxVisits)
+        {
+            throw new VisitRuleException(VisitRule.TooManyVisits);
+        }
+
+        var position = _visits.Count == 0 ? 0 : _visits.Max(each => each.Position) + 1;
+
+        // A version 7 GUID, made from the current time.
+        var added = Visit.Create(Guid.CreateVersion7(utcNow), Id, position, clean.Date, clean.StartTime, clean.EndTime, clean.Purpose);
+        _visits.Add(added);
+        Version++;
+        return added;
+    }
+
+    /// <summary>
+    /// Replaces every field of one Visit and raises only that Visit's <see cref="Visit.Version"/> by 1; <see cref="Version"/>
+    /// does not change.
+    /// </summary>
+    /// <param name="visitId">A Visit of this Job.</param>
+    /// <param name="visit">The Visit as typed; the same rules as <see cref="AddVisit"/>.</param>
+    /// <param name="localNow">
+    /// The local date and time now in the Provider's time zone (<see cref="JobRules.NowIn"/>). A Visit is locked once its day
+    /// and its end have both passed (<see cref="JobRules.IsVisitLocked"/>): a Visit dated today is not.
+    /// </param>
+    /// <exception cref="VisitRuleException"><see cref="VisitRule.PastLocked"/>: the stored Visit is over.</exception>
+    /// <exception cref="ArgumentException">
+    /// The id is not a Visit of this Job, a value breaks a rule, or the new values would already be over.
+    /// </exception>
+    public void UpdateVisit(Guid visitId, VisitInput visit, DateTime localNow)
+    {
+        var stored = FindVisit(visitId);
+        var clean = GuardVisit(visit);
+
+        if (IsOver(stored, localNow))
+        {
+            throw new VisitRuleException(VisitRule.PastLocked);
+        }
+
+        GuardNotOver(clean, localNow);
+
+        stored.Update(clean.Date, clean.StartTime, clean.EndTime, clean.Purpose);
+    }
+
+    /// <summary>Removes one Visit and raises <see cref="Version"/> by 1, as <see cref="AddVisit"/> does.</summary>
+    /// <param name="visitId">A Visit of this Job.</param>
+    /// <param name="localNow">
+    /// The local date and time now in the Provider's time zone (<see cref="JobRules.NowIn"/>); a Visit that is over
+    /// (<see cref="JobRules.IsVisitLocked"/>) is locked.
+    /// </param>
+    /// <exception cref="VisitRuleException">
+    /// <see cref="VisitRule.PastLocked"/> for a Visit that is over, checked first (Design Note 3.3-T1b, decision C1);
+    /// <see cref="VisitRule.VisitsRequired"/> for the only Visit.
+    /// </exception>
+    /// <exception cref="ArgumentException">The id is not a Visit of this Job.</exception>
+    public void RemoveVisit(Guid visitId, DateTime localNow)
+    {
+        var stored = FindVisit(visitId);
+
+        if (IsOver(stored, localNow))
+        {
+            throw new VisitRuleException(VisitRule.PastLocked);
+        }
+
+        if (_visits.Count <= JobRules.MinVisits)
+        {
+            throw new VisitRuleException(VisitRule.VisitsRequired);
+        }
+
+        _visits.Remove(stored);
+        Version++;
+    }
+
+    private static bool IsOver(Visit visit, DateTime localNow) =>
+        JobRules.IsVisitLocked(visit.Date, visit.StartTime, visit.EndTime, localNow);
+
+    private static void GuardNotOver(VisitInput visit, DateTime localNow)
+    {
+        if (JobRules.IsVisitLocked(visit.Date, visit.StartTime, visit.EndTime, localNow))
+        {
+            throw new ArgumentException("A Visit cannot be already over in the Provider's time zone.", nameof(visit));
+        }
+    }
+
+    private Visit FindVisit(Guid visitId) =>
+        _visits.Find(visit => visit.Id == visitId)
+            ?? throw new ArgumentException("The Visit is not a Visit of this Job.", nameof(visitId));
 
     private static string? GuardAddress(string? address)
     {
@@ -161,7 +269,7 @@ public sealed class Job : IProviderOwned
         return cleaned;
     }
 
-    private static List<VisitInput> GuardVisits(IReadOnlyList<VisitInput> visits, DateOnly today)
+    private static List<VisitInput> GuardVisits(IReadOnlyList<VisitInput> visits, DateTime localNow)
     {
         if (visits.Count is < JobRules.MinVisits or > JobRules.MaxVisits)
         {
@@ -169,27 +277,24 @@ public sealed class Job : IProviderOwned
                 $"A Job needs {JobRules.MinVisits} to {JobRules.MaxVisits} Visits.", nameof(visits));
         }
 
-        return [.. visits.Select(visit => GuardVisit(visit, today))];
+        return [.. visits.Select(visit =>
+        {
+            var clean = GuardVisit(visit);
+            GuardNotOver(clean, localNow);
+            return clean;
+        })];
     }
 
-    private static VisitInput GuardVisit(VisitInput visit, DateOnly today)
+    // The rules of every Visit, new or changed; the caller adds the date rule (a day for a new Job, the lock for a Visit
+    // added to or changed on a Job).
+    private static VisitInput GuardVisit(VisitInput visit)
     {
         ArgumentNullException.ThrowIfNull(visit);
-
-        if (visit.Date < today)
-        {
-            throw new ArgumentException("A Visit cannot be before today in the Provider's time zone.", nameof(visit));
-        }
 
         // An earlier end is the next day (decision F); only a Visit of no length is refused.
         if (visit.EndTime == visit.StartTime)
         {
             throw new ArgumentException("A Visit's end time must differ from its start time.", nameof(visit));
-        }
-
-        if (JobRules.VisitLength(visit.StartTime, visit.EndTime) > TimeSpan.FromHours(JobRules.MaxVisitHours))
-        {
-            throw new ArgumentException($"A Visit can be at most {JobRules.MaxVisitHours} hours long.", nameof(visit));
         }
 
         var purpose = GuardOneLineText(visit.Purpose, JobRules.PurposeMaxLength, nameof(visit))

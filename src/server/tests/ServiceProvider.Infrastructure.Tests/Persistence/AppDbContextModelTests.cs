@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 
+using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Infrastructure.Persistence;
@@ -119,6 +120,20 @@ public sealed class AppDbContextModelTests
 
         Assert.True(version.IsConcurrencyToken);
         Assert.Equal(0, version.GetDefaultValue());
+    }
+
+    [Fact]
+    public void Job_Version_and_the_owned_Visit_Version_are_concurrency_tokens_with_default_0()
+    {
+        var jobVersion = GetEntityType<Job>().FindProperty(nameof(Job.Version))!;
+        var visits = GetAppDbContextModel().GetEntityTypes().Single(t => t.ClrType == typeof(Visit));
+        var visitVersion = visits.FindProperty(nameof(Visit.Version))!;
+
+        Assert.True(jobVersion.IsConcurrencyToken);
+        Assert.Equal(0, jobVersion.GetDefaultValue());
+        Assert.True(visits.IsOwned());
+        Assert.True(visitVersion.IsConcurrencyToken);
+        Assert.Equal(0, visitVersion.GetDefaultValue());
     }
 
     [Fact]

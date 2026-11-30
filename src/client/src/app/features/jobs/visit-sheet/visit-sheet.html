@@ -1,0 +1,155 @@
+@if (mode() === 'view') {
+  <!-- View only (visit_past_view_360): the values as text and Close. -->
+  <app-sheet [heading]="heading()" (closeRequested)="onCloseRequested($event)">
+    @if (shown(); as values) {
+      <dl class="values">
+        <div>
+          <dt class="value-label">Date</dt>
+          <dd class="value">{{ values.date }}</dd>
+        </div>
+        <div>
+          <dt class="value-label">Start time</dt>
+          <dd class="value">{{ values.start }}</dd>
+        </div>
+        <div>
+          <dt class="value-label">End time</dt>
+          <dd class="value">{{ values.end }}</dd>
+        </div>
+        <div>
+          <dt class="value-label">Purpose</dt>
+          <dd class="value purpose-value">{{ values.purpose }}</dd>
+        </div>
+      </dl>
+      @if (values.over) {
+        <p class="over">
+          <app-icon class="over-icon" name="lock" />
+          <span>This visit is over. It can't be changed.</span>
+        </p>
+      }
+    }
+    <div appSheetFooter>
+      <button class="close-button" type="button" (click)="closed.emit()">Close</button>
+    </div>
+  </app-sheet>
+} @else {
+  <form [formRoot]="form">
+    <app-sheet [heading]="heading()" [dirty]="dirty()" (closeRequested)="onCloseRequested($event)">
+      <div class="column">
+        @if (becameOver()) {
+          <app-banner #overMessage variant="danger" announce="alert">{{
+            pastLockedText
+          }}</app-banner>
+        }
+
+        <div>
+          <label class="label" for="visit-date">Date <span aria-hidden="true">*</span></label>
+          <div class="box">
+            <input
+              id="visit-date"
+              class="input picker"
+              type="date"
+              [formField]="form.date"
+              [attr.min]="minDate()"
+              [attr.aria-invalid]="dateErrors().length > 0 ? 'true' : null"
+              [attr.aria-describedby]="dateErrors().length > 0 ? 'visit-date-error' : null"
+            />
+            <app-icon class="box-icon" name="calendar" />
+          </div>
+          @if (dateErrors().length > 0) {
+            <app-field-error errorId="visit-date-error" [messages]="dateErrors()" />
+          }
+        </div>
+
+        <div>
+          <label class="label" for="visit-start"
+            >Start time <span aria-hidden="true">*</span></label
+          >
+          <div class="box">
+            <input
+              id="visit-start"
+              class="input picker"
+              type="time"
+              [class.empty]="form.start().value() === ''"
+              [formField]="form.start"
+              [attr.aria-invalid]="startErrors().length > 0 ? 'true' : null"
+              [attr.aria-describedby]="startErrors().length > 0 ? 'visit-start-error' : null"
+            />
+            @if (form.start().value() === '') {
+              <span class="box-hint" aria-hidden="true">Choose time</span>
+            }
+            <app-icon class="box-icon" name="clock" />
+          </div>
+          @if (startErrors().length > 0) {
+            <app-field-error errorId="visit-start-error" [messages]="startErrors()" />
+          }
+        </div>
+
+        <div>
+          <label class="label" for="visit-end">End time <span aria-hidden="true">*</span></label>
+          <div class="box">
+            <input
+              id="visit-end"
+              class="input picker"
+              type="time"
+              [class.empty]="form.end().value() === ''"
+              [formField]="form.end"
+              [attr.aria-invalid]="endErrors().length > 0 ? 'true' : null"
+              [attr.aria-describedby]="endErrors().length > 0 ? 'visit-end-error' : null"
+            />
+            @if (form.end().value() === '') {
+              <span class="box-hint" aria-hidden="true">Choose time</span>
+            }
+            <app-icon class="box-icon" name="clock" />
+          </div>
+          @if (endErrors().length > 0) {
+            <app-field-error errorId="visit-end-error" [messages]="endErrors()" />
+          }
+        </div>
+
+        <!-- The one live region, always rendered, so screen readers announce the warning when it comes in. -->
+        <div role="status">
+          @if (overlapText(); as warning) {
+            <!-- Advice, not an error (add_visit_overlap): no role of its own, and Save still saves. -->
+            <app-banner variant="warning" [announce]="null">{{ warning }}</app-banner>
+          }
+        </div>
+
+        <div>
+          <label class="label" for="visit-purpose">Purpose <span aria-hidden="true">*</span></label>
+          <textarea
+            id="visit-purpose"
+            class="input purpose"
+            rows="2"
+            [formField]="form.purpose"
+            autocapitalize="sentences"
+            [attr.aria-invalid]="purposeErrors().length > 0 ? 'true' : null"
+            [attr.aria-describedby]="purposeErrors().length > 0 ? 'visit-purpose-error' : null"
+            (keydown.enter)="blockEnter($event)"
+            (input)="keepOneLine($event)"
+          ></textarea>
+          @if (purposeErrors().length > 0) {
+            <app-field-error errorId="visit-purpose-error" [messages]="purposeErrors()" />
+          }
+        </div>
+
+        @if (mode() === 'edit' && canDelete()) {
+          <button class="delete-button" type="button" (click)="askDelete()">Delete visit</button>
+        }
+      </div>
+
+      @if (confirmingDelete()) {
+        <app-confirm-dialog
+          heading="Delete this visit?"
+          text="It will be removed from this job."
+          actionLabel="Delete"
+          keepLabel="Keep visit"
+          actionVariant="danger"
+          (confirmed)="confirmDelete()"
+          (cancelled)="keepVisit()"
+        />
+      }
+
+      <app-form-footer #footer appSheetFooter [dirty]="dirty()" (closed)="closed.emit()" />
+    </app-sheet>
+  </form>
+}
