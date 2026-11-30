@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import {
   AddVisitRequest,
   CreateJobRequest,
+  JobListResponse,
   JobResponse,
   JobsClient,
   UpdateVisitRequest,
@@ -24,6 +25,15 @@ export class JobService {
   /** `POST /api/jobs`: the saved Job (`201`, the same body as `GET /api/jobs/{id}`). */
   create(body: CreateJobRequest): Observable<JobResponse> {
     return this.client.createJob(body);
+  }
+
+  /**
+   * `GET /api/jobs`: every Job of the Provider with the Provider's local date, `{ today, items }` (Story 3.7).
+   *
+   * Stub for 3.7-T2 (tests); the next task builds it.
+   */
+  list(): Observable<JobListResponse> {
+    throw new Error('JobService.list() is not built');
   }
 
   /**
