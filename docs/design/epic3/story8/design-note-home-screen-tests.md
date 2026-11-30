@@ -153,3 +153,15 @@ None.
 - stubs, `fitCards`, `HomeService` and card tests – 20 min;
 - page and opening tests – 30 min;
 - `npm run check`, fixes – 10 min.
+
+## 9. Progress
+- **2026-11-30, done** as in section 4, on `task/home-screen-tests-#319` (from `task/home-screen-layouts-#319`, with `origin/task/home-endpoint-api` merged for `HomeClient`, `66a8107`):
+  - this note (`bd548d4`);
+  - the stubs (`fit-cards.ts` with `FIT_CARDS`, `home.service.ts`, `home-page/`, `home-visit-card/`) and the `fitCards`, `HomeService` and card tests (`f3c1bda`);
+  - the page and opening tests, with the change to decision B below (`0fc2501`).
+- **Tests: 25 new (33 runs with the `it.each` cases), all red by design.** `fitCards` (4 runs) and `HomeService` (1) fail on the stubs' "not built" error; the card (8), the page (19) and the opening (1) fail on assertions. No compile error; none passes at once. The other 2,491 tests pass; format check, lint and the build pass.
+- **Checked that they can pass:** a throwaway card, `fitCards`, `HomeService` and a minimal page made the first commit's 13 runs pass and 17 of the 19 page runs, the timer and the size change included; the other two ("‹ Home" with the title "Job", and "‹ Jobs") wait for the Job screen header of the build. The throwaway code was removed.
+- **Changed from the approved note:** `TestBed.overrideProvider(VISIT_NOW, …)` does not reach a standalone component's own `providers` (a throwaway spec read the real clock in Chicago), so the fixed "now" is added to the page with `TestBed.overrideComponent(HomePage, { add: { providers } })` (sections 3 B and 4, item 2). For the build: `VISIT_NOW` is read in `HomePage`, and the card gets `today` as an input.
+- **Left for the build (3.8-T2, step 3):** the existing tests of section 4.2, changed with the code.
+- **PR size:** about +1,070 lines in one PR (developer's decision), under the 1,200 split line; it goes up after the layouts PR is approved.
+- **Actual:** about 15 min (2026-11-30, 18:23–18:36, without the wait for the note's approval); the estimate was 1 h 15 min.
