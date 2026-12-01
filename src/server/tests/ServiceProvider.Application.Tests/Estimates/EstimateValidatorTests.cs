@@ -1,0 +1,132 @@
+﻿using ServiceProvider.Application.Estimates;
+using ServiceProvider.Domain.CatalogItems;
+
+namespace ServiceProvider.Application.Tests.Estimates;
+
+/// <summary>The field errors of a new Estimate's Line items (Story 4.1, Design Note 4.1-T1, section 2).</summary>
+public sealed class EstimateValidatorTests
+{
+    private static readonly EstimateItemInput Valid = new("Valve", 45m, CatalogItemType.Material, true, 2);
+
+    [Fact]
+    public void A_valid_list_has_no_errors()
+    {
+        Assert.Empty(EstimateValidator.Validate([Valid, Valid with { UnitPrice = 0m, Taxable = false, Quantity = 1 }]));
+    }
+
+    [Fact]
+    public void No_items_is_items_required_on_items()
+    {
+        Assert.Equal([new EstimateError(EstimateErrorCodes.ItemsRequired, "items")], EstimateValidator.Validate(null));
+        Assert.Equal([new EstimateError(EstimateErrorCodes.ItemsRequired, "items")], EstimateValidator.Validate([]));
+    }
+
+    [Theory]
+    [InlineData(null, EstimateItemErrorCodes.NameRequired)]
+    [InlineData("", EstimateItemErrorCodes.NameRequired)]
+    [InlineData("   ", EstimateItemErrorCodes.NameRequired)]
+    [InlineData("Line\nbreak", EstimateItemErrorCodes.NameInvalid)]
+    public void A_bad_name_is_required_or_invalid_on_items_i_name(string? name, string code)
+    {
+        var errors = EstimateValidator.Validate([Valid, Valid with { Name = name }]);
+
+        Assert.Equal([new EstimateError(code, "items[1].name")], errors);
+    }
+
+    [Fact]
+    public void A_name_is_too_long_after_trimming_over_100_characters()
+    {
+        Assert.Empty(EstimateValidator.Validate([Valid with { Name = "  " + new string('a', 100) + "  " }]));
+        Assert.Equal(
+            [new EstimateError(EstimateItemErrorCodes.NameTooLong, "items[0].name")],
+            EstimateValidator.Validate([Valid with { Name = new string('a', 101) }]));
+    }
+
+    [Theory]
+    [InlineData("-0.01")]
+    [InlineData("1000000")]
+    [InlineData("0.001")]
+    [InlineData("12.345")]
+    public void A_price_out_of_range_or_with_3_decimals_is_out_of_range_on_items_i_unitPrice(string price)
+    {
+        var errors = EstimateValidator.Validate([Valid with { UnitPrice = decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture) }]);
+
+        Assert.Equal([new EstimateError(EstimateItemErrorCodes.PriceOutOfRange, "items[0].unitPrice")], errors);
+    }
+
+    [Fact]
+    public void A_missing_price_is_required_and_the_limits_are_allowed()
+    {
+        Assert.Equal(
+            [new EstimateError(EstimateItemErrorCodes.PriceRequired, "items[0].unitPrice")],
+            EstimateValidator.Validate([Valid with { UnitPrice = null }]));
+        Assert.Empty(EstimateValidator.Validate([Valid with { UnitPrice = 0m }, Valid with { UnitPrice = 999_999.99m }]));
+    }
+
+    [Fact]
+    public void A_missing_or_unknown_type_is_type_required_and_a_missing_tax_flag_is_taxable_required()
+    {
+        Assert.Equal(
+            [new EstimateError(EstimateItemErrorCodes.TypeRequired, "items[0].type")],
+            EstimateValidator.Validate([Valid with { Type = null }]));
+        Assert.Equal(
+            [new EstimateError(EstimateItemErrorCodes.TypeRequired, "items[0].type")],
+            EstimateValidator.Validate([Valid with { Type = (CatalogItemType)99 }]));
+        Assert.Equal(
+            [new EstimateError(EstimateItemErrorCodes.TaxableRequired, "items[0].taxable")],
+            EstimateValidator.Validate([Valid with { Taxable = null }]));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void A_quantity_of_0_or_less_is_out_of_range_and_a_missing_one_is_required(int quantity)
+    {
+        Assert.Equal(
+            [new EstimateError(EstimateItemErrorCodes.QuantityOutOfRange, "items[0].quantity")],
+            EstimateValidator.Validate([Valid with { Quantity = quantity }]));
+        Assert.Equal(
+            [new EstimateError(EstimateItemErrorCodes.QuantityRequired, "items[0].quantity")],
+            EstimateValidator.Validate([Valid with { Quantity = null }]));
+    }
+
+    [Fact]
+    public void A_null_item_has_every_field_missing_at_its_index()
+    {
+        var errors = EstimateValidator.Validate([Valid, null]);
+
+        Assert.Equal(
+            [
+                ("items[1].name", EstimateItemErrorCodes.NameRequired),
+                ("items[1].unitPrice", EstimateItemErrorCodes.PriceRequired),
+                ("items[1].type", EstimateItemErrorCodes.TypeRequired),
+                ("items[1].taxable", EstimateItemErrorCodes.TaxableRequired),
+                ("items[1].quantity", EstimateItemErrorCodes.QuantityRequired),
+            ],
+            errors.Select(error => (error.Field, error.Code)));
+    }
+
+    [Fact]
+    public void Errors_of_several_items_come_in_the_order_of_the_list()
+    {
+        var errors = EstimateValidator.Validate([Valid with { Quantity = 0 }, Valid, Valid with { Name = null }]);
+
+        Assert.Equal(["items[0].quantity", "items[2].name"], errors.Select(error => error.Field));
+    }
+
+    [Fact]
+    public void The_item_codes_have_the_published_strings()
+    {
+        Assert.Equal("estimate.items_required", EstimateErrorCodes.ItemsRequired);
+        Assert.Equal("estimate.already_exists", EstimateErrorCodes.AlreadyExists);
+        Assert.Equal("estimate.item_name_required", EstimateItemErrorCodes.NameRequired);
+        Assert.Equal("estimate.item_name_too_long", EstimateItemErrorCodes.NameTooLong);
+        Assert.Equal("estimate.item_name_invalid", EstimateItemErrorCodes.NameInvalid);
+        Assert.Equal("estimate.item_price_required", EstimateItemErrorCodes.PriceRequired);
+        Assert.Equal("estimate.item_price_out_of_range", EstimateItemErrorCodes.PriceOutOfRange);
+        Assert.Equal("estimate.item_type_required", EstimateItemErrorCodes.TypeRequired);
+        Assert.Equal("estimate.item_taxable_required", EstimateItemErrorCodes.TaxableRequired);
+        Assert.Equal("estimate.item_quantity_required", EstimateItemErrorCodes.QuantityRequired);
+        Assert.Equal("estimate.item_quantity_out_of_range", EstimateItemErrorCodes.QuantityOutOfRange);
+    }
+}
