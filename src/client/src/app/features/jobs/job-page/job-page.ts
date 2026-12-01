@@ -262,6 +262,14 @@ export class JobPage {
     const visit = index === null ? undefined : this.job.value()?.visits[index];
     return visit === undefined ? null : visitViewOf(visit);
   });
+  /**
+   * The id of the Visit open in Edit visit, `null` for Add visit: the overlap warning leaves it out of the day's Visits
+   * the server returns, so a Visit never overlaps itself (Design Note 3.3-T4).
+   */
+  protected readonly editedVisitId = computed<string | null>(() => {
+    const index = this.editedIndex();
+    return (index === null ? undefined : this.job.value()?.visits[index]?.id) ?? null;
+  });
   /** Delete visit shows: never on the only Visit. */
   protected readonly canDeleteVisit = computed(() => (this.job.value()?.visits.length ?? 0) > 1);
 
