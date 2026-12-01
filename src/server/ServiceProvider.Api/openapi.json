@@ -1466,6 +1466,192 @@
         }
       }
     },
+    "/api/jobs/{jobId}/estimates": {
+      "post": {
+        "tags": [
+          "Estimates"
+        ],
+        "summary": "Makes the Draft Estimate of a Job of the signed-in Provider from its Line items (Story 4.1).",
+        "description": "The answer is `201` with the Estimate (`status` `Draft`, `version` 0, the next number of the Provider such as `E-0001`, `createdOn` today in the Provider's time zone, the Customer's name and first phone and the Job's address copied, the items in the order sent, the `company` block read live from the profile) and its address in `Location`. A Job has at most one Estimate. The checks run in this order: a missing or another Provider's Job is `404 resource.not_found`; a Canceled Job is `400 validation.failed` with `job.locked` on `jobId`; a Completed Job is `job.completed_locked` on `jobId`; a Job that already has an Estimate, or a second tap on the same Job, is `409 estimate.already_exists`; no Line item is `estimate.items_required` on `items`; then every bad Line item field is reported at once on `items[i].field` (`estimate.item_*` codes: quantity above 0, unit price 0 to 999999.99 with at most 2 decimals, name trimmed on one line up to 100 characters), and nothing is saved. A save that lost to another change of the Provider (a profile edit, or another Estimate made at the same moment) is `409 resource.changed_elsewhere` and is not repeated, so the client reads again; a double tap is still `estimate.already_exists`; the number is not used by a save that failed. Making an Estimate does not change the Job's `version`.",
+        "operationId": "CreateEstimate",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEstimateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEstimateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estimates/{id}": {
+      "get": {
+        "tags": [
+          "Estimates"
+        ],
+        "summary": "Returns one Estimate with its Line items and the company block; only the signed-in Provider's own Estimates (Story 4.1).",
+        "description": "The same body as the create answer, with the Job's description and the company block (logo link, business name, phones, address) read live. Another Provider's Estimate returns the same `404 resource.not_found` as an id that does not exist: the response never confirms that an id exists. An id that is not a GUID matches no route (empty `404`).",
+        "operationId": "GetEstimate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/home": {
       "get": {
         "tags": [
@@ -3326,7 +3512,9 @@
               "job.completed_locked",
               "job.already_canceled",
               "job.not_canceled",
-              "job.locked"
+              "job.locked",
+              "estimate.items_required",
+              "estimate.already_exists"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -3431,7 +3619,9 @@
               "job.completed_locked",
               "job.already_canceled",
               "job.not_canceled",
-              "job.locked"
+              "job.locked",
+              "estimate.items_required",
+              "estimate.already_exists"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -3716,6 +3906,71 @@
         },
         "description": "Body of `POST /api/customers`: a new Customer card. Only the name and the email are required."
       },
+      "CreateEstimateItemRequest": {
+        "required": [
+          "name",
+          "unitPrice",
+          "type",
+          "taxable",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The item name; trimmed, one line, up to 100 characters, any other characters allowed (the My Items rule).",
+            "nullable": true
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "The Unit price in USD as a JSON number, from 0 to 999999.99 with up to 2 decimal places (the My Items rule).",
+            "format": "double",
+            "nullable": true
+          },
+          "type": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/CatalogItemType"
+              }
+            ]
+          },
+          "taxable": {
+            "type": "boolean",
+            "description": "`true` for a taxable item. Tax itself comes with a later story.",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "A whole number above 0, as a JSON number.",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "description": "One Line item of a new Estimate. Every field is required."
+      },
+      "CreateEstimateRequest": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateEstimateItemRequest"
+            },
+            "description": "At least 1 Line item, in the order to show them (a missing or empty list is `estimate.items_required` on `items`); the upper limit comes with the item picker.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/jobs/{jobId}/estimates`: the Line items of a new Draft Estimate. No Customer data, address, number, date or status is sent: the server copies the Customer and the Job address and numbers the Estimate."
+      },
       "CreateJobRequest": {
         "required": [
           "customerId",
@@ -3983,6 +4238,199 @@
           }
         },
         "description": "A Customer card (P-10), with the private notes. Only the Customer card endpoints return it."
+      },
+      "EstimateCompanyResponse": {
+        "required": [
+          "logoUrl",
+          "businessName",
+          "phones",
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "logoUrl": {
+            "type": "string",
+            "description": "A link to the logo that works for 15 minutes; null when the Provider has no logo.",
+            "nullable": true
+          },
+          "businessName": {
+            "type": "string",
+            "description": "The business name; null when not set.",
+            "nullable": true
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The phone numbers as 10 digits each, in the Provider's order. The client formats them."
+          },
+          "address": {
+            "type": "string",
+            "description": "The company address; null when none.",
+            "nullable": true
+          }
+        },
+        "description": "The company block of an Estimate, read live from the Provider's profile: a changed profile shows on an Estimate already made."
+      },
+      "EstimateItemResponse": {
+        "required": [
+          "id",
+          "name",
+          "unitPrice",
+          "type",
+          "taxable",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Line item id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The item name, trimmed."
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "The Unit price in USD with 2 decimal places. The client formats it.",
+            "format": "double"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CatalogItemType"
+          },
+          "taxable": {
+            "type": "boolean",
+            "description": "`true` for a taxable item."
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "A whole number above 0.",
+            "format": "int32"
+          }
+        },
+        "description": "One Line item of an Estimate."
+      },
+      "EstimateResponse": {
+        "required": [
+          "id",
+          "jobId",
+          "number",
+          "status",
+          "createdOn",
+          "customerName",
+          "customerPhone",
+          "address",
+          "jobDescription",
+          "version",
+          "items",
+          "company"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Estimate id.",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "The Job the Estimate was made in.",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "The number in the Provider's sequence, e.g. `E-0001`."
+          },
+          "status": {
+            "$ref": "#/components/schemas/EstimateStatus"
+          },
+          "createdOn": {
+            "type": "string",
+            "description": "The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`.",
+            "format": "date"
+          },
+          "customerName": {
+            "type": "string",
+            "description": "The Customer's name, copied when the Estimate was made."
+          },
+          "customerPhone": {
+            "type": "string",
+            "description": "The Customer's first phone as 10 digits, copied when the Estimate was made; null when the Customer had none. The client formats it.",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "description": "The Job's address, copied when the Estimate was made; null when none.",
+            "nullable": true
+          },
+          "jobDescription": {
+            "type": "string",
+            "description": "The Job's description, read live."
+          },
+          "version": {
+            "type": "integer",
+            "description": "The edit-conflict version: 0 for a new Estimate.",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EstimateItemResponse"
+            },
+            "description": "The Line items in the order they were entered in."
+          },
+          "company": {
+            "$ref": "#/components/schemas/EstimateCompanyResponse"
+          }
+        },
+        "description": "An Estimate, as `POST /api/jobs/{jobId}/estimates` and `GET /api/estimates/{id}` return it."
+      },
+      "EstimateStatus": {
+        "enum": [
+          "Draft",
+          "Approved",
+          "NotApproved",
+          "Canceled"
+        ],
+        "description": "The status of an Estimate (Story 4.1): a new one is Draft; Approved and NotApproved come with the Customer's answer (Epic 4); Canceled comes with its Job."
+      },
+      "EstimateSummaryResponse": {
+        "required": [
+          "id",
+          "number",
+          "status",
+          "createdOn",
+          "subtotal"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Estimate id.",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "The number in the Provider's sequence, e.g. `E-0001`."
+          },
+          "status": {
+            "$ref": "#/components/schemas/EstimateStatus"
+          },
+          "createdOn": {
+            "type": "string",
+            "description": "The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`.",
+            "format": "date"
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "The sum of unit price times quantity of the Line items in USD, without tax.",
+            "format": "double"
+          }
+        },
+        "description": "The Estimate of a Job, as `GET /api/jobs/{id}` shows it."
       },
       "ForgotPasswordRequest": {
         "required": [
@@ -4268,7 +4716,8 @@
           "address",
           "description",
           "visits",
-          "version"
+          "version",
+          "estimate"
         ],
         "type": "object",
         "properties": {
@@ -4320,6 +4769,19 @@
             "type": "integer",
             "description": "The edit-conflict version: 0 for a new Job.",
             "format": "int32"
+          },
+          "estimate": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/EstimateSummaryResponse"
+              }
+            ]
           }
         },
         "description": "A Job, as `POST /api/jobs` and `GET /api/jobs/{id}` return it."
@@ -4936,6 +5398,9 @@
     },
     {
       "name": "EmailConfirmation"
+    },
+    {
+      "name": "Estimates"
     },
     {
       "name": "Home"

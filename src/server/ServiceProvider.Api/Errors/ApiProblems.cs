@@ -53,6 +53,13 @@ internal static class ApiProblems
         Status: StatusCodes.Status409Conflict,
         Code: ErrorCodes.ChangedElsewhere);
 
+    /// <summary>409 <see cref="ErrorCodes.EstimateAlreadyExists"/>: the Job already has an Estimate; nothing was saved.</summary>
+    public static ApiProblemDetails EstimateAlreadyExists() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
+        Title: "This job already has an estimate.",
+        Status: StatusCodes.Status409Conflict,
+        Code: ErrorCodes.EstimateAlreadyExists);
+
     /// <summary>
     /// 409 <see cref="ErrorCodes.CustomerDuplicatePhone"/>: another Customer of the same Provider has one of the phone
     /// numbers. A warning; nothing was saved. The title carries no name, only <c>duplicate</c> does.

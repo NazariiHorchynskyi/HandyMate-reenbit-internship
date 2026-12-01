@@ -143,6 +143,11 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Job_already_canceled]: 'This job is already canceled.',
   [ApiProblemDetailsCode.Job_not_canceled]: "This job isn't canceled.",
   [ApiProblemDetailsCode.Job_locked]: "This job can't be changed now.",
+  // Estimates (Story 4.1, Design Note 4.1-T1). The texts for the Line item field codes (estimate.item_*) come with the form
+  // (4.1-T2 and 4.2): the server does not publish them yet.
+  [ApiProblemDetailsCode.Estimate_items_required]: 'Add at least one item.',
+  // A second tap or a second device on the same Job; the form (4.1-T2) opens the Estimate that exists.
+  [ApiProblemDetailsCode.Estimate_already_exists]: 'This job already has an estimate.',
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';
