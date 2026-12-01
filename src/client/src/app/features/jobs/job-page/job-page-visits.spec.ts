@@ -11,6 +11,7 @@ import {
   AddVisitRequest,
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
+  DayVisitResponse,
   JobResponse,
   JobStatus,
   SwaggerException,
@@ -141,6 +142,7 @@ describe('JobPage: Visits', () => {
     >
   >;
   let deleteVisit: ReturnType<typeof vi.fn<(id: string, visitId: string) => Observable<void>>>;
+  let visitsOn: ReturnType<typeof vi.fn<(date: string) => Observable<DayVisitResponse[]>>>;
 
   const jobsRoutes: Routes = JOBS_ROUTES.map((route) =>
     route.path === '' ? { path: '', title: 'Jobs', component: Other } : route,
@@ -151,6 +153,8 @@ describe('JobPage: Visits', () => {
     addVisit = vi.fn();
     updateVisit = vi.fn();
     deleteVisit = vi.fn();
+    // The Provider's Visits around a date, for the overlap warning: none unless a test says so.
+    visitsOn = vi.fn(() => of([]));
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -164,7 +168,10 @@ describe('JobPage: Visits', () => {
             ],
           },
         ]),
-        { provide: JobService, useValue: { get, addVisit, updateVisit, deleteVisit } },
+        {
+          provide: JobService,
+          useValue: { get, addVisit, updateVisit, deleteVisit, visitsOn },
+        },
         { provide: VISIT_NOW, useValue: () => NOW },
       ],
     });
@@ -1191,6 +1198,41 @@ describe('JobPage: Visits', () => {
       await settle();
 
       expect(url()).toBe('/customers');
+    });
+  });
+
+  // Design Note 3.3-T4 (deferred-work: "the Job screen must pass the edited Visit's id"): the server returns the Visit
+  // being edited among the day's Visits, and it is no overlap with itself.
+  describe('Overlap warning', () => {
+    /** A Visit of the Provider's day as `GET /api/visits` returns it. */
+    function dayVisit(saved: VisitResponse, jobId = ID): DayVisitResponse {
+      return {
+        visitId: saved.id,
+        jobId,
+        date: saved.date,
+        startTime: saved.startTime,
+        endTime: saved.endTime,
+      };
+    }
+
+    it('does not warn about the edited Visit itself', async () => {
+      visitsOn.mockReturnValue(of([dayVisit(ALPHA)]));
+      await open();
+
+      await openCard('Visit Alpha');
+
+      expect(visitsOn).toHaveBeenCalledWith(ALPHA.date);
+      expect(text(openSheet())).not.toContain('You have another visit');
+    });
+
+    it('still warns about another Visit at the same time, also while editing', async () => {
+      const other = visit(ALPHA.date, '09:00', 'Visit Other', { id: 'v-other' });
+      visitsOn.mockReturnValue(of([dayVisit(ALPHA), dayVisit(other, 'job-other')]));
+      await open();
+
+      await openCard('Visit Alpha');
+
+      expect(text(openSheet())).toContain('You have another visit');
     });
   });
 

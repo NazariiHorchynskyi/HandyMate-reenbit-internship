@@ -324,6 +324,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
   summary: The Job screen (3.3-T3) must pass the edited Visit's id as `visitId` to `app-visit-sheet`, or every Edit visit there warns about itself.
   evidence: `GET /api/visits?date=` returns the saved Visit being edited too, and the sheet leaves out only the Visit whose id equals `visitId` (review finding B3).
+  closed: Done when Stories 3.6 and 3.7 were brought together (2026-12-01), after the bug was found in a manual check: `job-page.html` passes `editedVisitId()` as `visitId`. Tested in `job-page-visits.spec.ts` ("Overlap warning": no warning about the edited Visit itself, still one about another Visit at the same time).
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
   summary: The server keeps sub-second Visit times sent by a hand-made API call, and the client's `formatTime` throws on them (the Visit card and the overlap warning).
   evidence: Neither `VisitValidator` nor `JobRules` truncates `TimeOnly` to the minute, and `TIME_PATTERN` in `shared/formatting/time.ts` accepts only `HH:mm` or `HH:mm:ss`; the app itself always sends `HH:mm:ss` (review findings E1, E2).

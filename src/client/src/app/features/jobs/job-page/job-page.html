@@ -97,6 +97,7 @@
           @if (sheetOpen()) {
             <app-visit-sheet
               [visit]="editedVisit()"
+              [visitId]="editedVisitId()"
               [canDelete]="canDeleteVisit()"
               [locked]="visitsReadOnly()"
               [saving]="saving()"
