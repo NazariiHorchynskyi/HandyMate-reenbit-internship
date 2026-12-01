@@ -137,7 +137,7 @@ There is no Customer data, address, number, date or status in the body. Success 
 ## 5. Risks and impact
 1. **Base branch:** 3.7 and 3.8 both add `ListJobs` and neither has `main`, so merging may conflict in `JobsController.cs`, `openapi.json` and the client. Merge them first and regenerate instead of merging by hand.
 2. **Provider version:** a new Estimate can give one `409` to a profile edit open on another device; the Company profile screen already handles it.
-3. **Parallel saves:** there is no repeat, so a second save at the same moment for one Provider ends with `409 resource.changed_elsewhere`; not expected for one user, and a double tap on one Job still gets `estimate.already_exists`.
+3. **Parallel saves:** there is no repeat, so a second save at the same moment for one Provider ends with `409 resource.changed_elsewhere`; not expected for one user, and a double tap on one Job still gets `estimate.already_exists`. Two creates for different Jobs on two devices at nearly the same moment give the second one the same `409`; the form (4.1-T2) makes the retry a single tap.
 4. **Cancel and Move to Active:** a mistake here would leave a wrong Estimate status on a canceled Job; their tests change.
 5. **Isolation:** the Estimate is read through the isolation filter; tests check that Provider B gets `404` on A's Job and Estimate.
 6. **Incomplete profile:** the company block may have empty values and the Estimate is still created; blocking is for the link (4.4).
@@ -156,7 +156,7 @@ What the code does that the sections above did not say, or say differently. The 
 6. **`Estimate.version`** is 0 for a new Estimate and rises by 1 each time its Job is canceled or moved back to Active. There is no endpoint that takes it yet.
 
 ### For the server
-7. **No repeat of a lost save.** The note first said the handler repeats up to 3 times. It does not: it checks once whether the Job has an Estimate now (`estimate.already_exists`) and otherwise answers `409 resource.changed_elsewhere`. Only the `Provider.Version` conflict and the number index lead there. The contract did not change; the frontend should treat `resource.changed_elsewhere` on create as it does everywhere else (read the Job again, then offer to try again).
+7. **No repeat of a lost save.** The note first said the handler repeats up to 3 times. It does not: it checks once whether the Job has an Estimate now (`estimate.already_exists`) and otherwise answers `409 resource.changed_elsewhere`. Only the `Provider.Version` conflict and the number index lead there. The contract did not change; the frontend should treat `resource.changed_elsewhere` on create as it does everywhere else (read the Job again, then offer a retry that is a single tap).
 8. **`Estimate.Version` rises on status changes.** The note said only "0 for a new one"; `Job.Cancel` and `Job.MoveToActive` raise it by 1 (an Estimate that is already Canceled is left as it is). Any status, Approved included, goes to Canceled and back to Draft, as the Epic 4 rule says (the earlier approval is voided).
 9. **`JobRepository.FindAsync` always loads the Estimate** with its items, so Visit changes read it too (one extra join). Cancel and Move to Active need it; a separate method can come if this shows up in a measurement.
 10. **A duplicate number** (the unique index on the Provider and the number) is mapped like a lost Provider version: `409 resource.changed_elsewhere`, after the same check for an existing Estimate.
