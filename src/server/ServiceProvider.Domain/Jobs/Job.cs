@@ -320,7 +320,7 @@ public sealed class Job : IProviderOwned
     /// <summary>
     /// Whether the Job can be deleted now (<see cref="JobRules.CanBeDeleted"/>, the one delete guard; Story 3.6).
     /// </summary>
-    public bool CanBeDeleted => JobRules.CanBeDeleted(Status);
+    public bool CanBeDeleted => JobRules.CanBeDeleted(Status, Estimate?.Status);
 
     /// <summary>
     /// Changes the description and the address of an Active Job and raises <see cref="Version"/> by 1 (Story 3.6, Design Note

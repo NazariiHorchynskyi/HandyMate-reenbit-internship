@@ -3,12 +3,14 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Infrastructure.Persistence;
 using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
@@ -185,6 +187,71 @@ public sealed partial class JobsControllerTests
         using var customer = await SendAsync(client, provider, HttpMethod.Get, $"{CustomersUrl}/{customerId}");
         Assert.Equal(HttpStatusCode.OK, customer.StatusCode);
         Assert.Equal(customerId, (await ReadJsonAsync(customer)).GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task Delete_of_a_Job_with_a_Draft_Estimate_returns_204_and_removes_the_Estimate_too_and_its_number_is_not_used_again()
+    {
+        var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        using var factory = await DatabaseFactoryAsync(clock);
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var first = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
+        var firstId = first.GetProperty("id").GetGuid();
+        using var created = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(firstId), ValidEstimateBody());
+        var estimateId = (await ReadJsonAsync(created)).GetProperty("id").GetGuid();
+        using (var read = await SendAsync(client, provider, HttpMethod.Get, JobUrl(firstId)))
+        {
+            var job = await ReadJsonAsync(read);
+            Assert.True(job.GetProperty("canBeDeleted").GetBoolean());
+            Assert.True(job.GetProperty("hasDraftDocuments").GetBoolean());
+        }
+
+        using var response = await SendAsync(client, provider, HttpMethod.Delete, JobUrl(firstId));
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        using (var gone = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(estimateId)))
+        {
+            await AssertNotFoundProblemAsync(gone);
+        }
+
+        var second = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
+        using var next = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(second.GetProperty("id").GetGuid()), ValidEstimateBody());
+        Assert.Equal("E-0002", (await ReadJsonAsync(next)).GetProperty("number").GetString());
+    }
+
+    [Theory]
+    [InlineData("Approved")]
+    [InlineData("NotApproved")]
+    public async Task Delete_of_a_Job_whose_Estimate_the_Customer_answered_returns_the_delete_guard_code_on_id_and_deletes_nothing(string status)
+    {
+        var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        using var factory = await DatabaseFactoryAsync(clock);
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var created = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
+        var jobId = created.GetProperty("id").GetGuid();
+        using var estimate = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), ValidEstimateBody());
+        var estimateId = (await ReadJsonAsync(estimate)).GetProperty("id").GetGuid();
+        // Nothing sets these two statuses yet (Story 4.6), so the row is changed the way the Customer's answer will.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await dbContext.Database.ExecuteSqlAsync($"UPDATE Estimates SET Status = {status} WHERE Id = {estimateId}");
+        }
+
+        using (var read = await SendAsync(client, provider, HttpMethod.Get, JobUrl(jobId)))
+        {
+            Assert.False((await ReadJsonAsync(read)).GetProperty("canBeDeleted").GetBoolean());
+        }
+
+        using var response = await SendAsync(client, provider, HttpMethod.Delete, JobUrl(jobId));
+
+        Assert.Equal([("id", ErrorCodes.JobCannotBeDeleted)], await AssertValidationFailedAsync(response));
+        using var estimateStill = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(estimateId));
+        Assert.Equal(HttpStatusCode.OK, estimateStill.StatusCode);
+        using var jobStill = await SendAsync(client, provider, HttpMethod.Get, JobUrl(jobId));
+        Assert.Equal(HttpStatusCode.OK, jobStill.StatusCode);
     }
 
     [Theory]

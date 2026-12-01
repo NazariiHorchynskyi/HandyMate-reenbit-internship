@@ -195,3 +195,7 @@ The app's rule so far: one component for creating and editing a record. `Custome
 - build: menu, the edit mode of `JobForm`, delete flow, page wiring, dialog text – 2 h;
 - `AppHistoryService.backTo` and its tests – 0.5 h;
 - checks, code review and review, fixes – 1 h.
+
+
+## 9. Update: merged with Story 4.1 (2026-12-01)
+Risks 1 and 2 are no longer always true: a Job with a Draft Estimate now comes with `hasDraftDocuments: true` (the dialog then names the Draft documents with the text of `job-delete-text.ts`), and a Job with an Approved or Not approved Estimate comes with `canBeDeleted: false` (**Delete job** is hidden, as in `job_menu_no_delete`). The client code and the fixtures did not change; the specs of the Job screen, the form and Home got `estimate: undefined` in their `JobResponse` fixtures. Check the dialog text with a real Draft Estimate in the manual check. See the server note, section 10, for the rule.

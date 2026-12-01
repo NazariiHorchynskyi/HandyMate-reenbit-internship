@@ -28,7 +28,7 @@ import {
   shownLoadError,
   text,
 } from '../jobs.testing';
-import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 
 /*
  * Delete job on the Job screen (Design Note 3.6-T2; `layouts/job-edit/job_menu_*`, `delete_job_*`, `job_deleted`), with
@@ -77,6 +77,7 @@ function activeJob(overrides: Partial<JobResponse> = {}): JobResponse {
     canBeDeleted: true,
     hasDraftDocuments: false,
     hasExpenses: false,
+    estimate: undefined,
     ...overrides,
   };
 }

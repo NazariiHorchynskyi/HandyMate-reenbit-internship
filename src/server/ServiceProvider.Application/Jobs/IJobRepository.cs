@@ -26,8 +26,9 @@ public interface IJobRepository
     Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Removes a Job found with <see cref="FindAsync"/>; the next <see cref="SaveChangesAsync"/> deletes it with its Visits in
-    /// one transaction. The Customer is not touched.
+    /// Removes a Job found with <see cref="FindAsync"/>; the next <see cref="SaveChangesAsync"/> deletes it with its Visits, and its Draft
+    /// Estimate with that Estimate's Line items, in one transaction. The Customer is not touched, and the Provider's last Estimate
+    /// number stays, so the number is never used again.
     /// </summary>
     void Remove(Job job);
 

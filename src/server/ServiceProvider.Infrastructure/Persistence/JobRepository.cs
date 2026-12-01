@@ -70,12 +70,11 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                  .Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version))
                  .ToList(),
              job.Version,
-             // The one delete guard, run on the row read (Design Note 3.6-T1, decision C1).
-             JobRules.CanBeDeleted(job.Status),
-             // TODO(Epics 4–6): the delete dialog trusts these two flags to name what a delete also removes. The Epic that
-             // adds Draft Estimates and Invoices (4–5) or Expenses (6) must read them here, and extend
-             // JobRules.CanBeDeleted, or a delete removes them without the Provider being told
-             // (deferred-work.md, spec 3.6-T1).
+             // The one delete guard on the status alone; GetAsync runs it again with the Estimate's status (Story 4.1).
+             JobRules.CanBeDeleted(job.Status, null),
+             // The Draft Estimate (and later Invoice) flag and the Estimate summary come from queries of their own in GetAsync
+             // (a named argument is not allowed in a query). TODO(Epic 6): HasExpenses must read the Expenses, and extend
+             // JobRules.CanBeDeleted, or a delete removes them without the Provider being told (deferred-work.md, spec 3.6-T1).
              false,
              false,
              // The Estimate summary: read in a query of its own by GetAsync (a named argument is not allowed in a query).

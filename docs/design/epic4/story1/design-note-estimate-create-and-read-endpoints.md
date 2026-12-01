@@ -107,7 +107,7 @@ There is no Customer data, address, number, date or status in the body. Success 
   - A canceled Job with a Draft Estimate exists until then.
 
 ### C. Foreign key Estimate → Job
-#### Option A: `Restrict`; Story 3.6 deletes a Draft Estimate on purpose
+#### Option A: `Restrict`; Story 3.6 deletes a Draft Estimate on purpose (done, 5a items 7 and 13)
 - **Pros:**
   - A document is never deleted silently.
 
@@ -154,6 +154,7 @@ What the code does that the sections above did not say, or say differently. The 
 4. **`JobResponse.estimate`** is `EstimateSummaryResponse | undefined` (`id`, `number`, `status`, `createdOn`, `subtotal`). Every answer that returns a Job carries it: read, create, Cancel and Move to Active. After Cancel its `status` is `Canceled`; after Move to Active it is `Draft` again. Five existing client specs got `estimate: undefined` in their `JobResponse` fixtures.
 5. **Formats:** `unitPrice` and `subtotal` are JSON numbers (the client formats them as USD); phones are 10 digits for the Customer and for each company phone; `createdOn` is a plain date; `logoUrl` is a 15-minute link, so the client does not store it. Every answer has `Cache-Control: no-store`; `POST` answers `201` with `Location: /api/estimates/{id}`.
 6. **`Estimate.version`** is 0 for a new Estimate and rises by 1 each time its Job is canceled or moved back to Active. There is no endpoint that takes it yet.
+7. **`JobResponse` also carries the delete facts of Story 3.6** after `version`: `canBeDeleted`, `hasDraftDocuments` (`true` for a Draft Estimate) and `hasExpenses`; `estimate` comes last. A Job with a Draft Estimate can be deleted and the dialog names the Draft; one with an Approved or Not approved Estimate has `canBeDeleted: false`.
 
 ### For the server
 7. **No repeat of a lost save.** The note first said the handler repeats up to 3 times. It does not: it checks once whether the Job has an Estimate now (`estimate.already_exists`) and otherwise answers `409 resource.changed_elsewhere`. Only the `Provider.Version` conflict and the number index lead there. The contract did not change; the frontend should treat `resource.changed_elsewhere` on create as it does everywhere else (read the Job again, then offer a retry that is a single tap).
@@ -162,6 +163,7 @@ What the code does that the sections above did not say, or say differently. The 
 10. **A duplicate number** (the unique index on the Provider and the number) is mapped like a lost Provider version: `409 resource.changed_elsewhere`, after the same check for an existing Estimate.
 11. **Quantity upper limit** stays open, with the item limit, for Story 4.2 (in the deferred work).
 12. **Tests are one block with the code.** The two-commit plan (a) failing tests and stubs, (b) code was not followed: tests and code were written together. A test now pins the cost of decision A: a Tax settings save made from the Provider version read before an Estimate was made gets `409`, and one made from the version read again is saved.
+13. **Delete a Job with a Draft Estimate (merged with Story 3.6, 2026-12-01).** The foreign key stays `Restrict`, so the delete removes the Draft Estimate on purpose: `JobRepository.Remove` removes the loaded Estimate with its Line items in the same save as the Job, after `Job.GuardDelete`. `JobRules.CanBeDeleted(status, estimateStatus)` lets an Active Job be deleted when it has no Estimate or a Draft one; an Approved, Not approved or Canceled Estimate keeps the Job (`400 job.cannot_be_deleted`). The Provider's last number is not lowered, so the number is not used again. Whether an Approved Estimate should block the delete is a question for the BA/QA intern.
 
 ## 6. Technologies
 - .NET SDK – 10.0.403, ASP.NET Core Web API 10.0.

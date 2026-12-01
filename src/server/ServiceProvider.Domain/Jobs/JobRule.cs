@@ -13,8 +13,8 @@ public enum JobRule
     CompletedLocked,
 
     /// <summary>
-    /// The one delete guard (<see cref="JobRules.CanBeDeleted"/>) refuses the delete. No Job reaches it today: every Active
-    /// Job can be deleted until Epics 4 and 5 add their documents to the guard.
+    /// The one delete guard (<see cref="JobRules.CanBeDeleted"/>) refuses the delete: an Active Job whose Estimate is not a
+    /// Draft (the Customer answered it, Story 4.6). Epic 5 adds the Invoice to the guard.
     /// </summary>
     CannotBeDeleted,
 }
