@@ -199,6 +199,67 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                     b.ToTable("Customers", (string)null);
                 });
 
+            modelBuilder.Entity("ServiceProvider.Domain.Estimates.Estimate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateOnly>("CreatedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("CustomerName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CustomerPhone")
+                        .HasMaxLength(10)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<Guid>("JobId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<Guid>("ProviderId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Estimates_JobId");
+
+                    b.HasIndex("ProviderId", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Estimates_ProviderId_Number");
+
+                    b.ToTable("Estimates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Estimates_Status", "[Status] IN (N'Draft', N'Approved', N'NotApproved', N'Canceled')");
+                        });
+                });
+
             modelBuilder.Entity("ServiceProvider.Domain.Jobs.Job", b =>
                 {
                     b.Property<Guid>("Id")
@@ -266,6 +327,10 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("LastEstimateNumber")
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("LogoBlobName")
                         .HasMaxLength(200)
@@ -528,6 +593,66 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                     b.Navigation("Phones");
                 });
 
+            modelBuilder.Entity("ServiceProvider.Domain.Estimates.Estimate", b =>
+                {
+                    b.HasOne("ServiceProvider.Domain.Jobs.Job", null)
+                        .WithOne("Estimate")
+                        .HasForeignKey("ServiceProvider.Domain.Estimates.Estimate", "JobId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ServiceProvider.Domain.Providers.Provider", null)
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("ServiceProvider.Domain.Estimates.EstimateLineItem", "Items", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<Guid>("EstimateId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("nvarchar(100)");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("int");
+
+                            b1.Property<int>("Quantity")
+                                .HasColumnType("int");
+
+                            b1.Property<string>("TaxStatus")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)");
+
+                            b1.Property<string>("Type")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("nvarchar(20)");
+
+                            b1.Property<decimal>("UnitPrice")
+                                .HasPrecision(18, 2)
+                                .HasColumnType("decimal(18,2)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("EstimateId");
+
+                            b1.ToTable("EstimateLineItems", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("EstimateId");
+                        });
+
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("ServiceProvider.Domain.Jobs.Job", b =>
                 {
                     b.HasOne("ServiceProvider.Domain.Customers.Customer", null)
@@ -625,6 +750,11 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("ServiceProvider.Domain.Jobs.Job", b =>
+                {
+                    b.Navigation("Estimate");
                 });
 #pragma warning restore 612, 618
         }
