@@ -147,7 +147,8 @@ public sealed class MoveToActiveCommandHandlerTests
             _job.Address,
             _job.Description,
             [],
-            2);
+            2,
+            null);
         _repository.GetAsync(_job.Id, Arg.Any<CancellationToken>()).Returns(readBack);
         return readBack;
     }
