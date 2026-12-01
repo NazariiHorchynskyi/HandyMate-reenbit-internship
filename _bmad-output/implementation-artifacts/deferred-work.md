@@ -305,5 +305,9 @@
   evidence: `ItemPicker.onItemSaved` guards it, but no test covers it; the form's busy state makes it unreachable today.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
-  summary: Add `expect(...toast()?.icon).toBe(false)` to the failure and "Coming soon" toast tests in `provider-sheet.service.spec.ts` and `screen-header.spec.ts`.
+  summary: Add `expect(...toast()?.icon).toBe(false)` to the failure and "Coming soon" toast tests in `provider-sheet.service.spec.ts` and `screen-header.spec.ts` (or check for no `svg` in the outlet in the "Coming soon" test of `provider-shell.spec.ts`).
   evidence: Their files belong to other developers, who agreed to the one `{ icon: false }` argument only; dropping it there would show a green check on a failure with no failing test.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: Add new item is now shown while rows are ticked, and its Save returns only the new item, so the ticked rows are dropped; decide whether the ticked items come too (new one last) and whether the total respects `roomLeft`.
+  evidence: The card's BA question 1 (mockup screen 6); `ItemPicker.onItemAdded` returns `[newItem]`; no test ticks rows before Add new item (bmad-review, edge-case and adversarial lenses).

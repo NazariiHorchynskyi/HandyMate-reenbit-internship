@@ -572,6 +572,27 @@ describe('ItemPicker', () => {
       expect(text(dialog())).not.toContain('You can add');
     });
 
+    it('says the limit in a status region that is there before it, and says it again on each refused tick', async () => {
+      await open(ITEMS, 2);
+      const regions = () => [...dialog().querySelectorAll('[role="status"]')];
+      expect(regions().length).toBe(1);
+      const region = regions()[0];
+      expect(text(region)).toBe('');
+
+      await tapRow('Paint touch-up');
+      await tapRow('AC repair');
+      await tapRow('3/4" pipe');
+      expect(regions()).toEqual([region]);
+      expect(text(region)).toBe(limitText(2));
+      const first = region.firstElementChild;
+
+      await tapRow('#2 filter');
+
+      expect(text(region)).toBe(limitText(2));
+      expect(region.firstElementChild).not.toBeNull();
+      expect(region.firstElementChild).not.toBe(first);
+    });
+
     it('ticks every row and shows no limit when the room is more than the items', async () => {
       await open(ITEMS, ITEMS.length + 1);
 
