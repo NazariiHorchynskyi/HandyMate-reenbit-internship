@@ -267,3 +267,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-8-t1-home-endpoint.md`
   summary: Add an index on Jobs `(ProviderId, Status)` (one migration) if `GET /api/home` turns out slow for a Provider with several thousand Jobs; the query does not change. Measure Home first.
   evidence: Design note 3.8-T1 (decision G, risk 5): the query checks the Active status for every Job of the Provider, so its work grows with the whole history; at 1,000 to 1,500 Jobs a year this is not measurable now.
+
+## Deferred from: review of spec-4-1-t1-estimate-create-and-read-endpoints.md (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t1-estimate-create-and-read-endpoints.md`
+  summary: Set an upper limit for a Line item's quantity (for example 9,999) together with the 20-item limit in Story 4.2, after asking the BA/QA intern.
+  evidence: Design note 4.1-T1 (questions for the BA/QA intern): `quantity` is only checked as above 0, so `int.MaxValue` is accepted and the subtotal reaches about 2 trillion, past the exact range of JavaScript numbers; the item count limit also comes in 4.2.
