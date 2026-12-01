@@ -155,3 +155,13 @@ About +500/−200 lines: picker (template, code, styles) ~300, checkbox ~40, toa
 - checkbox card, toast, item row – 15 min;
 - checks, reviews, fixes – 20 min;
 - manual check of the toast and the handoff – 5 min.
+
+## 9. Progress
+### 4.2-T2, step 3 (build)
+- **2026-12-01, done** as in section 4, on `task/item-picker-choose-items-build-#361` (from `task/item-picker-choose-items-tests-#361`; `origin/feature/4.2-estimate-line-items` had no new commits): this note (`5360ab6`); the toast with the check and `{ icon: false }` on the three callers (`37e5deb`); the Save to My Items card (`200b6c7`); the picker "Choose items", the row at large text, the spec and deferred work (`a709f0d`); a test of the limit's announcement after bmad-review (`ff8126e`).
+- **Changed during the build:** the card label and the toast text are `body-strong` (bold 18 px), not `title` (22 px), as first written in 4.2; the toast's shadow is `rem()` and `color-mix` with `--color-scrim` (decided at the spec); the limit text is re-created on each refused tick so a screen reader says it again, and its status region is always in the page; the box at large text is placed by the picker's own container rule, not `::ng-deep` from the row; inactive Save gets the system's disabled colour in forced colours.
+- **Tests:** every 4.2-T2 test passes as written; three tests added (the toast with `icon: false`, the limit hidden after an untick, the limit announced again) and one assertion in `choose-customer.build.spec.ts`. `npm run check`: 140 files, 2,632 tests; `npm audit --omit=dev`: 0 (`--audit-level=high` reports dev-only `cross-spawn` and `minimatch`, from before this task).
+- **Differences from the layouts:** none found in the code; the picker can't be opened in the app until 4.2-T3, so its look at 360 px and 200% wasn't checked in a browser. The Docker stack wasn't running, so the manual toast check is left to QA (`D:\Reenbit-Docs\handoff-4.2-T2.md`).
+- **Deferred** (`deferred-work.md`): ticked items with Add new item (BA question 1), N = 1 text (2), no room left and Add new item at the limit (3), DESIGN.md's toast and mark, a test for a second `saved`, `{ icon: false }` assertions in the two other developers' specs, the picker's manual check after 4.2-T3.
+- **PR size:** +630/−121 in 19 files with this note: one PR.
+- **Actual:** about 30 min (2026-12-01, 21:52–22:20), including both stops, the build, two reviews and the handoff; the estimate was 1.5 h.
