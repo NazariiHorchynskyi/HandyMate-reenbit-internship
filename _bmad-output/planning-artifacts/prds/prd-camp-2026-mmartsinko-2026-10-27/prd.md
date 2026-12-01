@@ -433,7 +433,7 @@ A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (
 - The Completed tab is sorted by payment date and the Canceled tab by cancel date, newest first. Their rows show a green "Paid MM/DD/YYYY" or a red "Canceled MM/DD/YYYY" instead of the visit date and purpose. Rows in the Active tab have no status chip.
 - Search matches part of the Job description, or of the Customer's name or phone, from the first character, and only in the open tab.
 - Rows have no **…** button: the Provider opens the Job to change or delete it. Each row is at least 64 px tall.
-- Empty tabs: "No active jobs yet." and "Tap Add job to create one."; "No completed jobs yet." and "Paid jobs show up here."; "No canceled jobs yet." ("yet": BA decision, 1 Dec 2026). Nothing found: "No jobs found for '{text}'." and "Check the spelling."
+- Empty tabs: "No active jobs yet." and "Tap Add job to create one."; "No completed jobs yet." and "Paid jobs show up here."; "No canceled jobs yet." ("yet": BA decision, 1 Dec 2026). Nothing found: "No jobs found for '{text}'." (no "Check the spelling.": BA decision, 1 Dec 2026)
 - The status of the linked Estimate and Invoice isn't shown on the Job row: Release 2 (MVP Scope v1.1 Postponed Functionality).
 - The Jobs screen has no New Job button. The Notifications bell is in the header, as on every Provider screen (FR-68) `[OPEN — OQ-59]`. The Estimates and Invoices screen (FR-36) is no longer opened from it (client decision, 24 Nov 2026); where it is opened from is open (most likely More; to be discussed) `[OPEN — OQ-79]`.
 

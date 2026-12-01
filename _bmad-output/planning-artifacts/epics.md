@@ -1774,7 +1774,7 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 **Given** the search finds nothing, for example "gutter"
 **When** the list is empty
-**Then** "No jobs found for 'gutter'." and "Check the spelling." are shown (BA decision, 24 Nov 2026)
+**Then** "No jobs found for 'gutter'." is shown, with no second line (BA decision, 24 Nov 2026; no "Check the spelling.": BA decision, 1 Dec 2026)
 
 **Given** a 4G connection
 **When** I open the Jobs list
