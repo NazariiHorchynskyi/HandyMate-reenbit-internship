@@ -105,3 +105,11 @@ Compared with 4.1-T2 layouts (9 screens from copies, 35 min with both stops) and
 - canvas and base copies (picker, form, Estimate form) – 10 min;
 - eight states – 10 min;
 - PNG export and review – 5 min.
+
+## 9. Progress
+### 4.2-T2, step 1 (layouts)
+- **2026-12-01, done** as in section 4, on `task/item-picker-choose-items-layouts-#361` (from `feature/4.2-estimate-line-items`): this note (`6687610`), eight HTML artboards and `canvas.json` in `docs/design/epic4/story2/estimate-line-items/project/` (parts copied from the 2.5 picker, the 2.5-T2a form and the 4.1-T2 form artboards; their files unchanged) and the PNGs in `layouts/estimate-line-items/` (`50ae483`): `item_picker`, `item_picker_selected`, `item_picker_limit` and `item_picker_toast` at 360×800, `add_new_item` and `add_new_item_unticked` at 360×882, `item_picker_large_text` 360×1763, `add_new_item_large_text` 360×1364.
+- **Changed during review:** the first draft used the shared sheet and the 2.5 cards; the developer had it redrawn to the mockups (handle, centred title, one card with dividers); then the BA's answer (2026-12-01) brought back the title on the left, no handle and the separate 2.5 cards with the square checkbox, and kept the rest (the search field as drawn, the limit box, the Save to My Items card, the toast). At 200% text the badge and the box go on the top line and the text under them, so no word breaks.
+- **Export:** Chrome headless at 360 px wide, scale 1, the height from the artboard's `data-h`.
+- **Left for steps 2 and 3:** the tests and the build to these layouts: the title "Choose items", the search field with the placeholder "Search" and the accessible name "Search items", Add new item under it, the square box in the shared row, Cancel and Save, the limit box in the footer, the blue Save to My Items card, the white toast with the check above the Estimate form's buttons. **Open:** the four BA questions in section 7.
+- **Actual:** about 70 min (2026-12-01, 19:10–19:50 and the BA's redraw 20:00–20:30), including both review stops, the two redraws and this note; the estimate was 35 min.
