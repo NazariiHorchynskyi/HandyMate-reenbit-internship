@@ -78,3 +78,40 @@ export function findDialogIn(root: ParentNode, name: string): HTMLElement | null
     ) ?? null
   );
 }
+
+/** What the centred load error under `root` shows (Design Note 3.7-T3), for one `toEqual` in a spec. */
+export interface ShownLoadError {
+  readonly title: string;
+  readonly text: string;
+  /** The banners still on the screen: none, the error replaces them. */
+  readonly banners: number;
+  /** The live alerts on the screen: the error's own, once. */
+  readonly alerts: number;
+}
+
+/** The centred load error as a spec expects it after a failed read: `toEqual(CENTRED_LOAD_ERROR)`. */
+export const CENTRED_LOAD_ERROR: ShownLoadError = {
+  title: "Couldn't load.",
+  text: 'Check your signal and try again.',
+  banners: 0,
+  alerts: 1,
+};
+
+/** The centred load error under `root`, or `null` when the screen shows none. */
+export function shownLoadError(root: ParentNode): ShownLoadError | null {
+  const error = root.querySelector('app-load-error');
+  if (!error) {
+    return null;
+  }
+  return {
+    title: text(error.querySelector('h2') ?? error),
+    text: text(error.querySelector('p') ?? error),
+    banners: root.querySelectorAll('app-banner').length,
+    alerts: root.querySelectorAll('[role="alert"]').length,
+  };
+}
+
+/** **Try again** of the centred load error under `root` (never another Try again on the screen), or `null`. */
+export function loadErrorTryAgain(root: ParentNode): HTMLButtonElement | null {
+  return root.querySelector<HTMLButtonElement>('app-load-error button');
+}

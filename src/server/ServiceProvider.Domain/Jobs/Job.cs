@@ -33,7 +33,10 @@ public sealed class Job : IProviderOwned
     /// </summary>
     public string? Address { get; private set; }
 
-    /// <summary>The short description, trimmed (<see cref="JobRules.CleanText"/>), one line, up to 100 characters.</summary>
+    /// <summary>
+    /// The short description, trimmed (<see cref="JobRules.CleanText"/>), one line, up to 100 characters; changed only by
+    /// <see cref="Update"/>, with the address.
+    /// </summary>
     public string Description { get; private set; }
 
     /// <summary><see cref="JobStatus.Active"/> for a new Job; changed only by <see cref="Cancel"/>, <see cref="MoveToActive"/> and <see cref="Complete"/>.</summary>
@@ -297,14 +300,72 @@ public sealed class Job : IProviderOwned
         Version++;
     }
 
+    /// <summary>
+    /// Whether the Job can be deleted now (<see cref="JobRules.CanBeDeleted"/>, the one delete guard; Story 3.6).
+    /// </summary>
+    public bool CanBeDeleted => JobRules.CanBeDeleted(Status);
+
+    /// <summary>
+    /// Changes the description and the address of an Active Job and raises <see cref="Version"/> by 1 (Story 3.6, Design Note
+    /// 3.6-T1). The Customer, the Visits, the status and <see cref="CreatedOn"/> are not touched.
+    /// </summary>
+    /// <param name="description">Required; trimmed, one line, up to 100 characters.</param>
+    /// <param name="address">Optional; the Customer address rules, up to 250 characters. Empty means none.</param>
+    /// <exception cref="ArgumentException">A value breaks a rule; checked before the status.</exception>
+    /// <exception cref="JobRuleException">
+    /// <see cref="JobRule.Locked"/> for a Canceled Job; <see cref="JobRule.CompletedLocked"/> for a Completed one.
+    /// </exception>
+    public void Update(string description, string? address)
+    {
+        // Every value is checked first, as Cancel checks its date: a bad value is the caller's bug, not a Job rule.
+        var cleanDescription = GuardOneLineText(description, JobRules.DescriptionMaxLength, nameof(description))
+            ?? throw new ArgumentException("Description is required.", nameof(description));
+        var cleanAddress = GuardAddress(address);
+
+        if (JobRules.IsLocked(Status))
+        {
+            throw new JobRuleException(LockRule());
+        }
+
+        Description = cleanDescription;
+        Address = cleanAddress;
+        Version++;
+    }
+
+    /// <summary>
+    /// Checks that the Job can be deleted (Story 3.6, Design Note 3.6-T1): the status lock first, then the delete guard.
+    /// Changes nothing; the caller removes the Job.
+    /// </summary>
+    /// <exception cref="JobRuleException">
+    /// <see cref="JobRule.CompletedLocked"/> for a Completed Job; <see cref="JobRule.Locked"/> for a Canceled one;
+    /// <see cref="JobRule.CannotBeDeleted"/> when <see cref="CanBeDeleted"/> is false.
+    /// </exception>
+    public void GuardDelete()
+    {
+        // The status lock first (Design Note 3.6-T1, section 4.7), so a locked Job answers as for an edit.
+        if (JobRules.IsLocked(Status))
+        {
+            throw new JobRuleException(LockRule());
+        }
+
+        if (!CanBeDeleted)
+        {
+            throw new JobRuleException(JobRule.CannotBeDeleted);
+        }
+    }
+
     // A Completed or Canceled Job locks every Visit, checked before every other Visit rule (Design Note 3.5-T1a, decision A1).
     private void GuardNotLocked()
     {
-        if (Status != JobStatus.Active)
+        if (JobRules.IsLocked(Status))
         {
             throw new VisitRuleException(VisitRule.JobLocked);
         }
     }
+
+    // Which locked-Job rule an edit or a delete breaks (JobRules.IsLocked decides whether it is locked at all): a Completed
+    // Job has its own code; any other locked status is job.locked.
+    private JobRule LockRule() => Status == JobStatus.Completed ? JobRule.CompletedLocked : JobRule.Locked;
 
     private static bool IsOver(Visit visit, DateTime localNow) =>
         JobRules.IsVisitLocked(visit.Date, visit.StartTime, visit.EndTime, localNow);

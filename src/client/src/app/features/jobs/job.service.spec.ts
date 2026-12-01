@@ -7,6 +7,7 @@ import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
   CreateJobRequest,
+  DayVisitResponse,
   JobListResponse,
   JobResponse,
   JobStatus,
@@ -37,6 +38,9 @@ const JOB: JobResponse = {
   description: 'Fix the leak',
   visits: [],
   version: 0,
+  canBeDeleted: true,
+  hasDraftDocuments: false,
+  hasExpenses: false,
 };
 
 describe('JobService', () => {
@@ -319,6 +323,106 @@ describe('JobService', () => {
 
       const offline = firstValueFrom(call.run());
       backend.expectOne(url).error(new ProgressEvent('error'), { status: 0 });
+      await expect(offline, call.name).rejects.toMatchObject({ status: 0 });
+      await expect(offline, call.name).rejects.not.toHaveProperty('code');
+    }
+  });
+
+  it('sends GET /api/visits?date= with the picked day and answers with the Visits', async () => {
+    const visits: DayVisitResponse[] = [
+      {
+        visitId: 'visit-1',
+        jobId: 'job-1',
+        date: '2026-11-26',
+        startTime: '22:00:00',
+        endTime: '01:00:00',
+      },
+    ];
+    const answer = firstValueFrom(service.visitsOn('2026-11-27'));
+
+    const request = backend.expectOne(`${API}/api/visits?date=2026-11-27`);
+    expect(request.request.method).toBe('GET');
+    request.flush(new Blob([JSON.stringify(visits)]), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(visits);
+  });
+
+  it('answers with no Visits when the body is empty', async () => {
+    const answer = firstValueFrom(service.visitsOn('2026-11-27'));
+
+    backend
+      .expectOne(`${API}/api/visits?date=2026-11-27`)
+      .flush(new Blob(['']), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual([]);
+  });
+
+  /* Edit and Delete job (Design Note 3.6-T2): the calls the Job screen and the Edit job sheet make. */
+
+  it('update sends PUT /api/jobs/{id} with the description, the address and the version, and answers with the Job', async () => {
+    const edited: JobResponse = { ...JOB, description: 'Fix the big leak', version: 4 };
+    const body = { description: 'Fix the big leak', address: undefined, version: 3 };
+    const answer = firstValueFrom(service.update('job-1', body));
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1`);
+    expect(request.request.method).toBe('PUT');
+    expect(JSON.parse(request.request.body as string)).toEqual({
+      description: 'Fix the big leak',
+      version: 3,
+    });
+    request.flush(new Blob([JSON.stringify(edited)]), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(edited);
+  });
+
+  it('delete sends DELETE /api/jobs/{id} with no body and no version, and completes on 204', async () => {
+    const answer = firstValueFrom(service.delete('job-1'), { defaultValue: 'done' });
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1`);
+    expect(request.request.method).toBe('DELETE');
+    expect(request.request.body).toBeNull();
+    expect(request.request.urlWithParams).toBe(`${API}/api/jobs/job-1`);
+    request.flush(new Blob([]), { status: 204, statusText: 'No Content' });
+
+    expect(await answer).toBeNull();
+  });
+
+  it('update and delete fail with the problem body of a 409, a 400 and a 404 as it is, and with status 0 and no code offline', async () => {
+    const calls: { name: string; method: string; run: () => Observable<unknown> }[] = [
+      {
+        name: 'update',
+        method: 'PUT',
+        run: () => service.update('job-1', { description: 'x', address: undefined, version: 1 }),
+      },
+      { name: 'delete', method: 'DELETE', run: () => service.delete('job-1') },
+    ];
+    const problems = [
+      {
+        status: 409,
+        statusText: 'Conflict',
+        code: ApiProblemDetailsCode.Resource_changed_elsewhere,
+      },
+      { status: 404, statusText: 'Not Found', code: ApiProblemDetailsCode.Resource_not_found },
+      {
+        status: 400,
+        statusText: 'Bad Request',
+        code: ApiProblemDetailsCode.Validation_failed,
+        errors: [{ field: 'id', code: ApiFieldErrorCode.Job_cannot_be_deleted }],
+      },
+    ];
+
+    for (const call of calls) {
+      for (const { statusText, ...problem } of problems) {
+        const body = { type: 'about:blank', title: 'x', ...problem };
+        const answer = firstValueFrom(call.run());
+        const request = backend.expectOne(`${API}/api/jobs/job-1`);
+        expect(request.request.method, call.name).toBe(call.method);
+        request.flush(new Blob([JSON.stringify(body)]), { status: problem.status, statusText });
+        await expect(answer, call.name).rejects.toMatchObject(body);
+      }
+
+      const offline = firstValueFrom(call.run());
+      backend.expectOne(`${API}/api/jobs/job-1`).error(new ProgressEvent('error'), { status: 0 });
       await expect(offline, call.name).rejects.toMatchObject({ status: 0 });
       await expect(offline, call.name).rejects.not.toHaveProperty('code');
     }

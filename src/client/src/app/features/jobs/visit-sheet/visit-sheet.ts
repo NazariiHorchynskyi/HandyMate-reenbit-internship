@@ -13,6 +13,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import {
   FormField,
   FormRoot,
@@ -31,15 +32,20 @@ import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Sheet, SheetCloseReason } from '../../../shared/ui/sheet/sheet';
 import { errorMessages } from '../../../shared/validation/validation-messages';
+import { JobService } from '../job.service';
 import { oneLine } from '../one-line-text';
 import { VISIT_NOW } from '../visit-now';
 import {
   VISIT_MESSAGES,
   VisitModel,
+  VisitSlot,
+  firstOverlap,
   isVisitOver,
+  overlapWarning,
   visitModelOf,
   visitOfModel,
   visitSchema,
+  visitWindow,
 } from '../visit-rules';
 import { VisitField, VisitFieldError } from '../visit-errors';
 import { VisitView } from '../visit-view';
@@ -49,8 +55,8 @@ import { VisitView } from '../visit-view';
  * - `fields`: each text under its field (it goes when that field is changed);
  * - `banner`: the danger or amber banner on top, with the action that can help: `retry-save` (Try again: the sheet
  *   saves again with what the fields hold now, re-checked, so `saved` is emitted again), `retry` (Try again: `retried`,
- *   the page sends the same request, for a Delete), `reload` (Reload: `reloaded`) or `reload-again` (Try again after
- *   a failed Reload: `reloaded`).
+ *   the page sends the same request, for a Delete), or `reload` (Reload: `reloaded`; the page closes the sheet and
+ *   reads the Job, so a failed read is the screen's load error).
  */
 export type VisitSheetError =
   | { readonly kind: 'fields'; readonly errors: readonly VisitFieldError[] }
@@ -58,7 +64,7 @@ export type VisitSheetError =
       readonly kind: 'banner';
       readonly variant: 'danger' | 'warning';
       readonly message: string;
-      readonly action?: 'retry-save' | 'retry' | 'reload' | 'reload-again';
+      readonly action?: 'retry-save' | 'retry' | 'reload';
     };
 
 /** Add visit (no Visit), Edit visit, or the view-only sheet of a Visit that is over or `locked`. */
@@ -94,6 +100,12 @@ interface PastAttempt {
  * - **View only:** the title "Visit", the values as text, the line "This visit is over. It can't be changed." for a
  *   Visit that is over, and **Close**. ✕, Close, Esc and Back close it at once. With `unsaved` (the New job form) a
  *   Visit that is over opens as Edit visit instead, and only `locked` makes it view only.
+ * - **Overlap warning** (Design Note 3.3-T4; layout `add_visit_overlap`): Add visit and Edit visit load the Provider's
+ *   Visits around the Date (`JobService.visitsOn`: the day before, the Date and the next day) once per Date value, and
+ *   compare them, without the one whose id is `visitId`, and `otherVisits` with the window typed. The earliest overlap
+ *   is named in an amber status banner under End time ("You have another visit 10:00 AM–12:00 PM that day."). It is not
+ *   an error: no field is marked, nothing takes the focus and Save emits as before. A failed load compares only
+ *   `otherVisits`.
  */
 @Component({
   selector: 'app-visit-sheet',
@@ -120,10 +132,15 @@ export class VisitSheet {
    * fields and **Delete visit** wait. Off on the New job form.
    */
   readonly saving = input(false);
-  /** The page reads the Job again (Reload): the footer is busy too, and the banner's action shows its spinner. */
-  readonly reloading = input(false);
   /** What the last request failed with, to show; `null` for none. A new one takes the focus. */
   readonly error = input<VisitSheetError | null>(null);
+  /**
+   * The parent's other Visits that are not on the server yet (the New job form: every unsaved Visit but the one in the
+   * sheet), compared for the overlap warning.
+   */
+  readonly otherVisits = input<readonly VisitSlot[]>([]);
+  /** The id of the saved Visit in Edit visit (the Job screen): the loaded Visit with this id is not compared. */
+  readonly visitId = input<string | null>(null);
 
   /** A valid Visit as the request takes it (`yyyy-MM-dd`, `HH:mm:ss`, trimmed Purpose). */
   readonly saved = output<VisitView>();
@@ -133,10 +150,11 @@ export class VisitSheet {
   readonly closed = output<void>();
   /** **Try again** of the banner: the page sends the same request once more. */
   readonly retried = output<void>();
-  /** **Reload** (and **Try again** after a failed Reload) of the banner: the page reads the Job again. */
+  /** **Reload** of the banner: the page closes the sheet and reads the Job again. */
   readonly reloaded = output<void>();
 
   private readonly now = inject(VISIT_NOW);
+  private readonly jobs = inject(JobService);
   private readonly injector = inject(Injector);
   private readonly footer = viewChild(FormFooter);
   private readonly overMessage = viewChild<Banner>('overMessage');
@@ -181,7 +199,7 @@ export class VisitSheet {
     this.model,
     (path) => {
       apply(path, visitSchema);
-      readonly(path, () => this.busy());
+      readonly(path, () => this.saving());
     },
     {
       submission: {
@@ -190,9 +208,6 @@ export class VisitSheet {
       },
     },
   );
-
-  /** A request is on its way: nothing closes and nothing is sent twice. */
-  protected readonly busy = computed(() => this.saving() || this.reloading());
 
   /**
    * The earliest day the date picker offers: today, or the Visit's own date when that is earlier and the Visit is not
@@ -211,6 +226,43 @@ export class VisitSheet {
     const model = this.model();
     const initial = this.initial();
     return FIELD_ORDER.some((field) => model[field] !== initial[field]);
+  });
+
+  /**
+   * The Date whose Visits the overlap warning needs: only in Add visit and Edit visit, and only for a non-empty Date.
+   * A string, so a change of the times or the Purpose gives the same value and loads nothing.
+   */
+  private readonly overlapDate = computed(() => {
+    if (this.mode() === 'view') {
+      return undefined;
+    }
+    const date = this.model().date;
+    return date === '' ? undefined : date;
+  });
+  /** The Provider's Visits from the day before the Date to the next day; loaded again only for a new Date. */
+  private readonly dayVisits = rxResource({
+    params: () => this.overlapDate(),
+    stream: ({ params: date }) => this.jobs.visitsOn(date),
+  });
+
+  /** The amber warning under End time: the earliest Visit the typed window overlaps, or `null`. */
+  protected readonly overlapText = computed(() => {
+    const date = this.overlapDate();
+    if (date === undefined) {
+      return null;
+    }
+    const { start, end } = this.model();
+    const window = visitWindow({ date, startTime: start, endTime: end }, date);
+    if (window === null) {
+      return null;
+    }
+    // A failed load (or one on its way) has no value to read (`value()` throws on an error): only `otherVisits` count.
+    const visitId = this.visitId();
+    const loaded = this.dayVisits.hasValue()
+      ? this.dayVisits.value().filter((visit) => visit.visitId !== visitId)
+      : [];
+    const overlap = firstOverlap(window, [...loaded, ...this.otherVisits()], date);
+    return overlap === null ? null : overlapWarning(overlap);
   });
 
   /** Errors show after the first Save; from then on they follow what is typed. */
@@ -233,7 +285,6 @@ export class VisitSheet {
     switch (this.banner()?.action) {
       case 'reload':
         return 'Reload';
-      case 'reload-again':
       case 'retry':
       case 'retry-save':
         return 'Try again';
@@ -340,21 +391,28 @@ export class VisitSheet {
 
   /**
    * The action of the banner: Try again after a Save is Save once more with the fields as they are now; Try again after
-   * a Delete sends the same request; Reload reads the Job again.
+   * a Delete sends the same request; Reload reads the Job again. A banner with no action has no button.
    */
   protected onBannerAction(): void {
-    if (this.busy()) {
+    const action = this.banner()?.action;
+    if (this.saving() || action === undefined) {
       return;
     }
-    switch (this.banner()?.action) {
+    switch (action) {
       case 'retry-save':
         void submit(this.form);
         break;
       case 'retry':
         this.retried.emit();
         break;
-      default:
+      case 'reload':
         this.reloaded.emit();
+        break;
+      default: {
+        // A new action must be handled above: this fails to compile until it is.
+        const unhandled: never = action;
+        throw new Error(`Unhandled banner action: ${String(unhandled)}`);
+      }
     }
   }
 

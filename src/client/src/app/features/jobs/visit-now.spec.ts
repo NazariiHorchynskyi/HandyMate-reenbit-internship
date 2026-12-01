@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, Injector, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { CurrentUserService } from '../../auth/current-user.service';
+import { JobService } from './job.service';
 import { DIALOG_SELECTOR, accessibleName } from './jobs.testing';
 import { VISIT_NOW, VisitNow, nowIn, provideVisitNow } from './visit-now';
 import { VisitSheet } from './visit-sheet/visit-sheet';
@@ -109,7 +111,10 @@ describe('VISIT_NOW', () => {
     /** The names of the dialogs the Visit sheet shows for `OVERNIGHT` to a Provider in `timeZoneId`. */
     async function sheetNamesIn(timeZoneId: string): Promise<string[]> {
       TestBed.configureTestingModule({
-        providers: [{ provide: CurrentUserService, useValue: { timeZoneId: signal(timeZoneId) } }],
+        providers: [
+          { provide: CurrentUserService, useValue: { timeZoneId: signal(timeZoneId) } },
+          { provide: JobService, useValue: { visitsOn: () => of([]) } },
+        ],
       });
       const fixture = TestBed.createComponent(Host);
       shownHost = fixture.nativeElement as HTMLElement;

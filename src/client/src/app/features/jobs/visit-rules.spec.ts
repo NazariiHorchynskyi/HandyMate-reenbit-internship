@@ -1,7 +1,9 @@
 import {
   VISIT_MESSAGES,
   endsNextDay,
+  firstOverlap,
   isVisitOver,
+  overlapWarning,
   requestOf,
   toFieldTime,
   toRequestTime,
@@ -10,6 +12,7 @@ import {
   visitOfModel,
   visitPurposeErrors,
   visitViewOf,
+  visitWindow,
 } from './visit-rules';
 import { VisitView } from './visit-view';
 
@@ -111,5 +114,127 @@ describe('the field rules', () => {
     expect(visitPurposeErrors('a'.repeat(101)).map((e) => e.message)).toEqual([
       VISIT_MESSAGES.purposeTooLong,
     ]);
+  });
+});
+
+/* The overlap warning (Design Note 3.3-T4, decision C2): windows in minutes from midnight of the picked day. */
+
+function slot(date: string, startTime: string, endTime: string) {
+  return { date, startTime, endTime };
+}
+
+describe('visitWindow', () => {
+  it.each([
+    // The picked day: its own minutes; an end earlier than the start is the next day.
+    [slot('2026-11-25', '10:00', '12:00'), { start: 600, end: 720 }],
+    [slot('2026-11-25', '22:00:00', '01:00:00'), { start: 1320, end: 1500 }],
+    // The day before and the next day: 1440 minutes earlier or later.
+    [slot('2026-11-24', '22:00:00', '01:00:00'), { start: -120, end: 60 }],
+    [slot('2026-11-26', '00:30:00', '02:00:00'), { start: 1470, end: 1560 }],
+  ])('%o on 2026-11-25 is %o', (visit, window) => {
+    expect(visitWindow(visit, '2026-11-25')).toEqual(window);
+  });
+
+  it('crosses month and year ends', () => {
+    expect(visitWindow(slot('2026-11-30', '22:00', '01:00'), '2026-12-01')).toEqual({
+      start: -120,
+      end: 60,
+    });
+    expect(visitWindow(slot('2027-01-01', '00:30', '02:00'), '2026-12-31')).toEqual({
+      start: 1470,
+      end: 1560,
+    });
+  });
+
+  it.each([
+    [slot('2026-11-25', '', '12:00')],
+    [slot('2026-11-25', '10:00', '')],
+    [slot('2026-11-25', '10:00', '10:00:00')],
+    [slot('2026-11-23', '10:00', '12:00')],
+    [slot('2026-11-27', '10:00', '12:00')],
+  ])('is null for %o: a time missing, no length, or two days away', (visit) => {
+    expect(visitWindow(visit, '2026-11-25')).toBeNull();
+  });
+});
+
+describe('firstOverlap', () => {
+  const DAY = '2026-11-25';
+
+  function overlapOf(start: string, end: string, others: ReturnType<typeof slot>[]) {
+    const window = visitWindow(slot(DAY, start, end), DAY);
+    expect(window).not.toBeNull();
+    return firstOverlap(window!, others, DAY);
+  }
+
+  it('finds a Visit the same day', () => {
+    const other = slot(DAY, '10:00:00', '12:00:00');
+    expect(overlapOf('11:00', '12:30', [other])).toEqual({ visit: other, day: 'same' });
+  });
+
+  it('finds nothing for windows that only touch', () => {
+    expect(overlapOf('12:00', '13:00', [slot(DAY, '10:00:00', '12:00:00')])).toBeNull();
+    expect(overlapOf('08:00', '10:00', [slot(DAY, '10:00:00', '12:00:00')])).toBeNull();
+  });
+
+  it('finds a Visit of the day before that runs past midnight', () => {
+    const other = slot('2026-11-24', '22:00:00', '01:00:00');
+    expect(overlapOf('00:30', '02:00', [other])).toEqual({ visit: other, day: 'before' });
+  });
+
+  it('finds a Visit of the next day for a window that runs past midnight', () => {
+    const other = slot('2026-11-26', '00:30:00', '02:00:00');
+    expect(overlapOf('22:00', '01:00', [other])).toEqual({ visit: other, day: 'next' });
+  });
+
+  it('names the one that starts earliest when several overlap', () => {
+    const later = slot(DAY, '11:30:00', '13:00:00');
+    const earlier = slot(DAY, '10:00:00', '12:00:00');
+    const dayBefore = slot('2026-11-24', '23:00:00', '00:30:00');
+    expect(overlapOf('11:00', '12:30', [later, earlier])).toEqual({ visit: earlier, day: 'same' });
+    expect(overlapOf('00:00', '12:30', [later, earlier, dayBefore])).toEqual({
+      visit: dayBefore,
+      day: 'before',
+    });
+  });
+
+  it('names the one that ends first when two start at the same minute, whatever their order', () => {
+    const longer = slot(DAY, '10:00:00', '12:00:00');
+    const shorter = slot(DAY, '10:00:00', '11:00:00');
+    expect(overlapOf('10:30', '11:30', [longer, shorter])).toEqual({ visit: shorter, day: 'same' });
+    expect(overlapOf('10:30', '11:30', [shorter, longer])).toEqual({ visit: shorter, day: 'same' });
+  });
+
+  it('skips Visits with no window and finds nothing in an empty list', () => {
+    expect(overlapOf('11:00', '12:30', [slot('2026-11-27', '11:00:00', '12:00:00')])).toBeNull();
+    expect(overlapOf('11:00', '12:30', [])).toBeNull();
+  });
+});
+
+describe('overlapWarning', () => {
+  it.each([
+    [
+      'same',
+      slot('2026-11-25', '10:00:00', '12:00:00'),
+      'You have another visit 10:00 AM–12:00 PM that day.',
+    ],
+    [
+      'before',
+      slot('2026-11-24', '22:00:00', '01:00:00'),
+      'You have another visit 10:00 PM–1:00 AM the day before.',
+    ],
+    [
+      'next',
+      slot('2026-11-26', '00:30:00', '02:00:00'),
+      'You have another visit 12:30 AM–2:00 AM the next day.',
+    ],
+  ] as const)('names a Visit of %s', (day, visit, warning) => {
+    expect(overlapWarning({ visit, day })).toBe(warning);
+  });
+
+  it('cuts seconds and a fraction from the server instead of throwing', () => {
+    const visit = slot('2026-11-25', '10:00:00.5000000', '12:00:30');
+    expect(overlapWarning({ visit, day: 'same' })).toBe(
+      'You have another visit 10:00 AM–12:00 PM that day.',
+    );
   });
 });

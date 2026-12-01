@@ -228,6 +228,110 @@ public sealed class JobRepositoryTests
         Assert.Single(details.Visits);
     }
 
+    [Fact]
+    public async Task An_edited_Job_is_read_back_with_the_new_description_and_address_the_next_version_and_the_same_Visits()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id, "Check the pump");
+
+        await ChangeAsync(provider.Id, job.Id, stored => stored.Update("Replace the water heater", "40 Oak Ave"));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal("Replace the water heater", details.Description);
+        Assert.Equal("40 Oak Ave", details.Address);
+        Assert.Equal(1, details.Version);
+        Assert.Equal(2, details.Visits.Count);
+        Assert.All(details.Visits, visit => Assert.Equal(0, visit.Version));
+    }
+
+    [Fact]
+    public async Task Remove_and_save_delete_the_Job_and_its_Visits_in_one_save_and_keep_the_Customer()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id, "Check the pump");
+        Assert.Equal(2, await CountVisitsAsync(provider.Id, job.Id));
+
+        await using (var dbContext = await CreateContextAsync(provider.Id))
+        {
+            var repository = new JobRepository(dbContext);
+            var stored = (await repository.FindAsync(job.Id, CancellationToken.None))!;
+            repository.Remove(stored);
+            Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+        }
+
+        await using var check = await CreateContextAsync(provider.Id);
+        Assert.Null(await new JobRepository(check).GetAsync(job.Id, CancellationToken.None));
+        Assert.Null(await new JobRepository(check).FindAsync(job.Id, CancellationToken.None));
+        Assert.Equal(0, await CountVisitsAsync(provider.Id, job.Id));
+        Assert.True(await check.Customers.AnyAsync(customer => customer.Id == job.CustomerId));
+    }
+
+    [Fact]
+    public async Task A_delete_after_another_device_changed_the_Job_returns_false_and_keeps_it()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+        await using var first = await CreateContextAsync(provider.Id);
+        await using var second = await CreateContextAsync(provider.Id);
+        var firstRepository = new JobRepository(first);
+        var secondRepository = new JobRepository(second);
+        var firstCopy = (await firstRepository.FindAsync(job.Id, CancellationToken.None))!;
+        var secondCopy = (await secondRepository.FindAsync(job.Id, CancellationToken.None))!;
+
+        firstCopy.Update("Replace the water heater", null);
+        Assert.True(await firstRepository.SaveChangesAsync(CancellationToken.None));
+        secondRepository.Remove(secondCopy);
+        Assert.False(await secondRepository.SaveChangesAsync(CancellationToken.None));
+
+        var details = await ReadAsync(provider.Id, job.Id);
+        Assert.Equal("Replace the water heater", details.Description);
+        Assert.Single(details.Visits);
+        Assert.Equal(1, await CountVisitsAsync(provider.Id, job.Id));
+    }
+
+    [Fact]
+    public async Task The_read_says_an_Active_Job_can_be_deleted_and_has_no_draft_documents_or_expenses()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveNewJobAsync(provider.Id);
+
+        var details = await ReadAsync(provider.Id, job.Id);
+
+        Assert.True(details.CanBeDeleted);
+        Assert.False(details.HasDraftDocuments);
+        Assert.False(details.HasExpenses);
+    }
+
+    [Fact]
+    public async Task The_read_says_a_Canceled_or_a_Completed_Job_cannot_be_deleted()
+    {
+        var provider = await SeedProviderAsync();
+        var canceled = await SaveNewJobAsync(provider.Id);
+        var completed = await SaveNewJobAsync(provider.Id);
+        await ChangeAsync(provider.Id, canceled.Id, stored => stored.Cancel(new DateOnly(2026, 11, 25)));
+        await ChangeAsync(provider.Id, completed.Id, stored => stored.Complete(new DateOnly(2026, 11, 26)));
+
+        var readCanceled = await ReadAsync(provider.Id, canceled.Id);
+        var readCompleted = await ReadAsync(provider.Id, completed.Id);
+
+        Assert.False(readCanceled.CanBeDeleted);
+        Assert.False(readCompleted.CanBeDeleted);
+        Assert.All(new[] { readCanceled, readCompleted }, details =>
+        {
+            Assert.False(details.HasDraftDocuments);
+            Assert.False(details.HasExpenses);
+        });
+    }
+
+    // The Visit rows of a Job, read past the owned collection, so a delete is proven to remove them from the database.
+    private static async Task<int> CountVisitsAsync(Guid providerId, Guid jobId)
+    {
+        await using var dbContext = await CreateContextAsync(providerId);
+        return await dbContext.Database
+            .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM Visits WHERE JobId = {jobId}")
+            .SingleAsync();
+    }
+
     // Loads the Job tracked, applies the change the way a handler does and saves it.
     private static async Task ChangeAsync(Guid providerId, Guid jobId, Action<Job> change)
     {

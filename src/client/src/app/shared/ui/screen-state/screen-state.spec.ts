@@ -23,7 +23,7 @@ let contentCreated = 0;
 
 @Component({
   selector: 'app-content-probe',
-  template: '<p class="content">Data</p>',
+  template: '<p class="content">Data</p><button class="inside" type="button">Open</button>',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class ContentProbe {
@@ -48,6 +48,7 @@ class ContentProbe {
         <button appEmptyAction type="button" class="add">Add customer</button>
       }
     </app-screen-state>
+    <button class="outside" type="button">Outside</button>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -226,6 +227,35 @@ describe('ScreenState', () => {
 
       expect(fixture.componentInstance.retries).toBe(1);
       expect(document.activeElement).toBe(host());
+    });
+  });
+
+  // Design Note 3.7-T3: a reload of content on screen failed, and its focused control went with the content.
+  describe('error after content', () => {
+    function button(selector: string): HTMLButtonElement {
+      return (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(selector)!;
+    }
+
+    for (const look of ['banner', 'centered'] as const) {
+      it(`moves the focus to the host when the error replaces the control that had it (${look})`, () => {
+        fixture.componentInstance.errorLook = look;
+        set('content');
+        button('button.inside').focus();
+
+        set('error');
+
+        expect(document.activeElement).toBe(host());
+      });
+    }
+
+    it('leaves the focus where it is when it is outside the screen', () => {
+      fixture.componentInstance.errorLook = 'centered';
+      set('content');
+      button('button.outside').focus();
+
+      set('error');
+
+      expect(document.activeElement).toBe(button('button.outside'));
     });
   });
 

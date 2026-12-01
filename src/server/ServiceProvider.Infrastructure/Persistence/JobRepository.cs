@@ -14,6 +14,9 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
 {
     public void Add(Job job) => dbContext.Jobs.Add(job);
 
+    // The owned Visits are deleted with their Job by the next save; the Customer is not touched (the key takes no action).
+    public void Remove(Job job) => dbContext.Jobs.Remove(job);
+
     // One no-tracking query that joins the Customer through its own isolation filter, with only its contact columns
     // (never the private notes) and its first phone by Position. The Visits are sorted in SQL by date, start time and
     // Position, the order they were entered in (Design Note 3.1-T1a, decision F1, with the Position tie-break of 3.1-T1b),
@@ -41,7 +44,15 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                  .ThenBy(visit => visit.Position)
                  .Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version))
                  .ToList(),
-             job.Version))
+             job.Version,
+             // The one delete guard, run on the row read (Design Note 3.6-T1, decision C1).
+             JobRules.CanBeDeleted(job.Status),
+             // TODO(Epics 4–6): the delete dialog trusts these two flags to name what a delete also removes. The Epic that
+             // adds Draft Estimates and Invoices (4–5) or Expenses (6) must read them here, and extend
+             // JobRules.CanBeDeleted, or a delete removes them without the Provider being told
+             // (deferred-work.md, spec 3.6-T1).
+             false,
+             false))
         .SingleOrDefaultAsync(cancellationToken);
 
     // Tracked, through the isolation filter; the owned Visits load with their Job. A Visit added to or removed from the

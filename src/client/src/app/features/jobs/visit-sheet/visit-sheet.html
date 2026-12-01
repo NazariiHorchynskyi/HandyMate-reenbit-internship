@@ -41,7 +41,7 @@
             [variant]="failed.variant"
             announce="alert"
             [actionLabel]="bannerActionLabel()"
-            [busy]="busy()"
+            [busy]="saving()"
             (action)="onBannerAction()"
             >{{ failed.message }}</app-banner
           >
@@ -117,6 +117,14 @@
           }
         </div>
 
+        <!-- The one live region, always rendered, so screen readers announce the warning when it comes in. -->
+        <div role="status">
+          @if (overlapText(); as warning) {
+            <!-- Advice, not an error (add_visit_overlap): no role of its own, and Save still saves. -->
+            <app-banner variant="warning" [announce]="null">{{ warning }}</app-banner>
+          }
+        </div>
+
         <div>
           <label class="label" for="visit-purpose">Purpose <span aria-hidden="true">*</span></label>
           <textarea
@@ -136,7 +144,7 @@
         </div>
 
         @if (mode() === 'edit' && canDelete()) {
-          <button class="delete-button" type="button" [disabled]="busy()" (click)="askDelete()">
+          <button class="delete-button" type="button" [disabled]="saving()" (click)="askDelete()">
             Delete visit
           </button>
         }
@@ -158,7 +166,7 @@
         #footer
         appSheetFooter
         [dirty]="dirty()"
-        [busy]="busy()"
+        [busy]="saving()"
         [saving]="saving()"
         (closed)="closed.emit()"
       />

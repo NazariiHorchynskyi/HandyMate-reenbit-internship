@@ -174,7 +174,7 @@ describe('ProviderShell', () => {
       expect(query('h1')?.textContent?.trim()).toBe('Jobs');
       expect(query('[role="dialog"] h2')?.textContent?.trim()).toBe('New job');
       // The sheet comes after the navigation, so the reading order of <main> and the bar is unchanged.
-      expect(harness.routeNativeElement?.lastElementChild?.localName).toBe('app-new-job-page');
+      expect(harness.routeNativeElement?.lastElementChild?.localName).toBe('app-job-form');
     });
 
     it('opens the sheet from the rail too, from 1024 px', async () => {

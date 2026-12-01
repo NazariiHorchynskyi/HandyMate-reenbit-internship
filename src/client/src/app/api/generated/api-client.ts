@@ -1700,6 +1700,175 @@ export class JobsClient {
     }
 
     /**
+     * Edits the description and the address of a Job of the signed-in Provider (Story 3.6).
+     * @return OK
+     */
+    updateJob(id: string, body: UpdateJobRequest): Observable<JobResponse> {
+        let url_ = this.baseUrl + "/api/jobs/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("put", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processUpdateJob(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processUpdateJob(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<JobResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<JobResponse>;
+        }));
+    }
+
+    protected processUpdateJob(response: HttpResponseBase): Observable<JobResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as JobResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Deletes a Job of the signed-in Provider with its Visits, for good (Story 3.6).
+     * @return No Content
+     */
+    deleteJob(id: string): Observable<void> {
+        let url_ = this.baseUrl + "/api/jobs/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+            })
+        };
+
+        return this.http.request("delete", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processDeleteJob(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processDeleteJob(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<void>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<void>;
+        }));
+    }
+
+    protected processDeleteJob(response: HttpResponseBase): Observable<void> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return _observableOf(null as any);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Adds a Visit to a Job of the signed-in Provider (Story 3.3).
      * @return Created
      */
@@ -3040,6 +3209,94 @@ export class StatusClient {
     }
 }
 
+@Injectable({
+    providedIn: 'root'
+})
+export class VisitsClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Lists the signed-in Provider's Visits dated the day before, the given day and the next day, on every Job (Story 3.3).
+     * @param date The picked day, e.g. `2026-11-25`.
+     * @return OK
+     */
+    listVisits(date: string): Observable<DayVisitResponse[]> {
+        let url_ = this.baseUrl + "/api/visits?";
+        if (date === undefined || date === null)
+            throw new globalThis.Error("The parameter 'date' must be defined and cannot be null.");
+        else
+            url_ += "date=" + encodeURIComponent("" + date) + "&";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processListVisits(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processListVisits(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<DayVisitResponse[]>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<DayVisitResponse[]>;
+        }));
+    }
+
+    protected processListVisits(response: HttpResponseBase): Observable<DayVisitResponse[]> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as DayVisitResponse[];
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
 /** Body of `POST /api/jobs/{jobId}/visits`: one new Visit, in the Provider's local time, without a time zone. All four fields are required. */
 export interface AddVisitRequest {
     /** The day, e.g. `2026-11-25`; required. A Visit that would already be over in the Provider's time zone (its day and its end have both passed) is `visit.date_in_past`, so today is fine at any time of day. A value that is not a date makes the whole body unreadable (`validation.failed` without field errors). */
@@ -3307,6 +3564,22 @@ export interface CustomerResponse {
     [key: string]: any;
 }
 
+/** One Visit of the signed-in Provider around the picked day, in the Provider's local time, without a time zone (Story 3.3, the overlap warning). */
+export interface DayVisitResponse {
+    /** The Visit id. */
+    visitId: string;
+    /** The Job the Visit belongs to. */
+    jobId: string;
+    /** The day of the Visit, e.g. `2026-11-25`: the picked day, the day before or the next day. */
+    date: string;
+    /** The local start time, e.g. `14:30:00`. */
+    startTime: string;
+    /** The local end time; earlier than the start time when the Visit ends the next day. */
+    endTime: string;
+
+    [key: string]: any;
+}
+
 /** Body of `POST /api/auth/forgot-password`. */
 export interface ForgotPasswordRequest {
     /** The email of the account. */
@@ -3376,7 +3649,7 @@ export interface JobListVisitResponse {
     [key: string]: any;
 }
 
-/** A Job, as `POST /api/jobs` and `GET /api/jobs/{id}` return it. */
+/** A Job, as `POST /api/jobs`, `GET /api/jobs/{id}`, `PUT /api/jobs/{id}` and the status actions return it. */
 export interface JobResponse {
     /** The Job id. */
     id: string;
@@ -3396,6 +3669,12 @@ export interface JobResponse {
     visits: VisitResponse[];
     /** The edit-conflict version: 0 for a new Job. */
     version: number;
+    /** Whether the Job can be deleted now: only an Active Job can (Story 3.6). */
+    canBeDeleted: boolean;
+    /** Whether a delete also removes a Draft Estimate or Invoice; always false until Epics 4–5. */
+    hasDraftDocuments: boolean;
+    /** Whether a delete also removes Expenses; always false until Epic 6. */
+    hasExpenses: boolean;
 
     [key: string]: any;
 }
@@ -3593,6 +3872,18 @@ export interface UpdateCustomerRequest {
     [key: string]: any;
 }
 
+/** Body of `PUT /api/jobs/{id}`: the two fields of the Job card a Provider can edit. */
+export interface UpdateJobRequest {
+    /** Required: one line, up to 100 characters after trimming. */
+    description: string | undefined;
+    /** Optional: up to 250 characters, the Customer address rules; empty or missing means none. */
+    address: string | undefined;
+    /** Required: the `version` of the Job as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    version: number;
+
+    [key: string]: any;
+}
+
 /** Body of `PUT /api/providers/{id}`: the whole Company profile; an address or email that is left out is cleared. */
 export interface UpdateProfileRequest {
     /** The business or brand name, up to 30 characters; required. */
@@ -3732,6 +4023,7 @@ export enum ApiFieldErrorCode {
     Job_already_canceled = "job.already_canceled",
     Job_not_canceled = "job.not_canceled",
     Job_locked = "job.locked",
+    Job_cannot_be_deleted = "job.cannot_be_deleted",
 }
 
 export enum ApiProblemDetailsCode {
@@ -3809,6 +4101,7 @@ export enum ApiProblemDetailsCode {
     Job_already_canceled = "job.already_canceled",
     Job_not_canceled = "job.not_canceled",
     Job_locked = "job.locked",
+    Job_cannot_be_deleted = "job.cannot_be_deleted",
 }
 
 export interface FileParameter {
