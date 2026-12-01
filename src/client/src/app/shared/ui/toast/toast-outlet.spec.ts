@@ -41,13 +41,16 @@ describe('ToastOutlet', () => {
     expect(host().getAttribute('role')).toBe('status');
   });
 
-  it('holds text only: no button, link, icon or role', () => {
+  it('holds its text and one decorative check icon: no button, link or role', () => {
     show('Saved.');
 
     const block = blocks()[0];
-    expect(block.querySelector('button, a, app-icon, svg, [role]')).toBeNull();
+    expect(block.textContent?.trim()).toBe('Saved.');
+    const icons = [...block.querySelectorAll('svg')];
+    expect(icons.length).toBe(1);
+    expect(icons[0].closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(block.querySelector('button, a, [role]')).toBeNull();
     expect(block.getAttribute('role')).toBeNull();
-    expect(block.children.length).toBe(0);
   });
 
   it('replaces the block with the next toast instead of adding a second one', () => {

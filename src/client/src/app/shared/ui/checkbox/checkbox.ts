@@ -40,6 +40,11 @@ export class Checkbox {
   readonly checked = model(false);
   /** The box can't be changed (for example while a form is saving). */
   readonly disabled = input(false);
+  /**
+   * The box, label and hint on their own light blue card (class `card`), a tap anywhere on it toggles the box, and the
+   * card keeps its look when unchecked. Stub of Design Note 4.2-T2 tests: not used yet.
+   */
+  readonly card = input(false);
 
   private readonly id = nextId++;
   protected readonly labelId = `app-checkbox-label-${this.id}`;
