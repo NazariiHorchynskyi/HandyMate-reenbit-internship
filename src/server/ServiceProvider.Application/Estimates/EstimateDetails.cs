@@ -1,0 +1,27 @@
+﻿using ServiceProvider.Domain.CatalogItems;
+using ServiceProvider.Domain.Estimates;
+
+namespace ServiceProvider.Application.Estimates;
+
+/// <summary>An Estimate as the create and read answers return it (Design Note 4.1-T1, section 2). The Job title is read live (the Job can be edited in 3.6), the Line items come by Position and the company block is read live from the Provider profile, not stored with the Estimate.</summary>
+public sealed record EstimateDetails(
+    Guid Id,
+    Guid JobId,
+    string Number,
+    EstimateStatus Status,
+    DateOnly CreatedOn,
+    string CustomerName,
+    string? CustomerPhone,
+    string? Address,
+    string JobDescription,
+    int Version,
+    IReadOnlyList<EstimateItemDetails> Items,
+    EstimateCompany Company);
+
+public sealed record EstimateItemDetails(Guid Id, string Name, decimal UnitPrice, CatalogItemType Type, bool Taxable, int Quantity);
+
+/// <param name="LogoUrl">A short-lived read link; null when the Provider has no logo.</param>
+/// <param name="BusinessName">Null when not set.</param>
+/// <param name="Phones">10 digits each, in the Provider's order.</param>
+/// <param name="Address">Null when none.</param>
+public sealed record EstimateCompany(string? LogoUrl, string? BusinessName, IReadOnlyList<string> Phones, string? Address);
