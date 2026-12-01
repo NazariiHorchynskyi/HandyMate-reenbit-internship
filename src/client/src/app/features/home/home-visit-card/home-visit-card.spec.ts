@@ -9,8 +9,6 @@ import { HomeVisitCard } from './home-visit-card';
  * job name. No ›: the whole card is one link or button. BA decisions of 30 Nov: no next-day mark ("10:00 PM–1:00 AM"),
  * and "Overnight" for a Visit dated yesterday that is still going on (Home only shows Visits that are not over).
  * Everything is found by visible text, never by class. Today is Mon, 11/23/2026.
- *
- * Red by design until the build: the stub draws nothing.
  */
 
 const TODAY = '2026-11-23';

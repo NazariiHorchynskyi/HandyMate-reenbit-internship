@@ -37,8 +37,6 @@ import { HomePage } from './home-page';
  * `/api/me` at a `CurrentUserService` stub, and the fitting at `FIT_CARDS` (jsdom has no layout). "Now" is
  * Mon, 11/23/2026, 9:00 AM, given to the page itself, as its own `provideVisitNow()` would read the clock. Everything is
  * found by role, accessible name and visible text, never by class.
- *
- * Red by design until the build (3.8-T2, step 3).
  */
 
 const TODAY = '2026-11-23';
@@ -509,6 +507,221 @@ describe('HomePage', () => {
     } finally {
       delete (document as { visibilityState?: unknown }).visibilityState;
     }
+
+    expect(getHome).toHaveBeenCalledTimes(2);
+  });
+
+  /** The app comes back to the foreground. */
+  async function foreground(): Promise<void> {
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    try {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+    } finally {
+      delete (document as { visibilityState?: unknown }).visibilityState;
+    }
+  }
+
+  it('labels a Visit dated yesterday that is still going on at 12:30 AM "Overnight", and counts it', async () => {
+    now = { date: TODAY, time: '00:30' };
+    getHome.mockReturnValue(
+      of(
+        home({
+          visits: [
+            visit('0', '2026-11-22', '22:00:00', '01:00:00', 'Visit Night'),
+            ...FIVE.slice(0, 2),
+          ],
+        }),
+      ),
+    );
+
+    await open();
+
+    expect(texts(cards()[0]).slice(0, 2)).toEqual(['Overnight', '10:00 PM–1:00 AM']);
+    expect(count()).toBe('3 of 3');
+  });
+
+  it('moves the header date and the day labels on at midnight while Home is open', async () => {
+    vi.useFakeTimers();
+    now = { date: TODAY, time: '23:00' };
+    getHome.mockReturnValue(of(home({ visits: FIVE.slice(2) })));
+    const settleFake = async () => {
+      for (let i = 0; i < 3; i++) {
+        harness.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+      }
+    };
+    await harness.navigateByUrl('/home');
+    await settleFake();
+    expect(title()).toBe('Mon, Nov 23');
+    expect(texts(cards()[0])[0]).toBe('Tomorrow');
+
+    now = { date: '2026-11-24', time: '00:00' };
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+    await settleFake();
+
+    expect(title()).toBe('Tue, Nov 24');
+    expect(texts(cards()[0])[0]).toBe('Today');
+  });
+
+  it('keeps the cards while a foreground read is on its way, shows its answer, and keeps them when one fails', async () => {
+    await open();
+    const answer = new Subject<HomeResponse>();
+    getHome.mockReturnValue(answer);
+
+    await foreground();
+
+    expect(getHome).toHaveBeenCalledTimes(2);
+    expect(cards().map((card) => texts(card)[2])).toEqual([
+      'Visit Alpha',
+      'Visit Bravo',
+      'Visit Charlie',
+    ]);
+
+    answer.next(home({ visits: FIVE.slice(2) }));
+    answer.complete();
+    await settle();
+
+    expect(cards().map((card) => texts(card)[2])).toEqual([
+      'Visit Charlie',
+      'Visit Delta',
+      'Visit Echo',
+    ]);
+    expect(count()).toBe('3 of 3');
+
+    getHome.mockReturnValue(throwError(offline));
+    await foreground();
+
+    expect(getHome).toHaveBeenCalledTimes(3);
+    expect(texts()).not.toContain("Couldn't load.");
+    expect(cards().map((card) => texts(card)[2])).toEqual([
+      'Visit Charlie',
+      'Visit Delta',
+      'Visit Echo',
+    ]);
+  });
+
+  it('shows only the answer to the latest read when two foreground reads answer out of order', async () => {
+    await open();
+    const first = new Subject<HomeResponse>();
+    const second = new Subject<HomeResponse>();
+    getHome.mockReturnValueOnce(first).mockReturnValueOnce(second);
+    await foreground();
+    await foreground();
+
+    second.next(home({ visits: FIVE.slice(2) }));
+    second.complete();
+    await settle();
+    first.next(home({ visits: FIVE.slice(1) }));
+    first.complete();
+    await settle();
+
+    expect(cards().map((card) => texts(card)[2])).toEqual([
+      'Visit Charlie',
+      'Visit Delta',
+      'Visit Echo',
+    ]);
+  });
+
+  it('works the count out again when only the greeting and heading block changes size', async () => {
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    await open();
+    expect(count()).toBe('3 of 5');
+
+    fit.mockReturnValue(2);
+    FakeResizeObserver.instances.forEach((observer) => observer.fire());
+    await settle();
+
+    expect(count()).toBe('2 of 5');
+    expect(cards()).toHaveLength(2);
+  });
+
+  it('works the count out again on a window resize that changes the width, not on one that changes the height only', async () => {
+    const width = Object.getOwnPropertyDescriptor(window, 'innerWidth');
+    const height = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+    try {
+      await open();
+      const calls = fit.mock.calls.length;
+      fit.mockReturnValue(2);
+
+      Object.defineProperty(window, 'innerHeight', { value: 500, configurable: true });
+      window.dispatchEvent(new Event('resize'));
+      await settle();
+      expect(fit.mock.calls.length).toBe(calls);
+      expect(count()).toBe('3 of 5');
+
+      Object.defineProperty(window, 'innerWidth', { value: 412, configurable: true });
+      window.dispatchEvent(new Event('resize'));
+      await settle();
+      expect(fit.mock.calls.length).toBeGreaterThan(calls);
+      expect(count()).toBe('2 of 5');
+    } finally {
+      for (const [name, descriptor] of [
+        ['innerWidth', width],
+        ['innerHeight', height],
+      ] as const) {
+        if (descriptor) {
+          Object.defineProperty(window, name, descriptor);
+        } else {
+          delete (window as unknown as Record<string, unknown>)[name];
+        }
+      }
+    }
+  });
+
+  it('shows the new date in the header when the app comes back on the next day', async () => {
+    await open();
+    expect(title()).toBe('Mon, Nov 23');
+
+    now = { date: '2026-11-24', time: '08:00' };
+    await foreground();
+
+    expect(title()).toBe('Tue, Nov 24');
+  });
+
+  it('gives FIT_CARDS the free height, the card heights and the gap it measured', async () => {
+    const rect = (height: number) => ({ height }) as DOMRect;
+    const measured = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: Element) {
+        if (this.classList.contains('cards-area')) {
+          return rect(500);
+        }
+        if (this.classList.contains('see-all')) {
+          return rect(48);
+        }
+        return rect(this.localName === 'app-home-visit-card' ? 100 : 0);
+      });
+    vi.stubGlobal(
+      'getComputedStyle',
+      () => ({ marginBlockStart: '16px', rowGap: '8px' }) as CSSStyleDeclaration,
+    );
+    try {
+      await open();
+
+      expect(fit.mock.calls.at(-1)).toEqual([436, [100, 100, 100, 100, 100], 8]);
+    } finally {
+      measured.mockRestore();
+    }
+  });
+
+  it('reads Home again at midnight, when the window of 3 days moves on', async () => {
+    vi.useFakeTimers();
+    now = { date: TODAY, time: '23:00' };
+    getHome.mockReturnValue(of(home({ visits: FIVE.slice(2) })));
+    const settleFake = async () => {
+      for (let i = 0; i < 3; i++) {
+        harness.detectChanges();
+        await vi.advanceTimersByTimeAsync(0);
+      }
+    };
+    await harness.navigateByUrl('/home');
+    await settleFake();
+    expect(getHome).toHaveBeenCalledTimes(1);
+
+    now = { date: '2026-11-24', time: '00:00' };
+    await vi.advanceTimersByTimeAsync(60 * 60 * 1000);
+    await settleFake();
 
     expect(getHome).toHaveBeenCalledTimes(2);
   });

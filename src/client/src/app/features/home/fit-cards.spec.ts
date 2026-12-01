@@ -2,7 +2,7 @@ import { fitCards } from './fit-cards';
 
 /*
  * `fitCards` (Design Note 3.8-T2 tests, section 4.1): how many whole Home Visit cards fit in the free height between
- * the heading and See all jobs, from the first card, `gap` px apart. Red by design until the build: the stub throws.
+ * the heading and See all jobs, from the first card, `gap` px apart.
  */
 
 describe('fitCards', () => {
