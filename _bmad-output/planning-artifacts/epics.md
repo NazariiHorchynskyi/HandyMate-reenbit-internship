@@ -1827,69 +1827,24 @@ As a Provider, I want the app to open on my visits for today and the next two da
 
 A Provider can build a priced Estimate inside a Job, share it by a generated and copied link, and get the Customer's approval or rejection with a comment from a no-login link; then revise it and share a new link, with the Provider notified by email (MVP Scope v1.1 Estimates; M20 6:12–7:13).
 
-### Story 4.1: Estimate editor inside a Job: Customer and items
+### Story 4.1: Estimate form from a Job
 
-As a Provider,
-I want to start an Estimate inside the Job and add items from My Items or by typing,
-So that I can price a Job on my phone in a couple of minutes.
+As a Provider, I want to create an Estimate right from the Job, so that I can price the work on my phone in a couple of minutes.
 
 **Acceptance Criteria:**
 
-**Given** the Estimate part of a Job (P-07) with no Estimate, showing "No estimate yet." (Story 3.4)
-**When** I tap **Add estimate**
-**Then** P-11 Estimate editor opens on that Job (FR26; MVP Scope v1.1 Estimate management and actions; M20 6:12; EXPERIENCE.md P-11)
-**And** an Estimate can be started only inside a Job: not from a Customer card or a list (FR14 removed, FR19 removed; MVP Scope v1.1 Job actions)
-
-**Given** the editor opens
-**When** it shows the Customer
-**Then** the Customer's name, address and phone are taken from the Job automatically and can't be edited on the Estimate; there is no Customer picker (FR26; MVP Scope v1.1 Estimate management and actions; M20 6:12)
-
-**Given** an empty item list
-**When** I tap the large **Add item** button
-**Then** the Item picker from Story 2.5 opens, and the chosen or new item becomes a Line item with its name and unit price (FR27, FR17; T 41:04; MVP Scope v1.1 Estimate management and actions; M20 6:32)
-**And** a new item typed by hand has "Save to My Items" ticked by default (FR17, FR27; MVP Scope v1.1 Estimate management and actions; M20 6:32)
-**And** in the Add new item form opened from the Estimate, grey helper texts are shown under the fields, the same as in My Items: "The name of your service or material." under Item name and "The price your customer pays." under Unit price (MI19 Note; MI19 2.5 §4)
-
-**Given** Line items on the Estimate
-**When** they render
-**Then** each Line item looks like a row in My Items: on the left the round Type badge, **S** for Service or **M** for Material; the Item name in bold with the price below it; on the right the tax status chip, Taxable or Not taxable (FR27; MI19 Note; MVP Scope v1.1 Estimate card)
-**And** an Estimate can have up to 20 Line items (FR27; MVP Scope v1.1 Estimate management and actions; M20 6:32)
-
-**Given** a Line item row
-**When** I edit it
-**Then** quantity uses a −/+ stepper that can also be typed, unit price uses the decimal keypad with "$", and the amount updates live; Remove is inside the row editor, never a swipe (UX-DR20; FR27)
-**And** a grey hint is shown under its price: "Changes in this estimate are not transferred to My Items." (MI19 Note; FR16, FR17)
-**And** quantity ≤ 0 or unit price < $0 is refused in words under the field (FR27, BR-13 `[ASSUMPTION]`)
-
-**Given** the new Estimate
-**When** it is first saved
-**Then** it gets the next sequential per-Provider number E-0001, E-0002… and an issue date, generated automatically (FR40; MVP Scope v1.1 Estimate card)
-**And** it is a Draft (§6.2 Estimate; MVP Scope v1.1 Estimate status)
-
-**Given** I am editing
-**When** a few seconds pass or I leave the screen
-**Then** the draft saves automatically and the header shows "Saving…" then "Saved" (UX-DR38 `[ASSUMPTION]`)
-
-**Given** a Draft Estimate
-**When** I tap **Preview**
-**Then** I see the Estimate as the Customer will see it (FR27; MVP Scope v1.1 Estimate management and actions; M20 7:13)
-
-**Given** a phone screen
-**When** the editor renders
-**Then** it is a single column; on ≥ 1024 px the form is on the left and a live Customer preview on the right (UX-DR48; EXPERIENCE.md Inspiration, Invoice Simple T 0:04)
-**And** there are no Photos, discounts, deposits or extra price options on the Estimate: one price option only (FR27 out of scope; T 44:08, T 1:33:00, T 48:16, T 1:31:18; MVP Scope v1.1 Estimate management and actions; M20 6:32)
-
-**Given** saving fails or the record changed on another device since I opened it
-**When** I save
-**Then** what I typed stays on screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**, or saving is refused with "This was changed on another device. Reload to see the latest." and **Reload** (NFR16, T 1:06:34; NFR21 `[ASSUMPTION]`; UX-DR38)
-
-**Given** another Provider's Estimate id
-**When** it is requested
-**Then** it returns not-found (NFR8; MVP Scope v1.1 Non-functional requirements)
-
-**Given** a 4G connection
-**When** I open the Estimate editor
-**Then** it is usable within 3 s at p75 (NFR13 `[ASSUMPTION]`; `[OPEN — OQ-64]`)
+- Given the Estimate part of a Job with no Estimate, showing "No estimate yet." (Story 3.4), when the Provider taps **Add estimate**, then the Estimate form opens on a full screen with "‹ Job" on the left and "New estimate" as the title.
+- Given the form, then it is a full screen, never a bottom sheet; pickers inside it (Item picker, Add new item, Choose job) open as bottom sheets over it.
+- Given the form, then it is laid out like the page the Customer will see, top to bottom: the company block from Company profile: logo or initials, business name, phone and address; "Estimate" with the number, the Job title under it in bold, and the created date; the **For** card with the Customer's name, address and phone; the items, then **Choose items** (Story 4.2); the totals: Subtotal, the tax line and Total (Story 4.3); **Cancel** and **Save** side by side, fixed at the bottom.
+- Given a new Estimate that isn't saved yet, then "Number and date after Save" is shown instead of the number and date.
+- Given a new Estimate with no items, then the form looks like a blank printed form: two empty grey rows ("Item", "$0.00 × 0"), totals $0.00, **Choose items** filled blue, and **Save** inactive.
+- Given the form opened from a Job, then the Customer's name, address and phone come from the Job and can't be changed on the Estimate; there is no Customer picker.
+- Given the form has at least one Line item, then **Save** is active; when the Provider taps it, then the Estimate is saved as a **Draft**.
+- Given a new Estimate is saved for the first time, then it gets the next number of this Provider, E-0001, E-0002 and so on, and the created date in the Provider's time zone.
+- Given a Draft was deleted, then its number is never used again, so gaps in the numbers are fine.
+- Given a new Estimate opened from a Job is saved, then the Estimate screen opens (Story 4.6) with "‹ Job", the Draft label and **Generate link**; the Customer gets nothing until the Provider shares the link.
+- Given the Provider has changed something, when they tap **Cancel** or "‹ Job", then the same unsaved changes question as in My Items is shown (Story 2.4, section 6); with no changes the form just closes.
+- Given saving fails, then what the Provider entered stays on the screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**.
 
 ### Story 4.2: One Estimate per Job
 
