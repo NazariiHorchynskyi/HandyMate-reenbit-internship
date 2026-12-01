@@ -1,5 +1,6 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
+@use 'functions' as *;
 
 // Out of the flow and untouchable: taps and clicks go through to the page below.
 // Below 1024 px it is the page column, 16 px above the action bar (which publishes its height), which is above
@@ -17,15 +18,50 @@
   pointer-events: none;
 }
 
-// DESIGN.md components.toast: a dark block, no shadow, no animation.
+// Layouts `layouts/estimate-line-items/item_picker_toast_360` (Design Note 4.2-T2, section 4.3): a white card with a
+// soft shadow, the text bold 18 px, and for a success a 24 px green circle with a white check before it. No animation.
 .toast {
-  @include typography('body');
+  @include typography('body-strong');
 
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
   box-sizing: border-box;
   padding: var(--spacing-3) var(--spacing-4);
   border-radius: var(--rounded-md);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+  box-shadow: 0 rem(4px) rem(16px) color-mix(in srgb, var(--color-scrim) 12%, transparent);
+
+  // High contrast: the shadow is gone, so a border keeps the card's edge.
+  @media (forced-colors: active) {
+    border: rem(1px) solid CanvasText;
+  }
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--spacing-icon);
+  height: var(--spacing-icon);
+  border-radius: var(--rounded-full);
   color: var(--color-ink-on-primary);
-  background-color: var(--color-ink-primary);
+  background-color: var(--color-success);
+
+  svg {
+    width: rem(16px);
+    height: rem(16px);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.message {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
