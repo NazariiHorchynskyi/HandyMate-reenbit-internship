@@ -124,6 +124,11 @@ public sealed class Estimate : IProviderOwned
     }
 
     /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>) and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
+    /// <remarks>
+    /// Any other status goes to Canceled, Approved and NotApproved included: the Customer's answer is not kept. This is the rule
+    /// of FR20 (BA decision, 24 Nov 2026): canceling a Job cancels its Estimate, and moving the Job back to Active makes the
+    /// Estimate a Draft, so the earlier approval no longer counts (see <see cref="Reactivate"/>).
+    /// </remarks>
     internal void Cancel()
     {
         if (Status == EstimateStatus.Canceled)
@@ -136,6 +141,10 @@ public sealed class Estimate : IProviderOwned
     }
 
     /// <summary>Brings a Canceled Estimate back to Draft with its Job (<see cref="Job.MoveToActive"/>) and raises <see cref="Version"/> by 1; any other status is left as it is.</summary>
+    /// <remarks>
+    /// The status before the cancel is not remembered, so an Estimate that was Approved or NotApproved comes back as a Draft
+    /// and the Provider shares a new link. This is the rule of FR20 (BA decision, 24 Nov 2026), not a loss by accident.
+    /// </remarks>
     internal void Reactivate()
     {
         if (Status != EstimateStatus.Canceled)
