@@ -119,6 +119,7 @@ src/server/
 │   ├── Jobs/
 │   │   ├── CreateJob/, GetJob/, UpdateJob/, DeleteJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/
 │   │   │                             # Command (or Query) + handler for each use case; create, edit and the status changes read the saved Job back
+│   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit), JobList (today + rows)
 │   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
 │   │   ├── JobStatusRuleErrors.cs, JobRuleErrors.cs  # A broken status rule, or a broken edit or delete rule (public), to its code on id
 │   │   ├── JobChange.cs              # The shared save and read back of an edit or a status change (a Job deleted meanwhile is not found)
@@ -146,6 +147,7 @@ src/server/
 │   │   │                             # Global query filter and write guard for IProviderOwned entities
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
 │   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
+│   │   ├── JobListReader.cs          # The Jobs list in one query: next Visit not yet over and last Visit by TOP(1) id + OUTER APPLY, newest creation day first
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
 │   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits), read with the Visits by date, start time and the
 │   │   │                             #   entered order and the delete facts, find (tracked, for changes), Customer check

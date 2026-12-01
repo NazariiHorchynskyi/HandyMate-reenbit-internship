@@ -6,7 +6,7 @@ import { ProvidersClient } from '../../api/generated/api-client';
 import { CurrentUserService } from '../../auth/current-user.service';
 import { OnboardingError, toOnboardingError } from './onboarding-errors';
 
-/** Where Continue and Skip for now go: `/`, which opens the first tab, Jobs, with "Welcome, {business name}." (Design Note 1.5-T2). */
+/** Where Continue and Skip for now go: `/`, which opens the first tab, Jobs (Design Note 1.5-T2). */
 export const AFTER_ONBOARDING_PATH = '/';
 
 export type OnboardingResult =

@@ -36,7 +36,12 @@ class ContentProbe {
   selector: 'app-host',
   imports: [ContentProbe, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
   template: `
-    <app-screen-state [state]="state()" [emptyText]="emptyText" (retry)="retries = retries + 1">
+    <app-screen-state
+      [state]="state()"
+      [emptyText]="emptyText"
+      [errorLook]="errorLook"
+      (retry)="retries = retries + 1"
+    >
       <ng-template appScreenSkeleton><app-skeleton class="line" /></ng-template>
       <ng-template appScreenContent><app-content-probe /></ng-template>
       @if (withAction) {
@@ -50,6 +55,7 @@ class Host {
   readonly state = signal<ScreenLoadState>('loading');
   emptyText = 'No customers yet.';
   withAction = true;
+  errorLook: 'banner' | 'centered' = 'banner';
   retries = 0;
 }
 
@@ -191,6 +197,35 @@ describe('ScreenState', () => {
 
       wait(1);
       expect(skeleton()).not.toBeNull();
+    });
+  });
+
+  describe('error, centered look', () => {
+    beforeEach(() => {
+      fixture.componentInstance.errorLook = 'centered';
+      fixture.componentInstance.state.set('error');
+      fixture.detectChanges();
+    });
+
+    it('shows the centred message with its own words instead of the banner', () => {
+      expect(host().querySelector('app-banner')).toBeNull();
+      expect(host().querySelector('[role="alert"] .title')?.textContent?.trim()).toBe(
+        "Couldn't load.",
+      );
+      expect(host().querySelector('[role="alert"] .text')?.textContent?.trim()).toBe(
+        'Check your signal and try again.',
+      );
+      expect(host().querySelector('button.retry')?.textContent?.trim()).toBe('Try again');
+      expect(host().getAttribute('aria-busy')).toBeNull();
+    });
+
+    it('emits retry and keeps the focus on the host', () => {
+      const retry = host().querySelector<HTMLButtonElement>('button.retry')!;
+      retry.focus();
+      retry.click();
+
+      expect(fixture.componentInstance.retries).toBe(1);
+      expect(document.activeElement).toBe(host());
     });
   });
 

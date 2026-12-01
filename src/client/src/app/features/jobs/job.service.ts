@@ -4,6 +4,7 @@ import {
   AddVisitRequest,
   CreateJobRequest,
   DayVisitResponse,
+  JobListResponse,
   JobResponse,
   JobsClient,
   UpdateJobRequest,
@@ -29,6 +30,14 @@ export class JobService {
   /** `POST /api/jobs`: the saved Job (`201`, the same body as `GET /api/jobs/{id}`). */
   create(body: CreateJobRequest): Observable<JobResponse> {
     return this.client.createJob(body);
+  }
+
+  /**
+   * `GET /api/jobs`: every Job of the Provider with the Provider's local date, `{ today, items }` (Story 3.7). A failed
+   * call fails the Observable as `create` does; the Jobs screen shows "Couldn't load." for any failure.
+   */
+  list(): Observable<JobListResponse> {
+    return this.client.listJobs();
   }
 
   /**

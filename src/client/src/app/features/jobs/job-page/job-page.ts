@@ -186,7 +186,6 @@ export class JobPage {
   /** The Edit job sheet, once its `@defer` block has loaded it. */
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
-  protected readonly loadErrorText = JOB_LOAD_ERROR_MESSAGE;
   protected readonly notFoundText = JOB_NOT_FOUND_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
   protected readonly conflictText = errorMessageFor(

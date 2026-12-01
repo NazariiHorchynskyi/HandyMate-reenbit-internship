@@ -1546,6 +1546,56 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Returns every Job of the signed-in Provider with the Provider's local date, for the Jobs screen (Story 3.7).",
+        "description": "No paging and no search: `items` holds every Job, by creation day, newest first; Jobs of the same day in a stable order, each with `nextVisit` (the earliest Visit not yet over in the Provider's time zone; a Visit is over once its end, a day later when the end is earlier than the start, is at or before now) or, when every Visit is over, `lastVisit` (the latest by date, start time and the order entered); `today` is the Provider's local date.",
+        "operationId": "ListJobs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobListResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobListResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/jobs/{id}": {
@@ -4233,6 +4283,143 @@
           }
         },
         "description": "The Customer of a Job: contact details only, never the private notes."
+      },
+      "JobListItemResponse": {
+        "required": [
+          "id",
+          "description",
+          "status",
+          "address",
+          "customerName",
+          "customerPhones",
+          "nextVisit",
+          "lastVisit",
+          "paidOn",
+          "canceledOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Job id.",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "description": "The short description, trimmed."
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "address": {
+            "type": "string",
+            "description": "The Job's own address, in its cleaned-up form; null when none.",
+            "nullable": true
+          },
+          "customerName": {
+            "type": "string",
+            "description": "The Customer's name."
+          },
+          "customerPhones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every phone number of the Customer as 10 digits, e.g. `5552345678`, in their saved order; empty when none."
+          },
+          "nextVisit": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/JobListVisitResponse"
+              }
+            ]
+          },
+          "lastVisit": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/JobListVisitResponse"
+              }
+            ]
+          },
+          "paidOn": {
+            "type": "string",
+            "description": "The day the Job was paid; null unless `Completed`.",
+            "format": "date",
+            "nullable": true
+          },
+          "canceledOn": {
+            "type": "string",
+            "description": "The day the Provider canceled the Job; null unless `Canceled`.",
+            "format": "date",
+            "nullable": true
+          }
+        },
+        "description": "One row of the Jobs list."
+      },
+      "JobListResponse": {
+        "required": [
+          "today",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "description": "Today in the Provider's time zone, e.g. `2026-11-29`.",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobListItemResponse"
+            },
+            "description": "The rows, by creation day, newest first; Jobs of the same day in a stable order; empty when there are none."
+          }
+        },
+        "description": "Every Job of the signed-in Provider for the Jobs screen (Story 3.7), with the Provider's local date, in an object so later fields do not break the contract."
+      },
+      "JobListVisitResponse": {
+        "required": [
+          "date",
+          "startTime",
+          "endTime",
+          "purpose"
+        ],
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The day, e.g. `2026-11-30`.",
+            "format": "date"
+          },
+          "startTime": {
+            "type": "string",
+            "description": "The local start time, e.g. `08:00:00`.",
+            "format": "time"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "The local end time; earlier than the start time when the Visit ends the next day.",
+            "format": "time"
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What the Visit is for, trimmed."
+          }
+        },
+        "description": "A Visit as a row of the Jobs list shows it, in the Provider's local time, without a time zone; no id and no version."
       },
       "JobResponse": {
         "required": [

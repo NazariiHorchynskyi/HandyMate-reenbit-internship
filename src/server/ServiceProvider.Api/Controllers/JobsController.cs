@@ -9,6 +9,7 @@ using ServiceProvider.Application.Jobs.CreateJob;
 using ServiceProvider.Application.Jobs.DeleteJob;
 using ServiceProvider.Application.Jobs.DeleteVisit;
 using ServiceProvider.Application.Jobs.GetJob;
+using ServiceProvider.Application.Jobs.ListJobs;
 using ServiceProvider.Application.Jobs.MoveToActive;
 using ServiceProvider.Application.Jobs.UpdateJob;
 using ServiceProvider.Application.Jobs.UpdateVisit;
@@ -30,7 +31,8 @@ public sealed class JobsController(
     CancelJobCommandHandler cancelJobHandler,
     MoveToActiveCommandHandler moveToActiveHandler,
     UpdateJobCommandHandler updateJobHandler,
-    DeleteJobCommandHandler deleteJobHandler) : ControllerBase
+    DeleteJobCommandHandler deleteJobHandler,
+    ListJobsQueryHandler listJobsHandler) : ControllerBase
 {
     private const string GetJobRoute = "GetJob";
 
@@ -66,6 +68,19 @@ public sealed class JobsController(
             CreateJobStatus.Invalid => ValidationFailed(result.Errors),
             _ => throw new InvalidOperationException($"Unknown {nameof(CreateJobStatus)}: {result.Status}."),
         };
+    }
+
+    /// <summary>Returns every Job of the signed-in Provider with the Provider's local date, for the Jobs screen (Story 3.7).</summary>
+    /// <remarks>No paging and no search: <c>items</c> holds every Job, by creation day, newest first; Jobs of the same day in a stable order, each with <c>nextVisit</c> (the earliest Visit not yet over in the Provider's time zone; a Visit is over once its end, a day later when the end is earlier than the start, is at or before now) or, when every Visit is over, <c>lastVisit</c> (the latest by date, start time and the order entered); <c>today</c> is the Provider's local date.</remarks>
+    [HttpGet(Name = "ListJobs")]
+    [ProducesResponseType<JobListResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<JobListResponse>> ListAsync(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        return JobListResponse.From(await listJobsHandler.HandleAsync(new ListJobsQuery(), cancellationToken));
     }
 
     /// <summary>Returns one Job with its Visits; only the signed-in Provider's own Jobs (Story 3.1).</summary>

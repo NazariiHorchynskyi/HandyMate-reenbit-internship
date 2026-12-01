@@ -1565,6 +1565,69 @@ export class JobsClient {
     }
 
     /**
+     * Returns every Job of the signed-in Provider with the Provider's local date, for the Jobs screen (Story 3.7).
+     * @return OK
+     */
+    listJobs(): Observable<JobListResponse> {
+        let url_ = this.baseUrl + "/api/jobs";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processListJobs(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processListJobs(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<JobListResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<JobListResponse>;
+        }));
+    }
+
+    protected processListJobs(response: HttpResponseBase): Observable<JobListResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as JobListResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Returns one Job with its Visits; only the signed-in Provider's own Jobs (Story 3.1).
      * @return OK
      */
@@ -3535,6 +3598,53 @@ export interface JobCustomerResponse {
     email: string;
     /** The Customer's first phone as 10 digits, e.g. `5552345678`; null when none. The client formats it. */
     phone: string | undefined;
+
+    [key: string]: any;
+}
+
+/** One row of the Jobs list. */
+export interface JobListItemResponse {
+    /** The Job id. */
+    id: string;
+    /** The short description, trimmed. */
+    description: string;
+    status: JobStatus;
+    /** The Job's own address, in its cleaned-up form; null when none. */
+    address: string | undefined;
+    /** The Customer's name. */
+    customerName: string;
+    /** Every phone number of the Customer as 10 digits, e.g. `5552345678`, in their saved order; empty when none. */
+    customerPhones: string[];
+    nextVisit: JobListVisitResponse | undefined;
+    lastVisit: JobListVisitResponse | undefined;
+    /** The day the Job was paid; null unless `Completed`. */
+    paidOn: string | undefined;
+    /** The day the Provider canceled the Job; null unless `Canceled`. */
+    canceledOn: string | undefined;
+
+    [key: string]: any;
+}
+
+/** Every Job of the signed-in Provider for the Jobs screen (Story 3.7), with the Provider's local date, in an object so later fields do not break the contract. */
+export interface JobListResponse {
+    /** Today in the Provider's time zone, e.g. `2026-11-29`. */
+    today: string;
+    /** The rows, by creation day, newest first; Jobs of the same day in a stable order; empty when there are none. */
+    items: JobListItemResponse[];
+
+    [key: string]: any;
+}
+
+/** A Visit as a row of the Jobs list shows it, in the Provider's local time, without a time zone; no id and no version. */
+export interface JobListVisitResponse {
+    /** The day, e.g. `2026-11-30`. */
+    date: string;
+    /** The local start time, e.g. `08:00:00`. */
+    startTime: string;
+    /** The local end time; earlier than the start time when the Visit ends the next day. */
+    endTime: string;
+    /** What the Visit is for, trimmed. */
+    purpose: string;
 
     [key: string]: any;
 }

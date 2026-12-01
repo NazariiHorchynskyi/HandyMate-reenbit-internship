@@ -3,7 +3,7 @@
     <p class="message" role="alert">{{ notFoundText }}</p>
     <a class="back" routerLink="/customers">Back to Customers</a>
   } @else {
-    <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="customer.reload()">
+    <app-screen-state [state]="state()" errorLook="centered" (retry)="customer.reload()">
       <ng-template appScreenSkeleton>
         <div class="block"><app-skeleton class="line short" /><app-skeleton class="line" /></div>
         <div class="block">

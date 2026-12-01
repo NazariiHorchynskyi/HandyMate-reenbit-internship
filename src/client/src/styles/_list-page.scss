@@ -1,5 +1,6 @@
-// The parts the Customers list and the Archived customers screen share (Design Note 2.3-T3, decision C): the search
-// field, the counter row, the rows and their skeleton. Each page `@use`s it, so its rules go into that page's styles.
+// The parts the list pages share (Design Note 2.3-T3, decision C; moved here for the Jobs screen in 3.7-T2): the
+// Customers list, the Archived customers screen and the Jobs screen use its search field, and the two Customers lists
+// also its counter row, rows and skeleton. Each page `@use`s it, so its rules go into that page's styles.
 // Layouts: layouts/customers/customers_list_360.png, customers_list_archived_360.png.
 @use 'fields' as *;
 
