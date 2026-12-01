@@ -10,7 +10,12 @@
   box-sizing: border-box;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  // Each item as wide as its words, spread over the bar, so "Customers" and Add job fit at normal text
+  // (Design Note 3.8-T2 build, decision 8); they still shrink, and their labels wrap, when the bar is too narrow (large
+  // text, 320 px), but never below the 48 px tap target (5 × 48 px fits 320 px). The rail below is a column and keeps
+  // its own sizing.
+  grid-auto-columns: minmax(var(--spacing-tap-target), auto);
+  justify-content: space-around;
   // The tabs keep their 64 px; the bar grows by the home indicator area below them, in its own background.
   height: calc(var(--spacing-tab-bar-height) + var(--safe-area-bottom));
   padding-block-end: var(--safe-area-bottom);

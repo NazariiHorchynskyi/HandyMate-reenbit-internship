@@ -42,7 +42,7 @@ import { ChooseCustomer, ChosenCustomer } from '../choose-customer/choose-custom
 import { CustomerRow } from '../customer-row/customer-row';
 import { JobService } from '../job.service';
 import { cleanOneLine, oneLine } from '../one-line-text';
-import { provideVisitNow } from '../visit-now';
+import { provideVisitNow } from '../../../shared/time/visit-now';
 import { requestOf, visitViewOf } from '../visit-rules';
 import { VisitSheet } from '../visit-sheet/visit-sheet';
 import { VisitView } from '../visit-view';

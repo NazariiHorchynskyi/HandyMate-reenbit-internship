@@ -10,7 +10,7 @@ export const JOBS_ROUTES: Routes = [
   { path: '', title: 'Jobs', component: JobsPage },
   {
     path: ':id',
-    title: 'Selected job',
+    title: 'Job',
     loadComponent: () => import('./job-page/job-page').then((m) => m.JobPage),
   },
 ];

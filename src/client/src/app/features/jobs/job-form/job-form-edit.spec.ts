@@ -14,7 +14,7 @@ import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testin
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { accessibleName, findDialogIn, text } from '../jobs.testing';
-import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { JobForm } from './job-form';
 
 /*

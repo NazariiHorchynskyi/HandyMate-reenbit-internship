@@ -28,7 +28,7 @@ import {
   shownLoadError,
   text,
 } from '../jobs.testing';
-import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 
 /*
  * Edit job on the Job screen (Design Note 3.6-T2; `layouts/job-edit/edit_job*`, `job_edited`), with the real screen

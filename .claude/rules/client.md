@@ -83,7 +83,11 @@ src/client/
         │   │   ├── verify-email/     # verify-email-page/, verify-email.service.ts, verify-email.routes.ts
         │   │   └── reset-password/   # Forgot password and Set a new password: reset-password-page/, service, errors, routes
         │   ├── onboarding/           # P-02 after sign-up (business name and phone): onboarding-page/, service, validators, errors, routes
-        │   ├── jobs/                 # Jobs tab (home): jobs-page/ (the Jobs list, /jobs: tabs Active, Completed and Canceled, search, groups; tab and
+        │   ├── home/                 # Home tab (/home, the first tab; Story 3.8): home-page/ (date title with no bell, greeting, the upcoming
+        │   │                         #   Visits that fit with "N of M", See all jobs; re-reads at midnight and on return to the foreground),
+        │   │                         #   home-visit-card/ (day label incl. Overnight, window, purpose, customer · address, job name; `opened`),
+        │   │                         #   fit-cards.ts (fitCards, FIT_CARDS), home.service.ts (HomeClient.getHome), home.routes.ts
+        │   ├── jobs/                 # Jobs tab: jobs-page/ (the Jobs list, /jobs: tabs Active, Completed and Canceled, search, groups; tab and
         │   │                         #   search in the URL as `?tab=` and `?q=`), job-tabs/ (the tabs), job-row/ (a row, with the status chip on Completed and
         │   │                         #   Canceled), job-groups.ts (groupJobs, matchJobs, tabOf: pure, with the server's `today`), jobs.routes.ts;
         │   │                         #   job.service.ts (JobsClient: list, createJob, get, visits, cancel, moveToActive, updateJob as `update`, deleteJob as `delete`;
@@ -91,7 +95,7 @@ src/client/
         │   │                         #   job-form/ (JobForm: the New job sheet, opened by Add job in the bar over the live screen with no route, and Edit job with `job`
         │   │                         #   (no Customer or Visits part; `saved`, `reloadRequested`; the Job screen renders it):
         │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
-        │   │                         #   banner, and an edit failure to `conflict` or `reload`; job-form-validators.ts), job-delete-text.ts (the text of "Delete this job?"), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Selected job": ← Back, **…** for an Active or Canceled Job, no bell; loading, error and not found states; "Loading the latest…" over the dimmed Job while a Reload reads it), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet: `editRequested`, `deleteRequested` (with `canBeDeleted`),
+        │   │                         #   banner, and an edit failure to `conflict` or `reload`; job-form-validators.ts), job-delete-text.ts (the text of "Delete this job?"), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Job": "‹ Home" when opened from Home, else "‹ Jobs" to /jobs, **…** for an Active or Canceled Job, no bell; loading, error and not found states; "Loading the latest…" over the dimmed Job while a Reload reads it), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet: `editRequested`, `deleteRequested` (with `canBeDeleted`),
         │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; Edit job, Delete job, Cancel job and Move to Active with the confirm dialogs and the failure banners on job-page/), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: date and window in bold, the
         │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only: `unsaved`, `locked`, `otherVisits` (the form's
@@ -99,8 +103,7 @@ src/client/
         │   │                         #   banner, which never blocks Save), visit-rules.ts (the Visit field rules, `isVisitOver` as the server's lock,
         │   │                         #   conversions, `visitWindow`, `firstOverlap` and `overlapWarning` for the overlap warning),
         │   │                         #   one-line-text.ts (one-line Job description and Purpose), visit-view.ts (VisitView, what the card and sheet show),
-        │   │                         #   visit-now.ts (VISIT_NOW: the Provider's date and time now; `provideVisitNow()` reads the zone from
-        │   │                         #   CurrentUserService), jobs.testing.ts (spec helpers); choose-customer/ (Choose customer,
+        │   │                         #   jobs.testing.ts (spec helpers); choose-customer/ (Choose customer,
         │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; New customer opens the shared form) and
         │   │                         #   choose-customer-row/ (name, email, phone, ›)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
@@ -118,15 +121,17 @@ src/client/
         │                             #   tax-and-time-zone/ and account/)
         │
         ├── layout/provider-shell/    # Shell for the signed-in Provider: main-nav (tab bar, rail from 1024 px: link tabs and the Add job button),
-        │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…" and turn the bell off with `bell`; the Job screen uses the last two), provider-routes.ts (tabs in the order Jobs 2, Add job 3,
+        │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…", turn the bell off with `bell`, and a worded `back` with a centred title; the Job screen uses the last three), provider-routes.ts (tabs in the order Home 1, Jobs 2, Add job 3,
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
         │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place, resolving whether it opened; provided as APP_HISTORY for features), viewport.service.ts (1024 px signal)
         │
         └── shared/
-            ├── formatting/           # US formats: currency, date, time, phone; formatVisitDay (Today, Tomorrow, "Mon, Nov 23"; for the Home card);
+            ├── formatting/           # US formats: currency, date, time, phone; formatVisitDay (Today, Tomorrow, "Mon, Nov 23"; for the Home card), formatWeekdayDate;
             │                         #   fold.ts (case and accents, and phoneDigits, shared by the searches); date.ts also gives dayNumberOf and
             │                         #   mondayWeekday for the weeks of the Jobs list (weeks start on Monday)
+            ├── time/                 # visit-now.ts (VISIT_NOW: the Provider's date and time now; `provideVisitNow()` reads the zone from
+            │                         #   CurrentUserService), used by Home and the Job screen
             ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
             │                         #   `onBack`, `onAway`; used by My Items, the provider shell's sheet and the Job screen's Visit and Edit job sheets), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)
             │                         #   app-history.ts (APP_HISTORY: the shell's AppHistoryService as features see it, `backTo`); `release()` returns the replacing navigation's extras

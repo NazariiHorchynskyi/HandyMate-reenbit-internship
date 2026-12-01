@@ -75,3 +75,44 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+// A worded back ("‹ Home", "‹ Jobs"): a blue chevron and word in a 48 px target, pulled into the page margin like ←.
+.worded-back {
+  @include text-action;
+
+  flex: none;
+  gap: 0;
+  justify-self: start;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline-start: calc(var(--spacing-2) * -1);
+  padding-inline: 0 var(--spacing-1);
+  white-space: nowrap;
+
+  // At large text on a narrow screen the word gives way ("Ho…") before the title does.
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// With a worded back the title sits in the middle of the bar (the BA's Job screen mockup of 30 Nov): three columns,
+// the two sides as wide as each other, so the title stays centred whatever is at the right. The sides can shrink, so
+// at large text on a narrow screen nothing overflows.
+.centred {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+
+  .title {
+    grid-column: 2;
+    text-align: center;
+  }
+
+  .bell,
+  .menu,
+  .action {
+    grid-column: 3;
+    justify-self: end;
+  }
+}

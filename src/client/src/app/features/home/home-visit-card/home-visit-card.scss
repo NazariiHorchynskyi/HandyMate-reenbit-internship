@@ -1,0 +1,100 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// The Home Visit card (`layouts/home/`; Design Note 3.8-T2 layouts, decision 2): white, 1 px border, radius 16, 12 px
+// padding. The day and window on the left, a 1 px line, then the purpose, the customer line and the job name.
+
+:host {
+  display: block;
+  // The card stacks by its own width (large text), not the screen's.
+  container-type: inline-size;
+}
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: stretch;
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-3);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  // Every button shows that the tap registered (EXPERIENCE.md Accessibility Floor).
+  &:active {
+    background-color: var(--color-surface-subtle);
+  }
+}
+
+// The left side and the line after it.
+.when {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding-inline-end: var(--spacing-3);
+  border-inline-end: 1px solid var(--color-surface-sunken);
+}
+
+.day {
+  @include typography('label');
+
+  color: var(--color-primary);
+}
+
+// One line, never split ("10:00 PM–1:00 AM").
+.window {
+  @include typography('label');
+
+  white-space: nowrap;
+}
+
+.details {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// Wraps, never cut off.
+.purpose {
+  @include typography('body-strong');
+
+  overflow-wrap: anywhere;
+}
+
+.customer {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+// One line, then "…".
+.job {
+  @include typography('body-strong');
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Large text: the left side leaves the right side too little room, so the day and window go on top over a
+// horizontal line (Design Note 3.8-T2 layouts, B1).
+@container (max-width: #{rem(300px)}) {
+  .card {
+    flex-direction: column;
+  }
+
+  .when {
+    padding-block-end: var(--spacing-3);
+    padding-inline-end: 0;
+    border-block-end: 1px solid var(--color-surface-sunken);
+    border-inline-end: 0;
+  }
+}
