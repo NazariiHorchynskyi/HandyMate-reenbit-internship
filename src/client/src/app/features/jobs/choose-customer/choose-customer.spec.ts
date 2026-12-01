@@ -25,7 +25,8 @@ import { ChooseCustomer, ChosenCustomer } from './choose-customer';
  * `<app-choose-customer (chosen)="..." (closed)="...">` in place of its form, which stays mounted with every value
  * kept. The real form (3.1-T2c) is not built, so `NewJobHost` below plays it with the same roles, names and texts:
  * the dialog "New Job", the Customer row button, the fields "Address" and "Job description", Add visit, and Discard.
- * It applies the 3.1 Address rule itself: the first Customer chosen fills the Address, a later one keeps it.
+ * It applies the 3.1 Address rule itself (BUG-008): each Customer chosen that is not the one there replaces the
+ * Address with its first one, or clears it.
  *
  * The server is stubbed at the HTTP level (`GET` and `POST /api/customers`), so this spec imports nothing from
  * `features/customers` and keeps working when 3.2-T2c moves that code to `shared/`. Everything on the screen is found
@@ -184,10 +185,13 @@ class NewJobHost {
     this.visits.update((visits) => [...visits, VISIT_LINE]);
   }
 
-  /** The 3.1 rule: the first Customer chosen fills the Address with its first one; a later one keeps the Address. */
+  /**
+   * The 3.1 rule (BUG-008): a Customer that is not the one there replaces the Address with its first one, or clears it;
+   * the same Customer again keeps an Address that is there and fills an empty one.
+   */
   protected onChosen(customer: ChosenCustomer): void {
     this.chosenEvents.push(customer);
-    if (this.customer() === null) {
+    if (this.customer()?.id !== customer.id || this.address().trim() === '') {
       this.address.set(customer.addresses[0]?.text ?? '');
     }
     this.customer.set(customer);
@@ -770,7 +774,7 @@ describe('ChooseCustomer', () => {
       expect(field('Address', newJob()).value).toBe(BROOKSIDE.firstAddress);
     });
 
-    it('replaces the Customer and keeps the Address on a second choice', async () => {
+    it('replaces the Customer and the Address on a second choice', async () => {
       await openChooser();
       await choose(ANA);
 
@@ -778,13 +782,12 @@ describe('ChooseCustomer', () => {
       await choose(MIKE);
 
       expect(host().chosenEvents).toHaveLength(2);
-      // Mike has an Address of his own, so a rule that replaced the Address whenever one exists would fail here.
+      // Mike has an Address of his own, so it replaces Ana's (BUG-008).
       expect(host().chosenEvents[1]).toMatchObject(chosenOf(MIKE));
       expect(host().chosenEvents[1].addresses[0]?.text).toBe(MIKE.firstAddress);
       expect(customerRowText()).toContain(MIKE.name);
       expect(customerRowText()).not.toContain(ANA.name);
-      expect(field('Address', newJob()).value).toBe(ANA.firstAddress);
-      expect(field('Address', newJob()).value).not.toBe(MIKE.firstAddress);
+      expect(field('Address', newJob()).value).toBe(MIKE.firstAddress);
     });
   });
 
