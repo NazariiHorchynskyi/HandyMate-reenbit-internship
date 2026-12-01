@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
+using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Domain.Jobs;
 
@@ -18,7 +19,31 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
     // (never the private notes) and its first phone by Position. The Visits are sorted in SQL by date, start time and
     // Position, the order they were entered in (Design Note 3.1-T1a, decision F1, with the Position tie-break of 3.1-T1b),
     // so the create answer and every later read have one order.
-    public Task<JobDetails?> GetAsync(Guid jobId, CancellationToken cancellationToken) =>
+    public async Task<JobDetails?> GetAsync(Guid jobId, CancellationToken cancellationToken)
+    {
+        var details = await ReadJobAsync(jobId, cancellationToken);
+        if (details is null)
+        {
+            return null;
+        }
+
+        // The Estimate summary (Story 4.1) in a query of its own, through its own isolation filter: its subtotal is the sum of
+        // unit price times quantity of its Line items, without tax.
+        var estimate = await dbContext.Estimates
+            .AsNoTracking()
+            .Where(each => each.JobId == jobId)
+            .Select(each => new EstimateSummary(
+                each.Id,
+                each.Number,
+                each.Status,
+                each.CreatedOn,
+                each.Items.Sum(item => item.UnitPrice * item.Quantity)))
+            .SingleOrDefaultAsync(cancellationToken);
+
+        return details with { Estimate = estimate };
+    }
+
+    private Task<JobDetails?> ReadJobAsync(Guid jobId, CancellationToken cancellationToken) =>
         (from job in dbContext.Jobs.AsNoTracking()
          join customer in dbContext.Customers.AsNoTracking() on job.CustomerId equals customer.Id
          where job.Id == jobId
@@ -41,13 +66,15 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                  .ThenBy(visit => visit.Position)
                  .Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version))
                  .ToList(),
-             job.Version))
+             job.Version,
+             null))
         .SingleOrDefaultAsync(cancellationToken);
 
-    // Tracked, through the isolation filter; the owned Visits load with their Job. A Visit added to or removed from the
-    // Job is inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it.
+    // Tracked, through the isolation filter; the owned Visits load with their Job, and so does its Estimate (with its Line
+    // items), which Cancel and MoveToActive change in the same save (Story 4.1). A Visit added to or removed from the Job is
+    // inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it.
     public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) =>
-        dbContext.Jobs.SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
+        dbContext.Jobs.Include(job => job.Estimate).SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
 
     // Archived Customers count: a Job can be added for one (Design Note 3.1-T1a, decision D2).
     public Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken) =>

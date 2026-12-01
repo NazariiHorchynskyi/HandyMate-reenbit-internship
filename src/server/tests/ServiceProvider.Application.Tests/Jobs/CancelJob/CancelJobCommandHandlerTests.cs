@@ -169,7 +169,8 @@ public sealed class CancelJobCommandHandlerTests
             _job.Address,
             _job.Description,
             [],
-            1);
+            1,
+            null);
         _repository.GetAsync(_job.Id, Arg.Any<CancellationToken>()).Returns(readBack);
         return readBack;
     }
