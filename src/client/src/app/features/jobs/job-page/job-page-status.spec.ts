@@ -18,7 +18,14 @@ import { ScreenHeader } from '../../../layout/provider-shell/screen-header/scree
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
-import { accessibleName, findDialogIn, text } from '../jobs.testing';
+import {
+  CENTRED_LOAD_ERROR,
+  accessibleName,
+  findDialogIn,
+  loadErrorTryAgain,
+  shownLoadError,
+  text,
+} from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../visit-now';
 
 /*
@@ -611,15 +618,12 @@ describe('JobPage: Cancel job and Move to Active', () => {
 
     await tap(named(root(), 'Reload'), 'Reload');
 
-    const error = root().querySelector('app-load-error');
-    expect(error).not.toBeNull();
-    expect(text(error!)).toContain("Couldn't load.");
-    expect(text(error!)).toContain('Check your signal and try again.');
-    expect(root().querySelector('app-banner')).toBeNull();
-    expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(shownLoadError(root())).toEqual(CENTRED_LOAD_ERROR);
+    // The error replaced what had the focus: the screen keeps it, not `<body>`.
+    expect(document.activeElement).toBe(root().querySelector('app-screen-state'));
 
     get.mockReturnValue(of(activeJob({ version: 7 })));
-    await tap(named(root(), 'Try again'), 'Try again');
+    await tap(loadErrorTryAgain(root()), 'Try again');
 
     expect(get).toHaveBeenCalledTimes(3);
     expect(root().querySelector('app-load-error')).toBeNull();
@@ -780,6 +784,25 @@ describe('JobPage: Cancel job and Move to Active', () => {
       await cancelJob();
 
       expect(cancel).toHaveBeenCalledExactlyOnceWith(ID, 2);
+    });
+
+    // Design Note 3.7-T3: Reload of the Visit sheet clears the banner of a failed status change, as Edit job's does.
+    it('Reload in the Visit sheet clears the banner of an earlier failed status change', async () => {
+      await open(activeJob());
+      cancel.mockReturnValue(throwError(offline));
+      await cancelJob();
+      expect(text(root())).toContain(SAVE_ERROR);
+      updateVisitCall.mockReturnValue(throwError(changedElsewhere));
+
+      await openBravo();
+      await type('Purpose', 'Visit Bravo moved');
+      await tap(named(visitSheet(), 'Save'), 'Save');
+      get.mockReturnValue(of(activeJob({ version: 5 })));
+      await tap(named(visitSheet(), 'Reload'), 'Reload in the Visit sheet');
+
+      expect(visitSheet()).toBeNull();
+      expect(get).toHaveBeenCalledTimes(2);
+      showsNoBanner();
     });
 
     it('**…** does nothing while a Visit save is on its way', async () => {

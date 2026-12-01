@@ -19,6 +19,30 @@
   margin-block-end: 20px;
 }
 
+// While the Job is read again (Reload): a grey line with a spinner over the parts, which are dimmed until the answer.
+// The live region itself takes no space when it is empty.
+.reading {
+  margin: 0;
+}
+
+.reading-line {
+  @include typography('body');
+
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  color: var(--color-ink-secondary);
+}
+
+.parts.stale {
+  opacity: 0.5;
+  transition: opacity 0.2s;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
 // The grey heading over a part (Customer, Visits).
 .label {
   @include typography('label');

@@ -20,7 +20,14 @@ import { ScreenHeader } from '../../../layout/provider-shell/screen-header/scree
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
-import { accessibleName, findDialogIn, text } from '../jobs.testing';
+import {
+  CENTRED_LOAD_ERROR,
+  accessibleName,
+  findDialogIn,
+  loadErrorTryAgain,
+  shownLoadError,
+  text,
+} from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../visit-now';
 
 /*
@@ -496,16 +503,13 @@ describe('JobPage: Delete job', () => {
 
     await tap(named(root(), 'Reload'), 'Reload');
 
-    const error = root().querySelector('app-load-error');
-    expect(error).not.toBeNull();
-    expect(text(error!)).toContain("Couldn't load.");
-    expect(text(error!)).toContain('Check your signal and try again.');
-    expect(root().querySelector('app-banner')).toBeNull();
-    expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(shownLoadError(root())).toEqual(CENTRED_LOAD_ERROR);
+    // The error replaced what had the focus: the screen keeps it, not `<body>`.
+    expect(document.activeElement).toBe(root().querySelector('app-screen-state'));
     expect(url()).toBe(`/jobs/${ID}`);
 
     get.mockReturnValue(of(canceledJob(3)));
-    await tap(named(root(), 'Try again'), 'Try again');
+    await tap(loadErrorTryAgain(root()), 'Try again');
 
     expect(get).toHaveBeenCalledTimes(3);
     expect(root().querySelector('app-load-error')).toBeNull();
