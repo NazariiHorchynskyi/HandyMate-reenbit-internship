@@ -8,5 +8,7 @@ public static class EstimateErrorCodes
 {
     public const string ItemsRequired = "estimate.items_required";
 
+    public const string TooManyItems = "estimate.too_many_items";
+
     public const string AlreadyExists = "estimate.already_exists";
 }

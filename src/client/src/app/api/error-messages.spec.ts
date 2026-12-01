@@ -178,6 +178,37 @@ describe('Customer card texts (Story 2.1)', () => {
   });
 });
 
+// Estimate texts (Design Note 4.2-T1, section 2). Name, price, type and tax reuse the My Items texts. The codes are
+// given as strings: errorMessageFor falls back when the server has not published a code yet.
+describe('Estimate texts', () => {
+  it.each([
+    ['estimate.too_many_items', 'An estimate can have up to 20 items.'],
+    ['estimate.item_name_required', 'Add an item name.'],
+    ['estimate.item_name_too_long', 'Use 100 characters or fewer.'],
+    ['estimate.item_name_invalid', 'Keep the item name on one line.'],
+    ['estimate.item_price_required', 'Enter a price.'],
+    ['estimate.item_price_out_of_range', 'Enter a price from $0.00 to $999,999.99.'],
+    ['estimate.item_type_required', 'Choose Service or Material.'],
+    ['estimate.item_taxable_required', 'Choose Taxable or Not taxable.'],
+    ['estimate.item_quantity_required', 'Enter a quantity.'],
+    ['estimate.item_quantity_out_of_range', 'Enter a quantity from 1 to 999.'],
+  ])('uses the agreed text for %s', (code, text) => {
+    expect(errorMessageFor(code)).toBe(text);
+  });
+
+  it.each([
+    ['estimate.item_name_required', 'catalog_item.name_required'],
+    ['estimate.item_name_too_long', 'catalog_item.name_too_long'],
+    ['estimate.item_name_invalid', 'catalog_item.name_invalid'],
+    ['estimate.item_price_required', 'catalog_item.price_required'],
+    ['estimate.item_price_out_of_range', 'catalog_item.price_out_of_range'],
+    ['estimate.item_type_required', 'catalog_item.type_required'],
+    ['estimate.item_taxable_required', 'catalog_item.tax_status_required'],
+  ])('reads %s the same as the My Items code %s', (code, catalogCode) => {
+    expect(errorMessageFor(code)).toBe(errorMessageFor(catalogCode));
+  });
+});
+
 describe('errorMessageFor', () => {
   it.each(Object.entries(ERROR_MESSAGES))('returns the text for %s', (code, text) => {
     expect(errorMessageFor(code)).toBe(text);

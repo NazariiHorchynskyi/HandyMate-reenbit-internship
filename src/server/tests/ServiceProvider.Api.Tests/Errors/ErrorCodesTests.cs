@@ -89,25 +89,26 @@ public sealed partial class ErrorCodesTests
     }
 
     [Fact]
-    public void The_published_Estimate_codes_are_the_two_the_client_has_texts_for()
+    public void Every_Estimate_code_from_Application_is_published()
     {
         var estimateCodes = CodesOf(typeof(EstimateErrorCodes));
 
-        Assert.Equal(2, estimateCodes.Length);
+        Assert.Equal(3, estimateCodes.Length);
         Assert.All(estimateCodes, code => Assert.Contains(code, ErrorCodes.All));
         Assert.Equal("estimate.items_required", ErrorCodes.EstimateItemsRequired);
         Assert.Equal("estimate.already_exists", ErrorCodes.EstimateAlreadyExists);
+        Assert.Contains("estimate.too_many_items", ErrorCodes.All);
         Assert.Equal(EstimateErrorCodes.ItemsRequired, ErrorCodes.EstimateItemsRequired);
         Assert.Equal(EstimateErrorCodes.AlreadyExists, ErrorCodes.EstimateAlreadyExists);
     }
 
     [Fact]
-    public void The_Estimate_item_field_codes_are_not_published_until_the_form_gives_them_texts()
+    public void Every_Estimate_item_field_code_from_Application_is_published()
     {
         var itemCodes = CodesOf(typeof(EstimateItemErrorCodes));
 
         Assert.Equal(9, itemCodes.Length);
-        Assert.All(itemCodes, code => Assert.DoesNotContain(code, ErrorCodes.All));
+        Assert.All(itemCodes, code => Assert.Contains(code, ErrorCodes.All));
     }
 
     [Fact]

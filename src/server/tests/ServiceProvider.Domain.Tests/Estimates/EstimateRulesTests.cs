@@ -27,10 +27,20 @@ public sealed class EstimateRulesTests
     [Theory]
     [InlineData(1, true)]
     [InlineData(500, true)]
+    [InlineData(999, true)]
+    [InlineData(1000, false)]
+    [InlineData(int.MaxValue, false)]
     [InlineData(0, false)]
     [InlineData(-3, false)]
-    public void A_quantity_is_a_whole_number_above_0(int quantity, bool expected)
+    public void A_quantity_is_a_whole_number_from_1_to_999(int quantity, bool expected)
     {
         Assert.Equal(expected, EstimateRules.IsValidQuantity(quantity));
+    }
+
+    [Fact]
+    public void An_Estimate_has_at_most_20_items_and_a_quantity_of_at_most_999()
+    {
+        Assert.Equal(20, EstimateRules.MaxItems);
+        Assert.Equal(999, EstimateRules.QuantityMax);
     }
 }

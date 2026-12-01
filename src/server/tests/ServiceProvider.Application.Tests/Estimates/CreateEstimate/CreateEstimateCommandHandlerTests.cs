@@ -193,6 +193,60 @@ public sealed class CreateEstimateCommandHandlerTests
     }
 
     [Fact]
+    public async Task Twenty_Line_items_are_saved()
+    {
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [.. Enumerable.Repeat(Valve, 20)]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.Created, result.Status);
+        Assert.Equal(20, Assert.Single(_added).Items.Count);
+    }
+
+    [Fact]
+    public async Task More_than_20_Line_items_is_only_too_many_items_on_items_and_uses_no_number()
+    {
+        var result = await _handler.HandleAsync(
+            new CreateEstimateCommand(Guid.NewGuid(), [new EstimateItemInput(" ", -1m, null, null, 0), .. Enumerable.Repeat(Valve, 20)]),
+            CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.Invalid, result.Status);
+        Assert.Equal([new EstimateError(EstimateErrorCodes.TooManyItems, "items")], result.Errors);
+        Assert.Empty(_added);
+        Assert.Equal(0, _provider.LastEstimateNumber);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task The_lock_and_the_existing_Estimate_are_checked_before_the_item_count()
+    {
+        var tooMany = Enumerable.Repeat(Valve, 21).ToArray();
+        _jobStatus = JobStatus.Canceled;
+
+        var locked = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), tooMany), CancellationToken.None);
+
+        Assert.Equal([new EstimateError(JobErrorCodes.JobLocked, "jobId")], locked.Errors);
+        _jobStatus = JobStatus.Active;
+        _jobHasEstimate = true;
+
+        var exists = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), tooMany), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.AlreadyExists, exists.Status);
+        Assert.Empty(_added);
+    }
+
+    [Fact]
+    public async Task A_quantity_above_999_is_out_of_range_and_uses_no_number()
+    {
+        var result = await _handler.HandleAsync(
+            new CreateEstimateCommand(Guid.NewGuid(), [Valve with { Quantity = 999 }, Valve with { Quantity = 1000 }]),
+            CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.Invalid, result.Status);
+        Assert.Equal([new EstimateError(EstimateItemErrorCodes.QuantityOutOfRange, "items[1].quantity")], result.Errors);
+        Assert.Empty(_added);
+        Assert.Equal(0, _provider.LastEstimateNumber);
+    }
+
+    [Fact]
     public async Task A_save_refused_because_the_Job_has_an_Estimate_now_is_already_exists()
     {
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.AlreadyExists);
