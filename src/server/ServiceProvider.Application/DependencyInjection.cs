@@ -23,6 +23,8 @@ using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Customers.RestoreCustomer;
 using ServiceProvider.Application.Customers.UpdateCustomer;
+using ServiceProvider.Application.Estimates.CreateEstimate;
+using ServiceProvider.Application.Estimates.GetEstimate;
 using ServiceProvider.Application.Home.GetHome;
 using ServiceProvider.Application.Jobs.AddVisit;
 using ServiceProvider.Application.Jobs.CancelJob;
@@ -90,6 +92,8 @@ public static class DependencyInjection
         services.AddScoped<DeleteVisitCommandHandler>();
         services.AddScoped<CancelJobCommandHandler>();
         services.AddScoped<MoveToActiveCommandHandler>();
+        services.AddScoped<CreateEstimateCommandHandler>();
+        services.AddScoped<GetEstimateQueryHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
 
