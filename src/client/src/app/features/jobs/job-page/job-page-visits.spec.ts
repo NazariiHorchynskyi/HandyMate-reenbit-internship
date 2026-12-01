@@ -23,7 +23,14 @@ import { ScreenHeader } from '../../../layout/provider-shell/screen-header/scree
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
-import { accessibleName, text, textOfIds } from '../jobs.testing';
+import {
+  CENTRED_LOAD_ERROR,
+  accessibleName,
+  loadErrorTryAgain,
+  shownLoadError,
+  text,
+  textOfIds,
+} from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { JobPage } from './job-page';
 import { VisitSheet } from '../visit-sheet/visit-sheet';
@@ -761,8 +768,10 @@ describe('JobPage: Visits', () => {
       expect(sheet()).not.toBeNull();
     });
 
-    // Design Note 3.7-T3: Reload closes the sheet at once, as Edit job does; the Job stays on screen until the answer.
-    it('closes the sheet at once on Reload, opens no sheet while the Job is read, and shows the answer', async () => {
+    // Design Note 3.7-T3: Reload closes the sheet at once, as Edit job does; the Job stays on screen until the answer,
+    // dimmed under "Loading the latest…", and nothing on it opens.
+    it('closes the sheet at once on Reload, shows "Loading the latest…" and opens nothing while the Job is read, then shows the answer', async () => {
+      await harness.navigateByUrl('/customers');
       await open();
       updateVisit.mockReturnValue(
         throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
@@ -780,7 +789,12 @@ describe('JobPage: Visits', () => {
       expect(get).toHaveBeenCalledTimes(2);
       expect(sheet()).toBeNull();
       expect(card('Visit Alpha')).not.toBeNull();
+      expect(text(root().querySelector('[role="status"]')!)).toBe('Loading the latest…');
+      expect(root().querySelector('.parts')!.getAttribute('aria-busy')).toBe('true');
       card('Visit Bravo')!.click();
+      harness.detectChanges();
+      expect(sheet()).toBeNull();
+      addVisitButton()!.click();
       harness.detectChanges();
       expect(sheet()).toBeNull();
 
@@ -793,6 +807,43 @@ describe('JobPage: Visits', () => {
       expect(get).toHaveBeenCalledTimes(2);
       expect(sheet()).toBeNull();
       expect(card('Visit Alpha theirs')).not.toBeNull();
+      expect(text(root().querySelector('[role="status"]')!)).toBe('');
+      expect(root().querySelector('.parts')!.getAttribute('aria-busy')).toBeNull();
+      expect(document.activeElement).toBe(addVisitButton());
+
+      // The sheet gave its history entry back: one Back leaves the Job.
+      location.back();
+      await settleAfterBack();
+      expect(url()).toBe('/customers');
+    });
+
+    // Add visit had the focus when the sheet closed; a Job that comes back Canceled has none, so the first card takes it.
+    it('moves the focus to the first card when the Job read after Reload has no Add visit', async () => {
+      await open();
+      updateVisit.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openCard('Visit Alpha');
+      await type('Purpose', 'Visit Alpha mine');
+      await save();
+      const answer = new Subject<JobResponse>();
+      get.mockReturnValue(answer);
+
+      // A read on its way keeps the app unstable, so this tap only renders (no `whenStable`).
+      named(banner(CHANGED)!, 'Reload')!.click();
+      harness.detectChanges();
+      expect(document.activeElement).toBe(addVisitButton());
+
+      answer.next(
+        job({ status: JobStatus.Canceled, canceledOn: '2026-11-25', canBeDeleted: false }),
+      );
+      answer.complete();
+      await settle();
+
+      expect(sheet()).toBeNull();
+      expect(addVisitButton()).toBeNull();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(root().querySelector('app-visits-part')!.contains(document.activeElement)).toBe(true);
     });
 
     it('shows a field code of an Edit under its field, keeps the values, and a fix then Save sends again', async () => {
@@ -913,15 +964,13 @@ describe('JobPage: Visits', () => {
 
       expect(sheet()).toBeNull();
       expect(text(root())).not.toContain(NOT_FOUND);
-      const error = root().querySelector('app-load-error');
-      expect(error).not.toBeNull();
-      expect(text(error!)).toContain("Couldn't load.");
-      expect(text(error!)).toContain('Check your signal and try again.');
-      expect(root().querySelector('app-banner')).toBeNull();
-      expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
+      expect(shownLoadError(root())).toEqual(CENTRED_LOAD_ERROR);
+      // The error replaced what had the focus: the screen keeps it, not `<body>`.
+      expect(document.activeElement).toBe(root().querySelector('app-screen-state'));
 
       get.mockReturnValueOnce(of(job({ visits: [{ ...ALPHA, purpose: 'Visit Alpha theirs' }] })));
-      await tap(root(), 'Try again');
+      loadErrorTryAgain(root())!.click();
+      await settle();
 
       expect(get).toHaveBeenCalledTimes(3);
       expect(root().querySelector('app-load-error')).toBeNull();

@@ -344,7 +344,7 @@
   summary: Archiving a Customer opened from the Customers list leaves the list twice in history; `customer-page.ts` `onArchived` could use `AppHistoryService.backTo('/customers')`.
   evidence: Review row 26; `onArchived` calls `navigateByUrl('/customers', { replaceUrl: true })` (pre-existing, not caused by 3.6-T2).
 
-## Deferred from: merging 3.6 into 3.7 (centred load error, 2026-12-01)
+## Deferred from: bringing Stories 3.6 and 3.7 together (centred load error, 2026-12-01)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t3-centred-load-error-on-every-screen.md`
   summary: Remove the banner look of `ScreenState` (`errorLook="banner"`, `errorText`, `errorHint`, `DEFAULT_ERROR_TEXT`, `.error-hint`) or make `centered` the default, and retire `layouts/state_error_360.png`.

@@ -46,6 +46,7 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { EstimatePart } from '../estimate-part/estimate-part';
+import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { JobCard } from '../job-card/job-card';
 import { JobCustomerPart } from '../job-customer-part/job-customer-part';
 import { jobDeleteText } from '../job-delete-text';
@@ -157,7 +158,9 @@ type Attempt =
  *
  * States, as on the Customer card: a skeleton after 300 ms, the centred load error ("Couldn't load." and "Check your
  * signal and try again." with **Try again**; also when a Reload fails to read the Job), and a `404` (a problem body or a
- * bare `404`) as "This job no longer exists." with "Back to jobs".
+ * bare `404`) as "This job no longer exists." with "Back to jobs". While the Job on screen is read again (a Reload, or
+ * the read after Edit job or a refused action) it stays, dimmed and `aria-busy`, under "Loading the latest…" with a
+ * spinner (a `role="status"` region), and taps on it do nothing until the answer (Design Note 3.7-T3, section 9).
  */
 @Component({
   selector: 'app-job-page',
@@ -174,6 +177,7 @@ type Attempt =
     ScreenSkeleton,
     ScreenState,
     Skeleton,
+    Spinner,
     VisitSheet,
     VisitsPart,
   ],
@@ -216,6 +220,13 @@ export class JobPage {
    * way: **…**, the dialogs, Try again and Reload do nothing, so nothing is sent with the version of a Job that is
    * about to change.
    */
+  /**
+   * The Job on screen is being read again (a Reload, or the read after Edit job or a refused action): it stays on
+   * screen, dimmed under "Loading the latest…", and taps on it do nothing until the answer.
+   */
+  protected readonly reading = computed(
+    () => this.job.status() === 'reloading' && this.job.hasValue(),
+  );
   protected readonly busy = computed(
     () => this.actionSaving() || this.saving() || this.job.isLoading(),
   );
@@ -270,6 +281,11 @@ export class JobPage {
   protected readonly saving = signal(false);
   /** What the last request failed with, shown in the sheet. */
   protected readonly error = signal<VisitSheetError | null>(null);
+  /**
+   * Reload of the Visit sheet is reading the Job: when the answer is in, the focus goes back to the Visits part if what
+   * had it went away (Add visit of a Job that became Canceled, Completed or full).
+   */
+  private focusAfterRead = false;
   /** Set at once by `send`, so a double tap sends once. */
   private sending = false;
   /** The request sent last: Try again sends it once more. */
@@ -313,6 +329,18 @@ export class JobPage {
       );
     });
     this.destroyRef.onDestroy(() => this.header.clear());
+
+    // After Reload of the Visit sheet: a failed read is the screen's load error, which keeps the focus itself.
+    effect(() => {
+      const status = this.job.status();
+      if (!this.focusAfterRead || status === 'reloading' || status === 'loading') {
+        return;
+      }
+      this.focusAfterRead = false;
+      if (status !== 'error') {
+        afterNextRender(() => this.refocusVisits(), { injector: this.injector });
+      }
+    });
   }
 
   /**
@@ -379,6 +407,14 @@ export class JobPage {
     afterNextRender(() => this.visitsPart()?.focus(visitIndex ?? undefined), {
       injector: this.injector,
     });
+  }
+
+  /** The focus went to `<body>` (its control is gone): it goes to Add visit, or the first card. */
+  private refocusVisits(): void {
+    const active = document.activeElement;
+    if (active === null || active === document.body) {
+      this.visitsPart()?.focus();
+    }
   }
 
   /**
@@ -584,6 +620,8 @@ export class JobPage {
       return;
     }
     this.closeSheet(null);
+    this.failure.set(null);
+    this.focusAfterRead = true;
     this.job.reload();
   }
 

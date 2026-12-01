@@ -391,21 +391,28 @@ export class VisitSheet {
 
   /**
    * The action of the banner: Try again after a Save is Save once more with the fields as they are now; Try again after
-   * a Delete sends the same request; Reload reads the Job again.
+   * a Delete sends the same request; Reload reads the Job again. A banner with no action has no button.
    */
   protected onBannerAction(): void {
-    if (this.saving()) {
+    const action = this.banner()?.action;
+    if (this.saving() || action === undefined) {
       return;
     }
-    switch (this.banner()?.action) {
+    switch (action) {
       case 'retry-save':
         void submit(this.form);
         break;
       case 'retry':
         this.retried.emit();
         break;
-      default:
+      case 'reload':
         this.reloaded.emit();
+        break;
+      default: {
+        // A new action must be handled above: this fails to compile until it is.
+        const unhandled: never = action;
+        throw new Error(`Unhandled banner action: ${String(unhandled)}`);
+      }
     }
   }
 
