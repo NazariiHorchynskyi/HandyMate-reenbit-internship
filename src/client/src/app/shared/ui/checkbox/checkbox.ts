@@ -5,12 +5,13 @@ let nextId = 1;
 /**
  * A checkbox row (Design Note 2.5-T2c, section 4.3; layouts of 2.5-T2a): a native checkbox inside a `<label>`, so a tap
  * anywhere on the 48 px row toggles it, with its label and an optional hint under it. The checkbox is named by the
- * label and described by the hint. In forced colours it is the browser's own checkbox.
+ * label and described by the hint. In forced colours it is the browser's own checkbox. With `card` the label is the
+ * light blue card of Save to My Items, the label in bold.
  */
 @Component({
   selector: 'app-checkbox',
   template: `
-    <label class="row">
+    <label class="row" [class.card]="card()">
       <input
         class="box"
         type="checkbox"
@@ -42,7 +43,7 @@ export class Checkbox {
   readonly disabled = input(false);
   /**
    * The box, label and hint on their own light blue card (class `card`), a tap anywhere on it toggles the box, and the
-   * card keeps its look when unchecked. Stub of Design Note 4.2-T2 tests: not used yet.
+   * card keeps its look when unchecked (Design Note 4.2-T2 build, section 4.2). The item form's Save to My Items uses it.
    */
   readonly card = input(false);
 
