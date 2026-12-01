@@ -16,6 +16,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Description">The short description, trimmed.</param>
 /// <param name="Visits">The Visits, sorted by date, then start time, then the order they were entered in.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new Job.</param>
+/// <param name="Estimate">The Job's Estimate (Story 4.1): its number, status, day and subtotal without tax; null when the Job has none.</param>
 public sealed record JobResponse(
     Guid Id,
     [property: JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))] JobStatus Status,
@@ -26,7 +27,8 @@ public sealed record JobResponse(
     string? Address,
     string Description,
     IReadOnlyList<VisitResponse> Visits,
-    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version)
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
+    EstimateSummaryResponse? Estimate)
 {
     public static JobResponse From(JobDetails job)
     {
@@ -42,6 +44,7 @@ public sealed record JobResponse(
             job.Address,
             job.Description,
             [.. job.Visits.Select(VisitResponse.From)],
-            job.Version);
+            job.Version,
+            job.Estimate is { } estimate ? EstimateSummaryResponse.From(estimate) : null);
     }
 }

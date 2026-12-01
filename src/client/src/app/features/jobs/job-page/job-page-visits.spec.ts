@@ -72,6 +72,7 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     createdOn: '2026-11-18',
     canceledOn: undefined,
     paidOn: undefined,
+    estimate: undefined,
     customer: {
       id: 'c-lena',
       name: 'Lena Park',
