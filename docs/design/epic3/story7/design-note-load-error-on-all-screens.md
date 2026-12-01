@@ -130,3 +130,13 @@ The not-found state of the Customer and Job screens is a separate branch of thos
 
 - Templates, classes and specs of eight screens and the Customers bar, SCSS fixes only where the paddings add up, manual check, `npm run check` - 1 h;
 - Four layouts replaced in `layouts/` (if the developer redraws them) - 1 h.
+
+## 9. After merging Story 3.6 into Story 3.7
+
+`feature/3.6-delete-edit-job` was merged into `feature/3.7-jobs-list` after this task. The Job screen takes `errorLook="centered"` from this task over the `[errorText]` banner of 3.6. Story 3.6 added three more Reload paths that read the Job again: the conflict banner of a status change, of Delete job, and Reload in the Edit job sheet. Each goes through `job.reload()`, so a failed read shows the centred load error. A test for each is added to `job-page-status.spec.ts`, `job-page-delete.spec.ts` and `job-page-edit.spec.ts`.
+
+**Reload in the Visit sheet** was the last place where a failed read showed "Couldn't load. Check your signal and try again." as a banner, inside the sheet, with **Try again** (3.3-T3). It now works like Edit job and like a `404` on a Visit Save: the sheet closes, the Job is read again with `job.reload()` and stays on screen until the answer, a failed read is the centred load error, and a `404` is "This job no longer exists.". The typed values are dropped at once, as they already were in Edit job. This removes code that only served the old path: `JOB_LOAD_ERROR_MESSAGE` and the page's `reloading` signal in `job-page.ts`, the `reloading` input and the `'reload-again'` banner action of `VisitSheet`. The customer and item forms keep their own `'reload-again'`, because those reload a form, not a screen.
+
+**Layouts:** none change. A failed Reload now lands on `layouts/job/job_error_360.png`, which is already centred, and `layouts/visits/visit_conflict_360.png` still shows the banner with Reload. No layout drew the failed read in the sheet.
+
+**Still open:** with this merge, every screen that can fail to load uses `centered`. The Item picker never reaches `error`. So the banner look of `ScreenState` (`errorText`, `errorHint`, `DEFAULT_ERROR_TEXT`) and its layout `layouts/state_error_360.png`, which also shows the old tabs and tab bar, are no longer used by any screen. Removing them, or making `centered` the default (Option B in section 3), is left for a later task.

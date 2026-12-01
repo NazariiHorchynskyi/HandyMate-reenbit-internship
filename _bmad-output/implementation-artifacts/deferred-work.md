@@ -283,3 +283,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t1-jobs-list-endpoint.md`
   summary: `GET /api/jobs` returns every Job a Provider ever made, with no paging; add paging or a server filter by tab (or a date window for Completed and Canceled) once a Provider's list grows to a few thousand Jobs.
   evidence: The card asks for no paging (design note risk 4). At about 1,000 Jobs the answer is about 300 KB, fine on 4G; it grows by roughly 1,000 to 1,500 Jobs a year per Provider.
+
+## Deferred from: merging 3.6 into 3.7 (centred load error, 2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t3-centred-load-error-on-every-screen.md`
+  summary: Remove the banner look of `ScreenState` (`errorLook="banner"`, `errorText`, `errorHint`, `DEFAULT_ERROR_TEXT`, `.error-hint`) or make `centered` the default, and retire `layouts/state_error_360.png`.
+  evidence: After the merge every screen that can fail to load passes `errorLook="centered"`, and the Item picker never reaches `error`, so no screen uses the banner look. A new screen that forgets the input would still get the old red banner with "Check your connection." (design note 3.7-T3, section 9).
