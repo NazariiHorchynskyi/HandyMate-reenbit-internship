@@ -420,7 +420,7 @@ describe('JobPage', () => {
     }
   });
 
-  it('shows the Job card, Customer and Visits from top to bottom, with the Job address and Add visit, and no Estimate, Invoice, Expenses or Profit', async () => {
+  it('shows the Job card, Customer and Visits from top to bottom, with the Job address and Add visit, and no Invoice, Expenses or Profit', async () => {
     get.mockReturnValue(of(job()));
 
     await open();
@@ -449,7 +449,7 @@ describe('JobPage', () => {
     const add = addVisit();
     expect(add, 'Add visit').not.toBeNull();
     expect(precedes(visits, add!)).toBe(true);
-    for (const missing of ['Estimate', 'Invoice', 'Expenses', 'Profit']) {
+    for (const missing of ['Invoice', 'Expenses', 'Profit']) {
       expect(heading(missing), missing).toBeNull();
     }
   });

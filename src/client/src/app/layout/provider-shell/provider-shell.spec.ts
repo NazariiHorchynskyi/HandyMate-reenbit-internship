@@ -274,6 +274,30 @@ describe('ProviderShell', () => {
     expect(query('app-main-nav')).not.toBeNull();
   });
 
+  it('from 1024 px shows no rail on the full-screen new Estimate form, and the rail again on the next screen', async () => {
+    stubWindowWidth(1024);
+    try {
+      await harness.navigateByUrl('/jobs/job-1/estimates/new');
+      await answerMe({ email: 'a@example.com', emailVerified: true });
+      // The screens' own reads (the Job, the profile) are not what this test is about.
+      backend.match(() => true);
+      harness.detectChanges();
+
+      expect(url()).toBe('/jobs/job-1/estimates/new');
+      expect(query('app-main-nav')).toBeNull();
+
+      await harness.navigateByUrl('/more');
+      await settle();
+      backend.match(() => true);
+      harness.detectChanges();
+
+      expect(url()).toBe('/more');
+      expect(harness.routeNativeElement?.firstElementChild?.localName).toBe('app-main-nav');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   describe('the navigation follows the reading order', () => {
     afterEach(() => {
       vi.unstubAllGlobals();

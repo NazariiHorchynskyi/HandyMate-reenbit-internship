@@ -1,16 +1,31 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { EstimateSummaryResponse } from '../../../api/generated/api-client';
+import { estimateStatusLook } from '../../../shared/estimates/estimate-statuses';
+import { formatCurrency, formatDate } from '../../../shared/formatting/formatting';
+import { Icon } from '../../../shared/ui/icon/icon';
+import { StatusChip, StatusFamily } from '../../../shared/ui/status-chip/status-chip';
+
+/** What the Estimate's row shows. */
+interface EstimateRowView {
+  readonly number: string;
+  readonly created: string;
+  readonly subtotal: string;
+  readonly word: string;
+  readonly family: StatusFamily;
+  readonly label: string;
+}
 
 /**
- * The Estimate part of the Job screen, after Visits (Design Note 4.1-T2 layouts, decision C): the heading "Estimate",
- * then "No estimate yet." with **Add estimate** (only when `canAdd`), or the Estimate's row (number, Created date,
- * Subtotal, status chip, ›), which opens it.
- *
- * A stub until the build (4.1-T2, step 3): it draws nothing, so its tests fail.
+ * The Estimate part of the Job screen, after Visits (Design Note 4.1-T2 build, decision 6; layouts `job_no_estimate`
+ * and `job_with_estimate`): the heading "Estimate", then "No estimate yet." with **Add estimate** (only when `canAdd`:
+ * an Active Job), or the Estimate's row as one button: "Estimate E-0001" in bold and "Created MM/DD/YYYY" on the left,
+ * the Subtotal over the status chip on the right, then ›. The row opens the Estimate (`opened`).
  */
 @Component({
   selector: 'app-estimate-part',
-  template: '',
+  imports: [Icon, StatusChip],
+  templateUrl: './estimate-part.html',
+  styleUrl: './estimate-part.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EstimatePart {
@@ -23,4 +38,23 @@ export class EstimatePart {
   readonly add = output<void>();
   /** The Estimate's row was tapped. */
   readonly opened = output<void>();
+
+  protected readonly row = computed<EstimateRowView | null>(() => {
+    const estimate = this.estimate();
+    if (!estimate) {
+      return null;
+    }
+    const look = estimateStatusLook(estimate.status);
+    const number = `Estimate ${estimate.number}`;
+    const created = `Created ${formatDate(estimate.createdOn)}`;
+    const subtotal = formatCurrency(estimate.subtotal);
+    return {
+      number,
+      created,
+      subtotal,
+      word: look.word,
+      family: look.family,
+      label: `${number}, ${created}, ${subtotal}, ${look.word}`,
+    };
+  });
 }
