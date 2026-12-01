@@ -10,10 +10,7 @@ import { AuthService, WEB_LOCKS } from '../../auth/auth.service';
 
 /*
  * Opening on Home (Design Note 3.8-T2 tests, section 4.1): a signed-in Provider lands on `/home`, the first tab, and
- * Home is the current page in the bar. The app's real routes and shell, as `app.routes.spec.ts`, whose setup is copied
- * here so its tests (which still expect Jobs first, and change with the build) are left as they are.
- *
- * Red by design until the build: `/` still opens `/jobs`.
+ * Home is the current page in the bar. The app's real routes and shell, with the setup of `app.routes.spec.ts`.
  */
 
 const API = 'http://api.test';

@@ -1,0 +1,11 @@
+<button type="button" class="card" (click)="opened.emit()">
+  <span class="when">
+    <span class="day">{{ day() }}</span>
+    <span class="window">{{ window() }}</span>
+  </span>
+  <span class="details">
+    <span class="purpose">{{ visit().purpose }}</span>
+    <span class="customer">{{ customer() }}</span>
+    <span class="job">{{ visit().jobDescription }}</span>
+  </span>
+</button>

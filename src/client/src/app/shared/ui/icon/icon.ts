@@ -9,6 +9,7 @@ export type IconName =
   | 'more'
   | 'chevron-right'
   | 'chevron-left'
+  | 'home'
   | 'jobs'
   | 'customers'
   | 'close'
@@ -91,6 +92,11 @@ export type IconName =
         }
         @case ('chevron-left') {
           <path d="M15 6l-6 6 6 6" />
+        }
+        @case ('home') {
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5.5 8.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V8.5" />
+          <path d="M10 21v-6h4v6" />
         }
         @case ('jobs') {
           <path d="M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" />
