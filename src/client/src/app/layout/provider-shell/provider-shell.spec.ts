@@ -253,6 +253,27 @@ describe('ProviderShell', () => {
     expect(query('nav')).toBeNull();
   });
 
+  // Design Note 4.1-T2 tests: the new Estimate form is a full screen over the Job (route `data.fullScreen`). Red by
+  // design until the build plugs the Estimate routes into PROVIDER_ROUTES and the shell hides the navigation.
+  it('shows no navigation on the full-screen new Estimate form, and the navigation again on the next screen', async () => {
+    await harness.navigateByUrl('/jobs/job-1/estimates/new');
+    await answerMe({ email: 'a@example.com', emailVerified: true });
+    // The screens' own reads (the Job, the profile) are not what this test is about.
+    backend.match(() => true);
+    harness.detectChanges();
+
+    expect(url()).toBe('/jobs/job-1/estimates/new');
+    expect(query('app-main-nav')).toBeNull();
+
+    await harness.navigateByUrl('/more');
+    await settle();
+    backend.match(() => true);
+    harness.detectChanges();
+
+    expect(url()).toBe('/more');
+    expect(query('app-main-nav')).not.toBeNull();
+  });
+
   describe('the navigation follows the reading order', () => {
     afterEach(() => {
       vi.unstubAllGlobals();
