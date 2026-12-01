@@ -1,27 +1,26 @@
 @if (adding()) {
   <app-item-form
     [saveChoice]="true"
-    (saved)="onItemAdded($event)"
+    (saved)="onItemSaved($event)"
     (entered)="onItemAdded($event)"
     (closed)="onFormClosed()"
   />
 } @else {
-  <app-sheet heading="Add item" (closeRequested)="close()">
+  <app-sheet heading="Choose items" (closeRequested)="close()">
     <!-- The focus goes here on open, not to the search field, so the phone keyboard stays closed (E2). -->
     <div class="content" tabindex="-1" data-sheet-initial-focus>
-      <label class="label" for="item-picker-search">Search items</label>
-      <div class="search">
-        <app-icon name="search" />
-        <input
-          id="item-picker-search"
-          class="input"
-          type="search"
-          placeholder="Item name"
-          autocomplete="off"
-          [value]="text()"
-          (input)="onInput($event)"
-        />
-      </div>
+      <!-- No visible label (layouts): the field is named "Search items" for screen readers. -->
+      <input
+        class="input"
+        type="search"
+        aria-label="Search items"
+        placeholder="Search"
+        autocomplete="off"
+        [value]="text()"
+        (input)="onInput($event)"
+      />
+
+      <button class="add-new" type="button" (click)="addNew()">Add new item</button>
 
       <app-screen-state
         [state]="state()"
@@ -41,7 +40,7 @@
                   >
                     <!-- Decoration only: a tap on it reaches the row's button, which covers the whole card (D1). -->
                     <span appItemRowEnd class="mark" aria-hidden="true">
-                      <span class="circle" [class.checked]="row.selected">
+                      <span class="box" [class.checked]="row.selected">
                         @if (row.selected) {
                           <svg class="check" viewBox="0 0 24 24" focusable="false">
                             <path d="M6 12.5l4 4 8-9" />
@@ -60,14 +59,28 @@
       </app-screen-state>
     </div>
 
-    <button
-      appSheetFooter
-      class="action"
-      type="button"
-      [class.filled]="count() > 0"
-      (click)="onAction()"
-    >
-      {{ buttonText() }}
-    </button>
+    <div appSheetFooter class="footer">
+      <!-- In the DOM before the text, so a screen reader announces the limit after a refused tick. -->
+      <div class="limit-region" role="status">
+        @if (limitReached()) {
+          <!-- Re-created on each refused tick, so a screen reader announces it again. -->
+          @for (refusal of [refusals()]; track refusal) {
+            <p class="limit">You can add {{ roomLeft() }} more items.</p>
+          }
+        }
+      </div>
+      <div class="buttons">
+        <button class="cancel" type="button" (click)="close()">Cancel</button>
+        <!-- Inactive with nothing ticked: still in the Tab order and read as dimmed; the tap is ignored (B1). -->
+        <button
+          class="save"
+          type="button"
+          [attr.aria-disabled]="count() === 0 ? 'true' : null"
+          (click)="save()"
+        >
+          Save
+        </button>
+      </div>
+    </div>
   </app-sheet>
 }

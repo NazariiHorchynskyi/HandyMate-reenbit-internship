@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { Icon } from '../../ui/icon/icon';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
 import { Sheet } from '../../ui/sheet/sheet';
+import { ToastService } from '../../ui/toast/toast.service';
 import { CatalogItem, NewCatalogItem } from '../catalog-item';
 import { ItemForm } from '../item-form/item-form';
 import { ItemRow } from '../item-row/item-row';
@@ -9,26 +17,31 @@ import { compareItemNames, searchItems } from '../item-search';
 import { ItemPickerResult, PickerItem } from './item-picker-result';
 
 /**
- * The Item picker sheet (Design Note 2.5-T1b, sections 4.1 and 4.7; Story 2.5; layouts `layouts/item-picker/`): the
- * shared sheet "Add item" where the Provider selects one or several items from My Items and adds them to an estimate or
- * an invoice.
+ * The Item picker sheet "Choose items" (Design Notes 2.5-T1b and 4.2-T2 build, section 4.1; layouts
+ * `layouts/estimate-line-items/`): the shared sheet where the Provider ticks one or several items from My Items and
+ * adds them to an estimate or an invoice.
  *
- * - The field "Search items" filters the rows with `searchItems`; the rows come in My Items order (`compareItemNames`).
- *   The field does not take the focus on open, so the phone keyboard stays closed and the rows stay in view (E2).
- * - Each row is a checkbox (`aria-checked`); a tap on the row or on its mark selects or unselects it. The selection
- *   keeps its tap order (a row selected again goes to the end) and survives a search.
- * - The footer button reads **Add new item** with nothing selected, **Add 1 item** or **Add N items** otherwise.
- * - **Add N items** emits `done` with `added`; ✕, Esc and the scrim emit `closed`. The caller removes the picker on
- *   either, so the next open starts with nothing selected.
+ * - The field "Search items" (no visible label, placeholder "Search") filters the rows with `searchItems`; the rows
+ *   come in My Items order (`compareItemNames`). The field does not take the focus on open, so the phone keyboard
+ *   stays closed and the rows stay in view (E2).
+ * - **Add new item**, under the search, is always shown.
+ * - Each row is a checkbox (`aria-checked`) with a square box at the end; a tap anywhere on the row ticks or unticks
+ *   it. The ticks keep their tap order (a row ticked again goes to the end) and survive a search.
+ * - At most `roomLeft` ticks: a tick past it is not made and "You can add N more items." shows above the buttons
+ *   until the next untick.
+ * - **Save** (inactive with nothing ticked: `aria-disabled`, the tap ignored) emits `done` with `added`; **Cancel**,
+ *   ✕, Esc and the scrim emit `closed` at once. The caller removes the picker on either, so the next open starts with
+ *   nothing ticked.
  * - "No items found." for a search with no match; "No items yet" and "Add your first item." for an empty list.
  * - **Add new item** (Design Note 2.5-T2c) replaces the sheet with the empty Add new item form, with **Save to My
- *   Items** checked: one sheet at a time. Its Save returns the one item with `added` (the server's answer when the box
- *   is checked, the typed item when not); closing it brings the sheet back with the search as it was. The picker
- *   stays mounted meanwhile, and returns one result at most.
+ *   Items** ticked on its card. Its Save returns the one item with `added` (the server's answer when the box is
+ *   ticked, then also the toast "Saved to My Items."; the typed item when not); closing it brings the sheet back with
+ *   the search as it was. The picker stays mounted meanwhile, and returns one result at most. It needs the shell's
+ *   `ToastService`.
  */
 @Component({
   selector: 'app-item-picker',
-  imports: [Icon, ItemForm, ItemRow, ScreenContent, ScreenState, Sheet],
+  imports: [ItemForm, ItemRow, ScreenContent, ScreenState, Sheet],
   templateUrl: './item-picker.html',
   styleUrl: './item-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,8 +50,8 @@ export class ItemPicker {
   /** The Provider's items, in any order; the caller loads them. */
   readonly items = input.required<readonly PickerItem[]>();
   /**
-   * How many more items the caller can take (20 minus the Line items on the Estimate form). Stub of Design Note 4.2-T2
-   * tests: not used yet; the build stops a tick past it and shows "You can add N more items.".
+   * How many more items the caller can take (20 minus the Line items on the Estimate form): a tick past it is not made
+   * and "You can add N more items." shows.
    */
   readonly roomLeft = input.required<number>();
 
@@ -49,10 +62,16 @@ export class ItemPicker {
   private readonly text = signal('');
   /** The ids of the selected items, in the order they were tapped. */
   private readonly selection = signal<readonly string[]>([]);
+  /** A tick was refused at the limit; the next untick clears it. */
+  protected readonly limitReached = signal(false);
+  /** Refused ticks since the last untick: each one re-creates the limit text, so it is announced again. */
+  protected readonly refusals = signal(0);
   /** The Add new item form shows in place of the sheet. */
   protected readonly adding = signal(false);
   /** A result was returned: any later one is ignored. */
   private readonly finished = signal(false);
+
+  private readonly toast = inject(ToastService);
 
   protected readonly state = computed<ScreenLoadState>(() =>
     this.items().length ? 'content' : 'empty',
@@ -71,29 +90,30 @@ export class ItemPicker {
 
   protected readonly count = computed(() => this.selection().length);
 
-  protected readonly buttonText = computed(() => {
-    const count = this.count();
-    if (count === 0) {
-      return 'Add new item';
-    }
-    return count === 1 ? 'Add 1 item' : `Add ${count} items`;
-  });
-
   protected onInput(event: Event): void {
     this.text.set((event.target as HTMLInputElement).value);
   }
 
-  /** A tap on a row: selects it (at the end of the order) or unselects it. */
+  /** A tap on a row: unticks it, or ticks it (at the end of the order) while there is room left. */
   protected toggle(id: string): void {
-    this.selection.update((ids) =>
-      ids.includes(id) ? ids.filter((selectedId) => selectedId !== id) : [...ids, id],
-    );
+    const ids = this.selection();
+    if (ids.includes(id)) {
+      this.selection.set(ids.filter((selectedId) => selectedId !== id));
+      this.limitReached.set(false);
+      this.refusals.set(0);
+      return;
+    }
+    if (ids.length >= this.roomLeft()) {
+      this.limitReached.set(true);
+      this.refusals.update((count) => count + 1);
+      return;
+    }
+    this.selection.set([...ids, id]);
   }
 
-  /** The footer button: **Add N items** returns the selection, **Add new item** opens the form (2.5-T2c). */
-  protected onAction(): void {
+  /** Save returns the ticked items in tap order; inactive (nothing ticked), the tap is ignored. */
+  protected save(): void {
     if (this.count() === 0) {
-      this.addNew();
       return;
     }
     const byId = new Map(this.items().map((item) => [item.id, item]));
@@ -104,9 +124,23 @@ export class ItemPicker {
     this.finish({ kind: 'added', items });
   }
 
-  /** ✕, Esc or the scrim. */
+  /** Add new item: the form replaces the sheet. */
+  protected addNew(): void {
+    this.adding.set(true);
+  }
+
+  /** Cancel, ✕, Esc or the scrim. */
   protected close(): void {
     this.finish({ kind: 'closed' });
+  }
+
+  /** The form saved the item to My Items (box ticked): the toast, then the item, once. */
+  protected onItemSaved(item: CatalogItem): void {
+    if (this.finished()) {
+      return;
+    }
+    this.toast.show('Saved to My Items.');
+    this.onItemAdded(item);
   }
 
   /** The form saved the item (`saved`, box checked) or returned it unsaved (`entered`, box unchecked). */
@@ -117,11 +151,6 @@ export class ItemPicker {
   /** The form closed with nothing returned: the sheet shows again. */
   protected onFormClosed(): void {
     this.adding.set(false);
-  }
-
-  /** Add new item: the form replaces the sheet. */
-  private addNew(): void {
-    this.adding.set(true);
   }
 
   /** Returns one result; a second one (a fast double Save or Go) is ignored. */

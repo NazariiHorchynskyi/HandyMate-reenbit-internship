@@ -281,3 +281,29 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t1-estimate-create-and-read-endpoints.md`
   summary: Set an upper limit for a Line item's quantity (for example 9,999) together with the 20-item limit in Story 4.2, after asking the BA/QA intern.
   evidence: Design note 4.1-T1 (questions for the BA/QA intern): `quantity` is only checked as above 0, so `int.MaxValue` is accepted and the subtotal reaches about 2 trillion, past the exact range of JavaScript numbers; the item count limit also comes in 4.2.
+
+## Deferred from: spec-4-2-t2-item-picker-choose-items.md (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: DESIGN.md still describes the toast as a dark block with no icon and the picker's round selection mark; update it once the BA answers whether every toast becomes the white card with the check.
+  evidence: Design note 4.2-T2 build, risks 1 and 2; the rules say DESIGN.md is not edited in a build task.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: The picker's look at 360 px and 200% text (the square box, the limit flag, Cancel and Save, the checkbox row at large text) has no manual check until 4.2-T3 wires the picker into the Estimate form.
+  evidence: Design note 4.2-T2 build, risk 4; the picker has no caller yet.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: Decide what the picker does with no room left (`roomLeft` 0 or below: "You can add 0 more items." today) and whether Add new item respects `roomLeft` (today it returns one more item even at the limit).
+  evidence: The card's BA questions 3 and 2; unverified (medium): depends on whether 4.2-T3 opens the picker when the Estimate is full.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: Fix the limit text for N = 1 ("You can add 1 more items.") once the BA gives the wording.
+  evidence: The card's BA question 2.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: Add a test that a second `saved` from the form before the picker is removed shows "Saved to My Items." only once.
+  evidence: `ItemPicker.onItemSaved` guards it, but no test covers it; the form's busy state makes it unreachable today.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: Add `expect(...toast()?.icon).toBe(false)` to the failure and "Coming soon" toast tests in `provider-sheet.service.spec.ts` and `screen-header.spec.ts`.
+  evidence: Their files belong to other developers, who agreed to the one `{ icon: false }` argument only; dropping it there would show a green check on a failure with no failing test.

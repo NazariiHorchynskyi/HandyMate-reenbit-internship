@@ -560,6 +560,18 @@ describe('ItemPicker', () => {
       ]);
     });
 
+    it('hides "You can add 2 more items." after an untick', async () => {
+      await open(ITEMS, 2);
+      await tapRow('Paint touch-up');
+      await tapRow('AC repair');
+      await tapRow('3/4" pipe');
+      expect(text(dialog())).toContain(limitText(2));
+
+      await tapRow('AC repair');
+
+      expect(text(dialog())).not.toContain('You can add');
+    });
+
     it('ticks every row and shows no limit when the room is more than the items', async () => {
       await open(ITEMS, ITEMS.length + 1);
 
