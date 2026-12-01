@@ -43,6 +43,10 @@
                 (action)="reloadAfterStatusFailure()"
                 >{{ conflictText }}</app-banner
               >
+            } @else if (f.kind === 'refused') {
+              <app-banner #failureBanner class="block" variant="warning" announce="alert">{{
+                f.message
+              }}</app-banner>
             } @else {
               <app-banner
                 #failureBanner
@@ -101,6 +105,9 @@
     <app-job-menu
       [description]="j.description"
       [status]="j.status"
+      [canBeDeleted]="j.canBeDeleted"
+      (editRequested)="openEdit()"
+      (deleteRequested)="askToDelete()"
       (cancelRequested)="askToCancel()"
       (moveToActiveRequested)="moveToActive()"
       (closed)="closeMenu()"
@@ -113,9 +120,33 @@
       actionLabel="Cancel job"
       keepLabel="Keep job"
       actionVariant="danger"
-      [busy]="statusSaving()"
-      (confirmed)="sendStatus('cancel')"
+      [busy]="actionSaving()"
+      (confirmed)="sendAction('cancel')"
       (cancelled)="keepJob()"
     />
+  }
+  @if (confirmingDelete()) {
+    <app-confirm-dialog
+      heading="Delete this job?"
+      [text]="deleteText()"
+      actionLabel="Delete job"
+      keepLabel="Keep job"
+      actionVariant="danger"
+      [busy]="actionSaving()"
+      (confirmed)="sendAction('delete')"
+      (cancelled)="keepJobFromDelete()"
+    />
+  }
+  @if (editOpen()) {
+    <!-- The Job form's code (with New job's Customer and Visit parts) loads only when Edit is tapped. -->
+    @defer (on immediate) {
+      <app-job-form
+        #jobForm
+        [job]="j"
+        (saved)="onEdited($event)"
+        (reloadRequested)="reloadAfterEdit()"
+        (closed)="closeEdit()"
+      />
+    }
   }
 }

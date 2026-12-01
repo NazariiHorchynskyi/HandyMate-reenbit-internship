@@ -7,7 +7,11 @@ import { Router, RouterOutlet, Route, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
-import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
+import {
+  ERROR_MESSAGES,
+  FALLBACK_ERROR_MESSAGE,
+  SAVE_NETWORK_ERROR_MESSAGE,
+} from '../../../api/error-messages';
 import {
   API_BASE_URL,
   ApiProblemDetailsCode,
@@ -32,7 +36,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { ChooseCustomer } from '../choose-customer/choose-customer';
 import { JobService } from '../job.service';
 import { VisitSheet } from '../visit-sheet/visit-sheet';
-import { NewJobPage } from './new-job-page';
+import { JobForm } from './job-form';
 
 /*
  * The Add job button and the New job sheet (Design Note 3.1-T2c, sections 1 and 4). The bar tests are in
@@ -42,7 +46,7 @@ import { NewJobPage } from './new-job-page';
  * CSS class or a child component's tag.
  *
  * The specs stand in for the Choose customer screen (Story 3.2) and the Visit sheet (Story 3.3; its own tests are in
- * `visit-sheet.spec.ts` and `new-job-page-visits.spec.ts`). The contract the page has with them:
+ * `visit-sheet.spec.ts` and `job-form-visits.spec.ts`). The contract the page has with them:
  * - the page shows `<app-choose-customer (chosen)="..." (closed)="...">` and `<app-visit-sheet (saved)="..."
  *   (closed)="...">` in place of the New job form (one sheet at a time, as the Item
  *   picker does); the page keeps every value in its signals and draws the form again when the child closes; `chosen` returns the Customer (id, name, email, phones, addresses), `saved` returns one Visit;
@@ -269,7 +273,7 @@ async function waitFor(done: () => boolean, what: string): Promise<void> {
   }
 }
 
-describe('NewJobPage', () => {
+describe('JobForm', () => {
   let harness: RouterTestingHarness;
   let backend: HttpTestingController;
   let createJob: Mock<(body: CreateJobRequest) => Observable<JobResponse>>;
@@ -310,7 +314,7 @@ describe('NewJobPage', () => {
         ToastService,
       ],
     });
-    TestBed.overrideComponent(NewJobPage, {
+    TestBed.overrideComponent(JobForm, {
       remove: { imports: [ChooseCustomer, VisitSheet] },
       add: { imports: [ChooseCustomerStub, VisitSheetStub] },
     });
@@ -1255,6 +1259,36 @@ describe('NewJobPage', () => {
       },
     );
 
+    /*
+     * Only Edit job gets a conflict or a gone Job (`toJobError` maps them for any caller): a create that ever got one
+     * shows the plain banner, and asks no one to read a Job (nothing listens to `reloadRequested` here).
+     */
+    it.each([
+      [
+        'resource.changed_elsewhere',
+        409,
+        problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere),
+      ],
+      ['a bare 409', 409, ''],
+      ['resource.not_found', 404, problem(404, ApiProblemDetailsCode.Resource_not_found)],
+      ['a bare 404', 404, ''],
+    ])(
+      'shows "Something went wrong…" with no Try again or Reload on %s, and keeps every value',
+      async (_, status, body) => {
+        await open();
+        await fillValid();
+
+        await saveAnswered(status, body, () => text(newJob()).includes(FALLBACK_ERROR_MESSAGE));
+
+        expect(hasButton(newJob(), 'Try again')).toBe(false);
+        expect(hasButton(newJob(), 'Reload')).toBe(false);
+        expect(text(newJob())).not.toContain(
+          ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere],
+        );
+        expectValuesKept();
+      },
+    );
+
     it('sends the same request again on Try again, and opens the Job', async () => {
       await open();
       await fillValid();
@@ -1608,7 +1642,7 @@ describe('NewJobPage', () => {
       await waitFor(() => !onSheetEntry(), 'the new shell to step over the sheet entry');
 
       expect(restarted.nativeElement.querySelector('[role="dialog"]')).toBeNull();
-      expect(document.querySelector('app-new-job-page')).toBeNull();
+      expect(document.querySelector('app-job-form')).toBeNull();
       expect(onSheetEntry()).toBe(false);
       expect(location().path()).toBe('/jobs');
 

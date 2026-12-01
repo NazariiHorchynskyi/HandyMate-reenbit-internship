@@ -18,34 +18,43 @@
   @default {
     <form [formRoot]="form">
       <app-sheet
-        heading="New job"
+        [heading]="heading()"
         [dirty]="dirty() || saving()"
         (closeRequested)="footer.requestClose($event)"
       >
         <div class="column">
           @if (failure(); as failed) {
             <app-banner
-              variant="danger"
+              [variant]="failed.variant"
               announce="alert"
-              [actionLabel]="failed.retry ? 'Try again' : undefined"
+              [actionLabel]="
+                failed.action === 'retry'
+                  ? 'Try again'
+                  : failed.action === 'reload'
+                    ? 'Reload'
+                    : undefined
+              "
               [busy]="saving()"
-              (action)="retry()"
+              (action)="onBannerAction()"
               >{{ failed.message }}</app-banner
             >
           }
 
-          <div>
-            <p class="label">Customer <span aria-hidden="true">*</span></p>
-            <app-customer-row
-              [customer]="customer()"
-              [invalid]="customerErrors().length > 0"
-              [errorId]="customerErrorId"
-              (pressed)="chooseCustomer()"
-            />
-            @if (customerErrors().length > 0) {
-              <app-field-error [errorId]="customerErrorId" [messages]="customerErrors()" />
-            }
-          </div>
+          <!-- Edit job has no Customer and no Visits part: they are changed elsewhere. -->
+          @if (!editing()) {
+            <div>
+              <p class="label">Customer <span aria-hidden="true">*</span></p>
+              <app-customer-row
+                [customer]="customer()"
+                [invalid]="customerErrors().length > 0"
+                [errorId]="customerErrorId"
+                (pressed)="chooseCustomer()"
+              />
+              @if (customerErrors().length > 0) {
+                <app-field-error [errorId]="customerErrorId" [messages]="customerErrors()" />
+              }
+            </div>
+          }
 
           <div>
             <label class="label" for="job-address">Address</label>
@@ -84,20 +93,22 @@
             }
           </div>
 
-          <div>
-            <h3 class="label">Visits <span aria-hidden="true">*</span></h3>
-            <app-visits-part
-              [visits]="visits()"
-              [invalid]="visitsErrors().length > 0"
-              [errorId]="visitsErrorId"
-              [readOnly]="visitsReadOnly"
-              (addPressed)="addVisit()"
-              (opened)="openVisit($event)"
-            />
-            @if (visitsErrors().length > 0) {
-              <app-field-error [errorId]="visitsErrorId" [messages]="visitsErrors()" />
-            }
-          </div>
+          @if (!editing()) {
+            <div>
+              <h3 class="label">Visits <span aria-hidden="true">*</span></h3>
+              <app-visits-part
+                [visits]="visits()"
+                [invalid]="visitsErrors().length > 0"
+                [errorId]="visitsErrorId"
+                [readOnly]="visitsReadOnly"
+                (addPressed)="addVisit()"
+                (opened)="openVisit($event)"
+              />
+              @if (visitsErrors().length > 0) {
+                <app-field-error [errorId]="visitsErrorId" [messages]="visitsErrors()" />
+              }
+            </div>
+          }
 
           <p class="visually-hidden" role="status">
             @if (saving()) {

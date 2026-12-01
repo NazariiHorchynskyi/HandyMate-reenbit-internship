@@ -58,6 +58,11 @@
   gap: var(--spacing-3);
 }
 
+// A dialog with a title only ("Delete this job?"): the same space above the buttons as under a sentence.
+.title + .buttons {
+  margin-block-start: calc(var(--spacing-5) - var(--spacing-2));
+}
+
 .primary {
   @include button-primary;
 

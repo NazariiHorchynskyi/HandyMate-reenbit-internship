@@ -14,8 +14,8 @@ export const JOB_DESCRIPTION_MAX_LENGTH = 100;
 /** The longest Address of a Job: the Customer Address rule. */
 export const JOB_ADDRESS_MAX_LENGTH = CUSTOMER_ADDRESS_MAX_LENGTH;
 
-/** The texts of the New job form: the texts of the server's `job.*` codes, from `error-messages.ts`. */
-export const NEW_JOB_MESSAGES = {
+/** The texts of the Job form (New job and Edit job): the texts of the server's `job.*` codes, from `error-messages.ts`. */
+export const JOB_FORM_MESSAGES = {
   customerRequired: errorMessageFor(ApiProblemDetailsCode.Job_customer_required),
   descriptionRequired: errorMessageFor(ApiProblemDetailsCode.Job_description_required),
   visitRequired: errorMessageFor(ApiProblemDetailsCode.Job_visits_required),
@@ -24,7 +24,7 @@ export const NEW_JOB_MESSAGES = {
 } as const;
 
 /** The `kind` of each error of the text fields of this form. */
-export const NEW_JOB_ERROR = {
+export const JOB_FORM_ERROR = {
   descriptionRequired: 'jobDescriptionRequired',
   descriptionTooLong: 'jobDescriptionTooLong',
   addressTooLong: 'jobAddressTooLong',
@@ -34,7 +34,7 @@ export const NEW_JOB_ERROR = {
 } as const;
 
 /** What is typed in the two text fields; the Customer and the Visits are picked, so they are not here. */
-export interface NewJobModel {
+export interface JobFormModel {
   address: string;
   description: string;
 }
@@ -44,11 +44,11 @@ export function descriptionErrors(value: string): ValidationError.WithoutFieldTr
   const description = cleanOneLine(value);
   if (description.length === 0) {
     return [
-      { kind: NEW_JOB_ERROR.descriptionRequired, message: NEW_JOB_MESSAGES.descriptionRequired },
+      { kind: JOB_FORM_ERROR.descriptionRequired, message: JOB_FORM_MESSAGES.descriptionRequired },
     ];
   }
   return description.length > JOB_DESCRIPTION_MAX_LENGTH
-    ? [{ kind: NEW_JOB_ERROR.descriptionTooLong, message: NEW_JOB_MESSAGES.descriptionTooLong }]
+    ? [{ kind: JOB_FORM_ERROR.descriptionTooLong, message: JOB_FORM_MESSAGES.descriptionTooLong }]
     : [];
 }
 
@@ -60,11 +60,11 @@ export function addressErrors(value: string): ValidationError.WithoutFieldTree[]
   const address = cleanAddress(value);
   const errors: ValidationError.WithoutFieldTree[] = [];
   if (address.length > JOB_ADDRESS_MAX_LENGTH) {
-    errors.push({ kind: NEW_JOB_ERROR.addressTooLong, message: NEW_JOB_MESSAGES.addressTooLong });
+    errors.push({ kind: JOB_FORM_ERROR.addressTooLong, message: JOB_FORM_MESSAGES.addressTooLong });
   }
   if (!ADDRESS_PATTERN.test(address)) {
     errors.push({
-      kind: NEW_JOB_ERROR.addressInvalid,
+      kind: JOB_FORM_ERROR.addressInvalid,
       message: errorMessageFor(ApiProblemDetailsCode.Customer_address_invalid),
     });
   }
@@ -72,7 +72,7 @@ export function addressErrors(value: string): ValidationError.WithoutFieldTree[]
 }
 
 /** The client rules of the two text fields, as a Signal Forms schema. */
-export const newJobSchema = schema<NewJobModel>((path) => {
+export const jobFormSchema = schema<JobFormModel>((path) => {
   // Sets `required` on the textarea (the `*` is hidden from screen readers); the texts are the validators' below.
   metadata(path.description, REQUIRED, () => true);
   validate(path.description, ({ value }) => descriptionErrors(value()));
