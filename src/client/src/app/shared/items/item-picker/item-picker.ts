@@ -36,6 +36,11 @@ import { ItemPickerResult, PickerItem } from './item-picker-result';
 export class ItemPicker {
   /** The Provider's items, in any order; the caller loads them. */
   readonly items = input.required<readonly PickerItem[]>();
+  /**
+   * How many more items the caller can take (20 minus the Line items on the Estimate form). Stub of Design Note 4.2-T2
+   * tests: not used yet; the build stops a tick past it and shows "You can add N more items.".
+   */
+  readonly roomLeft = input.required<number>();
 
   /** The selected items were added, or the picker was closed. The caller removes the picker on either. */
   readonly done = output<ItemPickerResult>();

@@ -7,14 +7,17 @@ import { ApiProblemDetailsCode, SwaggerException } from '../../../api/generated/
 import { CatalogItem, CatalogItemType, CreateCatalogItemRequest, TaxStatus } from '../catalog-item';
 import { CatalogItemService } from '../catalog-item.service';
 import { ItemRowData } from '../item-row-data';
+import { ToastOutlet } from '../../ui/toast/toast-outlet';
+import { TOAST_DURATION_MS, ToastService } from '../../ui/toast/toast.service';
 import { ItemPicker } from './item-picker';
 import { ItemPickerResult, PickerItem } from './item-picker-result';
 
 /*
- * Add new item from the Item picker, through a stub caller and a stubbed catalog service (Design Note 2.5-T2b, sections
- * 4.1 and 4.2; layouts of 2.5-T2a). As in 2.5-T1b, everything is found by role, accessible name and visible text, never
- * by CSS class or a child component's tag. The one exception is `app-item-picker`, to check that the caller removed
- * the picker.
+ * Add new item from the Item picker, through a stub caller and a stubbed catalog service (Design Notes 2.5-T2b,
+ * sections 4.1 and 4.2, and 4.2-T2 tests, section 4.2; layouts of 2.5-T2a and `layouts/estimate-line-items/`). As in
+ * 2.5-T1b, everything is found by role, accessible name and visible text, never by CSS class or a child component's
+ * tag. The exceptions are `app-item-picker`, to check that the caller removed the picker, the scrim, and the class
+ * `card` of the Save to My Items card (a look only).
  */
 
 const AC_REPAIR: PickerItem = {
@@ -117,20 +120,25 @@ const PRICE_HELPER = 'The price your customer pays.';
 const SAVE_TO_MY_ITEMS = 'Save to My Items';
 const SAVE_TO_MY_ITEMS_HINT = 'Uncheck for a one-time item';
 const DISCARD_QUESTION = 'Discard changes?';
+const SAVED_TO_MY_ITEMS = 'Saved to My Items.';
 
-const PICKER_HEADING = 'Add item';
+const PICKER_HEADING = 'Choose items';
 const FORM_HEADING = 'Add new item';
 
 const NETWORK = () => throwError(() => new SwaggerException('Network', 0, '', {}, null));
 
-/** Stands in for the Estimate editor: shows the picker, records every `done` result and removes the picker on it. */
+/**
+ * Stands in for the Estimate editor: shows the picker with room for 20 items (the form has no Line items), records
+ * every `done` result and removes the picker on it. The toast outlet stands in for the shell's.
+ */
 @Component({
   selector: 'app-picker-caller',
-  imports: [ItemPicker],
+  imports: [ItemPicker, ToastOutlet],
   template: `
     @if (showing()) {
-      <app-item-picker [items]="items()" (done)="onDone($event)" />
+      <app-item-picker [items]="items()" [roomLeft]="20" (done)="onDone($event)" />
     }
+    <app-toast-outlet />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -153,11 +161,13 @@ class PickerCaller {
 describe('ItemPicker: Add new item', () => {
   let fixture: ComponentFixture<PickerCaller>;
   let createItem: Mock<(body: CreateCatalogItemRequest) => Observable<CatalogItem>>;
+  let showToast: Mock<(message: string) => void>;
 
   beforeEach(() => {
     createItem = vi.fn(() => of(CREATED));
     TestBed.configureTestingModule({
       providers: [
+        ToastService,
         {
           provide: CatalogItemService,
           useValue: {
@@ -170,6 +180,7 @@ describe('ItemPicker: Add new item', () => {
         },
       ],
     });
+    showToast = vi.spyOn(TestBed.inject(ToastService), 'show');
     fixture = TestBed.createComponent(PickerCaller);
     fixture.detectChanges();
   });
@@ -277,16 +288,23 @@ describe('ItemPicker: Add new item', () => {
     await settle();
   }
 
-  /** The search field of the picker. */
+  /** A field's accessible name: `aria-label`, else `aria-labelledby`, else its `<label>`s. */
+  function fieldName(candidate: HTMLInputElement): string {
+    const labels = [...(candidate.labels ?? [])].map((label) => text(label)).join(' ');
+    return candidate.getAttribute('aria-label') ?? (labelledBy(candidate) || labels);
+  }
+
+  /** The search field of the picker, named "Search items" (no visible label in the layouts). */
   function searchField(): HTMLInputElement {
-    const label = [...dialog(PICKER_HEADING).querySelectorAll('label')].find(
-      (candidate) => text(candidate) === 'Search items',
+    const found = [...dialog(PICKER_HEADING).querySelectorAll('input')].filter(
+      (candidate) => fieldName(candidate) === 'Search items',
     );
-    const control = label?.control;
-    if (!(control instanceof HTMLInputElement)) {
-      throw new Error('No field labelled "Search items" in the picker');
+    if (found.length !== 1) {
+      throw new Error(
+        `Expected one field named "Search items" in the picker, found ${found.length}`,
+      );
     }
-    return control;
+    return found[0];
   }
 
   /** Taps **Add new item** in the picker. */
@@ -378,6 +396,24 @@ describe('ItemPicker: Add new item', () => {
     return checkbox instanceof HTMLInputElement
       ? checkbox.checked
       : checkbox.getAttribute('aria-checked') === 'true';
+  }
+
+  /** The card Save to My Items sits on. It is a look (light blue, bold label), so found by its class `card`. */
+  function saveCard(): HTMLElement {
+    const card = saveToMyItems().closest<HTMLElement>('.card');
+    if (!card || !form().contains(card)) {
+      throw new Error(`No card around "${SAVE_TO_MY_ITEMS}" in the form`);
+    }
+    return card;
+  }
+
+  /** The shell's polite live region with the toast `message` in it, or null. */
+  function toastWith(message: string): HTMLElement | null {
+    return (
+      [...root().querySelectorAll<HTMLElement>('[role="status"][aria-live="polite"]')].find(
+        (candidate) => text(candidate).includes(message),
+      ) ?? null
+    );
   }
 
   async function uncheckSaveToMyItems(): Promise<void> {
@@ -503,6 +539,28 @@ describe('ItemPicker: Add new item', () => {
       expect(results()).toStrictEqual([]);
     });
 
+    it('puts Save to My Items, ticked, on its own card with its label and hint', async () => {
+      await openForm();
+
+      const card = saveCard();
+      expect(card.contains(saveToMyItems())).toBe(true);
+      expect(text(card)).toContain(SAVE_TO_MY_ITEMS);
+      expect(text(card)).toContain(SAVE_TO_MY_ITEMS_HINT);
+      expect(isChecked(saveToMyItems())).toBe(true);
+    });
+
+    it('unticks Save to My Items on a tap on the card and ticks it on the next; the card stays when unticked', async () => {
+      await openForm();
+      const card = saveCard();
+
+      await click(card);
+      expect(isChecked(saveToMyItems())).toBe(false);
+      expect(saveCard()).toBe(card);
+
+      await click(card);
+      expect(isChecked(saveToMyItems())).toBe(true);
+    });
+
     it('does not carry the search text into Item name', async () => {
       await openForm(ITEMS, NEW_NAME);
 
@@ -561,6 +619,39 @@ describe('ItemPicker: Add new item', () => {
       expect(createItem).not.toHaveBeenCalled();
       expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_ONE_TIME] }]);
       expect(pickerShown()).toBe(false);
+    });
+
+    it('checked: shows "Saved to My Items." once, politely, with a check icon and no button, for 6 s', async () => {
+      await openForm();
+      await fillValid();
+
+      await save();
+      await flush();
+
+      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_SAVED] }]);
+      expect(showToast.mock.calls).toEqual([[SAVED_TO_MY_ITEMS]]);
+      const toast = toastWith(SAVED_TO_MY_ITEMS);
+      if (!toast) {
+        throw new Error(`No "${SAVED_TO_MY_ITEMS}" in a polite live region`);
+      }
+      expect(toast.querySelectorAll('svg').length).toBe(1);
+      expect(toast.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(toast.querySelector('button, a')).toBeNull();
+      // The toast service hides it after this long ("lasts 6 seconds" in toast.service.spec.ts).
+      expect(TOAST_DURATION_MS).toBe(6000);
+    });
+
+    it('unchecked: shows no toast', async () => {
+      await openForm();
+      await fillValid(TYPED_ONE_TIME);
+      await uncheckSaveToMyItems();
+
+      await save();
+      await flush();
+
+      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_ONE_TIME] }]);
+      expect(showToast).not.toHaveBeenCalled();
+      expect(toastWith(SAVED_TO_MY_ITEMS)).toBeNull();
     });
 
     it('checked and no connection: "Couldn\'t save…" with Try again, what was typed stays and nothing is returned until Try again saves', async () => {

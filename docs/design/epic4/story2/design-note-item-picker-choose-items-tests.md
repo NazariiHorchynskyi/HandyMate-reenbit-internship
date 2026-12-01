@@ -82,7 +82,7 @@ The card is a look: light blue, bold label, kept when unticked. jsdom has no lay
    - **The picker's toast:** no stub; the specs provide `ToastService` and put `ToastOutlet` in the stub caller.
 6. **How the tests look:** as in 2.5, a stub caller, everything found by role, accessible name and visible text; the one class is `card` (D1) next to the existing scrim. The search field is found by its accessible name "Search items" (an `aria-label`, `aria-labelledby` or `<label>`), as it has no visible label now. "Save inactive" is `disabled` or `aria-disabled="true"`, so the build picks one. Sample data as in 2.5 (made up).
 
-### 4.1 The picker (`item-picker/item-picker.spec.ts`, 19)
+### 4.1 The picker (`item-picker/item-picker.spec.ts`, 20)
 Layout
 - **rewritten:** opens as the dialog "Choose items" with ✕; then, in this order, the search field "Search items" with the placeholder "Search", **Add new item**, the rows in My Items order with badge, price and Tax status, none ticked; Cancel and Save; no "Actions for" menus;
 - **helper only:** the focus is in the dialog but not on the search field;
