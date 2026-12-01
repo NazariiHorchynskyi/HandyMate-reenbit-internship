@@ -10,6 +10,7 @@ import {
   ApiProblemDetailsCode,
   JobResponse,
   JobStatus,
+  SwaggerException,
   UpdateJobRequest,
   VisitResponse,
 } from '../../../api/generated/api-client';
@@ -385,6 +386,34 @@ describe('JobPage: Edit job', () => {
 
     expect(get).toHaveBeenCalledTimes(2);
     expect(editSheet()).toBeNull();
+    expect(card()).toContain('Changed on the other phone');
+    showsNoBanner();
+  });
+
+  // Design Note 3.7-T3 (load error on all screens): a failed read after Reload is a failed load of the screen.
+  it('when Reload in the sheet fails to read the Job, the sheet closes and the centred load error shows, with no banner; Try again reads it again', async () => {
+    await open(activeJob());
+    update.mockReturnValue(throwError(changedElsewhere));
+    await openEdit();
+    await type('Job description', 'Replace the bathroom faucet');
+    await tap(named(editSheet(), 'Save'), 'Save');
+    get.mockReturnValue(throwError(() => new SwaggerException('x', 0, '', {}, null)));
+
+    await tap(named(editSheet(), 'Reload'), 'Reload');
+
+    expect(editSheet()).toBeNull();
+    const error = root().querySelector('app-load-error');
+    expect(error).not.toBeNull();
+    expect(text(error!)).toContain("Couldn't load.");
+    expect(text(error!)).toContain('Check your signal and try again.');
+    expect(root().querySelector('app-banner')).toBeNull();
+    expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
+
+    get.mockReturnValue(of(activeJob({ description: 'Changed on the other phone', version: 5 })));
+    await tap(named(root(), 'Try again'), 'Try again');
+
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(root().querySelector('app-load-error')).toBeNull();
     expect(card()).toContain('Changed on the other phone');
     showsNoBanner();
   });

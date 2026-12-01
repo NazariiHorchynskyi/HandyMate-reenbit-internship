@@ -487,6 +487,32 @@ describe('JobPage: Delete job', () => {
     }
   });
 
+  // Design Note 3.7-T3 (load error on all screens): a failed read after Reload is a failed load of the screen.
+  it('when Reload after a conflict fails to read the Job, the centred load error shows, with no banner; Try again reads it again', async () => {
+    await open(activeJob());
+    deleteJob.mockReturnValue(throwError(changedElsewhere));
+    await deleteTheJob();
+    get.mockReturnValue(throwError(() => new SwaggerException('x', 0, '', {}, null)));
+
+    await tap(named(root(), 'Reload'), 'Reload');
+
+    const error = root().querySelector('app-load-error');
+    expect(error).not.toBeNull();
+    expect(text(error!)).toContain("Couldn't load.");
+    expect(text(error!)).toContain('Check your signal and try again.');
+    expect(root().querySelector('app-banner')).toBeNull();
+    expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(url()).toBe(`/jobs/${ID}`);
+
+    get.mockReturnValue(of(canceledJob(3)));
+    await tap(named(root(), 'Try again'), 'Try again');
+
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(root().querySelector('app-load-error')).toBeNull();
+    expect(text(root())).toContain('Canceled');
+    showsNoBanner();
+  });
+
   it('when the server refuses the delete (job.cannot_be_deleted, job.locked, job.completed_locked) the Job is read again and an amber banner says why', async () => {
     const cases: [ApiFieldErrorCode, string][] = [
       [ApiFieldErrorCode.Job_cannot_be_deleted, "This job can't be deleted anymore."],

@@ -602,6 +602,31 @@ describe('JobPage: Cancel job and Move to Active', () => {
     }
   });
 
+  // Design Note 3.7-T3 (load error on all screens): a failed read after Reload is a failed load of the screen.
+  it('when Reload after a conflict fails to read the Job, the centred load error shows, with no banner; Try again reads it again', async () => {
+    await open(activeJob());
+    cancel.mockReturnValue(throwError(changedElsewhere));
+    await cancelJob();
+    get.mockReturnValue(throwError(offline));
+
+    await tap(named(root(), 'Reload'), 'Reload');
+
+    const error = root().querySelector('app-load-error');
+    expect(error).not.toBeNull();
+    expect(text(error!)).toContain("Couldn't load.");
+    expect(text(error!)).toContain('Check your signal and try again.');
+    expect(root().querySelector('app-banner')).toBeNull();
+    expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
+
+    get.mockReturnValue(of(activeJob({ version: 7 })));
+    await tap(named(root(), 'Try again'), 'Try again');
+
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(root().querySelector('app-load-error')).toBeNull();
+    expect(shownStatus()).toBe(JobStatus.Active);
+    showsNoBanner();
+  });
+
   // Design Note 3.5-T2c, decision 4 (from its review): while the Job is read again, nothing is sent with its old version.
   it('while Reload reads the Job again, **…** and Reload do nothing until the Job is in', async () => {
     await open(activeJob());
