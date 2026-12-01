@@ -125,17 +125,24 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Job_visits_required]: 'Add at least one visit.',
   [ApiProblemDetailsCode.Job_too_many_visits]: 'Add up to 5 visits.',
   [ApiProblemDetailsCode.Visit_date_required]: 'Choose a date.',
-  // Today in the Provider's saved time zone (decision E2); the date picker also greys out past days.
+  // A Visit that would already be over in the Provider's saved time zone, on a new Job and on an added or changed Visit
+  // alike (Design Note 3.3-T1b, decision E1); the date picker also greys out past days.
   [ApiProblemDetailsCode.Visit_date_in_past]: 'Choose today or a later date.',
   [ApiProblemDetailsCode.Visit_start_time_required]: 'Choose a start time.',
   [ApiProblemDetailsCode.Visit_end_time_required]: 'Choose an end time.',
-  // Only an end equal to the start: an earlier end means the next day (decision F).
-  [ApiProblemDetailsCode.Visit_end_not_after_start]: 'End time must be different from the start.',
-  // Counting an earlier end as the next day: 9:00 AM to 8:00 AM is the longest Visit from 9:00 AM.
-  [ApiProblemDetailsCode.Visit_duration_too_long]: 'A visit can be up to 23 hours.',
+  // Only an end equal to the start: an earlier end means the next day (decision F). The BA text of 25 Nov (Story 3.3).
+  [ApiProblemDetailsCode.Visit_end_not_after_start]: 'End time must be after the start.',
   [ApiProblemDetailsCode.Visit_purpose_required]: 'Add a purpose.',
   [ApiProblemDetailsCode.Visit_purpose_too_long]: 'This is too long. Please shorten it.',
   [ApiProblemDetailsCode.Visit_purpose_invalid]: 'Keep it on one line.',
+  // A Visit whose day and end have both passed is view only (Story 3.3, Design Note 3.3-T1b, decision D1).
+  [ApiProblemDetailsCode.Visit_past_locked]: "This visit is over and can't be changed.",
+  // Job statuses (Story 3.5, Design Note 3.5-T1b, decision 8): the texts the card #237 proposes, to confirm with the BA.
+  // No screen uses them yet; the card plans that the Job screen (3.5-T2c) reloads the Job on these, so they become a fallback.
+  [ApiProblemDetailsCode.Job_completed_locked]: "This job is completed and can't be changed.",
+  [ApiProblemDetailsCode.Job_already_canceled]: 'This job is already canceled.',
+  [ApiProblemDetailsCode.Job_not_canceled]: "This job isn't canceled.",
+  [ApiProblemDetailsCode.Job_locked]: "This job can't be changed now.",
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';
@@ -149,6 +156,12 @@ export const NETWORK_ERROR_MESSAGE =
  */
 export const SAVE_NETWORK_ERROR_MESSAGE =
   "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
+
+/**
+ * The danger banner of the Job screen when Cancel job or Move to Active fails with no signal (or a `500`), with Try
+ * again (Story 3.5, layout `job_status_save_error`). Nothing is typed there, so it drops "Nothing you typed is lost.".
+ */
+export const JOB_STATUS_SAVE_ERROR_MESSAGE = "Couldn't save. Check your signal and try again.";
 
 export function errorMessageFor(code: string | undefined): string {
   const messages: Readonly<Record<string, string | undefined>> = ERROR_MESSAGES;

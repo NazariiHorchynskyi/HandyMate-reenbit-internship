@@ -6,7 +6,7 @@ using ServiceProvider.Domain.Jobs;
 namespace ServiceProvider.Infrastructure.Persistence;
 
 /// <summary>
-/// Adds and reads Jobs with their Visits through <see cref="AppDbContext"/> (Design Note 3.1-T1a/T1b). The isolation
+/// Adds, reads and finds Jobs with their Visits through <see cref="AppDbContext"/> (Design Note 3.1-T1a/T1b). The isolation
 /// query filter limits every read to the current Provider, and the Visits only ever come with their Job; the save
 /// interceptor guards the saves.
 /// </summary>
@@ -26,6 +26,8 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
              job.Id,
              job.Status,
              job.CreatedOn,
+             job.CanceledOn,
+             job.PaidOn,
              new JobCustomer(
                  customer.Id,
                  customer.Name,
@@ -37,10 +39,15 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                  .OrderBy(visit => visit.Date)
                  .ThenBy(visit => visit.StartTime)
                  .ThenBy(visit => visit.Position)
-                 .Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose))
+                 .Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version))
                  .ToList(),
              job.Version))
         .SingleOrDefaultAsync(cancellationToken);
+
+    // Tracked, through the isolation filter; the owned Visits load with their Job. A Visit added to or removed from the
+    // Job is inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it.
+    public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) =>
+        dbContext.Jobs.SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
 
     // Archived Customers count: a Job can be added for one (Design Note 3.1-T1a, decision D2).
     public Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken) =>

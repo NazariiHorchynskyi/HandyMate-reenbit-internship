@@ -16,7 +16,12 @@ import { TaxAndTimeZoneDraft, TaxAndTimeZoneService, toRequest } from './tax-and
 import { TaxAndTimeZoneModel } from './tax-rules';
 
 const PROVIDER_ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
-const ME: MeResponse = { email: 'frank@x.com', emailVerified: true, providerId: PROVIDER_ID };
+const ME: MeResponse = {
+  email: 'frank@x.com',
+  emailVerified: true,
+  providerId: PROVIDER_ID,
+  timeZoneId: 'America/Chicago',
+};
 const VALUES: TaxAndTimeZoneModel = {
   taxName: 'Sales tax',
   taxRate: '8.875',
@@ -59,19 +64,21 @@ describe('TaxAndTimeZoneService', () => {
   >;
   let response: Subject<ProviderProfileResponse>;
   let user: ReturnType<typeof signal<MeResponse | null>>;
+  let reload: Mock<() => Promise<void>>;
   let service: TaxAndTimeZoneService;
 
   beforeEach(() => {
     response = new Subject<ProviderProfileResponse>();
     updateTaxAndTimeZone = vi.fn(() => response);
     user = signal<MeResponse | null>(ME);
+    reload = vi.fn(() => Promise.resolve());
 
     TestBed.configureTestingModule({
       providers: [
         TaxAndTimeZoneService,
         { provide: ProvidersClient, useValue: { updateTaxAndTimeZone } },
         // A stub: CurrentUserService has its own tests.
-        { provide: CurrentUserService, useValue: { user } },
+        { provide: CurrentUserService, useValue: { user, reload } },
       ],
     });
     service = TestBed.inject(TaxAndTimeZoneService);
@@ -122,6 +129,17 @@ describe('TaxAndTimeZoneService', () => {
     expect(service.draft()).toBeNull();
   });
 
+  it('reads the current user again after a successful save, so the new time zone reaches the Visits', async () => {
+    const result = service.save(VALUES, 3);
+    expect(reload).not.toHaveBeenCalled();
+
+    response.next(profile());
+    response.complete();
+    await result;
+
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it('is busy while the request is on its way and sends only one at a time', async () => {
     const first = service.save(VALUES, 3);
 
@@ -152,6 +170,7 @@ describe('TaxAndTimeZoneService', () => {
     });
     expect(service.draft()).toEqual(DRAFT);
     expect(service.submitting()).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it('sends nothing without a Provider id', async () => {

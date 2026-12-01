@@ -9,12 +9,14 @@ using Microsoft.Extensions.DependencyInjection;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Auth.SignUp;
+using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Infrastructure.Identity;
 using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
-/// <summary><c>GET /api/me</c> (1.3-T8; <c>providerId</c> from 1.5-T2).</summary>
+/// <summary><c>GET /api/me</c> (1.3-T8; <c>providerId</c> from 1.5-T2; <c>timeZoneId</c> from 3.3-T2c).</summary>
 public sealed class MeControllerTests
 {
     private const string MeUrl = "/api/me";
@@ -37,11 +39,15 @@ public sealed class MeControllerTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task With_a_token_returns_the_email_the_flag_and_the_provider_id_and_is_not_cached(bool confirmed)
+    public async Task With_a_token_returns_the_email_the_flag_the_provider_id_and_its_time_zone_and_is_not_cached(bool confirmed)
     {
-        // No database: the account service is replaced.
+        // No database: the account service and the Provider reader are replaced.
         using var factory = new ApiFactory(
-            configureServices: services => services.AddScoped<IAccountService>(_ => new StubAccountService(new AccountEmail("stub@example.com", confirmed))));
+            configureServices: services =>
+            {
+                services.AddScoped<IAccountService>(_ => new StubAccountService(new AccountEmail("stub@example.com", confirmed)));
+                services.AddScoped<IProviderReader>(_ => new StubProviderReader("America/Los_Angeles"));
+            });
         var providerId = Guid.NewGuid();
         using var client = SignedInClient(factory, providerId);
 
@@ -50,11 +56,33 @@ public sealed class MeControllerTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(response.Headers.CacheControl?.NoStore);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(["email", "emailVerified", "providerId"], body.RootElement.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["email", "emailVerified", "providerId", "timeZoneId"], body.RootElement.EnumerateObject().Select(property => property.Name).Order(StringComparer.Ordinal));
         Assert.Equal("stub@example.com", body.RootElement.GetProperty("email").GetString());
         Assert.Equal(confirmed, body.RootElement.GetProperty("emailVerified").GetBoolean());
         // The Provider id of the access token, not one looked up by the user.
         Assert.Equal(providerId, body.RootElement.GetProperty("providerId").GetGuid());
+        Assert.Equal("America/Los_Angeles", body.RootElement.GetProperty("timeZoneId").GetString());
+    }
+
+    [Fact]
+    public async Task A_provider_whose_time_zone_is_not_found_returns_the_user_with_a_null_time_zone()
+    {
+        // The user must not be signed out because the time zone can't be read: the client uses the browser's zone.
+        using var factory = new ApiFactory(
+            configureServices: services =>
+            {
+                services.AddScoped<IAccountService>(_ => new StubAccountService(new AccountEmail("stub@example.com", true)));
+                services.AddScoped<IProviderReader>(_ => new StubProviderReader(null));
+            });
+        var providerId = Guid.NewGuid();
+        using var client = SignedInClient(factory, providerId);
+
+        using var response = await client.GetAsync(MeUrl);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(providerId, body.RootElement.GetProperty("providerId").GetGuid());
+        Assert.Equal(JsonValueKind.Null, body.RootElement.GetProperty("timeZoneId").ValueKind);
     }
 
     [Fact]
@@ -68,6 +96,7 @@ public sealed class MeControllerTests
         Assert.Contains("\"/api/me\"", document, StringComparison.Ordinal);
         Assert.Contains("\"emailVerified\"", document, StringComparison.Ordinal);
         Assert.Contains("\"providerId\"", document, StringComparison.Ordinal);
+        Assert.Contains("\"timeZoneId\"", document, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -84,6 +113,8 @@ public sealed class MeControllerTests
 
         Assert.Equal(email, before.Email);
         Assert.False(before.EmailVerified);
+        // Signed up with no time zone: the default one is stored and read back.
+        Assert.Equal(SignUpCommandHandler.DefaultTimeZoneId, before.TimeZoneId);
         Assert.Equal(email, after.Email);
         Assert.True(after.EmailVerified);
     }
@@ -136,7 +167,17 @@ public sealed class MeControllerTests
         Assert.Equal(ErrorCodes.Unauthorized, problem.RootElement.GetProperty("code").GetString());
     }
 
-    private sealed record MeBody(string Email, bool EmailVerified, Guid ProviderId);
+    private sealed record MeBody(string Email, bool EmailVerified, Guid ProviderId, string? TimeZoneId);
+
+    /// <summary>A Provider reader for tests with no database: every Provider has the given time zone (null: not found).</summary>
+    private sealed class StubProviderReader(string? timeZoneId) : IProviderReader
+    {
+        public Task<ProviderProfile?> FindAsync(Guid providerId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<string?> FindTimeZoneAsync(Guid providerId, CancellationToken cancellationToken) =>
+            Task.FromResult(timeZoneId);
+    }
 
     private static HttpClient SignedInClient(ApiFactory factory, Guid providerId)
     {

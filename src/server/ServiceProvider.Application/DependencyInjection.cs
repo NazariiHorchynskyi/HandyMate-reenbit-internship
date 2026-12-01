@@ -23,8 +23,14 @@ using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Customers.RestoreCustomer;
 using ServiceProvider.Application.Customers.UpdateCustomer;
+using ServiceProvider.Application.Jobs.AddVisit;
+using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Jobs.CreateJob;
+using ServiceProvider.Application.Jobs.DeleteVisit;
 using ServiceProvider.Application.Jobs.GetJob;
+using ServiceProvider.Application.Jobs.ListVisitsOnDate;
+using ServiceProvider.Application.Jobs.MoveToActive;
+using ServiceProvider.Application.Jobs.UpdateVisit;
 using ServiceProvider.Application.Providers.CompleteOnboarding;
 using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Application.Providers.RemoveLogo;
@@ -76,6 +82,12 @@ public static class DependencyInjection
         services.AddScoped<DeleteCatalogItemCommandHandler>();
         services.AddScoped<CreateJobCommandHandler>();
         services.AddScoped<GetJobQueryHandler>();
+        services.AddScoped<AddVisitCommandHandler>();
+        services.AddScoped<UpdateVisitCommandHandler>();
+        services.AddScoped<DeleteVisitCommandHandler>();
+        services.AddScoped<CancelJobCommandHandler>();
+        services.AddScoped<MoveToActiveCommandHandler>();
+        services.AddScoped<ListVisitsOnDateQueryHandler>();
         services.AddScoped<RefreshTokenRedeemer>();
         services.AddScoped<ISessionIssuer, SessionIssuer>();
 

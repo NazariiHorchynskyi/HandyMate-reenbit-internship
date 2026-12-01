@@ -146,7 +146,7 @@ FR20: A Job is **Active** when created. It becomes **Completed** automatically w
 FR21: When a Job's Invoice becomes Paid, through the link or marked as paid in cash, the Job changes to Completed automatically (T 1:58:34; MVP Scope v1.1 Job status, Customer pays the invoice).
 - Open: whether the app also asks "Is the job completed?" (OQ-33).
 
-FR22: A Provider can add, edit and delete Visits on a Job; a Job can have several Visits (MVP Scope v1.1 Job card; M20 1:57). Each Visit has a date, a time and a purpose (MVP Scope v1.1 Job card; M20 1:57). A Job has at least one and up to 5 Visits (client decision, 24 Nov 2026). The time is a window, a start and an end time; a Visit uses the Job's address and has no address of its own (BA decision, 24 Nov 2026). A Visit may run past midnight as one Visit: if the end time is earlier than the start time, the end is on the next day, shown as "(next day)", for example "11/23/2026, 10:00 PM–1:00 AM (next day)"; there's no End date field, and the end time can't equal the start time (BA decision, 25 Nov 2026).
+FR22: A Provider can add, edit and delete Visits on a Job; a Job can have several Visits (MVP Scope v1.1 Job card; M20 1:57). Each Visit has a date, a time and a purpose (MVP Scope v1.1 Job card; M20 1:57). A Job has at least one and up to 5 Visits (client decision, 24 Nov 2026). The time is a window, a start and an end time; a Visit uses the Job's address and has no address of its own (BA decision, 24 Nov 2026). A Visit may run past midnight as one Visit: if the end time is earlier than the start time, the end is on the next day, with no next-day mark on the Visit card or in the Visit form (BA decision, 30 Nov 2026); there's no End date field, and the end time can't equal the start time (BA decision, 25 Nov 2026).
 - Was (PRD v8, replaced by the MVP Scope v1.1 fields): a start and end time on the same day (T 1:02:40); a type, Estimate visit or Work visit; an Address from the Customer card or a one-off address; optional details.
 - Times are stored as local time in the Provider's time zone.
 - Overlapping Visits: when another Visit that day (on any Job) overlaps the chosen time, a warning is shown under the time fields; saving is still allowed. Only today or a later date can be chosen. Visits of a Completed or Canceled Job and Visits with a past date are view only: they can't be changed or deleted, and a Completed or Canceled Job has no **Add visit** (BA decision, 24 Nov 2026). Visits of the same day are ordered by start time, earliest first (BA decision, 24 Nov 2026).
@@ -434,7 +434,7 @@ UX-DR36: Overlap warning — inline warning banner under the Visit time fields w
 
 UX-DR37: Loading — nothing for the first 300 ms, then a content-shaped skeleton (no shimmer with reduced motion); working buttons show a spinner and stay disabled (prevents double send or pay).
 UX-DR38: Save failure, autosave and concurrency — failed save keeps input with the danger banner and Try again; Document drafts autosave every few seconds and on leave with "Saved"/"Saving…" in the header; "changed on another device" banner with Reload; expired session returns to P-01 with "Please sign in again. Your drafts are saved." and back to the same screen.
-UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs with no active Jobs "No active jobs." / "Tap Add job to create one."; Home is now the first screen, and its first-run and empty texts are in Story 3.8). Every tab and sub-tab has its own empty state, e.g. Active, Completed and Canceled on Jobs (M05 00:15:36; M20 5:24–5:40; texts in Story 3.7).
+UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs with no active Jobs "No active jobs yet." / "Tap Add job to create one."; Home is now the first screen, and its first-run and empty texts are in Story 3.8). Every tab and sub-tab has its own empty state, e.g. Active, Completed and Canceled on Jobs (M05 00:15:36; M20 5:24–5:40; texts in Story 3.7).
 UX-DR40: Job detail actions by state — the Job screen has no sticky action bar: **Add estimate**, **Add invoice** and **Add expense** are inside their parts, and the **…** menu holds **Edit**, **Delete job** (only when the Estimate and Invoice are Drafts or missing), **Cancel job** and **Back to job** for an Active Job, **Move to Active** and **Back to job** for a Canceled Job, and nothing for a Completed Job, which has no **…** (Stories 3.4–3.6; BA decision, 24 Nov 2026; MVP Scope v1.1 Job actions, Job status, Invoice status). Was: sticky bar primary/secondary per the EXPERIENCE.md table, with Cancel job and Mark as paid in cash added. The rows for an Approved Estimate that is edited, a shared Draft and an Invoice created directly `[OPEN — OQ-45, OQ-48, OQ-60]`.
 UX-DR41: Document view actions by status — Estimate and Invoice primary/secondary/More actions per the EXPERIENCE.md tables: Preview, Generate link / Copy link, Mark as paid in cash (Invoice), Delete draft (MVP Scope v1.1 Estimate management and actions, Invoice management and actions, Invoice status, Delete an estimate). Not delivered, Paid online and refund/dispute/duplicate banners are removed (no emailing; Release 2).
 UX-DR42: Link states — email not verified and business name or phone missing (disabled + link to P-21) `[OPEN — OQ-56]`; link generated; link copied `[OPEN — OQ-62]`. Removed: Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card, the "Send anyway / Set up card payments" note and the below-gateway-minimum line (no emailing; Release 2).
@@ -1398,7 +1398,7 @@ So that I stop forgetting appointments.
 **When** it renders
 **Then** the first line shows the date and the time window in bold, for example "11/30/2026, 9:00 AM–10:00 AM": always the date, never "Today" or "Tomorrow", also for today's Visit; the purpose is in grey below it, and › is on the right; the card is the same on the Job screen and on the New Job form (FR22; UX-DR4; BA decision, 30 Nov 2026; was: the day in blue on the left, the start and end time below it, a thin vertical line and the purpose in bold, BA decision, 25 Nov 2026)
 **And** a long purpose wraps onto more lines and is never cut off (BA decision, 25 Nov 2026)
-**And** a Visit that runs past midnight is one Visit: when its end time is earlier than its start time, the end is on the next day and the card shows the end time on its own line: "12/01/2026, 10:00 PM", then "–1:00 AM next day" (FR22; BA decision, 25 Nov 2026; mark: BA decision, 30 Nov 2026)
+**And** a Visit that runs past midnight is one Visit: when its end time is earlier than its start time, the end is on the next day, and the card shows the time window as usual, for example "12/01/2026, 10:00 PM–1:00 AM", with no next-day mark (FR22; BA decision, 25 Nov 2026; no mark: BA decision, 30 Nov 2026)
 
 **Given** I tap **Add visit**
 **When** the "Add visit" sheet (P-08) opens
@@ -1419,7 +1419,6 @@ So that I stop forgetting appointments.
 **Then** the Visit isn't saved and a short message is shown under the field: all four fields are required (BA decision, 24 Nov 2026)
 **And** the messages are: no date, "Choose a date."; no start time, "Choose a start time."; no end time, "Choose an end time."; the end equal to the start, "End time must be after the start."; no purpose, "Add a purpose." (BA decision, 24 Nov 2026; end equal to the start: BA decision, 25 Nov 2026)
 **And** an end time earlier than the start time isn't an error: the Visit ends on the next day (FR22; BA decision, 25 Nov 2026)
-**And** a grey line under End time then says when the Visit ends, for example "Ends the next day, 12/02/2026" for a Visit on 12/01/2026 (BA decision, 30 Nov 2026)
 
 **Given** a valid Visit
 **When** I tap **Save**
@@ -1771,11 +1770,11 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 **Given** a tab has no Jobs
 **When** it is selected
-**Then** it shows its own empty state (UX-DR39): no Active Jobs: "No active jobs." and "Tap Add job to create one."; no Completed Jobs: "No completed jobs yet." and "Paid jobs show up here."; no Canceled Jobs: "No canceled jobs." (BA decision, 24 Nov 2026)
+**Then** it shows its own empty state (UX-DR39): no Active Jobs: "No active jobs yet." and "Tap Add job to create one."; no Completed Jobs: "No completed jobs yet." and "Paid jobs show up here."; no Canceled Jobs: "No canceled jobs yet." (BA decision, 24 Nov 2026; "yet": BA decision, 1 Dec 2026)
 
 **Given** the search finds nothing, for example "gutter"
 **When** the list is empty
-**Then** "No jobs found for 'gutter'." and "Check the spelling." are shown (BA decision, 24 Nov 2026)
+**Then** "No jobs found for 'gutter'." is shown, with no second line (BA decision, 24 Nov 2026; no "Check the spelling.": BA decision, 1 Dec 2026)
 
 **Given** a 4G connection
 **When** I open the Jobs list
@@ -1811,7 +1810,8 @@ As a Provider, I want the app to open on my visits for today and the next two da
 - Given visits are shown, then next to the heading Home shows how many visits are on the screen out of all the visits **of Active jobs** in the next 3 days, for example "4 of 5"; when all of them fit, both numbers are the same, for example "3 of 3".
 - Given there are no visits in the next 3 days, then the heading has no count.
 - Given a visit card, then it shows on the left the day ("Today", "Tomorrow" or "Wed, Nov 25") and the time ("8:00 AM–12:00 PM"), and on the right the visit purpose, "customer name · address" and the job name; a thin vertical line separates the two sides, and the card has no arrow; the purpose and "customer name · address" are shown in full and wrap onto more lines, and the job name takes one line, a longer one cut with "…".
-- Given a visit whose end time is earlier than its start time, then it ends the next day, and the card shows the start time on one line and the end time on the next line with "next day", for example "10:00 PM", then "–1:00 AM next day".
+- Given a visit whose end time is earlier than its start time, then it ends the next day, and the card shows the time with no next-day mark, for example "10:00 PM–1:00 AM" (BA decision, 30 Nov 2026).
+- Given a visit that started yesterday and is still going on after midnight, then the card shows "Overnight" on the left instead of the day, with its time, for example "10:00 PM–1:00 AM", and it is first in the list (BA decision, 1 Dec 2026).
 - Given a visit on Home, when the Provider taps it, then the Job screen of that visit opens (Story 3.4) with "‹ Home" on the left, which returns to Home.
 - Given Home, when the Provider taps See all jobs under the list, then the Jobs list opens on the Active tab (Story 3.7). The button is light blue, as wide as the cards, with space above it, so a visit is never opened by mistake.
 - Given the Provider has jobs but no visits **of Active jobs** in the next 3 days, then Home shows "No visits in the next 3 days." and "Tap Add job below to plan one.", with See all jobs under them.

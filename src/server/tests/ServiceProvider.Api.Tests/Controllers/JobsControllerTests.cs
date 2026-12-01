@@ -21,7 +21,7 @@ namespace ServiceProvider.Api.Tests.Controllers;
 /// <c>POST /api/jobs</c> and <c>GET /api/jobs/{id}</c> (Story 3.1, Design Note 3.1-T1a/T1b), with the isolation between
 /// Providers. The database tests run on the test SQL Server container (<see cref="SqlServerTestDatabase"/>).
 /// </summary>
-public sealed class JobsControllerTests
+public sealed partial class JobsControllerTests
 {
     private const string SignUpUrl = "/api/auth/sign-up";
     private const string CustomersUrl = "/api/customers";
@@ -68,7 +68,7 @@ public sealed class JobsControllerTests
         var id = job.GetProperty("id").GetGuid();
         Assert.Equal($"/api/jobs/{id}", created.Headers.Location?.AbsolutePath);
         Assert.Equal(
-            ["address", "createdOn", "customer", "description", "id", "status", "version", "visits"],
+            ["address", "canceledOn", "createdOn", "customer", "description", "id", "paidOn", "status", "version", "visits"],
             PropertyNames(job));
         Assert.Equal("Active", job.GetProperty("status").GetString());
         Assert.Equal(TodayIn(TimeZoneId, clock), job.GetProperty("createdOn").GetString());
@@ -87,7 +87,7 @@ public sealed class JobsControllerTests
         // Sorted by date and then by start time, whatever the order sent. The 11 PM Visit ends at 1 AM the next day
         // (decision F) and comes back as sent, on its start day.
         var visits = job.GetProperty("visits").EnumerateArray().ToArray();
-        Assert.All(visits, visit => Assert.Equal(["date", "endTime", "id", "purpose", "startTime"], PropertyNames(visit)));
+        Assert.All(visits, visit => Assert.Equal(["date", "endTime", "id", "purpose", "startTime", "version"], PropertyNames(visit)));
         Assert.Equal(
             [
                 (Day(1, clock), "08:00:00", "09:00:00", "Inspect the leak"),

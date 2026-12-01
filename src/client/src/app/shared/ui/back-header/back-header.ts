@@ -5,7 +5,7 @@ import { Icon } from '../icon/icon';
 /**
  * The header of a screen with a worded back control (Design Note 3.2-T2c, drawn in 3.2-T2a): "‹ New job" on the
  * first row, the title under it, a white bar with a bottom border. With `backLink` the back control is a link to it
- * ("‹ Jobs" on the Job screen, Story 3.4); without it, a button that emits `back` (Choose customer, which has no
+ * (no screen uses it now: the Job screen uses the shell's ← Back since 27 Nov); without it, a button that emits `back` (Choose customer, which has no
  * route). The chevron is hidden from screen readers, so the control's name is the word.
  *
  * The shell's own screen header (`layout/provider-shell/screen-header/`) is another component and does not change.

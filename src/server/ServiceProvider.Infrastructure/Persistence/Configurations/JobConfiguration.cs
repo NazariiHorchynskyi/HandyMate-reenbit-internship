@@ -14,12 +14,20 @@ namespace ServiceProvider.Infrastructure.Persistence.Configurations;
 /// </summary>
 internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 {
-    // "Active" today; room for "Completed" and "Canceled" (Story 3.5) and a longer one later.
+    // "Active", "Completed" or "Canceled" (Story 3.5), and room for a longer one later.
     private const int StatusMaxLength = 20;
+
+    private const string StatusCheckName = "CK_Jobs_Status";
+
+    private static readonly string StatusCheckSql =
+        $"[Status] IN ({string.Join(", ", Enum.GetNames<JobStatus>().Select(name => $"N'{name}'"))})";
 
     public void Configure(EntityTypeBuilder<Job> builder)
     {
-        builder.ToTable("Jobs");
+        // The database refuses any status but the JobStatus names (Design Note 3.5-T1b, decision B1). Built from the enum, so a
+        // new or renamed status changes the model and needs a migration that changes the CHECK (and, for a rename, first
+        // rewrites the stored rows).
+        builder.ToTable("Jobs", table => table.HasCheckConstraint(StatusCheckName, StatusCheckSql));
 
         builder.HasKey(job => job.Id);
         builder.Property(job => job.Id).ValueGeneratedNever();
@@ -65,6 +73,10 @@ internal sealed class JobConfiguration : IEntityTypeConfiguration<Job>
 
             // The order the Visits were entered in: the tie-break for two Visits on the same date at the same start time.
             visits.Property(visit => visit.Position).IsRequired();
+
+            // Raised by the Domain on every change of this Visit (Story 3.3) and checked by EF Core on its UPDATE, as on
+            // the Job; existing rows start at 0.
+            visits.Property(visit => visit.Version).IsConcurrencyToken().HasDefaultValue(0).ValueGeneratedNever();
         });
         builder.Navigation(job => job.Visits).HasField("_visits").UsePropertyAccessMode(PropertyAccessMode.Field);
     }

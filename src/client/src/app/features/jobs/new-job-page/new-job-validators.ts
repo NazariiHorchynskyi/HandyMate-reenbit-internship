@@ -6,6 +6,7 @@ import {
   CUSTOMER_ADDRESS_MAX_LENGTH,
 } from '../../../shared/validation/address-rules';
 import { cleanAddress } from '../../../shared/validation/contact-rules';
+import { cleanOneLine } from '../one-line-text';
 
 /** The longest Job description (the server's `JobRules`, agreed with task 3.1-T1a), counted after trimming. */
 export const JOB_DESCRIPTION_MAX_LENGTH = 100;
@@ -38,22 +39,9 @@ export interface NewJobModel {
   description: string;
 }
 
-// CR, LF, next line (U+0085), line separator (U+2028) and paragraph separator (U+2029): what ends a line.
-const LINE_BREAKS = /\s*[\r\n\u{85}\u{2028}\u{2029}]+\s*/gu;
-
-/** The Job description is one line: every line break (typed or pasted) becomes one space, and the ends are trimmed. */
-export function cleanDescription(value: string): string {
-  return value.replace(LINE_BREAKS, ' ').trim();
-}
-
-/** The same line, but not trimmed, for what is typed (a trailing space is part of typing the next word). */
-export function oneLine(value: string): string {
-  return value.replace(LINE_BREAKS, ' ');
-}
-
 /** The Job description: required, up to 100 characters after cleaning; no limit while typing. */
 export function descriptionErrors(value: string): ValidationError.WithoutFieldTree[] {
-  const description = cleanDescription(value);
+  const description = cleanOneLine(value);
   if (description.length === 0) {
     return [
       { kind: NEW_JOB_ERROR.descriptionRequired, message: NEW_JOB_MESSAGES.descriptionRequired },

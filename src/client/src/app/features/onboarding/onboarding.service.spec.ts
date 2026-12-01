@@ -15,7 +15,12 @@ import { CurrentUserService } from '../../auth/current-user.service';
 import { AFTER_ONBOARDING_PATH, OnboardingService } from './onboarding.service';
 
 const PROVIDER_ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
-const ME: MeResponse = { email: 'frank@x.com', emailVerified: false, providerId: PROVIDER_ID };
+const ME: MeResponse = {
+  email: 'frank@x.com',
+  emailVerified: false,
+  providerId: PROVIDER_ID,
+  timeZoneId: 'America/Chicago',
+};
 
 describe('OnboardingService', () => {
   let completeOnboarding: Mock<

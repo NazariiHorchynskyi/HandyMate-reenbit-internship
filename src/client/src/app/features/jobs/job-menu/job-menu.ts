@@ -1,0 +1,42 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { JobStatus } from '../../../api/generated/api-client';
+import { Sheet } from '../../../shared/ui/sheet/sheet';
+
+/**
+ * The **…** menu of the Job screen (Design Note 3.5-T2b, decision 3; `layouts/job-status/job_active_menu_360.png`,
+ * `job_canceled_menu_360.png`): a compact sheet titled with the Job description. Active: **Cancel job** and
+ * **Back to job**; Canceled: **Move to Active** and **Back to job**. A Completed Job has no **…**, so the page never
+ * opens it. **Back to job**, the scrim, Esc, ✕ and a swipe down emit `closed`; the page closes the menu. Built in
+ * 3.5-T2c as `ItemMenu`: Cancel job is the danger button, Move to Active the primary one, Back to job the outlined one.
+ * Story 3.6 adds Edit and Delete job above them.
+ */
+@Component({
+  selector: 'app-job-menu',
+  imports: [Sheet],
+  template: `
+    <app-sheet [compact]="true" [heading]="description()" (closeRequested)="closed.emit()">
+      <div class="actions">
+        @if (status() === activeStatus) {
+          <button class="cancel" type="button" (click)="cancelRequested.emit()">Cancel job</button>
+        } @else if (status() === canceledStatus) {
+          <button class="move" type="button" (click)="moveToActiveRequested.emit()">
+            Move to Active
+          </button>
+        }
+        <button class="back" type="button" (click)="closed.emit()">Back to job</button>
+      </div>
+    </app-sheet>
+  `,
+  styleUrl: './job-menu.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class JobMenu {
+  readonly description = input.required<string>();
+  readonly status = input.required<JobStatus>();
+  readonly cancelRequested = output<void>();
+  readonly moveToActiveRequested = output<void>();
+  readonly closed = output<void>();
+
+  protected readonly activeStatus = JobStatus.Active;
+  protected readonly canceledStatus = JobStatus.Canceled;
+}

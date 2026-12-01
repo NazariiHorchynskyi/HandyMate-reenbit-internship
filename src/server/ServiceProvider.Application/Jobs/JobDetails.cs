@@ -4,8 +4,10 @@ namespace ServiceProvider.Application.Jobs;
 
 /// <summary>A Job as the create and read answers return it (Design Note 3.1-T1a/T1b, decision F1).</summary>
 /// <param name="Id">The Job id.</param>
-/// <param name="Status">Active for a new Job.</param>
+/// <param name="Status">Active for a new Job; Completed or Canceled later (Story 3.5).</param>
 /// <param name="CreatedOn">The day the Job was created, in the Provider's time zone.</param>
+/// <param name="CanceledOn">The day the Provider canceled the Job, in the Provider's time zone; null unless it is Canceled.</param>
+/// <param name="PaidOn">The day the Job was paid; null unless it is Completed.</param>
 /// <param name="Customer">The Customer's contact details.</param>
 /// <param name="Address">The Job's own address; null when none.</param>
 /// <param name="Description">The short description.</param>
@@ -15,6 +17,8 @@ public sealed record JobDetails(
     Guid Id,
     JobStatus Status,
     DateOnly CreatedOn,
+    DateOnly? CanceledOn,
+    DateOnly? PaidOn,
     JobCustomer Customer,
     string? Address,
     string Description,
@@ -34,4 +38,10 @@ public sealed record JobCustomer(Guid Id, string Name, string Email, string? Pho
 /// <param name="StartTime">The local start time.</param>
 /// <param name="EndTime">The local end time.</param>
 /// <param name="Purpose">What the Visit is for.</param>
-public sealed record VisitDetails(Guid Id, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Purpose);
+/// <param name="Version">The Visit's edit-conflict version: 0 for a new Visit.</param>
+public sealed record VisitDetails(Guid Id, DateOnly Date, TimeOnly StartTime, TimeOnly EndTime, string Purpose, int Version)
+{
+    /// <summary>The Visit as it is now in the Domain, e.g. right after it was added or changed.</summary>
+    internal static VisitDetails From(Visit visit) =>
+        new(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version);
+}

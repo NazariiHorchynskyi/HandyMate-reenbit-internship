@@ -224,4 +224,77 @@ describe('ScreenHeader', () => {
       expect(url()).toBe('/tab');
     });
   });
+
+  // The Job screen's **…** and hidden bell (Design Note 3.4-T1c). Found by accessible name only.
+  describe('a menu and a hidden bell given by a screen', () => {
+    /** The button in the header whose accessible name (`aria-label`, else its text) is `name`. */
+    function named(element: HTMLElement, name: string): HTMLElement | null {
+      return (
+        [...element.querySelectorAll<HTMLElement>('a, button')].find((candidate) => {
+          const candidateName = (
+            candidate.getAttribute('aria-label') ??
+            candidate.textContent ??
+            ''
+          )
+            .replace(/\s+/g, ' ')
+            .trim();
+          return candidateName === name;
+        }) ?? null
+      );
+    }
+
+    it('shows **…** named "More actions" in place of the bell, and a tap runs it', async () => {
+      const element = await open('/tab/inner');
+      const run = vi.fn();
+
+      TestBed.inject(ScreenHeaderService).setMenu({ label: 'More actions', run });
+      harness.detectChanges();
+
+      expect(bell(element)).toBeNull();
+      const menu = named(element, 'More actions')!;
+      expect(menu).not.toBeNull();
+      expect(menu.classList.contains('icon-button')).toBe(true);
+      expect(menu.querySelector('app-icon')).not.toBeNull();
+      menu.click();
+      expect(run).toHaveBeenCalledOnce();
+    });
+
+    it('hides the bell when the screen turns it off, and leaves the right side empty', async () => {
+      const element = await open('/tab/inner');
+
+      TestBed.inject(ScreenHeaderService).setBell(false);
+      harness.detectChanges();
+
+      expect(bell(element)).toBeNull();
+      expect(named(element, 'Notifications')).toBeNull();
+      expect(named(element, 'More actions')).toBeNull();
+      expect(back(element)).not.toBeNull();
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
+    });
+
+    it('goes back to the bell when the screen clears what it gave', async () => {
+      const element = await open('/tab/inner');
+      const header = TestBed.inject(ScreenHeaderService);
+      header.setBell(false);
+      header.setMenu({ label: 'More actions', run: vi.fn() });
+      harness.detectChanges();
+      expect(named(element, 'More actions')).not.toBeNull();
+      expect(bell(element)).toBeNull();
+
+      header.clear();
+      harness.detectChanges();
+
+      expect(header.bell()).toBe(true);
+      expect(bell(element)).not.toBeNull();
+      expect(named(element, 'More actions')).toBeNull();
+    });
+
+    it('without them is the header as before: ← Back below a tab, the bell and no "More actions"', async () => {
+      const element = await open('/tab/inner');
+
+      expect(back(element)).not.toBeNull();
+      expect(bell(element)).not.toBeNull();
+      expect(named(element, 'More actions')).toBeNull();
+    });
+  });
 });

@@ -201,3 +201,63 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2c-add-job-button-and-new-job-form.md`
   summary: A `400` that mixes errors of the four parts with a Visit's own error (`visits[0].date`) shows only the parts' texts, and a Visit's error is a banner that does not name which Visit it means.
   evidence: Real (low now, medium once Visits are typed in Story 3.3): `toJobError` returns `fields` and drops the other text; the banner text ("Choose today or a later date.") does not say which of up to 5 Visits. Settle in 3.3 by mapping `visits[n]` to its card.
+
+## Deferred from: Visit endpoints (3.3-T1a, 3.3-T1b)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
+  summary: Add a `JobRepository` test on SQL Server that proves the Visit concurrency rules, and an API test of `409` for add and delete.
+  evidence: Only a mocked `SaveChangesAsync` returning false is tested. Two contexts loading one Job should show the second save returning false after two adds, two updates of one Visit, and a delete after an add, and a delete and an update of the same Visit in either order; `FindAsync` should return null for another Provider's Job. Design note risk 6 records the gap; it needs the 3.3-T1b repository.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
+  summary: Decide what a Provider does with a Job whose 5 Visits are all dated before today.
+  evidence: The 5-Visit limit refuses a 6th Visit and the past lock refuses deleting a past one, so no Visit can be added. A product decision for the BA/QA intern (design note section 7); not verified with the client.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1b-visit-endpoints.md`
+  summary: Update `.claude/rules/server.md` for 3.3-T1b (no 23-hour limit, the Visit lock, `VisitRuleErrors.cs`, `JobRepository.FindAsync`, `AddVisitVersion`).
+  evidence: The rules file still describes Visits as "up to 23 hours" and misses the new file and method; agent-context edits are done in flow step 6.
+
+## Deferred from: merging 3.3-T3 into 3.5-T2c on the Job screen (2026-11-30)
+
+- source_spec: `docs/design/epic3/story3/design-note-save-visits-on-the-job-screen.md` (risk 6) and `docs/design/epic3/story5/design-note-job-status-chips-build.md`
+  summary: A Visit save that gets `400 validation.failed` with `job.locked` on `jobId` (the Job was completed or canceled on another device) shows a plain danger banner with the code's text and no action, and the Job screen still shows the Job as Active with **Add visit**. It should read the Job again, as a status rule `400` of Cancel job or Move to Active does (no banner, the screen then shows the Job as it is), or show the amber banner with **Reload**.
+  evidence: Real (medium), found when merging `feature/3.4-the-job-screen` (3.3-T3) into `task/job-status-chips-#240` (3.5-T2c): `toVisitError` maps `job.locked` to `banner` (`features/jobs/visit-errors.ts`), and `JobPage.onFailed` sets the banner only. Not in this task; it changes the 3.3-T3 mapping and its tests, so it needs its own small task, agreed with the 3.3-T3 author.
+
+## Deferred from: code review of design-note-job-status-chips-build.md (2026-11-27)
+
+- source_spec: `docs/design/epic3/story5/design-note-job-status-chips-build.md` (risk 3, section 7)
+  summary: The phone's Back with the Job menu (or "Cancel this job?") open leaves the Job screen instead of closing the menu, as My Items does with `OverlayHistory`.
+  evidence: Real (low), recorded in the note's risks and as a question for the BA/QA intern; not in the story, the card or the tests. If the BA wants My Items' behaviour, give the Job screen one history entry for its menu and dialog with `shared/history/overlay-history.ts`.
+- source_spec: `docs/design/epic3/story5/design-note-job-status-chips-build.md` (decision 4, option B1)
+  summary: While Move to Active (or Try again, or Reload) is on its way, nothing on the screen shows it: there is no dialog, and **…** does nothing while busy. On a slow signal the Provider may think the tap was lost.
+  evidence: Real (low), from `bmad-review` of 3.5-T2c (adversarial lens). The layouts draw no busy state for it; options: a busy look on the chip or the card, or **…** shown disabled through `ScreenHeaderService.setMenu`. A UX question for the BA/QA intern before building.
+- source_spec: `docs/design/epic3/story5/design-note-job-status-chips-tests.md`
+  summary: The two entries below from 3.5-T2b (a second tap while a status change is on its way; the `404`, another `400` and the `500`) are resolved by 3.5-T2c: the busy state and the reload of a `404` are built and tested; a failed reload shows the screen's load error, as for any read.
+  evidence: Resolved; kept for the history of the decision (agreed with the developer on 2026-11-27).
+
+## Deferred from: code review of design-note-job-status-chips-tests.md (2026-11-27)
+
+- source_spec: `docs/design/epic3/story5/design-note-job-status-chips-tests.md` (section 4.1)
+  summary: No test pins that Cancel job in the dialog, Move to Active, Try again or Reload sends one request when tapped twice while the first is on its way (busy state on the dialog and the banner buttons).
+  evidence: Real (medium for 3.5-T2c), from `bmad-code-review` of 3.5-T2b (Blind Hunter, Edge Case Hunter). A second tap would send a stale version and get `409` or a refusal. Not in the story, the card or the approved test list; `ConfirmDialog` and `Banner` already have `busy`. Add a test with a `Subject` that never answers in 3.5-T2c, or as a follow-up test task.
+- source_spec: `docs/design/epic3/story5/design-note-job-status-chips-tests.md` (section 4.1)
+  summary: What the Job screen shows when Cancel job or Move to Active answers `404 resource.not_found` (the Job was deleted on another device), a `400` with any other code or no errors, or when the reload after a refused change fails or Try again fails again.
+  evidence: Unverified (medium if left undefined), from `bmad-code-review` and `bmad-review` of 3.5-T2b: the server documents the `404` (3.5-T1b, data flow 3); neither the story nor the card says what the screen does. Proposed: the "This job no longer exists." state of 3.4-T1b for the `404`; the "Couldn't save…" banner for another `400` and for a second failed Try again; the load error with Try again for a failed reload. A question for the BA/QA intern, with the `500` of section 7; 3.5-T2c should read this entry with the note.
+
+## Deferred from: code review of design-note-job-statuses.md (2026-11-26)
+
+- source_spec: `docs/design/epic3/story5/design-note-job-statuses.md` (risk 1)
+  summary: A Visit `PUT` loaded before a cancel (or a payment) on another device still saves on the now Canceled or Completed Job: `Job.UpdateVisit` checks `job.locked` on the loaded Job but raises only the Visit's version, so the Job row and its concurrency token are not part of the save.
+  evidence: Real (medium), from `bmad-code-review` of 3.5-T1b (Blind Hunter, Edge Case Hunter); the same as 3.5-T1a triage row 22, judged not critical then. A fix need not change the 3.3 contract: mark the Job's `Version` as modified with its current value on a Visit update, so the save becomes `UPDATE Jobs SET Version = @same WHERE Id = @id AND Version = @read` and a Job canceled meanwhile gives `409` (found by `bmad-review`, adversarial lens). It changes the 3.3 Visit update path and needs a repository race test, so it is left for a separate task.
+- source_spec: `docs/design/epic3/story5/design-note-job-statuses.md` (decision D1)
+  summary: Add `Cancel_with_the_default_date_throws_an_ArgumentException_and_changes_nothing` to `JobStatusTests`, as the `Complete` one; and reword the 3.5-T1a test summaries that still say the tests fail "until 3.5-T1b" or that the actions answer `501` (`JobStatusTests`, `JobLockedVisitTests`, `CancelJobCommandHandlerTests`, `MoveToActiveCommandHandlerTests`, `JobsControllerTests.Statuses`).
+  evidence: From `bmad-code-review` of 3.5-T1b (Verification Gap): removing the `Cancel(default)` guard fails no test. The files are the 3.5-T1a tests (another developer's), which this task must not change; for their author.
+
+## Deferred from: overlapping Visits warning (3.3-T4)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: Leave the Visits of Canceled Jobs out of `GET /api/visits?date=` (`VisitListReader`: `job.Status != JobStatus.Canceled`) and add its test (reader and API).
+  evidence: Decision B2 of `docs/design/epic3/story3/design-note-overlapping-visits-warning.md`. `JobStatus.Canceled` comes with Story 3.5 (`feature/3.5-job-statuses`) and does not exist on this branch, so every status counts for now. Whichever of 3.3-T4 and 3.5 merges second adds the filter and the test; until then a Canceled Job's Visit would still warn (harmless, but wrong).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: The Job screen (3.3-T3) must pass the edited Visit's id as `visitId` to `app-visit-sheet`, or every Edit visit there warns about itself.
+  evidence: `GET /api/visits?date=` returns the saved Visit being edited too, and the sheet leaves out only the Visit whose id equals `visitId` (review finding B3).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: The server keeps sub-second Visit times sent by a hand-made API call, and the client's `formatTime` throws on them (the Visit card and the overlap warning).
+  evidence: Neither `VisitValidator` nor `JobRules` truncates `TimeOnly` to the minute, and `TIME_PATTERN` in `shared/formatting/time.ts` accepts only `HH:mm` or `HH:mm:ss`; the app itself always sends `HH:mm:ss` (review findings E1, E2).

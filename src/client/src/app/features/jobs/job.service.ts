@@ -1,10 +1,20 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import { CreateJobRequest, JobResponse, JobsClient } from '../../api/generated/api-client';
+import { Observable, map } from 'rxjs';
+import {
+  AddVisitRequest,
+  CreateJobRequest,
+  DayVisitResponse,
+  JobResponse,
+  JobsClient,
+  UpdateVisitRequest,
+  VisitResponse,
+  VisitsClient,
+} from '../../api/generated/api-client';
 
 /**
- * The Provider's Jobs from the API (Design Note 3.1-T2c, part 2). Provided in root only, so a test's
- * `{ provide: JobService, useValue }` is the one the New job form gets.
+ * The Provider's Jobs from the API (Design Note 3.1-T2c, part 2), and the Provider's Visits around a day for the
+ * overlap warning of the Visit sheet (`VisitsClient`, `visitsOn`; Design Note 3.3-T4). Provided in root only, so a
+ * test's `{ provide: JobService, useValue }` is the one the New job form and the Visit sheet get.
  *
  * A failed call fails the Observable with what `JobsClient` throws: the plain `ApiProblemDetails` object when the
  * server sends a problem body (`400`, `401`, `429`, `500`), else a `SwaggerException` (status 0 for no connection, or a
@@ -13,9 +23,72 @@ import { CreateJobRequest, JobResponse, JobsClient } from '../../api/generated/a
 @Injectable({ providedIn: 'root' })
 export class JobService {
   private readonly client = inject(JobsClient);
+  private readonly visits = inject(VisitsClient);
 
   /** `POST /api/jobs`: the saved Job (`201`, the same body as `GET /api/jobs/{id}`). */
   create(body: CreateJobRequest): Observable<JobResponse> {
     return this.client.createJob(body);
+  }
+
+  /**
+   * `GET /api/jobs/{id}`: the Job with its Visits. A failed call fails the Observable as `create` does; a `404` is the
+   * problem body `resource.not_found` or, for an id that is not a GUID, a `SwaggerException` with status 404 and no body.
+   */
+  get(id: string): Observable<JobResponse> {
+    return this.client.getJob(id);
+  }
+
+  /**
+   * `POST /api/jobs/{jobId}/visits`: the added Visit (`201`, `version` 0). A failed call fails the Observable as
+   * `create` does: `400 validation.failed` with the `visit.*` codes on `date`, `startTime`, `endTime` and `purpose`, or
+   * `job.too_many_visits` on `visits`; `409 resource.changed_elsewhere`; `404 resource.not_found`. `toVisitError` maps
+   * it.
+   */
+  addVisit(jobId: string, body: AddVisitRequest): Observable<VisitResponse> {
+    return this.client.addVisit(jobId, body);
+  }
+
+  /**
+   * `PUT /api/jobs/{jobId}/visits/{visitId}` with the whole Visit and the `version` of the Visit as last read: the
+   * Visit with its `version` raised by 1 (`200`). A failed call fails as `addVisit` does, with `visit.past_locked` on
+   * `visitId` for a Visit that is over.
+   */
+  updateVisit(jobId: string, visitId: string, body: UpdateVisitRequest): Observable<VisitResponse> {
+    return this.client.updateVisit(jobId, visitId, body);
+  }
+
+  /**
+   * `DELETE /api/jobs/{jobId}/visits/{visitId}`: nothing (`204`). A failed call fails as `addVisit` does: `404` for a
+   * Visit that is already gone, `400 validation.failed` with `job.visits_required` on `visits` for the only Visit or
+   * `visit.past_locked` for one that is over.
+   */
+  deleteVisit(jobId: string, visitId: string): Observable<void> {
+    return this.client.deleteVisit(jobId, visitId);
+  }
+
+  /**
+   * `POST /api/jobs/{id}/cancel` with the `version` of the Job as last read: the Canceled Job (`200`). A failed call
+   * fails the Observable as `create` does: `409 resource.changed_elsewhere`, or `400 validation.failed` with
+   * `job.completed_locked` or `job.already_canceled` on `id` (Design Note 3.5-T1b), or a `404`.
+   */
+  cancel(id: string, version: number): Observable<JobResponse> {
+    return this.client.cancelJob(id, { version });
+  }
+
+  /**
+   * `POST /api/jobs/{id}/move-to-active` with the `version` of the Job as last read: the Active Job (`200`). A failed
+   * call fails the Observable as `cancel` does, with `job.not_canceled` on `id` for a Job that isn't Canceled.
+   */
+  moveToActive(id: string, version: number): Observable<JobResponse> {
+    return this.client.moveToActive(id, { version });
+  }
+
+  /**
+   * `GET /api/visits?date=`: the Provider's Visits on every Job dated the day before `date` (`yyyy-MM-dd`), on it and
+   * the next day, for the overlap warning of the Visit sheet (Design Note 3.3-T4).
+   */
+  visitsOn(date: string): Observable<DayVisitResponse[]> {
+    // The generated client gives `null` for an empty body: no Visits, not an error.
+    return this.visits.listVisits(date).pipe(map((visits) => visits ?? []));
   }
 }

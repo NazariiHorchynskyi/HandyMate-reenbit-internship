@@ -1,9 +1,8 @@
 @if (cards().length > 0) {
   <ul class="visits">
-    @for (card of cards(); track card.visit) {
-      <li class="visit">
-        <p class="when">{{ card.when }}</p>
-        <p class="purpose">{{ card.visit.purpose }}</p>
+    @for (card of cards(); track card.index) {
+      <li [attr.data-visit-index]="card.index">
+        <app-visit-card [visit]="card.visit" (pressed)="opened.emit(card.index)" />
       </li>
     }
   </ul>

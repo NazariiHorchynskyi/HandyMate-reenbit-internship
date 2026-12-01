@@ -216,7 +216,7 @@ internal static class ErrorCodes
     /// <summary>A Visit without a date (field error).</summary>
     public const string VisitDateRequired = JobErrorCodes.VisitDateRequired;
 
-    /// <summary>A Visit dated before today in the Provider's time zone (field error, Design Note 3.1-T1b, decision E2).</summary>
+    /// <summary>A Visit of a new Job, or an added or changed Visit, that would already be over in the Provider's time zone: its day and its end have both passed (field error, Design Note 3.3-T1b, decision E1).</summary>
     public const string VisitDateInPast = JobErrorCodes.VisitDateInPast;
 
     /// <summary>A Visit without a start time (field error).</summary>
@@ -228,9 +228,6 @@ internal static class ErrorCodes
     /// <summary>A Visit whose end time equals its start time (field error); an earlier end means the next day (decision F).</summary>
     public const string VisitEndNotAfterStart = JobErrorCodes.VisitEndNotAfterStart;
 
-    /// <summary>A Visit longer than 23 hours, counting an earlier end as the next day (field error).</summary>
-    public const string VisitDurationTooLong = JobErrorCodes.VisitDurationTooLong;
-
     /// <summary>A Visit without a purpose, or with spaces only (field error).</summary>
     public const string VisitPurposeRequired = JobErrorCodes.VisitPurposeRequired;
 
@@ -239,6 +236,21 @@ internal static class ErrorCodes
 
     /// <summary>A Visit purpose with a line break (field error).</summary>
     public const string VisitPurposeInvalid = JobErrorCodes.VisitPurposeInvalid;
+
+    /// <summary>A Visit that is over (its day and its end have both passed) is changed or deleted (field error on <c>visitId</c>).</summary>
+    public const string VisitPastLocked = JobErrorCodes.VisitPastLocked;
+
+    /// <summary>Cancel of a Completed Job (field error on <c>id</c>, Story 3.5).</summary>
+    public const string JobCompletedLocked = JobErrorCodes.CompletedLocked;
+
+    /// <summary>Cancel of a Job that is already Canceled (field error on <c>id</c>).</summary>
+    public const string JobAlreadyCanceled = JobErrorCodes.AlreadyCanceled;
+
+    /// <summary>Move to Active of a Job that is not Canceled (field error on <c>id</c>).</summary>
+    public const string JobNotCanceled = JobErrorCodes.NotCanceled;
+
+    /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>).</summary>
+    public const string JobLocked = JobErrorCodes.JobLocked;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
