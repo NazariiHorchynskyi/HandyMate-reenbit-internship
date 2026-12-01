@@ -85,3 +85,12 @@ Sample data (made up): business "Green Lawn Care" (no logo, initials "GL"; one s
 - Job screen part, the sheet and the empty form – 15 min;
 - six more states, PNG export – 10 min;
 - changes after review – 10 min.
+
+## 9. Progress
+### 4.1-T2, step 1 (layouts)
+- **2026-12-01, done** as in section 4, on `task/estimate-form-layouts-#345` (from `feature/4.1-estimate-form-from-a-job`): this note (`394ae3f`), nine HTML artboards in `docs/design/epic4/story1/estimate-form/project/` (the Job screen ones copied from `home_job_from_home.html` of 3.8-T2 with "‹ Jobs", the form footer from `edit_job.html` of 3.6, the dialog and banner from New job; their files unchanged) and the PNGs in `layouts/estimate-form/` (`3f9d093`): `job_no_estimate` and `job_with_estimate` at 360×828, `estimate_new_empty` 360×1096, `estimate_new_with_items` 360×1203 (with a logo), `estimate_discard` 360×800 (the dialog centred over the top of the form), `estimate_save_error` 360×1376, `estimate_saved` 360×1138, `estimate_long_text` 360×1374, `estimate_large_text` 360×2515.
+- **BA mockups:** `Story4.1_Mockups_2026.12.01` still not available; drawn from the sources listed in section 1. Redraw if they differ.
+- **Added while drawing:** at 200% text "‹ Job" and the title don't fit on one row, so the header has two rows ("‹ Job" above, the title under it, as `back-header` of 3.2); the buttons got inner padding so they grow with the text. Save inactive uses `button-disabled` (`#E9ECF0`, `#8A929E` text); no earlier layout drew it.
+- **Left for the build (step 3):** the shared Estimate sheet (form, Estimate screen, later the Customer's page); the title row with room for Choose job; the two-row header at large text. **Open:** the BA question in section 7.
+- **Export:** Chrome headless at 360 px wide, scale 1, the height from the artboard's `data-h`.
+- **Actual:** about 35 min (2026-12-01, 13:00–13:35), including both review stops and this note; the estimate was 50 min.
