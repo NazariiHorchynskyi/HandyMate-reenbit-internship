@@ -1,0 +1,186 @@
+﻿using ServiceProvider.Domain.CatalogItems;
+using ServiceProvider.Domain.Customers;
+using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Domain.Providers;
+
+namespace ServiceProvider.Domain.Estimates;
+
+/// <summary>
+/// The Estimate of a <see cref="Job"/> (Story 4.1, Design Note 4.1-T1): a number, a status, the day it was made in the
+/// Provider's time zone, a copy of the Customer's name and first phone and of the Job's address, the edit-conflict version
+/// and the Line items. A Job has at most one. It belongs to exactly one Provider: <see cref="ProviderId"/> is set once, by
+/// <see cref="Create"/>. The company block of the document is not stored; it is read live from the Provider's profile.
+/// </summary>
+public sealed class Estimate : IProviderOwned
+{
+    private readonly List<EstimateLineItem> _items = [];
+
+    // Used by EF Core to materialize rows; application code uses Create.
+    private Estimate()
+    {
+        Number = string.Empty;
+        CustomerName = string.Empty;
+    }
+
+    public Guid Id { get; private set; }
+
+    /// <summary>The Provider the Estimate belongs to; never changes.</summary>
+    public Guid ProviderId { get; private set; }
+
+    /// <summary>The Job the Estimate was made in; never changes.</summary>
+    public Guid JobId { get; private set; }
+
+    /// <summary>The number in the Provider's sequence, e.g. <c>E-0001</c> (<see cref="EstimateRules.FormatNumber"/>).</summary>
+    public string Number { get; private set; }
+
+    /// <summary><see cref="EstimateStatus.Draft"/> for a new Estimate.</summary>
+    public EstimateStatus Status { get; private set; }
+
+    /// <summary>The day the Estimate was made, in the Provider's time zone.</summary>
+    public DateOnly CreatedOn { get; private set; }
+
+    /// <summary>A copy of the Customer's name; editing the Customer later does not change it.</summary>
+    public string CustomerName { get; private set; }
+
+    /// <summary>A copy of the Customer's first phone by <see cref="Customers.CustomerPhone.Position"/> (10 digits); null when the Customer has none.</summary>
+    public string? CustomerPhone { get; private set; }
+
+    /// <summary>A copy of the Job's address; null when none.</summary>
+    public string? Address { get; private set; }
+
+    /// <summary>The edit-conflict version: 0 for a new Estimate, raised by 1 on each status change.</summary>
+    public int Version { get; private set; }
+
+    /// <summary>The Line items in the order they were entered in.</summary>
+    public IReadOnlyList<EstimateLineItem> Items => [.. _items.OrderBy(item => item.Position)];
+
+    /// <summary>
+    /// Makes the Draft Estimate of <paramref name="job"/> with <see cref="Version"/> 0, takes the Provider's next number
+    /// (<see cref="Provider.TakeNextEstimateNumber"/>, which raises the Provider's version too) and attaches it to the Job
+    /// (<see cref="Job.Estimate"/>). Every value is checked before the number is taken, so a refused Estimate does not use one.
+    /// </summary>
+    /// <param name="provider">The signed-in Provider, who owns <paramref name="job"/>; its time zone gives <see cref="CreatedOn"/>.</param>
+    /// <param name="job">An Active Job without an Estimate.</param>
+    /// <param name="customer">The Customer of <paramref name="job"/>.</param>
+    /// <param name="utcNow">The creation time, with a zero offset.</param>
+    /// <param name="items">At least 1; each name trimmed, one line, up to 100 characters; price 0 to 999,999.99 with at most 2 decimals; quantity above 0.</param>
+    /// <exception cref="ArgumentException">A value breaks a rule, or the Job and Customer are not the Provider's own.</exception>
+    /// <exception cref="InvalidOperationException">The Job is not Active or already has an Estimate.</exception>
+    public static Estimate Create(
+        Provider provider,
+        Job job,
+        Customer customer,
+        DateTimeOffset utcNow,
+        IReadOnlyList<EstimateLineItemInput> items)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(customer);
+        ArgumentNullException.ThrowIfNull(items);
+
+        if (job.ProviderId != provider.Id || customer.ProviderId != provider.Id || job.CustomerId != customer.Id)
+        {
+            throw new ArgumentException("The Job and the Customer must be the Provider's own, and the Customer the Job's.", nameof(job));
+        }
+
+        if (job.Status != JobStatus.Active)
+        {
+            throw new InvalidOperationException("An Estimate can be made only in an Active Job.");
+        }
+
+        if (job.Estimate is not null)
+        {
+            throw new InvalidOperationException("The Job already has an Estimate.");
+        }
+
+        if (items.Count == 0)
+        {
+            throw new ArgumentException("An Estimate needs at least one Line item.", nameof(items));
+        }
+
+        // Checks the UTC offset and the time zone too.
+        var today = JobRules.TodayIn(utcNow, provider.TimeZoneId);
+        var cleanItems = items.Select(GuardItem).ToList();
+
+        var estimate = new Estimate
+        {
+            // A version 7 GUID, made from the creation time.
+            Id = Guid.CreateVersion7(utcNow),
+            ProviderId = provider.Id,
+            JobId = job.Id,
+            Number = provider.TakeNextEstimateNumber(),
+            Status = EstimateStatus.Draft,
+            CreatedOn = today,
+            CustomerName = customer.Name,
+            CustomerPhone = customer.Phones.Select(phone => phone.Number).FirstOrDefault(),
+            Address = job.Address,
+            Version = 0,
+        };
+        estimate._items.AddRange(cleanItems.Select((item, position) =>
+            // A version 7 GUID, made from the creation time.
+            EstimateLineItem.Create(Guid.CreateVersion7(utcNow), estimate.Id, position, item)));
+        job.AttachEstimate(estimate);
+        return estimate;
+    }
+
+    /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>) and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
+    internal void Cancel()
+    {
+        if (Status == EstimateStatus.Canceled)
+        {
+            return;
+        }
+
+        Status = EstimateStatus.Canceled;
+        Version++;
+    }
+
+    /// <summary>Brings a Canceled Estimate back to Draft with its Job (<see cref="Job.MoveToActive"/>) and raises <see cref="Version"/> by 1; any other status is left as it is.</summary>
+    internal void Reactivate()
+    {
+        if (Status != EstimateStatus.Canceled)
+        {
+            return;
+        }
+
+        Status = EstimateStatus.Draft;
+        Version++;
+    }
+
+    private static EstimateLineItemInput GuardItem(EstimateLineItemInput item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        var name = CatalogItemRules.CleanName(item.Name)
+            ?? throw new ArgumentException("A Line item name is required.", nameof(item));
+
+        if (name.Length > CatalogItemRules.NameMaxLength)
+        {
+            throw new ArgumentException($"A name must be at most {CatalogItemRules.NameMaxLength} characters.", nameof(item));
+        }
+
+        if (!CatalogItemRules.IsSingleLine(name))
+        {
+            throw new ArgumentException("A name must be on one line.", nameof(item));
+        }
+
+        if (!CatalogItemRules.IsValidUnitPrice(item.UnitPrice))
+        {
+            throw new ArgumentException(
+                $"A Unit price must be from 0 to {CatalogItemRules.UnitPriceMax} with at most {CatalogItemRules.UnitPriceDecimals} decimal places.",
+                nameof(item));
+        }
+
+        if (!Enum.IsDefined(item.Type) || !Enum.IsDefined(item.TaxStatus))
+        {
+            throw new ArgumentException("A type must be Service or Material and a tax status Taxable or NotTaxable.", nameof(item));
+        }
+
+        if (!EstimateRules.IsValidQuantity(item.Quantity))
+        {
+            throw new ArgumentException("A quantity must be above 0.", nameof(item));
+        }
+
+        return item with { Name = name };
+    }
+}
