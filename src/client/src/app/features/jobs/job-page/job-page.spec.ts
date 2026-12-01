@@ -33,7 +33,7 @@ import { VISIT_NOW, VisitNow } from '../visit-now';
 
 const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
 const ID = 'job-1';
-const LOAD_ERROR = "Couldn't load. Check your signal and try again.";
+const LOAD_ERROR = "Couldn't load.";
 const NOT_FOUND = 'This job no longer exists.';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 
@@ -324,6 +324,10 @@ describe('JobPage', () => {
       await open();
 
       expect(text(root())).toContain(LOAD_ERROR);
+      expect(text(root())).toContain('Check your signal and try again.');
+      expect(root().querySelector('app-load-error')).not.toBeNull();
+      expect(root().querySelector('app-banner')).toBeNull();
+      expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
       expect(showsAnyPart()).toBe(false);
       expect(moreActions()).toBeNull();
       expect(back()).not.toBeNull();

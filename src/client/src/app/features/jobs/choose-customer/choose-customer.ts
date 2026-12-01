@@ -119,7 +119,6 @@ export class ChooseCustomer {
   private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
 
   protected readonly titleId = 'choose-customer-title';
-  protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
   protected readonly skeletonRows = [1, 2, 3, 4, 5];
 
   protected readonly customers = rxResource({ stream: () => this.client.listCustomers() });

@@ -131,10 +131,13 @@ describe('CustomerPage (the Customer card of 2.1-T4)', () => {
   it('says "Couldn\'t load" with Try again when the read fails, and Try again reads it again', async () => {
     getCustomer.mockReturnValue(throwError(() => new SwaggerException('x', 0, '', {}, null)));
     await create();
-    expect(text('app-banner')).toContain("Couldn't load. Check your signal and try again.");
+    expect(text('app-load-error')).toContain("Couldn't load.");
+    expect(text('app-load-error')).toContain('Check your signal and try again.');
+    expect(root().querySelector('app-banner')).toBeNull();
+    expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
 
     getCustomer.mockReturnValue(of(customer()));
-    root().querySelector<HTMLButtonElement>('app-banner button')!.click();
+    root().querySelector<HTMLButtonElement>('app-load-error button')!.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
