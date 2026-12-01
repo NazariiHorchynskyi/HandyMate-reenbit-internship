@@ -4,6 +4,8 @@
 // "Discard changes?" confirm dialog it opens is fixed over the screen, out of this row.
 :host {
   display: block;
+  // The narrow layout below queries the footer's width; rem widths move with the text size.
+  container-type: inline-size;
 }
 
 .buttons {
@@ -15,8 +17,23 @@
   }
 }
 
+// At large text on a phone Cancel and Save no longer fit side by side: each takes a whole row, Cancel first, so
+// neither is cut at the screen edge (layouts/estimate-form/estimate_large_text_360, Design Note 4.1-T2 build).
+@container (max-width: 14rem) {
+  .buttons {
+    flex-direction: column;
+  }
+}
+
 .primary {
   @include button-primary;
+
+  // Nothing to save yet (`canSave` false): grey, as button-disabled (layouts/estimate-form/estimate_new_empty).
+  &.inactive {
+    color: var(--color-ink-disabled);
+    background-color: var(--color-surface-sunken);
+    cursor: default;
+  }
 }
 
 .secondary {

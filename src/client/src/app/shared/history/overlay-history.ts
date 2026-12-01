@@ -1,5 +1,13 @@
 import { Location } from '@angular/common';
-import { DestroyRef, inject } from '@angular/core';
+import { DestroyRef, Injector, PendingTasks, inject } from '@angular/core';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationSkipped,
+  Router,
+} from '@angular/router';
+import { filter, take } from 'rxjs';
 import { positionOf } from './history-position';
 
 export interface OverlayHistoryOptions {
@@ -35,10 +43,14 @@ export interface OverlayHistoryOptions {
  *   unknown, or when the entry is the one the page left last, which has nothing after it).
  * - A history move to another URL while something is open (Back over several entries) only forgets the entry.
  * - `release()` forgets the entry with no history move: the caller replaces it (`replaceUrl`).
+ * - `exit()` goes back over the entry before the page leaves by a navigation of its own, and resolves once the router
+ *   has handled that step back, so the router's late answer to it never undoes the next navigation (the new
+ *   Estimate form, Design Note 4.1-T2 build, decision 4). The app is kept unstable until then.
  * - Leaving the page never writes history.
  */
 export class OverlayHistory {
   private readonly location = inject(Location);
+  private readonly injector = inject(Injector);
   private readonly options: OverlayHistoryOptions;
 
   /** The history entry of what is open over the page is the current one. */
@@ -83,6 +95,39 @@ export class OverlayHistory {
   release(): void {
     this.entry = false;
     this.trailingEntry = false;
+  }
+
+  /**
+   * The page is about to leave by its own navigation (close, or open another screen with `replaceUrl`): when it holds
+   * an entry, it steps back over it and resolves after the router has handled that `popstate` (it does so in a task of
+   * its own); else it resolves at once.
+   */
+  exit(): Promise<void> {
+    if (!this.entry) {
+      return Promise.resolve();
+    }
+    this.entry = false;
+    this.trailingEntry = true;
+    const router = this.injector.get(Router);
+    const done = this.injector.get(PendingTasks).add();
+    return new Promise<void>((resolve) => {
+      router.events
+        .pipe(
+          filter(
+            (event) =>
+              event instanceof NavigationEnd ||
+              event instanceof NavigationCancel ||
+              event instanceof NavigationError ||
+              event instanceof NavigationSkipped,
+          ),
+          take(1),
+        )
+        .subscribe(() => {
+          done();
+          resolve();
+        });
+      this.stepBack();
+    });
   }
 
   /** A history entry for what is open over the page: the same URL, the router's state kept, the marker added. */

@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { SpyLocation, provideLocationMocks } from '@angular/common/testing';
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By, Title } from '@angular/platform-browser';
 import { ActivatedRouteSnapshot, Router, Routes, provideRouter } from '@angular/router';
@@ -13,6 +13,7 @@ import {
   EstimateResponse,
   EstimateStatus,
   JobResponse,
+  MeResponse,
   ProviderProfileResponse,
   SwaggerException,
 } from '../../../api/generated/api-client';
@@ -59,6 +60,7 @@ const FORM_URL = `/jobs/${JOB_ID}/estimates/new`;
 const JOB_URL = `/jobs/${JOB_ID}`;
 const SAVE_ERROR = "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
 const LOAD_ERROR = "Couldn't load. Check your signal and try again.";
+const CHANGED_ELSEWHERE = 'This was changed on another device. Reload to see the latest.';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 
 type Create = (
@@ -80,6 +82,15 @@ function lockedBy(code: ApiFieldErrorCode): unknown {
   };
 }
 
+function changedElsewhere(): unknown {
+  return {
+    type: 't',
+    title: 'x',
+    status: 409,
+    code: ApiProblemDetailsCode.Resource_changed_elsewhere,
+  };
+}
+
 function alreadyExists(): unknown {
   return {
     type: 't',
@@ -97,6 +108,8 @@ describe('EstimateFormPage', () => {
   let readJob: ReturnType<typeof vi.fn<(id: string) => Observable<JobResponse>>>;
   let readProfile: ReturnType<typeof vi.fn<(id: string) => Observable<ProviderProfileResponse>>>;
   let jobScreenGet: ReturnType<typeof vi.fn<(id: string) => Observable<JobResponse>>>;
+  let user: WritableSignal<MeResponse | null>;
+  let reloadMe: ReturnType<typeof vi.fn<() => Promise<void>>>;
 
   const jobsRoutes: Routes = JOBS_ROUTES.map((route) =>
     route.path === '' ? { path: '', title: 'Jobs', component: OtherScreen } : route,
@@ -108,6 +121,8 @@ describe('EstimateFormPage', () => {
     readJob = vi.fn(() => of(estimateJob()));
     readProfile = vi.fn(() => of(companyProfile()));
     jobScreenGet = vi.fn(() => of(estimateJob()));
+    user = signal<MeResponse | null>(ME);
+    reloadMe = vi.fn(() => Promise.resolve());
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -129,10 +144,10 @@ describe('EstimateFormPage', () => {
         {
           provide: CurrentUserService,
           useValue: {
-            user: signal(ME).asReadonly(),
+            user: user.asReadonly(),
             loaded: signal(true).asReadonly(),
             timeZoneId: signal(ME.timeZoneId).asReadonly(),
-            reload: vi.fn(() => Promise.resolve()),
+            reload: reloadMe,
           },
         },
         { provide: VISIT_NOW, useValue: () => NOW },
@@ -516,6 +531,131 @@ describe('EstimateFormPage', () => {
     expect(readJob).toHaveBeenCalledTimes(2);
     expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-9`);
     expect(text(root())).not.toContain("Couldn't save");
+  });
+
+  it('on estimate.already_exists shows "Couldn\'t save…" and keeps the form and its items when the Job cannot be read again or shows no Estimate', async () => {
+    create.mockReturnValue(throwError(alreadyExists));
+    await openForm();
+    await giveItems();
+
+    for (const [label, reread] of [
+      ['the read fails', () => throwError(offline)],
+      ['no Estimate', () => of(estimateJob())],
+    ] as const) {
+      readJob.mockReturnValueOnce(reread());
+
+      await tap(save(), 'Save');
+      // The second read of the Job answers after the tap has settled.
+      await settle();
+
+      expect(url(), label).toBe(FORM_URL);
+      const whole = text(root());
+      expect(whole, label).toContain(SAVE_ERROR);
+      expect(whole, label).toMatch(total('Subtotal', '$275.00'));
+      expect(isInactive(save()), label).toBe(false);
+    }
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(readJob).toHaveBeenCalledTimes(3);
+  });
+
+  // Design Note 4.1-T2 build, decision 4 (developer decision D1): the amber banner with Reload, the items kept.
+  it('on resource.changed_elsewhere shows the amber banner with Reload and keeps the items; Reload reads the Job, then Save opens the Estimate, or the Estimate the Job now has opens', async () => {
+    create
+      .mockReturnValueOnce(throwError(changedElsewhere))
+      .mockReturnValueOnce(of(savedEstimate()));
+    await openForm();
+    await giveItems();
+
+    await tap(save(), 'Save');
+
+    expect(url()).toBe(FORM_URL);
+    const whole = text(root());
+    expect(whole).toContain(CHANGED_ELSEWHERE);
+    expect(whole).not.toContain("Couldn't save");
+    expect(whole).toMatch(total('Subtotal', '$275.00'));
+
+    // A failed read keeps the banner, and Reload can be tapped again.
+    readJob.mockReturnValueOnce(throwError(offline));
+    await tap(button('Reload'), 'Reload');
+
+    expect(readJob).toHaveBeenCalledTimes(2);
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).toContain(CHANGED_ELSEWHERE);
+
+    await tap(button('Reload'), 'Reload');
+
+    expect(readJob).toHaveBeenCalledTimes(3);
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+
+    await tap(save(), 'Save');
+
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(create).toHaveBeenLastCalledWith(JOB_ID, ITEMS);
+    expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-1`);
+
+    create.mockReturnValueOnce(throwError(changedElsewhere));
+    await openForm();
+    await giveItems();
+    await tap(save(), 'Save');
+    expect(text(root())).toContain(CHANGED_ELSEWHERE);
+    readJob.mockReturnValue(
+      of(
+        estimateJob({
+          estimate: {
+            id: 'e-9',
+            number: 'E-0001',
+            status: EstimateStatus.Draft,
+            createdOn: '2026-12-01',
+            subtotal: 275,
+          },
+        }),
+      ),
+    );
+
+    await tap(button('Reload'), 'Reload');
+
+    expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-9`);
+  });
+
+  it('when the navigation to the saved Estimate does not happen, keeps the form: a second Save sends again and Back asks "Discard changes?"', async () => {
+    create.mockReturnValue(of(savedEstimate()));
+    await openForm();
+    await giveItems();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValueOnce(false);
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(url()).toBe(FORM_URL);
+
+    location.back();
+    await settleAfterBack();
+
+    expect(discardDialog()).not.toBeNull();
+    expect(url()).toBe(FORM_URL);
+
+    await tap(controlsNamed(discardDialog()!, 'Keep editing')[0], 'Keep editing');
+    await tap(save(), 'Save');
+
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-1`);
+  });
+
+  it('when /api/me gives no Provider id shows "Couldn\'t load…" and reads nothing; Try again reads /api/me again', async () => {
+    user.set({ ...ME, providerId: undefined as unknown as string });
+
+    await openForm();
+
+    expect(text(root())).toContain(LOAD_ERROR);
+    expect(readJob).not.toHaveBeenCalled();
+    expect(readProfile).not.toHaveBeenCalled();
+
+    await tap(button('Try again'), 'Try again');
+
+    expect(reloadMe).toHaveBeenCalledOnce();
   });
 
   it('when the Job cannot be read shows "Couldn\'t load…" with Try again and no active Save; Try again shows the form', async () => {
