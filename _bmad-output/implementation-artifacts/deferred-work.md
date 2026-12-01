@@ -275,3 +275,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-8-t2-home-screen.md`
   summary: "‹ Home" goes back through the history, so after Home → Job → another tab → browser Back to the Job, a tap on "‹ Home" opens that other tab instead of Home.
   evidence: bmad-review of 3.8-T2 (adversarial lens, finding 1): the Job's history entry keeps `{ from: 'home' }`, and `AppHistoryService.back` steps to the previous entry, whatever it is. Needs the previous in-app URL in `AppHistoryService` (shared shell code) or always navigating to `/home`; rare (browser Back onto a Job), so left for a decision.
+
+## Deferred from: review of spec-4-1-t1-estimate-create-and-read-endpoints.md (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t1-estimate-create-and-read-endpoints.md`
+  summary: Set an upper limit for a Line item's quantity (for example 9,999) together with the 20-item limit in Story 4.2, after asking the BA/QA intern.
+  evidence: Design note 4.1-T1 (questions for the BA/QA intern): `quantity` is only checked as above 0, so `int.MaxValue` is accepted and the subtotal reaches about 2 trillion, past the exact range of JavaScript numbers; the item count limit also comes in 4.2.
