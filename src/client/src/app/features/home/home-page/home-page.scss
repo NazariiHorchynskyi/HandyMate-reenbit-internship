@@ -1,0 +1,171 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+@use 'functions' as *;
+
+// The Home screen (`layouts/home/`; Design Note 3.8-T2 layouts, section 4): the greeting on the grey background, the
+// heading with "N of M", the cards 8 px apart, and See all jobs 24 px below the last card. The page fills the height
+// the shell leaves between the header and the bar, so the card area can be measured.
+
+:host {
+  display: flex;
+  flex-direction: column;
+}
+
+.page {
+  @include page-column;
+
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  padding-block: var(--spacing-4);
+
+  @include desktop-up {
+    padding-inline: var(--spacing-margin-desktop);
+  }
+}
+
+.greeting {
+  margin-block-end: var(--spacing-5);
+}
+
+.lead {
+  @include typography('meta');
+
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+// The business name: at most 2 lines, then "…" (BA, 30 Nov). The one rule for it.
+.business-name {
+  @include typography('headline');
+
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.heading-row {
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: baseline;
+  justify-content: space-between;
+  margin-block-end: var(--spacing-3);
+}
+
+.heading {
+  @include typography('label');
+
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+.count {
+  @include typography('label');
+
+  flex: none;
+  color: var(--color-ink-primary);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+
+  &.hidden {
+    visibility: hidden;
+  }
+}
+
+// Fitted: grows with the cards it shows, so the page scrolls when even one card is taller than the screen.
+.cards-area {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+
+  // Measuring: takes exactly the free height, hidden, with every kept card drawn in it.
+  &.measuring {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  padding-block: var(--spacing-5);
+  text-align: center;
+}
+
+.empty-title {
+  @include typography('body-strong');
+
+  margin: 0;
+  color: var(--color-ink-primary);
+}
+
+.empty-text {
+  @include typography('meta');
+
+  margin-block: var(--spacing-1) 0;
+  color: var(--color-ink-secondary);
+}
+
+// Light blue, as wide as the cards, 48 px, radius 10.
+.see-all {
+  @include typography('button');
+
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--spacing-tap-target);
+  margin-block-start: var(--spacing-5);
+  padding-inline: var(--spacing-4);
+  border-radius: var(--rounded-md);
+  color: var(--color-primary);
+  background-color: var(--color-primary-tint);
+  text-align: center;
+  text-decoration: none;
+
+  &:active {
+    background-color: var(--color-surface-sunken);
+  }
+}
+
+// Only the message and Try again, centred (Design Note 3.8-T2 layouts, C1).
+.error {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.error-title {
+  @include typography('body-strong');
+
+  margin: 0;
+  color: var(--color-ink-primary);
+}
+
+.error-text {
+  @include typography('meta');
+
+  margin-block: var(--spacing-1) var(--spacing-5);
+  color: var(--color-ink-secondary);
+}
+
+.try-again {
+  @include button-secondary;
+
+  max-width: rem(320px);
+}

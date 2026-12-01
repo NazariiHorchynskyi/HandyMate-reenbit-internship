@@ -1,0 +1,64 @@
+@if (ready()) {
+  @if (failed()) {
+    <div class="page error">
+      <p class="error-title">Couldn't load.</p>
+      <p class="error-text">Check your signal and try again.</p>
+      <button type="button" class="try-again" (click)="tryAgain()">Try again</button>
+    </div>
+  } @else if (data(); as home) {
+    <div class="page">
+      <div #top class="top">
+        <div class="greeting">
+          @if (home.hasJobs) {
+            <p class="lead">
+              {{ home.businessName ? "Here's what's next," : "Here's what's next" }}
+            </p>
+          } @else {
+            <p class="lead">{{ home.businessName ? 'Welcome,' : 'Welcome' }}</p>
+          }
+          @if (home.businessName) {
+            <p class="business-name">{{ home.businessName }}</p>
+          }
+        </div>
+        <div class="heading-row">
+          <h2 class="heading">Visits in the next 3 days</h2>
+          @if (count(); as count) {
+            <span class="count" [class.hidden]="measuring()" [style.min-width.ch]="countWidth()">{{
+              count
+            }}</span>
+          }
+        </div>
+      </div>
+
+      <div #area class="cards-area" [class.measuring]="measuring()">
+        @if (kept().length > 0) {
+          <ul #list class="cards">
+            @for (visit of shown(); track visit.visitId) {
+              <li>
+                <app-home-visit-card
+                  [visit]="visit"
+                  [today]="now().date"
+                  (opened)="openJob(visit)"
+                />
+              </li>
+            }
+          </ul>
+        } @else if (home.hasJobs) {
+          <div class="empty">
+            <p class="empty-title">No visits in the next 3 days.</p>
+            <p class="empty-text">Tap Add job below to plan one.</p>
+          </div>
+        } @else {
+          <div class="empty">
+            <p class="empty-title">No jobs yet.</p>
+            <p class="empty-text">Tap Add job below to create your first one.</p>
+          </div>
+        }
+
+        @if (home.hasJobs) {
+          <a #seeAll class="see-all" routerLink="/jobs">See all jobs</a>
+        }
+      </div>
+    </div>
+  }
+}

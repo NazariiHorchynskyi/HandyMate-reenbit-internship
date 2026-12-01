@@ -1,6 +1,6 @@
 import { InjectionToken, Provider, inject } from '@angular/core';
 import { CurrentUserService } from '../../auth/current-user.service';
-import { pad, wallClock } from '../../shared/formatting/date';
+import { pad, wallClock } from '../formatting/date';
 
 /** The date and time now where the Provider works: `date` as `yyyy-MM-dd`, `time` as `HH:mm`. */
 export interface VisitNow {
