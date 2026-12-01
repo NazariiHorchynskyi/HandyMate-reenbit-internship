@@ -67,6 +67,7 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                  .Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version))
                  .ToList(),
              job.Version,
+             // The Estimate summary: read in a query of its own by GetAsync (a named argument is not allowed in a query).
              null))
         .SingleOrDefaultAsync(cancellationToken);
 
