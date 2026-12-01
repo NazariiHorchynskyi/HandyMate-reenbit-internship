@@ -59,9 +59,6 @@ import { VisitSheet, VisitSheetError } from '../visit-sheet/visit-sheet';
 import { VisitView } from '../visit-view';
 import { MAX_VISITS, VisitsPart, compareVisits } from '../visits-part/visits-part';
 
-/** The banner of a failed read, with Try again. */
-export const JOB_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try again.";
-
 /** A Job that is gone, or never was this Provider's (the API does not tell the two apart). */
 export const JOB_NOT_FOUND_MESSAGE = 'This job no longer exists.';
 
@@ -131,7 +128,8 @@ type Attempt =
  * sheet; no second request, no toast. A failed request (`toVisitError`) stays in the sheet with what was typed: no
  * signal or a server error is the danger banner with **Try again** (a Save runs again with the fields as they are
  * now, a Delete sends the same request); `409` and the `400` codes of a changed Job or Visit the amber banner with
- * **Reload** (reads the Job, closes the sheet; a failed read keeps the sheet and says so); field codes show under
+ * **Reload** (closes the sheet and reads the Job again, as Edit job does; a failed read is the screen's load error,
+ * Design Note 3.7-T3); field codes show under
  * their field; a `404` on add or edit closes the sheet and reads the Job at once, on delete it is done. A result
  * after the page is left (or the Job changed) is ignored. Back with the sheet open acts
  * as ✕, with one history entry (`OverlayHistory`, as My Items).
@@ -157,8 +155,9 @@ type Attempt =
  * banner's place, which sends the delete again with no dialog; a `409` shows the conflict banner with **Reload**, as for
  * Cancel job; a delete rule `400` reads the Job again and says why in an amber banner (the text of its code).
  *
- * States, as on the Customer card: a skeleton after 300 ms, "Couldn't load. Check your signal and try again." with
- * **Try again**, and a `404` (a problem body or a bare `404`) as "This job no longer exists." with "Back to jobs".
+ * States, as on the Customer card: a skeleton after 300 ms, the centred load error ("Couldn't load." and "Check your
+ * signal and try again." with **Try again**; also when a Reload fails to read the Job), and a `404` (a problem body or a
+ * bare `404`) as "This job no longer exists." with "Back to jobs".
  */
 @Component({
   selector: 'app-job-page',
@@ -218,7 +217,7 @@ export class JobPage {
    * about to change.
    */
   protected readonly busy = computed(
-    () => this.actionSaving() || this.saving() || this.reloading() || this.job.isLoading(),
+    () => this.actionSaving() || this.saving() || this.job.isLoading(),
   );
   /** The last Job action failed and shows a banner. */
   protected readonly failure = signal<JobFailure | null>(null);
@@ -234,7 +233,7 @@ export class JobPage {
     stream: ({ params }) => this.jobs.get(params),
   });
 
-  /** A read for Reload found the Job gone: the screen says so, as for a `404` of the first read. */
+  /** The Job was deleted but the Jobs list did not open: the screen says it is gone, as for a `404` of a read. */
   private readonly gone = linkedSignal({ source: this.id, computation: () => false });
 
   protected readonly notFound = computed(
@@ -269,8 +268,6 @@ export class JobPage {
 
   /** A request of the sheet is on its way. */
   protected readonly saving = signal(false);
-  /** Reload reads the Job again. */
-  protected readonly reloading = signal(false);
   /** What the last request failed with, shown in the sheet. */
   protected readonly error = signal<VisitSheetError | null>(null);
   /** Set at once by `send`, so a double tap sends once. */
@@ -334,7 +331,7 @@ export class JobPage {
   }
 
   protected addVisit(): void {
-    if (this.saving() || this.reloading() || this.actionSaving()) {
+    if (this.saving() || this.job.isLoading() || this.actionSaving()) {
       return;
     }
     this.openSheet(null);
@@ -344,7 +341,7 @@ export class JobPage {
   protected openVisit(index: number): void {
     if (
       this.saving() ||
-      this.reloading() ||
+      this.job.isLoading() ||
       this.actionSaving() ||
       this.job.value()?.visits[index] === undefined
     ) {
@@ -362,7 +359,7 @@ export class JobPage {
 
   /** The sheet closed (✕, Cancel, Esc, Discard or Close). Not while a request is on its way. */
   protected onSheetClosed(): void {
-    if (!this.saving() && !this.reloading()) {
+    if (!this.saving()) {
       this.closeSheet();
     }
   }
@@ -578,40 +575,16 @@ export class JobPage {
   }
 
   /**
-   * **Reload** of the amber banner: reads the Job again and closes the sheet. Typed values stay until the answer; a
-   * failed read keeps the sheet with "Couldn't load…" and Try again.
+   * **Reload** of the amber banner in the Visit sheet: the sheet closes and the Job is read again, as after Edit job
+   * (Design Note 3.7-T3). The Job stays on screen until the answer; a failed read is the screen's centred load error
+   * with **Try again**, and a `404` is "This job no longer exists.".
    */
-  protected async reload(): Promise<void> {
-    if (this.sending || this.reloading()) {
+  protected reload(): void {
+    if (this.sending || this.job.isLoading()) {
       return;
     }
-    const jobId = this.id();
-    this.reloading.set(true);
-    try {
-      const fresh: JobResponse = await firstValueFrom(this.jobs.get(jobId));
-      if (this.isCurrent(jobId)) {
-        this.job.set(fresh);
-        this.closeSheet(null);
-      }
-    } catch (failure) {
-      if (this.isCurrent(jobId)) {
-        if (isNotFound(failure)) {
-          this.closeSheet(null);
-          this.gone.set(true);
-        } else {
-          this.error.set({
-            kind: 'banner',
-            variant: 'danger',
-            message: JOB_LOAD_ERROR_MESSAGE,
-            action: 'reload-again',
-          });
-        }
-      }
-    } finally {
-      if (!this.destroyRef.destroyed) {
-        this.reloading.set(false);
-      }
-    }
+    this.closeSheet(null);
+    this.job.reload();
   }
 
   /** **Add estimate**: the new Estimate form of this Job. */

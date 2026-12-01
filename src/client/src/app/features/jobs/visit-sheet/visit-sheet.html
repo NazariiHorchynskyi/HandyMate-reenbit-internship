@@ -41,7 +41,7 @@
             [variant]="failed.variant"
             announce="alert"
             [actionLabel]="bannerActionLabel()"
-            [busy]="busy()"
+            [busy]="saving()"
             (action)="onBannerAction()"
             >{{ failed.message }}</app-banner
           >
@@ -144,7 +144,7 @@
         </div>
 
         @if (mode() === 'edit' && canDelete()) {
-          <button class="delete-button" type="button" [disabled]="busy()" (click)="askDelete()">
+          <button class="delete-button" type="button" [disabled]="saving()" (click)="askDelete()">
             Delete visit
           </button>
         }
@@ -166,7 +166,7 @@
         #footer
         appSheetFooter
         [dirty]="dirty()"
-        [busy]="busy()"
+        [busy]="saving()"
         [saving]="saving()"
         (closed)="closed.emit()"
       />

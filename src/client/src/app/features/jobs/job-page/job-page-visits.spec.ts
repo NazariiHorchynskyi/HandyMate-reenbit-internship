@@ -39,7 +39,6 @@ const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
 const ID = 'job-1';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 const CHANGED = ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere];
-const LOAD_ERROR = "Couldn't load. Check your signal and try again.";
 const NOT_FOUND = 'This job no longer exists.';
 
 function visit(
@@ -762,7 +761,8 @@ describe('JobPage: Visits', () => {
       expect(sheet()).not.toBeNull();
     });
 
-    it('holds Save and Cancel while Reload is on its way, takes no second one, and closes on the answer', async () => {
+    // Design Note 3.7-T3: Reload closes the sheet at once, as Edit job does; the Job stays on screen until the answer.
+    it('closes the sheet at once on Reload, opens no sheet while the Job is read, and shows the answer', async () => {
       await open();
       updateVisit.mockReturnValue(
         throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
@@ -770,21 +770,19 @@ describe('JobPage: Visits', () => {
       await openCard('Visit Alpha');
       await type('Purpose', 'Visit Alpha mine');
       await save();
-      const amber = banner(CHANGED)!;
       const answer = new Subject<JobResponse>();
       get.mockReturnValue(answer);
 
-      await tap(amber, 'Reload');
+      // A read on its way keeps the app unstable, so these taps only render (no `whenStable`).
+      named(banner(CHANGED)!, 'Reload')!.click();
+      harness.detectChanges();
 
       expect(get).toHaveBeenCalledTimes(2);
-      expect((named(openSheet(), 'Save') as HTMLButtonElement).disabled).toBe(true);
-      expect((named(openSheet(), 'Cancel') as HTMLButtonElement).disabled).toBe(true);
-      const reload = named(amber, 'Reload') as HTMLButtonElement;
-      expect(reload.disabled).toBe(true);
-      reload.click();
-      await settle();
-      expect(get).toHaveBeenCalledTimes(2);
-      expect(sheet()).not.toBeNull();
+      expect(sheet()).toBeNull();
+      expect(card('Visit Alpha')).not.toBeNull();
+      card('Visit Bravo')!.click();
+      harness.detectChanges();
+      expect(sheet()).toBeNull();
 
       answer.next(
         job({ visits: [{ ...ALPHA, purpose: 'Visit Alpha theirs', version: 9 }, BRAVO] }),
@@ -900,7 +898,8 @@ describe('JobPage: Visits', () => {
       }
     });
 
-    it('keeps the sheet when Reload fails, says "Couldn\'t load", and Try again reads and closes', async () => {
+    // Design Note 3.7-T3 (load error on all screens): a failed read after Reload is a failed load of the screen.
+    it('closes the sheet and shows the centred load error when Reload fails, with no banner; Try again reads the Job and shows it', async () => {
       await open();
       updateVisit.mockReturnValue(
         throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
@@ -912,17 +911,20 @@ describe('JobPage: Visits', () => {
       get.mockReturnValueOnce(throwError(NO_SIGNAL));
       await tap(banner(CHANGED)!, 'Reload');
 
-      expect(sheet()).not.toBeNull();
-      expect(field('Purpose').value).toBe('Visit Alpha mine');
+      expect(sheet()).toBeNull();
       expect(text(root())).not.toContain(NOT_FOUND);
-      const failed = banner(LOAD_ERROR)!;
-      expect(failed).not.toBeNull();
+      const error = root().querySelector('app-load-error');
+      expect(error).not.toBeNull();
+      expect(text(error!)).toContain("Couldn't load.");
+      expect(text(error!)).toContain('Check your signal and try again.');
+      expect(root().querySelector('app-banner')).toBeNull();
+      expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
 
       get.mockReturnValueOnce(of(job({ visits: [{ ...ALPHA, purpose: 'Visit Alpha theirs' }] })));
-      await tap(failed, 'Try again');
+      await tap(root(), 'Try again');
 
       expect(get).toHaveBeenCalledTimes(3);
-      expect(sheet()).toBeNull();
+      expect(root().querySelector('app-load-error')).toBeNull();
       expect(card('Visit Alpha theirs')).not.toBeNull();
     });
 
