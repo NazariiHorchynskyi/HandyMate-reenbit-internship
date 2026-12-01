@@ -19,7 +19,7 @@ The server side of creating an Estimate from a Job: `POST /api/jobs/{jobId}/esti
 2. The handler loads the Job through the isolation filter. Checks in this order: `404` (missing or another Provider's Job), `job.locked` (Canceled), `job.completed_locked` (Completed), `409 estimate.already_exists`, `estimate.items_required`, then each item (`quantity > 0`, `unitPrice >= 0`).
 3. It copies the Customer's name, the first phone by `Position` (or none) and the Job's address onto a Draft; `CreatedOn` is today in the Provider's time zone.
 4. `Provider.TakeNextEstimateNumber()` raises `LastEstimateNumber` and `Provider.Version` by 1 and gives `E-0001`, `E-0002`… (`E-{n:D4}`, no upper limit).
-5. The Estimate and the Provider are saved in one `SaveChanges`, so a failed save does not use the number. On a Provider version conflict the handler reads again and repeats from step 2, up to 3 times, then answers `409 resource.changed_elsewhere`. A double tap finds the Estimate on the repeat and gets `estimate.already_exists`; the unique index on `JobId` is mapped to the same code, never `500`.
+5. The Estimate and the Provider are saved in one `SaveChanges`, so a failed save does not use the number. On a Provider version conflict the handler does not repeat: it reads the Job once more, and if the Job now has an Estimate (a double tap) answers `409 estimate.already_exists`, otherwise `409 resource.changed_elsewhere` and the client reads again, as for every other change. The unique index on `JobId` is mapped to `estimate.already_exists` too, never `500`.
 6. The answer is `201` with the saved Estimate and a `Location` header.
 7. `Job.Cancel` sets the Job's Estimate to `Canceled` and `Job.MoveToActive` sets a `Canceled` one to `Draft`, in the same save (FR20).
 8. `GET /api/estimates/{id}` returns the Estimate, its items by `Position` and the company block read live from the profile (`logoUrl`, name, phones, address). `GET /api/jobs/{id}` adds `estimate: { id, number, status, createdOn, subtotal }` or `null`; `subtotal` is the sum of `unitPrice × quantity`, without tax.
@@ -72,7 +72,7 @@ There is no Customer data, address, number, date or status in the body. Success 
 | `400 validation.failed` | `estimate.item_type_required` | `items[i].type` | No type |
 | `400 validation.failed` | `estimate.item_taxable_required` | `items[i].taxable` | No tax flag |
 | `400 validation.failed` | `estimate.item_quantity_required` / `_out_of_range` | `items[i].quantity` | Quantity rules |
-| `409` | `resource.changed_elsewhere` | | Three repeats lost to other saves of the Provider |
+| `409` | `resource.changed_elsewhere` | | The save lost to another save of the Provider; not repeated |
 
 `error-messages.ts` gets `estimate.items_required` and `estimate.already_exists` in this task; the texts for the `estimate.item_*` codes belong to the form (4.1-T2 and 4.2). The checks run in the order of the table; the item rules report every bad field at once.
 
@@ -83,7 +83,7 @@ There is no Customer data, address, number, date or status in the body. Success 
 - **Pros:**
   - No new table; the same pattern as `Job.AddVisit`; a Domain rule that is easy to test; saved with the Estimate in one transaction.
 - **Cons:**
-  - A new Estimate can give a `409` to a profile edit open elsewhere; parallel saves need the repeat.
+  - A new Estimate can give a `409` to a profile edit open elsewhere; a parallel save gets `409` and the client reads again.
 
 #### Option B: a separate counters table
 - **Pros:**
@@ -137,11 +137,31 @@ There is no Customer data, address, number, date or status in the body. Success 
 ## 5. Risks and impact
 1. **Base branch:** 3.7 and 3.8 both add `ListJobs` and neither has `main`, so merging may conflict in `JobsController.cs`, `openapi.json` and the client. Merge them first and regenerate instead of merging by hand.
 2. **Provider version:** a new Estimate can give one `409` to a profile edit open on another device; the Company profile screen already handles it.
-3. **Parallel saves:** the repeat is limited to 3; more parallel saves for one Provider end with `409`, not expected for one user.
+3. **Parallel saves:** there is no repeat, so a second save at the same moment for one Provider ends with `409 resource.changed_elsewhere`; not expected for one user, and a double tap on one Job still gets `estimate.already_exists`.
 4. **Cancel and Move to Active:** a mistake here would leave a wrong Estimate status on a canceled Job; their tests change.
 5. **Isolation:** the Estimate is read through the isolation filter; tests check that Provider B gets `404` on A's Job and Estimate.
 6. **Incomplete profile:** the company block may have empty values and the Estimate is still created; blocking is for the link (4.4).
 7. **CI:** commit (a) fails the checks on purpose; the pull request is not merged before commit (b).
+8. **Accepted risk, Estimate and Job status:** making an Estimate does not raise `Job.Version`, so a Cancel and a create that run at the same moment on two devices can both succeed: the Job ends Canceled with a Draft Estimate that was not canceled. It needs two devices within milliseconds for one user, so it is accepted and not fixed. The way to close it later is to raise `Job.Version` when an Estimate is attached (a stale Cancel then gets `409`); the cost is that adding or deleting a Visit at the same moment also gets a `409`. Locking in a transaction alone does not close it, because the two requests read the Job separately.
+
+## 5a. Changes during implementation
+What the code does that the sections above did not say, or say differently. The first group matters for the form (4.1-T2) and the Job screen.
+
+### For the frontend
+1. **The `estimate.item_*` codes are not published.** The nine codes are returned in `errors[].code` on `items[i].field`, but they are not in `ErrorCodes`, the OpenAPI document or the generated `ApiProblemDetailsCode`, because that enum needs a text for each code (`ERROR_MESSAGES` is a `Record`) and the texts belong to the form. The form task (4.1-T2) must add the nine codes to `ErrorCodes` and their texts, then regenerate the client. Until then the client sees them only as plain strings. Only `estimate.items_required` and `estimate.already_exists` are typed and have texts ("Add at least one item.", "This job already has an estimate.").
+2. **`estimate.already_exists` is a `409` with no field.** On it the form should read the Job again and open the Estimate it now shows in `estimate`, not show an error. `job.locked` and `job.completed_locked` come on the field `jobId`; they are form-level errors, not field errors.
+3. **The request fields are all nullable in the generated client** (`name`, `unitPrice`, `type`, `taxable`, `quantity` and `items` are `T | undefined`), on purpose: a missing value is a field error, not a failed request. A `type` that is not `Service` or `Material`, or a number where a string is expected, makes the whole body unreadable: `400 validation.failed` with no field errors. A `null` item gives all five field errors for its index.
+4. **`JobResponse.estimate`** is `EstimateSummaryResponse | undefined` (`id`, `number`, `status`, `createdOn`, `subtotal`). Every answer that returns a Job carries it: read, create, Cancel and Move to Active. After Cancel its `status` is `Canceled`; after Move to Active it is `Draft` again. Five existing client specs got `estimate: undefined` in their `JobResponse` fixtures.
+5. **Formats:** `unitPrice` and `subtotal` are JSON numbers (the client formats them as USD); phones are 10 digits for the Customer and for each company phone; `createdOn` is a plain date; `logoUrl` is a 15-minute link, so the client does not store it. Every answer has `Cache-Control: no-store`; `POST` answers `201` with `Location: /api/estimates/{id}`.
+6. **`Estimate.version`** is 0 for a new Estimate and rises by 1 each time its Job is canceled or moved back to Active. There is no endpoint that takes it yet.
+
+### For the server
+7. **No repeat of a lost save.** The note first said the handler repeats up to 3 times. It does not: it checks once whether the Job has an Estimate now (`estimate.already_exists`) and otherwise answers `409 resource.changed_elsewhere`. Only the `Provider.Version` conflict and the number index lead there. The contract did not change; the frontend should treat `resource.changed_elsewhere` on create as it does everywhere else (read the Job again, then offer to try again).
+8. **`Estimate.Version` rises on status changes.** The note said only "0 for a new one"; `Job.Cancel` and `Job.MoveToActive` raise it by 1 (an Estimate that is already Canceled is left as it is). Any status, Approved included, goes to Canceled and back to Draft, as the Epic 4 rule says (the earlier approval is voided).
+9. **`JobRepository.FindAsync` always loads the Estimate** with its items, so Visit changes read it too (one extra join). Cancel and Move to Active need it; a separate method can come if this shows up in a measurement.
+10. **A duplicate number** (the unique index on the Provider and the number) is mapped like a lost Provider version: `409 resource.changed_elsewhere`, after the same check for an existing Estimate.
+11. **Quantity upper limit** stays open, with the item limit, for Story 4.2 (in the deferred work).
+12. **Tests are one block with the code.** The two-commit plan (a) failing tests and stubs, (b) code was not followed: tests and code were written together. A test now pins the cost of decision A: a Tax settings save made from the Provider version read before an Estimate was made gets `409`, and one made from the version read again is saved.
 
 ## 6. Technologies
 - .NET SDK – 10.0.403, ASP.NET Core Web API 10.0.
