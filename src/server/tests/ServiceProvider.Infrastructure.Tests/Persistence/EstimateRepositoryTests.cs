@@ -126,6 +126,28 @@ public sealed class EstimateRepositoryTests
         Assert.Empty(staleJob.ChangeTracker.Entries());
     }
 
+    // The Provider's version is not the only guard of a number: the unique index on the Provider and the number is the last
+    // one. Here the counter is put back, so the version still matches and only the index refuses the repeated number.
+    [Fact]
+    public async Task A_repeated_Provider_number_is_changed_elsewhere_and_saves_nothing()
+    {
+        var seed = await SeedAsync();
+        var secondJobId = await SaveJobAsync(seed.Provider.Id, seed.CustomerId);
+        await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+        await using (var reset = await CreateContextAsync(currentProviderId: null))
+        {
+            await reset.Database.ExecuteSqlAsync($"UPDATE Providers SET LastEstimateNumber = 0 WHERE Id = {seed.Provider.Id}");
+        }
+
+        await using var repeated = await PrepareAsync(seed.Provider.Id, secondJobId);
+        var result = await repeated.SaveAsync();
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, result);
+        Assert.Equal(1, await CountEstimatesAsync(seed.Provider.Id));
+        Assert.Equal(0, (await LoadProviderAsync(seed.Provider.Id)).LastEstimateNumber);
+        Assert.Empty(repeated.TrackedEntries);
+    }
+
     [Fact]
     public async Task Cancel_and_Move_to_Active_change_the_Estimate_in_the_same_save_and_raise_only_the_Job_version()
     {
@@ -356,6 +378,8 @@ public sealed class EstimateRepositoryTests
     private sealed class Prepared(AppDbContext dbContext, EstimateRepository repository) : IAsyncDisposable
     {
         public Task<EstimateSaveResult> SaveAsync() => repository.SaveChangesAsync(CancellationToken.None);
+
+        public IReadOnlyList<object> TrackedEntries => [.. dbContext.ChangeTracker.Entries()];
 
         public ValueTask DisposeAsync() => dbContext.DisposeAsync();
     }
