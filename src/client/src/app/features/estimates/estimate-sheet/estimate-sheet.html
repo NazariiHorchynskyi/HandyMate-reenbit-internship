@@ -1,0 +1,70 @@
+<article class="sheet">
+  <div class="company">
+    <div class="logo" [class.image]="logoUrl()" aria-hidden="true">
+      @if (logoUrl(); as url) {
+        <img class="logo-image" [src]="url" alt="" (error)="logoBroken.set(true)" />
+      } @else {
+        <span class="initials">{{ initials() }}</span>
+      }
+    </div>
+    @if (company().businessName) {
+      <p class="business">{{ company().businessName }}</p>
+    }
+    @for (phone of phones(); track $index) {
+      <p class="line">{{ phone }}</p>
+    }
+    @if (company().address) {
+      <p class="line">{{ company().address }}</p>
+    }
+  </div>
+
+  <div class="divider"></div>
+
+  @if (number(); as n) {
+    <div class="number-row">
+      <h2 class="number">{{ n.text }}</h2>
+      <app-status-chip [word]="n.word" [family]="n.family" />
+    </div>
+    <p class="meta">{{ n.created }}</p>
+  } @else {
+    <p class="meta">Number and date after Save</p>
+  }
+
+  <div class="title-row">
+    <p class="title">{{ title() }}</p>
+    <ng-content select="[appEstimateTitleEnd]" />
+  </div>
+
+  <section class="for" [attr.aria-labelledby]="forId">
+    <h3 [id]="forId" class="for-label">For</h3>
+    <p class="customer-name">{{ customer().name }}</p>
+    @if (customer().address) {
+      <p class="customer-line">{{ customer().address }}</p>
+    }
+    @if (customerPhone(); as phone) {
+      <p class="customer-line">{{ phone }}</p>
+    }
+  </section>
+
+  <section class="items" [attr.aria-labelledby]="itemsId">
+    <h3 [id]="itemsId" class="items-label">Items</h3>
+    @if (items().length > 0) {
+      <ul class="rows">
+        @for (item of items(); track $index) {
+          <li><app-estimate-line [item]="item" /></li>
+        }
+      </ul>
+    } @else if (editable()) {
+      <div class="rows" aria-hidden="true">
+        @for (row of emptyRows; track row) {
+          <div class="empty-row"></div>
+        }
+      </div>
+    }
+    @if (editable()) {
+      <button class="add-item" type="button">Add item</button>
+    }
+  </section>
+
+  <app-estimate-totals [subtotal]="subtotal()" [tax]="tax" [total]="total()" />
+</article>
