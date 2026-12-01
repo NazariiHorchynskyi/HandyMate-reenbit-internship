@@ -132,7 +132,7 @@ let visitQueue: CreateVisitRequest[] = [];
       <h2 id="choose-customer-title">Choose customer</h2>
       <button type="button" aria-label="Close" (click)="closed.emit()">✕</button>
       @for (customer of customers; track customer.id) {
-        <button type="button" (click)="chosen.emit(customer)">{{ customer.name }}</button>
+        <button type="button" (click)="choose(customer)">{{ customer.name }}</button>
       }
       <button type="button" (click)="addNew()">New customer</button>
     </div>
@@ -144,8 +144,13 @@ class ChooseCustomerStub {
   readonly chosen = output<ChosenCustomer>();
   readonly closed = output<void>();
 
+  /** A new object on each tap, as the real Choose customer builds one: the page must tell Customers apart by id. */
+  protected choose(customer: ChosenCustomer): void {
+    this.chosen.emit({ ...customer });
+  }
+
   protected addNew(): void {
-    this.chosen.emit(DAN);
+    this.chosen.emit({ ...DAN });
   }
 }
 
@@ -674,8 +679,62 @@ describe('NewJobPage', () => {
   });
 
   describe('Address', () => {
-    it('keeps an Address the Provider typed when the first Customer is chosen', async () => {
+    it('follows each change of the Customer: filled, cleared for a Customer without one, filled again', async () => {
       await open();
+      expect(field('Address').value).toBe('');
+
+      await chooseCustomer(ANN);
+
+      expect(field('Address').value).toBe(ANN.addresses[0].text);
+
+      await chooseCustomer(BOB);
+
+      expect(text(customerRow())).toContain(BOB.name);
+      expect(field('Address').value).toBe('');
+
+      await chooseCustomer(CARA);
+
+      expect(text(customerRow())).toContain(CARA.name);
+      expect(field('Address').value).toBe(CARA.addresses[0].text);
+    });
+
+    it("replaces an Address typed before the first Customer with that Customer's first Address", async () => {
+      await open();
+      await type('Address', '55 Typed St, Austin, TX');
+
+      await chooseCustomer(ANN);
+
+      expect(text(customerRow())).toContain(ANN.name);
+      expect(field('Address').value).toBe(ANN.addresses[0].text);
+    });
+
+    it('clears an Address typed before the first Customer when that Customer has none', async () => {
+      await open();
+      await type('Address', '55 Typed St, Austin, TX');
+
+      await chooseCustomer(BOB);
+
+      expect(text(customerRow())).toContain(BOB.name);
+      expect(field('Address').value).toBe('');
+    });
+
+    it('replaces an Address edited by hand when the Customer is changed, and keeps the rest of the form', async () => {
+      await open();
+      await chooseCustomer(ANN);
+      await type('Address', '55 Typed St, Austin, TX');
+      await type('Job description', 'Fix the leak');
+      await addVisit(visitOf(1));
+
+      await chooseCustomer(CARA);
+
+      expect(field('Address').value).toBe(CARA.addresses[0].text);
+      expect(field('Job description').value).toBe('Fix the leak');
+      expect(text(newJob())).toContain(shownTime(visitOf(1)));
+    });
+
+    it('keeps an Address edited by hand when the same Customer is chosen again', async () => {
+      await open();
+      await chooseCustomer(ANN);
       await type('Address', '55 Typed St, Austin, TX');
 
       await chooseCustomer(ANN);
@@ -684,48 +743,14 @@ describe('NewJobPage', () => {
       expect(field('Address').value).toBe('55 Typed St, Austin, TX');
     });
 
-    it('keeps a typed Address when the first Customer has none, and a later Customer does not fill it', async () => {
+    it('fills an emptied Address when the same Customer is chosen again', async () => {
       await open();
-      await type('Address', '55 Typed St, Austin, TX');
-
-      await chooseCustomer(BOB);
       await chooseCustomer(ANN);
-
-      expect(field('Address').value).toBe('55 Typed St, Austin, TX');
-    });
-
-    it('is filled with the first Address of the first Customer chosen', async () => {
-      await open();
-      expect(field('Address').value).toBe('');
+      await type('Address', '');
 
       await chooseCustomer(ANN);
 
       expect(field('Address').value).toBe(ANN.addresses[0].text);
-    });
-
-    it('stays empty for a Customer without an Address', async () => {
-      await open();
-
-      await chooseCustomer(BOB);
-
-      expect(text(customerRow())).toContain(BOB.name);
-      expect(field('Address').value).toBe('');
-    });
-
-    it('keeps the filled Address, and then a typed one, when the Customer is changed', async () => {
-      await open();
-      await chooseCustomer(ANN);
-
-      await chooseCustomer(CARA);
-
-      expect(text(customerRow())).toContain(CARA.name);
-      expect(field('Address').value).toBe(ANN.addresses[0].text);
-
-      await type('Address', '55 Typed St, Austin, TX');
-      await chooseCustomer(BOB);
-
-      expect(text(customerRow())).toContain(BOB.name);
-      expect(field('Address').value).toBe('55 Typed St, Austin, TX');
     });
 
     it('sends no Customer request when the Address is edited', async () => {
@@ -1219,6 +1244,7 @@ describe('NewJobPage', () => {
 
       expect(text(newJob())).not.toContain(gone);
       expect(text(customerRow())).toContain(CARA.name);
+      expect(field('Address').value).toBe(CARA.addresses[0].text);
     });
 
     it('shows "Couldn\'t save…" with Try again when there is no signal, and keeps every value', async () => {
@@ -1343,6 +1369,27 @@ describe('NewJobPage', () => {
       await type('Address', '14 Oak St, Austin, TX');
 
       expect(text(newJob())).not.toContain(invalid);
+    });
+
+    it('removes the text of an Address server error when a new Customer replaces the Address', async () => {
+      const invalid = ERROR_MESSAGES[ApiProblemDetailsCode.Job_address_invalid];
+      await open();
+      await fillValid();
+
+      await saveAnswered(
+        400,
+        problem(400, ApiProblemDetailsCode.Validation_failed, [
+          { field: 'address', code: ApiProblemDetailsCode.Job_address_invalid },
+        ]),
+        () => text(newJob()).includes(invalid),
+      );
+      expect(field('Address').getAttribute('aria-invalid')).toBe('true');
+
+      await chooseCustomer(CARA);
+
+      expect(field('Address').value).toBe(CARA.addresses[0].text);
+      expect(text(newJob())).not.toContain(invalid);
+      expect(field('Address').getAttribute('aria-invalid')).toBeNull();
     });
 
     it('keeps the Customer text and sends nothing on a second Save that finds the typed fields invalid', async () => {

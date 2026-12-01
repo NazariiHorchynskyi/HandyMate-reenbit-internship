@@ -62,8 +62,10 @@ interface Failure {
  *
  * - **Customer** is a row: the hint "Choose customer", or the chosen Customer's name, email and phone. A tap opens
  *   `<app-choose-customer>` in place of the sheet. The page keeps every value in its signals, so the form is drawn
- *   again with them when the child closes. The first Customer chosen fills the Address with its first Address when the
- *   field is empty; a typed Address is kept, and later Customers keep what is there (typed or not).
+ *   again with them when the child closes. Each Customer chosen, the first one or a different one, replaces the Address
+ *   with its first Address, or clears it when it has none, also over an Address typed by hand (BUG-008; Story 3.1, BA
+ *   decision, 30 Nov 2026). Choosing the Customer that is already there keeps an Address that is there and fills an
+ *   empty one (design note of BUG-008, waiting for the BA to confirm).
  * - **Address** is optional, with the Customer Address rules (`shared/validation/address-rules.ts`).
  * - **Job description** is one trimmed line (a `<textarea>` so it wraps): Enter does nothing and pasted line breaks
  *   become a space. There is no limit while typing; over 100 characters shows an error on Save.
@@ -150,9 +152,6 @@ export class NewJobPage {
    * visit with it, and the Visit sheet shows every Visit view only.
    */
   protected readonly visitsReadOnly = false;
-  /** The Address was filled from the first Customer chosen: later Customers keep what is there. */
-  private addressFilled = false;
-
   /** Save is on its way (and stays so once the Job is saved: the sheet is about to go). */
   protected readonly saving = signal(false);
   /** Set at once by `send`, before the signal is rendered, so a double tap on Save sends once. */
@@ -266,16 +265,15 @@ export class NewJobPage {
     if (this.child() !== 'chooseCustomer') {
       return;
     }
+    const changed = this.customer()?.id !== customer.id;
     this.customer.set(customer);
     // "This customer is no longer available" is about the Customer that was there.
     this.serverCustomerErrors.set([]);
-    // The first Customer fills an empty Address (a typed one is kept); later ones keep it, even when it is empty.
-    if (!this.addressFilled) {
-      this.addressFilled = true;
-      const address = this.form.address().value;
-      if (address().trim() === '') {
-        address.set(customer.addresses[0]?.text ?? '');
-      }
+    // A new Customer replaces the Address with its first one, or clears it; the same Customer again keeps an Address
+    // that is there and fills an empty one.
+    const address = this.form.address().value;
+    if (changed || address().trim() === '') {
+      address.set(customer.addresses[0]?.text ?? '');
     }
     this.closeChild('customer');
   }

@@ -11,7 +11,7 @@
 
 ## 2. Data flow
 1. **Choose.** The Provider taps the Customer row, and Choose customer opens in place of the sheet. They pick a Customer from the list, or create one with New customer; `chosen` brings back the Customer with its Addresses.
-2. **Apply the rule.** `onChosen()` sets the Customer and clears the Customer's server error, as today. If the chosen Customer is a different one from the Customer already in the form (or there was none), the Address field is set to the Customer's first Address, or to `''` when it has none, whatever the field held, typed by hand or filled before. Choosing the Customer that is already in the form changes nothing (see 3 and 7).
+2. **Apply the rule.** `onChosen()` sets the Customer and clears the Customer's server error, as today. If the chosen Customer is a different one from the Customer already in the form (or there was none), the Address field is set to the Customer's first Address, or to `''` when it has none, whatever the field held, typed by hand or filled before. Choosing the Customer that is already in the form keeps an Address that is there and fills an empty one (see 3 and 7).
 3. **Form comes back.** The sheet is drawn again with the new Customer and Address; Job description and Visits keep their values, and the focus goes back to the Customer row. Because the Address value changes, an Address server error from an earlier Save goes with it (Signal Forms drops it on a new value).
 4. **Save.** Unchanged: the Address in the field is sent, trimmed, and an empty one is left out of the request.
 
@@ -36,7 +36,7 @@
 
 ### Choosing the same Customer again
 
-#### Option A: Same Customer: keep the Address as it is
+#### Option A: Same Customer: keep the Address as it is (fill it only when it is empty)
 - **Pros:**
   - The rule speaks of choosing a Customer "for the first time or to change the Customer"; picking the same one again is neither.
   - A Provider who opens Choose customer just to check, and taps the same name, doesn't lose an Address they edited by hand.
@@ -70,7 +70,7 @@
 - Vitest – 5.0.5, jsdom – 30.1.3.
 
 ## 7. Questions for the BA/QA intern
-- **Requirements:** When the Provider opens Choose customer and picks the **same** Customer that is already in the form, should a hand-edited Address be kept (proposed) or replaced with the Customer's first Address?
+- **Requirements:** When the Provider opens Choose customer and picks the **same** Customer that is already in the form, should a hand-edited Address be kept (proposed) or replaced with the Customer's first Address? An empty Address is filled in either case.
 - **Acceptance criteria:** None beyond that; the rest is covered by Story 3.1 and the steps of BUG-008.
 - **Testing:** The bug report did not check an Address typed by hand before the first Customer is chosen; after the fix it is replaced too, and the manual checks will include it.
 - **Future considerations:** None.
