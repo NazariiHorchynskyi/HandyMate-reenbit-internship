@@ -63,7 +63,7 @@ public sealed class Estimate : IProviderOwned
     /// <param name="job">An Active Job without an Estimate.</param>
     /// <param name="customer">The Customer of <paramref name="job"/>.</param>
     /// <param name="utcNow">The creation time, with a zero offset.</param>
-    /// <param name="items">At least 1; each name trimmed, one line, up to 100 characters; price 0 to 999,999.99 with at most 2 decimals; quantity above 0.</param>
+    /// <param name="items">1 to <see cref="EstimateRules.MaxItems"/>; each name trimmed, one line, up to 100 characters; price 0 to 999,999.99 with at most 2 decimals; quantity from 1 to <see cref="EstimateRules.QuantityMax"/>.</param>
     /// <exception cref="ArgumentException">A value breaks a rule, or the Job and Customer are not the Provider's own.</exception>
     /// <exception cref="InvalidOperationException">The Job is not Active or already has an Estimate.</exception>
     public static Estimate Create(
@@ -96,6 +96,11 @@ public sealed class Estimate : IProviderOwned
         if (items.Count == 0)
         {
             throw new ArgumentException("An Estimate needs at least one Line item.", nameof(items));
+        }
+
+        if (items.Count > EstimateRules.MaxItems)
+        {
+            throw new ArgumentException($"An Estimate can have at most {EstimateRules.MaxItems} Line items.", nameof(items));
         }
 
         // Checks the UTC offset and the time zone too.
@@ -187,7 +192,8 @@ public sealed class Estimate : IProviderOwned
 
         if (!EstimateRules.IsValidQuantity(item.Quantity))
         {
-            throw new ArgumentException("A quantity must be above 0.", nameof(item));
+            throw new ArgumentException(
+                $"A quantity must be from 1 to {EstimateRules.QuantityMax}.", nameof(item));
         }
 
         return item with { Name = name };

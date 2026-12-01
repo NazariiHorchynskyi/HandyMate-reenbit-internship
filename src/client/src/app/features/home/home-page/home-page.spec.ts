@@ -96,6 +96,7 @@ function job(id: string): JobResponse {
     createdOn: '2026-11-18',
     canceledOn: undefined,
     paidOn: undefined,
+    estimate: undefined,
     customer: {
       id: 'c-oak-lane',
       name: 'Oak Lane Rentals',

@@ -1472,7 +1472,7 @@
           "Estimates"
         ],
         "summary": "Makes the Draft Estimate of a Job of the signed-in Provider from its Line items (Story 4.1).",
-        "description": "The answer is `201` with the Estimate (`status` `Draft`, `version` 0, the next number of the Provider such as `E-0001`, `createdOn` today in the Provider's time zone, the Customer's name and first phone and the Job's address copied, the items in the order sent, the `company` block read live from the profile) and its address in `Location`. A Job has at most one Estimate. The checks run in this order: a missing or another Provider's Job is `404 resource.not_found`; a Canceled Job is `400 validation.failed` with `job.locked` on `jobId`; a Completed Job is `job.completed_locked` on `jobId`; a Job that already has an Estimate, or a second tap on the same Job, is `409 estimate.already_exists`; no Line item is `estimate.items_required` on `items`; then every bad Line item field is reported at once on `items[i].field` (`estimate.item_*` codes: quantity above 0, unit price 0 to 999999.99 with at most 2 decimals, name trimmed on one line up to 100 characters), and nothing is saved. A save that lost to another change of the Provider (a profile edit, or another Estimate made at the same moment) is `409 resource.changed_elsewhere` and is not repeated, so the client reads again; a double tap is still `estimate.already_exists`; the number is not used by a save that failed. Making an Estimate does not change the Job's `version`.",
+        "description": "The answer is `201` with the Estimate (`status` `Draft`, `version` 0, the next number of the Provider such as `E-0001`, `createdOn` today in the Provider's time zone, the Customer's name and first phone and the Job's address copied, the items in the order sent, the `company` block read live from the profile) and its address in `Location`. A Job has at most one Estimate. The checks run in this order: a missing or another Provider's Job is `404 resource.not_found`; a Canceled Job is `400 validation.failed` with `job.locked` on `jobId`; a Completed Job is `job.completed_locked` on `jobId`; a Job that already has an Estimate, or a second tap on the same Job, is `409 estimate.already_exists`; no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (`estimate.item_*` codes: quantity 1 to 999, unit price 0 to 999999.99 with at most 2 decimals, name trimmed on one line up to 100 characters), and nothing is saved. A save that lost to another change of the Provider (a profile edit, or another Estimate made at the same moment) is `409 resource.changed_elsewhere` and is not repeated, so the client reads again; a double tap is still `estimate.already_exists`; the number is not used by a save that failed. Making an Estimate does not change the Job's `version`.",
         "operationId": "CreateEstimate",
         "parameters": [
           {
@@ -3514,7 +3514,17 @@
               "job.not_canceled",
               "job.locked",
               "estimate.items_required",
-              "estimate.already_exists"
+              "estimate.too_many_items",
+              "estimate.already_exists",
+              "estimate.item_name_required",
+              "estimate.item_name_too_long",
+              "estimate.item_name_invalid",
+              "estimate.item_price_required",
+              "estimate.item_price_out_of_range",
+              "estimate.item_type_required",
+              "estimate.item_taxable_required",
+              "estimate.item_quantity_required",
+              "estimate.item_quantity_out_of_range"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -3621,7 +3631,17 @@
               "job.not_canceled",
               "job.locked",
               "estimate.items_required",
-              "estimate.already_exists"
+              "estimate.too_many_items",
+              "estimate.already_exists",
+              "estimate.item_name_required",
+              "estimate.item_name_too_long",
+              "estimate.item_name_invalid",
+              "estimate.item_price_required",
+              "estimate.item_price_out_of_range",
+              "estimate.item_type_required",
+              "estimate.item_taxable_required",
+              "estimate.item_quantity_required",
+              "estimate.item_quantity_out_of_range"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -3946,8 +3966,10 @@
             "nullable": true
           },
           "quantity": {
+            "maximum": 999,
+            "minimum": 1,
             "type": "integer",
-            "description": "A whole number above 0, as a JSON number.",
+            "description": "A whole number from 1 to 999, as a JSON number; outside is `estimate.item_quantity_out_of_range`. A value that is not a JSON whole number in the int range (a string, a fraction, 3000000000) makes the whole body unreadable (`validation.failed` without field errors).",
             "format": "int32",
             "nullable": true
           }
@@ -3961,11 +3983,13 @@
         "type": "object",
         "properties": {
           "items": {
+            "maxItems": 20,
+            "minItems": 1,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CreateEstimateItemRequest"
             },
-            "description": "At least 1 Line item, in the order to show them (a missing or empty list is `estimate.items_required` on `items`); the upper limit comes with the item picker.",
+            "description": "1 to 20 Line items, in the order to show them. A missing or empty list is `estimate.items_required` and more than 20 is `estimate.too_many_items`, both on `items` without item field errors.",
             "nullable": true
           }
         },

@@ -209,8 +209,10 @@ public sealed class EstimateTests
     {
         var (provider, job, customer) = Given();
 
-        Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [.. Enumerable.Repeat(Valve, 21)]));
+        var exception = Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [.. Enumerable.Repeat(Valve, 21)]));
 
+        Assert.Equal("items", exception.ParamName);
+        Assert.Contains("20", exception.Message, StringComparison.Ordinal);
         AssertNothingChanged(provider, job);
     }
 

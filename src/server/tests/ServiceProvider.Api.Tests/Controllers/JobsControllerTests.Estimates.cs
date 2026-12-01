@@ -515,12 +515,36 @@ public sealed partial class JobsControllerTests
     [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Material","taxable":true,"quantity":"2"}]}""")]
     [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Material","taxable":true,"quantity":1.5}]}""")]
     [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Material","taxable":"yes","quantity":1}]}""")]
+    [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Material","taxable":true,"quantity":3000000000}]}""")]
     public async Task An_unreadable_Line_item_returns_400_validation_failed_without_field_errors(string json)
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var provider = await SignUpAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+        using var request = new HttpRequestMessage(HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()))
+        {
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", provider.AccessToken);
+
+        using var response = await client.SendAsync(request);
+
+        await AssertUnreadableBodyAsync(response);
+        Assert.Equal(0, await CountEstimatesAsync(factory, provider));
+    }
+
+    // The test server does not enforce [RequestSizeLimit] (Kestrel does), so this test runs the API on Kestrel.
+    [Fact]
+    public async Task A_create_body_over_the_size_limit_returns_400_validation_failed_without_field_errors_and_saves_nothing()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        factory.UseKestrel(0);
+        factory.StartServer();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+        var json = JsonSerializer.Serialize(new { items = new[] { EstimateItem(new string('a', 65 * 1024), 45m, "Material", true, 2) } });
         using var request = new HttpRequestMessage(HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()))
         {
             Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),

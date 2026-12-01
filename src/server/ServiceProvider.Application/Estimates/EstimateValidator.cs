@@ -5,9 +5,10 @@ using ServiceProvider.Domain.Estimates;
 namespace ServiceProvider.Application.Estimates;
 
 /// <summary>
-/// The field errors of a new Estimate's Line items, found before anything is saved (Design Note 4.1-T1, section 2): no item
-/// is <c>estimate.items_required</c> on <c>items</c>; otherwise every bad field of every item is reported at once, each on
-/// <c>items[i].field</c>.
+/// The field errors of a new Estimate's Line items, found before anything is saved (Design Note 4.1-T1, section 2, and
+/// 4.2-T1): no item is <c>estimate.items_required</c> and more than <see cref="EstimateRules.MaxItems"/> is
+/// <c>estimate.too_many_items</c>, both on <c>items</c> and alone; otherwise every bad field of every item is reported at
+/// once, each on <c>items[i].field</c>.
 /// </summary>
 public static class EstimateValidator
 {
@@ -26,6 +27,13 @@ public static class EstimateValidator
         if (items is null || items.Count == 0)
         {
             errors.Add(new EstimateError(EstimateErrorCodes.ItemsRequired, ItemsField));
+            return errors;
+        }
+
+        // The item fields are not checked, so a list of any length gives this one error.
+        if (items.Count > EstimateRules.MaxItems)
+        {
+            errors.Add(new EstimateError(EstimateErrorCodes.TooManyItems, ItemsField));
             return errors;
         }
 
