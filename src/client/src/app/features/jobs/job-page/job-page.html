@@ -3,7 +3,7 @@
     <p class="message" role="alert">{{ notFoundText }}</p>
     <a class="back" routerLink="/jobs">Back to jobs</a>
   } @else {
-    <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="job.reload()">
+    <app-screen-state [state]="state()" errorLook="centered" (retry)="job.reload()">
       <ng-template appScreenSkeleton>
         <div class="card block">
           <app-skeleton class="line wide" />
@@ -31,6 +31,12 @@
       </ng-template>
       <ng-template appScreenContent>
         @if (job.value(); as j) {
+          <!-- Always there, so a screen reader hears "Loading the latest…" when it appears. -->
+          <p class="reading" role="status">
+            @if (reading()) {
+              <span class="reading-line block"><app-spinner />Loading the latest…</span>
+            }
+          </p>
           @if (failure(); as f) {
             @if (f.kind === 'conflict') {
               <app-banner
@@ -43,6 +49,10 @@
                 (action)="reloadAfterStatusFailure()"
                 >{{ conflictText }}</app-banner
               >
+            } @else if (f.kind === 'refused') {
+              <app-banner #failureBanner class="block" variant="warning" announce="alert">{{
+                f.message
+              }}</app-banner>
             } @else {
               <app-banner
                 #failureBanner
@@ -56,32 +66,34 @@
               >
             }
           }
-          <app-job-card
-            class="block"
-            [description]="j.description"
-            [createdOn]="j.createdOn"
-            [status]="j.status"
-          />
-          <section class="block">
-            <h2 class="label">Customer</h2>
-            <app-job-customer-part [customer]="j.customer" [address]="j.address" />
-          </section>
-          <section class="block">
-            <h2 class="label">Visits</h2>
-            <app-visits-part
-              [visits]="j.visits"
-              [readOnly]="visitsReadOnly()"
-              (addPressed)="addVisit()"
-              (opened)="openVisit($event)"
+          <div class="parts" [class.stale]="reading()" [attr.aria-busy]="reading() ? 'true' : null">
+            <app-job-card
+              class="block"
+              [description]="j.description"
+              [createdOn]="j.createdOn"
+              [status]="j.status"
             />
-          </section>
+            <section class="block">
+              <h2 class="label">Customer</h2>
+              <app-job-customer-part [customer]="j.customer" [address]="j.address" />
+            </section>
+            <section class="block">
+              <h2 class="label">Visits</h2>
+              <app-visits-part
+                [visits]="j.visits"
+                [readOnly]="visitsReadOnly()"
+                (addPressed)="addVisit()"
+                (opened)="openVisit($event)"
+              />
+            </section>
+          </div>
           @if (sheetOpen()) {
             <app-visit-sheet
               [visit]="editedVisit()"
+              [visitId]="editedVisitId()"
               [canDelete]="canDeleteVisit()"
               [locked]="visitsReadOnly()"
               [saving]="saving()"
-              [reloading]="reloading()"
               [error]="error()"
               (saved)="onVisitSaved($event)"
               (deleted)="onVisitDeleted()"
@@ -101,6 +113,9 @@
     <app-job-menu
       [description]="j.description"
       [status]="j.status"
+      [canBeDeleted]="j.canBeDeleted"
+      (editRequested)="openEdit()"
+      (deleteRequested)="askToDelete()"
       (cancelRequested)="askToCancel()"
       (moveToActiveRequested)="moveToActive()"
       (closed)="closeMenu()"
@@ -113,9 +128,33 @@
       actionLabel="Cancel job"
       keepLabel="Keep job"
       actionVariant="danger"
-      [busy]="statusSaving()"
-      (confirmed)="sendStatus('cancel')"
+      [busy]="actionSaving()"
+      (confirmed)="sendAction('cancel')"
       (cancelled)="keepJob()"
     />
+  }
+  @if (confirmingDelete()) {
+    <app-confirm-dialog
+      heading="Delete this job?"
+      [text]="deleteText()"
+      actionLabel="Delete job"
+      keepLabel="Keep job"
+      actionVariant="danger"
+      [busy]="actionSaving()"
+      (confirmed)="sendAction('delete')"
+      (cancelled)="keepJobFromDelete()"
+    />
+  }
+  @if (editOpen()) {
+    <!-- The Job form's code (with New job's Customer and Visit parts) loads only when Edit is tapped. -->
+    @defer (on immediate) {
+      <app-job-form
+        #jobForm
+        [job]="j"
+        (saved)="onEdited($event)"
+        (reloadRequested)="reloadAfterEdit()"
+        (closed)="closeEdit()"
+      />
+    }
   }
 }

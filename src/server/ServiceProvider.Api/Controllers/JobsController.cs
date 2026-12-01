@@ -6,15 +6,18 @@ using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.AddVisit;
 using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Jobs.CreateJob;
+using ServiceProvider.Application.Jobs.DeleteJob;
 using ServiceProvider.Application.Jobs.DeleteVisit;
 using ServiceProvider.Application.Jobs.GetJob;
+using ServiceProvider.Application.Jobs.ListJobs;
 using ServiceProvider.Application.Jobs.MoveToActive;
+using ServiceProvider.Application.Jobs.UpdateJob;
 using ServiceProvider.Application.Jobs.UpdateVisit;
 
 namespace ServiceProvider.Api.Controllers;
 
 /// <summary>
-/// Jobs of the signed-in Provider and their Visits (Stories 3.1 and 3.3, Design Notes 3.1-T1a/T1b and 3.3-T1a/T1b). The owner is always the signed-in Provider, from
+/// Jobs of the signed-in Provider and their Visits (Stories 3.1, 3.3, 3.5 and 3.6, Design Notes 3.1-T1a/T1b, 3.3-T1a/T1b, 3.5-T1a/T1b and 3.6-T1). The owner is always the signed-in Provider, from
 /// the access token: no route or body names a Provider.
 /// </summary>
 [ApiController]
@@ -26,7 +29,10 @@ public sealed class JobsController(
     UpdateVisitCommandHandler updateVisitHandler,
     DeleteVisitCommandHandler deleteVisitHandler,
     CancelJobCommandHandler cancelJobHandler,
-    MoveToActiveCommandHandler moveToActiveHandler) : ControllerBase
+    MoveToActiveCommandHandler moveToActiveHandler,
+    UpdateJobCommandHandler updateJobHandler,
+    DeleteJobCommandHandler deleteJobHandler,
+    ListJobsQueryHandler listJobsHandler) : ControllerBase
 {
     private const string GetJobRoute = "GetJob";
 
@@ -64,6 +70,19 @@ public sealed class JobsController(
         };
     }
 
+    /// <summary>Returns every Job of the signed-in Provider with the Provider's local date, for the Jobs screen (Story 3.7).</summary>
+    /// <remarks>No paging and no search: <c>items</c> holds every Job, by creation day, newest first; Jobs of the same day in a stable order, each with <c>nextVisit</c> (the earliest Visit not yet over in the Provider's time zone; a Visit is over once its end, a day later when the end is earlier than the start, is at or before now) or, when every Visit is over, <c>lastVisit</c> (the latest by date, start time and the order entered); <c>today</c> is the Provider's local date.</remarks>
+    [HttpGet(Name = "ListJobs")]
+    [ProducesResponseType<JobListResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<JobListResponse>> ListAsync(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        return JobListResponse.From(await listJobsHandler.HandleAsync(new ListJobsQuery(), cancellationToken));
+    }
+
     /// <summary>Returns one Job with its Visits; only the signed-in Provider's own Jobs (Story 3.1).</summary>
     /// <remarks>The same body as the create answer. Another Provider's Job returns the same <c>404 resource.not_found</c> as an id that does not exist: the response never confirms that an id exists. An id that is not a GUID matches no route (empty <c>404</c>).</remarks>
     [HttpGet("{id:guid}", Name = GetJobRoute)]
@@ -81,6 +100,52 @@ public sealed class JobsController(
         return job is null
             ? ApiProblems.ToResult(ApiProblems.NotFound())
             : JobResponse.From(job);
+    }
+
+    /// <summary>Edits the description and the address of a Job of the signed-in Provider (Story 3.6).</summary>
+    /// <remarks>Send the <c>version</c> last read; an older one returns <c>409 resource.changed_elsewhere</c> and the client reloads. The answer is <c>200</c> with the whole Job: the trimmed description, the cleaned-up address (null when empty), <c>version</c> raised by 1; the Customer, the Visits and the status are not changed. Invalid fields return <c>validation.failed</c> with every field error at once (the rules of a new Job: <c>job.description_*</c> on <c>description</c>, <c>job.address_*</c> on <c>address</c>), checked before anything is loaded. A Canceled Job is <c>400 validation.failed</c> with <c>job.locked</c> on <c>id</c>, a Completed Job with <c>job.completed_locked</c> on <c>id</c>, answered after not found and an older <c>version</c>; nothing is saved. An error on <c>id</c> is the Job's state, not the Provider's input: the client reads the Job again instead of showing it on a field. A save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. Another Provider's Job returns the same <c>404 resource.not_found</c> as a missing one, and so does a Job deleted on another device right after the edit was saved.</remarks>
+    [HttpPut("{id:guid}", Name = "UpdateJob")]
+    [ProducesResponseType<JobResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<JobResponse>> PutAsync(Guid id, UpdateJobRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Response.Headers.CacheControl = "no-store";
+
+        return ToActionResult(await updateJobHandler.HandleAsync(
+            new UpdateJobCommand(id, request.Description, request.Address, request.Version),
+            cancellationToken));
+    }
+
+    /// <summary>Deletes a Job of the signed-in Provider with its Visits, for good (Story 3.6).</summary>
+    /// <remarks>No body and no <c>version</c>. The answer is <c>204</c>; the Job and its Visits are deleted in one save, and the Customer is kept. A Canceled Job is <c>400 validation.failed</c> with <c>job.locked</c> on <c>id</c>, a Completed Job with <c>job.completed_locked</c> on <c>id</c>, and a Job the delete guard refuses with <c>job.cannot_be_deleted</c> on <c>id</c> (the lock codes come first); nothing is deleted. The read's <c>canBeDeleted</c> tells beforehand whether the delete is allowed. A save that lost a race with another device returns <c>409 resource.changed_elsewhere</c>. A Job that does not exist, was already deleted, or belongs to another Provider returns the same <c>404 resource.not_found</c>.</remarks>
+    [HttpDelete("{id:guid}", Name = "DeleteJob")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<IActionResult> DeleteAsync(Guid id, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await deleteJobHandler.HandleAsync(new DeleteJobCommand(id), cancellationToken);
+
+        return result.Status switch
+        {
+            JobDeleteStatus.Deleted => NoContent(),
+            // A refused delete names id, the route parameter.
+            JobDeleteStatus.Invalid => ValidationFailed(result.Errors),
+            JobDeleteStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            JobDeleteStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(JobDeleteStatus)}: {result.Status}."),
+        };
     }
 
     /// <summary>Adds a Visit to a Job of the signed-in Provider (Story 3.3).</summary>
@@ -202,15 +267,15 @@ public sealed class JobsController(
         return ToActionResult(await moveToActiveHandler.HandleAsync(new MoveToActiveCommand(id, request.Version), cancellationToken));
     }
 
-    private static ActionResult<JobResponse> ToActionResult(JobStatusChangeResult result) =>
+    private static ActionResult<JobResponse> ToActionResult(JobChangeResult result) =>
         result.Status switch
         {
-            JobStatusChangeStatus.Changed => JobResponse.From(result.Job!),
-            // A refused status change names id, the route parameter.
-            JobStatusChangeStatus.Invalid => ValidationFailed(result.Errors),
-            JobStatusChangeStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
-            JobStatusChangeStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
-            _ => throw new InvalidOperationException($"Unknown {nameof(JobStatusChangeStatus)}: {result.Status}."),
+            JobChangeStatus.Changed => JobResponse.From(result.Job!),
+            // A refused status change or edit names id, the route parameter; invalid edit fields name description or address.
+            JobChangeStatus.Invalid => ValidationFailed(result.Errors),
+            JobChangeStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            JobChangeStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(JobChangeStatus)}: {result.Status}."),
         };
 
     private static ObjectResult ValidationFailed(IReadOnlyList<JobError> errors) =>

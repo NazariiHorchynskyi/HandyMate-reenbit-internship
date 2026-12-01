@@ -21,7 +21,7 @@ import { ChooseCustomer, ChosenCustomer } from './choose-customer';
 /*
  * The Choose customer screen and New customer from it (Design Note 3.2-T2b), tests 3.2-T2c must turn green.
  *
- * The contract is the one of 3.1-T2b (`new-job-page.spec.ts` on the 3.1 branch): the New Job page shows
+ * The contract is the one of 3.1-T2b (`job-form.spec.ts` on the 3.1 branch): the New Job page shows
  * `<app-choose-customer (chosen)="..." (closed)="...">` in place of its form, which stays mounted with every value
  * kept. The real form (3.1-T2c) is not built, so `NewJobHost` below plays it with the same roles, names and texts:
  * the dialog "New Job", the Customer row button, the fields "Address" and "Job description", Add visit, and Discard.
@@ -672,6 +672,9 @@ describe('ChooseCustomer', () => {
       await settle();
 
       expect(shownText()).toContain(LOAD_ERROR);
+      // The centred message of `LoadError`, not the banner: the text alone cannot tell them apart.
+      expect(root().querySelector('app-load-error')).not.toBeNull();
+      expect(root().querySelector('app-banner')).toBeNull();
       expect(rowNames()).toEqual([]);
 
       await tap('Try again');

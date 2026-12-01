@@ -1,38 +1,130 @@
-// The same column and secondary text as the More page (one style across the app, Design Note 1.5-T2).
-// The title is in the shell's screen header (1.6-T2).
+@use 'breakpoints' as *;
 @use 'fields' as *;
 @use 'tab-page' as *;
+@use 'list-page';
+
+// Layouts: layouts/jobs-list/jobs_*_360.png (Design Note 3.7-T2). The search field and the list gap come from
+// _list-page.scss; the tabs, rows and states have their own components.
 
 :host {
   display: block;
+  container-type: inline-size;
+}
+
+// At 18em wide or less (125% text or more on a 360 px phone) the tabs stack in a column (job-tabs.scss, the same width) and would take half of the screen
+// if they stayed under the header, so they scroll away with the list.
+@container (max-width: 18em) {
+  app-job-tabs {
+    position: static;
+  }
 }
 
 .page {
   @include tab-page-column;
 
-  // 16 px below the header bar (state_*_360), as on Account.
+  // The width of the page's side padding, for the Not paid band that runs to the edges of the column.
+  --page-gutter: var(--spacing-margin-mobile);
+
+  // 16 px below the tabs.
   padding-block-start: var(--spacing-4);
+
+  @include desktop-up {
+    --page-gutter: var(--spacing-margin-desktop);
+  }
 }
 
-// The subtitle under the header's title. A 30-character name without spaces wraps on a 360 px screen.
-.greeting {
-  @include typography('body');
+.search {
+  margin-block-end: var(--spacing-2);
+}
 
-  margin-block: 0;
+// Room for the clear button on the right.
+.input {
+  padding-inline-end: var(--spacing-7);
+
+  // The clear button is ours; the browser's own would be a second one.
+  &::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}
+
+// ✕ in a grey disc, in a 48 px target on the right of the field.
+.clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: var(--spacing-tap-target);
+  margin: auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rounded-md);
+  background: none;
+  cursor: pointer;
+
+  // The shared `.search app-icon` rule pins the magnifier to the left; the ✕ stays in the button.
+  app-icon {
+    position: static;
+    inset: auto;
+    margin: 0;
+    width: var(--spacing-5);
+    height: var(--spacing-5);
+    padding: var(--spacing-1);
+    border-radius: var(--rounded-full);
+    color: var(--color-ink-on-primary);
+    background-color: var(--color-ink-secondary);
+  }
+}
+
+// A band: its heading, then the rows.
+.group-title {
+  @include typography('label');
+
+  margin: var(--spacing-4) 0 var(--spacing-2);
   color: var(--color-ink-primary);
   overflow-wrap: anywhere;
 }
 
-.text {
-  @include tab-page-text;
+// Not paid: a warning-tint band across the whole column, text and all.
+.not-paid {
+  margin-inline: calc(var(--page-gutter) * -1);
+  padding: var(--spacing-3) var(--page-gutter);
+  background-color: var(--color-warning-tint);
 }
 
-// The skeleton of the two lines: as tall as a line of body text, shorter than the column.
-.greeting-line {
-  width: 60%;
+// Loading: a short heading line, then three cards of five lines (jobs_loading_360).
+.skeleton-title {
+  width: 30%;
+  margin-block: var(--spacing-4) var(--spacing-2);
 }
 
-.text-line {
-  width: 85%;
-  margin-block-start: var(--spacing-3);
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin-block-end: var(--spacing-2);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.skeleton-card .line {
+  width: 40%;
+
+  &.wide {
+    width: 90%;
+  }
+
+  &.medium {
+    width: 70%;
+  }
+
+  &.short {
+    width: 55%;
+  }
+
+  &.shorter {
+    width: 35%;
+  }
 }

@@ -13,6 +13,9 @@ namespace ServiceProvider.Application.Jobs;
 /// <param name="Description">The short description.</param>
 /// <param name="Visits">The Visits, sorted by date, then start time, then the order they were entered in.</param>
 /// <param name="Version">The edit-conflict version.</param>
+/// <param name="CanBeDeleted">Whether the Job can be deleted now (<see cref="JobRules.CanBeDeleted"/>, Story 3.6).</param>
+/// <param name="HasDraftDocuments">Whether the Job has a Draft Estimate or Invoice that a delete removes; false until Epics 4–5.</param>
+/// <param name="HasExpenses">Whether the Job has Expenses that a delete removes; false until Epic 6.</param>
 public sealed record JobDetails(
     Guid Id,
     JobStatus Status,
@@ -23,7 +26,10 @@ public sealed record JobDetails(
     string? Address,
     string Description,
     IReadOnlyList<VisitDetails> Visits,
-    int Version);
+    int Version,
+    bool CanBeDeleted,
+    bool HasDraftDocuments,
+    bool HasExpenses);
 
 /// <summary>The Customer of a Job: contact details only, never the private notes.</summary>
 /// <param name="Id">The Customer id.</param>

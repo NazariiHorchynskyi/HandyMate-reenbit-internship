@@ -258,6 +258,35 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
   summary: The Job screen (3.3-T3) must pass the edited Visit's id as `visitId` to `app-visit-sheet`, or every Edit visit there warns about itself.
   evidence: `GET /api/visits?date=` returns the saved Visit being edited too, and the sheet leaves out only the Visit whose id equals `visitId` (review finding B3).
+  closed: Done when Stories 3.6 and 3.7 were brought together (2026-12-01), after the bug was found in a manual check: `job-page.html` passes `editedVisitId()` as `visitId`. Tested in `job-page-visits.spec.ts` ("Overlap warning": no warning about the edited Visit itself, still one about another Visit at the same time).
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
   summary: The server keeps sub-second Visit times sent by a hand-made API call, and the client's `formatTime` throws on them (the Visit card and the overlap warning).
   evidence: Neither `VisitValidator` nor `JobRules` truncates `TimeOnly` to the minute, and `TIME_PATTERN` in `shared/formatting/time.ts` accepts only `HH:mm` or `HH:mm:ss`; the app itself always sends `HH:mm:ss` (review findings E1, E2).
+
+## Deferred from: code review of spec-3-6-t1-edit-and-delete-job-endpoints.md (2026-11-30)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t1-edit-and-delete-job-endpoints.md`
+  summary: Epics 4–6 must replace the constant `false` of `hasDraftDocuments` and `hasExpenses` in `JobRepository.GetAsync` and extend `JobRules.CanBeDeleted` with the documents' statuses, and add their rows to the Job delete.
+  evidence: Real (high once documents or Expenses exist): the 3.6-T2 delete dialog names what a delete also removes from these two flags; left as they are, a delete removes Drafts or Expenses without the Provider being told. Marked with a TODO in `JobRepository.GetAsync` (bmad-review of 3.6-T1, adversarial finding 5).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: The `shared/history/` entry in `.claude/rules/client.md` should list the Job page (Visit sheet and Edit job) among the `OverlayHistory` users.
+  evidence: Review row 24; the entry names only My Items and the provider shell's sheet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: The dependency rule in `.claude/rules/client.md` should allow (or the code should avoid) features injecting shell services from `layout/provider-shell/` (`ScreenHeaderService`, now `AppHistoryService` in `job-page.ts`).
+  evidence: Review row 25; the rule lists only `shared/`, `auth/`, `api/` and `config/` as targets, while the Job page already used `ScreenHeaderService`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: Archiving a Customer opened from the Customers list leaves the list twice in history; `customer-page.ts` `onArchived` could use `AppHistoryService.backTo('/customers')`.
+  evidence: Review row 26; `onArchived` calls `navigateByUrl('/customers', { replaceUrl: true })` (pre-existing, not caused by 3.6-T2).
+
+## Deferred from: review of spec-3-7-t1-jobs-list-endpoint.md (2026-11-29)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t1-jobs-list-endpoint.md`
+  summary: `GET /api/jobs` returns every Job a Provider ever made, with no paging; add paging or a server filter by tab (or a date window for Completed and Canceled) once a Provider's list grows to a few thousand Jobs.
+  evidence: The card asks for no paging (design note risk 4). At about 1,000 Jobs the answer is about 300 KB, fine on 4G; it grows by roughly 1,000 to 1,500 Jobs a year per Provider.
+
+## Deferred from: bringing Stories 3.6 and 3.7 together (centred load error, 2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t3-centred-load-error-on-every-screen.md`
+  summary: Remove the banner look of `ScreenState` (`errorLook="banner"`, `errorText`, `errorHint`, `DEFAULT_ERROR_TEXT`, `.error-hint`) or make `centered` the default, and retire `layouts/state_error_360.png`.
+  evidence: After the merge every screen that can fail to load passes `errorLook="centered"`, and the Item picker never reaches `error`, so no screen uses the banner look. A new screen that forgets the input would still get the old red banner with "Check your connection." (design note 3.7-T3, section 9).

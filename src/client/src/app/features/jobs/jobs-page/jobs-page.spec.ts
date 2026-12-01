@@ -1,259 +1,506 @@
-import { WritableSignal, signal } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Subject } from 'rxjs';
-import type { Mock } from 'vitest';
-import {
-  MeResponse,
-  ProviderProfileResponse,
-  ProvidersClient,
-} from '../../../api/generated/api-client';
-import { CurrentUserService } from '../../../auth/current-user.service';
-import {
-  DEFAULT_ERROR_TEXT,
-  SKELETON_DELAY_MS,
-} from '../../../shared/ui/screen-state/screen-state';
+import { Location } from '@angular/common';
+import { provideLocationMocks } from '@angular/common/testing';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import { JobListItemResponse, JobListResponse, JobStatus } from '../../../api/generated/api-client';
+import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
+import { SEARCH_URL_DELAY_MS } from '../../../shared/url-search/url-search';
+import { JobService } from '../job.service';
+import { jobListItem, jobListVisit, text } from '../jobs.testing';
 import { JobsPage } from './jobs-page';
 
-const PROVIDER_ID = '0192f3a4-7c1e-7b52-9d6a-3f5e8a1b2c4e';
-const ME: MeResponse = {
-  email: 'frank@x.com',
-  emailVerified: true,
-  providerId: PROVIDER_ID,
-  timeZoneId: 'America/Chicago',
-};
+@Component({
+  selector: 'app-job-stub',
+  template: 'Job',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class JobStub {}
 
-function profile(businessName: string | undefined): ProviderProfileResponse {
-  return {
-    id: PROVIDER_ID,
-    timeZoneId: 'America/New_York',
-    trialStartedAt: '2026-11-11T12:00:00Z',
-    businessName,
-    phones: [],
-    address: undefined,
-    email: undefined,
-    taxName: undefined,
-    taxRate: 0,
-    version: 1,
-    readyToSend: false,
-    logoUrl: undefined,
-  };
+/** The server's date: a Monday. The phone's date is set far from it, so a page that used it would show other groups. */
+const TODAY = '2026-11-30';
+
+const ITEMS: JobListItemResponse[] = [
+  jobListItem('Fix the faucet', {
+    customerName: 'Maple Street Dental',
+    customerPhones: ['5550100101'],
+    address: '2250 Willowbrook Heights Boulevard',
+    nextVisit: jobListVisit('2026-11-30', 'Remove the old faucet'),
+  }),
+  jobListItem('Clean the gutters', {
+    customerName: 'Riverside Bakery',
+    customerPhones: ['5550100103'],
+    nextVisit: jobListVisit('2026-12-01', 'Clean out the downspouts'),
+  }),
+  jobListItem('Install gutter guards', {
+    customerName: 'Cedar Point Fitness',
+    customerPhones: ['5550100105'],
+    nextVisit: jobListVisit('2026-12-03', 'Measure the roof'),
+  }),
+  jobListItem('Paint the fence', {
+    customerName: 'Brightside Daycare',
+    nextVisit: jobListVisit('2026-12-08', 'Sand the boards'),
+  }),
+  jobListItem('Prune the oaks', {
+    customerName: 'Hillcrest Clinic',
+    nextVisit: jobListVisit('2026-12-16', 'Prune'),
+  }),
+  jobListItem('Unclog the drain', {
+    customerName: 'Greenfield Church',
+    lastVisit: jobListVisit('2026-11-24', 'Run the camera'),
+  }),
+  jobListItem('Replace the disposal', {
+    status: JobStatus.Completed,
+    customerName: 'Harbor View Cafe',
+    paidOn: '2026-11-28',
+  }),
+  jobListItem('Repair the drywall', {
+    status: JobStatus.Completed,
+    customerName: 'Oakridge Apartments',
+    paidOn: '2026-11-25',
+  }),
+  jobListItem('Build a deck', {
+    status: JobStatus.Canceled,
+    customerName: 'Sunrise Senior Living',
+    canceledOn: '2026-11-24',
+  }),
+];
+
+function answer(items: JobListItemResponse[] = ITEMS): Observable<JobListResponse> {
+  return of({ today: TODAY, items });
 }
 
 describe('JobsPage', () => {
-  let user: WritableSignal<MeResponse | null>;
-  let loaded: WritableSignal<boolean>;
-  let response: Subject<ProviderProfileResponse>;
-  let getProvider: Mock<(id: string) => Subject<ProviderProfileResponse>>;
-  let reloadMe: Mock<() => Promise<void>>;
-  let meAnswer: (me: MeResponse | null) => void;
-  let fixture: ComponentFixture<JobsPage>;
+  let harness: RouterTestingHarness;
+  let list: ReturnType<typeof vi.fn>;
+
+  /** Opens `url`; each call of `JobService.list` answers with the next of `answers` (the last one repeats). */
+  async function open(url: string, ...answers: Observable<JobListResponse>[]): Promise<void> {
+    let call = 0;
+    const given = answers.length ? answers : [answer()];
+    list = vi.fn(() => given[Math.min(call++, given.length - 1)]);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'jobs', component: JobsPage },
+          { path: 'jobs/:id', component: JobStub },
+        ]),
+        provideLocationMocks(),
+        { provide: JobService, useValue: { list } },
+      ],
+    });
+    harness = await RouterTestingHarness.create();
+    // Listen to the browser's Back, as the app's router does from its first navigation.
+    TestBed.inject(Router).initialNavigation();
+    await harness.navigateByUrl(url);
+    await wait(0);
+  }
 
   beforeEach(() => {
     vi.useFakeTimers();
-    user = signal<MeResponse | null>(null);
-    loaded = signal(false);
-    response = new Subject<ProviderProfileResponse>();
-    getProvider = vi.fn(() => response);
-    // As CurrentUserService.reload: keeps the old answer until the new one, never throws.
-    reloadMe = vi.fn(
-      () =>
-        new Promise<void>((resolve) => {
-          meAnswer = (me) => {
-            if (me) {
-              user.set(me);
-            }
-            resolve();
-          };
-        }),
-    );
-    TestBed.configureTestingModule({
-      providers: [
-        // A stub: the shell provides the real one, which has its own tests.
-        { provide: CurrentUserService, useValue: { user, loaded, reload: reloadMe } },
-        { provide: ProvidersClient, useValue: { getProvider } },
-      ],
-    });
-    fixture = TestBed.createComponent(JobsPage);
+    vi.setSystemTime(new Date('2031-05-17T12:00:00Z'));
   });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  afterEach(() => vi.useRealTimers());
+
+  async function wait(ms: number): Promise<void> {
+    await vi.advanceTimersByTimeAsync(ms);
+    harness.detectChanges();
+  }
 
   function root(): HTMLElement {
-    return fixture.nativeElement as HTMLElement;
+    return harness.routeNativeElement!;
   }
 
-  function greeting(): string | undefined {
-    return root().querySelector('.greeting')?.textContent?.trim();
+  function url(): string {
+    return TestBed.inject(Location).path();
   }
 
-  function text(): string | undefined {
-    return root().querySelector('.text')?.textContent?.trim();
+  function tabs(): HTMLButtonElement[] {
+    return [...root().querySelectorAll<HTMLButtonElement>('[role="tab"]')];
   }
 
-  function skeletonLines(): number {
-    return root().querySelectorAll('app-screen-state app-skeleton').length;
+  function selectedTab(): string | undefined {
+    return tabs()
+      .find((tab) => tab.getAttribute('aria-selected') === 'true')
+      ?.textContent?.trim();
   }
 
-  function error(): string | undefined {
-    return root().querySelector('[role="alert"] .text')?.textContent?.trim();
+  function tab(name: string): HTMLButtonElement {
+    return tabs().find((candidate) => candidate.textContent?.trim() === name)!;
   }
 
-  function tryAgain(): HTMLButtonElement | null {
-    return root().querySelector<HTMLButtonElement>('app-banner.error button.action');
+  function field(): HTMLInputElement {
+    return root().querySelector<HTMLInputElement>('#job-search')!;
   }
 
-  /** Lets `ms` pass, then renders. No `whenStable`: a request on its way keeps the app unstable on purpose. */
-  async function render(ms = 0) {
-    await vi.advanceTimersByTimeAsync(ms);
-    fixture.detectChanges();
-    await vi.advanceTimersByTimeAsync(0);
-    fixture.detectChanges();
+  async function type(value: string): Promise<void> {
+    field().value = value;
+    field().dispatchEvent(new Event('input'));
+    await wait(0);
   }
 
-  async function signIn() {
-    user.set(ME);
-    loaded.set(true);
-    await render();
+  function descriptions(): string[] {
+    return [...root().querySelectorAll('app-job-row .description')].map((e) => text(e));
   }
 
-  it('has no heading of its own (the title is in the screen header) and shows nothing while /api/me loads', async () => {
-    await render();
+  /** The headings with the descriptions under each, in order. */
+  function bands(): [string | undefined, string[]][] {
+    return [...root().querySelectorAll('section.group')].map((group) => [
+      group.querySelector('h2')?.textContent?.trim(),
+      [...group.querySelectorAll('.description')].map((e) => text(e)),
+    ]);
+  }
 
-    expect(root().querySelector('h1')).toBeNull();
-    expect(greeting()).toBeUndefined();
-    expect(text()).toBeUndefined();
-    expect(skeletonLines()).toBe(0);
-    expect(root().querySelector('app-screen-state')?.getAttribute('aria-busy')).toBe('true');
-    expect(getProvider).not.toHaveBeenCalled();
-  });
+  function empty(): { title?: string; text?: string } {
+    return {
+      title: root().querySelector('.empty-title')?.textContent?.trim(),
+      text: root().querySelector('.empty-text')?.textContent?.trim(),
+    };
+  }
 
-  it('shows nothing for 300 ms while the profile loads, then a two-line skeleton', async () => {
-    await signIn();
+  describe('Active tab', () => {
+    beforeEach(() => open('/jobs'));
 
-    expect(getProvider).toHaveBeenCalledExactlyOnceWith(PROVIDER_ID);
-    expect(greeting()).toBeUndefined();
-    expect(skeletonLines()).toBe(0);
-
-    await render(SKELETON_DELAY_MS);
-    expect(skeletonLines()).toBe(2);
-    expect(greeting()).toBeUndefined();
-  });
-
-  it('shows no skeleton when /api/me and the profile answer within 300 ms', async () => {
-    await render(); // The load starts: /api/me is on its way.
-    await render(200);
-    await signIn(); // /api/me answered at 200 ms; the profile is on its way.
-    await render(SKELETON_DELAY_MS - 200 - 1);
-
-    // 299 ms of loading: still nothing.
-    expect(root().querySelector('app-screen-state')?.getAttribute('aria-busy')).toBe('true');
-    expect(skeletonLines()).toBe(0);
-    expect(greeting()).toBeUndefined();
-
-    response.next(profile("Frank's Heating"));
-    await render();
-    expect(greeting()).toBe("Welcome, Frank's Heating.");
-
-    await render(SKELETON_DELAY_MS);
-    expect(skeletonLines()).toBe(0);
-    expect(greeting()).toBe("Welcome, Frank's Heating.");
-  });
-
-  it('greets with the business name', async () => {
-    await signIn();
-    response.next(profile("Frank's Heating"));
-    await render();
-
-    expect(greeting()).toBe("Welcome, Frank's Heating.");
-    expect(text()).toBe('Start with your first Estimate.');
-    expect(root().querySelector('app-screen-state')?.getAttribute('aria-busy')).toBeNull();
-  });
-
-  it('says "Welcome." without a business name (Skip for now)', async () => {
-    await signIn();
-    response.next(profile(undefined));
-    await render();
-
-    expect(greeting()).toBe('Welcome.');
-    expect(text()).toBe('Start with your first Estimate.');
-  });
-
-  describe('when the profile fails', () => {
-    beforeEach(async () => {
-      await signIn();
-      response.error(new Error('offline'));
-      await render();
+    it('is open by default and loads the list once', () => {
+      expect(selectedTab()).toBe('Active');
+      expect(list).toHaveBeenCalledOnce();
+      expect(root().querySelector('[role="tabpanel"]')?.getAttribute('aria-labelledby')).toBe(
+        'job-tab-active',
+      );
+      expect(root().querySelector('h1')).toBeNull();
     });
 
-    it(`says the default "Couldn't load" message with Try again, and no greeting`, () => {
-      expect(error()).toBe(DEFAULT_ERROR_TEXT);
-      expect(tryAgain()?.textContent?.trim()).toBe('Try again');
-      expect(greeting()).toBeUndefined();
+    it('groups the Jobs by the next Visit from the server date, and the Jobs with all Visits past under Not paid', () => {
+      expect(bands()).toEqual([
+        ['Today', ['Fix the faucet']],
+        ['Tomorrow', ['Clean the gutters']],
+        ['Later this week', ['Install gutter guards']],
+        ['Next week', ['Paint the fence']],
+        ['Upcoming', ['Prune the oaks']],
+        ['Not paid', ['Unclog the drain']],
+      ]);
+      expect(root().querySelector('h2.not-paid')?.textContent?.trim()).toBe('Not paid');
     });
 
-    it('reads the profile again on Try again: loading, then the greeting', async () => {
-      response = new Subject<ProviderProfileResponse>();
-      tryAgain()!.click();
-      await render();
+    it('shows a row with the description, Customer, address, date and purpose, linking to the Job', () => {
+      const row = root().querySelector('app-job-row')!;
 
-      expect(getProvider).toHaveBeenCalledTimes(2);
-      expect(reloadMe).not.toHaveBeenCalled();
-      expect(error()).toBeUndefined();
-      expect(skeletonLines()).toBe(0);
-      await render(SKELETON_DELAY_MS);
-      expect(skeletonLines()).toBe(2);
+      expect([...row.querySelectorAll('.text > *')].map((part) => text(part))).toEqual([
+        'Fix the faucet',
+        'Maple Street Dental',
+        '2250 Willowbrook Heights Boulevard',
+        '11/30/2026',
+        'Remove the old faucet',
+      ]);
+      expect(row.querySelector('a')?.getAttribute('href')).toBe('/jobs/id-Fix%20the%20faucet');
+    });
 
-      response.next(profile('Frank'));
-      await render();
-      expect(greeting()).toBe('Welcome, Frank.');
+    it('has a labelled search field with the placeholder Search and no clear button until there is text', () => {
+      expect(field().placeholder).toBe('Search');
+      expect(field().labels?.[0].textContent?.trim()).toBe('Search jobs');
+      expect(root().querySelector('button[aria-label="Clear search"]')).toBeNull();
     });
   });
 
-  describe('when /api/me failed', () => {
-    beforeEach(async () => {
-      loaded.set(true);
-      await render();
+  describe('Completed and Canceled tabs', () => {
+    it('opens Completed from ?tab=, newest payment first, each Job with its green Paid chip', async () => {
+      await open('/jobs?tab=completed');
+
+      expect(selectedTab()).toBe('Completed');
+      expect(bands()).toEqual([[undefined, ['Replace the disposal', 'Repair the drywall']]]);
+      expect([...root().querySelectorAll('.chip')].map((chip) => text(chip))).toEqual([
+        'Paid 11/28/2026',
+        'Paid 11/25/2026',
+      ]);
     });
 
-    it(`says the default "Couldn't load" message with Try again, without asking for the profile`, () => {
-      expect(error()).toBe(DEFAULT_ERROR_TEXT);
-      expect(tryAgain()).not.toBeNull();
-      expect(getProvider).not.toHaveBeenCalled();
+    it('opens Canceled from ?tab=, with its red Canceled chip', async () => {
+      await open('/jobs?tab=canceled');
+
+      expect(selectedTab()).toBe('Canceled');
+      expect(descriptions()).toEqual(['Build a deck']);
+      expect(text(root().querySelector('.chip')!)).toBe('Canceled 11/24/2026');
     });
 
-    it('reads /api/me again on Try again, then the profile, then greets', async () => {
-      tryAgain()!.click();
-      await render();
+    it('opens Active for a ?tab= that is not a tab', async () => {
+      await open('/jobs?tab=paid');
 
-      expect(reloadMe).toHaveBeenCalledOnce();
-      expect(error()).toBeUndefined();
-
-      meAnswer(ME);
-      await render();
-      expect(getProvider).toHaveBeenCalledExactlyOnceWith(PROVIDER_ID);
-      response.next(profile('Frank'));
-      await render();
-
-      expect(greeting()).toBe('Welcome, Frank.');
-    });
-
-    it('is back to the error when /api/me fails again', async () => {
-      tryAgain()!.click();
-      await render();
-      meAnswer(null);
-      await render();
-
-      expect(error()).toBe(DEFAULT_ERROR_TEXT);
+      expect(selectedTab()).toBe('Active');
     });
   });
 
-  it('shows no New Estimate, customer link, cards or bell yet', async () => {
-    await signIn();
-    response.next(profile('Frank'));
-    await render();
+  describe('tabs', () => {
+    beforeEach(() => open('/jobs'));
 
-    expect(root().querySelectorAll('button, a')).toHaveLength(0);
+    it('switch without loading again, writing ?tab= and replacing the entry; Active has no ?tab=', async () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+
+      tab('Completed').click();
+      await wait(0);
+      expect(url()).toBe('/jobs?tab=completed');
+      expect(selectedTab()).toBe('Completed');
+      expect(descriptions()).toEqual(['Replace the disposal', 'Repair the drywall']);
+      expect(navigate.mock.calls[0][1]).toMatchObject({ replaceUrl: true });
+
+      tab('Canceled').click();
+      await wait(0);
+      expect(url()).toBe('/jobs?tab=canceled');
+      expect(descriptions()).toEqual(['Build a deck']);
+
+      tab('Active').click();
+      await wait(0);
+      expect(url()).toBe('/jobs');
+      expect(descriptions()).toHaveLength(6);
+      expect(list).toHaveBeenCalledOnce();
+    });
+
+    it('keep the search text, in the field and in the URL', async () => {
+      await type('repair');
+      await wait(SEARCH_URL_DELAY_MS);
+      expect(url()).toBe('/jobs?q=repair');
+      expect(descriptions()).toEqual([]);
+
+      tab('Completed').click();
+      await wait(0);
+
+      expect(url()).toBe('/jobs?q=repair&tab=completed');
+      expect(field().value).toBe('repair');
+      expect(descriptions()).toEqual(['Repair the drywall']);
+
+      await type('disposal');
+      await wait(SEARCH_URL_DELAY_MS);
+      expect(url()).toBe('/jobs?q=disposal&tab=completed');
+      expect(descriptions()).toEqual(['Replace the disposal']);
+    });
+
+    it('keep text typed a moment before, which has no place in the URL yet', async () => {
+      await type('drywall');
+      tab('Completed').click();
+      await wait(0);
+
+      expect(url()).toBe('/jobs?q=drywall&tab=completed');
+      expect(field().value).toBe('drywall');
+      expect(descriptions()).toEqual(['Repair the drywall']);
+
+      await wait(SEARCH_URL_DELAY_MS * 2);
+      expect(url()).toBe('/jobs?q=drywall&tab=completed');
+      expect(field().value).toBe('drywall');
+    });
+
+    it('move with the arrow keys', async () => {
+      tab('Active').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      );
+      await wait(0);
+
+      expect(selectedTab()).toBe('Completed');
+      expect(url()).toBe('/jobs?tab=completed');
+    });
+  });
+
+  describe('search', () => {
+    beforeEach(() => open('/jobs'));
+
+    it('filters at once in the open tab and writes the trimmed text as ?q= 300 ms after the last key', async () => {
+      await type('GUTTER ');
+
+      expect(bands()).toEqual([
+        ['Tomorrow', ['Clean the gutters']],
+        ['Later this week', ['Install gutter guards']],
+      ]);
+      expect(url()).toBe('/jobs');
+
+      await wait(SEARCH_URL_DELAY_MS);
+      expect(url()).toBe('/jobs?q=GUTTER');
+      expect(field().value).toBe('GUTTER ');
+    });
+
+    it('finds by the Customer name', async () => {
+      await type('riverside');
+
+      expect(descriptions()).toEqual(['Clean the gutters']);
+    });
+
+    it('finds by the digits of a phone, typed in any format', async () => {
+      await type('(555) 010');
+      expect(descriptions()).toEqual([
+        'Fix the faucet',
+        'Clean the gutters',
+        'Install gutter guards',
+      ]);
+
+      await type('555-0100103');
+      expect(descriptions()).toEqual(['Clean the gutters']);
+    });
+
+    it('does not look at the other tabs', async () => {
+      await type('disposal');
+
+      expect(descriptions()).toEqual([]);
+      expect(empty()).toEqual({
+        title: 'No jobs found for ‘disposal’.',
+        text: 'Check the spelling.',
+      });
+    });
+
+    it('says no Job is found, with the text in curly quotes, and a search icon', async () => {
+      await type('  zzz ');
+
+      expect(empty()).toEqual({
+        title: 'No jobs found for ‘zzz’.',
+        text: 'Check the spelling.',
+      });
+      expect(root().querySelector('.empty-icon')).not.toBeNull();
+      expect(root().querySelector('[role="tablist"]')).not.toBeNull();
+    });
+
+    it('clears with the button, which gives the focus back to the field', async () => {
+      await type('zzz');
+      const clear = root().querySelector<HTMLButtonElement>('button[aria-label="Clear search"]')!;
+
+      clear.click();
+      await wait(0);
+
+      expect(field().value).toBe('');
+      expect(document.activeElement).toBe(field());
+      expect(descriptions()).toHaveLength(6);
+      await wait(SEARCH_URL_DELAY_MS);
+      expect(url()).toBe('/jobs');
+    });
+  });
+
+  describe('the URL', () => {
+    it('opens with the tab and the search of ?tab= and ?q=', async () => {
+      await open('/jobs?tab=completed&q=repair');
+
+      expect(selectedTab()).toBe('Completed');
+      expect(field().value).toBe('repair');
+      expect(descriptions()).toEqual(['Repair the drywall']);
+    });
+
+    it('opens Active with no search from /jobs, which is what Jobs in the bar opens', async () => {
+      await open('/jobs?tab=completed&q=repair');
+
+      await harness.navigateByUrl('/jobs');
+      await wait(0);
+
+      expect(selectedTab()).toBe('Active');
+      expect(field().value).toBe('');
+      expect(descriptions()).toHaveLength(6);
+    });
+
+    it('brings the tab and the search back with ← Back from a Job, also when the Provider tapped the row at once', async () => {
+      await open('/jobs');
+      tab('Completed').click();
+      await wait(0);
+      await type('dis');
+      expect(url()).toBe('/jobs?tab=completed');
+
+      root().querySelector<HTMLAnchorElement>('app-job-row a')!.click();
+      await wait(0);
+      expect(url()).toBe('/jobs/id-Replace%20the%20disposal');
+
+      TestBed.inject(Location).back();
+      await wait(0);
+      await wait(0);
+
+      expect(url()).toBe('/jobs?tab=completed&q=dis');
+      expect(selectedTab()).toBe('Completed');
+      expect(field().value).toBe('dis');
+      expect(descriptions()).toEqual(['Replace the disposal']);
+    });
+  });
+
+  describe('empty tabs', () => {
+    it.each([
+      ['/jobs', 'No active jobs.', 'Tap Add job to create one.'],
+      ['/jobs?tab=completed', 'No completed jobs yet.', 'Paid jobs show up here.'],
+      ['/jobs?tab=canceled', 'No canceled jobs.', undefined],
+    ])('%s says "%s"', async (address, title, line) => {
+      await open(address, answer([]));
+
+      expect(empty()).toEqual({ title, text: line });
+      expect(root().querySelector('.empty-icon')).not.toBeNull();
+      expect(root().querySelector('[role="tablist"]')).not.toBeNull();
+      expect(root().querySelector('#job-search')).not.toBeNull();
+    });
+
+    it('says the tab is empty when the other tabs have Jobs', async () => {
+      await open(
+        '/jobs?tab=canceled',
+        answer(ITEMS.filter((item) => item.status === JobStatus.Active)),
+      );
+
+      expect(empty().title).toBe('No canceled jobs.');
+    });
+  });
+
+  describe('loading and failure', () => {
+    it('shows nothing for 300 ms, then a skeleton of three cards, under the tabs and the search', async () => {
+      const pending = new Subject<JobListResponse>();
+      await open('/jobs', pending);
+
+      expect(root().querySelector('app-screen-state')?.getAttribute('aria-busy')).toBe('true');
+      expect(root().querySelector('.skeleton-card')).toBeNull();
+      expect(tabs()).toHaveLength(3);
+      expect(field()).not.toBeNull();
+
+      await wait(SKELETON_DELAY_MS);
+      expect(root().querySelectorAll('.skeleton-card')).toHaveLength(3);
+
+      pending.next({ today: TODAY, items: ITEMS });
+      pending.complete();
+      await wait(0);
+      expect(root().querySelector('.skeleton-card')).toBeNull();
+      expect(bands()[0][0]).toBe('Today');
+    });
+
+    it('says "Couldn’t load." in the centre, with the grey line and an outlined Try again, under the tabs and the search', async () => {
+      await open(
+        '/jobs',
+        throwError(() => new Error('offline')),
+      );
+
+      const alert = root().querySelector('[role="alert"]')!;
+      expect(alert.querySelector('h2')?.textContent?.trim()).toBe("Couldn't load.");
+      expect(alert.querySelector('p')?.textContent?.trim()).toBe(
+        'Check your signal and try again.',
+      );
+      expect(root().querySelector('button.retry')?.textContent?.trim()).toBe('Try again');
+      expect(root().querySelector('app-banner')).toBeNull();
+      expect(tabs()).toHaveLength(3);
+      expect(field()).not.toBeNull();
+    });
+
+    it('loads the list again on Try again', async () => {
+      await open(
+        '/jobs',
+        throwError(() => new Error('offline')),
+        answer(),
+      );
+
+      root().querySelector<HTMLButtonElement>('button.retry')!.click();
+      await wait(0);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(root().querySelector('[role="alert"]')).toBeNull();
+      expect(bands()[0][0]).toBe('Today');
+    });
+
+    it('fails again to the error when the second load fails too', async () => {
+      await open(
+        '/jobs',
+        throwError(() => new Error('offline')),
+      );
+
+      root().querySelector<HTMLButtonElement>('button.retry')!.click();
+      await wait(0);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(root().querySelector('[role="alert"]')).not.toBeNull();
+    });
   });
 });

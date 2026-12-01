@@ -111,6 +111,11 @@ describe('ProviderShell', () => {
       request.flush(asBlob(me));
     }
     await settle();
+    // The Jobs tab, when it is the open screen, asks for its list.
+    for (const jobs of backend.match(`${API}/api/jobs`)) {
+      jobs.flush(asBlob({ today: '2026-11-30', items: [] }));
+    }
+    await settle();
     harness.detectChanges();
   }
 
@@ -169,7 +174,7 @@ describe('ProviderShell', () => {
       expect(query('h1')?.textContent?.trim()).toBe('Jobs');
       expect(query('[role="dialog"] h2')?.textContent?.trim()).toBe('New job');
       // The sheet comes after the navigation, so the reading order of <main> and the bar is unchanged.
-      expect(harness.routeNativeElement?.lastElementChild?.localName).toBe('app-new-job-page');
+      expect(harness.routeNativeElement?.lastElementChild?.localName).toBe('app-job-form');
     });
 
     it('opens the sheet from the rail too, from 1024 px', async () => {

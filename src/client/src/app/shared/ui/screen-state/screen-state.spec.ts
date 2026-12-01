@@ -23,7 +23,7 @@ let contentCreated = 0;
 
 @Component({
   selector: 'app-content-probe',
-  template: '<p class="content">Data</p>',
+  template: '<p class="content">Data</p><button class="inside" type="button">Open</button>',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class ContentProbe {
@@ -36,13 +36,19 @@ class ContentProbe {
   selector: 'app-host',
   imports: [ContentProbe, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
   template: `
-    <app-screen-state [state]="state()" [emptyText]="emptyText" (retry)="retries = retries + 1">
+    <app-screen-state
+      [state]="state()"
+      [emptyText]="emptyText"
+      [errorLook]="errorLook"
+      (retry)="retries = retries + 1"
+    >
       <ng-template appScreenSkeleton><app-skeleton class="line" /></ng-template>
       <ng-template appScreenContent><app-content-probe /></ng-template>
       @if (withAction) {
         <button appEmptyAction type="button" class="add">Add customer</button>
       }
     </app-screen-state>
+    <button class="outside" type="button">Outside</button>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -50,6 +56,7 @@ class Host {
   readonly state = signal<ScreenLoadState>('loading');
   emptyText = 'No customers yet.';
   withAction = true;
+  errorLook: 'banner' | 'centered' = 'banner';
   retries = 0;
 }
 
@@ -191,6 +198,64 @@ describe('ScreenState', () => {
 
       wait(1);
       expect(skeleton()).not.toBeNull();
+    });
+  });
+
+  describe('error, centered look', () => {
+    beforeEach(() => {
+      fixture.componentInstance.errorLook = 'centered';
+      fixture.componentInstance.state.set('error');
+      fixture.detectChanges();
+    });
+
+    it('shows the centred message with its own words instead of the banner', () => {
+      expect(host().querySelector('app-banner')).toBeNull();
+      expect(host().querySelector('[role="alert"] .title')?.textContent?.trim()).toBe(
+        "Couldn't load.",
+      );
+      expect(host().querySelector('[role="alert"] .text')?.textContent?.trim()).toBe(
+        'Check your signal and try again.',
+      );
+      expect(host().querySelector('button.retry')?.textContent?.trim()).toBe('Try again');
+      expect(host().getAttribute('aria-busy')).toBeNull();
+    });
+
+    it('emits retry and keeps the focus on the host', () => {
+      const retry = host().querySelector<HTMLButtonElement>('button.retry')!;
+      retry.focus();
+      retry.click();
+
+      expect(fixture.componentInstance.retries).toBe(1);
+      expect(document.activeElement).toBe(host());
+    });
+  });
+
+  // Design Note 3.7-T3: a reload of content on screen failed, and its focused control went with the content.
+  describe('error after content', () => {
+    function button(selector: string): HTMLButtonElement {
+      return (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(selector)!;
+    }
+
+    for (const look of ['banner', 'centered'] as const) {
+      it(`moves the focus to the host when the error replaces the control that had it (${look})`, () => {
+        fixture.componentInstance.errorLook = look;
+        set('content');
+        button('button.inside').focus();
+
+        set('error');
+
+        expect(document.activeElement).toBe(host());
+      });
+    }
+
+    it('leaves the focus where it is when it is outside the screen', () => {
+      fixture.componentInstance.errorLook = 'centered';
+      set('content');
+      button('button.outside').focus();
+
+      set('error');
+
+      expect(document.activeElement).toBe(button('button.outside'));
     });
   });
 

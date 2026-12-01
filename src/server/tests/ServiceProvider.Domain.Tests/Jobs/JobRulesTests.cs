@@ -2,7 +2,10 @@
 
 namespace ServiceProvider.Domain.Tests.Jobs;
 
-/// <summary>The local time now and the Visit lock (Story 3.3, Design Note 3.3-T1b, decision D1).</summary>
+/// <summary>
+/// The local time now and the Visit lock (Story 3.3, Design Note 3.3-T1b, decision D1), and the one delete guard (Story 3.6,
+/// Design Note 3.6-T1, decision C1).
+/// </summary>
 public sealed class JobRulesTests
 {
     private const string Chicago = "America/Chicago";
@@ -39,6 +42,38 @@ public sealed class JobRulesTests
     {
         Assert.False(JobRules.IsVisitLocked(DateOnly.MaxValue, new TimeOnly(23, 0), new TimeOnly(1, 0), DateTime.MaxValue));
         Assert.False(JobRules.IsVisitLocked(DateOnly.MaxValue, new TimeOnly(9, 0), new TimeOnly(10, 0), DateTime.MaxValue));
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Active, true)]
+    [InlineData(JobStatus.Canceled, false)]
+    [InlineData(JobStatus.Completed, false)]
+    public void Only_an_Active_Job_can_be_deleted(JobStatus status, bool expected)
+    {
+        Assert.Equal(expected, JobRules.CanBeDeleted(status));
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Active, false)]
+    [InlineData(JobStatus.Canceled, true)]
+    [InlineData(JobStatus.Completed, true)]
+    public void Every_status_but_Active_is_locked(JobStatus status, bool expected)
+    {
+        Assert.Equal(expected, JobRules.IsLocked(status));
+    }
+
+    [Fact]
+    public void A_status_the_lock_rule_does_not_know_is_locked()
+    {
+        // A status added later is locked until the rule learns it: nothing can change a Job in a status nobody thought about.
+        Assert.True(JobRules.IsLocked((JobStatus)99));
+    }
+
+    [Fact]
+    public void A_status_the_guard_does_not_know_cannot_be_deleted()
+    {
+        // The guard is a list of what may be deleted: a status added later is refused until the guard learns it.
+        Assert.False(JobRules.CanBeDeleted((JobStatus)99));
     }
 
     private static DateTimeOffset Utc(int year, int month, int day, int hour, int minute) =>

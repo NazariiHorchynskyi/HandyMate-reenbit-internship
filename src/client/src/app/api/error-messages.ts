@@ -143,6 +143,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Job_already_canceled]: 'This job is already canceled.',
   [ApiProblemDetailsCode.Job_not_canceled]: "This job isn't canceled.",
   [ApiProblemDetailsCode.Job_locked]: "This job can't be changed now.",
+  // Edit and delete a Job (Story 3.6, Design Note 3.6-T1, decision 8): no Job reaches it before Epic 4; the client reloads on it (3.6-T2).
+  [ApiProblemDetailsCode.Job_cannot_be_deleted]: "This job can't be deleted anymore.",
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';
@@ -158,8 +160,9 @@ export const SAVE_NETWORK_ERROR_MESSAGE =
   "Couldn't save. Check your signal and try again. Nothing you typed is lost.";
 
 /**
- * The danger banner of the Job screen when Cancel job or Move to Active fails with no signal (or a `500`), with Try
- * again (Story 3.5, layout `job_status_save_error`). Nothing is typed there, so it drops "Nothing you typed is lost.".
+ * The danger banner of the Job screen when Cancel job, Move to Active or Delete job fails with no signal (or a `500`),
+ * with Try again (Stories 3.5 and 3.6, layouts `job_status_save_error` and `job-edit/delete_job_error`). Nothing is
+ * typed there, so it drops "Nothing you typed is lost.".
  */
 export const JOB_STATUS_SAVE_ERROR_MESSAGE = "Couldn't save. Check your signal and try again.";
 

@@ -55,7 +55,7 @@ src/client/
     ├── main.ts                       # Bootstrap; loads runtime config first
     ├── index.html
     ├── styles.scss                   # Global styles
-    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields, _focus, _auth-card, _tab-page, _functions
+    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields, _focus, _auth-card, _tab-page, _list-page, _functions
     ├── environments/                 # Build-time settings (environment.ts, environment.development.ts)
     │
     └── app/
@@ -83,12 +83,16 @@ src/client/
         │   │   ├── verify-email/     # verify-email-page/, verify-email.service.ts, verify-email.routes.ts
         │   │   └── reset-password/   # Forgot password and Set a new password: reset-password-page/, service, errors, routes
         │   ├── onboarding/           # P-02 after sign-up (business name and phone): onboarding-page/, service, validators, errors, routes
-        │   ├── jobs/                 # Jobs tab (home): jobs-page/ with the greeting, jobs.routes.ts; job.service.ts (JobsClient.createJob;
+        │   ├── jobs/                 # Jobs tab (home): jobs-page/ (the Jobs list, /jobs: tabs Active, Completed and Canceled, search, groups; tab and
+        │   │                         #   search in the URL as `?tab=` and `?q=`), job-tabs/ (the tabs), job-row/ (a row, with the status chip on Completed and
+        │   │                         #   Canceled), job-groups.ts (groupJobs, matchJobs, tabOf: pure, with the server's `today`), jobs.routes.ts;
+        │   │                         #   job.service.ts (JobsClient: list, createJob, get, visits, cancel, moveToActive, updateJob as `update`, deleteJob as `delete`;
         │   │                         #   `visitsOn`: VisitsClient.listVisits, the Visits of the day before, that day and the next day);
-        │   │                         #   new-job-page/ (the New job sheet, opened by Add job in the bar over the live screen with no route:
+        │   │                         #   job-form/ (JobForm: the New job sheet, opened by Add job in the bar over the live screen with no route, and Edit job with `job`
+        │   │                         #   (no Customer or Visits part; `saved`, `reloadRequested`; the Job screen renders it):
         │   │                         #   `closed`, `navigated`, `requestClose()`; job-errors.ts maps a failed Save to fields, the Customer error or a
-        │   │                         #   banner; new-job-validators.ts), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Selected job": ← Back, **…** for an Active or Canceled Job, no bell; loading, error and not found states), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet:
-        │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; Cancel job and Move to Active with the confirm dialog and the failure banners on job-page/), visits-part/ (Visits, at most 5, by date and
+        │   │                         #   banner, and an edit failure to `conflict` or `reload`; job-form-validators.ts), job-delete-text.ts (the text of "Delete this job?"), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Selected job": ← Back, **…** for an Active or Canceled Job, no bell; loading, error and not found states; "Loading the latest…" over the dimmed Job while a Reload reads it), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet: `editRequested`, `deleteRequested` (with `canBeDeleted`),
+        │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; Edit job, Delete job, Cancel job and Move to Active with the confirm dialogs and the failure banners on job-page/), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: date and window in bold, the
         │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only: `unsaved`, `locked`, `otherVisits` (the form's
         │   │                         #   unsaved Visits), `visitId` (left out of the loaded ones); `saved`, `deleted`, `closed`; the overlap warning
@@ -100,7 +104,7 @@ src/client/
         │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; New customer opens the shared form) and
         │   │                         #   choose-customer-row/ (name, email, phone, ›)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
-        │   │                         #   archived-customers-page/ (/customers/archived, Restore), _customer-list.scss (search and row styles
+        │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
         │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore),
         │   │                         #   customers.routes.ts; the form, service and search are in shared/customers/
         │   ├── company-profile/      # P-21 (/more/company-profile): company-profile-page/, company-profile-form/, document-preview/,
@@ -117,13 +121,17 @@ src/client/
         │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…" and turn the bell off with `bell`; the Job screen uses the last two), provider-routes.ts (tabs in the order Jobs 2, Add job 3,
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
-        │                             #   app-history.service.ts (← Back through history), viewport.service.ts (1024 px signal)
+        │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place, resolving whether it opened; provided as APP_HISTORY for features), viewport.service.ts (1024 px signal)
         │
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone; formatVisitDay (Today, Tomorrow, "Mon, Nov 23"; for the Home card);
-            │                         #   fold.ts (case and accents, shared by the searches)
+            │                         #   fold.ts (case and accents, and phoneDigits, shared by the searches); date.ts also gives dayNumberOf and
+            │                         #   mondayWeekday for the weeks of the Jobs list (weeks start on Monday)
             ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
-            │                         #   `onBack`, `onAway`; used by My Items and the provider shell's sheet), history-position.ts (the position key)
+            │                         #   `onBack`, `onAway`; used by My Items, the provider shell's sheet and the Job screen's Visit and Edit job sheets), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)
+            │                         #   app-history.ts (APP_HISTORY: the shell's AppHistoryService as features see it, `backTo`); `release()` returns the replacing navigation's extras
+            ├── url-search/           # url-search.ts: injectUrlSearch(), a search text kept in the URL as `?q=` (typing filters at once, the URL
+            │                         #   follows 300 ms later, `writePending`, `take`); used by the Customers and Jobs tabs
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
             │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
@@ -141,10 +149,10 @@ src/client/
             │                         #   validation-messages.ts (errorMessages: the words of each form error), contact-rules.ts (email,
             │                         #   phone and address rules: isValidEmail, normalizePhone, cleanAddress, phonesToSend), address-rules.ts
             │                         #   (ADDRESS_PATTERN and the 250-character limit of a Customer or Job Address)
-            └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet; `announce` null leaves the role to a live region around it), checkbox (native box with label and hint, 48 px row), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
+            └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet; `announce` null leaves the role to a live region around it), checkbox (native box with label and hint, 48 px row), confirm-dialog (keepLabel; optional `text`, a title only without it; actionVariant "danger" puts Keep
                                       #   first), field-error, form-footer (Cancel / Save of a form sheet, the close rules and
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. calendar, clock), money-field (Unit price,
-                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content), sheet (opt-in compact mode:
+                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it),
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
                                       #   `chip-<family>`; the Job card uses it), sticky-action-bar, toast
