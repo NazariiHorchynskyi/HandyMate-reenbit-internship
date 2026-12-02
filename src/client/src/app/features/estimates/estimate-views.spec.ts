@@ -1,5 +1,5 @@
 import { CatalogItemType } from '../../api/generated/api-client';
-import { EstimateLineItem, isRowOf } from './estimate-views';
+import { EstimateLineItem, isRowOf, newRowId } from './estimate-views';
 
 const ROW = {
   id: 'row-1',
@@ -35,5 +35,11 @@ describe('isRowOf', () => {
     expect(
       isRowOf({ ...ROW, taxable: true }, { ...(ITEM as object), taxStatus: 'Taxable' } as never),
     ).toBe(true);
+  });
+});
+
+describe('newRowId', () => {
+  it('gives a different id each time', () => {
+    expect(newRowId()).not.toBe(newRowId());
   });
 });
