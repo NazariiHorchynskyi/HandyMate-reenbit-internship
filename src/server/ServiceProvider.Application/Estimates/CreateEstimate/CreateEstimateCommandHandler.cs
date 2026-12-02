@@ -55,7 +55,7 @@ public sealed class CreateEstimateCommandHandler(
             return CreateEstimateResult.AlreadyExists();
         }
 
-        var errors = EstimateValidator.Validate(command.Items);
+        var errors = EstimateValidator.ValidateItems(command.Items);
         if (errors.Count > 0)
         {
             return CreateEstimateResult.Invalid(errors);

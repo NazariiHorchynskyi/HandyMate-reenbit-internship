@@ -20,7 +20,7 @@ public static class EstimateValidator
     public const string TaxableField = "taxable";
     public const string QuantityField = "quantity";
 
-    public static IReadOnlyList<EstimateError> Validate(IReadOnlyList<EstimateItemInput?>? items)
+    public static IReadOnlyList<EstimateError> ValidateItems(IReadOnlyList<EstimateItemInput?>? items)
     {
         List<EstimateError> errors = [];
 
