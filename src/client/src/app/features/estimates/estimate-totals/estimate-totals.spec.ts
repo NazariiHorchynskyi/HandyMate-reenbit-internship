@@ -17,12 +17,7 @@ const SALES_TAX: EstimateTaxLine = { name: 'Sales tax', rate: 8.25, amount: 7.43
   selector: 'app-estimate-totals-host',
   imports: [EstimateTotals],
   template: `
-    <app-estimate-totals
-      [subtotal]="subtotal()"
-      [tax]="'$0.00'"
-      [total]="total()"
-      [taxLine]="taxLine()"
-    />
+    <app-estimate-totals [subtotal]="subtotal()" [total]="total()" [taxLine]="taxLine()" />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
