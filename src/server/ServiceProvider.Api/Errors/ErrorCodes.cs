@@ -262,6 +262,9 @@ internal static class ErrorCodes
     /// <summary>A new Estimate with more than 20 Line items (field error on <c>items</c>; the item fields are not checked).</summary>
     public const string EstimateTooManyItems = EstimateErrorCodes.TooManyItems;
 
+    /// <summary>A Taxable Line item and a tax rate of 0, not set up or 0% (field error on <c>items</c>; the Provider sets the rate in Settings).</summary>
+    public const string EstimateTaxRateRequired = EstimateErrorCodes.TaxRateRequired;
+
     /// <summary>The Job already has an Estimate, or a second tap tried to make one (409).</summary>
     public const string EstimateAlreadyExists = EstimateErrorCodes.AlreadyExists;
 

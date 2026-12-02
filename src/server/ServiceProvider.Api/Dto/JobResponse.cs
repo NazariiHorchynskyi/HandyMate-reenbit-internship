@@ -19,7 +19,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="CanBeDeleted">Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft can (Stories 3.6 and 4.1).</param>
 /// <param name="HasDraftDocuments">Whether a delete also removes a Draft Estimate or Invoice; an Invoice comes with Epic 5.</param>
 /// <param name="HasExpenses">Whether a delete also removes Expenses; always false until Epic 6.</param>
-/// <param name="Estimate">The Job's Estimate (Story 4.1): its number, status, day and subtotal without tax; null when the Job has none.</param>
+/// <param name="Estimate">The Job's Estimate (Story 4.1): its number, status, day and total with tax; null when the Job has none.</param>
 public sealed record JobResponse(
     Guid Id,
     [property: JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))] JobStatus Status,

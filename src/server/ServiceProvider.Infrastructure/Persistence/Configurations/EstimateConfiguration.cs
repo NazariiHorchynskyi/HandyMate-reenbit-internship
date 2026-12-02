@@ -27,6 +27,12 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
     // The column holds more than the Domain's limit (999,999.99); the limit is kept by the Domain and the validator.
     private const int UnitPricePrecision = 18;
 
+    // Same as the Providers.TaxRate column.
+    private const int TaxRatePrecision = 6;
+
+    // 13 digits and 2 decimals: the same 9 bytes in SQL Server as 11, and room for 20 items of 999 x 999,999.99 plus 100% tax.
+    private const int MoneyPrecision = 13;
+
     private const string StatusCheckName = "CK_Estimates_Status";
 
     private const string QuantityCheckName = "CK_EstimateLineItems_Quantity";
@@ -75,6 +81,14 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
 
         // Stored by name ("Draft", ...), so the rows read well and the enum order can change.
         builder.Property(estimate => estimate.Status).HasConversion<string>().HasMaxLength(EnumMaxLength).IsRequired();
+
+        // The Provider's tax as copied when the Estimate was made (the same sizes as the Providers columns) and the worked-out
+        // money (Design Note 4.3-T1): decimal(13,2) holds the largest Total the limits allow, about 40 billion.
+        builder.Property(estimate => estimate.TaxName).HasMaxLength(TaxRules.NameMaxLength);
+        builder.Property(estimate => estimate.TaxRate).HasPrecision(TaxRatePrecision, TaxRules.RateMaxDecimalPlaces);
+        builder.Property(estimate => estimate.Subtotal).HasPrecision(MoneyPrecision, CatalogItemRules.UnitPriceDecimals).IsRequired();
+        builder.Property(estimate => estimate.Tax).HasPrecision(MoneyPrecision, CatalogItemRules.UnitPriceDecimals);
+        builder.Property(estimate => estimate.Total).HasPrecision(MoneyPrecision, CatalogItemRules.UnitPriceDecimals).IsRequired();
 
         builder.Property(estimate => estimate.CustomerName).HasMaxLength(CustomerRules.NameMaxLength).IsRequired();
         builder.Property(estimate => estimate.CustomerPhone).HasMaxLength(CompanyProfileRules.PhoneLength).IsUnicode(false);

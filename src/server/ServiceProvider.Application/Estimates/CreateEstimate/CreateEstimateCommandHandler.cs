@@ -10,7 +10,8 @@ namespace ServiceProvider.Application.Estimates.CreateEstimate;
 /// Makes the Draft Estimate of a Job (Story 4.1, Design Note 4.1-T1, section 2). The checks run in this order: the Job is
 /// missing or another Provider's (not found), Canceled (<c>job.locked</c>), Completed (<c>job.completed_locked</c>), already
 /// has an Estimate (<c>estimate.already_exists</c>), no Line items, more than <see cref="EstimateRules.MaxItems"/> Line items
-/// (<c>estimate.too_many_items</c>, Design Note 4.2-T1), then every Line item field at once.
+/// (<c>estimate.too_many_items</c>, Design Note 4.2-T1), then every Line item field at once, then a Taxable Line item with a
+/// tax rate of 0 (<c>estimate.tax_rate_required</c>, Design Note 4.3-T1). The Estimate stores the Provider's tax and the money.
 /// </summary>
 public sealed class CreateEstimateCommandHandler(
     IJobRepository jobRepository,
@@ -58,6 +59,13 @@ public sealed class CreateEstimateCommandHandler(
         if (errors.Count > 0)
         {
             return CreateEstimateResult.Invalid(errors);
+        }
+
+        // Only when the item fields are valid; the Domain guards the same rule again behind this check.
+        var taxErrors = EstimateValidator.ValidateTaxRate(command.Items!, provider.TaxSettings.Rate);
+        if (taxErrors.Count > 0)
+        {
+            return CreateEstimateResult.Invalid(taxErrors);
         }
 
         // A Job's Customer always exists (a Customer is never deleted).

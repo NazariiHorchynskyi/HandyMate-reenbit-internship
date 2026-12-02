@@ -41,8 +41,8 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
             return null;
         }
 
-        // The Estimate summary (Story 4.1) in a query of its own, through its own isolation filter: its subtotal is the sum of
-        // unit price times quantity of its Line items, without tax.
+        // The Estimate summary (Story 4.1) in a query of its own, through its own isolation filter: its total is the stored
+        // Total, the same value the Estimate shows (Design Note 4.3-T1).
         var estimate = await dbContext.Estimates
             .AsNoTracking()
             .Where(each => each.JobId == jobId)
@@ -51,7 +51,7 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                 each.Number,
                 each.Status,
                 each.CreatedOn,
-                each.Items.Sum(item => item.UnitPrice * item.Quantity)))
+                each.Total))
             .SingleOrDefaultAsync(cancellationToken);
 
         // A Draft Estimate goes with its Job (Story 3.6 with 4.1); one the Customer has answered keeps the Job from being deleted.
