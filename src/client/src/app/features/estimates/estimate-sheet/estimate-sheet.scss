@@ -33,6 +33,20 @@ h3 {
   gap: 2px;
 }
 
+// In the company block and the For card a word breaks only when it alone is wider than the line (the sheet allows
+// breaks anywhere, for long unbroken text elsewhere).
+.company,
+.for {
+  overflow-wrap: break-word;
+}
+
+// "(555)" and "234-5678" each stay whole: a phone that fits its line is never wrapped, and one wider than the line
+// (200% text) wraps only after the area code. A part alone wider than the line still breaks, so nothing is cut.
+.phone-part {
+  display: inline-block;
+  max-width: 100%;
+}
+
 // A 48 px initials tile on light blue, or the logo up to 56 px tall.
 .logo {
   box-sizing: border-box;

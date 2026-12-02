@@ -117,14 +117,14 @@
   }
 }
 
-// At large text on a phone (the bar under about 20rem, so it moves with the text size) the worded back and the
+// At large text on a phone (the bar narrower than 20rem, so it moves with the text size) the worded back and the
 // title no longer fit on one row: "‹ Job" goes on a row of its own, with the right side, and the title starts the
 // next row (layouts/estimate-form/estimate_large_text_360, Design Note 4.1-T2 build). The word is shown whole.
 .header {
   container-type: inline-size;
 }
 
-@container (max-width: 20rem) {
+@container (width < 20rem) {
   .centred {
     grid-template-columns: minmax(0, 1fr) auto;
 

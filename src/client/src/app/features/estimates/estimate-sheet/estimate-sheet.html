@@ -11,7 +11,11 @@
       <p class="business">{{ company().businessName }}</p>
     }
     @for (phone of phones(); track $index) {
-      <p class="line">{{ phone }}</p>
+      <p class="line">
+        @for (part of phone; track $index) {
+          {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+        }
+      </p>
     }
     @if (company().address) {
       <p class="line">{{ company().address }}</p>
@@ -42,7 +46,11 @@
       <p class="customer-line">{{ customer().address }}</p>
     }
     @if (customerPhone(); as phone) {
-      <p class="customer-line">{{ phone }}</p>
+      <p class="customer-line">
+        @for (part of phone; track $index) {
+          {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+        }
+      </p>
     }
   </section>
 

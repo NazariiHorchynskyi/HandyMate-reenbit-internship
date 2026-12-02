@@ -87,7 +87,14 @@
     justify-items: start;
   }
 
+  // The chip stays inside the card: at 200% "Not taxable" is wider than a narrow card, so it wraps between its words
+  // (a word alone wider than the line still breaks). The radius is half a line, so one line keeps the pill shape and
+  // two lines get rounded corners that do not cut the text.
   .tax {
+    box-sizing: border-box;
     justify-self: start;
+    max-width: 100%;
+    border-radius: 0.7em;
+    white-space: normal;
   }
 }

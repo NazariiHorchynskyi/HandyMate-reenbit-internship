@@ -41,6 +41,14 @@ export interface EstimateSheetCustomer {
   readonly phone?: string;
 }
 
+/**
+ * A phone as its parts, "(555)" and "234-5678": each stays whole on the sheet, so at large text a phone that does not
+ * fit its line wraps only after the area code, never at the hyphen or inside the digits.
+ */
+function phoneParts(phone: string): readonly string[] {
+  return formatPhone(phone).split(' ');
+}
+
 /** The two grey rows that stand for no Line items. */
 const EMPTY_ROWS: readonly number[] = [0, 1];
 
@@ -93,10 +101,10 @@ export class EstimateSheet {
     this.logoBroken() ? undefined : this.company().logoUrl,
   );
   protected readonly initials = computed(() => initialsOf(this.company().businessName));
-  protected readonly phones = computed(() => this.company().phones.map(formatPhone));
+  protected readonly phones = computed(() => this.company().phones.map(phoneParts));
   protected readonly customerPhone = computed(() => {
     const phone = this.customer().phone;
-    return phone ? formatPhone(phone) : null;
+    return phone ? phoneParts(phone) : null;
   });
 
   protected readonly number = computed(() => {

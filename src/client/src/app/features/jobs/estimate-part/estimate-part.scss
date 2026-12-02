@@ -44,6 +44,9 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+  // The query below reads the row's own width. The row is `width: 100%` in a block, so that width never comes from
+  // its content (Design Note 4.1-T2 build, review fixes).
+  container-type: inline-size;
 
   // Every button shows that the tap registered (EXPERIENCE.md Accessibility Floor).
   &:active {
@@ -51,7 +54,15 @@
   }
 }
 
-// The two sides wrap under each other at large text, never cut.
+// The number and the date on the left, the Subtotal and the chip on the right (job_with_estimate_360).
+.main {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--spacing-3);
+  align-items: center;
+  min-width: 0;
+}
+
 .start,
 .end {
   display: flex;
@@ -69,11 +80,16 @@
   align-items: flex-end;
 }
 
+// Words break only between words; a word alone wider than the line still breaks, so nothing is cut.
+.number,
+.created {
+  overflow-wrap: break-word;
+}
+
 .number {
   @include typography('body-strong');
 
   font-weight: 700;
-  overflow-wrap: anywhere;
 }
 
 .created {
@@ -85,10 +101,26 @@
 .subtotal {
   @include typography('amount');
 
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .chevron {
   flex: none;
   color: var(--color-ink-secondary);
+}
+
+// Under 16 rem (large text: the row is about 18.6 rem wide on a 360 px phone at normal text, 12.4 rem at 150%) the
+// two sides stack, as the Line item rows do: the number and the date get the whole width, the Subtotal and the chip
+// go under them. The › stays on the right.
+@container (max-width: 16rem) {
+  .main {
+    flex-direction: column;
+    gap: var(--spacing-2);
+    align-items: stretch;
+  }
+
+  .end {
+    align-items: flex-start;
+  }
 }
