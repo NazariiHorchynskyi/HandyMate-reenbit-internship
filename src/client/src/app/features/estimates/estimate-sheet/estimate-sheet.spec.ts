@@ -1,7 +1,15 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CatalogItemType, CreateEstimateItemRequest } from '../../../api/generated/api-client';
-import { ITEMS, TAX_LINE, accessibleName, text } from '../estimates.testing';
+import { CatalogItemType } from '../../../api/generated/api-client';
+import {
+  LINE_ITEMS,
+  TAX_LINE,
+  accessibleName,
+  controlsNamed,
+  isInactive,
+  text,
+} from '../estimates.testing';
+import { EstimateLineItem } from '../estimate-views';
 import { EstimateSheet, EstimateSheetCompany } from './estimate-sheet';
 
 /*
@@ -25,13 +33,18 @@ const COMPANY: EstimateSheetCompany = {
       title="Spring cleanup"
       [customer]="{ name: 'Maple Grove Townhomes' }"
       [items]="items()"
+      (itemsChange)="items.set($event)"
+      [editable]="editable()"
+      (chooseRequested)="chosen = chosen + 1"
     />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class Host {
   readonly company = signal<EstimateSheetCompany>(COMPANY);
-  readonly items = signal<readonly CreateEstimateItemRequest[]>([]);
+  readonly items = signal<readonly EstimateLineItem[]>([]);
+  readonly editable = signal(false);
+  chosen = 0;
 }
 
 describe('EstimateSheet', () => {
@@ -49,7 +62,7 @@ describe('EstimateSheet', () => {
   }
 
   async function show(
-    items: readonly CreateEstimateItemRequest[],
+    items: readonly EstimateLineItem[],
     company: EstimateSheetCompany = COMPANY,
   ): Promise<void> {
     fixture.componentInstance.items.set(items);
@@ -63,6 +76,7 @@ describe('EstimateSheet', () => {
   it('counts unit price × quantity in cents: 3 × $12.35 and 1 × $90.00 are $127.05, with no tax line and no tax settings', async () => {
     await show([
       {
+        id: 'a',
         name: 'Edging, per bed',
         unitPrice: 12.35,
         type: CatalogItemType.Service,
@@ -70,6 +84,7 @@ describe('EstimateSheet', () => {
         quantity: 3,
       },
       {
+        id: 'b',
         name: 'Mulch, 2 cubic yards',
         unitPrice: 90,
         type: CatalogItemType.Material,
@@ -85,10 +100,10 @@ describe('EstimateSheet', () => {
   });
 
   it('shows each Line item with its name, unit price, the badge named Service or Material, and Taxable or Not taxable', async () => {
-    await show(ITEMS);
+    await show(LINE_ITEMS);
 
     const rows = [...root().querySelectorAll('li')];
-    expect(rows).toHaveLength(ITEMS.length);
+    expect(rows).toHaveLength(LINE_ITEMS.length);
     const expected = [
       ['Lawn mowing and edging', '$65.00', 'Service', 'Not taxable'],
       ['Hedge trimming', '$120.00', 'Service', 'Not taxable'],
@@ -119,5 +134,125 @@ describe('EstimateSheet', () => {
 
     expect(root().querySelector('img')).toBeNull();
     expect(text(root())).toContain('GL');
+  });
+
+  describe('editable rows', () => {
+    async function edit(items: readonly EstimateLineItem[] = LINE_ITEMS): Promise<void> {
+      fixture.componentInstance.editable.set(true);
+      await show(items);
+    }
+
+    function control(name: string): HTMLElement {
+      const found = controlsNamed(root(), name)[0];
+      expect(found, name).toBeTruthy();
+      return found;
+    }
+
+    async function tap(name: string): Promise<void> {
+      control(name).click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    it('+ and − change the quantity of that row by 1 and Subtotal follows at once', async () => {
+      await edit();
+
+      await tap('Increase quantity of Hedge trimming');
+      await tap('Increase quantity of Hedge trimming');
+
+      expect(fixture.componentInstance.items().map((item) => item.quantity)).toEqual([1, 3, 1]);
+      expect(text(root())).toMatch(/Subtotal\s*\$515\.00/);
+
+      await tap('Decrease quantity of Hedge trimming');
+      expect(fixture.componentInstance.items().map((item) => item.quantity)).toEqual([1, 2, 1]);
+      expect(text(root())).toMatch(/Subtotal\s*\$395\.00/);
+    });
+
+    it('− is inactive at 1 and a tap on it changes nothing', async () => {
+      await edit();
+      const minus = control('Decrease quantity of Lawn mowing and edging');
+      expect(isInactive(minus)).toBe(true);
+
+      await tap('Decrease quantity of Lawn mowing and edging');
+
+      expect(fixture.componentInstance.items()[0].quantity).toBe(1);
+    });
+
+    it('+ is inactive at 999 with "You can add up to 999 of one item." under the row, until the quantity goes down', async () => {
+      await edit(LINE_ITEMS.map((item, index) => ({ ...item, quantity: index === 2 ? 999 : 1 })));
+      expect(isInactive(control('Increase quantity of Mulch, 2 cubic yards'))).toBe(true);
+      expect(text(root())).toContain('You can add up to 999 of one item.');
+      expect(text(root())).toMatch(/Subtotal\s*\$90,095\.00/);
+
+      await tap('Increase quantity of Mulch, 2 cubic yards');
+      expect(fixture.componentInstance.items()[2].quantity).toBe(999);
+
+      await tap('Decrease quantity of Mulch, 2 cubic yards');
+      expect(text(root())).not.toContain('You can add up to 999 of one item.');
+      expect(isInactive(control('Increase quantity of Mulch, 2 cubic yards'))).toBe(false);
+    });
+
+    it('✕ removes the row at once, with no question, and Subtotal follows; the focus goes to the ✕ of the next row', async () => {
+      await edit();
+
+      await tap('Remove Lawn mowing and edging');
+
+      expect(fixture.componentInstance.items().map((item) => item.name)).toEqual([
+        'Hedge trimming',
+        'Mulch, 2 cubic yards',
+      ]);
+      expect(text(root())).toMatch(/Subtotal\s*\$210\.00/);
+      expect(document.activeElement).toBe(control('Remove Hedge trimming'));
+    });
+
+    it('the focus goes to the ✕ of the previous row after the last row, then to Choose items when no row is left', async () => {
+      await edit(LINE_ITEMS.slice(0, 2));
+
+      await tap('Remove Hedge trimming');
+      expect(document.activeElement).toBe(control('Remove Lawn mowing and edging'));
+
+      await tap('Remove Lawn mowing and edging');
+      expect(document.activeElement).toBe(control('Choose items'));
+    });
+
+    it('with no rows the two grey rows come back', async () => {
+      await edit([]);
+
+      expect(root().querySelectorAll('.empty-row')).toHaveLength(2);
+    });
+
+    it('Choose items asks the page to open the picker', async () => {
+      await edit();
+
+      await tap('Choose items');
+
+      expect(fixture.componentInstance.chosen).toBe(1);
+    });
+
+    it('at 20 rows Choose items is inactive, says why, and a tap does nothing', async () => {
+      const rows = Array.from({ length: 20 }, (_, index) => ({
+        ...LINE_ITEMS[0],
+        id: `r-${index}`,
+      }));
+      await edit(rows);
+
+      const choose = control('Choose items');
+      expect(isInactive(choose)).toBe(true);
+      expect(text(root())).toContain('An estimate can have up to 20 items.');
+      const reason = root().querySelector(`#${choose.getAttribute('aria-describedby')}`);
+      expect(reason && text(reason)).toBe('An estimate can have up to 20 items.');
+
+      await tap('Choose items');
+      expect(fixture.componentInstance.chosen).toBe(0);
+    });
+
+    it('the read-only sheet has no stepper, ✕ or Choose items, but the chip is under the price', async () => {
+      await show(LINE_ITEMS);
+
+      expect(controlsNamed(root(), 'Choose items')).toHaveLength(0);
+      expect(controlsNamed(root(), 'Remove Hedge trimming')).toHaveLength(0);
+      expect(controlsNamed(root(), 'Increase quantity of Hedge trimming')).toHaveLength(0);
+    });
   });
 });

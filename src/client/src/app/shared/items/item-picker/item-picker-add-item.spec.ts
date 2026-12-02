@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import type { Mock } from 'vitest';
 import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
@@ -1161,6 +1162,50 @@ describe('ItemPicker: Add new item', () => {
       expect(discardQuestion()).toBeNull();
       expectBackInPicker('');
       expect(results()).toStrictEqual([]);
+    });
+  });
+
+  describe('Back (requestClose)', () => {
+    function picker(): ItemPicker {
+      return fixture.debugElement.query(By.directive(ItemPicker)).componentInstance as ItemPicker;
+    }
+
+    it('on the sheet closes the picker and returns nothing, as ✕ does', async () => {
+      await open(ITEMS);
+
+      picker().requestClose();
+      await settle();
+
+      expect(results()).toStrictEqual([{ kind: 'closed' }]);
+      expect(pickerShown()).toBe(false);
+    });
+
+    it('in an unchanged Add new item form closes the form and brings the sheet back', async () => {
+      await openForm();
+
+      picker().requestClose();
+      await settle();
+
+      expect(findDialog(FORM_HEADING)).toBeNull();
+      expect(findDialog(PICKER_HEADING)).not.toBeNull();
+      expect(results()).toStrictEqual([]);
+    });
+
+    it('in a changed Add new item form asks "Discard changes?", and Back again is Keep editing', async () => {
+      await openForm();
+      await type(nameField(), TYPED.name);
+
+      picker().requestClose();
+      await settle();
+
+      expect(discardQuestion()).not.toBeNull();
+      expect(results()).toStrictEqual([]);
+
+      picker().requestClose();
+      await settle();
+
+      expect(discardQuestion()).toBeNull();
+      expect(nameField().value).toBe(TYPED.name);
     });
   });
 });
