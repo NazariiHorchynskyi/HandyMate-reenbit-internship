@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -9,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
   NavigationCancel,
@@ -18,7 +19,7 @@ import {
   NavigationSkipped,
   Router,
 } from '@angular/router';
-import { catchError, filter, firstValueFrom, forkJoin, of } from 'rxjs';
+import { catchError, filter, finalize, firstValueFrom, forkJoin, of, take } from 'rxjs';
 import {
   ERROR_MESSAGES,
   SAVE_NETWORK_ERROR_MESSAGE,
@@ -36,10 +37,12 @@ import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
+import { RETURN_TARGET_KEY, ReturnTarget } from '../../../shared/history/return-target';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { ItemPicker } from '../../../shared/items/item-picker/item-picker';
 import { ItemPickerResult, PickerItem } from '../../../shared/items/item-picker/item-picker-result';
 import { Banner } from '../../../shared/ui/banner/banner';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
 import {
   ScreenContent,
@@ -51,6 +54,8 @@ import {
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { EstimateService } from '../estimate.service';
+import { ESTIMATE_DRAFT_KEY, EstimateDraftService } from '../estimate-draft.service';
+import { EstimateTaxSettings } from '../estimate-money';
 import {
   EstimateSheet,
   EstimateSheetCompany,
@@ -79,6 +84,16 @@ const LOCKED_CODES: readonly ApiFieldErrorCode[] = [
   ApiFieldErrorCode.Job_locked,
   ApiFieldErrorCode.Job_completed_locked,
 ];
+
+/** Tax & Time zone, where Go to Settings of "Set up tax rate" goes. */
+const TAX_SETTINGS_URL = '/more/tax-and-time-zone';
+
+/** The words of the pop-up "Set up tax rate" (layout `estimate_tax_not_set`). */
+const TAX_PROMPT = {
+  heading: 'Set up tax rate',
+  text: "This estimate has taxable items, but your tax rate isn't set up yet.",
+  action: 'Go to Settings',
+} as const;
 
 /**
  * A failed Save that shows a banner: "Couldn't save…" with Try again, the conflict with Reload, or a refusal of the
@@ -114,6 +129,14 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * - anything else (no signal, a `500`, another `400`, such as an `estimate.item_*` code until 4.2): "Couldn't save.
  *   Check your signal and try again. Nothing you typed is lost." with **Try again**, which sends the same items.
  *
+ * Tax (Design Note 4.3-T2 build): the sheet works the totals out live with the profile's tax name and rate. Save with a
+ * Taxable item and the rate 0 sends nothing and opens "Set up tax rate" (`ConfirmDialog` with `closable`; the focus on
+ * **Go to Settings**); a `400` with `estimate.tax_rate_required` on `items` opens the same pop-up, with no banner.
+ * ✕, Esc and the scrim close it. **Go to Settings** gives the Back entry back, keeps the Line items in
+ * `EstimateDraftService`, marks the form's own history entry with the draft's id and opens Tax & Time zone with the
+ * return target "‹ Estimate". Back on that entry, the form takes the draft (only when the mark and the Job match; any
+ * other open drops it), and the Job and the profile are read again, so the new rate shows.
+ *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
  *
@@ -126,6 +149,7 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
   selector: 'app-estimate-form-page',
   imports: [
     Banner,
+    ConfirmDialog,
     EstimateSheet,
     FormFooter,
     ItemPicker,
@@ -144,6 +168,8 @@ export class EstimateFormPage {
   private readonly currentUser = inject(CurrentUserService);
   private readonly header = inject(ScreenHeaderService);
   private readonly appHistory = inject(AppHistoryService);
+  private readonly drafts = inject(EstimateDraftService);
+  private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly pendingTasks = inject(PendingTasks);
   private readonly destroyRef = inject(DestroyRef);
@@ -155,6 +181,7 @@ export class EstimateFormPage {
   protected readonly saveErrorText = SAVE_NETWORK_ERROR_MESSAGE;
   protected readonly conflictText =
     ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere];
+  protected readonly taxPromptText = TAX_PROMPT;
 
   /** The Job of the URL; the page is not reused for another Job. */
   private readonly jobId = routeParam(inject(ActivatedRoute).snapshot, 'jobId');
@@ -184,6 +211,8 @@ export class EstimateFormPage {
   protected readonly reloading = signal(false);
   /** The last Save failed and shows a banner. */
   protected readonly failure = signal<SaveFailure | null>(null);
+  /** "Set up tax rate" is open: a Taxable item and no tax rate. */
+  protected readonly taxPrompt = signal(false);
   /** Set at once by `save`, so a double tap sends once. */
   private sending = false;
   /** The page is leaving by a navigation of its own: nothing else starts. */
@@ -241,7 +270,11 @@ export class EstimateFormPage {
       address: job.address ?? undefined,
       phone: job.customer.phone ?? undefined,
     };
-    return { company, customer, title: job.description };
+    const taxSettings: EstimateTaxSettings = {
+      name: profile.taxName ?? undefined,
+      rate: profile.taxRate ?? 0,
+    };
+    return { company, customer, title: job.description, taxSettings };
   });
 
   protected readonly dirty = computed(() => this.items().length > 0);
@@ -266,6 +299,7 @@ export class EstimateFormPage {
       run: () => this.requestClose(),
     });
     this.destroyRef.onDestroy(() => this.header.clear());
+    this.restoreDraft();
     // A Job that takes no new Estimate: the form leaves as soon as the Job is read (a navigation, out of the signals).
     effect(() => {
       const target = this.awayTarget();
@@ -273,6 +307,58 @@ export class EstimateFormPage {
         void this.goAway(target);
       }
     });
+  }
+
+  /**
+   * The kept draft comes back when the form opens on its own history entry with the draft mark, for this Job (back from
+   * Tax & Time zone); any other open drops it. Its Line items go through `onItemsChange` once the navigation that opens
+   * the form has ended, so the Back entry is added after the router has written its own.
+   */
+  private restoreDraft(): void {
+    const items = this.drafts.take(this.jobId, this.draftMark());
+    if (!items || items.length === 0) {
+      return;
+    }
+    this.items.set(items);
+    const hold = () => {
+      if (!this.destroyRef.destroyed && !this.leaving && this.items() === items) {
+        this.onItemsChange(items);
+      }
+    };
+    if (!this.router.currentNavigation()) {
+      hold();
+      return;
+    }
+    const done = this.pendingTasks.add();
+    this.router.events
+      .pipe(
+        filter(
+          (event) =>
+            event instanceof NavigationEnd ||
+            event instanceof NavigationCancel ||
+            event instanceof NavigationError ||
+            event instanceof NavigationSkipped,
+        ),
+        take(1),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(done),
+      )
+      .subscribe(hold);
+  }
+
+  /**
+   * The draft mark of the history entry the form opens on. An in-app navigation (a tap, not the first navigation) is a
+   * new entry and carries its own state only; a Back or Forward (and a reload) reads the browser entry's state, as the
+   * Job screen's `openedFromHome` does.
+   */
+  private draftMark(): unknown {
+    const navigation = this.router.currentNavigation();
+    const fromNavigation = navigation?.extras.state;
+    const state =
+      navigation?.trigger === 'imperative' && this.router.navigated
+        ? fromNavigation
+        : (fromNavigation ?? this.location.getState());
+    return isObject(state) ? state[ESTIMATE_DRAFT_KEY] : undefined;
   }
 
   /**
@@ -385,7 +471,43 @@ export class EstimateFormPage {
       return;
     }
     this.leaving = true;
+    this.drafts.drop();
     void this.leave(() => this.backToJob());
+  }
+
+  /** ✕, Esc or the scrim of "Set up tax rate": the form stays as it was. */
+  protected closeTaxPrompt(): void {
+    this.taxPrompt.set(false);
+  }
+
+  /**
+   * **Go to Settings** of "Set up tax rate": with no "Discard changes?", the Back entry is given back, the Line items are
+   * kept with the draft mark on the form's own history entry, and Tax & Time zone opens with "‹ Estimate". When that
+   * navigation does not happen, the draft is dropped and the form works again.
+   */
+  protected goToSettings(): void {
+    if (this.leaving || this.sending) {
+      return;
+    }
+    this.leaving = true;
+    this.taxPrompt.set(false);
+    void this.leave(async () => {
+      const path = this.location.path(true);
+      const id = this.drafts.keep(this.jobId, this.items());
+      const state = this.location.getState();
+      this.location.replaceState(path, '', {
+        ...(isObject(state) ? state : {}),
+        [ESTIMATE_DRAFT_KEY]: id,
+      });
+      const target: ReturnTarget = { label: 'Estimate', url: path };
+      const went = await this.router
+        .navigateByUrl(TAX_SETTINGS_URL, { state: { [RETURN_TARGET_KEY]: target } })
+        .catch(() => false);
+      if (!went) {
+        this.drafts.drop();
+      }
+      return went;
+    });
   }
 
   protected onSubmit(event: Event): void {
@@ -396,6 +518,12 @@ export class EstimateFormPage {
   /** Save, and Try again of the save banner: sends the Line items as they are now. */
   protected async save(): Promise<void> {
     if (this.sending || this.leaving || this.reloading() || !this.canSave()) {
+      return;
+    }
+    // A Taxable item and no tax rate: the server would refuse it, so nothing is sent.
+    if (this.items().some((item) => item.taxable) && !(this.view()?.taxSettings.rate ?? 0)) {
+      this.failure.set(null);
+      this.taxPrompt.set(true);
       return;
     }
     this.sending = true;
@@ -415,6 +543,7 @@ export class EstimateFormPage {
       return;
     }
     if (!this.destroyRef.destroyed) {
+      this.drafts.drop();
       await this.openEstimate(savedId);
     }
     this.endSave();
@@ -475,6 +604,11 @@ export class EstimateFormPage {
       this.failure.set(null);
       this.leaving = true;
       await this.leave(() => this.backToJob());
+      return;
+    }
+    if (isTaxRateRequired(problem)) {
+      this.failure.set(null);
+      this.taxPrompt.set(true);
       return;
     }
     if (problem?.code === ApiProblemDetailsCode.Estimate_already_exists) {
@@ -623,4 +757,20 @@ function isLocked(problem: Partial<ApiProblemDetails> | undefined): boolean {
       (fieldError) => fieldError?.field === 'jobId' && LOCKED_CODES.includes(fieldError.code),
     )
   );
+}
+
+/** A `400 validation.failed` with `estimate.tax_rate_required` on `items`: the tax rate is not set up. */
+function isTaxRateRequired(problem: Partial<ApiProblemDetails> | undefined): boolean {
+  return (
+    problem?.code === ApiProblemDetailsCode.Validation_failed &&
+    (problem.errors ?? []).some(
+      (fieldError) =>
+        fieldError.field === 'items' &&
+        fieldError.code === ApiFieldErrorCode.Estimate_tax_rate_required,
+    )
+  );
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }

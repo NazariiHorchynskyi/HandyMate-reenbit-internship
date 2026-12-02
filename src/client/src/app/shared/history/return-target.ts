@@ -11,12 +11,17 @@ export interface ReturnTarget {
 /** The key of the return target in the router state (`history.state`). */
 export const RETURN_TARGET_KEY = 'returnTarget';
 
-/**
- * The return target in a router state, or `null` when there is none or it is not one.
- *
- * Stub until the build (4.3-T2, step 3).
- */
+/** The return target in a router state, or `null` when there is none or it is not one. */
 export function returnTargetOf(state: unknown): ReturnTarget | null {
-  void state;
-  return null;
+  if (typeof state !== 'object' || state === null) {
+    return null;
+  }
+  const target = (state as Record<string, unknown>)[RETURN_TARGET_KEY];
+  if (typeof target !== 'object' || target === null) {
+    return null;
+  }
+  const { label, url } = target as Record<string, unknown>;
+  return typeof label === 'string' && label !== '' && typeof url === 'string' && url.startsWith('/')
+    ? { label, url }
+    : null;
 }

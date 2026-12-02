@@ -19,6 +19,7 @@ import { AppHistoryService } from '../../layout/provider-shell/app-history.servi
 import { CatalogItem } from '../../shared/items/catalog-item';
 import { ScreenHeader } from '../../layout/provider-shell/screen-header/screen-header';
 import { ToastService } from '../../shared/ui/toast/toast.service';
+import { EstimateDraftService } from './estimate-draft.service';
 import { accessibleName, text } from '../jobs/jobs.testing';
 import { EstimateLineItem } from './estimate-views';
 
@@ -181,7 +182,7 @@ export function savedEstimate(id = 'e-1'): EstimateResponse {
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [AppHistoryService, EstimateDraftService, ToastService],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
