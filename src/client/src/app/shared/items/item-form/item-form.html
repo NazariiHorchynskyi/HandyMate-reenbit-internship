@@ -131,6 +131,7 @@
         <app-checkbox
           label="Save to My Items"
           hint="Uncheck for a one-time item"
+          [card]="true"
           [(checked)]="saveToMyItems"
           [disabled]="busy()"
           (keydown.enter)="blockEnter($event)"

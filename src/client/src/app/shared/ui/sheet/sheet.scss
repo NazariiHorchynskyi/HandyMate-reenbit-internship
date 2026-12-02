@@ -2,7 +2,7 @@
 @use 'fields' as *;
 @use 'functions' as *;
 
-// Over everything, the tab bar (1) and the toast (2) included. It follows the visual viewport when the script
+// Over the page, the tab bar (1) included; under the toast (30), which sits above its footer. It follows the visual viewport when the script
 // sets `--sheet-top` and `--sheet-height` (an on-screen keyboard shrinks it), else it fills the screen.
 :host {
   position: fixed;

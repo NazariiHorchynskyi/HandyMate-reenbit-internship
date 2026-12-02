@@ -86,6 +86,11 @@ const CREATED: CatalogItem = {
   version: 0,
 };
 
+/** What the caller gets for an item of the list: exactly name, unit price, type and tax status. */
+function returned(item: PickerItem): ItemRowData {
+  return { name: item.name, unitPrice: item.unitPrice, type: item.type, taxStatus: item.taxStatus };
+}
+
 /** What the caller gets after a save: exactly name, unit price, type and tax status of the answer. */
 const RETURNED_SAVED: ItemRowData = {
   name: 'Gutter cleaning (saved)',
@@ -110,6 +115,9 @@ const RETURNED_ONE_TIME: ItemRowData = {
   taxStatus: 'NotTaxable',
 };
 
+/** Every name a row of the picker can show in these tests; "Gutter cleaning (saved)" before the name it holds. */
+const ROW_NAMES = [CREATED.name, NEW_NAME, AC_REPAIR.name, PIPE.name, RETURNED_ONE_TIME.name];
+
 const NAME_REQUIRED = ERROR_MESSAGES[ApiProblemDetailsCode.Catalog_item_name_required];
 const PRICE_REQUIRED = ERROR_MESSAGES[ApiProblemDetailsCode.Catalog_item_price_required];
 const TYPE_REQUIRED = ERROR_MESSAGES[ApiProblemDetailsCode.Catalog_item_type_required];
@@ -127,16 +135,19 @@ const FORM_HEADING = 'Add new item';
 
 const NETWORK = () => throwError(() => new SwaggerException('Network', 0, '', {}, null));
 
+/** The room the Estimate form leaves when it has no Line items (20 minus none). */
+const ROOM_EMPTY_FORM = 20;
+
 /**
- * Stands in for the Estimate editor: shows the picker with room for 20 items (the form has no Line items), records
- * every `done` result and removes the picker on it. The toast outlet stands in for the shell's.
+ * Stands in for the Estimate editor: shows the picker with the room its form leaves (20 by default: no Line items),
+ * records every `done` result and removes the picker on it. The toast outlet stands in for the shell's.
  */
 @Component({
   selector: 'app-picker-caller',
   imports: [ItemPicker, ToastOutlet],
   template: `
     @if (showing()) {
-      <app-item-picker [items]="items()" [roomLeft]="20" (done)="onDone($event)" />
+      <app-item-picker [items]="items()" [roomLeft]="roomLeft()" (done)="onDone($event)" />
     }
     <app-toast-outlet />
   `,
@@ -145,10 +156,12 @@ const NETWORK = () => throwError(() => new SwaggerException('Network', 0, '', {}
 class PickerCaller {
   readonly showing = signal(false);
   readonly items = signal<readonly PickerItem[]>([]);
+  readonly roomLeft = signal(ROOM_EMPTY_FORM);
   readonly results: ItemPickerResult[] = [];
 
-  open(items: readonly PickerItem[]): void {
+  open(items: readonly PickerItem[], roomLeft: number): void {
     this.items.set(items);
+    this.roomLeft.set(roomLeft);
     this.showing.set(true);
   }
 
@@ -211,9 +224,9 @@ describe('ItemPicker: Add new item', () => {
     await settle();
   }
 
-  /** The caller opens the picker with `items`. */
-  async function open(items: readonly PickerItem[]): Promise<void> {
-    fixture.componentInstance.open(items);
+  /** The caller opens the picker with `items` and the room its form leaves. */
+  async function open(items: readonly PickerItem[], roomLeft = ROOM_EMPTY_FORM): Promise<void> {
+    fixture.componentInstance.open(items, roomLeft);
     await settle();
   }
 
@@ -310,6 +323,53 @@ describe('ItemPicker: Add new item', () => {
   /** Taps **Add new item** in the picker. */
   async function addNewItem(): Promise<void> {
     await click(button(dialog(PICKER_HEADING), FORM_HEADING));
+  }
+
+  /** The rows of the picker: one checkbox each. */
+  function rows(): HTMLElement[] {
+    return [...dialog(PICKER_HEADING).querySelectorAll<HTMLElement>('[role="checkbox"]')];
+  }
+
+  /** The name a row shows: the first of `ROW_NAMES` its text holds, so "Gutter cleaning (saved)" wins over its part. */
+  function rowName(candidate: HTMLElement): string {
+    return (
+      ROW_NAMES.find((name) => text(candidate).includes(name)) ?? `unknown row "${text(candidate)}"`
+    );
+  }
+
+  /** The row named `name`. */
+  function row(name: string): HTMLElement {
+    const found = rows().filter((candidate) => rowName(candidate) === name);
+    if (found.length !== 1) {
+      throw new Error(`Expected one row "${name}", found ${found.length}`);
+    }
+    return found[0];
+  }
+
+  /** The names of the shown rows, in order. */
+  function rowNames(): string[] {
+    return rows().map(rowName);
+  }
+
+  /** The names of the ticked rows, in the order shown. */
+  function ticked(): string[] {
+    return rows()
+      .filter((candidate) => candidate.getAttribute('aria-checked') === 'true')
+      .map(rowName);
+  }
+
+  /** Add new item is inactive: `aria-disabled="true"`, still in the Tab order and read as dimmed. */
+  function addNewInactive(): boolean {
+    return button(dialog(PICKER_HEADING), FORM_HEADING).getAttribute('aria-disabled') === 'true';
+  }
+
+  async function tapRow(name: string): Promise<void> {
+    await click(row(name));
+  }
+
+  /** Taps Save (or Cancel) of the picker. */
+  async function pickerButton(name: 'Save' | 'Cancel'): Promise<void> {
+    await click(button(dialog(PICKER_HEADING), name));
   }
 
   /** The picker with `items` open, a search typed when given, and the Add new item form open. */
@@ -493,6 +553,23 @@ describe('ItemPicker: Add new item', () => {
   }
 
   /**
+   * After the form's Save: the picker is back with nothing returned yet, the search cleared and the new item `name` as
+   * the first row, right under Add new item, ticked (the BA's answer of 2 Dec).
+   */
+  function expectBackWithNewItem(name: string): void {
+    expect(findDialog(FORM_HEADING)).toBeNull();
+    expect(pickerShown()).toBe(true);
+    expect(results()).toStrictEqual([]);
+    expect(searchField().value).toBe('');
+    const first = rows()[0];
+    expect(first).toBe(row(name));
+    expect(first.getAttribute('aria-checked')).toBe('true');
+    const addNew = button(dialog(PICKER_HEADING), FORM_HEADING);
+    const controls = [...dialog(PICKER_HEADING).querySelectorAll('button, [role="checkbox"]')];
+    expect(controls.indexOf(first)).toBe(controls.indexOf(addNew) + 1);
+  }
+
+  /**
    * The empty Add new item form in place of the picker: empty fields, no Type or Tax status, both helpers, Save to My
    * Items checked with its hint, Cancel and Save, no Delete item and no banner.
    */
@@ -586,7 +663,7 @@ describe('ItemPicker: Add new item', () => {
   });
 
   describe('save', () => {
-    it('checked: sends the item once and, after the answer, returns it to the caller, which removes the picker', async () => {
+    it('checked: sends the item once and, after the answer, shows the saved item ticked in the picker; Save returns it', async () => {
       const answer = new Subject<CatalogItem>();
       createItem.mockReturnValueOnce(answer);
       await openForm();
@@ -604,11 +681,13 @@ describe('ItemPicker: Add new item', () => {
       answer.complete();
       await flush();
 
+      expectBackWithNewItem(CREATED.name);
+      await pickerButton('Save');
       expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_SAVED] }]);
       expect(pickerShown()).toBe(false);
     });
 
-    it('unchecked: sends nothing and returns the typed item to the caller, which removes the picker', async () => {
+    it('unchecked: sends nothing and shows the typed item ticked in the picker; Save returns it', async () => {
       await openForm();
       await fillValid(TYPED_ONE_TIME);
       await uncheckSaveToMyItems();
@@ -617,6 +696,8 @@ describe('ItemPicker: Add new item', () => {
       await flush();
 
       expect(createItem).not.toHaveBeenCalled();
+      expectBackWithNewItem(RETURNED_ONE_TIME.name);
+      await pickerButton('Save');
       expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_ONE_TIME] }]);
       expect(pickerShown()).toBe(false);
     });
@@ -628,7 +709,7 @@ describe('ItemPicker: Add new item', () => {
       await save();
       await flush();
 
-      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_SAVED] }]);
+      expectBackWithNewItem(CREATED.name);
       expect(showToast.mock.calls).toEqual([[SAVED_TO_MY_ITEMS]]);
       const toast = toastWith(SAVED_TO_MY_ITEMS);
       if (!toast) {
@@ -649,7 +730,7 @@ describe('ItemPicker: Add new item', () => {
       await save();
       await flush();
 
-      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_ONE_TIME] }]);
+      expectBackWithNewItem(RETURNED_ONE_TIME.name);
       expect(showToast).not.toHaveBeenCalled();
       expect(toastWith(SAVED_TO_MY_ITEMS)).toBeNull();
     });
@@ -676,6 +757,8 @@ describe('ItemPicker: Add new item', () => {
 
       expect(createItem).toHaveBeenCalledTimes(2);
       expect(createItem.mock.calls[1][0]).toEqual(SENT);
+      expectBackWithNewItem(CREATED.name);
+      await pickerButton('Save');
       expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_SAVED] }]);
       expect(pickerShown()).toBe(false);
     });
@@ -693,11 +776,13 @@ describe('ItemPicker: Add new item', () => {
       await flush();
 
       expect(createItem).toHaveBeenCalledTimes(1);
+      expectBackWithNewItem(NEW_NAME);
+      await pickerButton('Save');
       expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_TYPED] }]);
       expect(pickerShown()).toBe(false);
     });
 
-    it('a second Save while the first is on its way sends nothing and one item is returned', async () => {
+    it('a second Save while the first is on its way sends nothing and one item is added', async () => {
       const answer = new Subject<CatalogItem>();
       createItem.mockReturnValueOnce(answer);
       await openForm();
@@ -721,8 +806,253 @@ describe('ItemPicker: Add new item', () => {
       answer.complete();
       await flush();
 
+      expectBackWithNewItem(CREATED.name);
+      expect(rows()).toHaveLength(ITEMS.length + 1);
+      await pickerButton('Save');
       expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_SAVED] }]);
     });
+  });
+
+  describe("back in the picker after Save (the BA's answer of 2 Dec)", () => {
+    it('checked: keeps the earlier ticks, ticks the saved item and Save returns them all in tap order', async () => {
+      await open(ITEMS);
+      await tapRow(PIPE.name);
+      await tapRow(AC_REPAIR.name);
+      await addNewItem();
+      await fillValid();
+
+      await save();
+      await flush();
+
+      expectBackWithNewItem(CREATED.name);
+      expect(ticked()).toEqual([CREATED.name, AC_REPAIR.name, PIPE.name]);
+      expect(showToast.mock.calls).toEqual([[SAVED_TO_MY_ITEMS]]);
+
+      await pickerButton('Save');
+
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(PIPE), returned(AC_REPAIR), RETURNED_SAVED] },
+      ]);
+      expect(pickerShown()).toBe(false);
+    });
+
+    it('unchecked: keeps the earlier ticks, ticks the typed item and Save returns them all in tap order', async () => {
+      await open(ITEMS);
+      await tapRow(AC_REPAIR.name);
+      await addNewItem();
+      await fillValid(TYPED_ONE_TIME);
+      await uncheckSaveToMyItems();
+
+      await save();
+      await flush();
+
+      expectBackWithNewItem(RETURNED_ONE_TIME.name);
+      expect(ticked()).toEqual([RETURNED_ONE_TIME.name, AC_REPAIR.name]);
+      expect(showToast).not.toHaveBeenCalled();
+
+      await pickerButton('Save');
+
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(AC_REPAIR), RETURNED_ONE_TIME] },
+      ]);
+    });
+
+    it('shows the new items above My Items, newest first, with the search cleared', async () => {
+      await open(ITEMS);
+      await type(searchField(), 'pipe');
+      await tapRow(PIPE.name);
+      await addNewItem();
+      await fillValid(TYPED_ONE_TIME);
+      await uncheckSaveToMyItems();
+      await save();
+      await flush();
+
+      expectBackWithNewItem(RETURNED_ONE_TIME.name);
+      expect(rowNames()).toEqual([RETURNED_ONE_TIME.name, AC_REPAIR.name, PIPE.name]);
+
+      await addNewItem();
+      await fillValid();
+      await save();
+      await flush();
+
+      expectBackWithNewItem(CREATED.name);
+      expect(rowNames()).toEqual([CREATED.name, RETURNED_ONE_TIME.name, AC_REPAIR.name, PIPE.name]);
+      await pickerButton('Save');
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(PIPE), RETURNED_ONE_TIME, RETURNED_SAVED] },
+      ]);
+    });
+
+    it('lets a search find the new item, which stays ticked', async () => {
+      await open(ITEMS);
+      await addNewItem();
+      await fillValid(TYPED_ONE_TIME);
+      await uncheckSaveToMyItems();
+      await save();
+      await flush();
+
+      await type(searchField(), 'haul');
+
+      expect(rowNames()).toEqual([RETURNED_ONE_TIME.name]);
+      expect(ticked()).toEqual([RETURNED_ONE_TIME.name]);
+      await type(searchField(), 'pipe');
+      expect(rowNames()).toEqual([PIPE.name]);
+      await pickerButton('Save');
+      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_ONE_TIME] }]);
+    });
+
+    it('shows a new item from an empty My Items in place of "No items yet"', async () => {
+      await open([]);
+      await addNewItem();
+      await fillValid(TYPED_ONE_TIME);
+      await uncheckSaveToMyItems();
+      await save();
+      await flush();
+
+      expectBackWithNewItem(RETURNED_ONE_TIME.name);
+      expect(text(dialog(PICKER_HEADING))).not.toContain('No items yet');
+      await pickerButton('Save');
+      expect(results()).toStrictEqual([{ kind: 'added', items: [RETURNED_ONE_TIME] }]);
+    });
+
+    it('unticking the new item keeps it in the list, unticked; ticked again it goes to the end of the order', async () => {
+      await open(ITEMS);
+      await addNewItem();
+      await fillValid(TYPED_ONE_TIME);
+      await uncheckSaveToMyItems();
+      await save();
+      await flush();
+      await tapRow(PIPE.name);
+
+      await tapRow(RETURNED_ONE_TIME.name);
+
+      expect(rowNames()).toEqual([RETURNED_ONE_TIME.name, AC_REPAIR.name, PIPE.name]);
+      expect(ticked()).toEqual([PIPE.name]);
+
+      await tapRow(RETURNED_ONE_TIME.name);
+      await pickerButton('Save');
+
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(PIPE), RETURNED_ONE_TIME] },
+      ]);
+    });
+
+    it.each(CLOSE_WAYS)(
+      '%s on the form without saving keeps the ticks and the search, and adds nothing',
+      async (_way, closeForm) => {
+        await open(ITEMS);
+        await tapRow(AC_REPAIR.name);
+        await type(searchField(), 'pipe');
+        await addNewItem();
+
+        await closeForm();
+
+        expectBackInPicker('pipe');
+        expect(rowNames()).toEqual([PIPE.name]);
+        await type(searchField(), '');
+        expect(rowNames()).toEqual([AC_REPAIR.name, PIPE.name]);
+        expect(ticked()).toEqual([AC_REPAIR.name]);
+        await pickerButton('Save');
+        expect(results()).toStrictEqual([{ kind: 'added', items: [returned(AC_REPAIR)] }]);
+      },
+    );
+
+    it('Discard keeps the ticks and adds nothing', async () => {
+      await open(ITEMS);
+      await tapRow(PIPE.name);
+      await addNewItem();
+      await type(nameField(), TYPED.name);
+      await click(button(form(), 'Cancel'));
+
+      await click(button(mustDiscardQuestion(), 'Discard'));
+
+      expectBackInPicker('');
+      expect(rowNames()).toEqual([AC_REPAIR.name, PIPE.name]);
+      expect(ticked()).toEqual([PIPE.name]);
+    });
+
+    it('Cancel in the picker after a new item returns closed and nothing else', async () => {
+      await open(ITEMS);
+      await addNewItem();
+      await fillValid();
+      await save();
+      await flush();
+
+      await pickerButton('Cancel');
+
+      expect(results()).toStrictEqual([{ kind: 'closed' }]);
+      expect(pickerShown()).toBe(false);
+    });
+  });
+
+  describe('limit', () => {
+    it('with room for 2, one tick and one new item refuse the next tick and make Add new item inactive', async () => {
+      await open(ITEMS, 2);
+      await tapRow(AC_REPAIR.name);
+      await addNewItem();
+      await fillValid(TYPED_ONE_TIME);
+      await uncheckSaveToMyItems();
+      await save();
+      await flush();
+      expectBackWithNewItem(RETURNED_ONE_TIME.name);
+      expect(addNewInactive()).toBe(true);
+
+      await tapRow(PIPE.name);
+
+      expect(ticked()).toEqual([RETURNED_ONE_TIME.name, AC_REPAIR.name]);
+      expect(text(dialog(PICKER_HEADING))).toContain('You can add 2 more items.');
+
+      await pickerButton('Save');
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(AC_REPAIR), RETURNED_ONE_TIME] },
+      ]);
+    });
+
+    it('at the limit, a tap on Add new item shows "You can add 2 more items." and opens nothing', async () => {
+      await open(ITEMS, 2);
+      await tapRow(AC_REPAIR.name);
+      await tapRow(PIPE.name);
+      expect(text(dialog(PICKER_HEADING))).not.toContain('You can add');
+
+      await addNewItem();
+
+      expect(findDialog(FORM_HEADING)).toBeNull();
+      expect(text(dialog(PICKER_HEADING))).toContain('You can add 2 more items.');
+      expect(results()).toStrictEqual([]);
+    });
+
+    it('lists the new item unticked, with the limit text, when the room was lowered while the form was open', async () => {
+      await open(ITEMS, 1);
+      await addNewItem();
+      fixture.componentInstance.roomLeft.set(0);
+      await settle();
+      await fillValid(TYPED_ONE_TIME);
+      await uncheckSaveToMyItems();
+
+      await save();
+      await flush();
+
+      expect(rowNames()[0]).toBe(RETURNED_ONE_TIME.name);
+      expect(ticked()).toEqual([]);
+      expect(text(dialog(PICKER_HEADING))).toContain('You can add');
+      await pickerButton('Save');
+      expect(results()).toStrictEqual([]);
+    });
+
+    it.each([0, -1])(
+      'with room %i, nothing ticks and a tap on Add new item opens nothing',
+      async (room) => {
+        await open(ITEMS, room);
+        expect(addNewInactive()).toBe(true);
+
+        await tapRow(AC_REPAIR.name);
+        await addNewItem();
+
+        expect(ticked()).toEqual([]);
+        expect(findDialog(FORM_HEADING)).toBeNull();
+        expect(createItem).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('unsaved changes', () => {

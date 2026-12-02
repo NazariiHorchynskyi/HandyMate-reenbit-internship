@@ -8,12 +8,12 @@ import { NamedItem } from '../item-search';
 export type PickerItem = ItemRowData & NamedItem;
 
 /**
- * What the Item picker returns to its caller (Design Note 2.5-T1b, section 4.1):
+ * What the Item picker returns to its caller (Design Notes 2.5-T1b, section 4.1, and 4.2-T2 build):
  *
- * - `added`: **Add N items** was tapped. The selected items in the order they were tapped, each with exactly name, unit
- *   price, type and tax status (no id). Or Save in the Add new item form (2.5-T2c): that one item, as saved in My Items
- *   or, with Save to My Items unchecked, as typed.
- * - `closed`: ✕, Esc or the scrim. Nothing is returned.
+ * - `added`: **Save** was tapped. The ticked items in the order they were tapped, each with exactly name, unit price,
+ *   type and tax status (no id). An item made with Add new item (2.5-T2c) is among them while ticked: as saved in My
+ *   Items or, with Save to My Items unchecked, as typed (Design Note 4.2-T2 build, review fixes).
+ * - `closed`: **Cancel**, ✕, Esc or the scrim. Nothing is returned.
  *
  * On either result the caller removes the picker.
  */

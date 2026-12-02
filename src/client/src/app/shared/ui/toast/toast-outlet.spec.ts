@@ -53,6 +53,15 @@ describe('ToastOutlet', () => {
     expect(block.getAttribute('role')).toBeNull();
   });
 
+  it('holds only its text, with no icon, for a toast shown with icon: false (a failure or a notice)', () => {
+    service.show("Couldn't load.", { icon: false });
+    fixture.detectChanges();
+
+    const block = blocks()[0];
+    expect(block.textContent?.trim()).toBe("Couldn't load.");
+    expect(block.querySelector('svg')).toBeNull();
+  });
+
   it('replaces the block with the next toast instead of adding a second one', () => {
     show('A');
     show('B');

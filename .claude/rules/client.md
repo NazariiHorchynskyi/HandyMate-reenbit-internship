@@ -143,19 +143,20 @@ src/client/
             │                         #   `selected` makes it a checkbox) and item-row-data.ts (what the row shows), catalog-item.ts
             │                         #   (re-exports the generated item types, NewCatalogItem), catalog-item.service.ts (CatalogItemsClient),
             │                         #   item-validators.ts, item-errors.ts, item-form/ (Add new item and Edit item sheet; `saveChoice`
-            │                         #   shows Save to My Items, `entered` returns an unsaved item), item-picker/ (the Item picker sheet:
-            │                         #   the caller passes the items in, `done` returns them; Add new item shows the form in its place)
+            │                         #   shows Save to My Items on its card, `entered` returns an unsaved item), item-picker/ (the Item picker sheet
+            │                         #   "Choose items": the caller passes the items and `roomLeft` in, `done` returns them; Add new item shows the form in its place)
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages),
             │                         #   validation-messages.ts (errorMessages: the words of each form error), contact-rules.ts (email,
             │                         #   phone and address rules: isValidEmail, normalizePhone, cleanAddress, phonesToSend), address-rules.ts
             │                         #   (ADDRESS_PATTERN and the 250-character limit of a Customer or Job Address)
-            └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet), checkbox (native box with label and hint, 48 px row), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
+            └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet), checkbox (native box with label and hint, 48 px row; `card` puts it on a light blue card), confirm-dialog (keepLabel; actionVariant "danger" puts Keep
                                       #   first), field-error, form-footer (Cancel / Save of a form sheet, the close rules and
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. calendar, clock), money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it),
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
-                                      #   `chip-<family>`; the Job card uses it), sticky-action-bar, toast
+                                      #   `chip-<family>`; the Job card uses it), sticky-action-bar, toast (white card; a green check unless
+                                      #   `show(message, { icon: false })`, for failures and notices)
 ```
 
 ## Feature-Based Architecture
