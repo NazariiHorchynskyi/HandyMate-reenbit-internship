@@ -507,11 +507,12 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 
 ### Feedback
 
-- **Banner:** a full-width tinted block at the top of the content, with a 24 px icon, one sentence and one button. It isn't dismissible while the problem lasts. Variants:
+- **Banner:** a full-width tinted block at the top of the content, with a 24 px icon, one sentence and one or two actions. It isn't dismissible while the problem lasts. Variants:
   - `banner-info`: email-not-verified. (Trial countdown, "4 days left in your trial", is Release 2.)
   - `banner-warning`: payment failed and Payout account restricted, both Release 2 (MVP Scope v1.1 Postponed Functionality).
   - `banner-danger`: couldn't save.
   - `banner-neutral`: an older Version `[OPEN — OQ-48]`. (Read-only mode is Release 2.) A canceled Job has no banner: the red Canceled chip shows the status (BA decision, 24 Nov 2026).
+- **Banner actions** (BA decision, 2 Dec 2026): each action is a blue text link with no border and no fill, on the left under the sentence, lined up with the text, not with the icon. With two actions, they go one under the other, for example "Open existing customer" and "Save anyway" in the duplicate phone warning.
 - **Toast:** a dark ink block with white 18 px text, at the bottom above the sticky action bar, `{rounded.md}`. Text only, never a button.
 - **Confirm dialog:** a centred white panel on a 35 % `{colors.scrim}`, radius 18 px. A bold 17 px title, one line of body text 13.5 px in `{colors.ink-secondary}`, then two buttons.
   - *Destructive actions (delete, cancel):* the two buttons sit side by side, equal width, 46 px tall, radius 12 px: the keep button on the left, filled `{colors.primary}` with white bold text (for example "Keep item"), and the action on the right, white with a 2 px `{colors.danger}` border and bold `{colors.danger}` text (for example "Delete") (MI19 mockups).
