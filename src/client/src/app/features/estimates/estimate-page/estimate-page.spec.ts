@@ -12,6 +12,7 @@ import {
   JOB_ID,
   JOB_TITLE,
   OtherScreen,
+  TAX_LINE,
   controlsNamed,
   headerBack,
   headerTitle,
@@ -132,6 +133,37 @@ describe('EstimatePage', () => {
     expect(whole).toMatch(/Sales tax \(8\.25%\)\s*\$7\.43/);
     expect(whole).toMatch(/Total\s*\$282\.43/);
     expect(whole).not.toContain('Number and date after Save');
+  });
+
+  it('shows the totals the server stored as they are, not worked out again from the items', async () => {
+    get.mockImplementation((id: string) => of({ ...savedEstimate(id), tax: 7.42, total: 282.42 }));
+
+    await open();
+
+    const whole = text(root());
+    expect(whole).toMatch(/Sales tax \(8\.25%\)\s*\$7\.42/);
+    expect(whole).toMatch(/Total\s*\$282\.42/);
+    expect(whole).not.toContain('$7.43');
+    expect(whole).not.toContain('$282.43');
+  });
+
+  it('shows Subtotal and Total with no tax line for a saved Estimate with no tax', async () => {
+    get.mockImplementation((id: string) =>
+      of({
+        ...savedEstimate(id),
+        taxName: undefined,
+        taxRate: undefined,
+        tax: undefined,
+        total: 275,
+      }),
+    );
+
+    await open();
+
+    const whole = text(root());
+    expect(whole).toMatch(/Subtotal\s*\$275\.00/);
+    expect(whole).toMatch(/Total\s*\$275\.00/);
+    expect(whole).not.toMatch(TAX_LINE);
   });
 
   it('is read-only: no Cancel, Save or Choose items, no text box and no empty rows', async () => {
