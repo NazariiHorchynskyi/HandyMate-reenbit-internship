@@ -294,10 +294,24 @@
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
   summary: Unverified (would be medium): `OverlayHistory.exit()` and the form's close wait for the next router event with no timeout; if a real browser's step back produced none, the form could hang. Add a timeout or `takeUntilDestroyed` if the manual Back checks or QA see it.
-  evidence: Review of 4.1-T2 (edge case and blind hunters). The router answers a same-URL popstate with NavigationSkipped and a Back with End, Cancel or Error, and the tests pass; only a browser check settles it.
+  evidence: Review of 4.1-T2 (edge case and blind hunters). The router answers a same-URL popstate with NavigationSkipped and a Back with End, Cancel or Error, and the tests pass; only a browser check settles it. **Partly resolved** by the mentor's review of PR #369 (2026-12-02): `exit()` resolves after `OVERLAY_EXIT_FALLBACK_MS` (3 s) with no router answer. The form's `backToJob()` still waits for the router with no timeout; it follows a real navigation (`Location.back()` to another URL, or `navigateByUrl`), which the router always answers.
 
 ## Deferred from: bmad-review of the 4.1-T2 build (2026-12-01)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
   summary: Give the Estimate screen and the new Estimate form a not-found state for a `404` (the Job or the Estimate is gone, or the URL's `jobId` is not the Estimate's Job), as the Job screen has ("This job no longer exists."), instead of "Couldn't load… Try again"; settle it with Delete draft (4.11) or Delete job (3.6), whichever comes first.
   evidence: Raised by all review layers of 4.1-T2. Today a `404` is reached only by a typed or stale URL (the app links only to existing ones) and the server keeps Providers apart, so it was rejected as low for this task.
+
+## Deferred from: bmad-review of the mentor's review fixes for PR #369 (4.1-T2, 2026-12-02)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: When `OverlayHistory.exit()` resolves by its 3 s fallback and the router then answers the step back late, that answer can still cancel the navigation that follows (the race `exit()` was built against). Settle it only if a router version is ever seen staying silent: for example, have `exit()` tell the caller it timed out, so the caller checks the URL before it navigates.
+  evidence: bmad-review (adversarial and edge case lenses). Today the router answers at once (`NavigationSkipped`), so the fallback never fires in the app; the tests reach it only by muting `Location.back()`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: When the form is sent away from a Job that takes no new Estimate and that navigation does not happen, it shows "Couldn't load. Check your signal and try again.", though the network was fine. Give it its own words, or a link to the Job, when the texts of Story 4.1 are next reviewed (the review fixes added no new texts).
+  evidence: bmad-review (adversarial lens). A navigation that resolves `false` happens only when another navigation takes over; Try again reads the Job again and repeats the check.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: `OVERLAY_EXIT_FALLBACK_MS` (3 s) is a judgment call with no log: a router that goes silent after an Angular update would be hidden behind it. Add a log line when the app has client logging.
+  evidence: bmad-review (adversarial lens). The client has no logging or telemetry yet.
