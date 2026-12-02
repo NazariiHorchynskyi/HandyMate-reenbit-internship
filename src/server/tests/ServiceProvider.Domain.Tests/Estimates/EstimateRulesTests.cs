@@ -93,6 +93,11 @@ public sealed class EstimateRulesTests
     [InlineData("2.50", "8.25", "0.21")]      // 0.20625
     [InlineData("12.34", "7", "0.86")]        // 0.8638
     [InlineData("0.50", "1.001", "0.01")]     // 0.0050050
+    [InlineData("90", "8.25", "7.43")]        // the mockup: 7.425 rounds up
+    [InlineData("0.06", "8.25", "0.00")]      // 0.00495 rounds down
+    [InlineData("10", "8.25", "0.83")]        // 0.825 is exactly half: up
+    [InlineData("1", "0.5", "0.01")]          // 0.005 is exactly half: up
+    [InlineData("998999990.01", "99.999", "998990000.01")]  // 999,999.99 x 999 at 99.999% stays exact
     [InlineData("100", "0", "0.00")]
     [InlineData("0", "8.875", "0.00")]
     [InlineData("19979999800.20", "100", "19979999800.20")]
