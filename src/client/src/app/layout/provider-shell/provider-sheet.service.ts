@@ -59,7 +59,7 @@ export class ProviderSheetService {
       }
     } catch {
       this.close();
-      this.toast.show(SHEET_OPEN_ERROR_MESSAGE);
+      this.toast.show(SHEET_OPEN_ERROR_MESSAGE, { icon: false });
     }
   }
 

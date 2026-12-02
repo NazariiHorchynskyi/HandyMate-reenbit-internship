@@ -1,12 +1,37 @@
 @use 'fields' as *;
 @use 'functions' as *;
 
-// Layouts: layouts/item-picker/item_picker_*_360.png (Design Notes 2.5-T1a and 2.5-T1b, section 4.7). The sheet is the
-// shared `app-sheet` and the row the shared `app-item-row`; this file has the search, the mark and the footer button.
+// Layouts: layouts/estimate-line-items/item_picker_*_360.png (Design Note 4.2-T2, layouts and build, section 4.1).
+// The sheet is the shared `app-sheet` and the row the shared `app-item-row`; this file has the search, Add new item,
+// the box, the limit flag and the footer buttons.
+
+// The inactive look of Save (nothing ticked) and Add new item (at the limit): sunken grey with grey text, as on the
+// Estimate form (4.1-T2); no pressed colour.
+@mixin inactive-button {
+  border-color: transparent;
+  color: var(--color-ink-disabled);
+  background-color: var(--color-surface-sunken);
+  cursor: default;
+
+  // Not left to the order of the rules: the pressed colour of the button mixins has the same specificity.
+  &:active,
+  &:hover {
+    background-color: var(--color-surface-sunken);
+  }
+
+  // High contrast: the fill is gone, so the inactive button shows in the system's disabled colour.
+  @media (forced-colors: active) {
+    color: GrayText;
+    border: rem(2px) solid GrayText;
+  }
+}
 
 // Takes the focus on open (E2) from code only, so no ring: it is not a control. It covers the sheet body's padding, so
-// the browser has nothing to scroll when it takes the focus (else the label would start cut off at the top).
+// the browser has nothing to scroll when it takes the focus (else the search would start cut off at the top).
 .content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
   margin: calc(-1 * var(--spacing-4));
   padding: var(--spacing-4);
 
@@ -17,11 +42,8 @@
   }
 }
 
-.label {
-  @include field-label;
-}
-
-// The search field with the magnifier inside, on the left, as on My Items.
+// The search field: placeholder "Search", no visible label, and the magnifier inside on the left, as on My Items,
+// Customers and Choose customer (the BA's answer of 2 Dec; the layouts don't draw it).
 .search {
   position: relative;
 
@@ -41,8 +63,13 @@
   padding-inline-start: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3));
 }
 
-app-screen-state {
-  margin-block-start: var(--spacing-4);
+// Add new item: full width, 56 px, outlined; always shown, inactive at the limit.
+.add-new {
+  @include button-secondary;
+
+  &[aria-disabled='true'] {
+    @include inactive-button;
+  }
 }
 
 .rows {
@@ -54,24 +81,37 @@ app-screen-state {
   list-style: none;
 }
 
-// The selection mark: a 24 px circle in a 48 px column at the end of the row, as wide as ⋮ on My Items. A tap on it
+// The tick mark: a 24 px square box in a 48 px column at the end of the row, as wide as ⋮ on My Items. A tap on it
 // lands on the row's button, which covers the whole card.
 .mark {
   display: grid;
   flex: none;
   place-items: center;
   width: var(--spacing-tap-target);
+  pointer-events: none;
 }
 
-// Empty: white with a 2 px border-strong ring (about 4.8:1). Checked: a primary fill with a white check (about 6:1).
-.circle {
+// Large text (item_picker_large_text_360): the row (a size container, positioned for a checkbox row) puts the badge
+// on its own top line under 20 rem; the box goes to the top right, in line with the 34 px badge.
+@container (max-width: 20rem) {
+  .mark {
+    position: absolute;
+    inset-block-start: var(--spacing-3);
+    inset-inline-end: 0;
+    height: rem(34px);
+  }
+}
+
+// The look of the shared checkbox: empty, white with a 2 px ink-secondary border and a 6 px radius; ticked, a primary
+// fill with a white check.
+.box {
   box-sizing: border-box;
   display: grid;
   place-items: center;
   width: var(--spacing-icon);
   height: var(--spacing-icon);
-  border: 2px solid var(--color-border-strong);
-  border-radius: var(--rounded-full);
+  border: rem(2px) solid var(--color-ink-secondary);
+  border-radius: var(--rounded-sm);
   background-color: var(--color-surface-base);
 
   &.checked {
@@ -102,24 +142,45 @@ app-screen-state {
   overflow-wrap: anywhere;
 }
 
-// One 56 px button in the footer. Add new item is outlined, Add N items filled; both have a 2 px primary border, so
-// only the colours change and nothing moves.
-.action {
+// The footer: the limit flag (when shown) above Cancel and Save. The flag's region is always rendered (a live region
+// must be in the accessibility tree before its text), so the flag has its own bottom margin instead of a footer gap.
+.footer {
+  display: flex;
+  flex-direction: column;
+}
+
+// item_picker_limit_360: warning-tint with a 4 px warning edge on the left, 16 px ink-primary text.
+.limit {
+  @include typography('meta');
+
+  margin: 0 0 var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-inline-start: var(--spacing-1) solid var(--color-warning);
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-primary);
+  background-color: var(--color-warning-tint);
+  overflow-wrap: anywhere;
+}
+
+// Cancel and Save side by side, 56 px, as the form footer of every sheet.
+.buttons {
+  display: flex;
+  gap: var(--spacing-3);
+
+  > button {
+    flex: 1;
+  }
+}
+
+.cancel {
   @include button-secondary;
+}
 
-  &.filled {
-    @include button-primary;
+// Inactive with nothing ticked.
+.save {
+  @include button-primary;
 
-    border: 2px solid var(--color-primary);
-
-    @media (hover: hover) {
-      &:hover {
-        border-color: var(--color-primary-pressed);
-      }
-    }
-
-    &:active {
-      border-color: var(--color-primary-pressed);
-    }
+  &[aria-disabled='true'] {
+    @include inactive-button;
   }
 }

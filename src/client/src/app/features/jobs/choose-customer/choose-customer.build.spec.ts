@@ -165,6 +165,7 @@ describe('ChooseCustomer (3.2-T2c)', () => {
     expect(TestBed.inject(ToastService).toast()?.message).toBe(
       "Couldn't load. Check your signal and try again.",
     );
+    expect(TestBed.inject(ToastService).toast()?.icon).toBe(false);
   });
 
   it('reads the duplicate when the list failed to load, instead of failing on the missing list', async () => {
