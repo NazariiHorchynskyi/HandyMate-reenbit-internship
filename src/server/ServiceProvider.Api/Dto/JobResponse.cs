@@ -16,7 +16,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Description">The short description, trimmed.</param>
 /// <param name="Visits">The Visits, sorted by date, then start time, then the order they were entered in.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new Job.</param>
-/// <param name="Estimate">The Job's Estimate (Story 4.1): its number, status, day and subtotal without tax; null when the Job has none.</param>
+/// <param name="Estimate">The Job's Estimate (Story 4.1): its number, status, day and total with tax; null when the Job has none.</param>
 public sealed record JobResponse(
     Guid Id,
     [property: JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))] JobStatus Status,
