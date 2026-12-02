@@ -477,11 +477,12 @@ describe('EstimateFormPage: tax and totals', () => {
     expectTotals('$0.00', null, '$0.00');
   });
 
-  it('draws "‹ Estimate" on a row of its own on Tax & Time zone opened from the Estimate, and not from More', async () => {
+  it('draws "‹ Estimate" on a row of its own with no bell on Tax & Time zone opened from the Estimate, and not from More', async () => {
     await openPopUp();
     await tap(button('Go to Settings', popUp()!), 'Go to Settings');
 
     expect(root().querySelector('app-screen-header .bar.stacked')).not.toBeNull();
+    expect(controlsNamed(root(), 'Notifications'), 'no bell').toHaveLength(0);
 
     await harness.navigateByUrl('/more');
     await settle();
@@ -489,5 +490,6 @@ describe('EstimateFormPage: tax and totals', () => {
     await settle();
 
     expect(root().querySelector('app-screen-header .bar.stacked')).toBeNull();
+    expect(controlsNamed(root(), 'Notifications')).toHaveLength(1);
   });
 });
