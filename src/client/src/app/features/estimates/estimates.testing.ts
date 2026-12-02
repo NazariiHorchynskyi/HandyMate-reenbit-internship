@@ -67,7 +67,10 @@ export function estimateJob(more: Partial<JobResponse> = {}): JobResponse {
   };
 }
 
-/** The Company profile: no logo, unless `more` says otherwise. */
+/**
+ * The Company profile: no logo and "Sales tax" at 8.25% (the layouts of 4.3-T2), unless `more` says otherwise. `ITEMS`
+ * has a Taxable item, so with the rate 0 Save would show "Set up tax rate" (Design Note 4.3-T2 tests, section 4.4).
+ */
 export function companyProfile(
   more: Partial<ProviderProfileResponse> = {},
 ): ProviderProfileResponse {
@@ -79,8 +82,8 @@ export function companyProfile(
     phones: ['5550142290', '5550147731'],
     address: '77 Birch Road, Springfield, IL 62704',
     email: undefined,
-    taxName: undefined,
-    taxRate: 0,
+    taxName: 'Sales tax',
+    taxRate: 8.25,
     version: 3,
     readyToSend: true,
     logoUrl: undefined,
@@ -113,7 +116,7 @@ export const ITEMS: readonly CreateEstimateItemRequest[] = [
   },
 ];
 
-/** The saved Draft E-0001 with `ITEMS`, as `POST` and `GET` answer it. */
+/** The saved Draft E-0001 with `ITEMS` and the stored totals at 8.25%, as `POST` and `GET` answer it (4.3-T1). */
 export function savedEstimate(id = 'e-1'): EstimateResponse {
   return {
     id,
@@ -126,10 +129,10 @@ export function savedEstimate(id = 'e-1'): EstimateResponse {
     address: '418 Cedar Lane, Springfield, IL 62704',
     jobDescription: JOB_TITLE,
     subtotal: 275,
-    taxName: undefined,
-    taxRate: undefined,
-    tax: undefined,
-    total: 275,
+    taxName: 'Sales tax',
+    taxRate: 8.25,
+    tax: 7.43,
+    total: 282.43,
     version: 0,
     items: ITEMS.map(
       (item, index) =>
@@ -160,6 +163,12 @@ export class EstimatesHost {}
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OtherScreen {}
+
+/**
+ * A tax line in the text of a screen: "Tax" or "Sales tax" followed by its rate or amount ("Sales tax (8.25%)",
+ * "Tax$0.00"), and not the Line items' "Taxable" or "Not taxable" (Design Note 4.3-T2 tests).
+ */
+export const TAX_LINE = /tax\s*[($]/i;
 
 /** The links and buttons under `scope` whose accessible name is `name`. */
 export function controlsNamed(scope: ParentNode, name: string): HTMLElement[] {

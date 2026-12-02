@@ -65,14 +65,13 @@ What the tests describe (the build makes it true):
    - `ConfirmDialog`: a new input `closable` (C1), not used yet.
    - `shared/history/return-target.ts`: `ReturnTarget` (`label`, `url`), `RETURN_TARGET_KEY` (the router state key) and `returnTargetOf(state)`, which returns `null` for now. Shared, as the form writes it and Tax & Time zone reads it, and features don't import each other.
    - **The draft kept over the trip:** no stub; the tests check only that the items come back, so the build chooses the service and its scope.
-5. **How the tests look:** as in 4.1-T2: found by role, accessible name and visible text; the scrim by its class `scrim`, as in the shared dialog's own specs. Line items reach the form through the sheet's `items` model (`giveItems`), as in 4.1-T2. Amounts are the layouts' made-up data.
+5. **How the tests look:** as in 4.1-T2: found by role, accessible name and visible text; the scrim by its class `scrim`, as in the shared dialog's own specs. "No tax line" is one pattern, `TAX_LINE` in `estimates.testing.ts`: "Tax" or "Sales tax" followed by its rate or amount, so the Line items' "Taxable" and "Not taxable" don't count. Line items reach the form through the sheet's `items` model (`giveItems`), as in 4.1-T2. Amounts are the layouts' made-up data.
 
-### 4.1 `estimateTotals` (`estimate-money.spec.ts`, 5 new, 11 runs)
+### 4.1 `estimateTotals` (`estimate-money.spec.ts`, 4 new, 10 runs)
 - **rounding** (one table, 7 runs): the card's $90 at 8.25% → $7.43 (7.425), $10 at 8.25% → $0.83 (0.825), $1 at 0.5% → $0.01 (0.005), $0.06 at 8.25% → $0.00 (0.00495); and three of 4.3-T1's server cases: $90 at 8.875% → $7.99, $0.05 at 10% → $0.01, $0.50 at 1.001% → $0.01;
 - Subtotal, tax and Total in whole cents with quantities: 3 × $12.35 not taxable and 2 × $90.00 taxable at 8.25% → 21705, 1485, 23190;
-- no Taxable item → no tax, Total = Subtotal, even with a rate;
-- a Taxable item and the rate 0 → no tax, Total = Subtotal;
-- no items → 0, no tax, 0.
+- no Taxable item → no tax, Total = Subtotal, even with a rate; and no items → 0, no tax, 0 (one test: the stub already gives the second);
+- a Taxable item and the rate 0 → no tax, Total = Subtotal.
 
 ### 4.2 The totals block (`estimate-totals/estimate-totals.spec.ts`, 5 new, 8 runs)
 - Subtotal, "Sales tax (8.25%)" $7.43, Total $282.43 in this order, and no "from Settings";
@@ -103,14 +102,14 @@ The app's routes and shell; the Job screen, then the form, as Add estimate does;
 - `estimate-sheet.spec.ts`, "counts unit price × quantity in cents: … with Tax $0.00" → with no tax settings, no tax line and Total = Subtotal.
 - `estimate-part.spec.ts` (the Job screen's Estimate row): the fixture's `total` 275 → 282.43, so the row shows the Total and not a Subtotal; stays green, since 4.3-T1 already reads `total`.
 
-No other test changes. **Red and green:** all 19 new tests (30 runs) fail on an assertion until the build; of the 6 changed, 4 fail and 2 stay green (the order test and the Job screen's row, which 4.3-T1 already built). The new "no Taxable item and rate 0" and "from More" tests also check a part that already works (Save sends; ← Back), so they fail only on their new part (no tax line; after a trip).
+No other test changes. **Red and green:** all 18 new tests (29 runs) fail on an assertion until the build; of the 6 changed, 4 fail and 2 stay green (the order test and the Job screen's row, which 4.3-T1 already built). The new "no Taxable item and rate 0" and "from More" tests also check a part that already works (Save sends; ← Back), so they fail only on their new part (no tax line; after a trip).
 
 ### 4.5 The BA's open questions (card, "Open")
 - **Closing the pop-up (✕, Esc, a tap outside):** the card's step 2 lists all three, so all three are tested.
 - **More active on Settings opened from the Estimate:** the card's step 2 has no test for it; it follows from the route below More, so it is left to the manual check.
 
 ### 4.6 PR size
-4.2-T2 tests (10 new tests and two specs rewritten, 48 runs, about +500/−150 with its note) and 4.1-T2 tests (36 tests, about +1,500, split into two stacked PRs) are the closest. Here: 19 new and 6 changed tests, one new harness; about +900/−30 with this note (the form spec about 420, the two small specs about 210, stubs about 60, this note about 170): **one PR**, under the 1,000 limit. If it goes over, split it as 4.1-T2: **1)** this note, the stubs, `estimateTotals` and the block specs and the changed tests; **2)** on top, `estimate-form-tax.spec.ts`. Two commits either way, each compiling.
+4.2-T2 tests (10 new tests and two specs rewritten, 48 runs, about +500/−150 with its note) and 4.1-T2 tests (36 tests, about +1,500, split into two stacked PRs) are the closest. Here: 18 new and 6 changed tests, one new harness; about +900/−30 with this note (the form spec about 420, the two small specs about 210, stubs about 60, this note about 170): **one PR**, under the 1,000 limit. If it goes over, split it as 4.1-T2: **1)** this note, the stubs, `estimateTotals` and the block specs and the changed tests; **2)** on top, `estimate-form-tax.spec.ts`. Two commits either way, each compiling.
 
 ## 5. Risks and impact
 1. **CI red by design** until the build: the PR must not reach a long-lived branch alone.
@@ -130,7 +129,7 @@ No other test changes. **Red and green:** all 19 new tests (30 runs) fail on an 
 None. The card's two open questions are answered (section 4.5).
 
 ## 8. Estimate
-45 min, compared with 4.2-T2 tests (10 new tests and two rewritten specs, estimated 45 min) and 4.1-T2 tests (36 tests, estimated 40 min): 19 new tests, a new harness with the real shell, and 6 changed tests.
+45 min, compared with 4.2-T2 tests (10 new tests and two rewritten specs, estimated 45 min) and 4.1-T2 tests (36 tests, estimated 40 min): 18 new tests, a new harness with the real shell, and 6 changed tests.
 
 - design note – 15 min;
 - stubs, `estimateTotals` and block specs, changed tests – 10 min;

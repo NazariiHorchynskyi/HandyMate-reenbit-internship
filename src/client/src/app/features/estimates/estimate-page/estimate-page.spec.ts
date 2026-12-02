@@ -127,9 +127,10 @@ describe('EstimatePage', () => {
     expect(inOrder(whole, order), `in this order: ${order.join(' | ')}\nshown: ${whole}`).toBe(
       true,
     );
+    // Changed in 4.3-T2 (Design Note 4.3-T2 tests, section 4.4): the stored values in the shared block.
     expect(whole).toMatch(/Subtotal\s*\$275\.00/);
-    expect(whole).toMatch(/Tax\s*\$0\.00/);
-    expect(whole).toMatch(/Total\s*\$275\.00/);
+    expect(whole).toMatch(/Sales tax \(8\.25%\)\s*\$7\.43/);
+    expect(whole).toMatch(/Total\s*\$282\.43/);
     expect(whole).not.toContain('Number and date after Save');
   });
 

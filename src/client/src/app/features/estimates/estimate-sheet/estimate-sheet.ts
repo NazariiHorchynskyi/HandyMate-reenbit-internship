@@ -12,6 +12,7 @@ import { formatCurrency, formatDate } from '../../../shared/formatting/formattin
 import { initialsOf } from '../../../shared/formatting/initials';
 import { formatPhone } from '../../../shared/formatting/phone';
 import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
+import { EstimateTaxSettings } from '../estimate-money';
 import { EstimateLine } from '../estimate-line/estimate-line';
 import { EstimateTotals } from '../estimate-totals/estimate-totals';
 
@@ -85,6 +86,11 @@ export class EstimateSheet {
   /** The new Estimate form: the empty rows and Add item. */
   readonly editable = input(false);
   readonly items = model<readonly CreateEstimateItemRequest[]>([]);
+  /**
+   * The tax settings the totals are worked out with: the profile's on the form, the stored name and rate on the
+   * Estimate screen; `null` for none. Not used until the build (Design Note 4.3-T2 tests, decision 4).
+   */
+  readonly taxSettings = input<EstimateTaxSettings | null>(null);
 
   protected readonly emptyRows = EMPTY_ROWS;
   private readonly uid = nextId++;
