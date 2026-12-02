@@ -36,6 +36,13 @@ app-main-nav {
   @include desktop-up {
     --sticky-action-bar-offset: 0px;
   }
+
+  // A full-screen route (`data.fullScreen`) has no tab bar: the action bar sits on the bottom edge and keeps its
+  // button above the home indicator itself.
+  &.full-screen {
+    --sticky-action-bar-offset: 0px;
+    --sticky-action-bar-safe-area: var(--safe-area-bottom, 0px);
+  }
 }
 
 // The routed screen is the element after `<router-outlet>`; it is not in this template, so `::ng-deep` reaches it,

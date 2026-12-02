@@ -29,7 +29,10 @@ public sealed class GetJobQueryHandlerTests
             "Fix kitchen sink",
             [new VisitDetails(Guid.NewGuid(), new DateOnly(2026, 11, 25), new TimeOnly(9, 0), new TimeOnly(11, 30), "Inspect the leak", 0)],
             0,
-            new EstimateSummary(Guid.NewGuid(), "E-0001", EstimateStatus.Draft, new DateOnly(2026, 12, 1), 150.50m));
+            CanBeDeleted: true,
+            HasDraftDocuments: false,
+            HasExpenses: false,
+            Estimate: new EstimateSummary(Guid.NewGuid(), "E-0001", EstimateStatus.Draft, new DateOnly(2026, 12, 1), 150.50m));
         _repository.GetAsync(job.Id, Arg.Any<CancellationToken>()).Returns(job);
 
         Assert.Same(job, await _handler.HandleAsync(new GetJobQuery(job.Id), CancellationToken.None));

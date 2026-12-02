@@ -31,8 +31,8 @@ function session(name: string): AuthSessionResponse {
 
 /**
  * Answers the GET /api/me that the signed-in shell sends when it starts (the banner has its own tests), the
- * GET /api/providers/{id} of the Jobs tab's greeting (its own tests are in the Jobs page spec), and the GET /api/home of
- * the Home tab, the first one (its own tests are in the Home page spec).
+ * GET /api/jobs of the Jobs tab with no Jobs (its own tests are in the Jobs page spec), and the GET /api/home of the Home
+ * tab, the first one (its own tests are in the Home page spec).
  */
 async function answerMe(backend: HttpTestingController): Promise<void> {
   await settle();

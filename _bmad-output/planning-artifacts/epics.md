@@ -146,7 +146,7 @@ FR20: A Job is **Active** when created. It becomes **Completed** automatically w
 FR21: When a Job's Invoice becomes Paid, through the link or marked as paid in cash, the Job changes to Completed automatically (T 1:58:34; MVP Scope v1.1 Job status, Customer pays the invoice).
 - Open: whether the app also asks "Is the job completed?" (OQ-33).
 
-FR22: A Provider can add, edit and delete Visits on a Job; a Job can have several Visits (MVP Scope v1.1 Job card; M20 1:57). Each Visit has a date, a time and a purpose (MVP Scope v1.1 Job card; M20 1:57). A Job has at least one and up to 5 Visits (client decision, 24 Nov 2026). The time is a window, a start and an end time; a Visit uses the Job's address and has no address of its own (BA decision, 24 Nov 2026). A Visit may run past midnight as one Visit: if the end time is earlier than the start time, the end is on the next day, shown as "(next day)", for example "11/23/2026, 10:00 PM–1:00 AM (next day)"; there's no End date field, and the end time can't equal the start time (BA decision, 25 Nov 2026).
+FR22: A Provider can add, edit and delete Visits on a Job; a Job can have several Visits (MVP Scope v1.1 Job card; M20 1:57). Each Visit has a date, a time and a purpose (MVP Scope v1.1 Job card; M20 1:57). A Job has at least one and up to 5 Visits (client decision, 24 Nov 2026). The time is a window, a start and an end time; a Visit uses the Job's address and has no address of its own (BA decision, 24 Nov 2026). A Visit may run past midnight as one Visit: if the end time is earlier than the start time, the end is on the next day, with no next-day mark on the Visit card or in the Visit form (BA decision, 30 Nov 2026); there's no End date field, and the end time can't equal the start time (BA decision, 25 Nov 2026).
 - Was (PRD v8, replaced by the MVP Scope v1.1 fields): a start and end time on the same day (T 1:02:40); a type, Estimate visit or Work visit; an Address from the Customer card or a one-off address; optional details.
 - Times are stored as local time in the Provider's time zone.
 - Overlapping Visits: when another Visit that day (on any Job) overlaps the chosen time, a warning is shown under the time fields; saving is still allowed. Only today or a later date can be chosen. Visits of a Completed or Canceled Job and Visits with a past date are view only: they can't be changed or deleted, and a Completed or Canceled Job has no **Add visit** (BA decision, 24 Nov 2026). Visits of the same day are ordered by start time, earliest first (BA decision, 24 Nov 2026).
@@ -297,7 +297,7 @@ FR60: A Provider can see a month calendar with a dot on each day that has at lea
 FR61: Tapping a day lists its Visit cards in time order (T 1:02:40, T 1:58:34), each showing: time window, Customer, Address, Visit type, Job title, Job status.
 - Visits of Completed and Canceled Jobs are greyed out `[ASSUMPTION]`.
 
-FR62: Tapping a Visit card opens its Job (T 1:02:40). Whether tapping a Visit on Home opens the Job `[OPEN — OQ-67]`.
+FR62: Tapping a Visit card opens its Job (T 1:02:40). Tapping a Visit on Home opens its Job, with "‹ Home" to go back (Story 3.8; BA decision, 30 Nov 2026; closes OQ-67).
 
 **4.12 Administration** (T 32:13, T 55:43) — **Release 2** (MVP Scope v1.1 Postponed Functionality: Admin tool; M20 17:42).
 
@@ -318,7 +318,7 @@ FR65: Every Customer link and Customer email shows the product's support email, 
 
 FR66: Home is the first screen after opening the app. It lists the scheduled Visits for the next 3 days, including today (MVP Scope v1.1 Main page; M20 1:57, 20:03).
 
-FR67: **Could.** Home shows the sum of Invoices marked Paid this month, simulated and cash, with no validation (MVP Scope v1.1 Paid invoices total; M20 1:57). The transcript says "for the last months"; the period and whether it is a separate story `[OPEN — OQ-68]`.
+FR67: **Could.** Home shows the sum of Invoices marked Paid this month, simulated and cash, with no validation (MVP Scope v1.1 Paid invoices total; M20 1:57). The period is the current calendar month, the total includes tax, and it is part of Story 3.8 (BA decision, 30 Nov 2026; closes OQ-68).
 
 FR68: Large labelled tabs at the bottom on a phone, and a side bar on a computer (MVP Scope v1.1 App navigation; M20 1:57):
 - Home, Jobs, **Add job** in the middle, Customers, More;
@@ -398,7 +398,7 @@ UX-DR5: Two-tone focus indicator on every focusable element (2 px white gap + 3 
 
 **Components (DESIGN.md › Components, EXPERIENCE.md › Component Patterns)**
 
-UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue"; Release 2 with Read-only mode). Buttons are at least 48 px (MVP Scope v1.1 Non-functional requirements). Every button has a pressed state: it changes colour while tapped (M05 00:18:44).
+UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue"; Release 2 with Read-only mode). Buttons are at least 48 px (MVP Scope v1.1 Non-functional requirements). Every button has a pressed state: it changes colour while tapped (M05 00:18:44); no button or link has a "+" sign or a plus icon in its label, including the Add actions (BA decision, 30 Nov 2026).
 UX-DR7: Navigation — bottom tab bar (< 1024 px) and a side bar (≥ 1024 px) with five labelled items: Home, Jobs, Add job (in the middle; label "Add job", BA decision, 24 Nov 2026), Customers, More; a Job can be created only from Add job; there is no Calendar tab (MVP Scope v1.1 App navigation; M20 1:57). Tabs appear as their screens are delivered. The Add job item is a blue pill button in the middle of the bar (BA decision, 24 Nov 2026). The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with title (+ Back below a tab) and the Notifications bell, which isn't implemented until in-app notifications are confirmed (MVP Scope v1.1 App navigation) `[OPEN — OQ-59]`. No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
 UX-DR8: More menu (P-17) — My Items and Settings (MVP Scope v1.1 App navigation): rows Company profile, My Items, Tax and time zone, Account under Settings (MI19 2.4 §2). The Lists group (Estimates, Invoices, Profit & payments) is gone: Estimates and Invoices are on one screen (FR36), no longer reached from the Jobs screen (client decision, 24 Nov 2026), and where it is reached from is open (most likely More; to be discussed) `[OPEN — OQ-79]`; the Profit overview and Payments log are out of the MVP. Get paid by card and Subscription are Release 2.
 UX-DR9: Sticky action bar — pinned bottom bar with at most one primary and one secondary; other actions behind a "More actions" bottom sheet whose items depend on status.
@@ -434,7 +434,7 @@ UX-DR36: Overlap warning — inline warning banner under the Visit time fields w
 
 UX-DR37: Loading — nothing for the first 300 ms, then a content-shaped skeleton (no shimmer with reduced motion); working buttons show a spinner and stay disabled (prevents double send or pay).
 UX-DR38: Save failure, autosave and concurrency — failed save keeps input with the danger banner and Try again; Document drafts autosave every few seconds and on leave with "Saved"/"Saving…" in the header; "changed on another device" banner with Reload; expired session returns to P-01 with "Please sign in again. Your drafts are saved." and back to the same screen.
-UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs with no active Jobs "No active jobs." / "Tap Add job to create one."; Home is now the first screen, and its first-run and empty texts `[OPEN — OQ-62]`). Every tab and sub-tab has its own empty state, e.g. Active, Completed and Canceled on Jobs (M05 00:15:36; M20 5:24–5:40; texts in Story 3.7).
+UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs with no active Jobs "No active jobs." / "Tap Add job to create one."; Home is now the first screen, and its first-run and empty texts are in Story 3.8). Every tab and sub-tab has its own empty state, e.g. Active, Completed and Canceled on Jobs (M05 00:15:36; M20 5:24–5:40; texts in Story 3.7).
 UX-DR40: Job detail actions by state — the Job screen has no sticky action bar: **Add estimate**, **Add invoice** and **Add expense** are inside their parts, and the **…** menu holds **Edit**, **Delete job** (only when the Estimate and Invoice are Drafts or missing), **Cancel job** and **Back to job** for an Active Job, **Move to Active** and **Back to job** for a Canceled Job, and nothing for a Completed Job, which has no **…** (Stories 3.4–3.6; BA decision, 24 Nov 2026; MVP Scope v1.1 Job actions, Job status, Invoice status). Was: sticky bar primary/secondary per the EXPERIENCE.md table, with Cancel job and Mark as paid in cash added. The rows for an Approved Estimate that is edited, a shared Draft and an Invoice created directly `[OPEN — OQ-45, OQ-48, OQ-60]`.
 UX-DR41: Document view actions by status — Estimate and Invoice primary/secondary/More actions per the EXPERIENCE.md tables: Preview, Generate link / Copy link, Mark as paid in cash (Invoice), Delete draft (MVP Scope v1.1 Estimate management and actions, Invoice management and actions, Invoice status, Delete an estimate). Not delivered, Paid online and refund/dispute/duplicate banners are removed (no emailing; Release 2).
 UX-DR42: Link states — email not verified and business name or phone missing (disabled + link to P-21) `[OPEN — OQ-56]`; link generated; link copied `[OPEN — OQ-62]`. Removed: Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card, the "Send anyway / Set up card payments" note and the below-gateway-minimum line (no emailing; Release 2).
@@ -513,12 +513,12 @@ FR58: Epic 6 - Job Profit
 FR59: Out of the MVP (Story 6.3)
 FR60: Release 2 (Epic 7)
 FR61: Release 2 (Epic 7)
-FR62: Release 2 (Epic 7); a Visit on Home `[OPEN — OQ-67]`
+FR62: Release 2 (Epic 7); a Visit on Home opens its Job (Story 3.8)
 FR63: Release 2 (Epic 10)
 FR64: Release 2 (Epic 10)
 FR65: Epic 4 - Support contact on Customer links `[OPEN — OQ-54]`
 FR66: Epic 3 - Home with upcoming Visits (Story 3.8)
-FR67: Epic 3 - Home: Paid invoices total this month (Could, Story 3.8) `[OPEN — OQ-68]`
+FR67: Epic 3 - Home: Paid invoices total this month (Could, Story 3.8)
 FR68: Epic 1 - Navigation (Story 1.6)
 
 **UX Design Requirements:**
@@ -766,7 +766,7 @@ So that I can get to my first Estimate in minutes.
 
 **Given** I enter both and tap **Continue**
 **When** the save succeeds
-**Then** I land on Home, the first screen after opening the app (MVP Scope v1.1 Main page); the Home first-run text `[OPEN — OQ-62]` (was: the Jobs tab with "Welcome, {first name or business name}.", EXPERIENCE.md P-03 first run)
+**Then** I land on Home, the first screen after opening the app (MVP Scope v1.1 Main page); with no Jobs yet Home greets me with "Welcome," and the business name (Story 3.8) (was: the Jobs tab with "Welcome, {first name or business name}.", EXPERIENCE.md P-03 first run)
 **And** Home becomes the first screen when Story 3.8 is delivered (MVP Scope v1.1 App navigation: "Tabs appear as their screens are delivered.")
 **And** no tour or pop-up is shown (UX-DR46, EXPERIENCE.md Inspiration & Anti-patterns)
 
@@ -1252,13 +1252,10 @@ So that each piece of work has one place instead of a note in the van.
 **Then** the Customer row shows the name in bold and the email in grey, plus the Customer's first phone if there is one (BA decision, 25 Nov 2026; phone not required: client decision, 24 Nov 2026; BA decision, 24 Nov 2026)
 **And** a tap on the row opens Choose customer again to change the Customer
 
-**Given** I choose a Customer for the first time
-**When** the form is filled in
-**Then** the Address is pre-filled with the Customer's first Address; if the Customer has no Address, the field stays empty (FR18; MVP Scope v1.1 Job card; M20 1:57)
-
-**Given** a Customer is chosen and the Address is filled in
-**When** I change the Customer
-**Then** nothing else is filled in automatically: the Address stays as it is, and I change it by hand if needed (BA decision, 24 Nov 2026)
+**Given** I choose a Customer, for the first time or to change the Customer
+**When** the form comes back
+**Then** the Address is replaced with the Customer's first Address; if the Customer has no Address, the field is cleared (FR18; MVP Scope v1.1 Job card; M20 1:57; on a change: BA decision, 30 Nov 2026; was: changing the Customer kept the Address, BA decision, 24 Nov 2026)
+**And** an Address typed or changed by hand before that is replaced too; nothing else in the form changes (BA decision, 30 Nov 2026)
 
 **Given** the Address field
 **When** I change it
@@ -1399,9 +1396,9 @@ So that I stop forgetting appointments.
 
 **Given** a Visit card
 **When** it renders
-**Then** on the left it shows the day in blue ("Today", "Tomorrow", or the weekday and date, for example "Mon, Nov 30"), the start time in bold below it, for example "9:00 AM", and the end time in grey below that, for example "–10:00 AM"; then a thin vertical line, the purpose in bold, centred vertically, and › on the right (FR22; UX-DR4; BA decision, 25 Nov 2026; was: "11/23/2026, 8:00 AM–12:00 PM" in bold with the purpose below, BA decision, 24 Nov 2026)
+**Then** the first line shows the date and the time window in bold, for example "11/30/2026, 9:00 AM–10:00 AM": always the date, never "Today" or "Tomorrow", also for today's Visit; the purpose is in grey below it, and › is on the right; the card is the same on the Job screen and on the New Job form (FR22; UX-DR4; BA decision, 30 Nov 2026; was: the day in blue on the left, the start and end time below it, a thin vertical line and the purpose in bold, BA decision, 25 Nov 2026)
 **And** a long purpose wraps onto more lines and is never cut off (BA decision, 25 Nov 2026)
-**And** a Visit that runs past midnight is one Visit: when its end time is earlier than its start time, the end is on the next day and the card marks it "(next day)" (FR22; BA decision, 25 Nov 2026); where the mark sits on the card isn't decided yet
+**And** a Visit that runs past midnight is one Visit: when its end time is earlier than its start time, the end is on the next day, and the card shows the time window as usual, for example "12/01/2026, 10:00 PM–1:00 AM", with no next-day mark (FR22; BA decision, 25 Nov 2026; no mark: BA decision, 30 Nov 2026)
 
 **Given** I tap **Add visit**
 **When** the "Add visit" sheet (P-08) opens
@@ -1795,37 +1792,35 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 Was Story 3.6 (renumbered on 24 Nov 2026).
 
-As a Provider,
-I want the app to open on my visits for the next few days,
-So that I see where I need to be as soon as I open it.
+**User story**
 
-**Acceptance Criteria:**
+As a Provider, I want the app to open on my visits for today and the next two days, so that I see where I need to be as soon as I open it.
 
-**Given** I am signed in
-**When** I open the app, or tap **Home**
-**Then** Home is the first screen I see (FR66; MVP Scope v1.1 Main page; M20 20:03)
-**And** the **Home** tab appears in the tab bar and side bar (FR68; Story 1.6 rule)
+**Acceptance criteria**
 
-**Given** I have scheduled Visits
-**When** Home loads
-**Then** it lists the scheduled Visits for the next 3 days, including today, in my time zone (FR66; NFR6; MVP Scope v1.1 Main page; M20 1:57, 20:03)
-**And** each Visit is a Visit card: on the left the day in blue ("Today", "Tomorrow", or the weekday and date, for example "Fri, Nov 27"), the start time in bold and the end time in grey; on the right the purpose in bold, then "Customer · address" in grey, for example "Linda Brown · 14 Oak St, Austin", then the Job description in blue bold; › on the right (BA decision, 25 Nov 2026)
-**And** the purpose and the "Customer · address" line are shown in full and wrap onto more lines; the Job description takes one line and a longer one ends with "…" (BA decision, 25 Nov 2026)
-**And** whether tapping a Visit opens its Job `[OPEN — OQ-67]`
-
-**Given** I have no Visits in the next 3 days, or I have just signed up
-**When** Home loads
-**Then** it shows an empty or first-run state (UX-DR39); the texts `[OPEN — OQ-62]`
-
-**Given** Invoices marked Paid this month, simulated or cash (Epic 8)
-**When** Home loads
-**Then** **Could:** Home shows the sum of those Invoices, with no validation (FR67; MVP Scope v1.1 Paid invoices total; M20 1:57 "if they will have enough time")
-**And** the period ("this month" in MVP Scope v1.1, "for the last months" in M20 1:57) and whether this is a separate story `[OPEN — OQ-68]`
-
-**Given** Home
-**When** it is built
-**Then** it shows no Calendar and no weekly or monthly Profit: the month calendar is Release 2 and the Profit overview is out of the MVP (MVP Scope v1.1 Postponed Functionality, Job profit)
-**And** it shows only my own Visits and Invoices (NFR8; MVP Scope v1.1 Non-functional requirements)
+- Given the Provider is signed in, when they open the app, then Home is the first screen they see and Home is active in the bottom bar.
+- Given Home, then the header shows only today's date as a short weekday and date, for example "Mon, Nov 23", in the Provider's time zone.
+- Given the company profile has a business name, then above the visits Home shows "Here's what's next," with the business name under it; a long name stays on one line and is cut with "…".
+- Given no business name is set, then the greeting is "Here's what's next" alone.
+- Given the Provider has no jobs yet, then the greeting is "Welcome," with the business name under it, or just "Welcome" if no name is set.
+- Given the Provider has visits **of Active jobs** today, tomorrow or the day after tomorrow, then Home lists them under the heading "Visits in the next 3 days" one under another, nearest first; the days follow the Provider's time zone from Settings, not the phone's.
+- Given a visit's end time has passed, then Home doesn't show it; a visit that is going on now is still shown.
+- **Given a visit belongs to a job that is Completed or Canceled, then Home doesn't show it.**
+- Given there are more visits than fit on the screen, then Home shows as many full cards as fit without scrolling (usually 4 on an ordinary phone); no card is cut off and at least one is always shown. The number is worked out again on rotation, with large text in the phone settings, and when the Paid card appears.
+- Given visits are shown, then next to the heading Home shows how many visits are on the screen out of all the visits **of Active jobs** in the next 3 days, for example "4 of 5"; when all of them fit, both numbers are the same, for example "3 of 3".
+- Given there are no visits in the next 3 days, then the heading has no count.
+- Given a visit card, then it shows on the left the day ("Today", "Tomorrow" or "Wed, Nov 25") and the time ("8:00 AM–12:00 PM"), and on the right the visit purpose, "customer name · address" and the job name; a thin vertical line separates the two sides, and the card has no arrow; the purpose and "customer name · address" are shown in full and wrap onto more lines, and the job name takes one line, a longer one cut with "…".
+- Given a visit whose end time is earlier than its start time, then it ends the next day, and the card shows the time with no next-day mark, for example "10:00 PM–1:00 AM" (BA decision, 30 Nov 2026).
+- Given a visit on Home, when the Provider taps it, then the Job screen of that visit opens (Story 3.4) with "‹ Home" on the left, which returns to Home.
+- Given Home, when the Provider taps See all jobs under the list, then the Jobs list opens on the Active tab (Story 3.7). The button is light blue, as wide as the cards, with space above it, so a visit is never opened by mistake.
+- Given the Provider has jobs but no visits **of Active jobs** in the next 3 days, then Home shows "No visits in the next 3 days." and "Tap Add job below to plan one.", with See all jobs under them.
+- Given the Provider has no jobs at all, then Home shows "No jobs yet." and "Tap Add job below to create your first one."; See all jobs isn't shown.
+- Given Home can't load because there is no internet, then it shows only today's date and "Couldn't load.", "Check your signal and try again." and a Try again button, with no greeting and no Paid card; a tap on Try again reloads Home.
+- Given Home, then it has no button for creating a job; a job is created only with Add job in the bottom bar (Story 1.6).
+- Given Home, then it shows only the signed-in Provider's own visits and invoices, never another Provider's.
+- Given Home, then it shows no calendar and no weekly or monthly profit.
+- (Could) Given invoices paid in the current calendar month, online or marked paid in cash, then a "Paid in &lt;Month&gt;" card at the bottom, above the bar, shows their total with tax and the number of those invoices, for example "3 invoices".
+- (Could) Given nothing has been paid this month yet, then the card shows "$0.00" and "No invoices paid yet this month."; the total starts again from $0.00 on the 1st of each month.
 
 ## Epic 4: Estimates the Customer approves from a link
 

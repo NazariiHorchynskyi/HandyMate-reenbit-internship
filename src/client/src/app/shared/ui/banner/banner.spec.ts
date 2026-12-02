@@ -39,7 +39,7 @@ class Host {
   readonly secondActionLabel = signal<string | undefined>(undefined);
   readonly secondActionLink = signal<string | undefined>(undefined);
   readonly secondBusy = signal(false);
-  readonly announce = signal<BannerAnnounce>('status');
+  readonly announce = signal<BannerAnnounce | null>('status');
   readonly centerActions = signal(false);
   actions = 0;
   secondActions = 0;
@@ -236,5 +236,12 @@ describe('Banner', () => {
     expect(banner().getAttribute('role')).toBe('alert');
     expect(banner().getAttribute('tabindex')).toBe('-1');
     expect(document.activeElement).toBe(banner());
+  });
+
+  it('has no role with announce null, for a banner inside a live region of its own', () => {
+    host().announce.set(null);
+    render();
+
+    expect(banner().hasAttribute('role')).toBe(false);
   });
 });
