@@ -63,6 +63,7 @@ import {
   jobUrlOf,
   isRowOf,
   lineItemOf,
+  newRowId,
   requestItemsOf,
   routeParam,
 } from '../estimate-views';
@@ -160,8 +161,6 @@ export class EstimateFormPage {
 
   /** The Line items on the form. */
   protected readonly items = signal<readonly EstimateLineItem[]>([]);
-  /** The ids of the rows: `row-1`, `row-2`, … (client only, never sent). */
-  private lastRow = 0;
   /** My Items for the open picker; `null` while it is closed. Read again on each tap of Choose items. */
   protected readonly pickerItems = signal<readonly PickerItem[] | null>(null);
   /** My Items is being read for the picker: Choose items is busy and a second tap is ignored. */
@@ -343,7 +342,7 @@ export class EstimateFormPage {
   protected onPicked(result: ItemPickerResult): void {
     this.pickerItems.set(null);
     if (result.kind === 'added' && result.items.length > 0) {
-      const rows = result.items.map((item) => lineItemOf(item, `row-${++this.lastRow}`));
+      const rows = result.items.map((item) => lineItemOf(item, newRowId()));
       this.items.update((items) => [...items, ...rows]);
       this.closeRefusal();
     }
@@ -596,8 +595,9 @@ function awayTargetOf(job: JobResponse): AwayTarget | null {
 }
 
 /**
- * The first `estimate.*` code of a refused Save (`400 validation.failed`): `estimate.too_many_items` or
- * `estimate.items_required` on `items`, or an `estimate.item_*` code on `items[i]`; `undefined` for any other failure.
+ * The first Line item code of a refused Save (`400 validation.failed`): `estimate.too_many_items` or
+ * `estimate.items_required` on `items`, or an `estimate.item_*` code on `items[i]`; `undefined` for any other failure,
+ * so a code of another story (such as the tax rate) is not shown as a Line item problem.
  */
 function refusalOf(problem: Partial<ApiProblemDetails> | undefined): string | undefined {
   if (problem?.code !== ApiProblemDetailsCode.Validation_failed) {
@@ -609,8 +609,9 @@ function refusalOf(problem: Partial<ApiProblemDetails> | undefined): string | un
     .find(
       (code): code is string =>
         typeof code === 'string' &&
-        code.startsWith('estimate.') &&
-        code !== 'estimate.already_exists',
+        (code === ApiProblemDetailsCode.Estimate_items_required ||
+          code === ApiProblemDetailsCode.Estimate_too_many_items ||
+          code.startsWith('estimate.item_')),
     );
 }
 

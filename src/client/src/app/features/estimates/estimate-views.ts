@@ -79,3 +79,10 @@ export function jobUrlOf(jobId: string): string {
 export function estimateUrlOf(jobId: string, id: string): string {
   return `/jobs/${jobId}/estimates/${id}`;
 }
+
+let lastRowId = 0;
+
+/** A new client-only row id (`row-1`, `row-2`, …), unique in the whole app, so rows kept across a page are never confused with new ones. */
+export function newRowId(): string {
+  return `row-${++lastRowId}`;
+}

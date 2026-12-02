@@ -1229,6 +1229,24 @@ describe('EstimateFormPage', () => {
       expect(text(root())).toContain(SAVE_ERROR);
     });
 
+    it('a Save refused with a code of another story (tax rate) shows the save banner, not a refusal', async () => {
+      create.mockReturnValue(
+        throwError(() => ({
+          type: 't',
+          title: 'x',
+          status: 400,
+          code: ApiProblemDetailsCode.Validation_failed,
+          errors: [{ field: 'items', code: 'estimate.tax_rate_required' }],
+        })),
+      );
+      await openForm();
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      expect(text(root())).toContain(SAVE_ERROR);
+    });
+
     it('a catalog item with the same name but another price is not greyed out', async () => {
       listItems.mockReturnValue(
         of([{ ...CATALOG_ITEMS[1], unitPrice: 999 } as unknown as CatalogItem]),
