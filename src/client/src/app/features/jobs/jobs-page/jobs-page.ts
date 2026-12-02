@@ -26,9 +26,9 @@ import { JobService } from '../job.service';
 
 /** The empty state of each tab when it has no Job at all (layouts/jobs-list/jobs_empty_*_360.png). */
 const EMPTY_TEXTS: Readonly<Record<JobTab, { title: string; text: string }>> = {
-  active: { title: 'No active jobs.', text: 'Tap Add job to create one.' },
+  active: { title: 'No active jobs yet.', text: 'Tap Add job to create one.' },
   completed: { title: 'No completed jobs yet.', text: 'Paid jobs show up here.' },
-  canceled: { title: 'No canceled jobs.', text: '' },
+  canceled: { title: 'No canceled jobs yet.', text: '' },
 };
 
 /**

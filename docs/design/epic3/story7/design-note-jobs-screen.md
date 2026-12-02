@@ -90,7 +90,7 @@
 
 ## 5. Risks and impact
 1. **Dependencies:** needs #314–#316 and #312 merged down into `feature/3.7-jobs-list`; until then `listJobs` and the real status chip are missing and 21 older client tests fail. #317, #313 and 3.6 also change `job.service.ts`, `api-client.ts` and `openapi.json`: the second to merge regenerates them.
-2. **Greeting goes away:** a new Provider lands on "No active jobs. Tap Add job to create one." instead of "Welcome…"; the 1.5-T2 greeting tests are replaced.
+2. **Greeting goes away:** a new Provider lands on "No active jobs yet. Tap Add job to create one." instead of "Welcome…"; the 1.5-T2 greeting tests are replaced.
 3. **Status change and ← Back:** the Job screen stays after **Move to Active** or **Cancel job** (3.5-T2c), so ← Back may reopen a tab where the Job no longer is.
 4. **Midnight:** the groups use `today` from the load; a screen left open overnight shows yesterday's groups until reopened.
 5. **Performance:** no paging (T1); 1,000 Jobs are about 300 KB and 1,000 DOM rows. Fine for a solo Provider.

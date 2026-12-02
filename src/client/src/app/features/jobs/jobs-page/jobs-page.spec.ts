@@ -416,9 +416,9 @@ describe('JobsPage', () => {
 
   describe('empty tabs', () => {
     it.each([
-      ['/jobs', 'No active jobs.', 'Tap Add job to create one.'],
+      ['/jobs', 'No active jobs yet.', 'Tap Add job to create one.'],
       ['/jobs?tab=completed', 'No completed jobs yet.', 'Paid jobs show up here.'],
-      ['/jobs?tab=canceled', 'No canceled jobs.', undefined],
+      ['/jobs?tab=canceled', 'No canceled jobs yet.', undefined],
     ])('%s says "%s"', async (address, title, line) => {
       await open(address, answer([]));
 
@@ -434,7 +434,7 @@ describe('JobsPage', () => {
         answer(ITEMS.filter((item) => item.status === JobStatus.Active)),
       );
 
-      expect(empty().title).toBe('No canceled jobs.');
+      expect(empty().title).toBe('No canceled jobs yet.');
     });
   });
 
