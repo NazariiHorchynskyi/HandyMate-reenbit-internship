@@ -1865,7 +1865,7 @@ As a Provider, I want to add items from My Items or new ones and change their qu
 - Given items are added from the picker, then each becomes a separate Line item, in the order they were tapped; the same item can be added again as one more Line item.
 - Given the Item picker, when the Provider taps **Add new item**, then the Add new item form opens as a bottom sheet, the same form as in My Items, with **Save to My Items** ticked.
 - Given the Add new item form, then **Save to My Items** sits on its own light blue card with a bold label, whether it is ticked or not, so it doesn't blend in with the fields; a tap anywhere on the card ticks or unticks it.
-- Given a new item is saved, then it is added as a Line item and, if Save to My Items is ticked, also saved to My Items; two items in My Items may have the same name with different prices.
+- Given a new item is saved, then the Item picker comes back with the items ticked before still ticked and the new item ticked too, and the Provider taps **Save** to add them to the form; if Save to My Items is ticked, the new item is also saved to My Items; two items in My Items may have the same name with different prices.
 - Given Save to My Items was ticked, when the new item is saved, then a toast "Saved to My Items." shows above the buttons for 6 seconds: a white card with a soft shadow, a green check icon and the text in bold, with no button; it is announced politely to screen readers.
 - Given a Line item, then its row looks like a row in My Items: the round Type badge (**S** or **M**) on the left; the Item name in bold with the unit price under it; under the price the tax label, **Taxable** in green or **Not taxable** in white with a grey outline.
 - Given a Line item, then on the right it has a − / + quantity stepper, and a ✕ in the top-right corner, above the stepper, so it isn't tapped by mistake when changing the quantity.
@@ -1875,6 +1875,7 @@ As a Provider, I want to add items from My Items or new ones and change their qu
 - Given Line items, then changing or removing them never changes My Items, and changes in My Items never change saved Line items.
 - Given the Estimate has 20 Line items, then **Choose items** is inactive and "An estimate can have up to 20 items." is shown under it.
 - Given the Item picker, when a selection would take the Estimate over 20 Line items, then the extra item isn't selected and the sheet shows "You can add N more items."
+- Given the Item picker, when the ticked items together with the Line items already on the Estimate reach 20, then **Add new item** is inactive.
 
 ### Story 4.3: Tax and totals on an Estimate
 
