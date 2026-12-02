@@ -281,3 +281,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t1-estimate-create-and-read-endpoints.md`
   summary: Set an upper limit for a Line item's quantity (for example 9,999) together with the 20-item limit in Story 4.2, after asking the BA/QA intern.
   evidence: Design note 4.1-T1 (questions for the BA/QA intern): `quantity` is only checked as above 0, so `int.MaxValue` is accepted and the subtotal reaches about 2 trillion, past the exact range of JavaScript numbers; the item count limit also comes in 4.2.
+  closed: Done in 4.2-T1 (`spec-4-2-t1-estimate-line-item-limits.md`, issue #360): the BA set the limit at 999. `EstimateRules.QuantityMax = 999` and `MaxItems = 20` are checked by `EstimateValidator` (`estimate.item_quantity_out_of_range`, `estimate.too_many_items`), guarded in `Estimate.Create` and by the CHECK `CK_EstimateLineItems_Quantity` (migration `AddEstimateLineItemQuantityCheck`); the largest subtotal is about $19.98 billion, far inside the exact range of JavaScript numbers.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t1-estimate-line-item-limits.md`
+  summary: Update `.claude/rules/server.md`: the Line item codes are now published, and `EstimateRules.cs` has `MaxItems` and `QuantityMax`.
+  evidence: Review of 4.2-T1: the Application/Estimates entry still says "the Line item codes are not published in the Api yet"; CLAUDE.md flow step 6 updates the rules files.
+  closed: Done in 4.2-T1 after the review (server.md and client.md updated).

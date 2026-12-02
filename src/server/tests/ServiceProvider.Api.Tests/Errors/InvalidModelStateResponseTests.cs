@@ -32,11 +32,11 @@ public sealed class InvalidModelStateResponseTests
     }
 
     [Fact]
-    public void A_body_over_the_endpoint_size_limit_returns_logo_too_large_on_the_field_logo()
+    public void A_body_over_the_logo_upload_size_limit_returns_logo_too_large_on_the_field_logo()
     {
         using var factory = new ApiFactory();
         var options = factory.Services.GetRequiredService<IOptions<ApiBehaviorOptions>>().Value;
-        var context = ContextWithLimit(limit: 1000, contentLength: 1001);
+        var context = ContextWithLimit(limit: 1000, contentLength: 1001, new OverSizeLimitFieldErrorAttribute("logo", ErrorCodes.LogoTooLarge));
         var actionContext = new ActionContext(context, new RouteData(), new ActionDescriptor());
         actionContext.ModelState.AddModelError("logo", "Request body too large.");
 
@@ -64,6 +64,20 @@ public sealed class InvalidModelStateResponseTests
     }
 
     [Fact]
+    public void A_body_over_the_limit_of_an_endpoint_without_a_field_error_stays_the_bare_validation_failed()
+    {
+        using var factory = new ApiFactory();
+        var options = factory.Services.GetRequiredService<IOptions<ApiBehaviorOptions>>().Value;
+        var actionContext = new ActionContext(ContextWithLimit(limit: 1000, contentLength: 1001), new RouteData(), new ActionDescriptor());
+
+        var result = Assert.IsType<ObjectResult>(options.InvalidModelStateResponseFactory(actionContext));
+
+        var problem = Assert.IsType<ApiProblemDetails>(result.Value);
+        Assert.Equal(ErrorCodes.ValidationFailed, problem.Code);
+        Assert.Null(problem.Errors);
+    }
+
+    [Fact]
     public void A_body_over_the_limit_of_an_endpoint_without_a_limit_stays_the_bare_validation_failed()
     {
         using var factory = new ApiFactory();
@@ -77,13 +91,13 @@ public sealed class InvalidModelStateResponseTests
         Assert.Null(Assert.IsType<ApiProblemDetails>(result.Value).Errors);
     }
 
-    private static DefaultHttpContext ContextWithLimit(long limit, long? contentLength)
+    private static DefaultHttpContext ContextWithLimit(long limit, long? contentLength, params object[] otherMetadata)
     {
         var context = new DefaultHttpContext();
         context.Request.ContentLength = contentLength;
         context.SetEndpoint(new Endpoint(
             requestDelegate: null,
-            new EndpointMetadataCollection(new RequestSizeLimitAttribute(limit)),
+            new EndpointMetadataCollection([new RequestSizeLimitAttribute(limit), .. otherMetadata]),
             displayName: "test"));
         return context;
     }

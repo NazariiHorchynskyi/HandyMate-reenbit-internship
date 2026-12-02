@@ -1,4 +1,9 @@
 import { ApiProblemDetailsCode, SwaggerException } from './generated/api-client';
+import {
+  ESTIMATE_ITEM_QUANTITY_MAX,
+  ESTIMATE_ITEM_QUANTITY_MIN,
+  ESTIMATE_ITEMS_MAX,
+} from './generated/api-limits';
 
 // The Customer Address rule, which the Job address keeps: lists every allowed character besides letters and numbers.
 const ADDRESS_INVALID_MESSAGE =
@@ -143,11 +148,25 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Job_already_canceled]: 'This job is already canceled.',
   [ApiProblemDetailsCode.Job_not_canceled]: "This job isn't canceled.",
   [ApiProblemDetailsCode.Job_locked]: "This job can't be changed now.",
-  // Estimates (Story 4.1, Design Note 4.1-T1). The texts for the Line item field codes (estimate.item_*) come with the form
-  // (4.1-T2 and 4.2): the server does not publish them yet.
+  // Estimates (Story 4.1, Design Note 4.1-T1; the item limits and Line item texts from Design Note 4.2-T1).
   [ApiProblemDetailsCode.Estimate_items_required]: 'Add at least one item.',
+  // The text of Story 4.2 (#245); the form never sends more than the limit, so it is a server guard. The limits come
+  // from the server's openapi.json (generated/api-limits.ts); they are small enough to need no thousands separator.
+  [ApiProblemDetailsCode.Estimate_too_many_items]: `An estimate can have up to ${ESTIMATE_ITEMS_MAX} items.`,
   // A second tap or a second device on the same Job; the form (4.1-T2) opens the Estimate that exists.
   [ApiProblemDetailsCode.Estimate_already_exists]: 'This job already has an estimate.',
+  // A Line item, each on items[i].field. Name, price, type and tax reuse the My Items texts, so one rule reads the same.
+  [ApiProblemDetailsCode.Estimate_item_name_required]: 'Add an item name.',
+  [ApiProblemDetailsCode.Estimate_item_name_too_long]: 'Use 100 characters or fewer.',
+  [ApiProblemDetailsCode.Estimate_item_name_invalid]: 'Keep the item name on one line.',
+  [ApiProblemDetailsCode.Estimate_item_price_required]: 'Enter a price.',
+  [ApiProblemDetailsCode.Estimate_item_price_out_of_range]:
+    'Enter a price from $0.00 to $999,999.99.',
+  [ApiProblemDetailsCode.Estimate_item_type_required]: 'Choose Service or Material.',
+  [ApiProblemDetailsCode.Estimate_item_taxable_required]: 'Choose Taxable or Not taxable.',
+  // New texts, to confirm with the BA (Design Note 4.2-T1, section 7); the stepper always holds a number.
+  [ApiProblemDetailsCode.Estimate_item_quantity_required]: 'Enter a quantity.',
+  [ApiProblemDetailsCode.Estimate_item_quantity_out_of_range]: `Enter a quantity from ${ESTIMATE_ITEM_QUANTITY_MIN} to ${ESTIMATE_ITEM_QUANTITY_MAX}.`,
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';

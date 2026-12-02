@@ -133,6 +133,7 @@ public sealed class ProvidersController(
     [EnableRateLimiting(LogoUploadRateLimitSettings.PolicyName)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(LogoRequestSizeLimit)]
+    [OverSizeLimitFieldError("logo", ErrorCodes.LogoTooLarge)]
     [ProducesResponseType<ProviderProfileResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
