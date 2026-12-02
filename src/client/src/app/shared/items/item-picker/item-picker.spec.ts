@@ -346,6 +346,15 @@ describe('ItemPicker', () => {
       expect(document.activeElement).not.toBe(searchField());
     });
 
+    it('shows the magnifier in Search items, as the other searches do, hidden from screen readers', async () => {
+      await open(ITEMS);
+
+      const magnifier = searchField().parentElement?.querySelector('app-icon[name="search"]');
+      expect(magnifier).not.toBeNull();
+      expect(magnifier?.getAttribute('aria-hidden')).toBe('true');
+      expect(isBefore(magnifier!, searchField())).toBe(true);
+    });
+
     it('shows Add new item whatever the search and the ticks', async () => {
       await open(ITEMS);
       expect(findButton('Add new item')).not.toBeNull();

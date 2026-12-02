@@ -21,9 +21,25 @@
   }
 }
 
-// The search field as drawn: placeholder "Search", no visible label and no magnifier.
+// The search field: placeholder "Search", no visible label, and the magnifier inside on the left, as on My Items,
+// Customers and Choose customer (the BA's answer of 2 Dec; the layouts don't draw it).
+.search {
+  position: relative;
+
+  app-icon {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--spacing-4);
+    margin-block: auto;
+    color: var(--color-ink-secondary);
+    pointer-events: none;
+  }
+}
+
 .input {
   @include field-input;
+
+  padding-inline-start: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3));
 }
 
 // Add new item: full width, 56 px, outlined; always shown.

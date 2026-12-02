@@ -7,6 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { Icon } from '../../ui/icon/icon';
 import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
 import { Sheet } from '../../ui/sheet/sheet';
 import { ToastService } from '../../ui/toast/toast.service';
@@ -41,7 +42,7 @@ import { ItemPickerResult, PickerItem } from './item-picker-result';
  */
 @Component({
   selector: 'app-item-picker',
-  imports: [ItemForm, ItemRow, ScreenContent, ScreenState, Sheet],
+  imports: [Icon, ItemForm, ItemRow, ScreenContent, ScreenState, Sheet],
   templateUrl: './item-picker.html',
   styleUrl: './item-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

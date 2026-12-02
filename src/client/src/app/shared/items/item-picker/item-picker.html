@@ -10,15 +10,18 @@
     <!-- The focus goes here on open, not to the search field, so the phone keyboard stays closed (E2). -->
     <div class="content" tabindex="-1" data-sheet-initial-focus>
       <!-- No visible label (layouts): the field is named "Search items" for screen readers. -->
-      <input
-        class="input"
-        type="search"
-        aria-label="Search items"
-        placeholder="Search"
-        autocomplete="off"
-        [value]="text()"
-        (input)="onInput($event)"
-      />
+      <div class="search">
+        <app-icon name="search" />
+        <input
+          class="input"
+          type="search"
+          aria-label="Search items"
+          placeholder="Search"
+          autocomplete="off"
+          [value]="text()"
+          (input)="onInput($event)"
+        />
+      </div>
 
       <button class="add-new" type="button" (click)="addNew()">Add new item</button>
 
