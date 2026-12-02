@@ -2,13 +2,15 @@
   <h2 class="label">Estimate</h2>
   @if (row(); as r) {
     <button class="row" type="button" [attr.aria-label]="r.label" (click)="opened.emit()">
-      <span class="start">
-        <span class="number">{{ r.number }}</span>
-        <span class="created">{{ r.created }}</span>
-      </span>
-      <span class="end">
-        <span class="subtotal">{{ r.subtotal }}</span>
-        <app-status-chip [word]="r.word" [family]="r.family" />
+      <span class="main">
+        <span class="start">
+          <span class="number">{{ r.number }}</span>
+          <span class="created">{{ r.created }}</span>
+        </span>
+        <span class="end">
+          <span class="subtotal">{{ r.subtotal }}</span>
+          <app-status-chip [word]="r.word" [family]="r.family" />
+        </span>
       </span>
       <app-icon class="chevron" name="chevron-right" />
     </button>
