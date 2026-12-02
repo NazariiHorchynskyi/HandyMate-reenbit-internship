@@ -1,0 +1,52 @@
+// The search field of every list screen (BUG-015, #404): the magnifier on the left and, while the field has text, the
+// Clear search cross on the right. Customers and Archived customers get it through _list-page.scss; Jobs, Choose
+// customer and My Items `@use` it. One look in one place (BA decision, 2 Dec 2026): both icons are 20 px, in the same
+// grey and line width, with no disc or fill under the cross, which sits in a 48 px tap target the text never runs under.
+@use 'fields' as *;
+@use 'functions' as *;
+
+.search {
+  // Both icons, and the input's padding that leaves room for the magnifier.
+  --spacing-icon: #{rem(20px)};
+
+  position: relative;
+
+  // The magnifier, inside the field on the left.
+  > app-icon {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--spacing-4);
+    margin-block: auto;
+    color: var(--color-ink-secondary);
+    pointer-events: none;
+  }
+}
+
+.input {
+  @include field-input;
+
+  padding-inline: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3))
+    var(--spacing-tap-target);
+
+  // The Clear search button is ours; the browser's own cross would be a second one.
+  &::-webkit-search-cancel-button {
+    appearance: none;
+  }
+}
+
+// The cross: a plain icon, no background, no border, in a 48 px wide target as high as the field, on its right end.
+.clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: var(--spacing-tap-target);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-secondary);
+  background: none;
+  cursor: pointer;
+}
