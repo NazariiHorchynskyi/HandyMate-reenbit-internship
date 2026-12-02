@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { CreateEstimateItemRequest } from '../../api/generated/api-client';
+import { EstimateLineItem } from './estimate-views';
 
 /** The key of the draft mark in the new Estimate form's own history entry (`history.state`): the kept draft's id. */
 export const ESTIMATE_DRAFT_KEY = 'estimateDraft';
@@ -9,7 +9,7 @@ export interface EstimateDraft {
   /** Tells this draft from any other: the form's history entry carries it as its draft mark. */
   readonly id: number;
   readonly jobId: string;
-  readonly items: readonly CreateEstimateItemRequest[];
+  readonly items: readonly EstimateLineItem[];
 }
 
 /**
@@ -28,7 +28,7 @@ export class EstimateDraftService {
   private nextId = 1;
 
   /** Keeps the Line items of the form of `jobId` in place of any draft kept before; returns the draft's id. */
-  keep(jobId: string, items: readonly CreateEstimateItemRequest[]): number {
+  keep(jobId: string, items: readonly EstimateLineItem[]): number {
     const id = this.nextId++;
     this.draft = { id, jobId, items: [...items] };
     return id;
@@ -38,7 +38,7 @@ export class EstimateDraftService {
    * The Line items of the kept draft when it is the one marked `id` and of the Job `jobId`, else `null`. Either way
    * nothing is kept afterwards.
    */
-  take(jobId: string, id: unknown): readonly CreateEstimateItemRequest[] | null {
+  take(jobId: string, id: unknown): readonly EstimateLineItem[] | null {
     const draft = this.draft;
     this.draft = null;
     return draft && draft.id === id && draft.jobId === jobId ? draft.items : null;

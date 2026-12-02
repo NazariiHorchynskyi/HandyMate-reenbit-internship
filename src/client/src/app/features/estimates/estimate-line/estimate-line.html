@@ -1,0 +1,46 @@
+<div class="row" [class.editable]="editable()">
+  <span class="badge" [class.service]="service()" role="img" [attr.aria-label]="type()">{{
+    badge()
+  }}</span>
+  <span class="name">{{ item().name }}</span>
+  <span class="price">{{ price() }}</span>
+  <span class="tax" [class.taxable]="taxable()">{{ taxable() ? 'Taxable' : 'Not taxable' }}</span>
+  @if (editable()) {
+    <button
+      class="remove"
+      type="button"
+      [attr.aria-label]="'Remove ' + item().name"
+      (click)="removed.emit()"
+    >
+      <app-icon name="close" />
+    </button>
+    <div class="stepper" role="group" [attr.aria-label]="'Quantity of ' + item().name">
+      <button
+        class="step"
+        type="button"
+        [attr.aria-label]="'Decrease quantity of ' + item().name"
+        [attr.aria-disabled]="atMin() ? 'true' : null"
+        (click)="decrease()"
+      >
+        <span aria-hidden="true">−</span>
+      </button>
+      <span class="quantity" role="status">{{ item().quantity }}</span>
+      <button
+        class="step"
+        type="button"
+        [attr.aria-label]="'Increase quantity of ' + item().name"
+        [attr.aria-disabled]="atMax() ? 'true' : null"
+        [attr.aria-describedby]="atMax() ? limitId : null"
+        (click)="increase()"
+      >
+        <span aria-hidden="true">+</span>
+      </button>
+    </div>
+  }
+</div>
+@if (editable() && atMax()) {
+  <p class="limit" [id]="limitId">
+    <app-icon class="limit-icon" name="alert" />
+    <span>{{ limitText }}</span>
+  </p>
+}

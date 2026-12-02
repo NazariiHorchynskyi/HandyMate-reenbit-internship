@@ -20,20 +20,27 @@ import {
   Router,
 } from '@angular/router';
 import { catchError, filter, finalize, firstValueFrom, forkJoin, of, take } from 'rxjs';
-import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
+import {
+  ERROR_MESSAGES,
+  SAVE_NETWORK_ERROR_MESSAGE,
+  errorMessageFor,
+} from '../../../api/error-messages';
 import {
   ApiFieldErrorCode,
   ApiProblemDetails,
   ApiProblemDetailsCode,
-  CreateEstimateItemRequest,
   JobResponse,
   JobStatus,
 } from '../../../api/generated/api-client';
+import { ESTIMATE_ITEMS_MAX } from '../../../api/generated/api-limits';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { RETURN_TARGET_KEY, ReturnTarget } from '../../../shared/history/return-target';
+import { CatalogItemService } from '../../../shared/items/catalog-item.service';
+import { ItemPicker } from '../../../shared/items/item-picker/item-picker';
+import { ItemPickerResult, PickerItem } from '../../../shared/items/item-picker/item-picker-result';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
@@ -56,12 +63,19 @@ import {
 } from '../estimate-sheet/estimate-sheet';
 import {
   ESTIMATE_LOAD_ERROR_MESSAGE,
+  EstimateLineItem,
   estimateUrlOf,
   jobUrlOf,
+  isRowOf,
+  lineItemOf,
+  requestItemsOf,
   routeParam,
 } from '../estimate-views';
 
-/** The key the page adds to `history.state` on its Back entry, held while the form has Line items. */
+/**
+ * The key the page adds to `history.state` on its Back entry, held while the form has Line items or the picker is
+ * open over it.
+ */
 const OVERLAY_ENTRY_KEY = 'estimateFormChanges';
 
 /** The `400` codes on `jobId` that mean the Job takes no Estimate now: the form closes and the Job reads itself. */
@@ -80,8 +94,11 @@ const TAX_PROMPT = {
   action: 'Go to Settings',
 } as const;
 
-/** A failed Save that shows a banner: "Couldn't save…" with Try again, or the conflict with Reload. */
-type SaveFailure = 'save' | 'conflict';
+/**
+ * A failed Save that shows a banner: "Couldn't save…" with Try again, the conflict with Reload, or a refusal of the
+ * rows (`400` with an `estimate.*` code) with its text and no action (Design Note 4.2-T3, decision F).
+ */
+type SaveFailure = 'save' | 'conflict' | 'refused';
 
 /** Where the form goes when the Job it was opened on takes no new Estimate. */
 type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readonly id: string };
@@ -134,6 +151,7 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
     ConfirmDialog,
     EstimateSheet,
     FormFooter,
+    ItemPicker,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -155,6 +173,8 @@ export class EstimateFormPage {
   private readonly pendingTasks = inject(PendingTasks);
   private readonly destroyRef = inject(DestroyRef);
   private readonly footer = viewChild(FormFooter);
+  private readonly picker = viewChild(ItemPicker);
+  private readonly catalogItems = inject(CatalogItemService);
 
   protected readonly loadErrorText = ESTIMATE_LOAD_ERROR_MESSAGE;
   protected readonly saveErrorText = SAVE_NETWORK_ERROR_MESSAGE;
@@ -166,7 +186,26 @@ export class EstimateFormPage {
   private readonly jobId = routeParam(inject(ActivatedRoute).snapshot, 'jobId');
 
   /** The Line items on the form. */
-  protected readonly items = signal<readonly CreateEstimateItemRequest[]>([]);
+  protected readonly items = signal<readonly EstimateLineItem[]>([]);
+  /** The ids of the rows: `row-1`, `row-2`, … (client only, never sent). */
+  private lastRow = 0;
+  /** My Items for the open picker; `null` while it is closed. Read again on each tap of Choose items. */
+  protected readonly pickerItems = signal<readonly PickerItem[] | null>(null);
+  /** My Items is being read for the picker: Choose items is busy and a second tap is ignored. */
+  protected readonly choosing = signal(false);
+  /** The read of My Items failed: the banner above Choose items, with Try again. */
+  protected readonly chooseFailed = signal(false);
+  /** The text of a refused Save (`failure() === 'refused'`). */
+  protected readonly refusedText = signal('');
+  /** The ids of My Items already on the form: the picker shows them grey and does not take them again. */
+  protected readonly addedIds = computed(() => {
+    const rows = this.items();
+    return (this.pickerItems() ?? [])
+      .filter((item) => rows.some((row) => isRowOf(row, item)))
+      .map((item) => item.id);
+  });
+  /** How many more rows the form takes: the picker's `roomLeft`. */
+  protected readonly roomLeft = computed(() => ESTIMATE_ITEMS_MAX - this.items().length);
   /** Save is on its way (with the reads that follow a failure). */
   protected readonly saving = signal(false);
   /** Reload of the conflict banner reads the Job and the profile. */
@@ -243,10 +282,13 @@ export class EstimateFormPage {
   protected readonly busy = computed(() => this.saving() || this.reloading());
   protected readonly canSave = computed(() => this.state() === 'content' && this.dirty());
 
-  /** The Back entry, held while the form has Line items (the helper is shared with My Items and the Job screen). */
+  /**
+   * The Back entry, held while the form has Line items or the picker is open over it (the helper is shared with My
+   * Items and the Job screen; Design Note 4.2-T3, decision D).
+   */
   private readonly history = new OverlayHistory({
     key: OVERLAY_ENTRY_KEY,
-    isOpen: () => this.dirty(),
+    isOpen: () => this.dirty() || this.pickerItems() !== null,
     // Back over the pop-up "Set up tax rate" closes it, as Esc does; else it asks "Discard changes?" as before.
     onBack: () => (this.taxPrompt() ? this.closeTaxPrompt() : this.requestClose()),
   });
@@ -321,14 +363,80 @@ export class EstimateFormPage {
     return isObject(state) ? state[ESTIMATE_DRAFT_KEY] : undefined;
   }
 
-  /** The sheet's Line items changed: the Back entry is held while there are any. */
-  protected onItemsChange(items: readonly CreateEstimateItemRequest[]): void {
+  /**
+   * The sheet changed a quantity or removed a row: the Back entry is held while there are rows or the picker is open,
+   * and a refused Save's banner closes (the rows are no longer the ones that were refused).
+   */
+  protected onItemsChange(items: readonly EstimateLineItem[]): void {
     this.items.set(items);
-    if (items.length > 0) {
+    this.closeRefusal();
+    this.chooseFailed.set(false);
+    this.syncHistory();
+  }
+
+  private closeRefusal(): void {
+    if (this.failure() === 'refused') {
+      this.failure.set(null);
+    }
+  }
+
+  private syncHistory(): void {
+    if (this.dirty() || this.pickerItems() !== null) {
       this.history.enter();
     } else {
       this.history.leave();
     }
+  }
+
+  /**
+   * **Choose items**: My Items is read on each tap (an item saved in the picker shows next time), then the picker opens
+   * with the room left. A failed read shows its banner with Try again, which taps again. A second tap while a read is
+   * on the way is ignored, and an answer that comes after the page has left opens nothing.
+   */
+  protected async chooseItems(): Promise<void> {
+    if (
+      this.choosing() ||
+      this.pickerItems() !== null ||
+      this.leaving ||
+      this.sending ||
+      this.roomLeft() <= 0
+    ) {
+      return;
+    }
+    this.choosing.set(true);
+    this.chooseFailed.set(false);
+    let list: readonly PickerItem[];
+    try {
+      list = await firstValueFrom(this.catalogItems.list());
+    } catch {
+      if (!this.destroyRef.destroyed) {
+        this.chooseFailed.set(true);
+        this.choosing.set(false);
+      }
+      return;
+    }
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    this.choosing.set(false);
+    if (this.leaving || this.sending || this.roomLeft() <= 0) {
+      return;
+    }
+    this.pickerItems.set(list);
+    this.history.enter();
+  }
+
+  /** The picker's answer: Save adds a row for each item at the end; Cancel, ✕, Esc and the scrim add nothing. */
+  protected onPicked(result: ItemPickerResult): void {
+    this.pickerItems.set(null);
+    if (result.kind === 'added' && result.items.length > 0) {
+      const rows = result.items.map((item) => lineItemOf(item, `row-${++this.lastRow}`));
+      this.items.update((items) => [...items, ...rows]);
+      this.closeRefusal();
+    }
+    // The entry of the open picker stays for the rows; with none it is given back. Never `enter()` here: on Back the
+    // helper adds the entry again itself while the form has rows.
+    this.history.leave();
   }
 
   /** Try again of a failed load: `/api/me` again when it gave no Provider id, else the Job and the profile. */
@@ -341,8 +449,21 @@ export class EstimateFormPage {
     }
   }
 
-  /** "‹ Job" and Back: close, or ask "Discard changes?" first when there are Line items. */
+  /**
+   * "‹ Job" and Back: with the picker open, close it as its ✕ does (or ask "Discard changes?" in its Add new item
+   * form); else close the form, or ask "Discard changes?" first when there are Line items.
+   */
   private requestClose(): void {
+    // `pickerItems` is the truth, not the view child: that one updates with the next change detection.
+    if (this.pickerItems() !== null) {
+      const picker = this.picker();
+      if (picker) {
+        picker.requestClose();
+      } else {
+        this.onPicked({ kind: 'closed' });
+      }
+      return;
+    }
     this.footer()?.requestClose();
   }
 
@@ -413,10 +534,13 @@ export class EstimateFormPage {
     }
     this.sending = true;
     this.saving.set(true);
+    this.closeRefusal();
     // Only the request is in the try: a navigation that fails after the Estimate is saved is no failed Save.
     let savedId: string;
     try {
-      savedId = (await firstValueFrom(this.estimates.create(this.jobId, this.items()))).id;
+      savedId = (
+        await firstValueFrom(this.estimates.create(this.jobId, requestItemsOf(this.items())))
+      ).id;
     } catch (failure: unknown) {
       if (!this.destroyRef.destroyed) {
         await this.onSaveFailed(failure);
@@ -495,6 +619,12 @@ export class EstimateFormPage {
     }
     if (problem?.code === ApiProblemDetailsCode.Estimate_already_exists) {
       await this.openExisting();
+      return;
+    }
+    const refusal = refusalOf(problem);
+    if (refusal) {
+      this.refusedText.set(errorMessageFor(refusal));
+      this.failure.set('refused');
       return;
     }
     this.failure.set(
@@ -604,12 +734,31 @@ function awayTargetOf(job: JobResponse): AwayTarget | null {
   return job.estimate ? { kind: 'estimate', id: job.estimate.id } : null;
 }
 
+/**
+ * The first `estimate.*` code of a refused Save (`400 validation.failed`): `estimate.too_many_items` or
+ * `estimate.items_required` on `items`, or an `estimate.item_*` code on `items[i]`; `undefined` for any other failure.
+ */
+function refusalOf(problem: Partial<ApiProblemDetails> | undefined): string | undefined {
+  if (problem?.code !== ApiProblemDetailsCode.Validation_failed) {
+    return undefined;
+  }
+  const errors = Array.isArray(problem.errors) ? problem.errors : [];
+  return errors
+    .map((fieldError) => fieldError?.code as unknown)
+    .find(
+      (code): code is string =>
+        typeof code === 'string' &&
+        code.startsWith('estimate.') &&
+        code !== 'estimate.already_exists',
+    );
+}
+
 /** A `400 validation.failed` with `job.locked` or `job.completed_locked` on `jobId`. */
 function isLocked(problem: Partial<ApiProblemDetails> | undefined): boolean {
   return (
     problem?.code === ApiProblemDetailsCode.Validation_failed &&
-    (problem.errors ?? []).some(
-      (fieldError) => fieldError.field === 'jobId' && LOCKED_CODES.includes(fieldError.code),
+    (Array.isArray(problem.errors) ? problem.errors : []).some(
+      (fieldError) => fieldError?.field === 'jobId' && LOCKED_CODES.includes(fieldError.code),
     )
   );
 }

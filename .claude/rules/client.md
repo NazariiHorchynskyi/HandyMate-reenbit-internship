@@ -109,10 +109,10 @@ src/client/
         │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; New customer opens the shared form) and
         │   │                         #   choose-customer-row/ (name, email, phone, ›); estimate-part/ (the Job screen's Estimate part after
         │   │                         #   Visits: "No estimate yet." with Add estimate on an Active Job, or the Estimate's row; `add`, `opened`)
-        │   ├── estimates/            # Estimates of a Job (Story 4.1), at /jobs/:jobId/estimates: estimate-form-page/ (the new Estimate form,
+        │   ├── estimates/            # Estimates of a Job (Story 4.1), at /jobs/:jobId/estimates: estimate-form-page/ (the new Estimate form (Choose items opens the Item picker, reading My Items on each tap),
         │   │                         #   `new`, route `data.fullScreen`: "‹ Job" through `HeaderBack.run`, Cancel and Save, "Discard changes?", the
         │   │                         #   save and conflict banners), estimate-page/ (the read-only Estimate, `:id`), estimate-sheet/ (the printed form
-        │   │                         #   shared by both and later the Customer's page; `items` model), estimate-line/ (a read-only Line item row),
+        │   │                         #   shared by both and later the Customer's page; `items` model), estimate-line/ (a Line item row: read-only on the saved Estimate, editable on the form with the − / + stepper and ✕; `EstimateLineItem` in estimate-views.ts),
         │   │                         #   estimate-totals/ (Subtotal, the tax line "Sales tax (8.25%)" only when there is tax, Total), estimate-money.ts
         │   │                         #   (estimateTotals: whole cents, half-up as the server; formatRate), estimate-draft.service.ts (the form's
         │   │                         #   Line items kept over the trip to Tax & Time zone; provided by the shell), estimate.service.ts (create, get, the Job, the profile),
@@ -165,7 +165,7 @@ src/client/
             │                         #   (re-exports the generated item types, NewCatalogItem), catalog-item.service.ts (CatalogItemsClient),
             │                         #   item-validators.ts, item-errors.ts, item-form/ (Add new item and Edit item sheet; `saveChoice`
             │                         #   shows Save to My Items on its card, `entered` returns an unsaved item), item-picker/ (the Item picker sheet
-            │                         #   "Choose items": the caller passes the items and `roomLeft` in, `done` returns them; Add new item shows the form in its place)
+            │                         #   "Choose items": the caller passes the items and `roomLeft` in, `done` returns them; `requestClose()` for browser Back; Add new item shows the form in its place)
             ├── validation/           # Validation rules shared by several features: password-rules.ts (D2 rules, hint, messages),
             │                         #   validation-messages.ts (errorMessages: the words of each form error), contact-rules.ts (email,
             │                         #   phone and address rules: isValidEmail, normalizePhone, cleanAddress, phonesToSend), address-rules.ts

@@ -20,6 +20,9 @@
         (action)="save()"
         >{{ saveErrorText }}</app-banner
       >
+    } @else if (failure() === 'refused') {
+      <!-- No action: the same rows would be refused again. It closes when the rows change or on the next Save. -->
+      <app-banner class="banner" variant="danger" announce="alert">{{ refusedText() }}</app-banner>
     }
     <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="retryLoad()">
       <ng-template appScreenSkeleton>
@@ -34,8 +37,22 @@
             [editable]="true"
             [items]="items()"
             [taxSettings]="v.taxSettings"
+            [choosing]="choosing()"
             (itemsChange)="onItemsChange($event)"
-          />
+            (chooseRequested)="chooseItems()"
+          >
+            @if (chooseFailed()) {
+              <app-banner
+                appEstimateItemsNote
+                variant="danger"
+                announce="alert"
+                actionLabel="Try again"
+                [busy]="choosing()"
+                (action)="chooseItems()"
+                >{{ loadErrorText }}</app-banner
+              >
+            }
+          </app-estimate-sheet>
         }
       </ng-template>
     </app-screen-state>
@@ -60,3 +77,11 @@
     />
   }
 </form>
+@if (pickerItems(); as list) {
+  <app-item-picker
+    [items]="list"
+    [unavailableIds]="addedIds()"
+    [roomLeft]="roomLeft()"
+    (done)="onPicked($event)"
+  />
+}

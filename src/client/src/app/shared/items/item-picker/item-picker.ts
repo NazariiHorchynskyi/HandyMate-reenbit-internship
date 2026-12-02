@@ -6,6 +6,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { Icon } from '../../ui/icon/icon';
 import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
@@ -59,6 +60,12 @@ export class ItemPicker {
    */
   readonly roomLeft = input.required<number>();
 
+  /**
+   * The ids of the items already on the Estimate (BA decision, 2 Dec 2026): they stay in the list, grey, and can't be
+   * ticked, so the same item is not added twice. A tap on one does nothing.
+   */
+  readonly unavailableIds = input<readonly string[]>([]);
+
   /** The selected items were added, or the picker was closed. The caller removes the picker on either. */
   readonly done = output<ItemPickerResult>();
 
@@ -81,6 +88,7 @@ export class ItemPicker {
   private readonly finished = signal(false);
 
   private readonly toast = inject(ToastService);
+  private readonly itemForm = viewChild(ItemForm);
 
   protected readonly state = computed<ScreenLoadState>(() =>
     this.items().length || this.added().length ? 'content' : 'empty',
@@ -92,12 +100,14 @@ export class ItemPicker {
     ...[...this.items()].sort(compareItemNames),
   ]);
   private readonly selected = computed(() => new Set(this.selection()));
+  private readonly unavailable = computed(() => new Set(this.unavailableIds()));
 
   /** The rows the search shows, each with whether it is selected. */
   protected readonly rows = computed(() =>
     searchItems(this.listed(), this.text()).map((item) => ({
       item,
-      selected: this.selected().has(item.id),
+      selected: this.selected().has(item.id) && !this.unavailable().has(item.id),
+      disabled: this.unavailable().has(item.id),
     })),
   );
 
@@ -113,6 +123,9 @@ export class ItemPicker {
 
   /** A tap on a row: unticks it, or ticks it (at the end of the order) while there is room left. */
   protected toggle(id: string): void {
+    if (this.unavailable().has(id)) {
+      return;
+    }
     const ids = this.selection();
     if (ids.includes(id)) {
       this.selection.set(ids.filter((selectedId) => selectedId !== id));
@@ -133,6 +146,7 @@ export class ItemPicker {
     }
     const byId = new Map(this.listed().map((item) => [item.id, item]));
     const items = this.selection()
+      .filter((id) => !this.unavailable().has(id))
       .map((id) => byId.get(id))
       .filter((item): item is PickerItem => item !== undefined)
       .map(({ name, unitPrice, type, taxStatus }) => ({ name, unitPrice, type, taxStatus }));
@@ -146,6 +160,18 @@ export class ItemPicker {
       return;
     }
     this.adding.set(true);
+  }
+
+  /**
+   * Browser Back (Design Note 4.2-T3, decision D): closes the picker as ✕ does, or, in the Add new item form, as the
+   * form's ✕ does (it asks "Discard changes?" only when something is typed, and Back again is Keep editing).
+   */
+  requestClose(): void {
+    if (this.adding()) {
+      this.itemForm()?.requestClose();
+    } else {
+      this.close();
+    }
   }
 
   /** Cancel, ✕, Esc or the scrim. */

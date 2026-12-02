@@ -58,8 +58,15 @@
     <h3 [id]="itemsId" class="items-label">Items</h3>
     @if (items().length > 0) {
       <ul class="rows">
-        @for (item of items(); track $index) {
-          <li><app-estimate-line [item]="item" /></li>
+        @for (item of items(); track item.id) {
+          <li>
+            <app-estimate-line
+              [item]="item"
+              [editable]="editable()"
+              (quantityChange)="setQuantity(item.id, $event)"
+              (removed)="remove(item.id)"
+            />
+          </li>
         }
       </ul>
     } @else if (editable()) {
@@ -70,7 +77,21 @@
       </div>
     }
     @if (editable()) {
-      <button class="add-item" type="button">Add item</button>
+      <ng-content select="[appEstimateItemsNote]" />
+      <!-- Inactive at 20 rows: still in the Tab order, and the reason is read with it; the tap does nothing. -->
+      <button
+        class="choose-items"
+        type="button"
+        [attr.aria-disabled]="full() ? 'true' : null"
+        [attr.aria-describedby]="full() ? limitId : null"
+        [attr.aria-busy]="choosing() ? 'true' : null"
+        (click)="choose()"
+      >
+        Choose items
+      </button>
+      @if (full()) {
+        <p class="items-limit" [id]="limitId">{{ limitText }}</p>
+      }
     }
   </section>
 

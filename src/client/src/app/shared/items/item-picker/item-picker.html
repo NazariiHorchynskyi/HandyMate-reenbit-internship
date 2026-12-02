@@ -47,6 +47,7 @@
                   <app-item-row
                     [item]="row.item"
                     [selected]="row.selected"
+                    [disabled]="row.disabled"
                     (pressed)="toggle(row.item.id)"
                   >
                     <!-- Decoration only: a tap on it reaches the row's button, which covers the whole card (D1). -->
