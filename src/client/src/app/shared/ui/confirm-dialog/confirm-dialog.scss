@@ -51,6 +51,46 @@
   overflow-wrap: anywhere;
 }
 
+// A closable dialog ("Set up tax rate"): the title and ✕ "Close" on one row, the ✕ a 24 px icon in a 48 px target
+// pulled into the panel's padding so the icon lines up with the button's edge.
+.title-row {
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+  margin: 0 0 var(--spacing-2);
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding-block-start: calc((var(--spacing-tap-target) - 1lh) / 2);
+  }
+}
+
+.close {
+  box-sizing: border-box;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--spacing-tap-target);
+  height: var(--spacing-tap-target);
+  margin: calc(var(--spacing-3) * -1) calc(var(--spacing-3) * -1) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-primary);
+  background: none;
+  cursor: pointer;
+
+  &:active {
+    background-color: var(--color-surface-sunken);
+  }
+
+  &[aria-disabled='true'] {
+    cursor: progress;
+  }
+}
+
 // Two full-width buttons, stacked: the action on top, Keep it under it (a danger action: Keep first, in the DOM too).
 .buttons {
   display: flex;
@@ -59,7 +99,8 @@
 }
 
 // A dialog with a title only ("Delete this job?"): the same space above the buttons as under a sentence.
-.title + .buttons {
+.title + .buttons,
+.title-row + .buttons {
   margin-block-start: calc(var(--spacing-5) - var(--spacing-2));
 }
 
