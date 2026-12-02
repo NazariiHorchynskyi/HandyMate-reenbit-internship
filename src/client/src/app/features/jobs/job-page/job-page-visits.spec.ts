@@ -11,6 +11,7 @@ import {
   AddVisitRequest,
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
+  DayVisitResponse,
   JobResponse,
   JobStatus,
   SwaggerException,
@@ -18,11 +19,19 @@ import {
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
-import { accessibleName, text, textOfIds } from '../jobs.testing';
+import {
+  CENTRED_LOAD_ERROR,
+  accessibleName,
+  loadErrorTryAgain,
+  shownLoadError,
+  text,
+  textOfIds,
+} from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { JobPage } from './job-page';
 import { VisitSheet } from '../visit-sheet/visit-sheet';
@@ -38,7 +47,6 @@ const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
 const ID = 'job-1';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 const CHANGED = ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere];
-const LOAD_ERROR = "Couldn't load. Check your signal and try again.";
 const NOT_FOUND = 'This job no longer exists.';
 
 function visit(
@@ -83,6 +91,9 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     description: 'Replace the kitchen faucet',
     visits: [ALPHA, BRAVO],
     version: 0,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
     ...overrides,
   };
 }
@@ -101,7 +112,11 @@ const NO_SIGNAL = () => new SwaggerException('x', 0, '', {}, null);
 @Component({
   selector: 'app-visits-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    ToastService,
+  ],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -127,6 +142,7 @@ describe('JobPage: Visits', () => {
     >
   >;
   let deleteVisit: ReturnType<typeof vi.fn<(id: string, visitId: string) => Observable<void>>>;
+  let visitsOn: ReturnType<typeof vi.fn<(date: string) => Observable<DayVisitResponse[]>>>;
 
   const jobsRoutes: Routes = JOBS_ROUTES.map((route) =>
     route.path === '' ? { path: '', title: 'Jobs', component: Other } : route,
@@ -137,6 +153,8 @@ describe('JobPage: Visits', () => {
     addVisit = vi.fn();
     updateVisit = vi.fn();
     deleteVisit = vi.fn();
+    // The Provider's Visits around a date, for the overlap warning: none unless a test says so.
+    visitsOn = vi.fn(() => of([]));
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -150,7 +168,10 @@ describe('JobPage: Visits', () => {
             ],
           },
         ]),
-        { provide: JobService, useValue: { get, addVisit, updateVisit, deleteVisit } },
+        {
+          provide: JobService,
+          useValue: { get, addVisit, updateVisit, deleteVisit, visitsOn },
+        },
         { provide: VISIT_NOW, useValue: () => NOW },
       ],
     });
@@ -754,7 +775,10 @@ describe('JobPage: Visits', () => {
       expect(sheet()).not.toBeNull();
     });
 
-    it('holds Save and Cancel while Reload is on its way, takes no second one, and closes on the answer', async () => {
+    // Design Note 3.7-T3: Reload closes the sheet at once, as Edit job does; the Job stays on screen until the answer,
+    // dimmed under "Loading the latest…", and nothing on it opens.
+    it('closes the sheet at once on Reload, shows "Loading the latest…" and opens nothing while the Job is read, then shows the answer', async () => {
+      await harness.navigateByUrl('/customers');
       await open();
       updateVisit.mockReturnValue(
         throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
@@ -762,21 +786,24 @@ describe('JobPage: Visits', () => {
       await openCard('Visit Alpha');
       await type('Purpose', 'Visit Alpha mine');
       await save();
-      const amber = banner(CHANGED)!;
       const answer = new Subject<JobResponse>();
       get.mockReturnValue(answer);
 
-      await tap(amber, 'Reload');
+      // A read on its way keeps the app unstable, so these taps only render (no `whenStable`).
+      named(banner(CHANGED)!, 'Reload')!.click();
+      harness.detectChanges();
 
       expect(get).toHaveBeenCalledTimes(2);
-      expect((named(openSheet(), 'Save') as HTMLButtonElement).disabled).toBe(true);
-      expect((named(openSheet(), 'Cancel') as HTMLButtonElement).disabled).toBe(true);
-      const reload = named(amber, 'Reload') as HTMLButtonElement;
-      expect(reload.disabled).toBe(true);
-      reload.click();
-      await settle();
-      expect(get).toHaveBeenCalledTimes(2);
-      expect(sheet()).not.toBeNull();
+      expect(sheet()).toBeNull();
+      expect(card('Visit Alpha')).not.toBeNull();
+      expect(text(root().querySelector('[role="status"]')!)).toBe('Loading the latest…');
+      expect(root().querySelector('.parts')!.getAttribute('aria-busy')).toBe('true');
+      card('Visit Bravo')!.click();
+      harness.detectChanges();
+      expect(sheet()).toBeNull();
+      addVisitButton()!.click();
+      harness.detectChanges();
+      expect(sheet()).toBeNull();
 
       answer.next(
         job({ visits: [{ ...ALPHA, purpose: 'Visit Alpha theirs', version: 9 }, BRAVO] }),
@@ -787,6 +814,43 @@ describe('JobPage: Visits', () => {
       expect(get).toHaveBeenCalledTimes(2);
       expect(sheet()).toBeNull();
       expect(card('Visit Alpha theirs')).not.toBeNull();
+      expect(text(root().querySelector('[role="status"]')!)).toBe('');
+      expect(root().querySelector('.parts')!.getAttribute('aria-busy')).toBeNull();
+      expect(document.activeElement).toBe(addVisitButton());
+
+      // The sheet gave its history entry back: one Back leaves the Job.
+      location.back();
+      await settleAfterBack();
+      expect(url()).toBe('/customers');
+    });
+
+    // Add visit had the focus when the sheet closed; a Job that comes back Canceled has none, so the first card takes it.
+    it('moves the focus to the first card when the Job read after Reload has no Add visit', async () => {
+      await open();
+      updateVisit.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await openCard('Visit Alpha');
+      await type('Purpose', 'Visit Alpha mine');
+      await save();
+      const answer = new Subject<JobResponse>();
+      get.mockReturnValue(answer);
+
+      // A read on its way keeps the app unstable, so this tap only renders (no `whenStable`).
+      named(banner(CHANGED)!, 'Reload')!.click();
+      harness.detectChanges();
+      expect(document.activeElement).toBe(addVisitButton());
+
+      answer.next(
+        job({ status: JobStatus.Canceled, canceledOn: '2026-11-25', canBeDeleted: false }),
+      );
+      answer.complete();
+      await settle();
+
+      expect(sheet()).toBeNull();
+      expect(addVisitButton()).toBeNull();
+      expect(document.activeElement).not.toBe(document.body);
+      expect(root().querySelector('app-visits-part')!.contains(document.activeElement)).toBe(true);
     });
 
     it('shows a field code of an Edit under its field, keeps the values, and a fix then Save sends again', async () => {
@@ -892,7 +956,8 @@ describe('JobPage: Visits', () => {
       }
     });
 
-    it('keeps the sheet when Reload fails, says "Couldn\'t load", and Try again reads and closes', async () => {
+    // Design Note 3.7-T3 (load error on all screens): a failed read after Reload is a failed load of the screen.
+    it('closes the sheet and shows the centred load error when Reload fails, with no banner; Try again reads the Job and shows it', async () => {
       await open();
       updateVisit.mockReturnValue(
         throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
@@ -904,17 +969,18 @@ describe('JobPage: Visits', () => {
       get.mockReturnValueOnce(throwError(NO_SIGNAL));
       await tap(banner(CHANGED)!, 'Reload');
 
-      expect(sheet()).not.toBeNull();
-      expect(field('Purpose').value).toBe('Visit Alpha mine');
+      expect(sheet()).toBeNull();
       expect(text(root())).not.toContain(NOT_FOUND);
-      const failed = banner(LOAD_ERROR)!;
-      expect(failed).not.toBeNull();
+      expect(shownLoadError(root())).toEqual(CENTRED_LOAD_ERROR);
+      // The error replaced what had the focus: the screen keeps it, not `<body>`.
+      expect(document.activeElement).toBe(root().querySelector('app-screen-state'));
 
       get.mockReturnValueOnce(of(job({ visits: [{ ...ALPHA, purpose: 'Visit Alpha theirs' }] })));
-      await tap(failed, 'Try again');
+      loadErrorTryAgain(root())!.click();
+      await settle();
 
       expect(get).toHaveBeenCalledTimes(3);
-      expect(sheet()).toBeNull();
+      expect(root().querySelector('app-load-error')).toBeNull();
       expect(card('Visit Alpha theirs')).not.toBeNull();
     });
 
@@ -1132,6 +1198,41 @@ describe('JobPage: Visits', () => {
       await settle();
 
       expect(url()).toBe('/customers');
+    });
+  });
+
+  // Design Note 3.3-T4 (deferred-work: "the Job screen must pass the edited Visit's id"): the server returns the Visit
+  // being edited among the day's Visits, and it is no overlap with itself.
+  describe('Overlap warning', () => {
+    /** A Visit of the Provider's day as `GET /api/visits` returns it. */
+    function dayVisit(saved: VisitResponse, jobId = ID): DayVisitResponse {
+      return {
+        visitId: saved.id,
+        jobId,
+        date: saved.date,
+        startTime: saved.startTime,
+        endTime: saved.endTime,
+      };
+    }
+
+    it('does not warn about the edited Visit itself', async () => {
+      visitsOn.mockReturnValue(of([dayVisit(ALPHA)]));
+      await open();
+
+      await openCard('Visit Alpha');
+
+      expect(visitsOn).toHaveBeenCalledWith(ALPHA.date);
+      expect(text(openSheet())).not.toContain('You have another visit');
+    });
+
+    it('still warns about another Visit at the same time, also while editing', async () => {
+      const other = visit(ALPHA.date, '09:00', 'Visit Other', { id: 'v-other' });
+      visitsOn.mockReturnValue(of([dayVisit(ALPHA), dayVisit(other, 'job-other')]));
+      await open();
+
+      await openCard('Visit Alpha');
+
+      expect(text(openSheet())).toContain('You have another visit');
     });
   });
 

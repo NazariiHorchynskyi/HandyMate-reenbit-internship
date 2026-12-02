@@ -2,6 +2,7 @@
 
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Jobs;
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Infrastructure.Persistence;
@@ -14,6 +15,19 @@ namespace ServiceProvider.Infrastructure.Persistence;
 internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
 {
     public void Add(Job job) => dbContext.Jobs.Add(job);
+
+    // The owned Visits are deleted with their Job by the next save; the Customer is not touched (the key takes no action).
+    // A Draft Estimate goes with its Job, with its Line items (Story 4.1 with 3.6); the foreign key is Restrict, so it is
+    // removed on purpose. The guard (Job.GuardDelete) has already refused an Estimate the Customer has answered.
+    public void Remove(Job job)
+    {
+        if (job.Estimate is { } estimate)
+        {
+            dbContext.Estimates.Remove(estimate);
+        }
+
+        dbContext.Jobs.Remove(job);
+    }
 
     // One no-tracking query that joins the Customer through its own isolation filter, with only its contact columns
     // (never the private notes) and its first phone by Position. The Visits are sorted in SQL by date, start time and
@@ -40,7 +54,14 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                 each.Items.Sum(item => item.UnitPrice * item.Quantity)))
             .SingleOrDefaultAsync(cancellationToken);
 
-        return details with { Estimate = estimate };
+        // A Draft Estimate goes with its Job (Story 3.6 with 4.1); one the Customer has answered keeps the Job from being deleted.
+        var canBeDeleted = JobRules.CanBeDeleted(details.Status, estimate?.Status);
+        return details with
+        {
+            Estimate = estimate,
+            CanBeDeleted = canBeDeleted,
+            HasDraftDocuments = canBeDeleted && estimate?.Status == EstimateStatus.Draft,
+        };
     }
 
     private Task<JobDetails?> ReadJobAsync(Guid jobId, CancellationToken cancellationToken) =>
@@ -67,7 +88,13 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                  .Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version))
                  .ToList(),
              job.Version,
-             // The Estimate summary: read in a query of its own by GetAsync (a named argument is not allowed in a query).
+             // The one delete guard on the status alone; GetAsync runs it again with the Estimate's status (Story 4.1).
+             JobRules.CanBeDeleted(job.Status, null),
+             // The Draft Estimate (and later Invoice) flag and the Estimate summary come from queries of their own in GetAsync
+             // (a named argument is not allowed in a query). TODO(Epic 6): HasExpenses must read the Expenses, and extend
+             // JobRules.CanBeDeleted, or a delete removes them without the Provider being told (deferred-work.md, spec 3.6-T1).
+             false,
+             false,
              null))
         .SingleOrDefaultAsync(cancellationToken);
 

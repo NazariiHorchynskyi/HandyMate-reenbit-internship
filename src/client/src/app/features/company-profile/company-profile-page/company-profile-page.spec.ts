@@ -8,10 +8,7 @@ import {
   ProvidersClient,
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
-import {
-  DEFAULT_ERROR_TEXT,
-  SKELETON_DELAY_MS,
-} from '../../../shared/ui/screen-state/screen-state';
+import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { CompanyProfileDraftService } from '../company-profile-draft.service';
 import { CompanyProfilePage } from './company-profile-page';
@@ -146,10 +143,11 @@ describe('CompanyProfilePage', () => {
     response.error(new Error('offline'));
     await settle();
 
-    expect(root().textContent).toContain(DEFAULT_ERROR_TEXT);
+    expect(root().querySelector('app-load-error')?.textContent).toContain("Couldn't load.");
+    expect(root().querySelector('app-banner')).toBeNull();
     expect(root().querySelector('form')).toBeNull();
 
-    root().querySelector<HTMLButtonElement>('app-banner button')!.click();
+    root().querySelector<HTMLButtonElement>('app-load-error button')!.click();
     await settle();
     expect(getProvider).toHaveBeenCalledTimes(2);
 
@@ -162,10 +160,11 @@ describe('CompanyProfilePage', () => {
     user.set(null);
     await settle();
 
-    expect(root().textContent).toContain(DEFAULT_ERROR_TEXT);
+    expect(root().querySelector('app-load-error')?.textContent).toContain("Couldn't load.");
+    expect(root().querySelector('app-banner')).toBeNull();
     expect(getProvider).not.toHaveBeenCalled();
 
-    root().querySelector<HTMLButtonElement>('app-banner button')!.click();
+    root().querySelector<HTMLButtonElement>('app-load-error button')!.click();
     await settle();
     expect(reloadMe).toHaveBeenCalledOnce();
 
@@ -182,7 +181,7 @@ describe('CompanyProfilePage', () => {
     fixture.detectChanges();
 
     expect(root().querySelectorAll('.skeleton app-skeleton')).toHaveLength(5);
-    expect(root().textContent).not.toContain(DEFAULT_ERROR_TEXT);
+    expect(root().querySelector('app-load-error')).toBeNull();
   });
 
   it('Reload on the conflict banner reads the profile again and rebuilds the form from the new one, and drops the draft only then', async () => {

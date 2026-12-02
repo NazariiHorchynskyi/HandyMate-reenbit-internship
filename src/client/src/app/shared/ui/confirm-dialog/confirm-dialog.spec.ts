@@ -50,6 +50,25 @@ class Host {
   sheetRequests = 0;
 }
 
+/** A dialog with a title only, as "Delete this job?" with no drafts or expenses (Design Note 3.6-T2, decision D1). */
+@Component({
+  imports: [ConfirmDialog],
+  template: `
+    <button id="opener" type="button">Delete job</button>
+    <app-confirm-dialog
+      heading="Delete this job?"
+      [text]="text()"
+      actionLabel="Delete job"
+      keepLabel="Keep job"
+      actionVariant="danger"
+    />
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class TitleOnlyHost {
+  readonly text = signal<string | undefined>(undefined);
+}
+
 describe('ConfirmDialog', () => {
   let fixture: ComponentFixture<Host>;
 
@@ -323,5 +342,52 @@ describe('ConfirmDialog', () => {
 
     expect(el('#second')).toBeNull();
     expect(document.activeElement).toBe(el('#opener'));
+  });
+
+  describe('with no text', () => {
+    let titleOnly: ComponentFixture<TitleOnlyHost>;
+
+    afterEach(() => {
+      titleOnly.destroy();
+      (titleOnly.nativeElement as HTMLElement).remove();
+    });
+
+    async function show(text: string | undefined): Promise<HTMLElement> {
+      titleOnly = TestBed.createComponent(TitleOnlyHost);
+      document.body.appendChild(titleOnly.nativeElement);
+      titleOnly.componentInstance.text.set(text);
+      titleOnly.detectChanges();
+      await titleOnly.whenStable();
+      titleOnly.detectChanges();
+      return (titleOnly.nativeElement as HTMLElement).querySelector<HTMLElement>(
+        '[role="alertdialog"]',
+      )!;
+    }
+
+    it.each([
+      ['left out', undefined],
+      ['empty', ''],
+    ])('when the text is %s, shows the title only and is not described', async (_, text) => {
+      const dialog = await show(text);
+
+      expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+      expect(dialog.querySelector('p')).toBeNull();
+      expect(
+        document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent?.trim(),
+      ).toBe('Delete this job?');
+      expect([...dialog.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual([
+        'Keep job',
+        'Delete job',
+      ]);
+      expect(document.activeElement?.textContent?.trim()).toBe('Keep job');
+    });
+
+    it('with a text, is described by it', async () => {
+      const dialog = await show('Its expenses will be deleted too.');
+
+      expect(
+        document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent?.trim(),
+      ).toBe('Its expenses will be deleted too.');
+    });
   });
 });

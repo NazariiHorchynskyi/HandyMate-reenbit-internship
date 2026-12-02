@@ -13,18 +13,22 @@ import { JobMenu } from './job-menu';
 const DESCRIPTION =
   'Replace the leaking kitchen faucet, both shutoff valves and the drain trap, then test water pressure';
 
-type MenuOutput = 'cancelRequested' | 'moveToActiveRequested' | 'closed';
+type MenuOutput =
+  'editRequested' | 'deleteRequested' | 'cancelRequested' | 'moveToActiveRequested' | 'closed';
 
 describe('JobMenu', () => {
   let fixture: ComponentFixture<JobMenu>;
   let emitted: MenuOutput[];
 
-  function show(status: JobStatus): void {
+  function show(status: JobStatus, canBeDeleted = status === JobStatus.Active): void {
     fixture = TestBed.createComponent(JobMenu);
     fixture.componentRef.setInput('description', DESCRIPTION);
     fixture.componentRef.setInput('status', status);
+    fixture.componentRef.setInput('canBeDeleted', canBeDeleted);
     emitted = [];
     const menu = fixture.componentInstance;
+    menu.editRequested.subscribe(() => emitted.push('editRequested'));
+    menu.deleteRequested.subscribe(() => emitted.push('deleteRequested'));
     menu.cancelRequested.subscribe(() => emitted.push('cancelRequested'));
     menu.moveToActiveRequested.subscribe(() => emitted.push('moveToActiveRequested'));
     menu.closed.subscribe(() => emitted.push('closed'));
@@ -70,13 +74,20 @@ describe('JobMenu', () => {
     );
   }
 
-  it('for an Active Job is named by the whole description and has Cancel job, then Back to job, and no Move to Active', () => {
+  it('for an Active Job is named by the whole description and has Edit, Delete job, Cancel job, then Back to job, and no Move to Active', () => {
     show(JobStatus.Active);
 
     expect(sheet()).not.toBeNull();
     expect(accessibleName(sheet()!)).toBe(DESCRIPTION);
     expect(text(sheet()!)).toContain(DESCRIPTION);
-    expect(actions()).toEqual(['Cancel job', 'Back to job']);
+    expect(actions()).toEqual(['Edit', 'Delete job', 'Cancel job', 'Back to job']);
+  });
+
+  // Story 3.6: the server says when a Job can be deleted (`canBeDeleted`; `layouts/job-edit/job_menu_no_delete`).
+  it('for an Active Job that cannot be deleted has no Delete job', () => {
+    show(JobStatus.Active, false);
+
+    expect(actions()).toEqual(['Edit', 'Cancel job', 'Back to job']);
   });
 
   it('for a Canceled Job has only Move to Active, then Back to job', () => {
@@ -85,10 +96,17 @@ describe('JobMenu', () => {
     expect(sheet()).not.toBeNull();
     expect(accessibleName(sheet()!)).toBe(DESCRIPTION);
     expect(actions()).toEqual(['Move to Active', 'Back to job']);
+
+    // Never Edit or Delete job on a Canceled Job, whatever the flag says.
+    show(JobStatus.Canceled, true);
+
+    expect(actions()).toEqual(['Move to Active', 'Back to job']);
   });
 
-  it('Cancel job asks for the cancel and Move to Active for the move, once and nothing else', () => {
+  it('Edit, Delete job, Cancel job and Move to Active each ask for their action, once and nothing else', () => {
     const cases: [JobStatus, string, MenuOutput][] = [
+      [JobStatus.Active, 'Edit', 'editRequested'],
+      [JobStatus.Active, 'Delete job', 'deleteRequested'],
       [JobStatus.Active, 'Cancel job', 'cancelRequested'],
       [JobStatus.Canceled, 'Move to Active', 'moveToActiveRequested'],
     ];

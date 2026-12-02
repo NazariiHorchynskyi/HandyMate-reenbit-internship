@@ -196,12 +196,6 @@
   summary: The shared Customer form still builds the Customers tab route `/customers/{id}` for **Open existing customer**, so `shared/customers/` knows a feature's URL.
   evidence: Pre-existing (moved as is in 3.2-T2c, low). Settle by passing the link in from the Customers screens when the form gets another host that needs the link.
 
-## Deferred from: code review of spec-3-1-t2c-add-job-button-and-new-job-form.md (2026-11-25)
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2c-add-job-button-and-new-job-form.md`
-  summary: A `400` that mixes errors of the four parts with a Visit's own error (`visits[0].date`) shows only the parts' texts, and a Visit's error is a banner that does not name which Visit it means.
-  evidence: Real (low now, medium once Visits are typed in Story 3.3): `toJobError` returns `fields` and drops the other text; the banner text ("Choose today or a later date.") does not say which of up to 5 Visits. Settle in 3.3 by mapping `visits[n]` to its card.
-
 ## Deferred from: Visit endpoints (3.3-T1a, 3.3-T1b)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
@@ -287,3 +281,72 @@
   summary: Update `.claude/rules/server.md`: the Line item codes are now published, and `EstimateRules.cs` has `MaxItems` and `QuantityMax`.
   evidence: Review of 4.2-T1: the Application/Estimates entry still says "the Line item codes are not published in the Api yet"; CLAUDE.md flow step 6 updates the rules files.
   closed: Done in 4.2-T1 after the review (server.md and client.md updated).
+
+## Deferred from: spec-4-1-t2-estimate-form.md (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: Publish the nine `estimate.item_*` codes in Story 4.2 (`estimate.item_name_required`, `_name_too_long`, `_name_invalid`, `_price_required`, `_price_out_of_range`, `_type_required`, `_taxable_required`, `_quantity_required`, `_quantity_out_of_range` on `items[i].*`): add them to the server's `ErrorCodes` with their texts in `error-messages.ts`, regenerate the client, and show each under its Line item row.
+  evidence: Design note 4.1-T2 build, decision 5, and design note 4.1-T1, section 5a, item 1: the codes are returned in `errors[].code` but are not in `ErrorCodes` or `ApiProblemDetailsCode`. The form of 4.1-T2 has no Line item rows to show them on, so an item error on create shows the general "Couldn't save…" banner; the server still refuses a bad item.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: Pin the Approved, Not approved and Canceled chips of `shared/estimates/estimate-statuses.ts` (word and family) in the first story that makes those statuses (4.6 approve or reject, 4.10 cancel with the Job).
+  evidence: Review of 4.1-T2 (verification gap): only Draft is asserted; mapping Not approved to Approved would pass every test today.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: Unverified (would be medium): `OverlayHistory.exit()` and the form's close wait for the next router event with no timeout; if a real browser's step back produced none, the form could hang. Add a timeout or `takeUntilDestroyed` if the manual Back checks or QA see it.
+  evidence: Review of 4.1-T2 (edge case and blind hunters). The router answers a same-URL popstate with NavigationSkipped and a Back with End, Cancel or Error, and the tests pass; only a browser check settles it. **Partly resolved** by the mentor's review of PR #369 (2026-12-02): `exit()` resolves after `OVERLAY_EXIT_FALLBACK_MS` (3 s) with no router answer. The form's `backToJob()` still waits for the router with no timeout; it follows a real navigation (`Location.back()` to another URL, or `navigateByUrl`), which the router always answers.
+
+## Deferred from: bmad-review of the 4.1-T2 build (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: Give the Estimate screen and the new Estimate form a not-found state for a `404` (the Job or the Estimate is gone, or the URL's `jobId` is not the Estimate's Job), as the Job screen has ("This job no longer exists."), instead of "Couldn't load… Try again"; settle it with Delete draft (4.11) or Delete job (3.6), whichever comes first.
+  evidence: Raised by all review layers of 4.1-T2. Today a `404` is reached only by a typed or stale URL (the app links only to existing ones) and the server keeps Providers apart, so it was rejected as low for this task.
+
+## Deferred from: bmad-review of the mentor's review fixes for PR #369 (4.1-T2, 2026-12-02)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: When `OverlayHistory.exit()` resolves by its 3 s fallback and the router then answers the step back late, that answer can still cancel the navigation that follows (the race `exit()` was built against). Settle it only if a router version is ever seen staying silent: for example, have `exit()` tell the caller it timed out, so the caller checks the URL before it navigates.
+  evidence: bmad-review (adversarial and edge case lenses). Today the router answers at once (`NavigationSkipped`), so the fallback never fires in the app; the tests reach it only by muting `Location.back()`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: When the form is sent away from a Job that takes no new Estimate and that navigation does not happen, it shows "Couldn't load. Check your signal and try again.", though the network was fine. Give it its own words, or a link to the Job, when the texts of Story 4.1 are next reviewed (the review fixes added no new texts).
+  evidence: bmad-review (adversarial lens). A navigation that resolves `false` happens only when another navigation takes over; Try again reads the Job again and repeats the check.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: `OVERLAY_EXIT_FALLBACK_MS` (3 s) is a judgment call with no log: a router that goes silent after an Angular update would be hidden behind it. Add a log line when the app has client logging.
+  evidence: bmad-review (adversarial lens). The client has no logging or telemetry yet.
+
+## Deferred from: overlapping Visits warning (3.3-T4)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: Leave the Visits of Canceled Jobs out of `GET /api/visits?date=` (`VisitListReader`: `job.Status != JobStatus.Canceled`) and add its test (reader and API).
+  evidence: Decision B2 of `docs/design/epic3/story3/design-note-overlapping-visits-warning.md`. `JobStatus.Canceled` comes with Story 3.5 (`feature/3.5-job-statuses`) and does not exist on this branch, so every status counts for now. Whichever of 3.3-T4 and 3.5 merges second adds the filter and the test; until then a Canceled Job's Visit would still warn (harmless, but wrong).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: The Job screen (3.3-T3) must pass the edited Visit's id as `visitId` to `app-visit-sheet`, or every Edit visit there warns about itself.
+  evidence: `GET /api/visits?date=` returns the saved Visit being edited too, and the sheet leaves out only the Visit whose id equals `visitId` (review finding B3).
+  closed: Done when Stories 3.6 and 3.7 were brought together (2026-12-01), after the bug was found in a manual check: `job-page.html` passes `editedVisitId()` as `visitId`. Tested in `job-page-visits.spec.ts` ("Overlap warning": no warning about the edited Visit itself, still one about another Visit at the same time).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: The server keeps sub-second Visit times sent by a hand-made API call, and the client's `formatTime` throws on them (the Visit card and the overlap warning).
+  evidence: Neither `VisitValidator` nor `JobRules` truncates `TimeOnly` to the minute, and `TIME_PATTERN` in `shared/formatting/time.ts` accepts only `HH:mm` or `HH:mm:ss`; the app itself always sends `HH:mm:ss` (review findings E1, E2).
+
+## Deferred from: code review of spec-3-6-t1-edit-and-delete-job-endpoints.md (2026-11-30)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t1-edit-and-delete-job-endpoints.md`
+  summary: Epics 4–6 must replace the constant `false` of `hasDraftDocuments` and `hasExpenses` in `JobRepository.GetAsync` and extend `JobRules.CanBeDeleted` with the documents' statuses, and add their rows to the Job delete.
+  evidence: Real (high once documents or Expenses exist): the 3.6-T2 delete dialog names what a delete also removes from these two flags; left as they are, a delete removes Drafts or Expenses without the Provider being told. Marked with a TODO in `JobRepository.GetAsync` (bmad-review of 3.6-T1, adversarial finding 5).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: The `shared/history/` entry in `.claude/rules/client.md` should list the Job page (Visit sheet and Edit job) among the `OverlayHistory` users.
+  evidence: Review row 24; the entry names only My Items and the provider shell's sheet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: The dependency rule in `.claude/rules/client.md` should allow (or the code should avoid) features injecting shell services from `layout/provider-shell/` (`ScreenHeaderService`, now `AppHistoryService` in `job-page.ts`).
+  evidence: Review row 25; the rule lists only `shared/`, `auth/`, `api/` and `config/` as targets, while the Job page already used `ScreenHeaderService`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: Archiving a Customer opened from the Customers list leaves the list twice in history; `customer-page.ts` `onArchived` could use `AppHistoryService.backTo('/customers')`.
+  evidence: Review row 26; `onArchived` calls `navigateByUrl('/customers', { replaceUrl: true })` (pre-existing, not caused by 3.6-T2).
+
+## Deferred from: bringing Stories 3.6 and 3.7 together (centred load error, 2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t3-centred-load-error-on-every-screen.md`
+  summary: Remove the banner look of `ScreenState` (`errorLook="banner"`, `errorText`, `errorHint`, `DEFAULT_ERROR_TEXT`, `.error-hint`) or make `centered` the default, and retire `layouts/state_error_360.png`.
+  evidence: After the merge every screen that can fail to load passes `errorLook="centered"`, and the Item picker never reaches `error`, so no screen uses the banner look. A new screen that forgets the input would still get the old red banner with "Check your connection." (design note 3.7-T3, section 9).

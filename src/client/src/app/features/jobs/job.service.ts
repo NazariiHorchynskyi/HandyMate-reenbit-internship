@@ -1,26 +1,31 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import {
   AddVisitRequest,
   CreateJobRequest,
+  DayVisitResponse,
   JobListResponse,
   JobResponse,
   JobsClient,
+  UpdateJobRequest,
   UpdateVisitRequest,
   VisitResponse,
+  VisitsClient,
 } from '../../api/generated/api-client';
 
 /**
- * The Provider's Jobs from the API (Design Note 3.1-T2c, part 2). Provided in root only, so a test's
- * `{ provide: JobService, useValue }` is the one the New job form gets.
+ * The Provider's Jobs from the API (Design Note 3.1-T2c, part 2), and the Provider's Visits around a day for the
+ * overlap warning of the Visit sheet (`VisitsClient`, `visitsOn`; Design Note 3.3-T4). Provided in root only, so a
+ * test's `{ provide: JobService, useValue }` is the one the Job form (New job and Edit job) and the Visit sheet get.
  *
  * A failed call fails the Observable with what `JobsClient` throws: the plain `ApiProblemDetails` object when the
  * server sends a problem body (`400`, `401`, `429`, `500`), else a `SwaggerException` (status 0 for no connection, or a
- * status with no body). The New job form maps it with `toJobError`.
+ * status with no body). The Job form maps it with `toJobError`.
  */
 @Injectable({ providedIn: 'root' })
 export class JobService {
   private readonly client = inject(JobsClient);
+  private readonly visits = inject(VisitsClient);
 
   /** `POST /api/jobs`: the saved Job (`201`, the same body as `GET /api/jobs/{id}`). */
   create(body: CreateJobRequest): Observable<JobResponse> {
@@ -86,5 +91,34 @@ export class JobService {
    */
   moveToActive(id: string, version: number): Observable<JobResponse> {
     return this.client.moveToActive(id, { version });
+  }
+
+  /**
+   * `PUT /api/jobs/{id}` with the description, the address (`undefined` for none) and the `version` of the Job as last
+   * read: the Job with its `version` raised by 1 (`200`). A failed call fails the Observable with the problem body or a
+   * `SwaggerException`: `409 resource.changed_elsewhere` for a Job changed since that read; `400 validation.failed` with
+   * the `job.*` codes on `description` and `address`, or `job.locked` or `job.completed_locked` on `id`; a `404` for
+   * a Job that is gone; status 0 or a `5xx` with no signal or a server error. `toJobError` maps it.
+   */
+  update(id: string, body: UpdateJobRequest): Observable<JobResponse> {
+    return this.client.updateJob(id, body);
+  }
+
+  /**
+   * `DELETE /api/jobs/{id}`, with no version (Design Note 3.6-T1, decision D2): nothing (`204`). A failed call fails the
+   * Observable as `cancel` does: `409 resource.changed_elsewhere`, `400 validation.failed` with
+   * `job.cannot_be_deleted`, `job.locked` or `job.completed_locked` on `id`, or a `404` for a Job already gone.
+   */
+  delete(id: string): Observable<void> {
+    return this.client.deleteJob(id);
+  }
+
+  /**
+   * `GET /api/visits?date=`: the Provider's Visits on every Job dated the day before `date` (`yyyy-MM-dd`), on it and
+   * the next day, for the overlap warning of the Visit sheet (Design Note 3.3-T4).
+   */
+  visitsOn(date: string): Observable<DayVisitResponse[]> {
+    // The generated client gives `null` for an empty body: no Visits, not an error.
+    return this.visits.listVisits(date).pipe(map((visits) => visits ?? []));
   }
 }

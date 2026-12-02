@@ -1,6 +1,7 @@
 import { REQUIRED, ValidationError, metadata, schema, validate } from '@angular/forms/signals';
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode, CreateVisitRequest } from '../../api/generated/api-client';
+import { formatTimeRange } from '../../shared/formatting/formatting';
 import { cleanOneLine } from './one-line-text';
 import { VisitNow } from '../../shared/time/visit-now';
 import { VisitView } from './visit-view';
@@ -125,6 +126,118 @@ export function isVisitOver(
   // `yyyy-MM-ddTHH:mm` strings order as the instants they name.
   const lockedAt = end > dayOver ? end : dayOver;
   return `${now.date}T${now.time}` >= lockedAt;
+}
+
+/** Minutes in a day: a Visit dated the day before starts this much earlier, one dated the next day this much later. */
+const DAY_MINUTES = 24 * 60;
+
+/** A Visit's date and times, as the overlap rule reads them (`HH:mm` or `HH:mm:ss`; a time may be `''`). */
+export interface VisitSlot {
+  readonly date: string;
+  readonly startTime: string;
+  readonly endTime: string;
+}
+
+/** A Visit's window in minutes from midnight of the picked day; `end` is always after `start`. */
+export interface VisitWindow {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Where an overlapping Visit is dated, seen from the picked day. */
+export type OverlapDay = 'before' | 'same' | 'next';
+
+/** The Visit an overlap warning names, and where it is dated. */
+export interface Overlap<T extends VisitSlot = VisitSlot> {
+  readonly visit: T;
+  readonly day: OverlapDay;
+}
+
+const OVERLAP_DAY_TEXT: Record<OverlapDay, string> = {
+  before: 'the day before',
+  same: 'that day',
+  next: 'the next day',
+};
+
+/** `HH:mm` or `HH:mm:ss` as minutes from midnight. */
+function minutesOf(time: string): number {
+  const [hours, minutes] = toFieldTime(time).split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+/** Where `date` is from `day`: the day before, the same day or the next day; `null` for any other day. */
+function overlapDayOf(date: string, day: string): OverlapDay | null {
+  if (date === day) {
+    return 'same';
+  }
+  if (date === addDays(day, -1)) {
+    return 'before';
+  }
+  return date === addDays(day, 1) ? 'next' : null;
+}
+
+/**
+ * The window of `visit` in minutes from midnight of `day` (Design Note 3.3-T4, decision C2): a Visit dated the day
+ * before starts at −1440 plus its start, one dated the next day at +1440 plus its start, and an end earlier than the
+ * start is the next day (+1440). `null` while a time is missing or the end equals the start (nothing to compare), and
+ * for a Visit dated any other day.
+ */
+export function visitWindow(visit: VisitSlot, day: string): VisitWindow | null {
+  const { startTime, endTime } = visit;
+  if (startTime === '' || endTime === '' || toFieldTime(startTime) === toFieldTime(endTime)) {
+    return null;
+  }
+  const where = overlapDayOf(visit.date, day);
+  if (where === null) {
+    return null;
+  }
+  const offset = where === 'before' ? -DAY_MINUTES : where === 'next' ? DAY_MINUTES : 0;
+  const start = offset + minutesOf(startTime);
+  const end = offset + minutesOf(endTime) + (endsNextDay(startTime, endTime) ? DAY_MINUTES : 0);
+  return { start, end };
+}
+
+/**
+ * The Visit of `others` that overlaps `window` (a window on `day`) and starts earliest, with where it is dated; `null`
+ * when none does. Of two that start at the same minute, the one that ends first; then the first in `others`. Windows
+ * overlap when one starts before the other ends and ends after it starts, so windows that only touch (10:00–12:00 and
+ * 12:00–1:00) don't.
+ */
+export function firstOverlap<T extends VisitSlot>(
+  window: VisitWindow,
+  others: readonly T[],
+  day: string,
+): Overlap<T> | null {
+  let first: { overlap: Overlap<T>; start: number; end: number } | null = null;
+  for (const visit of others) {
+    const other = visitWindow(visit, day);
+    const where = overlapDayOf(visit.date, day);
+    if (
+      other === null ||
+      where === null ||
+      !(window.start < other.end && window.end > other.start)
+    ) {
+      continue;
+    }
+    if (
+      first === null ||
+      other.start < first.start ||
+      (other.start === first.start && other.end < first.end)
+    ) {
+      first = { overlap: { visit, day: where }, start: other.start, end: other.end };
+    }
+  }
+  return first?.overlap ?? null;
+}
+
+/**
+ * The warning under End time: "You have another visit 10:00 AM–12:00 PM that day." (or "the day before", "the next
+ * day"). The times are cut to `HH:mm` first, so seconds or a fraction from the server never make the formatting throw.
+ */
+export function overlapWarning(overlap: Overlap): string {
+  const { visit, day } = overlap;
+  const window = formatTimeRange(toFieldTime(visit.startTime), toFieldTime(visit.endTime));
+  return `You have another visit ${window} ${OVERLAP_DAY_TEXT[day]}.`;
 }
 
 /** Date: required. */
