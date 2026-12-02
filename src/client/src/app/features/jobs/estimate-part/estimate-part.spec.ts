@@ -1,0 +1,120 @@
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { EstimateStatus, EstimateSummaryResponse } from '../../../api/generated/api-client';
+import { accessibleName, text } from '../jobs.testing';
+import { EstimatePart } from './estimate-part';
+
+/*
+ * The Estimate part of the Job screen (Design Note 4.1-T2 tests, section 4.1; layouts `job_no_estimate` and
+ * `job_with_estimate`): "No estimate yet." with Add estimate, or the Estimate's row. A host binds the inputs and counts
+ * the outputs. Everything is found by role, accessible name and visible text only.
+ */
+
+const ESTIMATE: EstimateSummaryResponse = {
+  id: 'e-1',
+  number: 'E-0001',
+  status: EstimateStatus.Draft,
+  createdOn: '2026-12-01',
+  subtotal: 275,
+};
+
+@Component({
+  selector: 'app-estimate-part-host',
+  imports: [EstimatePart],
+  template: `
+    <app-estimate-part
+      [estimate]="estimate()"
+      [canAdd]="canAdd()"
+      (add)="adds = adds + 1"
+      (opened)="opens = opens + 1"
+    />
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Host {
+  readonly estimate = signal<EstimateSummaryResponse | undefined>(undefined);
+  readonly canAdd = signal(true);
+  adds = 0;
+  opens = 0;
+}
+
+describe('EstimatePart', () => {
+  let fixture: ComponentFixture<Host>;
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(Host);
+    document.body.appendChild(fixture.nativeElement as HTMLElement);
+  });
+
+  afterEach(() => (fixture.nativeElement as HTMLElement).remove());
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  async function show(estimate: EstimateSummaryResponse | undefined, canAdd = true): Promise<void> {
+    fixture.componentInstance.estimate.set(estimate);
+    fixture.componentInstance.canAdd.set(canAdd);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  /** The links and buttons whose accessible name starts with `name`. */
+  function controls(name: string): HTMLElement[] {
+    return [...root().querySelectorAll<HTMLElement>('a, button')].filter((candidate) =>
+      accessibleName(candidate).startsWith(name),
+    );
+  }
+
+  function heading(): string | null {
+    const found = root().querySelector('h2, h3, [role="heading"]');
+    return found ? text(found) : null;
+  }
+
+  it('with no Estimate shows the heading "Estimate", "No estimate yet." and Add estimate, which emits add', async () => {
+    await show(undefined);
+
+    expect(heading()).toBe('Estimate');
+    expect(text(root())).toContain('No estimate yet.');
+    const add = controls('Add estimate');
+    expect(add).toHaveLength(1);
+
+    add[0].click();
+
+    expect(fixture.componentInstance.adds).toBe(1);
+    expect(fixture.componentInstance.opens).toBe(0);
+  });
+
+  it('with no Estimate and canAdd false shows "No estimate yet." with no Add estimate', async () => {
+    await show(undefined, false);
+
+    expect(text(root())).toContain('No estimate yet.');
+    expect(controls('Add estimate')).toHaveLength(0);
+  });
+
+  it('with an Estimate shows one row: the number, the Created date, the Subtotal and Draft, and no Add estimate', async () => {
+    await show(ESTIMATE);
+
+    expect(heading()).toBe('Estimate');
+    const whole = text(root());
+    expect(whole).toContain('Estimate E-0001');
+    expect(whole).toContain('Created 12/01/2026');
+    expect(whole).toContain('$275.00');
+    expect(whole).toContain('Draft');
+    expect(whole).not.toContain('No estimate yet.');
+    expect(controls('Add estimate')).toHaveLength(0);
+  });
+
+  it('the row is one link or button named by the number, and a tap emits opened', async () => {
+    await show(ESTIMATE);
+
+    const rows = controls('Estimate E-0001');
+    expect(rows).toHaveLength(1);
+
+    rows[0].click();
+
+    expect(fixture.componentInstance.opens).toBe(1);
+    expect(fixture.componentInstance.adds).toBe(0);
+  });
+});
