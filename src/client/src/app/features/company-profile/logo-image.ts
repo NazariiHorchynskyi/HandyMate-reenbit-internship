@@ -1,6 +1,9 @@
 import { errorMessageFor } from '../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../api/generated/api-client';
 
+// The monogram moved to `shared/formatting/initials.ts` (Design Note 4.1-T2 build): the Estimate sheet needs it too.
+export { initialsOf } from '../../shared/formatting/initials';
+
 /** The longest side of a prepared logo, in pixels. */
 export const LOGO_MAX_SIDE = 512;
 
@@ -81,19 +84,6 @@ export async function prepareLogo(file: File): Promise<PreparedLogo> {
   } finally {
     bitmap.close();
   }
-}
-
-/**
- * The monogram for a business without a logo: the first letter of its first two words, in capitals ("Frank's
- * Heating & Air" is "FH"). Words without a letter or digit, such as "&", are skipped. Empty when there is no name.
- */
-export function initialsOf(name: string | null | undefined): string {
-  const words = (name ?? '').split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word));
-  return words
-    .slice(0, 2)
-    .map((word) => /[\p{L}\p{N}]/u.exec(word)?.[0] ?? '')
-    .join('')
-    .toUpperCase();
 }
 
 function refused(code: ApiProblemDetailsCode): PreparedLogo {

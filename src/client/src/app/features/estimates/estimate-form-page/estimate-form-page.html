@@ -1,0 +1,51 @@
+<form class="form" novalidate (submit)="onSubmit($event)">
+  <div class="page">
+    @if (failure() === 'conflict') {
+      <app-banner
+        class="banner"
+        variant="warning"
+        announce="alert"
+        actionLabel="Reload"
+        [busy]="busy()"
+        (action)="reload()"
+        >{{ conflictText }}</app-banner
+      >
+    } @else if (failure() === 'save') {
+      <app-banner
+        class="banner"
+        variant="danger"
+        announce="alert"
+        actionLabel="Try again"
+        [busy]="busy()"
+        (action)="save()"
+        >{{ saveErrorText }}</app-banner
+      >
+    }
+    <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="retryLoad()">
+      <ng-template appScreenSkeleton>
+        <app-skeleton class="sheet-skeleton" />
+      </ng-template>
+      <ng-template appScreenContent>
+        @if (view(); as v) {
+          <app-estimate-sheet
+            [company]="v.company"
+            [title]="v.title"
+            [customer]="v.customer"
+            [editable]="true"
+            [items]="items()"
+            (itemsChange)="onItemsChange($event)"
+          />
+        }
+      </ng-template>
+    </app-screen-state>
+  </div>
+  <app-sticky-action-bar>
+    <app-form-footer
+      [dirty]="dirty()"
+      [busy]="busy()"
+      [saving]="saving()"
+      [canSave]="canSave()"
+      (closed)="close()"
+    />
+  </app-sticky-action-bar>
+</form>
