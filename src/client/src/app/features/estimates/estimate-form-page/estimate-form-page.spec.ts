@@ -13,11 +13,13 @@ import {
   EstimateResponse,
   EstimateStatus,
   JobResponse,
+  JobStatus,
   MeResponse,
   ProviderProfileResponse,
   SwaggerException,
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
+import { OVERLAY_EXIT_FALLBACK_MS } from '../../../shared/history/overlay-history';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
@@ -642,6 +644,235 @@ describe('EstimateFormPage', () => {
 
     expect(create).toHaveBeenCalledTimes(2);
     expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-1`);
+  });
+
+  // Mentor's review of PR #369, point 1: `exit()` must not wait for the router for ever.
+  it('when the router never answers the step back over the Back entry, the form works again after a few seconds', async () => {
+    create.mockReturnValue(of(savedEstimate()));
+    await openForm();
+    await giveItems();
+    const back = vi.spyOn(location, 'back').mockImplementation(() => undefined);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValueOnce(false);
+    vi.useFakeTimers();
+    try {
+      save().click();
+      harness.detectChanges();
+      await vi.advanceTimersByTimeAsync(0);
+      harness.detectChanges();
+
+      expect(back).toHaveBeenCalledOnce();
+      expect(navigate).not.toHaveBeenCalled();
+      expect(isInactive(save()), 'Save while waiting for the router').toBe(true);
+
+      await vi.advanceTimersByTimeAsync(OVERLAY_EXIT_FALLBACK_MS);
+      harness.detectChanges();
+
+      expect(navigate).toHaveBeenCalledOnce();
+      expect(isInactive(save()), 'Save after the fallback').toBe(false);
+    } finally {
+      vi.useRealTimers();
+      back.mockRestore();
+      navigate.mockRestore();
+    }
+    // The app is stable again: the pending task of the step back is released.
+    await settle();
+
+    // The step back that never came is not waited for any more: the next real Back is the Provider's.
+    location.back();
+    await settleAfterBack();
+    expect(discardDialog(), 'Back after the fallback').not.toBeNull();
+    expect(url()).toBe(FORM_URL);
+    await tap(controlsNamed(discardDialog()!, 'Keep editing')[0], 'Keep editing');
+    await tap(button('Cancel'), 'Cancel');
+    expect(discardDialog()).not.toBeNull();
+    await tap(controlsNamed(discardDialog()!, 'Keep editing')[0], 'Keep editing');
+    await tap(save(), 'Save');
+
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-1`);
+  });
+
+  // Mentor's review of PR #369, point 2: the conflict comes from the profile too, so Reload reads both.
+  it('Reload of the conflict banner reads the profile again, and the company block shows the new one', async () => {
+    create.mockReturnValueOnce(throwError(changedElsewhere));
+    await openForm();
+    await giveItems();
+    await tap(save(), 'Save');
+    expect(text(root())).toContain(CHANGED_ELSEWHERE);
+    readProfile.mockReturnValue(
+      of(companyProfile({ businessName: 'Green Lawn & Garden', phones: ['5550149900'] })),
+    );
+
+    await tap(button('Reload'), 'Reload');
+
+    expect(readProfile).toHaveBeenCalledTimes(2);
+    const whole = text(root());
+    expect(whole).not.toContain(CHANGED_ELSEWHERE);
+    expect(whole).toContain('Green Lawn & Garden');
+    expect(whole).toContain('(555) 014-9900');
+    expect(whole).not.toContain('(555) 014-2290');
+    expect(whole).toMatch(total('Subtotal', '$275.00'));
+  });
+
+  // Mentor's review of PR #369, point 3: a Job that takes no new Estimate is checked when the form opens.
+  for (const status of [JobStatus.Canceled, JobStatus.Completed]) {
+    it(`opened on a ${status} Job goes back to the Job with no banner, and Back does not return to the form`, async () => {
+      readJob.mockReturnValue(of(estimateJob({ status })));
+      jobScreenGet.mockReturnValue(of(estimateJob({ status })));
+
+      await openForm();
+      await settleAfterBack();
+
+      expect(url()).toBe(JOB_URL);
+      expect(text(root())).not.toContain("Couldn't");
+      expect(controlsNamed(root(), 'Save')).toHaveLength(0);
+
+      // Back from the Job reaches the page before it (the start page here), not the form.
+      location.back();
+      await settleAfterBack();
+      expect(url()).toBe('/');
+      expect(create).not.toHaveBeenCalled();
+    });
+  }
+
+  it('when the navigation away from a Job with an Estimate does not happen, shows "Couldn\'t load…"; Try again reads the Job again', async () => {
+    readJob.mockReturnValue(
+      of(
+        estimateJob({
+          estimate: {
+            id: 'e-9',
+            number: 'E-0001',
+            status: EstimateStatus.Draft,
+            createdOn: '2026-12-01',
+            subtotal: 275,
+          },
+        }),
+      ),
+    );
+    const router = TestBed.inject(Router);
+    const navigateByUrl = router.navigateByUrl.bind(router);
+    // Only the navigation to the Estimate does not happen.
+    const navigate = vi
+      .spyOn(router, 'navigateByUrl')
+      .mockImplementation((target, extras) =>
+        String(target).endsWith('/estimates/e-9')
+          ? Promise.resolve(false)
+          : navigateByUrl(target, extras),
+      );
+    try {
+      await openForm();
+      await settleAfterBack();
+    } finally {
+      navigate.mockRestore();
+    }
+
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).toContain(LOAD_ERROR);
+    expect(controlsNamed(root(), 'Add item')).toHaveLength(0);
+
+    readJob.mockReturnValue(of(estimateJob()));
+    await tap(button('Try again'), 'Try again');
+
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).not.toContain(LOAD_ERROR);
+    expect(text(root())).toContain(JOB_TITLE);
+  });
+
+  it('Reload of the conflict banner on a Job now Canceled goes back to the Job with no banner, as Save does', async () => {
+    create.mockReturnValueOnce(throwError(changedElsewhere));
+    await openForm();
+    await giveItems();
+    await tap(save(), 'Save');
+    readJob.mockReturnValue(of(estimateJob({ status: JobStatus.Canceled })));
+    jobScreenGet.mockReturnValue(of(estimateJob({ status: JobStatus.Canceled })));
+
+    await tap(button('Reload'), 'Reload');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    expect(create).toHaveBeenCalledOnce();
+  });
+
+  it('Reload of the conflict banner keeps the banner when the profile cannot be read, but still opens the Estimate the Job has', async () => {
+    create.mockReturnValueOnce(throwError(changedElsewhere));
+    await openForm();
+    await giveItems();
+    await tap(save(), 'Save');
+
+    readProfile.mockReturnValueOnce(throwError(offline));
+    await tap(button('Reload'), 'Reload');
+
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).toContain(CHANGED_ELSEWHERE);
+    expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+
+    readProfile.mockReturnValueOnce(throwError(offline));
+    readJob.mockReturnValue(
+      of(
+        estimateJob({
+          estimate: {
+            id: 'e-9',
+            number: 'E-0001',
+            status: EstimateStatus.Draft,
+            createdOn: '2026-12-01',
+            subtotal: 275,
+          },
+        }),
+      ),
+    );
+    await tap(button('Reload'), 'Reload');
+
+    expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-9`);
+  });
+
+  it('opened directly on a Canceled Job opens the Job in place of the form', async () => {
+    readJob.mockReturnValue(of(estimateJob({ status: JobStatus.Canceled })));
+    jobScreenGet.mockReturnValue(of(estimateJob({ status: JobStatus.Canceled })));
+
+    await harness.navigateByUrl(FORM_URL);
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain("Couldn't");
+  });
+
+  it('opened on a Job that already has an Estimate opens that Estimate in place of the form', async () => {
+    readJob.mockReturnValue(
+      of(
+        estimateJob({
+          estimate: {
+            id: 'e-9',
+            number: 'E-0001',
+            status: EstimateStatus.Draft,
+            createdOn: '2026-12-01',
+            subtotal: 275,
+          },
+        }),
+      ),
+    );
+
+    await openForm();
+    await settleAfterBack();
+
+    expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-9`);
+    expect(getEstimate).toHaveBeenCalledWith('e-9');
+    expect(controlsNamed(root(), 'Save')).toHaveLength(0);
+
+    location.back();
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('opened on an Active Job with no Estimate shows the form and stays on it', async () => {
+    await openForm();
+    await settleAfterBack();
+
+    expect(url()).toBe(FORM_URL);
+    expect(text(root())).toContain(JOB_TITLE);
+    expect(button('Save')).not.toBeNull();
   });
 
   it('when /api/me gives no Provider id shows "Couldn\'t load…" and reads nothing; Try again reads /api/me again', async () => {

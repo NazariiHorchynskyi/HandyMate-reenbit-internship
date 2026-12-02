@@ -4,6 +4,7 @@ import {
   DestroyRef,
   PendingTasks,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -17,13 +18,15 @@ import {
   NavigationSkipped,
   Router,
 } from '@angular/router';
-import { filter, firstValueFrom, forkJoin } from 'rxjs';
+import { catchError, filter, firstValueFrom, forkJoin, of } from 'rxjs';
 import { ERROR_MESSAGES, SAVE_NETWORK_ERROR_MESSAGE } from '../../../api/error-messages';
 import {
   ApiFieldErrorCode,
   ApiProblemDetails,
   ApiProblemDetailsCode,
   CreateEstimateItemRequest,
+  JobResponse,
+  JobStatus,
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
@@ -65,6 +68,9 @@ const LOCKED_CODES: readonly ApiFieldErrorCode[] = [
 /** A failed Save that shows a banner: "Couldn't save…" with Try again, or the conflict with Reload. */
 type SaveFailure = 'save' | 'conflict';
 
+/** Where the form goes when the Job it was opened on takes no new Estimate. */
+type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readonly id: string };
+
 /**
  * The new Estimate form at `/jobs/:jobId/estimates/new` (Design Note 4.1-T2 build; layouts `estimate_new_empty`,
  * `estimate_new_with_items`, `estimate_discard`, `estimate_save_error`): a full screen over the Job (route
@@ -83,13 +89,20 @@ type SaveFailure = 'save' | 'conflict';
  * - `400` with `job.locked` or `job.completed_locked` on `jobId`: no banner, back to the Job, which reads itself;
  * - `409 estimate.already_exists`: no banner, the Job is read again and its Estimate opened; when that read fails or
  *   shows none, the save banner;
- * - `409 resource.changed_elsewhere`: the amber banner with **Reload**, which reads the Job again: its Estimate opens
- *   when it has one, else the banner closes and the items stay, so Save can be tapped again; a failed read keeps it;
+ * - `409 resource.changed_elsewhere` (the Provider's version: the profile, the tax or another new Estimate changed
+ *   elsewhere): the amber banner with **Reload**, which reads the Job and the profile again: the Job's Estimate opens
+ *   when it has one, else the sheet shows both as read, the banner closes and the items stay, so Save can be tapped
+ *   again; a failed read keeps it;
  * - anything else (no signal, a `500`, another `400`, such as an `estimate.item_*` code until 4.2): "Couldn't save.
  *   Check your signal and try again. Nothing you typed is lost." with **Try again**, which sends the same items.
  *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
+ *
+ * A Job that takes no new Estimate (a stale or direct URL) is sent away as soon as it is read, before the sheet
+ * shows, the way Save leaves for the same cases (mentor's review of PR #369): a Canceled or Completed Job back to the
+ * Job with no banner, a Job that has an Estimate to that Estimate in place of the form. When that navigation does
+ * not happen, "Couldn't load…" shows, and Try again reads both again.
  */
 @Component({
   selector: 'app-estimate-form-page',
@@ -129,7 +142,7 @@ export class EstimateFormPage {
   protected readonly items = signal<readonly CreateEstimateItemRequest[]>([]);
   /** Save is on its way (with the reads that follow a failure). */
   protected readonly saving = signal(false);
-  /** Reload of the conflict banner reads the Job. */
+  /** Reload of the conflict banner reads the Job and the profile. */
   protected readonly reloading = signal(false);
   /** The last Save failed and shows a banner. */
   protected readonly failure = signal<SaveFailure | null>(null);
@@ -137,6 +150,9 @@ export class EstimateFormPage {
   private sending = false;
   /** The page is leaving by a navigation of its own: nothing else starts. */
   private leaving = false;
+
+  /** The navigation away from a Job that takes no new Estimate did not happen. */
+  private readonly awayFailed = signal(false);
 
   private readonly providerId = computed(() => this.currentUser.user()?.providerId);
 
@@ -153,10 +169,21 @@ export class EstimateFormPage {
       }),
   });
 
-  /** `/api/me` answered with no Provider id (or failed): nothing can be read, so it is a failed load. */
-  protected readonly state = computed<ScreenLoadState>(() =>
-    this.currentUser.loaded() && !this.providerId() ? 'error' : screenStateOf(this.data),
+  /** Where the form goes instead of showing, when the Job as read takes no new Estimate. */
+  private readonly awayTarget = computed<AwayTarget | null>(() =>
+    this.data.hasValue() ? awayTargetOf(this.data.value().job) : null,
   );
+
+  /**
+   * `/api/me` answered with no Provider id (or failed): nothing can be read, so it is a failed load. A Job that takes
+   * no new Estimate keeps the skeleton while the form leaves, or the failed load when it could not.
+   */
+  protected readonly state = computed<ScreenLoadState>(() => {
+    if ((this.currentUser.loaded() && !this.providerId()) || this.awayFailed()) {
+      return 'error';
+    }
+    return this.awayTarget() ? 'loading' : screenStateOf(this.data);
+  });
 
   /** What the sheet shows, from the Job and the profile. */
   protected readonly view = computed(() => {
@@ -198,6 +225,13 @@ export class EstimateFormPage {
       run: () => this.requestClose(),
     });
     this.destroyRef.onDestroy(() => this.header.clear());
+    // A Job that takes no new Estimate: the form leaves as soon as the Job is read (a navigation, out of the signals).
+    effect(() => {
+      const target = this.awayTarget();
+      if (target) {
+        void this.goAway(target);
+      }
+    });
   }
 
   /** The sheet's Line items changed: the Back entry is held while there are any. */
@@ -215,6 +249,7 @@ export class EstimateFormPage {
     if (!this.providerId()) {
       void this.currentUser.reload();
     } else {
+      this.awayFailed.set(false);
       this.data.reload();
     }
   }
@@ -269,25 +304,38 @@ export class EstimateFormPage {
     }
   }
 
-  /** **Reload** of the conflict banner: the Job's Estimate opens when it has one, else the banner closes. */
+  /**
+   * **Reload** of the conflict banner: the Job and the profile are read again, as when the form opens (the conflict may
+   * come from either). A Job that takes no new Estimate now is left as on open (its Estimate, or back to a Canceled or
+   * Completed Job, with no banner, as Save does), even when the profile could not be read; else the sheet shows both
+   * and the banner closes. A failed read of either keeps the banner.
+   */
   protected async reload(): Promise<void> {
-    if (this.sending || this.leaving || this.reloading()) {
+    const providerId = this.providerId();
+    if (this.sending || this.leaving || this.reloading() || !providerId) {
       return;
     }
     this.reloading.set(true);
     try {
-      const job = await firstValueFrom(this.estimates.job(this.jobId));
+      const fresh = await firstValueFrom(
+        forkJoin({
+          job: this.estimates.job(this.jobId),
+          // The Job alone decides whether the form is left: a failed profile read does not block that.
+          profile: this.estimates.profile(providerId).pipe(catchError(() => of(null))),
+        }),
+      );
       if (this.destroyRef.destroyed) {
         return;
       }
-      if (job.estimate) {
-        await this.openEstimate(job.estimate.id);
+      const target = awayTargetOf(fresh.job);
+      if (target) {
+        await this.leaveFor(target);
         return;
       }
-      const current = this.data.hasValue() ? this.data.value() : undefined;
-      if (current) {
-        this.data.set({ ...current, job });
+      if (!fresh.profile) {
+        return;
       }
+      this.data.set({ job: fresh.job, profile: fresh.profile });
       this.failure.set(null);
     } catch {
       // The read failed: the banner stays, and Reload can be tapped again.
@@ -332,6 +380,30 @@ export class EstimateFormPage {
     }
     if (!this.destroyRef.destroyed) {
       this.failure.set('save');
+    }
+  }
+
+  /**
+   * The Job as read takes no new Estimate: back to the Job, or its Estimate in place of the form. When the navigation
+   * does not happen, the failed load shows.
+   */
+  private async goAway(target: AwayTarget): Promise<void> {
+    if (this.leaving) {
+      return;
+    }
+    await this.leaveFor(target);
+    if (!this.leaving && !this.destroyRef.destroyed) {
+      this.awayFailed.set(true);
+    }
+  }
+
+  /** Back to the Job, or its Estimate in place of the form; `leaving` is reset when the navigation does not happen. */
+  private async leaveFor(target: AwayTarget): Promise<void> {
+    if (target.kind === 'estimate') {
+      await this.openEstimate(target.id);
+    } else {
+      this.leaving = true;
+      await this.leave(() => this.backToJob());
     }
   }
 
@@ -383,6 +455,14 @@ export class EstimateFormPage {
     this.appHistory.back(jobUrlOf(this.jobId));
     return (await ended) instanceof NavigationEnd;
   }
+}
+
+/** A Canceled or Completed Job goes back to itself; a Job with an Estimate opens it; an Active one takes the form. */
+function awayTargetOf(job: JobResponse): AwayTarget | null {
+  if (job.status === JobStatus.Canceled || job.status === JobStatus.Completed) {
+    return { kind: 'job' };
+  }
+  return job.estimate ? { kind: 'estimate', id: job.estimate.id } : null;
 }
 
 /** A `400 validation.failed` with `job.locked` or `job.completed_locked` on `jobId`. */
