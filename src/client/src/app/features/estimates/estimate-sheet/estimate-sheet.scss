@@ -189,8 +189,38 @@ h3 {
   background-color: var(--color-surface-sunken);
 }
 
-.add-item {
+// Choose items: the primary button; inactive at 20 rows (the look of the inactive Save).
+.choose-items {
   @include button-primary;
 
   margin-block-start: var(--spacing-2);
+
+  &[aria-disabled='true'] {
+    color: var(--color-ink-disabled);
+    background-color: var(--color-surface-sunken);
+    cursor: default;
+
+    &:active,
+    &:hover {
+      background-color: var(--color-surface-sunken);
+    }
+
+    @media (forced-colors: active) {
+      color: GrayText;
+      border: rem(2px) solid GrayText;
+    }
+  }
+
+  // Busy while My Items is read: it keeps its colour, and a tap is ignored.
+  &[aria-busy='true'] {
+    cursor: progress;
+  }
+}
+
+// "An estimate can have up to 20 items.", centred under the inactive button.
+.items-limit {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+  text-align: center;
 }

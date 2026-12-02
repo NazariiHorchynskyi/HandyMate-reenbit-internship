@@ -41,6 +41,32 @@
   background-color: var(--color-primary-tint);
 }
 
+// Disabled (the Item picker: already on the Estimate, BA decision of 2 Dec): grey and dimmed, no pressed look.
+:host(:has(.main[aria-disabled='true'])) {
+  border-color: var(--color-border-default);
+  background-color: var(--color-surface-sunken);
+  box-shadow: none;
+}
+
+.main[aria-disabled='true'] {
+  color: var(--color-ink-disabled);
+  cursor: default;
+
+  .badge,
+  .tax {
+    opacity: 0.6;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 // Badge on the left, centred on both lines; the name above, the price and the chip below.
 .main {
   box-sizing: border-box;

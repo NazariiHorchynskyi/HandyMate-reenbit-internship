@@ -1,12 +1,19 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
+  inject,
   input,
   linkedSignal,
   model,
+  output,
 } from '@angular/core';
-import { CreateEstimateItemRequest, EstimateStatus } from '../../../api/generated/api-client';
+import { ESTIMATE_ITEMS_MAX } from '../../../api/generated/api-limits';
+import { ERROR_MESSAGES } from '../../../api/error-messages';
+import { ApiProblemDetailsCode, EstimateStatus } from '../../../api/generated/api-client';
 import { estimateStatusLook } from '../../../shared/estimates/estimate-statuses';
 import { formatCurrency, formatDate } from '../../../shared/formatting/formatting';
 import { initialsOf } from '../../../shared/formatting/initials';
@@ -14,6 +21,7 @@ import { formatPhone } from '../../../shared/formatting/phone';
 import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 import { EstimateLine } from '../estimate-line/estimate-line';
 import { EstimateTotals } from '../estimate-totals/estimate-totals';
+import { EstimateLineItem } from '../estimate-views';
 
 /** The company block: the Company profile before Save, the Estimate's live block after it. */
 export interface EstimateSheetCompany {
@@ -65,9 +73,13 @@ let nextId = 1;
  * and Total = Subtotal until tax comes (4.3). The new Estimate form, the Estimate screen and later the Customer's page
  * (4.5) share it.
  *
- * `items` are the Line items on the sheet; the form binds them two-way, and the Item picker of 4.2 writes into them.
- * Each row is an `EstimateLine`: the look of the My Items row, read-only (the editable row is 4.2). When `editable`, two grey rows stand
- * for no items and **Add item** shows (it does nothing until the picker of 4.2).
+ * `items` are the Line items on the sheet (`EstimateLineItem`, each with a local id); the form binds them two-way (Design
+ * Note 4.2-T3, decision B). Each row is an `EstimateLine`. When `editable`, the sheet changes the quantity of a row (by
+ * 1, within the limits) and removes it (✕, no confirmation, the focus goes to the next row's ✕, else the previous
+ * one's, else **Choose items**), and the page adds rows. Two grey rows stand for no items, and **Choose items** shows:
+ * it emits `chooseRequested`; at 20 rows it is `aria-disabled`, with "An estimate can have up to 20 items." linked by
+ * `aria-describedby`, and a tap does nothing; while `choosing` (the page reads My Items) it shows busy and a tap is
+ * ignored.
  */
 @Component({
   selector: 'app-estimate-sheet',
@@ -82,14 +94,26 @@ export class EstimateSheet {
   /** The Job's description. */
   readonly title = input.required<string>();
   readonly customer = input.required<EstimateSheetCustomer>();
-  /** The new Estimate form: the empty rows and Add item. */
+  /** The new Estimate form: the empty rows and Choose items. */
   readonly editable = input(false);
-  readonly items = model<readonly CreateEstimateItemRequest[]>([]);
+  readonly items = model<readonly EstimateLineItem[]>([]);
+  /** The page is reading My Items for the picker: **Choose items** is busy. */
+  readonly choosing = input(false);
+  /** **Choose items** was tapped (never at the row limit, never while `choosing`). */
+  readonly chooseRequested = output<void>();
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly emptyRows = EMPTY_ROWS;
   private readonly uid = nextId++;
   protected readonly forId = `app-estimate-sheet-for-${this.uid}`;
   protected readonly itemsId = `app-estimate-sheet-items-${this.uid}`;
+  protected readonly limitId = `app-estimate-sheet-limit-${this.uid}`;
+  protected readonly limitText = ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_too_many_items];
+
+  /** The Line items are at the limit: **Choose items** is inactive. */
+  protected readonly full = computed(() => this.items().length >= ESTIMATE_ITEMS_MAX);
 
   /** The logo link did not open (it lasts 15 minutes): the initials show instead. A new link tries again. */
   protected readonly logoBroken = linkedSignal<string | undefined, boolean>({
@@ -134,4 +158,40 @@ export class EstimateSheet {
   /** No tax until 4.3. */
   protected readonly tax = formatCurrency(0);
   protected readonly total = computed(() => formatCurrency(this.subtotalAmount()));
+
+  /** + or − of a row. */
+  protected setQuantity(id: string, quantity: number): void {
+    this.items.update((items) =>
+      items.map((item) => (item.id === id ? { ...item, quantity } : item)),
+    );
+  }
+
+  /** ✕ of a row: the row goes, and the focus moves on so it is not lost with the button. */
+  protected remove(id: string): void {
+    const items = this.items();
+    const index = items.findIndex((item) => item.id === id);
+    if (index < 0) {
+      return;
+    }
+    this.items.set(items.filter((item) => item.id !== id));
+    afterNextRender(
+      () => {
+        const buttons = this.host.nativeElement.querySelectorAll<HTMLElement>('.rows .remove');
+        const target =
+          buttons[index] ??
+          buttons[index - 1] ??
+          this.host.nativeElement.querySelector<HTMLElement>('.choose-items');
+        target?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /** **Choose items**: nothing at the row limit or while the page is reading My Items. */
+  protected choose(): void {
+    if (this.full() || this.choosing()) {
+      return;
+    }
+    this.chooseRequested.emit();
+  }
 }

@@ -20,7 +20,8 @@ import { ItemRowData } from '../item-row-data';
       type="button"
       [attr.role]="selected() === undefined ? null : 'checkbox'"
       [attr.aria-checked]="selected() ?? null"
-      (click)="pressed.emit()"
+      [attr.aria-disabled]="disabled() ? 'true' : null"
+      (click)="press()"
     >
       <span
         class="badge"
@@ -32,6 +33,9 @@ import { ItemRowData } from '../item-row-data';
       <span class="name">{{ item().name }}</span>
       <span class="price">{{ price() }}</span>
       <span class="tax" [class.taxable]="item().taxStatus === 'Taxable'">{{ tax() }}</span>
+      @if (disabled()) {
+        <span class="sr-only">Already added</span>
+      }
     </button>
     <ng-content select="[appItemRowEnd]" />
   `,
@@ -42,8 +46,19 @@ export class ItemRow {
   readonly item = input.required<ItemRowData>();
   /** The Item picker sets it: the row is a checkbox. Not set (My Items): no role, nothing changes. */
   readonly selected = input<boolean | undefined>(undefined);
-  /** A tap on the row. */
+  /**
+   * The row can't be chosen (the Item picker: the item is already on the Estimate): grey, `aria-disabled`, read as
+   * "Already added", and a tap does nothing.
+   */
+  readonly disabled = input(false);
+  /** A tap on the row (never while `disabled`). */
   readonly pressed = output<void>();
+
+  protected press(): void {
+    if (!this.disabled()) {
+      this.pressed.emit();
+    }
+  }
 
   protected readonly badge = computed(() => (this.item().type === 'Service' ? 'S' : 'M'));
   protected readonly price = computed(() => formatCurrency(this.item().unitPrice));
