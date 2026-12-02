@@ -1,4 +1,4 @@
-import { NewJobPage } from '../../features/jobs/new-job-page/new-job-page';
+import { JobForm } from '../../features/jobs/job-form/job-form';
 import {
   PROVIDER_ROUTES,
   ProviderRoute,
@@ -73,7 +73,13 @@ describe('provider routes', () => {
     expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.label)).not.toContain('Add job');
     const screens = screensOf(PROVIDER_ROUTES);
 
-    expect(screens.map((route) => route.path)).toEqual(['home', 'jobs', 'customers', 'more']);
+    expect(screens.map((route) => route.path)).toEqual([
+      'home',
+      'jobs/:jobId/estimates',
+      'jobs',
+      'customers',
+      'more',
+    ]);
     expect(screens.every((route) => route.path !== undefined)).toBe(true);
   });
 
@@ -83,7 +89,7 @@ describe('provider routes', () => {
     expect(action && !isTabLink(action)).toBe(true);
     if (action && !isTabLink(action)) {
       const sheet = await action.loadSheet();
-      expect(sheet).toBe(NewJobPage);
+      expect(sheet).toBe(JobForm);
     }
   });
 

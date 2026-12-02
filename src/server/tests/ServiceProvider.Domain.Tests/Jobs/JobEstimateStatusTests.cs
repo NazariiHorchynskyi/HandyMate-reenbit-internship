@@ -77,6 +77,25 @@ public sealed class JobEstimateStatusTests
     }
 
     [Fact]
+    public void An_Active_Job_with_a_Draft_Estimate_can_be_deleted()
+    {
+        var (job, _) = JobWithEstimate();
+
+        Assert.True(job.CanBeDeleted);
+        job.GuardDelete();
+    }
+
+    [Fact]
+    public void A_Canceled_Job_with_its_Estimate_cannot_be_deleted()
+    {
+        var (job, _) = JobWithEstimate();
+        job.Cancel(Today);
+
+        Assert.False(job.CanBeDeleted);
+        Assert.Equal(JobRule.Locked, Assert.Throws<JobRuleException>(job.GuardDelete).Rule);
+    }
+
+    [Fact]
     public void A_Job_without_an_Estimate_still_cancels_and_moves_to_Active()
     {
         var provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/Chicago");

@@ -34,6 +34,15 @@ const FLICK_MIN_PX = 24;
 
 let nextId = 1;
 
+/**
+ * The CSS variable on `<html>` that holds how far the top of the open sheet's footer is from the bottom of the screen
+ * (the bottom of the dialog when the footer is empty), so the toast can sit above the footer's buttons.
+ */
+const SHEET_CLEARANCE = '--sheet-clearance';
+
+/** The open sheets, the topmost last: only the topmost one writes `--sheet-clearance`. */
+const openSheets: Sheet[] = [];
+
 /** What asked the sheet to close: Esc, ✕, the scrim or a swipe down. */
 export type SheetCloseReason = 'escape' | 'close' | 'scrim' | 'swipe';
 
@@ -49,6 +58,9 @@ export type SheetCloseReason = 'escape' | 'close' | 'scrim' | 'swipe';
  *   closes it, or asks first. With `dirty` the scrim does nothing, so a tap beside the sheet never loses what was typed.
  * - The page behind does not scroll while the sheet is open. With an on-screen keyboard the sheet follows the visual
  *   viewport, so the footer stays above the keyboard.
+ * - While it is open the topmost sheet publishes the distance from the bottom of the screen to the top of its footer
+ *   in `--sheet-clearance` on `<html>`, so the toast sits above the footer's buttons; the variable goes with the last
+ *   sheet.
  * - **`compact`** (Design Note 2.4-T4c, for the item menu; off by default): as high as its content, a grab handle on
  *   top and a centred title. A touch or pen swipe down from the handle or the title bar (never from a button or the
  *   body) drags the sheet with the finger; past a third of its height, or as a fast flick, it emits `closeRequested`,
@@ -117,6 +129,8 @@ export class Sheet {
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
   private readonly opener = document.activeElement;
+  /** The dialog is drawn: only then can the sheet measure its footer. */
+  private rendered = false;
   /** Ends a swipe in progress (removes its listeners). */
   private endSwipe: (() => void) | null = null;
 
@@ -124,20 +138,46 @@ export class Sheet {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    openSheets.push(this);
+    let observer: ResizeObserver | undefined;
+
     const viewport = window.visualViewport;
     const follow = () => {
       if (viewport) {
         this.host.style.setProperty('--sheet-top', `${viewport.offsetTop}px`);
         this.host.style.setProperty('--sheet-height', `${viewport.height}px`);
       }
+      this.publishClearance();
     };
     follow();
     viewport?.addEventListener('resize', follow);
     viewport?.addEventListener('scroll', follow);
 
-    afterNextRender(() => this.focusInitial());
+    afterNextRender(() => {
+      this.rendered = true;
+      this.focusInitial();
+      this.publishClearance();
+      if (typeof ResizeObserver !== 'undefined') {
+        // The dialog moves (a compact sheet's height, the keyboard) and the footer grows (a limit text) on its own.
+        const dialog = this.dialog().nativeElement;
+        observer = new ResizeObserver(() => this.publishClearance());
+        observer.observe(dialog);
+        const footer = dialog.querySelector('.footer');
+        if (footer) {
+          observer.observe(footer);
+        }
+      }
+    });
 
     inject(DestroyRef).onDestroy(() => {
+      observer?.disconnect();
+      openSheets.splice(openSheets.indexOf(this), 1);
+      const below = openSheets.at(-1);
+      if (below) {
+        below.publishClearance();
+      } else {
+        document.documentElement.style.removeProperty(SHEET_CLEARANCE);
+      }
       this.endSwipe?.();
       viewport?.removeEventListener('resize', follow);
       viewport?.removeEventListener('scroll', follow);
@@ -255,6 +295,21 @@ export class Sheet {
     if (target instanceof Node && !this.host.contains(target)) {
       this.focusInitial();
     }
+  }
+
+  /** The topmost sheet writes how far the top of its footer (else the dialog's bottom) is from the screen's bottom. */
+  private publishClearance(): void {
+    if (!this.rendered || openSheets.at(-1) !== this) {
+      return;
+    }
+    const dialog = this.dialog().nativeElement;
+    const footer = dialog.querySelector<HTMLElement>('.footer');
+    const edge =
+      footer && footer.offsetHeight > 0
+        ? footer.getBoundingClientRect().top
+        : dialog.getBoundingClientRect().bottom;
+    const clearance = Math.max(0, Math.round(window.innerHeight - edge));
+    document.documentElement.style.setProperty(SHEET_CLEARANCE, `${clearance}px`);
   }
 
   private focusInitial(): void {

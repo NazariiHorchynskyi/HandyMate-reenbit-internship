@@ -1,6 +1,7 @@
 ﻿using System.Text;
 
 using ServiceProvider.Domain.Customers;
+using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Domain.Jobs;
 
@@ -32,6 +33,25 @@ public static class JobRules
     // CR, LF, next line (U+0085), line separator (U+2028) and paragraph separator (U+2029): the same set as the Item
     // name (Design Note 3.1-T1b, decision D1).
     private static readonly char[] LineBreaks = ['\r', '\n', '\x0085', '\x2028', '\x2029'];
+
+    /// <summary>
+    /// The one lock rule (Story 3.6, review of 3.6-T1): whether a Job in this status is locked, so its Visits cannot be
+    /// changed and the Job cannot be edited or deleted. Every status but Active is locked, so a status added later is locked
+    /// until this rule says otherwise. Used by every guard of <see cref="Job"/> that refuses a locked Job; each guard still
+    /// picks its own code.
+    /// </summary>
+    public static bool IsLocked(JobStatus status) => status != JobStatus.Active;
+
+    /// <summary>
+    /// The one delete guard (Story 3.6, Design Note 3.6-T1, decision C1): whether a Job in this status can be deleted. Only
+    /// a Job that is not locked (<see cref="IsLocked"/>) can, and its Estimate, if it has one, must be a Draft (Story 4.1):
+    /// a Draft goes with its Job, one the Customer has answered never does. Epic 5 adds the Invoice here. Used by
+    /// <see cref="Job.GuardDelete"/> and by the read of a Job (<c>canBeDeleted</c>).
+    /// </summary>
+    /// <param name="status">The Job's status.</param>
+    /// <param name="estimateStatus">The status of the Job's Estimate; null when it has none.</param>
+    public static bool CanBeDeleted(JobStatus status, EstimateStatus? estimateStatus) =>
+        !IsLocked(status) && (estimateStatus is null or EstimateStatus.Draft);
 
     /// <summary>Trims a description or a Visit purpose and puts it in Unicode form C; spaces inside are kept.</summary>
     /// <returns>The cleaned text; null when nothing is left.</returns>

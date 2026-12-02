@@ -61,6 +61,13 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
     data: { tab: { label: 'Home', icon: 'home', order: 1 } },
     loadChildren: () => import('../../features/home/home.routes').then((m) => m.HOME_ROUTES),
   },
+  // The Estimate screens of a Job (Design Note 4.1-T2 build, decision 1): no tab, before `jobs` so the more specific
+  // path wins; the Jobs link stays active on `/jobs/…`.
+  {
+    path: 'jobs/:jobId/estimates',
+    loadChildren: () =>
+      import('../../features/estimates/estimates.routes').then((m) => m.ESTIMATES_ROUTES),
+  },
   {
     path: 'jobs',
     data: { tab: { label: 'Jobs', icon: 'jobs', order: 2 } },
@@ -71,8 +78,7 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
       action: {
         label: 'Add job',
         order: 3,
-        loadSheet: () =>
-          import('../../features/jobs/new-job-page/new-job-page').then((m) => m.NewJobPage),
+        loadSheet: () => import('../../features/jobs/job-form/job-form').then((m) => m.JobForm),
       },
     },
   },

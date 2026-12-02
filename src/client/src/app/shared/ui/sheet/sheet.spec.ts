@@ -461,6 +461,111 @@ describe('Sheet', () => {
     });
   });
 
+  describe('the clearance for the toast (4.2-T2)', () => {
+    /** The top of each sheet's footer and the bottom of its dialog, by the sheet's id; the screen is 800 px high. */
+    const footerTops: Record<string, number> = { first: 700, second: 640 };
+    let footerHeight = 60;
+    let innerHeight: PropertyDescriptor | undefined;
+
+    const clearance = () => document.documentElement.style.getPropertyValue('--sheet-clearance');
+
+    beforeEach(() => {
+      footerHeight = 60;
+      innerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.classList.contains('footer') ? footerHeight : 0;
+      });
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ) {
+        const id = this.closest('app-sheet')?.id || 'first';
+        const top = this.classList.contains('footer') ? footerTops[id] : 790;
+        return { top, bottom: 790 } as DOMRect;
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      if (innerHeight) {
+        Object.defineProperty(window, 'innerHeight', innerHeight);
+      }
+      document.documentElement.style.removeProperty('--sheet-clearance');
+    });
+
+    it('publishes how far the top of its footer is from the bottom of the screen while it is open, and removes it on close', async () => {
+      expect(clearance()).toBe('');
+
+      await openSheet();
+      expect(clearance()).toBe('100px');
+
+      fixture.componentInstance.open.set(false);
+      await settle();
+      expect(clearance()).toBe('');
+    });
+
+    it('publishes the bottom of the dialog when the footer is empty', async () => {
+      footerHeight = 0;
+      await openSheet();
+
+      expect(clearance()).toBe('10px');
+    });
+
+    it('lets the topmost of two sheets publish, and the one below publish again when it closes', async () => {
+      @Component({
+        imports: [Sheet],
+        template: `
+          <!-- The second inside the first, as a sheet opened from a sheet is: two sheets side by side would pull the
+            focus from each other. -->
+          @if (first()) {
+            <app-sheet id="first" heading="First">
+              @if (second()) {
+                <app-sheet id="second" heading="Second">
+                  <button appSheetFooter type="button">B</button>
+                </app-sheet>
+              }
+              <button appSheetFooter type="button">A</button>
+            </app-sheet>
+          }
+        `,
+        changeDetection: ChangeDetectionStrategy.OnPush,
+      })
+      class TwoSheets {
+        readonly first = signal(true);
+        readonly second = signal(false);
+      }
+
+      const two = TestBed.createComponent(TwoSheets);
+      document.body.appendChild(two.nativeElement);
+      const render = async () => {
+        two.detectChanges();
+        await two.whenStable();
+        two.detectChanges();
+      };
+      await render();
+      expect(clearance()).toBe('100px');
+
+      two.componentInstance.second.set(true);
+      await render();
+      expect(clearance()).toBe('160px');
+
+      two.componentInstance.second.set(false);
+      await render();
+      expect(clearance()).toBe('100px');
+
+      two.componentInstance.first.set(false);
+      await render();
+      expect(clearance()).toBe('');
+
+      two.destroy();
+      (two.nativeElement as HTMLElement).remove();
+      // The shared afterEach destroys a fixture: give it an empty one.
+      fixture = TestBed.createComponent(Host);
+    });
+  });
+
   it('tells the parent what asked it to close: Esc, ✕ or the scrim', async () => {
     await openSheet();
 

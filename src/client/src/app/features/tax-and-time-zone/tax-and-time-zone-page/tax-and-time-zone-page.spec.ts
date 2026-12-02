@@ -670,11 +670,14 @@ describe('TaxAndTimeZonePage', () => {
       nextGet = () => throwError(() => new SwaggerException('', 0, '', {}, null));
       await open();
 
-      expect(banners()[0].textContent).toContain(COULD_NOT_LOAD_MESSAGE);
+      const error = page().querySelector('app-load-error');
+      expect(error?.textContent).toContain("Couldn't load.");
+      expect(error?.textContent).toContain('Check your signal and try again.');
+      expect(banners()).toEqual([]);
       expect(COULD_NOT_LOAD_MESSAGE).toBe("Couldn't load. Check your signal and try again.");
       expect(page().querySelector('form')).toBeNull();
 
-      bannerAction(banners()[0])!.click();
+      error!.querySelector<HTMLButtonElement>('button')!.click();
       await settle();
 
       expect(getProvider).toHaveBeenCalledTimes(2);

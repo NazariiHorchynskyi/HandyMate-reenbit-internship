@@ -13,10 +13,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { CustomerForm } from '../../../shared/customers/customer-form/customer-form';
 import { CustomerResponse, CustomersClient } from '../../../api/generated/api-client';
-import {
-  ALL_ARCHIVED_MESSAGE,
-  CUSTOMER_LOAD_ERROR_MESSAGE,
-} from '../../../shared/customers/customer-messages';
+import { ALL_ARCHIVED_MESSAGE } from '../../../shared/customers/customer-messages';
 import { counterText, searchCustomers } from '../../../shared/customers/customer-search';
 import { Icon } from '../../../shared/ui/icon/icon';
 import {
@@ -73,7 +70,6 @@ export class CustomersPage {
   private readonly injector = inject(Injector);
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
 
-  protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];
 
   protected readonly customers = rxResource({ stream: () => this.client.listCustomers() });

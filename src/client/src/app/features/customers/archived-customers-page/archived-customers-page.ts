@@ -30,7 +30,6 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { CustomerError } from '../../../shared/customers/customer-errors';
 import {
   ARCHIVED_NOTE,
-  CUSTOMER_LOAD_ERROR_MESSAGE,
   NO_ARCHIVED_TEXT,
   NO_ARCHIVED_TITLE,
   RESTORE_ERROR_MESSAGE,
@@ -90,7 +89,6 @@ export class ArchivedCustomersPage {
   private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
   private readonly restoreButtons = viewChildren<ElementRef<HTMLButtonElement>>('restoreButton');
 
-  protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
   protected readonly emptyTitle = NO_ARCHIVED_TITLE;
   protected readonly emptyText = NO_ARCHIVED_TEXT;
   protected readonly note = ARCHIVED_NOTE;

@@ -306,6 +306,80 @@ public sealed class EstimateRepositoryTests
         await Assert.ThrowsAsync<SqlException>(() => plain.Database.ExecuteSqlAsync($"DELETE FROM Jobs WHERE Id = {seed.JobId}"));
     }
 
+    [Fact]
+    public async Task The_read_of_a_Job_with_a_Draft_Estimate_says_it_can_be_deleted_and_has_a_draft_document()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+
+        var job = (await ReadJobAsync(seed.Provider.Id, seed.JobId))!;
+
+        Assert.Equal(estimate.Id, job.Estimate!.Id);
+        Assert.True(job.CanBeDeleted);
+        Assert.True(job.HasDraftDocuments);
+        Assert.False(job.HasExpenses);
+    }
+
+    [Theory]
+    [InlineData("Approved")]
+    [InlineData("NotApproved")]
+    [InlineData("Canceled")]
+    public async Task The_read_of_a_Job_whose_Estimate_the_Customer_answered_says_it_cannot_be_deleted(string status)
+    {
+        var seed = await SeedAsync();
+        await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+        // Nothing in the Domain sets these two yet (Story 4.6), so the row is changed the way the answer will.
+        await using (var plain = await CreateContextAsync(currentProviderId: null))
+        {
+            await plain.Database.ExecuteSqlAsync($"UPDATE Estimates SET Status = {status} WHERE JobId = {seed.JobId}");
+        }
+
+        var job = (await ReadJobAsync(seed.Provider.Id, seed.JobId))!;
+
+        Assert.False(job.CanBeDeleted);
+        Assert.False(job.HasDraftDocuments);
+    }
+
+    [Fact]
+    public async Task Remove_and_save_delete_a_Job_with_its_Draft_Estimate_and_Line_items_and_the_number_is_not_used_again()
+    {
+        var seed = await SeedAsync();
+        var secondJobId = await SaveJobAsync(seed.Provider.Id, seed.CustomerId);
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve, Labor);
+
+        await using (var dbContext = await CreateContextAsync(seed.Provider.Id))
+        {
+            var repository = new JobRepository(dbContext);
+            var stored = (await repository.FindAsync(seed.JobId, CancellationToken.None))!;
+            stored.GuardDelete();
+            repository.Remove(stored);
+            Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+        }
+
+        Assert.Null(await ReadJobAsync(seed.Provider.Id, seed.JobId));
+        Assert.Null(await ReadAsync(seed.Provider.Id, estimate.Id));
+        Assert.Equal(0, await CountEstimatesAsync(seed.Provider.Id));
+        Assert.Equal(0, await CountLineItemsAsync(estimate.Id));
+        var (_, next) = await CreateAsync(seed.Provider.Id, secondJobId, Valve);
+        Assert.Equal("E-0002", next.Number);
+    }
+
+    [Fact]
+    public async Task Another_Providers_Job_with_an_Estimate_is_not_found_and_stays_when_a_delete_is_tried()
+    {
+        var seed = await SeedAsync();
+        var other = await SeedAsync();
+        await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+
+        await using (var dbContext = await CreateContextAsync(other.Provider.Id))
+        {
+            Assert.Null(await new JobRepository(dbContext).FindAsync(seed.JobId, CancellationToken.None));
+        }
+
+        Assert.NotNull(await ReadJobAsync(seed.Provider.Id, seed.JobId));
+        Assert.Equal(1, await CountEstimatesAsync(seed.Provider.Id));
+    }
+
     private static (string? LogoUrl, string? BusinessName, string Phones, string? Address) Company(EstimateDetails? estimate) =>
         (estimate!.Company.LogoUrl, estimate.Company.BusinessName, string.Join(",", estimate.Company.Phones), estimate.Company.Address);
 
@@ -371,6 +445,14 @@ public sealed class EstimateRepositoryTests
         await using var dbContext = await CreateContextAsync(currentProviderId: null);
         return await dbContext.Database
             .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM Estimates WHERE ProviderId = {providerId}")
+            .SingleAsync();
+    }
+
+    private static async Task<int> CountLineItemsAsync(Guid estimateId)
+    {
+        await using var dbContext = await CreateContextAsync(currentProviderId: null);
+        return await dbContext.Database
+            .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM EstimateLineItems WHERE EstimateId = {estimateId}")
             .SingleAsync();
     }
 
