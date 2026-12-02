@@ -1,0 +1,94 @@
+@use 'fields' as *;
+
+// Layouts: layouts/estimate-form/job_no_estimate_360, job_with_estimate_360. The row has the look of the Visit card.
+
+:host {
+  display: block;
+}
+
+// The grey heading over a part, as "Visits".
+.label {
+  @include typography('label');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-secondary);
+}
+
+.empty {
+  @include typography('body');
+
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+.add {
+  @include text-action;
+
+  margin-block-start: var(--spacing-1);
+  margin-inline-start: calc(var(--spacing-1) * -1);
+}
+
+.row {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  width: 100%;
+  min-height: var(--spacing-row-min-height);
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-3) var(--spacing-3) var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  // Every button shows that the tap registered (EXPERIENCE.md Accessibility Floor).
+  &:active {
+    background-color: var(--color-surface-subtle);
+  }
+}
+
+// The two sides wrap under each other at large text, never cut.
+.start,
+.end {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.start {
+  flex: 1 1 auto;
+}
+
+.end {
+  flex: none;
+  gap: var(--spacing-1);
+  align-items: flex-end;
+}
+
+.number {
+  @include typography('body-strong');
+
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.created {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}
+
+.subtotal {
+  @include typography('amount');
+
+  font-variant-numeric: tabular-nums;
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-ink-secondary);
+}
