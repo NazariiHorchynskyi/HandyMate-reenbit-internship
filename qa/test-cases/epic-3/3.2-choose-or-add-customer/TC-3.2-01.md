@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-3.2-01 |
 | **Title** | Choose customer opens as a full screen with "‹ New job", the title, a search field and New customer at the bottom |
-| **User story** | #[ ] · 3.2 Choose or add a Customer for a Job |
+| **User story** | #206 · 3.2 Choose or add a Customer for a Job |
 | **Covers** | AC1, AC9 |
 | **Priority** | High |
 | **Pre-conditions** | Signed in as `qa+mi1@[domain]`. Tap **Add job** |

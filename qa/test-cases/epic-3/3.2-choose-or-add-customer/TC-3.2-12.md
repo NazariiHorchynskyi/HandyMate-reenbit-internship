@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-3.2-12 |
 | **Title** | With all Customers archived, Choose customer has no search and says "All your customers are archived." |
-| **User story** | #[ ] · 3.2 Choose or add a Customer for a Job |
+| **User story** | #206 · 3.2 Choose or add a Customer for a Job |
 | **Covers** | AC7 |
 | **Priority** | Medium |
 | **Pre-conditions** | Signed in as `qa+0107@[domain]` (after TC-3.2-11). Add one Customer in **Customers** and archive it. Tap **Add job** |

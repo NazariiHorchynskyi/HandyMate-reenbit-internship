@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-3.2-08 |
 | **Title** | A phone that belongs to another Customer shows a warning with "Choose …" and "Save anyway" |
-| **User story** | #[ ] · 3.2 Choose or add a Customer for a Job |
+| **User story** | #206 · 3.2 Choose or add a Customer for a Job |
 | **Covers** | AC12 |
 | **Priority** | High |
 | **Pre-conditions** | Signed in as `qa+mi1@[domain]`. Tap **Add job**, then the Customer row |
@@ -28,4 +28,4 @@
 | **Bug ID** |  |
 | **Tested by · Date** | QA-1 (iPhone) · 2026-12-02 |
 
-**Note:** the warning reads "Customer A already has this phone number." with **Choose** + Customer A's name and **Save anyway** (the sentence isn't agreed yet). Both buttons are centred, while the layout `choose_customer_new_duplicate_360.png` has them on the left: reported as a separate bug.
+**Note:** the warning reads "Customer A already has this phone number." with **Choose** + Customer A's name and **Save anyway** (the sentence isn't agreed yet). Both actions are shifted to the right, while the layout `choose_customer_new_duplicate_360.png` has them on the left: [BUG-013](../../../bugs/epic-3/3.2-choose-or-add-customer/BUG-013.md) (#394).

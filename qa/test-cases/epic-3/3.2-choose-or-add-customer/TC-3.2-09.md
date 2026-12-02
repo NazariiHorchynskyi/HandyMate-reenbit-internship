@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-3.2-09 |
 | **Title** | A Customer added from Choose customer stays when the New job form is closed without Save |
-| **User story** | #[ ] · 3.2 Choose or add a Customer for a Job |
+| **User story** | #206 · 3.2 Choose or add a Customer for a Job |
 | **Covers** | AC13 |
 | **Priority** | Medium |
 | **Pre-conditions** | Signed in as `qa+mi1@[domain]`. Tap **Add job** |

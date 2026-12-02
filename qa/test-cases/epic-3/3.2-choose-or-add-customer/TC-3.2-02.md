@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-3.2-02 |
 | **Title** | The list shows only active Customers A–Z, each with the name, email, first phone and › |
-| **User story** | #[ ] · 3.2 Choose or add a Customer for a Job |
+| **User story** | #206 · 3.2 Choose or add a Customer for a Job |
 | **Covers** | AC2 |
 | **Priority** | High |
 | **Pre-conditions** | Signed in as `qa+mi1@[domain]`. **Test Discard Customer** archived first (Customers › Test Discard Customer › Archive). Tap **Add job**, then the Customer row |

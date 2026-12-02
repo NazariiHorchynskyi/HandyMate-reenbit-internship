@@ -2,7 +2,7 @@
 
 Made from [the test case template](../../../templates/test-case-simple.md). One file per case.
 
-- Story issue #[ ].
+- Story issue #206.
 - AC numbers follow the order of the criteria in `epics.md`: AC1 the Choose customer screen, AC2 the list (order, rows, own Customers only, loading and error), AC3 tapping a Customer, AC4 "‹ New job", AC5 the search, AC6 no Customers, AC7 all archived, AC8 no match and "Add '…' as a new customer", AC9 New customer always visible, AC10 the Customer form from New customer, AC11 saving it, AC12 a phone of another Customer, AC13 closing New job after adding a Customer, AC14 closing the Customer form.
 - **Test accounts:** `qa+mi1@[domain]` and, for TC-3.2-11 and TC-3.2-12, `qa+0107@[domain]` (no Customers before the run). Password `Plumber2026`.
 - **Test data:** the Customers of `qa+mi1@[domain]` from Story 3.1, named here by role: **Customer A** with a phone `(555) 562-3847` and an Address; **Customer B** with no Address; **Customer C** with a phone `(555) 824-7158` and an Address; **Customer D** with no phone; `Test Discard Customer` (archived in TC-3.2-02).

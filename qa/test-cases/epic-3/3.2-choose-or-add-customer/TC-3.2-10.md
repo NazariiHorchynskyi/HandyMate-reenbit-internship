@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-3.2-10 |
 | **Title** | Closing the Customer form without saving goes back to Choose customer and creates nothing |
-| **User story** | #[ ] · 3.2 Choose or add a Customer for a Job |
+| **User story** | #206 · 3.2 Choose or add a Customer for a Job |
 | **Covers** | AC14 |
 | **Priority** | Medium |
 | **Pre-conditions** | Signed in as `qa+mi1@[domain]`. Tap **Add job**, then the Customer row |

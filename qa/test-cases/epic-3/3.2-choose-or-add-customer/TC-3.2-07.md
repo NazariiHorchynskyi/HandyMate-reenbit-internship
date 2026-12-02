@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-3.2-07 |
 | **Title** | A new Customer is saved to Customers and chosen on the New job form, with no "Saved." message |
-| **User story** | #[ ] · 3.2 Choose or add a Customer for a Job |
+| **User story** | #206 · 3.2 Choose or add a Customer for a Job |
 | **Covers** | AC11 |
 | **Priority** | High |
 | **Pre-conditions** | Signed in as `qa+mi1@[domain]`. Tap **Add job**, then the Customer row |

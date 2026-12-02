@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-3.2-11 |
 | **Title** | With no Customers, Choose customer has no search and says "No customers yet." |
-| **User story** | #[ ] · 3.2 Choose or add a Customer for a Job |
+| **User story** | #206 · 3.2 Choose or add a Customer for a Job |
 | **Covers** | AC6 |
 | **Priority** | Medium |
 | **Pre-conditions** | Signed in as a test account with no Customers, for example `qa+0107@[domain]`. Tap **Add job** |

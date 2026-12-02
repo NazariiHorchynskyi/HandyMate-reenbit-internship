@@ -4,7 +4,7 @@
 |---|---|
 | **ID** | TC-3.2-13 |
 | **Title** | Choose customer without a signal shows "Couldn't load." with Try again |
-| **User story** | #[ ] · 3.2 Choose or add a Customer for a Job |
+| **User story** | #206 · 3.2 Choose or add a Customer for a Job |
 | **Covers** | AC2 |
 | **Priority** | Medium |
 | **Pre-conditions** | Signed in as `qa+mi1@[domain]`. Tap **Add job** |
