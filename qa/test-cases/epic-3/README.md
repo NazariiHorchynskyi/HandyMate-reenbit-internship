@@ -2,6 +2,7 @@
 
 | Feature | Folder |
 |---|---|
+| 3.1 Add job & New Job form | [3.1-add-job-new-job-form](3.1-add-job-new-job-form/) |
 | Job card | — |
 | Job list | — |
 | Job actions | — |
