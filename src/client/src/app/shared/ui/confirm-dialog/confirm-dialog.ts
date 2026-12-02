@@ -104,6 +104,11 @@ export class ConfirmDialog {
   readonly actionVariant = input<'primary' | 'danger'>('primary');
   /** The action is on its way: a spinner, and nothing can be tapped or closed. */
   readonly busy = input(false);
+  /**
+   * One main button and ✕ "Close" in place of the keep button, with the focus on the main button ("Set up tax rate",
+   * Design Note 4.3-T2 tests, decision 3). Not used until the build (4.3-T2, step 3).
+   */
+  readonly closable = input(false);
 
   /** The action was tapped. */
   readonly confirmed = output<void>();
