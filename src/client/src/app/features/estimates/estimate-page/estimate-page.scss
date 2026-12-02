@@ -1,0 +1,20 @@
+@use 'tab-page' as *;
+
+// Layout: layouts/estimate-form/estimate_saved_360.
+
+:host {
+  display: block;
+}
+
+.page {
+  @include tab-page-column;
+
+  padding-block-start: var(--spacing-4);
+}
+
+// Loading: one block in the shape of the sheet.
+.sheet-skeleton {
+  display: block;
+  height: 24rem;
+  border-radius: var(--rounded-lg);
+}

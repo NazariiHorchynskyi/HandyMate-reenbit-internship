@@ -644,7 +644,10 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
 
                             b1.HasIndex("EstimateId");
 
-                            b1.ToTable("EstimateLineItems", (string)null);
+                            b1.ToTable("EstimateLineItems", null, t =>
+                                {
+                                    t.HasCheckConstraint("CK_EstimateLineItems_Quantity", "[Quantity] BETWEEN 1 AND 999");
+                                });
 
                             b1.WithOwner()
                                 .HasForeignKey("EstimateId");

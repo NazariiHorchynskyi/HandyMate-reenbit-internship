@@ -21,6 +21,7 @@ import {
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../../jobs/job.service';
@@ -96,6 +97,7 @@ function job(id: string): JobResponse {
     createdOn: '2026-11-18',
     canceledOn: undefined,
     paidOn: undefined,
+    estimate: undefined,
     customer: {
       id: 'c-oak-lane',
       name: 'Oak Lane Rentals',
@@ -105,8 +107,10 @@ function job(id: string): JobResponse {
     address: '48 Pine Ave, Austin, TX',
     description: `Job ${id}`,
     visits: [],
-    estimate: undefined,
     version: 0,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
   };
 }
 
@@ -119,7 +123,11 @@ function offline(): unknown {
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    ToastService,
+  ],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

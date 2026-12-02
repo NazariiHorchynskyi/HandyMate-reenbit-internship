@@ -241,7 +241,7 @@ internal static class ErrorCodes
     /// <summary>A Visit that is over (its day and its end have both passed) is changed or deleted (field error on <c>visitId</c>).</summary>
     public const string VisitPastLocked = JobErrorCodes.VisitPastLocked;
 
-    /// <summary>Cancel of a Completed Job (field error on <c>id</c>, Story 3.5).</summary>
+    /// <summary>Cancel of a Completed Job (Story 3.5), or the edit or delete of one (Story 3.6); field error on <c>id</c>.</summary>
     public const string JobCompletedLocked = JobErrorCodes.CompletedLocked;
 
     /// <summary>Cancel of a Job that is already Canceled (field error on <c>id</c>).</summary>
@@ -250,17 +250,50 @@ internal static class ErrorCodes
     /// <summary>Move to Active of a Job that is not Canceled (field error on <c>id</c>).</summary>
     public const string JobNotCanceled = JobErrorCodes.NotCanceled;
 
-    /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>).</summary>
+    /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>), or a Canceled Job is edited or deleted (on <c>id</c>, Story 3.6).</summary>
     public const string JobLocked = JobErrorCodes.JobLocked;
 
-    // Estimate codes (Story 4.1) are produced by Application handlers; the strings are defined once, in EstimateErrorCodes. The
-    // codes of the Line item fields (EstimateItemErrorCodes) are published with the form (4.1-T2 and 4.2), which gives them texts.
+    // Estimate codes (Stories 4.1 and 4.2) are produced by Application handlers; the strings are defined once, in
+    // EstimateErrorCodes and, for the Line item fields (each on items[i].field), in EstimateItemErrorCodes.
 
     /// <summary>A new Estimate without a Line item (field error on <c>items</c>).</summary>
     public const string EstimateItemsRequired = EstimateErrorCodes.ItemsRequired;
 
+    /// <summary>A new Estimate with more than 20 Line items (field error on <c>items</c>; the item fields are not checked).</summary>
+    public const string EstimateTooManyItems = EstimateErrorCodes.TooManyItems;
+
     /// <summary>The Job already has an Estimate, or a second tap tried to make one (409).</summary>
     public const string EstimateAlreadyExists = EstimateErrorCodes.AlreadyExists;
+
+    /// <summary>A delete the guard refuses on an Active Job whose Estimate is not a Draft (field error on <c>id</c>, Story 3.6); a Canceled or Completed Job answers with its lock code first.</summary>
+    public const string JobCannotBeDeleted = JobErrorCodes.CannotBeDeleted;
+
+    /// <summary>A Line item without a name, or with spaces only (field error).</summary>
+    public const string EstimateItemNameRequired = EstimateItemErrorCodes.NameRequired;
+
+    /// <summary>A Line item name over 100 characters after trimming (field error).</summary>
+    public const string EstimateItemNameTooLong = EstimateItemErrorCodes.NameTooLong;
+
+    /// <summary>A Line item name with a line break (field error).</summary>
+    public const string EstimateItemNameInvalid = EstimateItemErrorCodes.NameInvalid;
+
+    /// <summary>A Line item without a Unit price (field error).</summary>
+    public const string EstimateItemPriceRequired = EstimateItemErrorCodes.PriceRequired;
+
+    /// <summary>A Line item Unit price below 0, above 999,999.99 or with more than 2 decimal places (field error).</summary>
+    public const string EstimateItemPriceOutOfRange = EstimateItemErrorCodes.PriceOutOfRange;
+
+    /// <summary>A Line item without a Type (field error).</summary>
+    public const string EstimateItemTypeRequired = EstimateItemErrorCodes.TypeRequired;
+
+    /// <summary>A Line item without the tax flag (field error).</summary>
+    public const string EstimateItemTaxableRequired = EstimateItemErrorCodes.TaxableRequired;
+
+    /// <summary>A Line item without a quantity (field error).</summary>
+    public const string EstimateItemQuantityRequired = EstimateItemErrorCodes.QuantityRequired;
+
+    /// <summary>A Line item quantity below 1 or above 999 (field error).</summary>
+    public const string EstimateItemQuantityOutOfRange = EstimateItemErrorCodes.QuantityOutOfRange;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)

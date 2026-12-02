@@ -1,0 +1,131 @@
+<!-- The form is drawn again when Choose customer or the Visit sheet closes; the page's signals keep every value. -->
+@switch (child()) {
+  @case ('chooseCustomer') {
+    <app-choose-customer (chosen)="onChosen($event)" (closed)="closeChild()" />
+  }
+  @case ('visit') {
+    <app-visit-sheet
+      [visit]="editedVisit()"
+      [canDelete]="canDeleteVisit()"
+      [locked]="visitsReadOnly"
+      [unsaved]="true"
+      [otherVisits]="otherVisits()"
+      (saved)="onVisitSaved($event)"
+      (deleted)="onVisitDeleted()"
+      (closed)="closeChild()"
+    />
+  }
+  @default {
+    <form [formRoot]="form">
+      <app-sheet
+        [heading]="heading()"
+        [dirty]="dirty() || saving()"
+        (closeRequested)="footer.requestClose($event)"
+      >
+        <div class="column">
+          @if (failure(); as failed) {
+            <app-banner
+              [variant]="failed.variant"
+              announce="alert"
+              [actionLabel]="
+                failed.action === 'retry'
+                  ? 'Try again'
+                  : failed.action === 'reload'
+                    ? 'Reload'
+                    : undefined
+              "
+              [busy]="saving()"
+              (action)="onBannerAction()"
+              >{{ failed.message }}</app-banner
+            >
+          }
+
+          <!-- Edit job has no Customer and no Visits part: they are changed elsewhere. -->
+          @if (!editing()) {
+            <div>
+              <p class="label">Customer <span aria-hidden="true">*</span></p>
+              <app-customer-row
+                [customer]="customer()"
+                [invalid]="customerErrors().length > 0"
+                [errorId]="customerErrorId"
+                (pressed)="chooseCustomer()"
+              />
+              @if (customerErrors().length > 0) {
+                <app-field-error [errorId]="customerErrorId" [messages]="customerErrors()" />
+              }
+            </div>
+          }
+
+          <div>
+            <label class="label" for="job-address">Address</label>
+            <input
+              id="job-address"
+              class="input"
+              type="text"
+              [formField]="form.address"
+              autocomplete="off"
+              autocapitalize="words"
+              [attr.aria-invalid]="addressErrors().length > 0 ? 'true' : null"
+              [attr.aria-describedby]="addressErrors().length > 0 ? addressErrorId : null"
+            />
+            @if (addressErrors().length > 0) {
+              <app-field-error [errorId]="addressErrorId" [messages]="addressErrors()" />
+            }
+          </div>
+
+          <div>
+            <label class="label" for="job-description"
+              >Job description <span aria-hidden="true">*</span></label
+            >
+            <textarea
+              id="job-description"
+              class="input description"
+              rows="3"
+              [formField]="form.description"
+              autocapitalize="sentences"
+              [attr.aria-invalid]="descriptionErrors().length > 0 ? 'true' : null"
+              [attr.aria-describedby]="descriptionErrors().length > 0 ? descriptionErrorId : null"
+              (keydown.enter)="blockEnter($event)"
+              (input)="keepOneLine($event)"
+            ></textarea>
+            @if (descriptionErrors().length > 0) {
+              <app-field-error [errorId]="descriptionErrorId" [messages]="descriptionErrors()" />
+            }
+          </div>
+
+          @if (!editing()) {
+            <div>
+              <h3 class="label">Visits <span aria-hidden="true">*</span></h3>
+              <app-visits-part
+                [visits]="visits()"
+                [invalid]="visitsErrors().length > 0"
+                [errorId]="visitsErrorId"
+                [readOnly]="visitsReadOnly"
+                (addPressed)="addVisit()"
+                (opened)="openVisit($event)"
+              />
+              @if (visitsErrors().length > 0) {
+                <app-field-error [errorId]="visitsErrorId" [messages]="visitsErrors()" />
+              }
+            </div>
+          }
+
+          <p class="visually-hidden" role="status">
+            @if (saving()) {
+              Saving the job…
+            }
+          </p>
+        </div>
+
+        <app-form-footer
+          #footer
+          appSheetFooter
+          [dirty]="dirty()"
+          [busy]="saving()"
+          [saving]="saving()"
+          (closed)="closed.emit()"
+        />
+      </app-sheet>
+    </form>
+  }
+}

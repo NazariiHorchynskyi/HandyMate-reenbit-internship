@@ -411,18 +411,140 @@ public sealed partial class JobsControllerTests
             await AssertValidationFailedAsync(response));
     }
 
+    [Fact]
+    public async Task Twenty_Line_items_return_201_and_are_all_saved()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+
+        using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()), new
+        {
+            items = Enumerable.Range(1, 20).Select(index => EstimateItem($"Item {index}", 10m, "Service", false, 1)).ToArray(),
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var items = (await ReadJsonAsync(response)).GetProperty("items").EnumerateArray().ToArray();
+        Assert.Equal(Enumerable.Range(1, 20).Select(index => $"Item {index}"), items.Select(item => item.GetProperty("name").GetString()));
+        Assert.Equal(20, await CountLineItemsAsync(factory, provider));
+    }
+
+    [Fact]
+    public async Task More_than_20_Line_items_return_400_only_too_many_items_on_items_and_save_nothing()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+        object?[] items =
+        [
+            new { name = " ", unitPrice = -1, type = "Service", taxable = true, quantity = 0 },
+            null,
+            .. Enumerable.Range(0, 19).Select(_ => EstimateItem("Valve", 45m, "Material", true, 2)),
+        ];
+
+        using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()), new { items });
+
+        Assert.Equal([("items", EstimateErrorCodes.TooManyItems)], await AssertValidationFailedAsync(response));
+        Assert.Equal(0, await CountEstimatesAsync(factory, provider));
+        var (_, estimate) = await CreateEstimateAsync(client, provider);
+        Assert.Equal("E-0001", estimate.GetProperty("number").GetString());
+    }
+
+    [Fact]
+    public async Task A_quantity_of_999_is_saved_and_one_of_1000_or_0_is_out_of_range_on_items_i_quantity()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var refusedJob = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+        var savedJob = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+
+        using var refused = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(refusedJob.GetProperty("id").GetGuid()), new
+        {
+            items = new[]
+            {
+                EstimateItem("Valve", 45m, "Material", true, 999),
+                EstimateItem("Labor", 80m, "Service", false, 1000),
+                EstimateItem("Tape", 2m, "Material", true, 0),
+            },
+        });
+
+        Assert.Equal(
+            [
+                ("items[1].quantity", EstimateItemErrorCodes.QuantityOutOfRange),
+                ("items[2].quantity", EstimateItemErrorCodes.QuantityOutOfRange),
+            ],
+            await AssertValidationFailedAsync(refused));
+        Assert.Equal(0, await CountEstimatesAsync(factory, provider));
+
+        using var saved = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(savedJob.GetProperty("id").GetGuid()), new
+        {
+            items = new[] { EstimateItem("Valve", 45m, "Material", true, 999) },
+        });
+
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+        var estimate = await ReadJsonAsync(saved);
+        Assert.Equal(999, Assert.Single(estimate.GetProperty("items").EnumerateArray()).GetProperty("quantity").GetInt32());
+        Assert.Equal("E-0001", estimate.GetProperty("number").GetString());
+    }
+
+    [Fact]
+    public async Task More_than_20_Line_items_on_a_Canceled_Job_is_job_locked_and_on_a_Job_with_an_Estimate_is_409()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var tooMany = new { items = Enumerable.Range(0, 21).Select(_ => EstimateItem("Valve", 45m, "Material", true, 2)).ToArray() };
+        var canceled = await LockJobAsync(
+            client, provider, await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak")), "Canceled");
+        var (jobWithEstimate, _) = await CreateEstimateAsync(client, provider);
+
+        using var locked = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(canceled.GetProperty("id").GetGuid()), tooMany);
+        using var exists = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobWithEstimate), tooMany);
+
+        Assert.Equal([("jobId", ErrorCodes.JobLocked)], await AssertValidationFailedAsync(locked));
+        await AssertEstimateAlreadyExistsAsync(exists);
+        Assert.Equal(1, await CountEstimatesAsync(factory, provider));
+    }
+
     [Theory]
     [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Hours","taxable":true,"quantity":1}]}""")]
     [InlineData("""{"items":[{"name":"Valve","unitPrice":"45","type":"Material","taxable":true,"quantity":1}]}""")]
     [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Material","taxable":true,"quantity":"2"}]}""")]
     [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Material","taxable":true,"quantity":1.5}]}""")]
     [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Material","taxable":"yes","quantity":1}]}""")]
+    [InlineData("""{"items":[{"name":"Valve","unitPrice":45,"type":"Material","taxable":true,"quantity":3000000000}]}""")]
     public async Task An_unreadable_Line_item_returns_400_validation_failed_without_field_errors(string json)
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var provider = await SignUpAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+        using var request = new HttpRequestMessage(HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()))
+        {
+            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", provider.AccessToken);
+
+        using var response = await client.SendAsync(request);
+
+        await AssertUnreadableBodyAsync(response);
+        Assert.Equal(0, await CountEstimatesAsync(factory, provider));
+    }
+
+    // The test server does not enforce [RequestSizeLimit] (Kestrel does), so this test runs the API on Kestrel.
+    [Fact]
+    public async Task A_create_body_over_the_size_limit_returns_400_validation_failed_without_field_errors_and_saves_nothing()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        factory.UseKestrel(0);
+        factory.StartServer();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+        var json = JsonSerializer.Serialize(new { items = new[] { EstimateItem(new string('a', 65 * 1024), 45m, "Material", true, 2) } });
         using var request = new HttpRequestMessage(HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()))
         {
             Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
@@ -548,6 +670,20 @@ public sealed partial class JobsControllerTests
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         return await dbContext.Database
             .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM Estimates WHERE ProviderId = {provider.Id}")
+            .SingleAsync();
+    }
+
+    /// <summary>The Line items of the Provider's Estimates in the database, read past the API.</summary>
+    private static async Task<int> CountLineItemsAsync(ApiFactory factory, SignedUpProvider provider)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        return await dbContext.Database
+            .SqlQuery<int>($"""
+                SELECT COUNT(*) AS [Value]
+                FROM EstimateLineItems AS item JOIN Estimates AS estimate ON estimate.Id = item.EstimateId
+                WHERE estimate.ProviderId = {provider.Id}
+                """)
             .SingleAsync();
     }
 

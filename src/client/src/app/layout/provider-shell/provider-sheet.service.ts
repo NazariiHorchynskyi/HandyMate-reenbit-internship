@@ -82,11 +82,15 @@ export class ProviderSheetService {
     this.history.leave();
   }
 
-  /** The sheet is done: `url` opens in place of the sheet's history entry, so Back returns to where it was opened. */
+  /**
+   * The sheet is done: `url` opens in place of the sheet's history entry, so Back returns to where it was opened. The
+   * navigation is marked (`OVERLAY_REPLACED_KEY`): the sheet's entry had no router navigation, so `AppHistoryService`
+   * counts `url` as a new entry after the screen under the sheet.
+   */
   private navigate(url: string): void {
     this.hide();
-    this.history.release();
-    void this.router.navigateByUrl(url, { replaceUrl: true });
+    // The extras of `release()` replace the sheet's entry and mark it, so the shell history counts the screen as new.
+    void this.router.navigateByUrl(url, this.history.release());
   }
 
   /** Back from the sheet's entry: closes what is on top of the sheet, and asks first when something would be lost. */

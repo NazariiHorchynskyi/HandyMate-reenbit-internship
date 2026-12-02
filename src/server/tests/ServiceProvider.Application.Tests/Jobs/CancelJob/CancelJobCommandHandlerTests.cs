@@ -43,7 +43,7 @@ public sealed class CancelJobCommandHandlerTests
 
         var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, Version: 0), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.Changed, result.Status);
+        Assert.Equal(JobChangeStatus.Changed, result.Status);
         Assert.Same(readBack, result.Job);
         Assert.Equal(JobStatus.Canceled, _job.Status);
         Assert.Equal(new DateOnly(2026, 11, 24), _job.CanceledOn);
@@ -55,13 +55,27 @@ public sealed class CancelJobCommandHandlerTests
     }
 
     [Fact]
+    public async Task A_Job_deleted_on_another_device_right_after_the_save_is_not_found()
+    {
+        // The cancel was saved, but the read back finds nothing: another device deleted the Job in between (Story 3.6).
+        Given(Nov26Visit);
+        _repository.GetAsync(_job.Id, Arg.Any<CancellationToken>()).Returns((JobDetails?)null);
+
+        var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, Version: 0), CancellationToken.None);
+
+        Assert.Equal(JobChangeStatus.NotFound, result.Status);
+        Assert.Null(result.Job);
+        await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task A_missing_or_another_Providers_Job_is_not_found_and_saves_nothing()
     {
         Given(Nov26Visit);
 
         var result = await _handler.HandleAsync(new CancelJobCommand(Guid.NewGuid(), Version: 0), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.NotFound, result.Status);
+        Assert.Equal(JobChangeStatus.NotFound, result.Status);
         Assert.Null(result.Job);
         Assert.Equal(JobStatus.Active, _job.Status);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
@@ -76,7 +90,7 @@ public sealed class CancelJobCommandHandlerTests
 
         var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, Version: 0), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.ChangedElsewhere, result.Status);
+        Assert.Equal(JobChangeStatus.ChangedElsewhere, result.Status);
         Assert.Equal(JobStatus.Active, _job.Status);
         Assert.Null(_job.CanceledOn);
         Assert.Equal(1, _job.Version);
@@ -92,7 +106,7 @@ public sealed class CancelJobCommandHandlerTests
 
         var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, Version: 0), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.ChangedElsewhere, result.Status);
+        Assert.Equal(JobChangeStatus.ChangedElsewhere, result.Status);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
@@ -104,7 +118,7 @@ public sealed class CancelJobCommandHandlerTests
 
         var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, _job.Version), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.Invalid, result.Status);
+        Assert.Equal(JobChangeStatus.Invalid, result.Status);
         Assert.Equal([new JobError(JobErrorCodes.CompletedLocked, "id")], result.Errors);
         Assert.Equal(JobStatus.Completed, _job.Status);
         Assert.Null(_job.CanceledOn);
@@ -120,7 +134,7 @@ public sealed class CancelJobCommandHandlerTests
 
         var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, _job.Version), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.Invalid, result.Status);
+        Assert.Equal(JobChangeStatus.Invalid, result.Status);
         Assert.Equal([new JobError(JobErrorCodes.AlreadyCanceled, "id")], result.Errors);
         Assert.Equal(new DateOnly(2026, 11, 20), _job.CanceledOn);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
@@ -135,7 +149,7 @@ public sealed class CancelJobCommandHandlerTests
 
         var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, Version: 0), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.ChangedElsewhere, result.Status);
+        Assert.Equal(JobChangeStatus.ChangedElsewhere, result.Status);
         Assert.Null(result.Job);
         await _repository.DidNotReceiveWithAnyArgs().GetAsync(default, default);
     }
@@ -152,7 +166,7 @@ public sealed class CancelJobCommandHandlerTests
 
         var result = await _handler.HandleAsync(new CancelJobCommand(_job.Id, Version: 0), CancellationToken.None);
 
-        Assert.Equal(JobStatusChangeStatus.Changed, result.Status);
+        Assert.Equal(JobChangeStatus.Changed, result.Status);
         Assert.Equal(new DateOnly(2026, 11, expectedDay), _job.CanceledOn);
     }
 
@@ -170,7 +184,10 @@ public sealed class CancelJobCommandHandlerTests
             _job.Description,
             [],
             1,
-            null);
+            CanBeDeleted: false,
+            HasDraftDocuments: false,
+            HasExpenses: false,
+            Estimate: null);
         _repository.GetAsync(_job.Id, Arg.Any<CancellationToken>()).Returns(readBack);
         return readBack;
     }

@@ -17,7 +17,7 @@
   margin-block-end: var(--spacing-4);
 }
 
-// A failed load has no counter row, so the error banner keeps its own gap below the search field.
+// A failed load has no counter row, so the load error keeps its own gap below the search field.
 .load-error {
   margin-block-start: var(--spacing-4);
 }

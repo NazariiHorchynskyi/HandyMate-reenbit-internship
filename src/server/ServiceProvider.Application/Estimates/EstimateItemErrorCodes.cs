@@ -1,9 +1,8 @@
 ﻿namespace ServiceProvider.Application.Estimates;
 
 /// <summary>
-/// The field codes of one Line item, each on <c>items[i].field</c> (Design Note 4.1-T1, section 2). Not in the Api's
-/// <c>ErrorCodes</c> yet: the client has no texts for them until the form (4.1-T2 and 4.2) is built, and every published code
-/// needs one.
+/// The field codes of one Line item, each on <c>items[i].field</c> (Design Note 4.1-T1, section 2), published in the Api's
+/// <c>ErrorCodes</c> with their texts since Design Note 4.2-T1.
 /// </summary>
 public static class EstimateItemErrorCodes
 {

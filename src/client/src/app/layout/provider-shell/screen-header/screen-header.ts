@@ -33,7 +33,8 @@ interface HeaderState {
  *
  * A screen can also give a worded back ("‹ Home", `ScreenHeaderService.setBack`): the title is then centred between
  * it and the right side. Until the navigation it starts has ended, the app is not stable (`PendingTasks`): a browser
- * Back arrives in a task of its own. With `alwaysUrl` it opens its URL in place of going back.
+ * Back arrives in a task of its own. With `alwaysUrl` it opens its URL in place of going back; with `run` it calls the
+ * screen's `run` and does nothing else.
  *
  * Back goes to the previous screen through the browser history, or to the screen's tab when there is no in-app
  * screen before it (`AppHistoryService`). The bell shows "Coming soon" until Epic 4.
@@ -112,10 +113,14 @@ export class ScreenHeader {
   }
 
   /**
-   * The worded back: its URL with `alwaysUrl`, else as ←, with the app kept unstable until the navigation it starts
-   * has ended.
+   * The worded back: the screen's `run` when it gives one, its URL with `alwaysUrl`, else as ←, with the app kept
+   * unstable until the navigation it starts has ended.
    */
-  protected backTo({ url, alwaysUrl }: HeaderBack): void {
+  protected backTo({ url, alwaysUrl, run }: HeaderBack): void {
+    if (run) {
+      run();
+      return;
+    }
     if (alwaysUrl) {
       void this.router.navigateByUrl(url);
       return;

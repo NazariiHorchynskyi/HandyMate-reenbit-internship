@@ -1,12 +1,15 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   Directive,
   ElementRef,
+  Injector,
   Resource,
   TemplateRef,
+  afterNextRender,
   contentChild,
+  effect,
   inject,
   input,
   output,
@@ -52,7 +55,9 @@ export class ScreenContent {
  *   `errorText` (announced, `role="alert"`) and a **Try again** text button that emits `retry`, in one row when there
  *   is room (desktop) and under the text when there is not (phone); under it, centred, the optional `errorHint`. Try again first moves the focus to the host (`tabindex="-1"`, no ring), so it does not fall to
  *   `<body>` when the button goes with the error.
- *   With `errorLook="centered"` the error is the centred `LoadError` instead (3.7-T2).
+ *   With `errorLook="centered"` the error is the centred `LoadError` instead (3.7-T2). When the error replaces what had
+ *   the focus (a reload of content on screen failed), the host takes the focus, so it does not fall to `<body>`; focus
+ *   anywhere else (the header, the tab bar) is left where it is.
  * - `content`: the content template.
  *
  * ```html
@@ -145,6 +150,8 @@ export class ScreenState {
   readonly retry = output();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
 
   protected readonly skeleton = contentChild(ScreenSkeleton);
   protected readonly content = contentChild(ScreenContent);
@@ -163,6 +170,22 @@ export class ScreenState {
     ),
     { initialValue: false },
   );
+
+  constructor() {
+    // The error replaced the content (and its focused control): the focus stays in the screen, not on `<body>`.
+    effect(() => {
+      if (this.state() === 'error') {
+        afterNextRender(() => this.keepFocus(), { injector: this.injector });
+      }
+    });
+  }
+
+  private keepFocus(): void {
+    const active = this.document.activeElement;
+    if (active === null || active === this.document.body || this.host.contains(active)) {
+      this.host.focus();
+    }
+  }
 
   protected tryAgain(): void {
     this.host.focus();

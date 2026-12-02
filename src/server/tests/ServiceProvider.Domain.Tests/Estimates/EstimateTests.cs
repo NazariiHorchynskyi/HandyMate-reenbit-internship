@@ -193,10 +193,45 @@ public sealed class EstimateTests
         AssertNothingChanged(provider, job);
     }
 
+    [Fact]
+    public void An_Estimate_can_have_20_Line_items()
+    {
+        var (provider, job, customer) = Given();
+
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [.. Enumerable.Repeat(Valve, 20)]);
+
+        Assert.Equal(20, estimate.Items.Count);
+        Assert.Equal(Enumerable.Range(0, 20), estimate.Items.Select(item => item.Position));
+    }
+
+    [Fact]
+    public void An_Estimate_with_21_Line_items_is_refused_and_does_not_use_a_number()
+    {
+        var (provider, job, customer) = Given();
+
+        var exception = Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [.. Enumerable.Repeat(Valve, 21)]));
+
+        Assert.Equal("items", exception.ParamName);
+        Assert.Contains("20", exception.Message, StringComparison.Ordinal);
+        AssertNothingChanged(provider, job);
+    }
+
+    [Fact]
+    public void A_quantity_of_999_is_allowed()
+    {
+        var (provider, job, customer) = Given();
+
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve with { Quantity = 999 }]);
+
+        Assert.Equal(999, Assert.Single(estimate.Items).Quantity);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void A_quantity_of_0_or_less_is_refused_and_does_not_use_a_number(int quantity)
+    [InlineData(1000)]
+    [InlineData(int.MaxValue)]
+    public void A_quantity_out_of_1_to_999_is_refused_and_does_not_use_a_number(int quantity)
     {
         var (provider, job, customer) = Given();
 

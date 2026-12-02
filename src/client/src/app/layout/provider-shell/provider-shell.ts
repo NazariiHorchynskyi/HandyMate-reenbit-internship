@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { APP_UPDATE_BANNER_SOURCE } from '../../app-update/app-update-banner';
 import { CurrentUserService } from '../../auth/current-user.service';
 import { EMAIL_UNVERIFIED_BANNER_SOURCE } from '../../auth/email-unverified-banner';
@@ -9,6 +11,7 @@ import { ToastService } from '../../shared/ui/toast/toast.service';
 import { CompanyProfileDraftService } from '../../features/company-profile/company-profile-draft.service';
 import { TaxAndTimeZoneService } from '../../features/tax-and-time-zone/tax-and-time-zone.service';
 import { AppHistoryService } from './app-history.service';
+import { APP_HISTORY } from '../../shared/history/app-history';
 import { MainNav } from './main-nav/main-nav';
 import { PROVIDER_ROUTES, ProviderAction, navItemsOf } from './provider-routes';
 import { ProviderSheetService } from './provider-sheet.service';
@@ -33,6 +36,9 @@ import { ViewportService } from './viewport.service';
  * the same reason as the toast: it dies with the shell, so Sign out clears it. `ProviderSheetService` (the sheet that
  * the navigation opens over the live screen, with its history entry) is created with the shell for the same reason, and
  * `<ng-container appSheetHost>` shows that sheet after the navigation, over everything.
+ *
+ * A screen whose deepest route has `data.fullScreen` (the new Estimate form, Design Note 4.1-T2 build, decision 1)
+ * shows no tab bar and no rail, read on each `NavigationEnd`; its sticky action bar then sits on the bottom edge.
  */
 @Component({
   selector: 'app-provider-shell',
@@ -41,6 +47,8 @@ import { ViewportService } from './viewport.service';
     // "A new version is ready." with Reload; reads the root AppUpdateService (Design Note 1.1-T12).
     APP_UPDATE_BANNER_SOURCE,
     AppHistoryService,
+    // What features see of it (Design Note 3.6-T2): they never import the shell.
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
     CompanyProfileDraftService,
     CurrentUserService,
     EMAIL_UNVERIFIED_BANNER_SOURCE,
@@ -51,16 +59,16 @@ import { ViewportService } from './viewport.service';
     ToastService,
   ],
   template: `
-    @if (isDesktop()) {
+    @if (isDesktop() && !fullScreen()) {
       <app-main-nav [items]="items" (activated)="openSheet($event)" />
     }
-    <main class="content">
+    <main class="content" [class.full-screen]="fullScreen()">
       <app-screen-header />
       <app-banner-outlet />
       <app-toast-outlet />
       <router-outlet />
     </main>
-    @if (!isDesktop()) {
+    @if (!isDesktop() && !fullScreen()) {
       <app-main-nav [items]="items" (activated)="openSheet($event)" />
     }
     <ng-container appSheetHost />
@@ -72,6 +80,16 @@ export class ProviderShell {
   protected readonly items = navItemsOf(PROVIDER_ROUTES);
   protected readonly isDesktop = inject(ViewportService).isDesktop;
   private readonly sheets = inject(ProviderSheetService);
+  private readonly router = inject(Router);
+
+  /** The deepest route asks for the whole screen: no tab bar and no rail. */
+  protected readonly fullScreen = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => isFullScreen(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: isFullScreen(this.router.routerState.snapshot.root) },
+  );
 
   constructor() {
     inject(AppHistoryService);
@@ -81,4 +99,13 @@ export class ProviderShell {
   protected openSheet(action: ProviderAction): void {
     void this.sheets.open(action.loadSheet);
   }
+}
+
+/** The deepest active route has `data.fullScreen`. */
+function isFullScreen(root: ActivatedRouteSnapshot): boolean {
+  let route = root;
+  while (route.firstChild) {
+    route = route.firstChild;
+  }
+  return route.data['fullScreen'] === true;
 }

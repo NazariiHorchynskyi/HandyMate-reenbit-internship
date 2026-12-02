@@ -236,12 +236,14 @@ describe('ArchivedCustomersPage', () => {
     );
     await settle();
 
-    expect(query('app-screen-state app-banner')?.textContent).toContain(
-      "Couldn't load. Check your signal and try again.",
+    expect(query('app-screen-state app-load-error')?.textContent).toContain("Couldn't load.");
+    expect(query('app-screen-state app-load-error')?.textContent).toContain(
+      'Check your signal and try again.',
     );
+    expect(query('app-screen-state app-banner')).toBeNull();
     expect(counter()).toBeUndefined();
 
-    await tap(query('app-screen-state app-banner button'));
+    await tap(query('app-screen-state app-load-error button'));
     expect(listCustomers).toHaveBeenCalledTimes(2);
     expect(rowNames()).toHaveLength(3);
   });
