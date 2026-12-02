@@ -2029,7 +2029,7 @@ As a Provider, I want to see all my Estimates in one list, so that I can find an
 - Given the tab, then a "Search estimates" field with a magnifier and the hint "Customer or job" is above the list, and under it a line with how many Estimates there are, for example "6 estimates", with no total.
 - Given the Provider types in the search, then the list shows the Estimates whose Customer's name or Job title contains the words typed, in any order and in any case; the number isn't searched; there are no filters.
 - Given a search, then the line shows how many are found, for example "1 estimate found".
-- Given the search finds nothing, then the line shows "0 estimates found" and the list shows "No estimates found for ‘gazebo’."
+- Given the search finds nothing, then the line shows "0 estimates found" and the list shows "No estimates found for 'gazebo'." (straight quotes: BA decision, 2 Dec 2026)
 - Given the Provider has no Estimates, then the tab shows "No estimates yet." and "Tap Add estimate to create one."
 - Given the tab, then **Add estimate** is pinned at the bottom (Story 4.14).
 
@@ -2044,7 +2044,7 @@ As a Provider, I want to add an Estimate from the Estimates list and choose its 
 - Given Choose job, then it lists only the Provider's **Active** jobs that have **no Estimate and no Invoice**, by created date, newest first.
 - Given a job card, then it shows the Job title in bold, the Customer's name, the address, and "Next visit MM/DD/YYYY · purpose" when the Job has a visit.
 - Given the Provider types in the search, then the list shows jobs whose title, Customer's name or address contains the words typed.
-- Given the search finds nothing, then the sheet shows "No jobs found." and "Jobs that already have an estimate or an invoice aren't shown."
+- Given the search finds nothing, then the sheet shows "No jobs found for 'gutter'." and "Jobs that already have an estimate or an invoice aren't shown." (BA decision, 2 Dec 2026)
 - Given Choose job, when the Provider taps a job, then the sheet closes, the Job field shows only the Job title, the Job title appears under "Estimate" in bold, and the For card fills with that Job's Customer: name, address and phone.
 - Given a job is chosen, when the Provider taps the Job field again, then Choose job opens and another job can be chosen; the items stay.
 - Given the form opened from the list, then **Save** is active only when a Job is chosen and there is at least one Line item.

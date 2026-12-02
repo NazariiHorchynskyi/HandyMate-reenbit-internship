@@ -188,7 +188,13 @@ The product's brand voice lives in DESIGN.md (Brand & Style). This section cover
 
 **Empty states and "yet"** (BA decision, 1 Dec 2026): an empty list says "No … yet.", for example "No customers yet.", "No active jobs yet.", "No canceled jobs yet."; "yet" means "there is nothing here now, but there will be". Search with no match and texts bound to a time span don't take "yet": "No items found.", "No one called 'Lin'.", "No jobs found for 'gutter'.", "No visits in the next 3 days.".
 
-**Search with no match** (BA decision, 1 Dec 2026): one line that says nothing was found, for example "No jobs found for 'gutter'."; no "Check the spelling." or other hint under it. Where the screen offers an action instead, it stays, for example "Add 'Lin' as a new customer" on Customers.
+**Search with no match** (BA decisions, 1 and 2 Dec 2026): when a search finds nothing, the list area shows one line that says nothing was found:
+- for Jobs, Estimates and Invoices the line names what was searched for and repeats the words typed, in straight quotes: "No jobs found for 'gutter'.", "No estimates found for 'gazebo'.", "No invoices found for 'gazebo'.";
+- no icon above it: the search field already has one;
+- no "Check the spelling." or other hint under it; the only exception is a line that says why some items are not in the list, as on Choose job: "No jobs found for 'gutter'." and "Jobs that already have an estimate or an invoice aren't shown.";
+- where the screen offers an action instead, it stays, for example "Add 'Lin' as a new customer" on Customers and Choose customer, **Add new item** on My Items and Choose items.
+
+**Quotes** (BA decision, 2 Dec 2026): on-screen texts use straight quotes, 'gutter' and "gutter", never curly ones ‘gutter’ or “gutter”; for example "No jobs found for 'gutter'.", "Add 'Lin' as a new customer".
 
 **Formats** (NFR-6): amounts as **$1,234.56**, negatives as **−$45.00**, dates as **11/06/2026**, times as **8:00 AM–12:00 PM**. A weekday may be added in front ("Thu, 11/05/2026") `[ASSUMPTION]`. Document numbers are always shown: **E-0001**, **I-0001** (FR-40).
 
