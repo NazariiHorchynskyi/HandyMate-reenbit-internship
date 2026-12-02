@@ -135,3 +135,20 @@ Four points from the mentor's review of part 2b, fixed on the same branch in new
 4. **`container-type: inline-size` on the `FormFooter` host.** With size containment the host has no width of its own, so a row or shrink-to-fit parent could squeeze it to 0. Moving the containment to an inner wrapper would keep the same risk, because the wrapper would have no intrinsic width either. So the container query is gone: Cancel and Save are a wrapping flex row whose basis puts the wrap at the same 14rem (two bases and the gap). At normal text they sit side by side as before; at 200% text on a phone each takes a whole row, Cancel first. `FormFooter` is used by My Items (`ItemForm`), the Customer form, New job, the Visit sheet (each in the sheet's `.footer`, a block) and the new Estimate form (in `StickyActionBar`'s `.content`, a block). Every parent is a block, so the footer's width never depended on its content there.
 
 Review (bmad-review: adversarial, edge case, verification gap) found the swallowed Back after the fallback, the profile read that could block opening the Estimate, and missing tests. These are fixed. Deferred to `deferred-work.md`: the router's late answer after the fallback, the words shown when the navigation away does not happen, and a log line for the fallback.
+
+### QA findings (PR #369)
+The QA session tested the build at 360 px, at 150% text and at 200% text (180 × 400, or a 32 px default font). Two cases failed; both are fixed in a new commit:
+
+- **The Estimate row on the Job screen broke the number letter by letter at large text.** The left side could shrink to nothing while the Subtotal and the chip kept their width, and the number allowed breaks anywhere. Now the row is a size container (it is `width: 100%` in a block, so its width never comes from its content) and under 16 rem the two sides stack, as the Line item rows do: "Estimate E-0001" and "Created …" take the whole width, the Subtotal and the chip go under them, and › stays on the right. The number and the date break only between words, and the Subtotal never wraps. A 360 px phone at normal text gives about 18.6 rem, so the layout `job_with_estimate_360` is unchanged.
+- **On the Estimate screen at 200% "Not taxable" stuck out of its Line item card.** In the stacked row the chip now has `max-width: 100%` and may wrap between its words, with a radius of half a line, so one line keeps the pill shape. Normal text is unchanged.
+
+Answers to the QA questions:
+
+1. **Layout or build at large text?** The build is the reference: side by side does not fit at 200% on a phone, so Cancel and Save stack (Cancel first) and the S or M badge sits above the name. The layout `estimate_large_text_360` is not redrawn.
+2. **Was the footer stacked at 200% before?** No. The stacked footer at large text came with this task (review point 4 above); at normal text it is as before.
+3. **Phones and words at large text.** In the For card and the company block a word now breaks only when it alone is wider than the line. A phone is drawn as two parts, "(555)" and "234-5678", each kept whole: a phone that fits its line never wraps. At 200% on a phone it cannot fit (about 240 px of text in a For card about 166 px wide), so it wraps only after the area code, never at the hyphen or inside the digits.
+4. **Should the Estimate row stack at large text?** Yes, fixed as described above.
+5. **The For card's address.** It is the Job's own address as the server gives it (`JobResponse.address`), the same line the Job screen shows. A Job made "without its own address" got one from the New job form, which fills an empty Address with the first Customer's first Address (3.x). The form never falls back to the Customer's address itself.
+
+Not this task: the bottom tab bar at 200% (the shell) and the "Confirm your email…" banner at 200% are other components, reported to the team; Subtotal and its amount on two lines at 200% stay as they are.
+
