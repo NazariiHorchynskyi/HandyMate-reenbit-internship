@@ -5,6 +5,27 @@
 // The sheet is the shared `app-sheet` and the row the shared `app-item-row`; this file has the search, Add new item,
 // the box, the limit flag and the footer buttons.
 
+// The inactive look of Save (nothing ticked) and Add new item (at the limit): sunken grey with grey text, as on the
+// Estimate form (4.1-T2); no pressed colour.
+@mixin inactive-button {
+  border-color: transparent;
+  color: var(--color-ink-disabled);
+  background-color: var(--color-surface-sunken);
+  cursor: default;
+
+  // Not left to the order of the rules: the pressed colour of the button mixins has the same specificity.
+  &:active,
+  &:hover {
+    background-color: var(--color-surface-sunken);
+  }
+
+  // High contrast: the fill is gone, so the inactive button shows in the system's disabled colour.
+  @media (forced-colors: active) {
+    color: GrayText;
+    border: rem(2px) solid GrayText;
+  }
+}
+
 // Takes the focus on open (E2) from code only, so no ring: it is not a control. It covers the sheet body's padding, so
 // the browser has nothing to scroll when it takes the focus (else the search would start cut off at the top).
 .content {
@@ -42,9 +63,13 @@
   padding-inline-start: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3));
 }
 
-// Add new item: full width, 56 px, outlined; always shown.
+// Add new item: full width, 56 px, outlined; always shown, inactive at the limit.
 .add-new {
   @include button-secondary;
+
+  &[aria-disabled='true'] {
+    @include inactive-button;
+  }
 }
 
 .rows {
@@ -151,19 +176,11 @@
   @include button-secondary;
 }
 
-// Inactive (nothing ticked): sunken grey with grey text, as on the Estimate form (4.1-T2); no pressed colour.
+// Inactive with nothing ticked.
 .save {
   @include button-primary;
 
   &[aria-disabled='true'] {
-    color: var(--color-ink-disabled);
-    background-color: var(--color-surface-sunken);
-    cursor: default;
-
-    // High contrast: the fill is gone, so the inactive Save shows in the system's disabled colour.
-    @media (forced-colors: active) {
-      color: GrayText;
-      border: rem(2px) solid GrayText;
-    }
+    @include inactive-button;
   }
 }

@@ -289,6 +289,20 @@ describe('ItemPicker', () => {
     return save.disabled || save.getAttribute('aria-disabled') === 'true';
   }
 
+  /** Add new item is inactive: `aria-disabled="true"`, so it stays in the Tab order and is read as dimmed. */
+  function addNewInactive(): boolean {
+    return button('Add new item').getAttribute('aria-disabled') === 'true';
+  }
+
+  /** The Add new item form, or null. */
+  function addNewForm(): HTMLElement | null {
+    return (
+      [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+        (candidate) => labelledBy(candidate) === 'Add new item',
+      ) ?? null
+    );
+  }
+
   /** `first` comes before `second` in the page. */
   function isBefore(first: Node, second: Node): boolean {
     return (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
@@ -612,7 +626,71 @@ describe('ItemPicker', () => {
       expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual(MY_ITEMS_ORDER);
       expect(text(dialog())).not.toContain('You can add');
       expect(saveInactive()).toBe(false);
+      expect(addNewInactive()).toBe(false);
     });
+
+    it('at the limit makes Add new item inactive but still a named button, and active again after an untick', async () => {
+      await open(ITEMS, 2);
+      expect(addNewInactive()).toBe(false);
+      await tapRow('Paint touch-up');
+      expect(addNewInactive()).toBe(false);
+
+      await tapRow('AC repair');
+
+      expect(addNewInactive()).toBe(true);
+      expect(button('Add new item').disabled).toBe(false);
+
+      await tapRow('AC repair');
+
+      expect(addNewInactive()).toBe(false);
+    });
+
+    it('at the limit a tap on Add new item opens nothing and shows "You can add 2 more items.", again on each tap', async () => {
+      await open(ITEMS, 2);
+      await tapRow('Paint touch-up');
+      await tapRow('AC repair');
+      const region = dialog().querySelector('[role="status"]');
+      expect(text(region!)).toBe('');
+
+      await tapButton('Add new item');
+
+      expect(addNewForm()).toBeNull();
+      expect(text(region!)).toBe(limitText(2));
+      const first = region!.firstElementChild;
+
+      await tapButton('Add new item');
+
+      expect(addNewForm()).toBeNull();
+      expect(text(region!)).toBe(limitText(2));
+      expect(region!.firstElementChild).not.toBe(first);
+      expect(results()).toStrictEqual([]);
+      expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual(['AC repair', 'Paint touch-up']);
+
+      await tapRow('AC repair');
+
+      expect(text(region!)).toBe('');
+      expect(addNewInactive()).toBe(false);
+    });
+
+    it.each([0, -1, -5])(
+      'with room %i ticks no row, makes Add new item inactive and opens nothing on its tap',
+      async (room) => {
+        await open(ITEMS, room);
+
+        expect(addNewInactive()).toBe(true);
+        await tapRow('AC repair');
+        expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual([]);
+        // Counted as 0; the wording for 0 is the BA's open question 2, so only today's text is pinned.
+        expect(text(dialog())).toContain(limitText(0));
+
+        await tapButton('Add new item');
+
+        expect(addNewForm()).toBeNull();
+        expect(saveInactive()).toBe(true);
+        await tapButton('Save');
+        expect(results()).toStrictEqual([]);
+      },
+    );
   });
 
   describe('search and empty texts', () => {
@@ -690,7 +768,7 @@ describe('ItemPicker', () => {
       }
     });
 
-    it('returns one item when Save and a second submit come in the same tick with Save to My Items unchecked', async () => {
+    it('adds one item when Save and a second submit come in the same tick with Save to My Items unchecked', async () => {
       await open(ITEMS);
       await tapButton('Add new item');
       const form = [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
@@ -740,7 +818,13 @@ describe('ItemPicker', () => {
       formElement.requestSubmit();
       await settle();
 
+      // The picker comes back with the one new item ticked (the BA's answer of 2 Dec); Save returns it.
       expect(createItem).not.toHaveBeenCalled();
+      expect(results()).toStrictEqual([]);
+      expect(
+        rows().filter((candidate) => text(candidate).includes('Gutter cleaning')),
+      ).toHaveLength(1);
+      await tapButton('Save');
       expect(results()).toStrictEqual([
         {
           kind: 'added',
@@ -751,7 +835,40 @@ describe('ItemPicker', () => {
       ]);
     });
 
-    it('returns one result even when the form reports two before the caller removes the picker', async () => {
+    it('shows "Saved to My Items." once and adds one item when the form reports two saves before the picker shows again', async () => {
+      const showToast = vi.spyOn(TestBed.inject(ToastService), 'show');
+      await open(ITEMS);
+      await tapButton('Add new item');
+      const form = fixture.debugElement.query(By.directive(ItemForm));
+      const created = {
+        id: 'id-new',
+        name: 'Gutter cleaning',
+        unitPrice: 120,
+        type: CatalogItemType.Service,
+        taxStatus: TaxStatus.Taxable,
+        version: 0,
+      };
+
+      form.triggerEventHandler('saved', created);
+      form.triggerEventHandler('saved', created);
+      await settle();
+
+      expect(showToast.mock.calls).toEqual([['Saved to My Items.']]);
+      expect(
+        rows().filter((candidate) => text(candidate).includes('Gutter cleaning')),
+      ).toHaveLength(1);
+      await tapButton('Save');
+      expect(results()).toStrictEqual([
+        {
+          kind: 'added',
+          items: [
+            { name: 'Gutter cleaning', unitPrice: 120, type: 'Service', taxStatus: 'Taxable' },
+          ],
+        },
+      ]);
+    });
+
+    it('adds one item even when the form reports two before the picker shows again', async () => {
       await open(ITEMS);
       await tapButton('Add new item');
       const form = fixture.debugElement.query(By.directive(ItemForm));
@@ -767,6 +884,11 @@ describe('ItemPicker', () => {
       form.triggerEventHandler('entered', typed);
       await settle();
 
+      expect(results()).toStrictEqual([]);
+      expect(
+        rows().filter((candidate) => text(candidate).includes('Gutter cleaning')),
+      ).toHaveLength(1);
+      await tapButton('Save');
       expect(results()).toStrictEqual([
         {
           kind: 'added',

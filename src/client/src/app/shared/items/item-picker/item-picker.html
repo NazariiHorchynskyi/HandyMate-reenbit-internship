@@ -23,7 +23,15 @@
         />
       </div>
 
-      <button class="add-new" type="button" (click)="addNew()">Add new item</button>
+      <!-- Inactive at the limit: still in the Tab order and read as dimmed; the tap shows the limit text. -->
+      <button
+        class="add-new"
+        type="button"
+        [attr.aria-disabled]="full() ? 'true' : null"
+        (click)="addNew()"
+      >
+        Add new item
+      </button>
 
       <app-screen-state
         [state]="state()"
@@ -63,12 +71,12 @@
     </div>
 
     <div appSheetFooter class="footer">
-      <!-- In the DOM before the text, so a screen reader announces the limit after a refused tick. -->
+      <!-- In the DOM before the text, so a screen reader announces the limit after a refused tap. -->
       <div class="limit-region" role="status">
         @if (limitReached()) {
-          <!-- Re-created on each refused tick, so a screen reader announces it again. -->
+          <!-- Re-created on each refused tap, so a screen reader announces it again. -->
           @for (refusal of [refusals()]; track refusal) {
-            <p class="limit">You can add {{ roomLeft() }} more items.</p>
+            <p class="limit">You can add {{ room() }} more items.</p>
           }
         }
       </div>
