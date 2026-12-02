@@ -60,6 +60,9 @@ export function estimateJob(more: Partial<JobResponse> = {}): JobResponse {
       },
     ],
     version: 0,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
     ...more,
   };
 }

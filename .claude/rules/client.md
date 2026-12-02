@@ -90,7 +90,7 @@ src/client/
         │   ├── jobs/                 # Jobs tab: jobs-page/ (the Jobs list, /jobs: tabs Active, Completed and Canceled, search, groups; tab and
         │   │                         #   search in the URL as `?tab=` and `?q=`), job-tabs/ (the tabs), job-row/ (a row, with the status chip on Completed and
         │   │                         #   Canceled), job-groups.ts (groupJobs, matchJobs, tabOf: pure, with the server's `today`), jobs.routes.ts;
-        │   │                         #   job.service.ts (JobsClient: list, createJob, get, visits, cancel, moveToActive, update, delete;
+        │   │                         #   job.service.ts (JobsClient: list, createJob, get, visits, cancel, moveToActive, updateJob as `update`, deleteJob as `delete`;
         │   │                         #   `visitsOn`: VisitsClient.listVisits, the Visits of the day before, that day and the next day);
         │   │                         #   job-form/ (JobForm: the New job sheet, opened by Add job in the bar over the live screen with no route, and Edit job with `job`
         │   │                         #   (no Customer or Visits part; `saved`, `reloadRequested`; the Job screen renders it):

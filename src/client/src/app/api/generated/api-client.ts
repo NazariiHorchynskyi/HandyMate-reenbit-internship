@@ -4063,9 +4063,9 @@ export interface JobResponse {
     visits: VisitResponse[];
     /** The edit-conflict version: 0 for a new Job. */
     version: number;
-    /** Whether the Job can be deleted now: only an Active Job can (Story 3.6). */
+    /** Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft can (Stories 3.6 and 4.1). */
     canBeDeleted: boolean;
-    /** Whether a delete also removes a Draft Estimate or Invoice; always false until Epics 4–5. */
+    /** Whether a delete also removes a Draft Estimate or Invoice; an Invoice comes with Epic 5. */
     hasDraftDocuments: boolean;
     /** Whether a delete also removes Expenses; always false until Epic 6. */
     hasExpenses: boolean;

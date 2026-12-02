@@ -74,9 +74,9 @@ public static class DependencyInjection
         services.AddScoped<IJobRepository, JobRepository>();
         services.AddScoped<IEstimateRepository, EstimateRepository>();
         services.AddScoped<IEstimateReader, EstimateReader>();
+        services.AddScoped<IVisitListReader, VisitListReader>();
         services.AddScoped<IJobListReader, JobListReader>();
         services.AddScoped<IHomeReader, HomeReader>();
-        services.AddScoped<IVisitListReader, VisitListReader>();
         services.AddHealthChecks()
             .AddCheck<DatabaseReadyHealthCheck>(DatabaseReadyHealthCheck.Name, tags: [HealthCheckTags.Ready]);
 

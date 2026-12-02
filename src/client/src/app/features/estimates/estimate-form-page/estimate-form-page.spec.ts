@@ -19,6 +19,7 @@ import {
   SwaggerException,
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { OVERLAY_EXIT_FALLBACK_MS } from '../../../shared/history/overlay-history';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { JobService } from '../../jobs/job.service';
@@ -143,6 +144,8 @@ describe('EstimateFormPage', () => {
           useValue: { create, get: getEstimate, job: readJob, profile: readProfile },
         },
         { provide: JobService, useValue: { get: jobScreenGet } },
+        // The Job screen asks the shell's history for `backTo`; this test has no shell.
+        { provide: APP_HISTORY, useValue: { backTo: () => Promise.resolve(true) } },
         {
           provide: CurrentUserService,
           useValue: {

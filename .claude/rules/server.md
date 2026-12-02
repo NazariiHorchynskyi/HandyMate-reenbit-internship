@@ -76,8 +76,8 @@ src/server/
 │   │   ├── EstimateStatus.cs         # Draft, Approved, NotApproved or Canceled; the database CHECK CK_Estimates_Status allows only these
 │   │   └── EstimateRules.cs          # The number format and the quantity rule (name and price keep the My Items rules)
 │   ├── Jobs/
-│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate (Cancel and MoveToActive change its status)
-│   │   │                             #   Update (description and address), CanBeDeleted and GuardDelete (Story 3.6)
+│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate (Cancel and MoveToActive change its status);
+│   │   │                             #   Update (description and address), CanBeDeleted (the status and the Estimate's status) and GuardDelete (Story 3.6)
 │   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Position = entered order, Version) with its own id; no Provider of its own, reached only through its Job
 │   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: a Completed or Canceled Job (job.locked, first), too many Visits, the only Visit, a Visit that is over
 │   │   ├── JobStatus.cs              # Active, Completed (only Job.Complete, Epic 8) or Canceled; the database CHECK CK_Jobs_Status allows only these
@@ -129,10 +129,9 @@ src/server/
 │   ├── Home/
 │   │   └── GetHome/                  # GetHomeQuery + handler (the Provider's local now from the clock and time zone), IHomeReader port, HomeData (today, business name, hasJobs, Visits), HomeVisit (id-only ToString)
 │   ├── Jobs/
-│   │   ├── CreateJob/, GetJob/, UpdateJob/, DeleteJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/  # Command (or Query) + handler for each use case; create, edit and the status changes read the saved Job back
+│   │   ├── CreateJob/, GetJob/, UpdateJob/, DeleteJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/
+│   │   │                             # Command (or Query) + handler for each use case; create, edit and the status changes read the saved Job back
 │   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit), JobList (today + rows)
-│   │   ├── JobStatusRuleErrors.cs, JobStatusChange.cs  # A broken status rule to its code on id; the shared save and read back of a status change
-│   │   ├── JobStatusChangeResult.cs, JobStatusChangeStatus.cs  # Outcomes of canceling a Job or moving it to Active
 │   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
 │   │   ├── JobStatusRuleErrors.cs, JobRuleErrors.cs  # A broken status rule, or a broken edit or delete rule (public), to its code on id
 │   │   ├── JobChange.cs              # The shared save and read back of an edit or a status change (a Job deleted meanwhile is not found)
@@ -164,8 +163,9 @@ src/server/
 │   │   ├── HomeReader.cs             # Home: business name and hasJobs in one small query; the Visits of Active Jobs in the next 3 days that are not over, in one projection
 │   │   ├── VisitSql.cs               # The shared "Visit is not over" expression, used by JobListReader and HomeReader
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
-│   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits), read with the Visits by date, start time and the entered order and the delete facts, find (tracked,
-│   │   │                             #   for Visit changes), Customer check; it also loads the Job's Estimate and adds the Estimate summary (number, status, subtotal) to the Job read
+│   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits, and a Draft Estimate with its Line items), read with the Visits by date, start time and the
+│   │   │                             #   entered order and the delete facts (CanBeDeleted and HasDraftDocuments from the Estimate's status), find (tracked, for changes), Customer check;
+│   │   │                             #   it also loads the Job's Estimate and adds the Estimate summary (number, status, subtotal) to the Job read
 │   │   ├── EstimateRepository.cs     # Adds an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider version are told apart
 │   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description and the company block live from the profile (logo link signed)
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
@@ -184,7 +184,7 @@ src/server/
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # AuthController, EmailConfirmationController, PasswordResetController, MeController,
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
-│   │                                 #   EstimatesController, HomeController, StatusController, VisitsController (GET /api/visits?date=)
+│   │                                 #   EstimatesController, HomeController, VisitsController (GET /api/visits?date=), StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims

@@ -5083,11 +5083,11 @@
           },
           "canBeDeleted": {
             "type": "boolean",
-            "description": "Whether the Job can be deleted now: only an Active Job can (Story 3.6)."
+            "description": "Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft can (Stories 3.6 and 4.1)."
           },
           "hasDraftDocuments": {
             "type": "boolean",
-            "description": "Whether a delete also removes a Draft Estimate or Invoice; always false until Epics 4–5."
+            "description": "Whether a delete also removes a Draft Estimate or Invoice; an Invoice comes with Epic 5."
           },
           "hasExpenses": {
             "type": "boolean",

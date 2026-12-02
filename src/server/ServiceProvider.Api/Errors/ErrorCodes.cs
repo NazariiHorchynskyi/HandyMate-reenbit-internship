@@ -262,7 +262,7 @@ internal static class ErrorCodes
     /// <summary>The Job already has an Estimate, or a second tap tried to make one (409).</summary>
     public const string EstimateAlreadyExists = EstimateErrorCodes.AlreadyExists;
 
-    /// <summary>A Job the delete guard refuses (field error on <c>id</c>, Story 3.6); no Job reaches it before Epic 4.</summary>
+    /// <summary>A delete the guard refuses on an Active Job whose Estimate is not a Draft (field error on <c>id</c>, Story 3.6); a Canceled or Completed Job answers with its lock code first.</summary>
     public const string JobCannotBeDeleted = JobErrorCodes.CannotBeDeleted;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
