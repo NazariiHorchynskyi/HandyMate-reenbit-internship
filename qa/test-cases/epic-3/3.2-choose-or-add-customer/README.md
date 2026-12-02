@@ -6,7 +6,7 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 - AC numbers follow the order of the criteria in `epics.md`: AC1 the Choose customer screen, AC2 the list (order, rows, own Customers only, loading and error), AC3 tapping a Customer, AC4 "‹ New job", AC5 the search, AC6 no Customers, AC7 all archived, AC8 no match and "Add '…' as a new customer", AC9 New customer always visible, AC10 the Customer form from New customer, AC11 saving it, AC12 a phone of another Customer, AC13 closing New job after adding a Customer, AC14 closing the Customer form.
 - **Test accounts:** `qa+mi1@[domain]` and, for TC-3.2-11 and TC-3.2-12, `qa+0107@[domain]` (no Customers before the run). Password `Plumber2026`.
 - **Test data:** the Customers of `qa+mi1@[domain]` from Story 3.1, named here by role: **Customer A** with a phone `(555) 562-3847` and an Address; **Customer B** with no Address; **Customer C** with a phone `(555) 824-7158` and an Address; **Customer D** with no phone; `Test Discard Customer` (archived in TC-3.2-02).
-- **Run status (2026-12-02):** TC-3.2-01 to TC-3.2-10 passed on the iPhone (iPhone 12 Pro, iOS 27.2.1, Safari); TC-3.2-11 to TC-3.2-13 not run yet; Android not run yet.
+- **Run status (2026-12-02):** all 13 cases passed on the iPhone (iPhone 12 Pro, iOS 27.2.1, Safari); found [BUG-013](../../../bugs/epic-3/3.2-choose-or-add-customer/BUG-013.md) (#394) in TC-3.2-08; Android not run yet.
 - **Not tested here:** "only my own Customers" (AC2): checked in [TC-3.1-12](../3.1-add-job-new-job-form/TC-3.1-12.md); the loading skeleton (AC2): too fast to see on staging; the warning sentence for a duplicate phone (AC12): not agreed yet.
 
 | ID | Title | Covers | Priority |
