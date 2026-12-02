@@ -1,0 +1,62 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "item_picker.html": {
+      "h": 800,
+      "title": "Choose items \u00b7 nothing ticked, Save inactive (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 0
+    },
+    "item_picker_selected.html": {
+      "h": 800,
+      "title": "Choose items \u00b7 two ticked, Save active (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 0
+    },
+    "item_picker_limit.html": {
+      "h": 800,
+      "title": "Choose items \u00b7 You can add 2 more items (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 0
+    },
+    "add_new_item.html": {
+      "h": 882,
+      "title": "Add new item \u00b7 Save to My Items ticked (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 1940
+    },
+    "add_new_item_unticked.html": {
+      "h": 882,
+      "title": "Add new item \u00b7 Save to My Items unticked (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 1940
+    },
+    "item_picker_toast.html": {
+      "h": 800,
+      "title": "Estimate form \u00b7 toast Saved to My Items (360 px)",
+      "w": 360,
+      "x": 880,
+      "y": 1940
+    },
+    "item_picker_large_text.html": {
+      "h": 1763,
+      "title": "Choose items \u00b7 200% text (360 px)",
+      "w": 360,
+      "x": 0,
+      "y": 3880
+    },
+    "add_new_item_large_text.html": {
+      "h": 1364,
+      "title": "Add new item \u00b7 200% text (360 px)",
+      "w": 360,
+      "x": 440,
+      "y": 3880
+    }
+  }
+}

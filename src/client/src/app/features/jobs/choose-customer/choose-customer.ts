@@ -246,7 +246,7 @@ export class ChooseCustomer {
       }
     } catch {
       if (current()) {
-        this.toast.show(CUSTOMER_LOAD_ERROR_MESSAGE);
+        this.toast.show(CUSTOMER_LOAD_ERROR_MESSAGE, { icon: false });
       }
     } finally {
       if (this.duplicateRead() === read) {

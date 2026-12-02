@@ -142,7 +142,7 @@ export class ScreenHeader {
   }
 
   protected showNotifications(): void {
-    this.toast.show(NOTIFICATIONS_COMING_SOON);
+    this.toast.show(NOTIFICATIONS_COMING_SOON, { icon: false });
   }
 
   private read(): HeaderState {
