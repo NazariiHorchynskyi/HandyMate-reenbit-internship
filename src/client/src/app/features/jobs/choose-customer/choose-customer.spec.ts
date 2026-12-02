@@ -857,6 +857,22 @@ describe('ChooseCustomer', () => {
       expect(rowNames()).toEqual(ITEMS.map((item) => item.name));
       expect(listRequests()).toEqual([]);
     });
+
+    it('shows the Clear search button only with text; a tap empties the field, shows every Customer and focuses the field (BUG-015)', async () => {
+      await openChooser();
+      expect(findTappable('Clear search')).toBeNull();
+
+      await search('mike');
+      expect(rowNames()).toEqual([MIKE.name]);
+
+      await tap('Clear search');
+
+      expect(field('Search customers').value).toBe('');
+      expect(rowNames()).toEqual(ITEMS.map((item) => item.name));
+      expect(document.activeElement).toBe(field('Search customers'));
+      expect(findTappable('Clear search')).toBeNull();
+      expect(listRequests()).toEqual([]);
+    });
   });
 
   describe('empty and no findings', () => {
