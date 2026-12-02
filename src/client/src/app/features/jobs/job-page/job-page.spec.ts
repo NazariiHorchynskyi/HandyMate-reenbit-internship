@@ -14,6 +14,7 @@ import {
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -34,7 +35,7 @@ import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 
 const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
 const ID = 'job-1';
-const LOAD_ERROR = "Couldn't load. Check your signal and try again.";
+const LOAD_ERROR = "Couldn't load.";
 const NOT_FOUND = 'This job no longer exists.';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 
@@ -61,6 +62,9 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     description: 'Replace the kitchen faucet',
     visits: [visit('2026-11-26', '09:00', 'Visit Alpha')],
     version: 0,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
     ...overrides,
   };
 }
@@ -79,7 +83,11 @@ function notFoundWithoutBody(): unknown {
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    ToastService,
+  ],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -381,6 +389,10 @@ describe('JobPage', () => {
       await open();
 
       expect(text(root())).toContain(LOAD_ERROR);
+      expect(text(root())).toContain('Check your signal and try again.');
+      expect(root().querySelector('app-load-error')).not.toBeNull();
+      expect(root().querySelector('app-banner')).toBeNull();
+      expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
       expect(showsAnyPart()).toBe(false);
       expect(moreActions()).toBeNull();
       expect(back()).not.toBeNull();

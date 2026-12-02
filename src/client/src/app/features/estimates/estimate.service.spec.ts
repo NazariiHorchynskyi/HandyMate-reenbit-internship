@@ -79,6 +79,9 @@ const JOB: JobResponse = {
   visits: [],
   version: 0,
   estimate: undefined,
+  canBeDeleted: true,
+  hasDraftDocuments: false,
+  hasExpenses: false,
 };
 
 const PROFILE = {

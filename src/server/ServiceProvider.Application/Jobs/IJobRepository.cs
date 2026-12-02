@@ -3,7 +3,7 @@
 namespace ServiceProvider.Application.Jobs;
 
 /// <summary>
-/// Port: adds and reads the current Provider's Jobs (<see cref="Providers.ICurrentProvider"/>). Another Provider's Job
+/// Port: adds, reads and removes the current Provider's Jobs (<see cref="Providers.ICurrentProvider"/>). Another Provider's Job
 /// or Customer is never found, exactly like a missing one. Implemented in Infrastructure.
 /// </summary>
 public interface IJobRepository
@@ -25,10 +25,20 @@ public interface IJobRepository
     /// </summary>
     Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Removes a Job found with <see cref="FindAsync"/>; the next <see cref="SaveChangesAsync"/> deletes it with its Visits, and its Draft
+    /// Estimate with that Estimate's Line items, in one transaction. The Customer is not touched, and the Provider's last Estimate
+    /// number stays, so the number is never used again.
+    /// </summary>
+    void Remove(Job job);
+
     /// <summary>Whether the Customer exists and is the current Provider's; an archived Customer counts.</summary>
     Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken);
 
-    /// <summary>Saves the added Job and its Visits, or the change made to a Job found with <see cref="FindAsync"/>, in one transaction.</summary>
+    /// <summary>
+    /// Saves the added Job and its Visits, or the change made to (or the removal of) a Job found with <see cref="FindAsync"/>,
+    /// in one transaction.
+    /// </summary>
     /// <returns>True when saved; false when another save changed a loaded Job after it was loaded.</returns>
     Task<bool> SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -40,7 +40,7 @@ import { ChooseCustomerRow } from '../choose-customer-row/choose-customer-row';
 
 /**
  * The Customer that Choose customer hands to the New Job form: the part of `CustomerResponse` the form reads (the
- * contract of 3.1-T2b, `new-job-page.spec.ts`). From a list row, `addresses` holds at most the first Address.
+ * contract of 3.1-T2b, `job-form.spec.ts`). From a list row, `addresses` holds at most the first Address.
  */
 export interface ChosenCustomer {
   readonly id: string;
@@ -119,7 +119,6 @@ export class ChooseCustomer {
   private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
 
   protected readonly titleId = 'choose-customer-title';
-  protected readonly loadErrorText = CUSTOMER_LOAD_ERROR_MESSAGE;
   protected readonly skeletonRows = [1, 2, 3, 4, 5];
 
   protected readonly customers = rxResource({ stream: () => this.client.listCustomers() });

@@ -11,6 +11,7 @@ import {
   JobStatus,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -66,6 +67,9 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
       },
     ],
     version: 0,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
     ...overrides,
   };
 }
@@ -74,7 +78,11 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    ToastService,
+  ],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

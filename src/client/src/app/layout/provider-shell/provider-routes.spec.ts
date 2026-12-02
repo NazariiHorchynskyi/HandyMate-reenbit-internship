@@ -1,4 +1,4 @@
-import { NewJobPage } from '../../features/jobs/new-job-page/new-job-page';
+import { JobForm } from '../../features/jobs/job-form/job-form';
 import {
   PROVIDER_ROUTES,
   ProviderRoute,
@@ -89,7 +89,7 @@ describe('provider routes', () => {
     expect(action && !isTabLink(action)).toBe(true);
     if (action && !isTabLink(action)) {
       const sheet = await action.loadSheet();
-      expect(sheet).toBe(NewJobPage);
+      expect(sheet).toBe(JobForm);
     }
   });
 
