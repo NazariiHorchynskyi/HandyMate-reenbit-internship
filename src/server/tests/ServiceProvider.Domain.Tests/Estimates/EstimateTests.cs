@@ -333,6 +333,39 @@ public sealed class EstimateTests
     }
 
     [Fact]
+    public void The_mockup_example_gives_the_subtotal_tax_and_total_of_the_card()
+    {
+        var (provider, job, customer) = Given(taxRate: 8.25m);
+
+        var estimate = Estimate.Create(
+            provider,
+            job,
+            customer,
+            UtcNow,
+            [Valve with { UnitPrice = 90m, Quantity = 1 }, Labor with { UnitPrice = 120m, Quantity = 1 }]);
+
+        Assert.Equal(210m, estimate.Subtotal);
+        Assert.Equal(7.43m, estimate.Tax);
+        Assert.Equal(217.43m, estimate.Total);
+        Assert.Equal(8.25m, estimate.TaxRate);
+    }
+
+    [Fact]
+    public void The_subtotal_of_two_items_of_90_and_one_of_120_is_300()
+    {
+        var (provider, job, customer) = Given(taxRate: 8.25m);
+
+        var estimate = Estimate.Create(
+            provider,
+            job,
+            customer,
+            UtcNow,
+            [Valve with { UnitPrice = 90m, Quantity = 2 }, Labor with { UnitPrice = 120m, Quantity = 1 }]);
+
+        Assert.Equal(300m, estimate.Subtotal);
+    }
+
+    [Fact]
     public void The_tax_is_rounded_half_up_to_the_cent_and_the_total_is_the_subtotal_plus_the_tax()
     {
         var (provider, job, customer) = Given(taxRate: 10m);
