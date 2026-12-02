@@ -204,6 +204,29 @@ describe('ArchivedCustomersPage', () => {
     expect(listCustomers).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the Clear search button only with text; a tap empties the field, shows every customer and focuses the field (BUG-015)', async () => {
+    create(of({ items: ITEMS, archivedCount: 3 }));
+    await settle();
+    const clear = () => query<HTMLButtonElement>('button[aria-label="Clear search"]');
+    expect(clear()).toBeNull();
+
+    await search('lee');
+    expect(rowNames()).toEqual(['Mike Lee']);
+    expect(clear()).not.toBeNull();
+    expect(clear()?.type).toBe('button');
+
+    clear()!.click();
+    await settle();
+
+    const field = query<HTMLInputElement>('#archived-search')!;
+    expect(field.value).toBe('');
+    expect(rowNames()).toHaveLength(3);
+    expect(counter()).toBe('3 archived customers');
+    expect(document.activeElement).toBe(field);
+    expect(clear()).toBeNull();
+    expect(listCustomers).toHaveBeenCalledTimes(1);
+  });
+
   it('with nothing archived shows the empty state', async () => {
     create(of({ items: [], archivedCount: 0 }));
     await settle();

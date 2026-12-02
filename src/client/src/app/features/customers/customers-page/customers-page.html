@@ -3,6 +3,7 @@
   <div class="search">
     <app-icon name="search" />
     <input
+      #searchField
       id="customer-search"
       class="input"
       type="search"
@@ -11,6 +12,11 @@
       [value]="text()"
       (input)="onInput($event)"
     />
+    @if (text()) {
+      <button class="clear" type="button" aria-label="Clear search" (click)="clearSearch()">
+        <app-icon name="close" />
+      </button>
+    }
   </div>
 
   @if (state() !== 'loading') {

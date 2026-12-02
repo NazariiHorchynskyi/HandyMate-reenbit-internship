@@ -121,3 +121,20 @@
 
 ## 8. Estimate
 3 Hours.
+
+## 9. BUG-015 (#404)
+**The bug** (QA, 2 Dec 2026, Minor): the search fields did not have the same clear cross. Customers, Archived customers, Choose customer (Add job › Customer) and My Items had none; Jobs had a white ✕ on a dark grey disc, bigger than the magnifier. The rule, added on 2 Dec after these screens were built (BA decision; DESIGN.md › "Search field" was cited, but `DESIGN.md` has no such section yet): a plain cross on the right as soon as the field has text, no circle or fill, the same size, colour and line width as the magnifier, a tap target of at least 48 px; a tap empties the field and shows the full list.
+
+**BA answers** (2 Dec 2026): the cross is the same size as the magnifier, and the magnifier stays 24 px as before, so both icons are 24 px (the bug's mockup showed 20 px); after Clear the focus stays in the field, so the phone's keyboard may open, as Jobs already did.
+
+**What changed** (the search field only; nothing else on the screens):
+- **One look in one place:** the new `styles/_search-field.scss` has the field, the magnifier and the `.clear` button. `_list-page.scss` uses it (Customers, Archived customers, Jobs), and Choose customer and My Items use it in place of their own copies of the search rules. Both icons are 24 px, set with `width` and `height` on their `app-icon` elements, as the icon component's doc says; the `--spacing-icon` token is not overridden (code review), and the input's left padding has its own value from the same size (16 px inset + 24 px icon + 12 px gap). They are in `--color-ink-secondary` with the icon's 2 px line; the button has no background or border, is 48 px wide and as high as the field, and the input keeps 48 px on the right, so the text never runs under it. The browser's own cancel button stays hidden on every field.
+- **Jobs:** the disc and its own `.input` and `.clear` rules are gone from `jobs-page.scss`; the template, label and hint are unchanged.
+- **The same behaviour on the four other screens:** `@if (text())` shows the button, named "Clear search"; `clearSearch()` empties the text and focuses the field. Customers uses `UrlSearch.type('')`, as Jobs does, so `?q=` leaves the URL after the usual 300 ms; `UrlSearch` needed no `clear()`. The others keep the text in a signal.
+- **Not changed:** the Item picker (`shared/items/item-picker/`), which is used by no screen on `main`; it gets the cross on `feature/4.2`.
+
+**Tests** (written first, failing): one each for Customers, Archived customers, Choose customer and My Items (no button with no text, the button with text, a tap empties the field, shows every row and focuses the field), and one for Customers' `?q=`. The Jobs tests pass unchanged.
+
+**Checked** in Chrome (local stack, 360 px, normal text and 200%), on all five fields: no cross without text; with text the cross is the size of the magnifier in the same grey with the same line, on the white field; the button is 48 × 56 px (96 × 112 at 200%), the input's right padding the same; a tap empties the field, shows the full list (Customers 1 → 3, Jobs 1 → 4, My Items 0 → 4, Choose customer 1 → 3) and puts the focus in the field; the page stays 360 px wide. After the BA answers, both icons were measured again at 360 px on Customers: 24 × 24 px each, the input's left padding 52 px, a tap still empties the field, shows the full list and focuses the field. iOS Safari was not checked.
+
+**Files:** `styles/_search-field.scss` (new), `styles/_list-page.scss`; `jobs-page.scss`; `customers-page.html`, `.ts`; `archived-customers-page.html`, `.ts`; `choose-customer.html`, `.ts`, `.scss`; `my-items-page.html`, `.ts`, `.scss`; the four screens' specs (in the tests commit before this one).
