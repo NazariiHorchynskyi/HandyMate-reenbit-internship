@@ -24,12 +24,17 @@ import { OVERLAY_EXIT_FALLBACK_MS } from '../../../shared/history/overlay-histor
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
+import { CatalogItem } from '../../../shared/items/catalog-item';
+import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { EstimateService } from '../estimate.service';
 import { EstimateSheet } from '../estimate-sheet/estimate-sheet';
+import { EstimateLineItem } from '../estimate-views';
 import { ESTIMATES_ROUTES } from '../estimates.routes';
 import {
+  CATALOG_ITEMS,
   EstimatesHost,
   ITEMS,
+  LINE_ITEMS,
   JOB_ID,
   JOB_TITLE,
   ME,
@@ -111,6 +116,7 @@ describe('EstimateFormPage', () => {
   let readJob: ReturnType<typeof vi.fn<(id: string) => Observable<JobResponse>>>;
   let readProfile: ReturnType<typeof vi.fn<(id: string) => Observable<ProviderProfileResponse>>>;
   let jobScreenGet: ReturnType<typeof vi.fn<(id: string) => Observable<JobResponse>>>;
+  let listItems: ReturnType<typeof vi.fn<() => Observable<CatalogItem[]>>>;
   let user: WritableSignal<MeResponse | null>;
   let reloadMe: ReturnType<typeof vi.fn<() => Promise<void>>>;
 
@@ -124,6 +130,7 @@ describe('EstimateFormPage', () => {
     readJob = vi.fn(() => of(estimateJob()));
     readProfile = vi.fn(() => of(companyProfile()));
     jobScreenGet = vi.fn(() => of(estimateJob()));
+    listItems = vi.fn(() => of([...CATALOG_ITEMS]));
     user = signal<MeResponse | null>(ME);
     reloadMe = vi.fn(() => Promise.resolve());
     TestBed.configureTestingModule({
@@ -144,6 +151,10 @@ describe('EstimateFormPage', () => {
           useValue: { create, get: getEstimate, job: readJob, profile: readProfile },
         },
         { provide: JobService, useValue: { get: jobScreenGet } },
+        {
+          provide: CatalogItemService,
+          useValue: { list: listItems, create: vi.fn(), update: vi.fn(), get: vi.fn() },
+        },
         // The Job screen asks the shell's history for `backTo`; this test has no shell.
         { provide: APP_HISTORY, useValue: { backTo: () => Promise.resolve(true) } },
         {
@@ -194,8 +205,8 @@ describe('EstimateFormPage', () => {
     await settle();
   }
 
-  /** Puts Line items on the form through the Estimate sheet, as the picker of 4.2 will. */
-  async function giveItems(items: readonly CreateEstimateItemRequest[] = ITEMS): Promise<void> {
+  /** Puts Line items on the form straight through the Estimate sheet (the picker has its own tests below). */
+  async function giveItems(items: readonly EstimateLineItem[] = LINE_ITEMS): Promise<void> {
     const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet));
     expect(sheet, 'the Estimate sheet on the form').not.toBeNull();
     (sheet.componentInstance as EstimateSheet).items.set(items);
@@ -271,7 +282,7 @@ describe('EstimateFormPage', () => {
       '418 Cedar Lane, Springfield, IL 62704',
       '(555) 013-4472',
       'Items',
-      'Add item',
+      'Choose items',
       'Subtotal',
       'Tax',
       'Total',
@@ -309,7 +320,7 @@ describe('EstimateFormPage', () => {
     expect(whole).toMatch(total('Subtotal', '$0.00'));
     expect(whole).toMatch(total('Tax', '$0.00'));
     expect(whole).toMatch(total('Total', '$0.00'));
-    expect(button('Add item')).not.toBeNull();
+    expect(button('Choose items')).not.toBeNull();
     expect(isInactive(save())).toBe(true);
   });
 
@@ -390,7 +401,7 @@ describe('EstimateFormPage', () => {
     expect(whole).toContain(EstimateStatus.Draft);
     expect(whole).toContain('Created 12/01/2026');
     expect(whole).not.toContain('Sent');
-    for (const name of ['Cancel', 'Save', 'Add item']) {
+    for (const name of ['Cancel', 'Save', 'Choose items']) {
       expect(controlsNamed(root(), name), name).toHaveLength(0);
     }
     expect(create).toHaveBeenCalledOnce();
@@ -771,7 +782,7 @@ describe('EstimateFormPage', () => {
 
     expect(url()).toBe(FORM_URL);
     expect(text(root())).toContain(LOAD_ERROR);
-    expect(controlsNamed(root(), 'Add item')).toHaveLength(0);
+    expect(controlsNamed(root(), 'Choose items')).toHaveLength(0);
 
     readJob.mockReturnValue(of(estimateJob()));
     await tap(button('Try again'), 'Try again');
@@ -905,5 +916,410 @@ describe('EstimateFormPage', () => {
 
     expect(readJob).toHaveBeenCalledTimes(2);
     expect(text(root())).toContain(JOB_TITLE);
+  });
+
+  describe('Line items (Design Note 4.2-T3)', () => {
+    /** The Item picker's dialog, when it is open. */
+    function picker(): HTMLElement | null {
+      return root().querySelector<HTMLElement>('app-item-picker');
+    }
+
+    /** A button of the open picker (its Save is not the form's Save). */
+    function pickerButton(name: string): HTMLElement {
+      const found = controlsNamed(picker()!, name)[0];
+      expect(found, `${name} in the picker`).toBeTruthy();
+      return found;
+    }
+
+    function pickerRow(name: string): HTMLElement {
+      const found = [...picker()!.querySelectorAll<HTMLElement>('[role="checkbox"]')].find(
+        (candidate) => text(candidate).includes(name),
+      );
+      expect(found, `${name} in the picker`).toBeTruthy();
+      return found!;
+    }
+
+    /** Opens the picker, ticks the items in this order and saves them. */
+    async function addThrough(...names: string[]): Promise<void> {
+      await tap(button('Choose items'), 'Choose items');
+      for (const name of names) {
+        await tap(pickerRow(name), name);
+      }
+      await tap(pickerButton('Save'), 'Save in the picker');
+    }
+
+    /** The names of the rows on the form, in order, from their Remove buttons. */
+    function rowNames(): string[] {
+      return [...root().querySelectorAll<HTMLElement>('app-estimate-line')].map(
+        (line) =>
+          [...line.querySelectorAll<HTMLElement>('button')]
+            .map((candidate) => accessibleName(candidate))
+            .find((name) => name.startsWith('Remove '))
+            ?.slice('Remove '.length) ?? '',
+      );
+    }
+
+    it('reads My Items on each tap of Choose items and opens the picker with the Items; Cancel adds nothing', async () => {
+      await openForm();
+
+      await tap(button('Choose items'), 'Choose items');
+
+      expect(listItems).toHaveBeenCalledOnce();
+      expect(picker()).not.toBeNull();
+      expect(text(picker()!)).toContain('Hedge trimming');
+
+      await tap(pickerButton('Cancel'), 'Cancel in the picker');
+
+      expect(picker()).toBeNull();
+      expect(rowNames()).toEqual([]);
+      expect(isInactive(save())).toBe(true);
+
+      await tap(button('Choose items'), 'Choose items');
+
+      expect(listItems).toHaveBeenCalledTimes(2);
+    });
+
+    it('adds the ticked items as rows at the end, in tap order, with quantity 1 and Taxable from the tax status', async () => {
+      await openForm();
+
+      await addThrough('Mulch, 2 cubic yards', 'Hedge trimming');
+
+      expect(picker()).toBeNull();
+      expect(rowNames()).toEqual(['Mulch, 2 cubic yards', 'Hedge trimming']);
+      expect(text(root())).toMatch(/Subtotal\s*\$210\.00/);
+      expect(isInactive(save())).toBe(false);
+
+      await addThrough('Supply line');
+      expect(rowNames()).toEqual(['Mulch, 2 cubic yards', 'Hedge trimming', 'Supply line']);
+
+      await tap(save(), 'Save');
+      expect(create).toHaveBeenCalledWith(JOB_ID, [
+        {
+          name: 'Mulch, 2 cubic yards',
+          unitPrice: 90,
+          type: 'Material',
+          taxable: true,
+          quantity: 1,
+        },
+        { name: 'Hedge trimming', unitPrice: 120, type: 'Service', taxable: false, quantity: 1 },
+        { name: 'Supply line', unitPrice: 14, type: 'Material', taxable: true, quantity: 1 },
+      ]);
+    });
+
+    it('an item already on the form stays in the picker, grey and not tickable, so it is not added twice; ✕ brings it back', async () => {
+      await openForm();
+      await addThrough('Hedge trimming');
+
+      await tap(button('Choose items'), 'Choose items');
+      const added = pickerRow('Hedge trimming');
+
+      expect(added.getAttribute('aria-disabled')).toBe('true');
+      expect(text(added)).toContain('Already added');
+      expect(pickerRow('Supply line').getAttribute('aria-disabled')).toBeNull();
+
+      await tap(added, 'Hedge trimming');
+
+      expect(added.getAttribute('aria-checked')).toBe('false');
+      expect(isInactive(pickerButton('Save'))).toBe(true);
+
+      await tap(pickerButton('Cancel'), 'Cancel in the picker');
+      expect(rowNames()).toEqual(['Hedge trimming']);
+
+      await tap(controlsNamed(root(), 'Remove Hedge trimming')[0], '✕');
+      await tap(button('Choose items'), 'Choose items');
+
+      expect(pickerRow('Hedge trimming').getAttribute('aria-disabled')).toBeNull();
+    });
+
+    it('rows of two picker sessions have their own ids, and the request has no local id', async () => {
+      create.mockReturnValue(of(savedEstimate()));
+      await openForm();
+
+      await addThrough('Hedge trimming');
+      await addThrough('Supply line');
+
+      expect(rowNames()).toEqual(['Hedge trimming', 'Supply line']);
+      // + changes one row only.
+      await tap(controlsNamed(root(), 'Increase quantity of Supply line')[0], '+');
+      await tap(save(), 'Save');
+      const sent = create.mock.calls[0][1];
+      expect(sent.map((item) => item.quantity)).toEqual([1, 2]);
+      for (const item of sent) {
+        expect(Object.keys(item).sort()).toEqual([
+          'name',
+          'quantity',
+          'taxable',
+          'type',
+          'unitPrice',
+        ]);
+      }
+    });
+
+    it('+ and − change the quantity, Subtotal follows, and Save sends the quantities; ✕ removes the row', async () => {
+      await openForm();
+      await addThrough('Lawn mowing and edging', 'Hedge trimming');
+
+      await tap(controlsNamed(root(), 'Increase quantity of Hedge trimming')[0], '+');
+      await tap(controlsNamed(root(), 'Increase quantity of Hedge trimming')[0], '+');
+      expect(text(root())).toMatch(/Subtotal\s*\$425\.00/);
+
+      await tap(controlsNamed(root(), 'Remove Lawn mowing and edging')[0], '✕');
+      expect(rowNames()).toEqual(['Hedge trimming']);
+      expect(text(root())).toMatch(/Subtotal\s*\$360\.00/);
+
+      await tap(save(), 'Save');
+      expect(create).toHaveBeenCalledWith(JOB_ID, [
+        { name: 'Hedge trimming', unitPrice: 120, type: 'Service', taxable: false, quantity: 3 },
+      ]);
+    });
+
+    it('removing the last row brings back the grey rows and an inactive Save, and the form is no longer changed', async () => {
+      await openForm();
+      await addThrough('Hedge trimming');
+
+      await tap(controlsNamed(root(), 'Remove Hedge trimming')[0], '✕');
+
+      expect(root().querySelectorAll('.empty-row')).toHaveLength(2);
+      expect(isInactive(save())).toBe(true);
+      await tap(button('Cancel'), 'Cancel');
+      expect(discardDialog()).toBeNull();
+    });
+
+    it('a second tap on Choose items while My Items is on the way is ignored', async () => {
+      const answer = new Subject<CatalogItem[]>();
+      listItems.mockReturnValue(answer);
+      await openForm();
+
+      await tap(button('Choose items'), 'Choose items');
+      await tap(button('Choose items'), 'Choose items');
+
+      expect(listItems).toHaveBeenCalledOnce();
+      expect(picker()).toBeNull();
+
+      answer.next([...CATALOG_ITEMS]);
+      answer.complete();
+      await settle();
+
+      expect(picker()).not.toBeNull();
+    });
+
+    it('a failed read shows "Couldn\'t load…" with Try again, which reads again and opens the picker', async () => {
+      listItems.mockReturnValueOnce(throwError(() => offline()));
+      await openForm();
+
+      await tap(button('Choose items'), 'Choose items');
+
+      expect(picker()).toBeNull();
+      expect(text(root())).toContain(LOAD_ERROR);
+
+      await tap(button('Try again'), 'Try again');
+
+      expect(listItems).toHaveBeenCalledTimes(2);
+      expect(picker()).not.toBeNull();
+      expect(text(root())).not.toContain(LOAD_ERROR);
+    });
+
+    it('gives the picker the room left: with 18 rows a third tick is refused', async () => {
+      await openForm();
+      await giveItems(
+        Array.from({ length: 18 }, (_, index) => ({ ...LINE_ITEMS[0], id: `r-${index}` })),
+      );
+      await tap(button('Choose items'), 'Choose items');
+
+      await tap(pickerRow('Hedge trimming'), 'Hedge trimming');
+      await tap(pickerRow('Supply line'), 'Supply line');
+      await tap(pickerRow('Mulch, 2 cubic yards'), 'Mulch');
+
+      expect(text(picker()!)).toContain('You can add 2 more items.');
+    });
+
+    it('at 20 rows Choose items is inactive with "An estimate can have up to 20 items.", and a tap reads nothing', async () => {
+      await openForm();
+      await giveItems(
+        Array.from({ length: 20 }, (_, index) => ({ ...LINE_ITEMS[0], id: `r-${index}` })),
+      );
+
+      expect(isInactive(button('Choose items')!)).toBe(true);
+      expect(text(root())).toContain('An estimate can have up to 20 items.');
+
+      await tap(button('Choose items'), 'Choose items');
+
+      expect(listItems).not.toHaveBeenCalled();
+      expect(picker()).toBeNull();
+    });
+
+    it('Back with the picker open on an empty form closes the picker and keeps the form; the next Back returns to the Job', async () => {
+      await openForm();
+      await tap(button('Choose items'), 'Choose items');
+
+      location.back();
+      await settleAfterBack();
+
+      expect(picker()).toBeNull();
+      expect(url()).toBe(FORM_URL);
+      expect(discardDialog()).toBeNull();
+
+      location.back();
+      await settleAfterBack();
+
+      expect(url()).toBe(JOB_URL);
+    });
+
+    it('Back with the picker open on a form with rows closes the picker; the next Back asks "Discard changes?"', async () => {
+      await openForm();
+      await addThrough('Hedge trimming');
+      await tap(button('Choose items'), 'Choose items');
+
+      location.back();
+      await settleAfterBack();
+
+      expect(picker()).toBeNull();
+      expect(rowNames()).toEqual(['Hedge trimming']);
+      expect(url()).toBe(FORM_URL);
+
+      location.back();
+      await settleAfterBack();
+
+      expect(discardDialog()).not.toBeNull();
+      expect(url()).toBe(FORM_URL);
+    });
+
+    it('a Save refused with an estimate.* code shows its text with no Try again, and closes when the rows change', async () => {
+      create.mockReturnValue(
+        throwError(() => ({
+          type: 't',
+          title: 'x',
+          status: 400,
+          code: ApiProblemDetailsCode.Validation_failed,
+          errors: [{ field: 'items', code: 'estimate.too_many_items' }],
+        })),
+      );
+      await openForm();
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      expect(text(root())).toContain('An estimate can have up to 20 items.');
+      expect(button('Try again')).toBeNull();
+      expect(text(root())).not.toContain(SAVE_ERROR);
+
+      await tap(controlsNamed(root(), 'Increase quantity of Hedge trimming')[0], '+');
+
+      expect(text(root())).not.toContain('An estimate can have up to 20 items.');
+    });
+
+    it.each([
+      ['a string', 'oops'],
+      ['null and code-less entries', [null, {}, { code: 5 }]],
+    ])('a Save refused with errors as %s falls back to the save banner', async (_label, errors) => {
+      create.mockReturnValue(
+        throwError(() => ({
+          type: 't',
+          title: 'x',
+          status: 400,
+          code: ApiProblemDetailsCode.Validation_failed,
+          errors,
+        })),
+      );
+      await openForm();
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      expect(text(root())).toContain(SAVE_ERROR);
+    });
+
+    it('a Save refused with a code of another story (tax rate) shows the save banner, not a refusal', async () => {
+      create.mockReturnValue(
+        throwError(() => ({
+          type: 't',
+          title: 'x',
+          status: 400,
+          code: ApiProblemDetailsCode.Validation_failed,
+          errors: [{ field: 'items', code: 'estimate.tax_rate_required' }],
+        })),
+      );
+      await openForm();
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      expect(text(root())).toContain(SAVE_ERROR);
+    });
+
+    it('a catalog item with the same name but another price is not greyed out', async () => {
+      listItems.mockReturnValue(
+        of([{ ...CATALOG_ITEMS[1], unitPrice: 999 } as unknown as CatalogItem]),
+      );
+      await openForm();
+      await giveItems();
+
+      await tap(button('Choose items'), 'Choose items');
+
+      expect(pickerRow('Hedge trimming').getAttribute('aria-disabled')).toBeNull();
+    });
+
+    function tooManyItems(): unknown {
+      return {
+        type: 't',
+        title: 'x',
+        status: 400,
+        code: ApiProblemDetailsCode.Validation_failed,
+        errors: [{ field: 'items', code: 'estimate.too_many_items' }],
+      };
+    }
+
+    it('a refused Save banner closes when items are added through the picker', async () => {
+      create.mockReturnValue(throwError(tooManyItems));
+      await openForm();
+      await giveItems();
+      await tap(save(), 'Save');
+      expect(text(root())).toContain('An estimate can have up to 20 items.');
+
+      await addThrough('Supply line');
+
+      expect(text(root())).not.toContain('An estimate can have up to 20 items.');
+    });
+
+    it('a refused Save banner closes on the next Save, while the request is on its way', async () => {
+      create.mockReturnValueOnce(throwError(tooManyItems));
+      await openForm();
+      await giveItems();
+      await tap(save(), 'Save');
+      expect(text(root())).toContain('An estimate can have up to 20 items.');
+      create.mockReturnValue(new Subject<EstimateResponse>());
+
+      await tap(save(), 'Save');
+
+      expect(text(root())).not.toContain('An estimate can have up to 20 items.');
+    });
+
+    it('the "Couldn\'t load…" banner of a failed My Items read closes when the rows change', async () => {
+      listItems.mockReturnValueOnce(throwError(() => offline()));
+      await openForm();
+      await giveItems();
+      await tap(button('Choose items'), 'Choose items');
+      expect(text(root())).toContain(LOAD_ERROR);
+
+      await tap(controlsNamed(root(), 'Remove Hedge trimming')[0], '✕');
+
+      expect(text(root())).not.toContain(LOAD_ERROR);
+    });
+
+    it('My Items answering after Save was tapped opens no picker over the Save', async () => {
+      const answer = new Subject<CatalogItem[]>();
+      listItems.mockReturnValue(answer);
+      create.mockReturnValue(new Subject<EstimateResponse>());
+      await openForm();
+      await giveItems();
+
+      await tap(button('Choose items'), 'Choose items');
+      await tap(save(), 'Save');
+      answer.next([...CATALOG_ITEMS]);
+      answer.complete();
+      await settle();
+
+      expect(picker()).toBeNull();
+    });
   });
 });
