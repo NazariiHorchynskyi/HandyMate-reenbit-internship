@@ -6,13 +6,13 @@
 ## 1. What this touches
 **Client only.** The More screen (`/more`, `features/more/more-page/`) gets the look of the Story 1.6 mockups (#28, mockup 1); `layouts/more_options_360.png` is out of date.
 
-- **More screen:** two groups in this order, **Work** (My Items) and **Settings** (Company profile, Tax & Time zone, Account). My Items moves from Settings to Work. Each row is a blue line icon, the name and › on the right, with no hint under the name. The row "Tax and time zone" becomes "Tax & Time zone".
+- **More screen:** two groups in this order, **Work** (My Items) and **Settings** (Company profile, Tax & Time zone, Account). My Items moves from Settings to Work. Each row is a blue line icon, the name and › on the right, with no hint under the name. The row "Tax and time zone" becomes "Tax & Time zone", and so do the title of its screen and the browser tab (route `title`), so the row and the screen have one name.
 - **Estimates & Invoices** is not shown: its screen comes with Story 4.13. Adding it later is one line in `MORE_SECTIONS` plus its route.
 - **Shared code changed:** `shared/ui/icon` (new line icons for the rows).
 
 **The header of the four screens opened from More stays as it is today** (developer decision, 2 Dec 2026): ← on the left, the title, the Notifications bell on the right. The "‹ More" worded back of the issue and mockup 3 is not built.
 
-**Not in this task:** the "‹ More" worded back, the Estimates & Invoices screen and its row (Story 4.13), the bottom bar (BUG-007, done), the header of the main screens (Story 3.8), and everything inside the four screens. The screen header and the server are not changed.
+**Not in this task:** the "‹ More" worded back, the Estimates & Invoices screen and its row (Story 4.13), the bottom bar (BUG-007, done), the header of the main screens (Story 3.8), and everything inside the four screens other than the Tax & Time zone title. The screen header and the server are not changed.
 
 ## 2. Data flow
 1. The Provider taps More in the bar (or the side bar at 1024 px). `MorePage` draws `MORE_SECTIONS`: the Work card, then the Settings card; each row is a link with its icon (hidden from screen readers), its name and ›.
@@ -53,7 +53,7 @@
 
 ## 5. Risks and impact
 1. **Differs from the issue and mockup 3:** the four screens keep ← and the bell instead of "‹ More"; the "Done when" item about mockup 3 and the issue's tests for "‹ More" are dropped. The issue should be updated so QA doesn't check for it.
-2. **Existing tests:** `more-page.spec.ts` looks for "Tax and time zone" and for one Settings group; they change to the two groups and the new label "Tax & Time zone". The screen's own title and browser tab stay "Tax and time zone" (out of scope). The checks for `button[aria-label="Back"]` on Company profile and My Items stay.
+2. **Existing tests:** `more-page.spec.ts` looks for "Tax and time zone" and for one Settings group; they change to the two groups and the new label "Tax & Time zone". The Tax & Time zone screen's spec checks the new title too. The checks for `button[aria-label="Back"]` on Company profile and My Items stay.
 3. **Row layout:** icon, name and › on one row at 360 px and 200% text; a long name must wrap, not push › out.
 4. **Accessibility:** icons stay `aria-hidden`; the row's name stays the link's accessible name; the blue icon colour is decorative.
 
