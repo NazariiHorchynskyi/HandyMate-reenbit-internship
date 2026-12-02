@@ -230,6 +230,8 @@ export class TaxAndTimeZonePage {
   constructor() {
     const target = this.returnTarget();
     if (target) {
+      // No bell, as on the screen it returns to (layout tax_settings_from_estimate_360).
+      this.header.setBell(false);
       this.header.setBack({ label: target.label, url: target.url, stacked: true });
       this.destroyRef.onDestroy(() => this.header.clear());
     }

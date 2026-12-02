@@ -15,7 +15,8 @@ export interface EstimateTaxLine {
  * The grey totals panel at the end of the Estimate sheet (DESIGN.md "Totals block"; Design Notes 4.1-T2 build, decision
  * 3, and 4.3-T2 build, decision 2): Subtotal, the tax line ("Sales tax (8.25%)", or "Tax (8.25%)" with no name) only
  * when there is tax, then Total larger and bold; the amounts on the right. Nothing in it can be tapped. At large text
- * the tax name wraps on the left and its amount keeps its column. The sheet passes the formatted amounts.
+ * the tax line wraps as Subtotal does: when the name and the amount don't fit side by side, the amount moves under the
+ * name, so no word breaks. The sheet passes the formatted amounts.
  */
 @Component({
   selector: 'app-estimate-totals',
