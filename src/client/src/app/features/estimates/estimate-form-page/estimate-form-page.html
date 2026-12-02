@@ -33,6 +33,7 @@
             [customer]="v.customer"
             [editable]="true"
             [items]="items()"
+            [taxSettings]="v.taxSettings"
             (itemsChange)="onItemsChange($event)"
           />
         }
@@ -48,4 +49,14 @@
       (closed)="close()"
     />
   </app-sticky-action-bar>
+  @if (taxPrompt()) {
+    <app-confirm-dialog
+      [heading]="taxPromptText.heading"
+      [text]="taxPromptText.text"
+      [actionLabel]="taxPromptText.action"
+      [closable]="true"
+      (confirmed)="goToSettings()"
+      (cancelled)="closeTaxPrompt()"
+    />
+  }
 </form>

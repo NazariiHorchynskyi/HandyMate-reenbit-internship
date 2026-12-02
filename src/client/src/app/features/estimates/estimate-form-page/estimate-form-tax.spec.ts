@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -402,6 +403,26 @@ describe('EstimateFormPage: tax and totals', () => {
 
     expect(create).toHaveBeenCalledOnce();
     expect(create).toHaveBeenCalledWith(JOB_ID, TRIP_ITEMS);
+  });
+
+  it('after the round trip, Back on the form with the restored items asks "Discard changes?" and stays on the form', async () => {
+    await openPopUp(TRIP_ITEMS);
+    await tap(button('Go to Settings', popUp()!), 'Go to Settings');
+    await saveTaxSettings('8.25', 'Sales tax');
+    await tap(headerBack(root(), 'Estimate'), '"‹ Estimate"');
+    expect(url()).toBe(FORM_URL);
+    expect(
+      inOrder(
+        text(root()),
+        TRIP_ITEMS.map((item) => item.name!),
+      ),
+    ).toBe(true);
+
+    TestBed.inject(Location).back();
+    await settle();
+
+    expect(dialogNamed('Discard changes?'), '"Discard changes?"').not.toBeNull();
+    expect(url()).toBe(FORM_URL);
   });
 
   it('Tax & Time zone opened from More keeps ← Back with no "‹ Estimate", also after a trip from the Estimate', async () => {
