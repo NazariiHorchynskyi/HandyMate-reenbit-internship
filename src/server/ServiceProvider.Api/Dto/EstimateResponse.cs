@@ -15,6 +15,11 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="CustomerPhone">The Customer's first phone as 10 digits, copied when the Estimate was made; null when the Customer had none. The client formats it.</param>
 /// <param name="Address">The Job's address, copied when the Estimate was made; null when none.</param>
 /// <param name="JobDescription">The Job's description, read live.</param>
+/// <param name="Subtotal">The sum of unit price times quantity of the Line items in USD, without tax, stored when the Estimate was made.</param>
+/// <param name="TaxName">The Provider's tax name copied when the Estimate was made; null with no Taxable Line item or when the settings had no name.</param>
+/// <param name="TaxRate">The Provider's tax rate in percent copied when the Estimate was made, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
+/// <param name="Tax">The tax on the Taxable Line items, rounded half-up to the cent; null with no Taxable Line item.</param>
+/// <param name="Total">The subtotal plus the tax in USD.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new Estimate.</param>
 /// <param name="Items">The Line items in the order they were entered in.</param>
 /// <param name="Company">The company block, read live from the Provider's profile.</param>
@@ -28,6 +33,11 @@ public sealed record EstimateResponse(
     string? CustomerPhone,
     string? Address,
     string JobDescription,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Subtotal,
+    string? TaxName,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal? TaxRate,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal? Tax,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Total,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
     IReadOnlyList<EstimateItemResponse> Items,
     EstimateCompanyResponse Company)
@@ -46,6 +56,11 @@ public sealed record EstimateResponse(
             estimate.CustomerPhone,
             estimate.Address,
             estimate.JobDescription,
+            estimate.Subtotal,
+            estimate.TaxName,
+            estimate.TaxRate,
+            estimate.Tax,
+            estimate.Total,
             estimate.Version,
             [.. estimate.Items.Select(EstimateItemResponse.From)],
             EstimateCompanyResponse.From(estimate.Company));
