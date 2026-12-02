@@ -513,6 +513,16 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
   - `banner-danger`: couldn't save.
   - `banner-neutral`: an older Version `[OPEN — OQ-48]`. (Read-only mode is Release 2.) A canceled Job has no banner: the red Canceled chip shows the status (BA decision, 24 Nov 2026).
 - **Banner actions** (BA decision, 2 Dec 2026): each action is a blue text link with no border and no fill, on the left under the sentence, lined up with the text, not with the icon. With two actions, they go one under the other, for example "Open existing customer" and "Save anyway" in the duplicate phone warning.
+- **Search field** (BA decision, 2 Dec 2026): every search field looks the same:
+  - a label above it, "Search …", for example "Search customers", "Search items";
+  - a grey hint in the empty field that says what can be searched, for example "Name or phone", "Item name";
+  - a magnifier on the left, always shown;
+  - a clear button (a cross) on the right, shown only when the field has text;
+  - the magnifier and the cross are the same size (20 px), colour and line width; the cross has no circle and no fill, it sits on the white field;
+  - a tap on the cross empties the field and shows the full list again; the cursor stays in the field;
+  - the cross has a tap area of at least 48 px.
+
+  This applies to Customers, Archived customers, Choose customer, My Items and Choose items. On Jobs only the magnifier and the cross follow it for now; its label and hint stay as they are.
 - **Toast:** a dark ink block with white 18 px text, at the bottom above the sticky action bar, `{rounded.md}`. Text only, never a button.
 - **Confirm dialog:** a centred white panel on a 35 % `{colors.scrim}`, radius 18 px. A bold 17 px title, one line of body text 13.5 px in `{colors.ink-secondary}`, then two buttons.
   - *Destructive actions (delete, cancel):* the two buttons sit side by side, equal width, 46 px tall, radius 12 px: the keep button on the left, filled `{colors.primary}` with white bold text (for example "Keep item"), and the action on the right, white with a 2 px `{colors.danger}` border and bold `{colors.danger}` text (for example "Delete") (MI19 mockups).
