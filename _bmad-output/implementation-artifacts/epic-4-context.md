@@ -25,9 +25,9 @@ Story numbers follow the epics file. GitHub issues number the stories differentl
 ## Requirements & Constraints
 
 - An Estimate is created only inside a Job, never from a Customer card or a list. A Job has at most one Estimate and one Invoice. The Customer's name, address and phone come from the Job and can't be edited on the Estimate.
-- Line items: 1 to 20, picked from My Items (Item picker) or typed; a hand-typed item has "Save to My Items" ticked by default. Quantity is a whole number from 1 to 999; unit price $0.00 to $999,999.99; name rules match My Items. Errors show in words under the field. Edits on the Estimate never change My Items. One price option only: no photos, discounts or deposits.
+- Line items: 1 to 20, picked from My Items (Item picker) or typed; a hand-typed item has "Save to My Items" ticked by default, and its Add new item form shows the same grey helper texts as My Items ("The name of your service or material.", "The price your customer pays."). Quantity is a whole number above 0, capped at 999 (BA decision); unit price $0.00 to $999,999.99; name rules match My Items. Errors show in words under the field. Edits on the Estimate never change My Items. One price option only: no photos, discounts or deposits.
 - Numbering: sequential per Provider (E-0001, E-0002...), never reused, with an automatic issue date. The first save creates a Draft. Autosave shows "Saving..." then "Saved".
-- Tax: pre-filled from the Provider's Tax settings, changeable per Document (name, rate 0-100%, up to 3 decimals). Each line is taxable or not; tax applies to taxable lines only and is rounded half-up to the cent. Totals recalculate live. Saving with no tax rate is refused with a prompt. Unit tests are required for all, some and no taxable items.
+- Tax: pre-filled from the Provider's Tax settings, changeable per Document (name, rate 0-100%, up to 3 decimals, shown without extra zeros). Each line is taxable or not; tax applies to taxable lines only and is rounded half-up to the cent. Totals recalculate live. Saving with no tax rate is refused with a prompt. Unit tests are required for all, some and no taxable items.
 - Statuses: Draft, Approved, Not approved (after a rejection), Canceled. No Sent status in the MVP. Canceling a Job cancels its Estimate; moving the Job back to Active returns it to Draft and voids any earlier approval. An Estimate can't be added to a Canceled or Completed Job. Only Drafts can be deleted; Canceled ones can't be edited or deleted.
 - Customer link: random token of at least 128 bits, opens one version of one document, works 7 days, rate-limited endpoints. Never exposes Private notes, Expenses or Profit. Approve and Reject are POSTs after an on-page second tap, so link scanners can't answer. A rejection comment is required: plain text, up to 1,000 characters, counter from 900, stored and rendered escaped.
 - The response record stores the version, date and time, IP address, browser and comment. No signature and no price or date proposals from the Customer.
@@ -57,6 +57,9 @@ Story numbers follow the epics file. GitHub issues number the stories differentl
 - Customer page: on a 360 px phone with up to 3 lines the header, Total and main button show without scrolling; longer ones keep the main button in a sticky bar. **Approve** turns into **Yes, approve** in the same spot; **Reject** opens "What would you like changed?" with **Send to {first name}**.
 - Revise opens the editor with the Customer's comment pinned at the top ("{first name} asked: '...'").
 - The Estimates and Invoices screen lists both separately, newest first: number, Customer, total, date, status chip; empty texts "No estimates yet." / "No invoices yet."
+- No button or link label has a "+" sign or plus icon, including **Add estimate** and **Add item**.
+- The Jobs list row never shows the Estimate status or amount; the Job screen has no sticky bar.
+- The Estimates and Invoices screen is no longer reached from the Jobs screen, and More has no Lists group; where it is reached from is open.
 - Keep every flow to as few taps as possible: the user is non-technical and on a phone.
 
 ## Cross-Story Dependencies

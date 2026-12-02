@@ -401,3 +401,17 @@
 - source_spec: `docs/design/epic4/story2/design-note-item-picker-choose-items-build.md` (section 10)
   summary: Cancel and Discard on the Add new item form while its save is on its way drop the answer: the item is in My Items with no toast and no row.
   evidence: Real (low), from before this change (2.5-T2c), from `bmad-review` (adversarial lens); the form's own close rules, not the picker's.
+
+## Deferred from: 4.3-T2 build (tax line, totals and "Set up tax rate", 2026-12-02)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-3-t2-estimate-tax.md`
+  summary: Check the look by hand against `layouts/estimate-tax/` at 360 px and 200% text: the tax line wrapping at large text, the ✕ "Close" on the pop-up's title row, "‹ Estimate" on its own row on Tax & Time zone, More active there.
+  evidence: jsdom has no layout (risk 7 of the tests note); the build was verified by `npm run check` only.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-3-t2-estimate-tax.md`
+  summary: After a reload on Tax & Time zone opened from the Estimate, "‹ Estimate" still shows (the router state survives the reload) but opens an empty form, since the kept draft died with the shell.
+  evidence: Accepted in the build note (section 5, risk 2): the items were never saved.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-3-t2-estimate-tax.md`
+  summary: The draft mark stays in the form's history entry after the draft is taken; it is harmless (the service holds nothing to match it), but a later Forward to that entry reads a stale mark.
+  evidence: `EstimateDraftService.take` always empties the service, so a stale mark can never restore anything.
