@@ -20,11 +20,14 @@ namespace ServiceProvider.Api.Tests.Controllers;
 public sealed partial class JobsControllerTests
 {
     private static readonly string[] EstimatePropertyNames =
-        ["address", "company", "createdOn", "customerName", "customerPhone", "id", "items", "jobDescription", "jobId", "number", "status", "version"];
+        [
+            "address", "company", "createdOn", "customerName", "customerPhone", "id", "items", "jobDescription", "jobId", "number",
+            "status", "subtotal", "tax", "taxName", "taxRate", "total", "version",
+        ];
 
     private static readonly string[] EstimateItemPropertyNames = ["id", "name", "quantity", "taxable", "type", "unitPrice"];
 
-    private static readonly string[] EstimateSummaryPropertyNames = ["createdOn", "id", "number", "status", "subtotal"];
+    private static readonly string[] EstimateSummaryPropertyNames = ["createdOn", "id", "number", "status", "total"];
 
     [Fact]
     public async Task CreateEstimate_returns_201_with_the_Draft_its_Location_and_the_read_returns_the_same_Estimate()
@@ -32,7 +35,7 @@ public sealed partial class JobsControllerTests
         var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
         using var factory = await DatabaseFactoryAsync(clock);
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var customerId = await CreateCustomerAsync(client, provider, new { name = "Mary-Jane O'Brien", email = "mj@example.com", phones = TwoPhones });
         var jobId = await CreateJobAsync(client, provider, new
         {
@@ -66,6 +69,11 @@ public sealed partial class JobsControllerTests
         Assert.Equal("12 Main St, Apt #4", estimate.GetProperty("address").GetString());
         Assert.Equal("Fix kitchen sink", estimate.GetProperty("jobDescription").GetString());
         Assert.Equal(0, estimate.GetProperty("version").GetInt32());
+        Assert.Equal(170.5m, estimate.GetProperty("subtotal").GetDecimal());
+        Assert.Equal("Sales tax", estimate.GetProperty("taxName").GetString());
+        Assert.Equal(8.25m, estimate.GetProperty("taxRate").GetDecimal());
+        Assert.Equal(7.43m, estimate.GetProperty("tax").GetDecimal());
+        Assert.Equal(177.93m, estimate.GetProperty("total").GetDecimal());
         var items = estimate.GetProperty("items").EnumerateArray().ToArray();
         Assert.Equal(["Valve", "Labor"], items.Select(item => item.GetProperty("name").GetString()));
         Assert.All(items, item => Assert.Equal(EstimateItemPropertyNames, PropertyNames(item)));
@@ -82,7 +90,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var (_, estimate) = await CreateEstimateAsync(client, provider);
         var company = estimate.GetProperty("company");
 
@@ -102,12 +110,12 @@ public sealed partial class JobsControllerTests
     }
 
     [Fact]
-    public async Task The_Job_has_no_estimate_until_one_is_made_and_then_shows_its_summary_with_the_subtotal_and_the_same_version()
+    public async Task The_Job_has_no_estimate_until_one_is_made_and_then_shows_its_summary_with_the_total_and_the_same_version()
     {
         var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
         using var factory = await DatabaseFactoryAsync(clock);
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var job = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1, clock), "09:00:00", "10:00:00", "Inspect the leak"));
         var jobId = job.GetProperty("id").GetGuid();
         Assert.Equal(JsonValueKind.Null, job.GetProperty("estimate").ValueKind);
@@ -125,7 +133,7 @@ public sealed partial class JobsControllerTests
         Assert.Equal("E-0001", summary.GetProperty("number").GetString());
         Assert.Equal("Draft", summary.GetProperty("status").GetString());
         Assert.Equal(estimate.GetProperty("createdOn").GetString(), summary.GetProperty("createdOn").GetString());
-        Assert.Equal(170.5m, summary.GetProperty("subtotal").GetDecimal());
+        Assert.Equal(177.93m, summary.GetProperty("total").GetDecimal());
         Assert.Equal(job.GetProperty("version").GetInt32(), read.GetProperty("version").GetInt32());
     }
 
@@ -136,7 +144,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var profileUrl = $"/api/providers/{provider.Id}";
         int version;
         using (var before = await SendAsync(client, provider, HttpMethod.Get, profileUrl))
@@ -157,6 +165,188 @@ public sealed partial class JobsControllerTests
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
     }
 
+    [Fact]
+    public async Task A_Taxable_item_with_no_tax_rate_returns_400_tax_rate_required_on_items_and_uses_no_number()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var job = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+        var jobId = job.GetProperty("id").GetGuid();
+
+        using var refused = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), ValidEstimateBody());
+
+        Assert.Equal([("items", EstimateErrorCodes.TaxRateRequired)], await AssertValidationFailedAsync(refused));
+        Assert.Equal(0, await CountEstimatesAsync(factory, provider));
+        Assert.Equal(JsonValueKind.Null, (await GetJobAsync(client, provider, jobId)).GetProperty("estimate").ValueKind);
+
+        await SetUpTaxAsync(client, provider, 8.25m);
+        using var saved = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), ValidEstimateBody());
+
+        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
+        Assert.Equal("E-0001", (await ReadJsonAsync(saved)).GetProperty("number").GetString());
+    }
+
+    [Fact]
+    public async Task A_tax_rate_set_back_to_0_percent_is_tax_rate_required_too()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        await SetUpTaxAsync(client, provider, 0m);
+        var job = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+
+        using var refused = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(job.GetProperty("id").GetGuid()), ValidEstimateBody());
+
+        Assert.Equal([("items", EstimateErrorCodes.TaxRateRequired)], await AssertValidationFailedAsync(refused));
+        Assert.Equal(0, await CountEstimatesAsync(factory, provider));
+    }
+
+    [Fact]
+    public async Task No_Taxable_item_saves_with_no_tax_whether_a_rate_is_set_or_not()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var withRate = await SignUpWithTaxAsync(client);
+        var withoutRate = await SignUpAsync(client);
+        var body = new { items = new[] { EstimateItem("Labor", 80.5m, "Service", false, 3) } };
+
+        foreach (var provider in new[] { withRate, withoutRate })
+        {
+            var job = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+            using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(job.GetProperty("id").GetGuid()), body);
+
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            var estimate = await ReadJsonAsync(response);
+            Assert.Equal(241.5m, estimate.GetProperty("subtotal").GetDecimal());
+            Assert.Equal(JsonValueKind.Null, estimate.GetProperty("taxName").ValueKind);
+            Assert.Equal(JsonValueKind.Null, estimate.GetProperty("taxRate").ValueKind);
+            Assert.Equal(JsonValueKind.Null, estimate.GetProperty("tax").ValueKind);
+            Assert.Equal(241.5m, estimate.GetProperty("total").GetDecimal());
+        }
+    }
+
+    [Fact]
+    public async Task Bad_item_fields_are_reported_without_the_tax_check_when_there_is_no_tax_rate()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        var job = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+
+        using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(job.GetProperty("id").GetGuid()), new
+        {
+            items = new[] { EstimateItem("Valve", 45m, "Material", true, 2), EstimateItem("Tape", 2m, "Material", true, 0) },
+        });
+
+        Assert.Equal([("items[1].quantity", EstimateItemErrorCodes.QuantityOutOfRange)], await AssertValidationFailedAsync(response));
+    }
+
+    [Fact]
+    public async Task A_Canceled_Job_and_a_Job_with_an_Estimate_are_refused_before_the_tax_rate_is_checked()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var canceled = await LockJobAsync(
+            client, provider, await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak")), "Canceled");
+        var (jobWithEstimate, _) = await CreateEstimateAsync(client, provider);
+        await SetUpTaxAsync(client, provider, 0m);
+
+        using var locked = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(canceled.GetProperty("id").GetGuid()), ValidEstimateBody());
+        using var exists = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobWithEstimate), ValidEstimateBody());
+
+        Assert.Equal([("jobId", ErrorCodes.JobLocked)], await AssertValidationFailedAsync(locked));
+        await AssertEstimateAlreadyExistsAsync(exists);
+    }
+
+    [Fact]
+    public async Task A_later_change_of_the_Tax_settings_changes_neither_the_Estimate_nor_the_Job_summary()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var (jobId, estimate) = await CreateEstimateAsync(client, provider);
+        var estimateId = estimate.GetProperty("id").GetGuid();
+
+        await SetUpTaxAsync(client, provider, 20m);
+
+        using var read = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(estimateId));
+        var again = await AssertOkNoStoreAsync(read);
+        Assert.Equal(estimate.ToString(), again.ToString());
+        Assert.Equal(8.25m, again.GetProperty("taxRate").GetDecimal());
+        var summary = (await GetJobAsync(client, provider, jobId)).GetProperty("estimate");
+        Assert.Equal(again.GetProperty("total").GetDecimal(), summary.GetProperty("total").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Each_Provider_s_Estimate_uses_its_own_tax()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var first = await SignUpAsync(client);
+        var second = await SignUpAsync(client);
+        await SetUpTaxAsync(client, first, 5m, "State tax");
+        await SetUpTaxAsync(client, second, 10m, "VAT");
+
+        var (_, one) = await CreateEstimateAsync(client, first);
+        var (_, two) = await CreateEstimateAsync(client, second);
+
+        Assert.Equal(("State tax", 5m, 4.5m, 94.5m), TaxOf(one));
+        Assert.Equal(("VAT", 10m, 9m, 99m), TaxOf(two));
+    }
+
+    [Fact]
+    public async Task The_largest_Estimate_at_a_rate_of_100_percent_is_saved_and_read_back_exactly()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpAsync(client);
+        await SetUpTaxAsync(client, provider, 100m);
+        var job = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
+        var jobId = job.GetProperty("id").GetGuid();
+
+        using var created = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), new
+        {
+            items = Enumerable.Range(0, 20).Select(_ => EstimateItem("Valve", 999_999.99m, "Material", true, 999)).ToArray(),
+        });
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var estimate = await ReadJsonAsync(created);
+        Assert.Equal(19_979_999_800.20m, estimate.GetProperty("subtotal").GetDecimal());
+        Assert.Equal(19_979_999_800.20m, estimate.GetProperty("tax").GetDecimal());
+        Assert.Equal(39_959_999_600.40m, estimate.GetProperty("total").GetDecimal());
+        using var read = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(estimate.GetProperty("id").GetGuid()));
+        Assert.Equal(estimate.ToString(), (await AssertOkNoStoreAsync(read)).ToString());
+        var summary = (await GetJobAsync(client, provider, jobId)).GetProperty("estimate");
+        Assert.Equal(39_959_999_600.40m, summary.GetProperty("total").GetDecimal());
+    }
+
+    private static (string Name, decimal Rate, decimal Tax, decimal Total) TaxOf(JsonElement estimate) =>
+        (estimate.GetProperty("taxName").GetString()!, estimate.GetProperty("taxRate").GetDecimal(), estimate.GetProperty("tax").GetDecimal(), estimate.GetProperty("total").GetDecimal());
+
+    /// <summary>Signs up a Provider and sets up its Tax settings (Sales tax, 8.25%) so that Taxable Line items are accepted.</summary>
+    private static async Task<SignedUpProvider> SignUpWithTaxAsync(HttpClient client)
+    {
+        var provider = await SignUpAsync(client);
+        await SetUpTaxAsync(client, provider, 8.25m);
+        return provider;
+    }
+
+    private static async Task SetUpTaxAsync(HttpClient client, SignedUpProvider provider, decimal rate, string name = "Sales tax")
+    {
+        var profileUrl = $"/api/providers/{provider.Id}";
+        int version;
+        using (var before = await SendAsync(client, provider, HttpMethod.Get, profileUrl))
+        {
+            version = (await AssertOkNoStoreAsync(before)).GetProperty("version").GetInt32();
+        }
+
+        using var saved = await SendAsync(
+            client, provider, HttpMethod.Put, $"{profileUrl}/tax-and-time-zone", new { taxName = rate == 0m ? null : name, taxRate = rate, timeZoneId = TimeZoneId, version });
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+    }
+
     private static object TaxBody(int version) => new { taxName = "Sales tax", taxRate = 8.25m, timeZoneId = TimeZoneId, version };
 
     [Fact]
@@ -164,7 +354,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
 
         var (_, first) = await CreateEstimateAsync(client, provider);
         var (_, second) = await CreateEstimateAsync(client, provider);
@@ -178,8 +368,8 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var first = await SignUpAsync(client);
-        var second = await SignUpAsync(client);
+        var first = await SignUpWithTaxAsync(client);
+        var second = await SignUpWithTaxAsync(client);
 
         var (_, one) = await CreateEstimateAsync(client, first);
         var (_, two) = await CreateEstimateAsync(client, second);
@@ -193,7 +383,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var (jobId, _) = await CreateEstimateAsync(client, provider);
 
         using var again = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), ValidEstimateBody());
@@ -209,7 +399,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
         var jobId = created.GetProperty("id").GetGuid();
 
@@ -236,7 +426,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var customerId = await CreateCustomerAsync(client, provider);
         var jobIds = new List<Guid>();
         for (var index = 0; index < 3; index++)
@@ -284,7 +474,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
         var locked = await LockJobAsync(client, provider, created, status);
 
@@ -301,7 +491,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
         var jobId = created.GetProperty("id").GetGuid();
         using (var estimate = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), ValidEstimateBody()))
@@ -335,7 +525,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
         object body = kind switch
         {
@@ -355,7 +545,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
 
         using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()), new
@@ -390,7 +580,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
 
         using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()), new
@@ -416,7 +606,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
 
         using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()), new
@@ -435,7 +625,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
         object?[] items =
         [
@@ -457,7 +647,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var refusedJob = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
         var savedJob = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
 
@@ -495,7 +685,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var tooMany = new { items = Enumerable.Range(0, 21).Select(_ => EstimateItem("Valve", 45m, "Material", true, 2)).ToArray() };
         var canceled = await LockJobAsync(
             client, provider, await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak")), "Canceled");
@@ -520,7 +710,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
         using var request = new HttpRequestMessage(HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()))
         {
@@ -542,7 +732,7 @@ public sealed partial class JobsControllerTests
         factory.UseKestrel(0);
         factory.StartServer();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
         var json = JsonSerializer.Serialize(new { items = new[] { EstimateItem(new string('a', 65 * 1024), 45m, "Material", true, 2) } });
         using var request = new HttpRequestMessage(HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()))
@@ -562,8 +752,8 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var owner = await SignUpAsync(client);
-        var other = await SignUpAsync(client);
+        var owner = await SignUpWithTaxAsync(client);
+        var other = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, owner, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
 
         using var foreign = await SendAsync(client, other, HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()), ValidEstimateBody());
@@ -579,8 +769,8 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var owner = await SignUpAsync(client);
-        var other = await SignUpAsync(client);
+        var owner = await SignUpWithTaxAsync(client);
+        var other = await SignUpWithTaxAsync(client);
         var (jobId, estimate) = await CreateEstimateAsync(client, owner);
 
         using var foreign = await SendAsync(client, other, HttpMethod.Get, EstimateUrl(estimate.GetProperty("id").GetGuid()));
@@ -596,7 +786,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var (jobId, estimate) = await CreateEstimateAsync(client, provider);
         var estimateId = estimate.GetProperty("id").GetGuid();
 
@@ -631,7 +821,7 @@ public sealed partial class JobsControllerTests
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var (jobId, _) = await CreateEstimateAsync(client, provider);
 
         using var post = await client.PostAsync(EstimatesOf(jobId), new StringContent("{}", System.Text.Encoding.UTF8, "application/json"));
