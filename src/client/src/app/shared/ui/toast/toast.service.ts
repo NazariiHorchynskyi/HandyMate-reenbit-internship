@@ -7,6 +7,14 @@ export const TOAST_DURATION_MS = 6000;
 export interface Toast {
   readonly id: number;
   readonly message: string;
+  /** The green check before the text: true for a success, false for a failure or a notice (Design Note 4.2-T2, D2). */
+  readonly icon: boolean;
+}
+
+/** How a toast shows. */
+export interface ToastOptions {
+  /** The green check before the text; `false` for a failure or a notice ("Couldn't load…", "Coming soon"). */
+  readonly icon?: boolean;
 }
 
 /**
@@ -29,9 +37,10 @@ export class ToastService {
     inject(DestroyRef).onDestroy(() => this.clearTimer());
   }
 
-  show(message: string): void {
+  /** Shows `message`, with the green check unless `options.icon` is `false`. */
+  show(message: string, options?: ToastOptions): void {
     this.clearTimer();
-    this.current.set({ id: this.nextId++, message });
+    this.current.set({ id: this.nextId++, message, icon: options?.icon ?? true });
     this.timer = setTimeout(() => {
       this.timer = undefined;
       this.current.set(null);

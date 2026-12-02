@@ -199,5 +199,8 @@ public sealed class CreateJobCommandHandlerTests
         job.Description,
         [.. job.Visits.Select(visit => new VisitDetails(visit.Id, visit.Date, visit.StartTime, visit.EndTime, visit.Purpose, visit.Version))],
         job.Version,
-        null);
+        CanBeDeleted: true,
+        HasDraftDocuments: false,
+        HasExpenses: false,
+        Estimate: null);
 }

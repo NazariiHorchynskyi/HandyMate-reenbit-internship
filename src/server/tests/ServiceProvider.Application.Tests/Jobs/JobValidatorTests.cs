@@ -448,6 +448,79 @@ public sealed class JobValidatorTests
         Assert.Equal(expected, JobValidator.Validate(Job() with { Visits = [overnight] }, Today.ToDateTime(new TimeOnly(hour, minute))));
     }
 
+    [Fact]
+    public void A_valid_edit_has_no_errors()
+    {
+        Assert.Empty(JobValidator.ValidateEdit("Replace the water heater", "40 Oak Ave, Unit #2"));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void An_edit_without_a_description_is_description_required(string? description)
+    {
+        Assert.Equal(
+            [new JobError(JobErrorCodes.DescriptionRequired, "description")],
+            JobValidator.ValidateEdit(description, null));
+    }
+
+    [Fact]
+    public void An_edit_description_of_100_characters_is_valid_and_101_is_description_too_long()
+    {
+        Assert.Empty(JobValidator.ValidateEdit(new string('d', 100), null));
+        Assert.Equal(
+            [new JobError(JobErrorCodes.DescriptionTooLong, "description")],
+            JobValidator.ValidateEdit(new string('d', 101), null));
+    }
+
+    [Theory]
+    [InlineData("Fix\nsink")]
+    [InlineData("Fix" + LineSeparator + "sink")]
+    public void A_line_break_in_the_edit_description_is_description_invalid(string description)
+    {
+        Assert.Equal(
+            [new JobError(JobErrorCodes.DescriptionInvalid, "description")],
+            JobValidator.ValidateEdit(description, null));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void An_edit_without_an_address_is_valid(string? address)
+    {
+        Assert.Empty(JobValidator.ValidateEdit("Fix kitchen sink", address));
+    }
+
+    [Fact]
+    public void An_edit_address_of_250_characters_is_valid_and_251_is_address_too_long()
+    {
+        Assert.Empty(JobValidator.ValidateEdit("Fix kitchen sink", new string('a', 250)));
+        Assert.Equal(
+            [new JobError(JobErrorCodes.AddressTooLong, "address")],
+            JobValidator.ValidateEdit("Fix kitchen sink", new string('a', 251)));
+    }
+
+    [Fact]
+    public void A_character_the_Customer_address_rule_refuses_in_an_edit_is_address_invalid()
+    {
+        Assert.Equal(
+            [new JobError(JobErrorCodes.AddressInvalid, "address")],
+            JobValidator.ValidateEdit("Fix kitchen sink", "12 Main St @ the back"));
+    }
+
+    [Fact]
+    public void An_edit_has_every_error_at_once_in_the_order_of_the_edit_body()
+    {
+        Assert.Equal(
+            [
+                new JobError(JobErrorCodes.DescriptionRequired, "description"),
+                new JobError(JobErrorCodes.AddressInvalid, "address"),
+            ],
+            JobValidator.ValidateEdit("  ", "12 Main St @ the back"));
+    }
+
     private static JobInput Job() => new(CustomerId, "12 Main St, Apt #4", "Fix kitchen sink", [Visit()]);
 
     private static VisitCardInput Visit() => new(new DateOnly(2026, 11, 25), new TimeOnly(9, 0), new TimeOnly(11, 30), "Inspect the leak");
