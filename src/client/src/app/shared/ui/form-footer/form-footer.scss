@@ -6,17 +6,30 @@
   display: block;
 }
 
+// At large text on a phone Cancel and Save no longer fit side by side: each takes a whole row, Cancel first, so
+// neither is cut at the screen edge (layouts/estimate-form/estimate_large_text_360, Design Note 4.1-T2 build). They
+// wrap when the row is under 14rem (two bases and the gap); rem widths move with the text size. No size containment
+// (a container query): it would give the footer no width of its own, so a row or shrink-to-fit parent could squeeze
+// it to 0 (mentor's review of PR #369).
 .buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--spacing-3);
 
   > button {
-    flex: 1;
+    flex: 1 1 calc((14rem - var(--spacing-3)) / 2);
   }
 }
 
 .primary {
   @include button-primary;
+
+  // Nothing to save yet (`canSave` false): grey, as button-disabled (layouts/estimate-form/estimate_new_empty).
+  &.inactive {
+    color: var(--color-ink-disabled);
+    background-color: var(--color-surface-sunken);
+    cursor: default;
+  }
 }
 
 .secondary {

@@ -53,7 +53,8 @@ import { Spinner } from '../spinner/spinner';
       <button
         class="primary"
         type="submit"
-        [disabled]="busy()"
+        [class.inactive]="!canSave()"
+        [disabled]="busy() || !canSave()"
         [attr.aria-busy]="saving() ? 'true' : null"
       >
         @if (saving()) {
@@ -85,6 +86,8 @@ export class FormFooter {
   readonly busy = input(false);
   /** The request on its way is a Save: a spinner and `aria-busy` on Save. */
   readonly saving = input(false);
+  /** Save can be tapped; `false` makes it inactive (the new Estimate form with no Line items). On by default. */
+  readonly canSave = input(true);
 
   /** The form is to close: nothing to lose, or Discard. */
   readonly closed = output<void>();
