@@ -14,7 +14,7 @@ namespace ServiceProvider.Application.Jobs;
 /// <param name="Description">The short description.</param>
 /// <param name="Visits">The Visits, sorted by date, then start time, then the order they were entered in.</param>
 /// <param name="Version">The edit-conflict version.</param>
-/// <param name="Estimate">The Job's Estimate (Story 4.1) with its subtotal; null when it has none.</param>
+/// <param name="Estimate">The Job's Estimate (Story 4.1) with its total; null when it has none.</param>
 public sealed record JobDetails(
     Guid Id,
     JobStatus Status,

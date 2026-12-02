@@ -19,6 +19,7 @@ public sealed class EstimateTests
 
     // 04:30 UTC on Dec 2 is still Dec 1 in Chicago.
     private static readonly DateTimeOffset UtcNow = new(2026, 12, 2, 4, 30, 0, TimeSpan.Zero);
+    private const decimal DefaultRate = 8.875m;
     private static readonly EstimateLineItemInput Valve = new("Valve", 45m, CatalogItemType.Material, TaxStatus.Taxable, 2);
     private static readonly EstimateLineItemInput Labor = new("Labor", 80.5m, CatalogItemType.Service, TaxStatus.NotTaxable, 1);
 
@@ -43,10 +44,12 @@ public sealed class EstimateTests
     {
         var (provider, job, customer) = Given();
 
+        var versionBefore = provider.Version;
+
         Estimate.Create(provider, job, customer, UtcNow, [Valve]);
 
         Assert.Equal(1, provider.LastEstimateNumber);
-        Assert.Equal(1, provider.Version);
+        Assert.Equal(versionBefore + 1, provider.Version);
     }
 
     [Fact]
@@ -148,10 +151,11 @@ public sealed class EstimateTests
     public void An_Estimate_without_a_Line_item_is_refused_and_does_not_use_a_number()
     {
         var (provider, job, customer) = Given();
+        var before = (provider.Version, provider.LastEstimateNumber);
 
         Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, []));
 
-        AssertNothingChanged(provider, job);
+        AssertNothingChanged(provider, job, before);
     }
 
     [Theory]
@@ -161,10 +165,11 @@ public sealed class EstimateTests
     public void A_bad_Line_item_name_is_refused_and_does_not_use_a_number(string name)
     {
         var (provider, job, customer) = Given();
+        var before = (provider.Version, provider.LastEstimateNumber);
 
         Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [Valve, Valve with { Name = name }]));
 
-        AssertNothingChanged(provider, job);
+        AssertNothingChanged(provider, job, before);
     }
 
     [Fact]
@@ -186,11 +191,12 @@ public sealed class EstimateTests
     public void A_price_out_of_range_or_with_3_decimals_is_refused_and_does_not_use_a_number(string price)
     {
         var (provider, job, customer) = Given();
+        var before = (provider.Version, provider.LastEstimateNumber);
         var unitPrice = decimal.Parse(price, CultureInfo.InvariantCulture);
 
         Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [Valve with { UnitPrice = unitPrice }]));
 
-        AssertNothingChanged(provider, job);
+        AssertNothingChanged(provider, job, before);
     }
 
     [Fact]
@@ -208,12 +214,13 @@ public sealed class EstimateTests
     public void An_Estimate_with_21_Line_items_is_refused_and_does_not_use_a_number()
     {
         var (provider, job, customer) = Given();
+        var before = (provider.Version, provider.LastEstimateNumber);
 
         var exception = Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [.. Enumerable.Repeat(Valve, 21)]));
 
         Assert.Equal("items", exception.ParamName);
         Assert.Contains("20", exception.Message, StringComparison.Ordinal);
-        AssertNothingChanged(provider, job);
+        AssertNothingChanged(provider, job, before);
     }
 
     [Fact]
@@ -234,20 +241,22 @@ public sealed class EstimateTests
     public void A_quantity_out_of_1_to_999_is_refused_and_does_not_use_a_number(int quantity)
     {
         var (provider, job, customer) = Given();
+        var before = (provider.Version, provider.LastEstimateNumber);
 
         Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [Valve with { Quantity = quantity }]));
 
-        AssertNothingChanged(provider, job);
+        AssertNothingChanged(provider, job, before);
     }
 
     [Fact]
     public void An_unknown_type_or_tax_status_is_refused()
     {
         var (provider, job, customer) = Given();
+        var before = (provider.Version, provider.LastEstimateNumber);
 
         Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [Valve with { Type = (CatalogItemType)99 }]));
         Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [Valve with { TaxStatus = (TaxStatus)99 }]));
-        AssertNothingChanged(provider, job);
+        AssertNothingChanged(provider, job, before);
     }
 
     [Fact]
@@ -288,24 +297,227 @@ public sealed class EstimateTests
     public void A_time_that_is_not_UTC_is_refused_and_does_not_use_a_number()
     {
         var (provider, job, customer) = Given();
+        var before = (provider.Version, provider.LastEstimateNumber);
 
         Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.FromHours(2)), [Valve]));
 
-        AssertNothingChanged(provider, job);
+        AssertNothingChanged(provider, job, before);
     }
 
-    private static void AssertNothingChanged(Provider provider, Job job)
+    [Fact]
+    public void Create_copies_the_Providers_tax_name_and_rate_and_works_out_the_money_when_every_item_is_Taxable()
     {
-        Assert.Equal(0, provider.LastEstimateNumber);
-        Assert.Equal(0, provider.Version);
+        var (provider, job, customer) = Given();
+
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve, Valve with { UnitPrice = 10m, Quantity = 1 }]);
+
+        Assert.Equal("Sales tax", estimate.TaxName);
+        Assert.Equal(8.875m, estimate.TaxRate);
+        Assert.Equal(100m, estimate.Subtotal);
+        Assert.Equal(8.88m, estimate.Tax);
+        Assert.Equal(108.88m, estimate.Total);
+    }
+
+    [Fact]
+    public void The_tax_is_worked_out_on_the_Taxable_items_only()
+    {
+        var (provider, job, customer) = Given();
+
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve, Labor]);
+
+        Assert.Equal(170.5m, estimate.Subtotal);
+        Assert.Equal(7.99m, estimate.Tax);
+        Assert.Equal(178.49m, estimate.Total);
+        Assert.Equal("Sales tax", estimate.TaxName);
+        Assert.Equal(8.875m, estimate.TaxRate);
+    }
+
+    [Fact]
+    public void The_mockup_example_gives_the_subtotal_tax_and_total_of_the_card()
+    {
+        var (provider, job, customer) = Given(taxRate: 8.25m);
+
+        var estimate = Estimate.Create(
+            provider,
+            job,
+            customer,
+            UtcNow,
+            [Valve with { UnitPrice = 90m, Quantity = 1 }, Labor with { UnitPrice = 120m, Quantity = 1 }]);
+
+        Assert.Equal(210m, estimate.Subtotal);
+        Assert.Equal(7.43m, estimate.Tax);
+        Assert.Equal(217.43m, estimate.Total);
+        Assert.Equal(8.25m, estimate.TaxRate);
+    }
+
+    [Fact]
+    public void The_subtotal_of_two_items_of_90_and_one_of_120_is_300()
+    {
+        var (provider, job, customer) = Given(taxRate: 8.25m);
+
+        var estimate = Estimate.Create(
+            provider,
+            job,
+            customer,
+            UtcNow,
+            [Valve with { UnitPrice = 90m, Quantity = 2 }, Labor with { UnitPrice = 120m, Quantity = 1 }]);
+
+        Assert.Equal(300m, estimate.Subtotal);
+    }
+
+    [Fact]
+    public void The_tax_is_rounded_half_up_to_the_cent_and_the_total_is_the_subtotal_plus_the_tax()
+    {
+        var (provider, job, customer) = Given(taxRate: 10m);
+
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve with { UnitPrice = 0.05m, Quantity = 1 }]);
+
+        Assert.Equal(0.01m, estimate.Tax);
+        Assert.Equal(0.06m, estimate.Total);
+    }
+
+    [Fact]
+    public void With_no_Taxable_item_the_tax_values_are_none_and_the_total_is_the_subtotal_even_when_a_rate_is_set()
+    {
+        var (provider, job, customer) = Given();
+
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Labor, Labor with { Quantity = 2 }]);
+
+        Assert.Null(estimate.TaxName);
+        Assert.Null(estimate.TaxRate);
+        Assert.Null(estimate.Tax);
+        Assert.Equal(241.5m, estimate.Subtotal);
+        Assert.Equal(241.5m, estimate.Total);
+    }
+
+    [Fact]
+    public void With_no_Taxable_item_and_no_tax_rate_the_Estimate_is_made_as_usual()
+    {
+        var (provider, job, customer) = Given(taxRate: 0m);
+
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Labor]);
+
+        Assert.Equal("E-0001", estimate.Number);
+        Assert.Null(estimate.TaxName);
+        Assert.Null(estimate.TaxRate);
+        Assert.Null(estimate.Tax);
+        Assert.Equal(80.5m, estimate.Total);
+    }
+
+    [Fact]
+    public void A_Taxable_item_with_no_tax_rate_is_refused_and_does_not_use_a_number()
+    {
+        var (provider, job, customer) = Given(taxRate: 0m);
+        var before = (provider.Version, provider.LastEstimateNumber);
+
+        Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [Labor, Valve]));
+
+        AssertNothingChanged(provider, job, before);
+    }
+
+    [Fact]
+    public void A_rate_without_a_name_gives_a_tax_with_no_name()
+    {
+        var (provider, job, customer) = Given(taxRate: 0m);
+        provider.UpdateTaxAndTimeZone(NamelessTax(5m), Chicago);
+
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+
+        Assert.Null(estimate.TaxName);
+        Assert.Equal(5m, estimate.TaxRate);
+        Assert.Equal(4.50m, estimate.Tax);
+        Assert.Equal(94.50m, estimate.Total);
+    }
+
+    [Fact]
+    public void Changing_the_Providers_tax_later_does_not_change_the_Estimate()
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+
+        provider.UpdateTaxAndTimeZone(TaxSettings.Create("VAT", 20m), Chicago);
+
+        Assert.Equal("Sales tax", estimate.TaxName);
+        Assert.Equal(8.875m, estimate.TaxRate);
+        Assert.Equal(7.99m, estimate.Tax);
+        Assert.Equal(97.99m, estimate.Total);
+    }
+
+    [Fact]
+    public void The_largest_Estimate_at_a_rate_of_100_percent_fits_the_money_columns()
+    {
+        var (provider, job, customer) = Given(taxRate: 100m);
+
+        var estimate = Estimate.Create(
+            provider, job, customer, UtcNow, [.. Enumerable.Repeat(Valve with { UnitPrice = 999_999.99m, Quantity = 999 }, 20)]);
+
+        Assert.Equal(19_979_999_800.20m, estimate.Subtotal);
+        Assert.Equal(19_979_999_800.20m, estimate.Tax);
+        Assert.Equal(39_959_999_600.40m, estimate.Total);
+    }
+
+    [Fact]
+    public void The_tax_is_rounded_once_on_the_sum_of_the_Taxable_items()
+    {
+        var (provider, job, customer) = Given(taxRate: 10m);
+
+        var estimate = Estimate.Create(
+            provider, job, customer, UtcNow, [Valve with { UnitPrice = 0.05m, Quantity = 1 }, Valve with { UnitPrice = 0.05m, Quantity = 1 }]);
+
+        // 10% of 0.10 is 0.01; rounding each line first would give 0.01 + 0.01 = 0.02.
+        Assert.Equal(0.01m, estimate.Tax);
+        Assert.Equal(0.11m, estimate.Total);
+    }
+
+    [Fact]
+    public void A_Taxable_item_priced_0_with_a_rate_above_0_still_stores_the_tax_name_rate_and_a_tax_of_0()
+    {
+        var (provider, job, customer) = Given();
+
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve with { UnitPrice = 0m }]);
+
+        Assert.Equal("Sales tax", estimate.TaxName);
+        Assert.Equal(8.875m, estimate.TaxRate);
+        Assert.Equal(0.00m, estimate.Tax);
+        Assert.Equal(0m, estimate.Total);
+    }
+
+    [Fact]
+    public void A_Taxable_item_priced_0_with_no_tax_rate_is_refused_and_does_not_use_a_number()
+    {
+        var (provider, job, customer) = Given(taxRate: 0m);
+        var before = (provider.Version, provider.LastEstimateNumber);
+
+        Assert.Throws<ArgumentException>(() => Estimate.Create(provider, job, customer, UtcNow, [Valve with { UnitPrice = 0m }]));
+
+        AssertNothingChanged(provider, job, before);
+    }
+
+    // Tax settings always have a name above 0% (TaxSettings.Create); only old or hand-written data can break that.
+    private static TaxSettings NamelessTax(decimal rate) =>
+        (TaxSettings)typeof(TaxSettings)
+            .GetConstructor(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, [typeof(string), typeof(decimal)])!
+            .Invoke([null, rate]);
+
+    // before: the Provider's version and last Estimate number as they were before the refused call.
+    private static void AssertNothingChanged(Provider provider, Job job, (int Version, int LastEstimateNumber) before)
+    {
+        Assert.Equal(before.LastEstimateNumber, provider.LastEstimateNumber);
+        Assert.Equal(before.Version, provider.Version);
         Assert.Null(job.Estimate);
     }
 
     private static (Provider Provider, Job Job, Customer Customer) Given(
         IReadOnlyList<string>? phones = null,
-        string? address = "12 Main St")
+        string? address = "12 Main St",
+        decimal taxRate = DefaultRate)
     {
         var provider = Provider.Create(Guid.NewGuid(), UtcNow, Chicago);
+        if (taxRate > 0m)
+        {
+            provider.UpdateTaxAndTimeZone(TaxSettings.Create("Sales tax", taxRate), Chicago);
+        }
+
         var customer = Customer.Create(
             provider.Id, UtcNow, "Linda Carter", "linda@example.com", phones ?? ["(555) 234-5678"], [], null, null, null);
         var job = NewJob(provider, customer, address);

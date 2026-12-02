@@ -20,7 +20,7 @@ public static class EstimateValidator
     public const string TaxableField = "taxable";
     public const string QuantityField = "quantity";
 
-    public static IReadOnlyList<EstimateError> Validate(IReadOnlyList<EstimateItemInput?>? items)
+    public static IReadOnlyList<EstimateError> ValidateItems(IReadOnlyList<EstimateItemInput?>? items)
     {
         List<EstimateError> errors = [];
 
@@ -43,6 +43,17 @@ public static class EstimateValidator
         }
 
         return errors;
+    }
+
+    /// <summary>A Taxable item and a tax rate of 0 (not set up, or 0%) is <c>estimate.tax_rate_required</c> on <c>items</c>. Checked only when the item fields are valid.</summary>
+    public static IReadOnlyList<EstimateError> ValidateTaxRate(IReadOnlyList<EstimateItemInput?> items, decimal taxRate)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+
+        // A null element has no tax flag: Validate has already reported it, so here it is simply not Taxable.
+        return EstimateRules.IsTaxRateMissing(items.Any(item => item is { Taxable: true }), taxRate)
+            ? [new EstimateError(EstimateErrorCodes.TaxRateRequired, ItemsField)]
+            : [];
     }
 
     private static void ValidateItem(EstimateItemInput? item, string prefix, List<EstimateError> errors)

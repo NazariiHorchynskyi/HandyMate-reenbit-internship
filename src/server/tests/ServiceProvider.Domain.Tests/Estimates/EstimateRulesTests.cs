@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Estimates;
+﻿using ServiceProvider.Domain.CatalogItems;
+using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Domain.Tests.Estimates;
 
@@ -42,5 +43,70 @@ public sealed class EstimateRulesTests
     {
         Assert.Equal(20, EstimateRules.MaxItems);
         Assert.Equal(999, EstimateRules.QuantityMax);
+    }
+
+    private static EstimateLineItemInput Item(decimal price, int quantity, TaxStatus tax) =>
+        new("Item", price, CatalogItemType.Service, tax, quantity);
+
+    [Fact]
+    public void The_subtotal_is_the_sum_of_quantity_times_unit_price_of_every_item()
+    {
+        var items = new[] { Item(45m, 2, TaxStatus.Taxable), Item(80.5m, 1, TaxStatus.NotTaxable), Item(0.99m, 3, TaxStatus.Taxable) };
+
+        Assert.Equal(173.47m, EstimateRules.CalculateSubtotal(items));
+    }
+
+    [Fact]
+    public void The_taxable_sum_counts_only_the_Taxable_items()
+    {
+        var items = new[] { Item(45m, 2, TaxStatus.Taxable), Item(80.5m, 1, TaxStatus.NotTaxable), Item(0.99m, 3, TaxStatus.Taxable) };
+
+        Assert.Equal(92.97m, EstimateRules.CalculateTaxableSum(items));
+        Assert.Equal(0m, EstimateRules.CalculateTaxableSum([Item(80.5m, 1, TaxStatus.NotTaxable)]));
+    }
+
+    [Fact]
+    public void The_largest_subtotal_is_exact()
+    {
+        var items = Enumerable.Repeat(Item(999_999.99m, 999, TaxStatus.Taxable), EstimateRules.MaxItems).ToArray();
+
+        Assert.Equal(19_979_999_800.20m, EstimateRules.CalculateSubtotal(items));
+    }
+
+    [Theory]
+    [InlineData(true, 0, true)]
+    [InlineData(true, 8.875, false)]
+    [InlineData(false, 0, false)]
+    [InlineData(false, 8.875, false)]
+    public void A_tax_rate_is_missing_when_an_item_is_Taxable_and_the_rate_is_0(bool hasTaxableItem, double rate, bool expected)
+    {
+        Assert.Equal(expected, EstimateRules.IsTaxRateMissing(hasTaxableItem, (decimal)rate));
+    }
+
+    [Theory]
+    [InlineData("90", "8.875", "7.99")]       // 7.9875 rounds up
+    [InlineData("10", "8.875", "0.89")]       // 0.8875 rounds up
+    [InlineData("0.05", "10", "0.01")]        // 0.005 is exactly half: away from zero, not to even
+    [InlineData("0.01", "50", "0.01")]        // 0.005
+    [InlineData("0.03", "15", "0.00")]        // 0.0045 rounds down
+    [InlineData("1.00", "8.25", "0.08")]      // 0.0825
+    [InlineData("2.50", "8.25", "0.21")]      // 0.20625
+    [InlineData("12.34", "7", "0.86")]        // 0.8638
+    [InlineData("0.50", "1.001", "0.01")]     // 0.0050050
+    [InlineData("90", "8.25", "7.43")]        // the mockup: 7.425 rounds up
+    [InlineData("0.06", "8.25", "0.00")]      // 0.00495 rounds down
+    [InlineData("10", "8.25", "0.83")]        // 0.825 is exactly half: up
+    [InlineData("1", "0.5", "0.01")]          // 0.005 is exactly half: up
+    [InlineData("998999990.01", "99.999", "998990000.01")]  // 999,999.99 x 999 at 99.999% stays exact
+    [InlineData("100", "0", "0.00")]
+    [InlineData("0", "8.875", "0.00")]
+    [InlineData("19979999800.20", "100", "19979999800.20")]
+    public void The_tax_is_the_rate_percent_of_the_taxable_sum_rounded_half_up_to_the_cent(string taxableSum, string rate, string expected)
+    {
+        var tax = EstimateRules.CalculateTax(
+            decimal.Parse(taxableSum, System.Globalization.CultureInfo.InvariantCulture),
+            decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), tax);
     }
 }

@@ -153,6 +153,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // The text of Story 4.2 (#245); the form never sends more than the limit, so it is a server guard. The limits come
   // from the server's openapi.json (generated/api-limits.ts); they are small enough to need no thousands separator.
   [ApiProblemDetailsCode.Estimate_too_many_items]: `An estimate can have up to ${ESTIMATE_ITEMS_MAX} items.`,
+  // A Taxable item and no tax rate (not set up, or 0%), on items (Design Note 4.3-T1); the form (4.3-T2) offers Settings.
+  [ApiProblemDetailsCode.Estimate_tax_rate_required]: 'Set up your tax rate in Settings.',
   // A second tap or a second device on the same Job; the form (4.1-T2) opens the Estimate that exists.
   [ApiProblemDetailsCode.Estimate_already_exists]: 'This job already has an estimate.',
   // A Line item, each on items[i].field. Name, price, type and tax reuse the My Items texts, so one rule reads the same.

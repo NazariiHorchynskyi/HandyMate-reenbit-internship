@@ -92,6 +92,7 @@ public sealed class JobEstimateStatusTests
     private static (Job Job, Estimate Estimate) JobWithEstimate()
     {
         var provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/Chicago");
+        provider.UpdateTaxAndTimeZone(TaxSettings.Create("Sales tax", 8.875m), "America/Chicago");
         var customer = Customer.Create(provider.Id, UtcNow, "Linda Carter", "linda@example.com", ["5552345678"], [], null, null, null);
         var job = NewJob(provider, customer.Id);
         var estimate = Estimate.Create(
