@@ -166,3 +166,50 @@ About +500/−200 lines: picker (template, code, styles) ~300, checkbox ~40, toa
 - **PR size:** +630/−121 in 19 files with this note: one PR.
 - **Actual:** about 30 min (2026-12-01, 21:52–22:20), including both stops, the build, two reviews and the handoff; the estimate was 1.5 h.
 - **The magnifier in the search (2026-12-02):** the BA's answer of 2 Dec: the picker's search field gets the magnifier, as every other search of the app has (My Items, Customers, Choose customer); this replaces "no magnifier" in section 4.1. The same `app-icon` "search" inside the field on the left, with the same styles as My Items; the placeholder "Search" and the name "Search items" stay. A test checks the magnifier is there and hidden from screen readers. The layouts' PNGs are redrawn with it in the layouts (PR 1): `item_picker`, `item_picker_selected`, `item_picker_limit` and `item_picker_large_text`.
+
+## 10. Review fixes (Nazarii, PR #374)
+
+### 10.1 The review
+Nazarii reviewed PR 3/3 (#374) and PR 2/3 (#373):
+1. **Ticks are dropped after Add new item:** the picker returned only the new item and closed.
+2. **Add new item ignored `roomLeft`:** at the limit, or with `roomLeft` 0, it still returned an item.
+3. **`item-picker-result.ts`** still said "added: Add N items was tapped" and "closed: ✕, Esc or the scrim".
+4. **`limitReached` duplicated `refusals() > 0`.**
+
+In #373 he also asked for tests of `roomLeft` 0 or below, and of Add new item at the limit.
+
+**The BA's answer of 2 Dec 2026** to the card's questions 1 and 3: after Add new item and Save, the Provider goes back to the picker, where the earlier ticks are kept and the new item is ticked too; Save then returns them all. With no room left, Add new item is inactive. Question 2 (the text for N = 1 and N = 0) is still open.
+
+### 10.2 Decisions
+- **After the form's Save** (box ticked or unticked) the form closes and the picker comes back, not the caller. The new item is the first row, right under Add new item, ticked as the last tap; a newer one goes above it. The search is cleared, so it is in view; the earlier ticks stay. "Saved to My Items." still shows when the box was ticked. A one-time item is shown the same way and is in the list only while the picker is open. Unticking it keeps its row. A new item gets a picker-only id (`new-1`, `new-2`, …), so it never matches a catalog id.
+- **Closing the form without saving** (Cancel, ✕, Esc, Discard) brings the picker back with the ticks and the search as they were.
+- **Save** returns every ticked item, old and new, in tap order; Cancel, ✕, Esc and the scrim return `closed`.
+- **The limit counts the new items.** When the ticks reach the room, Add new item is inactive (`aria-disabled`, the inactive look of Save, still found by a screen reader); its tap is refused like a tick past the limit and shows "You can add N more items.". `roomLeft` 0 or below counts as 0: no row ticks and Add new item is inactive. If the caller lowers `roomLeft` while the form is open, the saved item is listed unticked with the limit text. The wording for N = 1 and N = 0 is unchanged (question 2).
+- **Point 3:** the comments of `ItemPickerResult` say Save, and Cancel with ✕, Esc and the scrim.
+- **Point 4:** one counter, `refusals`, and `limitReached = computed(() => refusals() > 0)`; each refused tap still re-creates the limit text, so it is announced again.
+- The inactive look of Save and Add new item is one SCSS mixin in the picker, with no pressed or hover colour whatever the order of the rules.
+
+### 10.3 Changed tests (a change of the requirement)
+In `item-picker-add-item.spec.ts` ("save"), each expected the caller to get the new item right after the form's Save; now the picker comes back with the item ticked on top, and the picker's Save returns it:
+- "checked: sends the item once and, after the answer, shows the saved item ticked in the picker; Save returns it" (was "…returns it to the caller, which removes the picker");
+- "unchecked: sends nothing and shows the typed item ticked in the picker; Save returns it" (was "…returns the typed item to the caller…");
+- "checked: shows "Saved to My Items." once…" and "unchecked: shows no toast": the picker is back instead of a result;
+- "checked and no connection: …until Try again saves" and "after a failed save, unchecking the box and Save returns the typed item…": the item is returned by the picker's Save;
+- "a second Save while the first is on its way sends nothing and one item is added" (was "…returned"): one new row, then Save returns it.
+
+In `item-picker.spec.ts` ("Add new item"), for the same reason:
+- "adds one item when Save and a second submit come in the same tick…" (was "returns one item…");
+- "adds one item even when the form reports two before the picker shows again" (was "returns one result…").
+
+The stub caller of `item-picker-add-item.spec.ts` now takes the room (20 by default), as the one in `item-picker.spec.ts` does. "ticks every row and shows no limit…" also checks that Add new item stays active. Nothing else in the 4.2-T2 tests changes what it expects.
+
+### 10.4 New tests
+- `item-picker-add-item.spec.ts`, "back in the picker after Save": the earlier ticks kept and the saved item ticked, Save returns all in tap order; the same with the box unticked; the new items above My Items, newest first, with the search cleared; a search finds the new item, which stays ticked; a new item from an empty My Items replaces "No items yet"; unticking the new item keeps it; Cancel, ✕ and Esc on the form keep the ticks and the search; Discard keeps the ticks; Cancel in the picker after a new item returns `closed`.
+- `item-picker-add-item.spec.ts`, "limit": with room 2, one tick and one new item refuse the next tick and make Add new item inactive; at the limit, a tap on Add new item shows the limit text and opens nothing; the room lowered while the form is open lists the item unticked with the limit text; room 0 and −1: nothing ticks and Add new item opens nothing.
+- `item-picker.spec.ts`, "limit": Add new item inactive at the limit but still a named button, active again after an untick; its tap at the limit opens nothing and shows the text again on each tap, and an untick hides it; room 0, −1 and −5: no row ticks, Add new item is inactive, the text says 0.
+- `item-picker.spec.ts`, "Add new item": two `saved` reports from the form show "Saved to My Items." once and add one item.
+
+The new tests failed on the code before the fix, except the five that close the form without saving (Cancel, ✕, Esc, Discard), which pin behaviour that already worked.
+
+### 10.5 Review of the fixes
+`bmad-review` (adversarial, edge-case, verification-gap) on these changes. **Fixed:** the item listed unticked with the limit text when the room was lowered while the form was open; the id of a new item derived from the list instead of a mutable field; the inactive look kept whatever the rule order; the test helpers match a row by its exact name and read the ticks from the rows; the test name of the newest-first order; four tests (the search over a new item, a new item from an empty My Items, two `saved` reports, the untick after a refused Add new item); comments that said "refused tick". **Deferred** (`deferred-work.md`): the server id of a saved item if the list is ever reloaded while the picker is open; a `roomLeft` raised or `NaN` while open; the empty state and the screen-reader feedback after a new item, with no room left (BA); a save dropped by Cancel and Discard while on its way (from 2.5-T2c). **Not changed:** the room 0 tests stay in both specs, each for its own side (the row and the form).
