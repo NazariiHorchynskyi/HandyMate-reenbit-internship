@@ -5,7 +5,7 @@ import { IconName } from '../../shared/ui/icon/icon';
 export interface ProviderTab {
   readonly label: string;
   readonly icon: IconName;
-  /** 1 Home (not built yet), 2 Jobs, 3 Add job, 4 Customers, 5 More. Calendar has no place in the order. */
+  /** 1 Home, 2 Jobs, 3 Add job, 4 Customers, 5 More. Calendar has no place in the order. */
   readonly order: number;
 }
 
@@ -57,6 +57,11 @@ export interface ProviderRoute extends Route {
 /** Every signed-in screen, and the Add job button. A tab is shown only when its route is here. */
 export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
   {
+    path: 'home',
+    data: { tab: { label: 'Home', icon: 'home', order: 1 } },
+    loadChildren: () => import('../../features/home/home.routes').then((m) => m.HOME_ROUTES),
+  },
+  {
     path: 'jobs',
     data: { tab: { label: 'Jobs', icon: 'jobs', order: 2 } },
     loadChildren: () => import('../../features/jobs/jobs.routes').then((m) => m.JOBS_ROUTES),
@@ -66,8 +71,7 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
       action: {
         label: 'Add job',
         order: 3,
-        loadSheet: () =>
-          import('../../features/jobs/new-job-page/new-job-page').then((m) => m.NewJobPage),
+        loadSheet: () => import('../../features/jobs/job-form/job-form').then((m) => m.JobForm),
       },
     },
   },

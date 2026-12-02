@@ -1,6 +1,7 @@
 import { Location } from '@angular/common';
 import { DestroyRef, inject } from '@angular/core';
-import { positionOf } from './history-position';
+import type { NavigationBehaviorOptions } from '@angular/router';
+import { OVERLAY_REPLACED_KEY, positionOf } from './history-position';
 
 export interface OverlayHistoryOptions {
   /** The key added to `history.state` on the entry of what is open over the page. */
@@ -34,7 +35,8 @@ export interface OverlayHistoryOptions {
  *   reaches it by Back, forward when it is reached by Forward (told by the shell's history position; back when that is
  *   unknown, or when the entry is the one the page left last, which has nothing after it).
  * - A history move to another URL while something is open (Back over several entries) only forgets the entry.
- * - `release()` forgets the entry with no history move: the caller replaces it (`replaceUrl`).
+ * - `release()` forgets the entry with no history move: the caller replaces it, navigating with the extras it returns
+ *   (`replaceUrl` and the `OVERLAY_REPLACED_KEY` mark, so the shell's history counts the screen as a new entry).
  * - Leaving the page never writes history.
  */
 export class OverlayHistory {
@@ -79,10 +81,15 @@ export class OverlayHistory {
     }
   }
 
-  /** The entry is being replaced by the caller (`replaceUrl`): it is forgotten, and nothing is written. */
-  release(): void {
+  /**
+   * The entry is being replaced by the caller: it is forgotten, and nothing is written. Navigate with the returned extras
+   * (`router.navigateByUrl(url, history.release())`): `replaceUrl` and the `OVERLAY_REPLACED_KEY` mark, which tells
+   * `AppHistoryService` the entry was the overlay's, added with no router navigation.
+   */
+  release(): NavigationBehaviorOptions {
     this.entry = false;
     this.trailingEntry = false;
+    return { replaceUrl: true, state: { [OVERLAY_REPLACED_KEY]: true } };
   }
 
   /** A history entry for what is open over the page: the same URL, the router's state kept, the marker added. */

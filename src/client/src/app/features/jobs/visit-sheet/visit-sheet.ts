@@ -34,7 +34,7 @@ import { Sheet, SheetCloseReason } from '../../../shared/ui/sheet/sheet';
 import { errorMessages } from '../../../shared/validation/validation-messages';
 import { JobService } from '../job.service';
 import { oneLine } from '../one-line-text';
-import { VISIT_NOW } from '../visit-now';
+import { VISIT_NOW } from '../../../shared/time/visit-now';
 import {
   VISIT_MESSAGES,
   VisitModel,
@@ -55,8 +55,8 @@ import { VisitView } from '../visit-view';
  * - `fields`: each text under its field (it goes when that field is changed);
  * - `banner`: the danger or amber banner on top, with the action that can help: `retry-save` (Try again: the sheet
  *   saves again with what the fields hold now, re-checked, so `saved` is emitted again), `retry` (Try again: `retried`,
- *   the page sends the same request, for a Delete), `reload` (Reload: `reloaded`) or `reload-again` (Try again after
- *   a failed Reload: `reloaded`).
+ *   the page sends the same request, for a Delete), or `reload` (Reload: `reloaded`; the page closes the sheet and
+ *   reads the Job, so a failed read is the screen's load error).
  */
 export type VisitSheetError =
   | { readonly kind: 'fields'; readonly errors: readonly VisitFieldError[] }
@@ -64,7 +64,7 @@ export type VisitSheetError =
       readonly kind: 'banner';
       readonly variant: 'danger' | 'warning';
       readonly message: string;
-      readonly action?: 'retry-save' | 'retry' | 'reload' | 'reload-again';
+      readonly action?: 'retry-save' | 'retry' | 'reload';
     };
 
 /** Add visit (no Visit), Edit visit, or the view-only sheet of a Visit that is over or `locked`. */
@@ -132,8 +132,6 @@ export class VisitSheet {
    * fields and **Delete visit** wait. Off on the New job form.
    */
   readonly saving = input(false);
-  /** The page reads the Job again (Reload): the footer is busy too, and the banner's action shows its spinner. */
-  readonly reloading = input(false);
   /** What the last request failed with, to show; `null` for none. A new one takes the focus. */
   readonly error = input<VisitSheetError | null>(null);
   /**
@@ -152,7 +150,7 @@ export class VisitSheet {
   readonly closed = output<void>();
   /** **Try again** of the banner: the page sends the same request once more. */
   readonly retried = output<void>();
-  /** **Reload** (and **Try again** after a failed Reload) of the banner: the page reads the Job again. */
+  /** **Reload** of the banner: the page closes the sheet and reads the Job again. */
   readonly reloaded = output<void>();
 
   private readonly now = inject(VISIT_NOW);
@@ -201,7 +199,7 @@ export class VisitSheet {
     this.model,
     (path) => {
       apply(path, visitSchema);
-      readonly(path, () => this.busy());
+      readonly(path, () => this.saving());
     },
     {
       submission: {
@@ -210,9 +208,6 @@ export class VisitSheet {
       },
     },
   );
-
-  /** A request is on its way: nothing closes and nothing is sent twice. */
-  protected readonly busy = computed(() => this.saving() || this.reloading());
 
   /**
    * The earliest day the date picker offers: today, or the Visit's own date when that is earlier and the Visit is not
@@ -290,7 +285,6 @@ export class VisitSheet {
     switch (this.banner()?.action) {
       case 'reload':
         return 'Reload';
-      case 'reload-again':
       case 'retry':
       case 'retry-save':
         return 'Try again';
@@ -397,21 +391,28 @@ export class VisitSheet {
 
   /**
    * The action of the banner: Try again after a Save is Save once more with the fields as they are now; Try again after
-   * a Delete sends the same request; Reload reads the Job again.
+   * a Delete sends the same request; Reload reads the Job again. A banner with no action has no button.
    */
   protected onBannerAction(): void {
-    if (this.busy()) {
+    const action = this.banner()?.action;
+    if (this.saving() || action === undefined) {
       return;
     }
-    switch (this.banner()?.action) {
+    switch (action) {
       case 'retry-save':
         void submit(this.form);
         break;
       case 'retry':
         this.retried.emit();
         break;
-      default:
+      case 'reload':
         this.reloaded.emit();
+        break;
+      default: {
+        // A new action must be handled above: this fails to compile until it is.
+        const unhandled: never = action;
+        throw new Error(`Unhandled banner action: ${String(unhandled)}`);
+      }
     }
   }
 

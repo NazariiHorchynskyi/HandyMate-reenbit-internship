@@ -14,13 +14,14 @@ import {
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
 import { accessibleName, text } from '../jobs.testing';
-import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 
 /*
  * The Job screen (Design Note 3.4-T1b, section 4.1) at `/jobs/:id`, with the real screen header, the real Job card,
@@ -28,12 +29,13 @@ import { VISIT_NOW, VisitNow } from '../visit-now';
  * 9:00 AM. Everything is found by role, accessible name and visible text only; the Visits by their Purpose, so the
  * tests hold for either Visit card. Colours, line clamp and 200% text are not testable in jsdom.
  *
- * The header is the shell's (Design Note 3.4-T1c, variant В): ← named "Back", the title "Selected job", no bell.
+ * The header is the shell's (Design Note 3.4-T1c, variant В; Design Note 3.8-T2 build): "‹ Jobs" ("‹ Home" when opened
+ * from Home), the title "Job", no bell.
  */
 
 const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
 const ID = 'job-1';
-const LOAD_ERROR = "Couldn't load. Check your signal and try again.";
+const LOAD_ERROR = "Couldn't load.";
 const NOT_FOUND = 'This job no longer exists.';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 
@@ -59,6 +61,9 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     description: 'Replace the kitchen faucet',
     visits: [visit('2026-11-26', '09:00', 'Visit Alpha')],
     version: 0,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
     ...overrides,
   };
 }
@@ -77,7 +82,11 @@ function notFoundWithoutBody(): unknown {
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    ToastService,
+  ],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -114,6 +123,7 @@ describe('JobPage', () => {
             children: [
               { path: 'jobs', data: { tab: TAB }, children: jobsRoutes },
               { path: 'customers', title: 'Customers', component: Other },
+              { path: 'home', title: 'Home', component: Other },
             ],
           },
         ]),
@@ -182,9 +192,13 @@ describe('JobPage', () => {
     );
   }
 
-  /** **←** in the header: the shell's Back button. */
-  function back(): HTMLElement | null {
-    return named(header(), 'Back');
+  /** **‹ Jobs** in the header: the worded back, found by its visible word (the ‹ is an icon). */
+  function back(word = 'Jobs'): HTMLElement | null {
+    return (
+      [...header().querySelectorAll<HTMLElement>('a, button')].find(
+        (candidate) => text(candidate) === word,
+      ) ?? null
+    );
   }
 
   function bell(): HTMLElement | null {
@@ -220,36 +234,36 @@ describe('JobPage', () => {
     return Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
   }
 
-  it('reads the Job of the URL once, and the browser title is "Selected job"', async () => {
+  it('reads the Job of the URL once, and the browser title is "Job"', async () => {
     get.mockReturnValue(of(job()));
 
     await open();
 
     expect(get).toHaveBeenCalledOnce();
     expect(get).toHaveBeenCalledWith(ID);
-    expect(TestBed.inject(Title).getTitle()).toBe('Selected job');
+    expect(TestBed.inject(Title).getTitle()).toBe('Job');
     expect(text(root())).toContain('Replace the kitchen faucet');
   });
 
-  it('shows ← named "Back" and the title "Selected job", and ← returns to the screen the Job was opened from', async () => {
+  it('shows "‹ Jobs" and the title "Job", and "‹ Jobs" opens the Jobs tab, not the screen the Job was opened from', async () => {
     get.mockReturnValue(of(job()));
     await harness.navigateByUrl('/customers');
 
     await open();
 
-    expect(header().querySelector('h1')?.textContent?.trim()).toBe('Selected job');
+    expect(header().querySelector('h1')?.textContent?.trim()).toBe('Job');
     const button = back()!;
     expect(button).not.toBeNull();
     const historyBack = vi.spyOn(location, 'back');
 
     button.click();
-    await settleAfterBack();
+    await settle();
 
-    expect(historyBack).toHaveBeenCalledOnce();
-    expect(url()).toBe('/customers');
+    expect(historyBack).not.toHaveBeenCalled();
+    expect(url()).toBe('/jobs');
   });
 
-  it('opened directly, ← opens the Jobs tab', async () => {
+  it('opened directly, "‹ Jobs" opens the Jobs tab', async () => {
     get.mockReturnValue(of(job()));
 
     await open();
@@ -260,6 +274,56 @@ describe('JobPage', () => {
 
     expect(historyBack).not.toHaveBeenCalled();
     expect(url()).toBe('/jobs');
+  });
+
+  it('shows "‹ Home" named "Back to Home" after a reload of a Job opened from Home, and it opens Home', async () => {
+    get.mockReturnValue(of(job()));
+    // A reload: the browser entry of the Job already holds the router state Home gave it, and the router reads that
+    // entry as it does when the page loads.
+    location.replaceState(`/jobs/${ID}`, '', { from: 'home' });
+    TestBed.inject(Router).initialNavigation();
+    await settleAfterBack();
+
+    const button = back('Home');
+    expect(button, '‹ Home').not.toBeNull();
+    expect(accessibleName(button!)).toBe('Back to Home');
+    expect(back('Jobs')).toBeNull();
+    expect(header().querySelector('h1')?.textContent?.trim()).toBe('Job');
+
+    // The reloaded Job is the first entry: no in-app screen before it, so Home opens in its place.
+    const historyBack = vi.spyOn(location, 'back');
+    button!.click();
+    await settle();
+
+    expect(historyBack).not.toHaveBeenCalled();
+    expect(url()).toBe('/home');
+  });
+
+  it('shows "‹ Jobs" when a tap opens the Job from a screen whose history entry holds the Home state', async () => {
+    get.mockReturnValue(of(job()));
+    await harness.navigateByUrl('/customers');
+    location.replaceState('/customers', '', { from: 'home' });
+
+    await TestBed.inject(Router).navigateByUrl(`/jobs/${ID}`);
+    await settle();
+
+    expect(back('Jobs')).not.toBeNull();
+    expect(back('Home')).toBeNull();
+  });
+
+  it('shows "‹ Home" when browser Back returns to a Job opened from Home', async () => {
+    get.mockReturnValue(of(job()));
+    await TestBed.inject(Router).navigateByUrl(`/jobs/${ID}`, { state: { from: 'home' } });
+    await settle();
+    await harness.navigateByUrl('/customers');
+    await settle();
+
+    location.back();
+    await settleAfterBack();
+
+    expect(url()).toBe(`/jobs/${ID}`);
+    expect(back('Home')).not.toBeNull();
+    expect(back('Jobs')).toBeNull();
   });
 
   it('shows **…** named "More actions" in the header for an Active and for a Canceled Job', async () => {
@@ -287,7 +351,7 @@ describe('JobPage', () => {
     expect(bell()).toBeNull();
   });
 
-  it('while it loads is busy, shows no skeleton for the first 300 ms and a skeleton after, with ←, the title and no **…** or part', async () => {
+  it('while it loads is busy, shows no skeleton for the first 300 ms and a skeleton after, with "‹ Jobs", the title and no **…** or part', async () => {
     vi.useFakeTimers();
     get.mockReturnValue(new Subject<JobResponse>());
 
@@ -296,7 +360,7 @@ describe('JobPage', () => {
     expect(root().querySelector('app-screen-state')?.getAttribute('aria-busy')).toBe('true');
     expect(back()).not.toBeNull();
     expect(bell()).toBeNull();
-    expect(header().querySelector('h1')?.textContent?.trim()).toBe('Selected job');
+    expect(header().querySelector('h1')?.textContent?.trim()).toBe('Job');
     expect(moreActions()).toBeNull();
     expect(showsAnyPart()).toBe(false);
 
@@ -324,11 +388,15 @@ describe('JobPage', () => {
       await open();
 
       expect(text(root())).toContain(LOAD_ERROR);
+      expect(text(root())).toContain('Check your signal and try again.');
+      expect(root().querySelector('app-load-error')).not.toBeNull();
+      expect(root().querySelector('app-banner')).toBeNull();
+      expect(root().querySelectorAll('[role="alert"]')).toHaveLength(1);
       expect(showsAnyPart()).toBe(false);
       expect(moreActions()).toBeNull();
       expect(back()).not.toBeNull();
       expect(bell()).toBeNull();
-      expect(header().querySelector('h1')?.textContent?.trim()).toBe('Selected job');
+      expect(header().querySelector('h1')?.textContent?.trim()).toBe('Job');
 
       get.mockReturnValue(of(job()));
       named(root(), 'Try again')!.click();

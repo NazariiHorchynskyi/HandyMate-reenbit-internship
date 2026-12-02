@@ -16,9 +16,8 @@
   @if (state() !== 'loading') {
     <div class="bar">
       @if (state() === 'error') {
-        <button class="action" type="button" (click)="reload()">
-          <app-icon name="refresh" />Refresh
-        </button>
+        <!-- No counter and no second retry (Try again is under the message): the empty span keeps the link on the right. -->
+        <span></span>
       } @else {
         <span class="counter" role="status">{{ counter() }}</span>
       }
@@ -33,7 +32,7 @@
     emptyIcon="customers"
     [emptyTitle]="emptyTitle()"
     [emptyText]="emptyText()"
-    [errorText]="loadErrorText"
+    errorLook="centered"
     (retry)="reload()"
   >
     <ng-template appScreenSkeleton>
@@ -69,7 +68,7 @@
         <div class="no-match">
           <h2 class="no-match-title">No one called '{{ search() }}'.</h2>
           <button class="add" type="button" (click)="openForm(search())">
-            <app-icon name="plus" />Add '{{ search() }}' as a new customer
+            Add '{{ search() }}' as a new customer
           </button>
         </div>
       }

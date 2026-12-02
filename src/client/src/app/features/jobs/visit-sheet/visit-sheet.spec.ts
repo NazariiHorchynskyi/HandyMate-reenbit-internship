@@ -6,7 +6,7 @@ import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
 import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
 import { JobService } from '../job.service';
 import { DIALOG_SELECTOR, accessibleName, findDialogIn, text, textOfIds } from '../jobs.testing';
-import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { VisitView } from '../visit-view';
 import { VisitSheet, VisitSheetError } from './visit-sheet';
 
@@ -17,7 +17,7 @@ import { VisitSheet, VisitSheetError } from './visit-sheet';
  * and `type="time"`): the tests set `yyyy-MM-dd` and `HH:mm` values and fire `input`. Everything is found by role,
  * accessible name and visible text only; an error is "under" a field when the field's `aria-describedby` names it.
  *
- * The failures of a request the page sent (Design Note 3.3-T3): `saving`, `reloading`, `error`, `retried`, `reloaded`.
+ * The failures of a request the page sent (Design Note 3.3-T3): `saving`, `error`, `retried`, `reloaded`.
  *
  * No "(next day)" shows anywhere (developer decision of 27 Nov). Not pinned (no BA decision yet): the line of the
  * view-only sheet, the sentence in "Delete this visit?".
@@ -70,7 +70,6 @@ let now: VisitNow = NINE_AM;
       [locked]="locked()"
       [unsaved]="unsaved()"
       [saving]="saving()"
-      [reloading]="reloading()"
       [error]="error()"
       (saved)="saved.push($event)"
       (deleted)="deleted = deleted + 1"
@@ -87,7 +86,6 @@ class Host {
   readonly locked = signal(false);
   readonly unsaved = signal(false);
   readonly saving = signal(false);
-  readonly reloading = signal(false);
   readonly error = signal<VisitSheetError | null>(null);
   readonly sheet = viewChild.required(VisitSheet);
   readonly saved: VisitView[] = [];
@@ -938,34 +936,22 @@ describe('VisitSheet', () => {
 
     // A browser takes no typing in a read-only field; jsdom would still take a scripted `input` event, so the
     // attribute is what is pinned.
-    it('makes the four fields read-only while saving or reloading, and editable again after', async () => {
+    it('makes the four fields read-only while saving, and editable again after', async () => {
       await open(LATER_VISIT, { canDelete: true });
       expect(editableFields()).toHaveLength(4);
 
-      for (const busy of [host().saving, host().reloading]) {
-        busy.set(true);
-        await settle();
-
-        expect(editableFields()).toEqual([]);
-        for (const name of ['Date', 'Start time', 'End time', 'Purpose']) {
-          expect(field(name).readOnly, name).toBe(true);
-        }
-
-        busy.set(false);
-        await settle();
-
-        expect(editableFields()).toHaveLength(4);
-      }
-    });
-
-    it('is busy with no spinner on Save while it only reloads', async () => {
-      await open(LATER_VISIT);
-      host().reloading.set(true);
+      host().saving.set(true);
       await settle();
 
-      expect(button(sheet(), 'Save').disabled).toBe(true);
-      expect(button(sheet(), 'Save').getAttribute('aria-busy')).toBeNull();
-      expect(button(sheet(), 'Cancel').disabled).toBe(true);
+      expect(editableFields()).toEqual([]);
+      for (const name of ['Date', 'Start time', 'End time', 'Purpose']) {
+        expect(field(name).readOnly, name).toBe(true);
+      }
+
+      host().saving.set(false);
+      await settle();
+
+      expect(editableFields()).toHaveLength(4);
     });
 
     it('shows the danger banner with Try again, keeps the values, takes the focus; Try again emits `retried`', async () => {
@@ -1018,21 +1004,6 @@ describe('VisitSheet', () => {
       expect(document.activeElement).toBe(conflict);
 
       await tap(conflict, 'Reload');
-
-      expect(host().reloaded).toBe(1);
-      expect(host().retried).toBe(0);
-    });
-
-    it('shows Try again for a failed Reload, and it emits `reloaded`', async () => {
-      await open(LATER_VISIT);
-
-      await show({
-        kind: 'banner',
-        variant: 'danger',
-        message: "Couldn't load. Check your signal and try again.",
-        action: 'reload-again',
-      });
-      await tap(banner("Couldn't load.")!, 'Try again');
 
       expect(host().reloaded).toBe(1);
       expect(host().retried).toBe(0);

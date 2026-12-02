@@ -4,7 +4,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { DayVisitResponse } from '../../../api/generated/api-client';
 import { JobService } from '../job.service';
 import { DIALOG_SELECTOR, accessibleName, text, textOfIds } from '../jobs.testing';
-import { VISIT_NOW, VisitNow } from '../visit-now';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { VisitView } from '../visit-view';
 import { VisitSheet } from './visit-sheet';
 

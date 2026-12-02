@@ -1,11 +1,19 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PendingTasks, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRouteSnapshot, NavigationEnd, Router, TitleStrategy } from '@angular/router';
-import { filter, map } from 'rxjs';
+import {
+  ActivatedRouteSnapshot,
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationSkipped,
+  Router,
+  TitleStrategy,
+} from '@angular/router';
+import { filter, map, take } from 'rxjs';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { AppHistoryService } from '../app-history.service';
-import { HEADER_ACTION_ID, ScreenHeaderService } from './screen-header.service';
+import { HEADER_ACTION_ID, HeaderBack, ScreenHeaderService } from './screen-header.service';
 
 /** What the bell says until notifications ship (Epic 4). */
 export const NOTIFICATIONS_COMING_SOON = 'Coming soon';
@@ -23,6 +31,10 @@ interface HeaderState {
  * header by setting `title` on its route. The title has the same `title` size on every screen. A screen can put **…**
  * (`menu`) in the bell's place or turn the bell off (`ScreenHeaderService`), which leaves the right side empty.
  *
+ * A screen can also give a worded back ("‹ Home", `ScreenHeaderService.setBack`): the title is then centred between
+ * it and the right side. Until the navigation it starts has ended, the app is not stable (`PendingTasks`): a browser
+ * Back arrives in a task of its own. With `alwaysUrl` it opens its URL in place of going back.
+ *
  * Back goes to the previous screen through the browser history, or to the screen's tab when there is no in-app
  * screen before it (`AppHistoryService`). The bell shows "Coming soon" until Epic 4.
  */
@@ -31,8 +43,18 @@ interface HeaderState {
   imports: [Icon],
   template: `
     <header class="header">
-      <div class="bar">
-        @if (state().tabUrl; as tabUrl) {
+      <div class="bar" [class.centred]="override.back() !== null">
+        @if (override.back(); as worded) {
+          <button
+            type="button"
+            class="worded-back"
+            [attr.aria-label]="'Back to ' + worded.label"
+            (click)="backTo(worded)"
+          >
+            <app-icon name="chevron-left" />
+            <span>{{ worded.label }}</span>
+          </button>
+        } @else if (state().tabUrl; as tabUrl) {
           <button type="button" class="icon-button back" aria-label="Back" (click)="back(tabUrl)">
             <app-icon name="chevron-left" />
           </button>
@@ -72,6 +94,7 @@ export class ScreenHeader {
   private readonly titleStrategy = inject(TitleStrategy);
   private readonly history = inject(AppHistoryService);
   private readonly toast = inject(ToastService);
+  private readonly pendingTasks = inject(PendingTasks);
 
   protected readonly override = inject(ScreenHeaderService);
   protected readonly actionId = HEADER_ACTION_ID;
@@ -84,8 +107,33 @@ export class ScreenHeader {
     { initialValue: this.read() },
   );
 
-  protected back(tabUrl: string): void {
-    this.history.back(tabUrl);
+  protected back(fallbackUrl: string): void {
+    this.history.back(fallbackUrl);
+  }
+
+  /**
+   * The worded back: its URL with `alwaysUrl`, else as ←, with the app kept unstable until the navigation it starts
+   * has ended.
+   */
+  protected backTo({ url, alwaysUrl }: HeaderBack): void {
+    if (alwaysUrl) {
+      void this.router.navigateByUrl(url);
+      return;
+    }
+    const done = this.pendingTasks.add();
+    this.router.events
+      .pipe(
+        filter(
+          (event) =>
+            event instanceof NavigationEnd ||
+            event instanceof NavigationCancel ||
+            event instanceof NavigationError ||
+            event instanceof NavigationSkipped,
+        ),
+        take(1),
+      )
+      .subscribe(() => done());
+    this.back(url);
   }
 
   protected showNotifications(): void {

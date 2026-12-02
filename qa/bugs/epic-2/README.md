@@ -3,6 +3,6 @@
 | ID | GitHub | Summary | Story | Severity | Priority | Status |
 |---|---|---|---|---|---|---|
 | [BUG-006](2.4-my-items/BUG-006.md) | #292 | Unit price: on an iPhone with a comma region, a comma is ignored and the price grows 100 times | 2.4 | Major | High | Closed |
-| [BUG-009](2.1-customer-card/BUG-009.md) | #347 | Buttons still show a "+": Add phone, Add address and "Add '…' as a new customer" | 2.1 | Minor | Low | New |
+| [BUG-009](2.1-customer-card/BUG-009.md) | #347 | Buttons still show a "+": Add phone, Add address and "Add '…' as a new customer" | 2.1 | Minor | Low | Closed |
 
 See [how to add a bug](../README.md#how-to-add-a-bug).

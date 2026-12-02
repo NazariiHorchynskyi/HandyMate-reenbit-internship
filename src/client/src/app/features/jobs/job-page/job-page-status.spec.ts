@@ -13,12 +13,20 @@ import {
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
-import { accessibleName, findDialogIn, text } from '../jobs.testing';
-import { VISIT_NOW, VisitNow } from '../visit-now';
+import {
+  CENTRED_LOAD_ERROR,
+  accessibleName,
+  findDialogIn,
+  loadErrorTryAgain,
+  shownLoadError,
+  text,
+} from '../jobs.testing';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 
 /*
  * Cancel job and Move to Active on the Job screen (Design Note 3.5-T2b, section 4.1; `layouts/job-status/`), with the
@@ -68,16 +76,29 @@ function activeJob(overrides: Partial<JobResponse> = {}): JobResponse {
     description: DESCRIPTION,
     visits: [visit('2026-11-24', 'Visit Alpha'), visit('2026-11-26', 'Visit Bravo')],
     version: 2,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
     ...overrides,
   };
 }
 
 function canceledJob(version: number): JobResponse {
-  return activeJob({ status: JobStatus.Canceled, canceledOn: '2026-11-25', version });
+  return activeJob({
+    status: JobStatus.Canceled,
+    canceledOn: '2026-11-25',
+    version,
+    canBeDeleted: false,
+  });
 }
 
 function completedJob(version: number): JobResponse {
-  return activeJob({ status: JobStatus.Completed, paidOn: '2026-11-24', version });
+  return activeJob({
+    status: JobStatus.Completed,
+    paidOn: '2026-11-24',
+    version,
+    canBeDeleted: false,
+  });
 }
 
 /** No connection: the generated client throws a `SwaggerException` with status 0. */
@@ -109,7 +130,11 @@ function refused(code: ApiFieldErrorCode): unknown {
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, ToastService],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    ToastService,
+  ],
   template: '<app-screen-header /><router-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -565,6 +590,7 @@ describe('JobPage: Cancel job and Move to Active', () => {
       ['a status rule code on another field', () => ruleOnOtherField, SAVE_ERROR],
       ['no signal', offline, SAVE_ERROR],
       ['a 409', changedElsewhere, CONFLICT],
+      ['a bare 409', () => new SwaggerException('x', 409, '', {}, null), CONFLICT],
     ];
 
     for (const action of ACTIONS) {
@@ -581,6 +607,28 @@ describe('JobPage: Cancel job and Move to Active', () => {
         expect(banner ? text(banner) : '', name).toContain(message);
       }
     }
+  });
+
+  // Design Note 3.7-T3 (load error on all screens): a failed read after Reload is a failed load of the screen.
+  it('when Reload after a conflict fails to read the Job, the centred load error shows, with no banner; Try again reads it again', async () => {
+    await open(activeJob());
+    cancel.mockReturnValue(throwError(changedElsewhere));
+    await cancelJob();
+    get.mockReturnValue(throwError(offline));
+
+    await tap(named(root(), 'Reload'), 'Reload');
+
+    expect(shownLoadError(root())).toEqual(CENTRED_LOAD_ERROR);
+    // The error replaced what had the focus: the screen keeps it, not `<body>`.
+    expect(document.activeElement).toBe(root().querySelector('app-screen-state'));
+
+    get.mockReturnValue(of(activeJob({ version: 7 })));
+    await tap(loadErrorTryAgain(root()), 'Try again');
+
+    expect(get).toHaveBeenCalledTimes(3);
+    expect(root().querySelector('app-load-error')).toBeNull();
+    expect(shownStatus()).toBe(JobStatus.Active);
+    showsNoBanner();
   });
 
   // Design Note 3.5-T2c, decision 4 (from its review): while the Job is read again, nothing is sent with its old version.
@@ -736,6 +784,25 @@ describe('JobPage: Cancel job and Move to Active', () => {
       await cancelJob();
 
       expect(cancel).toHaveBeenCalledExactlyOnceWith(ID, 2);
+    });
+
+    // Design Note 3.7-T3: Reload of the Visit sheet clears the banner of a failed status change, as Edit job's does.
+    it('Reload in the Visit sheet clears the banner of an earlier failed status change', async () => {
+      await open(activeJob());
+      cancel.mockReturnValue(throwError(offline));
+      await cancelJob();
+      expect(text(root())).toContain(SAVE_ERROR);
+      updateVisitCall.mockReturnValue(throwError(changedElsewhere));
+
+      await openBravo();
+      await type('Purpose', 'Visit Bravo moved');
+      await tap(named(visitSheet(), 'Save'), 'Save');
+      get.mockReturnValue(of(activeJob({ version: 5 })));
+      await tap(named(visitSheet(), 'Reload'), 'Reload in the Visit sheet');
+
+      expect(visitSheet()).toBeNull();
+      expect(get).toHaveBeenCalledTimes(2);
+      showsNoBanner();
     });
 
     it('**…** does nothing while a Visit save is on its way', async () => {

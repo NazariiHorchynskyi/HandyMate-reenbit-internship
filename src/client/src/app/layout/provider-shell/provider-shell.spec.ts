@@ -111,6 +111,11 @@ describe('ProviderShell', () => {
       request.flush(asBlob(me));
     }
     await settle();
+    // The Jobs tab, when it is the open screen, asks for its list.
+    for (const jobs of backend.match(`${API}/api/jobs`)) {
+      jobs.flush(asBlob({ today: '2026-11-30', items: [] }));
+    }
+    await settle();
     harness.detectChanges();
   }
 
@@ -120,11 +125,15 @@ describe('ProviderShell', () => {
     await answerMe(me);
   }
 
-  it('sends / to the first existing tab, Jobs', async () => {
+  it('sends / to the first existing tab, Home', async () => {
     await harness.navigateByUrl('/');
     await answerMe({ email: 'a@example.com', emailVerified: true });
+    backend
+      .expectOne(`${API}/api/home`)
+      .flush(asBlob({ today: '2026-11-23', hasJobs: false, visits: [] }));
+    await settle();
 
-    expect(url()).toBe('/jobs');
+    expect(url()).toBe('/home');
     expect(harness.routeNativeElement?.localName).toBe('app-provider-shell');
   });
 
@@ -150,8 +159,8 @@ describe('ProviderShell', () => {
     it('shows the button Add job between the Jobs and Customers links', async () => {
       const items = await openJobs();
 
-      expect(items.map(nameOf)).toEqual(['Jobs', 'Add job', 'Customers', 'More']);
-      expect(items.map((item) => item.localName)).toEqual(['a', 'button', 'a', 'a']);
+      expect(items.map(nameOf)).toEqual(['Home', 'Jobs', 'Add job', 'Customers', 'More']);
+      expect(items.map((item) => item.localName)).toEqual(['a', 'a', 'button', 'a', 'a']);
     });
 
     it('opens the New job sheet over the Jobs screen on a tap, with no route change and one history entry', async () => {
@@ -169,7 +178,7 @@ describe('ProviderShell', () => {
       expect(query('h1')?.textContent?.trim()).toBe('Jobs');
       expect(query('[role="dialog"] h2')?.textContent?.trim()).toBe('New job');
       // The sheet comes after the navigation, so the reading order of <main> and the bar is unchanged.
-      expect(harness.routeNativeElement?.lastElementChild?.localName).toBe('app-new-job-page');
+      expect(harness.routeNativeElement?.lastElementChild?.localName).toBe('app-job-form');
     });
 
     it('opens the sheet from the rail too, from 1024 px', async () => {
@@ -219,14 +228,20 @@ describe('ProviderShell', () => {
     });
   });
 
-  it('shows the navigation with the Jobs, Customers and More tabs, More active, on /more', async () => {
+  it('shows the navigation with the Home, Jobs, Customers and More tabs, More active, on /more', async () => {
     await openMore();
 
     const links = [...(harness.routeNativeElement?.querySelectorAll('app-main-nav a') ?? [])];
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['Jobs', 'Customers', 'More']);
+    expect(links.map((link) => link.textContent?.trim())).toEqual([
+      'Home',
+      'Jobs',
+      'Customers',
+      'More',
+    ]);
     expect(links[0].getAttribute('aria-current')).toBeNull();
     expect(links[1].getAttribute('aria-current')).toBeNull();
-    expect(links[2].getAttribute('aria-current')).toBe('page');
+    expect(links[2].getAttribute('aria-current')).toBeNull();
+    expect(links[3].getAttribute('aria-current')).toBe('page');
   });
 
   it('does not show the navigation on the sign-up page', async () => {
@@ -326,8 +341,8 @@ describe('ProviderShell', () => {
       expect(query('app-screen-header button[aria-label="Back"]')).toBeNull();
 
       const links = [...(harness.routeNativeElement?.querySelectorAll('app-main-nav a') ?? [])];
-      expect(links[1].textContent?.trim()).toBe('Customers');
-      expect(links[1].getAttribute('aria-current')).toBe('page');
+      expect(links[2].textContent?.trim()).toBe('Customers');
+      expect(links[2].getAttribute('aria-current')).toBe('page');
       expect(query('app-customers-page button')?.textContent?.trim()).toBe('New customer');
     });
 

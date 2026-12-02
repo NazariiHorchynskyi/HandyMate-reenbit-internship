@@ -44,10 +44,12 @@ let nextId = 1;
       aria-modal="true"
       tabindex="-1"
       [attr.aria-labelledby]="titleId"
-      [attr.aria-describedby]="textId"
+      [attr.aria-describedby]="text() ? textId : null"
     >
       <h2 class="title" [id]="titleId">{{ heading() }}</h2>
-      <p class="text" [id]="textId">{{ text() }}</p>
+      @if (text(); as sentence) {
+        <p class="text" [id]="textId">{{ sentence }}</p>
+      }
       <div class="buttons">
         @for (kind of order(); track kind) {
           @if (kind === 'action') {
@@ -85,8 +87,11 @@ let nextId = 1;
 export class ConfirmDialog {
   /** The question, such as "Archive Linda Carter?": it labels the dialog. */
   readonly heading = input.required<string>();
-  /** The one sentence that says what will happen: it describes the dialog. */
-  readonly text = input.required<string>();
+  /**
+   * The one sentence that says what will happen: it describes the dialog. Optional (Design Note 3.6-T2, decision D1):
+   * with none, or an empty one, the dialog has its title only and no description ("Delete this job?").
+   */
+  readonly text = input<string>();
   /** The verb on the action button, such as "Archive customer". */
   readonly actionLabel = input.required<string>();
   /** The words on the keep button; "Keep it" unless the parent says otherwise, such as "Keep item". */

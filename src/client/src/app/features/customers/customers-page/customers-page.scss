@@ -1,10 +1,10 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
 @use 'tab-page' as *;
-@use '../customer-list';
+@use 'list-page';
 
 // Layouts: layouts/customers/customers_list_*_360.png (Design Note 2.2-T1). The search, the counter row and the rows
-// come from _customer-list.scss.
+// come from _list-page.scss.
 
 .page {
   @include tab-page-column;
@@ -18,7 +18,7 @@
   background-color: var(--color-surface-sunken);
 }
 
-// Refresh on the left and "Archived (3)" on the right of the counter row (customers_list_360).
+// The counter on the left, "Archived (3)" on the right of the counter row (customers_list_360).
 .action {
   @include text-action;
 }
@@ -42,7 +42,6 @@
   @include typography('button');
 
   display: inline-flex;
-  gap: var(--spacing-2);
   align-items: center;
   min-height: var(--spacing-tap-target);
   padding: var(--spacing-2) var(--spacing-4);

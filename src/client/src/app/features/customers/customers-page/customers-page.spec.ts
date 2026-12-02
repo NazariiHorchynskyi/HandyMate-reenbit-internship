@@ -161,7 +161,6 @@ describe('CustomersPage', () => {
       '(555) 010-4417',
       '12 Oak St',
     ]);
-    expect(button('Refresh')).toBeUndefined();
   });
 
   it('shows no email in a row, and finds nobody by an email (3.2-T2c: only Choose customer shows it)', async () => {
@@ -249,7 +248,7 @@ describe('CustomersPage', () => {
       expect(link.previousElementSibling).toBe(query('.counter'));
     });
 
-    it('shows "Archived (0)" with nothing archived, a plain "Archived" next to Refresh when the list fails to load, and no link while it loads', async () => {
+    it('shows "Archived (0)" with nothing archived, a plain "Archived" when the list fails to load, and no link while it loads', async () => {
       create(of({ items: ITEMS, archivedCount: 0 }));
       await settle();
       expect(archivedLink()?.textContent?.trim()).toBe('Archived (0)');
@@ -264,7 +263,7 @@ describe('CustomersPage', () => {
       await settle();
       expect(archivedLink()?.textContent?.trim()).toBe('Archived');
       expect(archivedLink()?.getAttribute('href')).toBe('/customers/archived');
-      expect(archivedLink()?.previousElementSibling?.textContent?.trim()).toBe('Refresh');
+      expect(button('Refresh')).toBeUndefined();
     });
 
     it('with every customer archived says so, with no second line, "0 customers", the link and New customer', async () => {
@@ -301,7 +300,7 @@ describe('CustomersPage', () => {
     expect(rowNames()).toHaveLength(3);
   });
 
-  it('on a failed load shows the error with Try again and Refresh, and each loads the list again', async () => {
+  it('on a failed load shows the error with Try again only, which loads the list again', async () => {
     create(
       throwError(() => new Error('offline')),
       throwError(() => new Error('offline')),
@@ -309,15 +308,17 @@ describe('CustomersPage', () => {
     );
     await settle();
 
-    expect(query('app-banner')?.textContent).toContain(
-      "Couldn't load. Check your signal and try again.",
-    );
+    expect(query('app-load-error')?.textContent).toContain("Couldn't load.");
+    expect(query('app-load-error')?.textContent).toContain('Check your signal and try again.');
+    expect(query('app-banner')).toBeNull();
     expect(counter()).toBeUndefined();
 
-    button('Refresh')!.click();
+    expect(button('Refresh')).toBeUndefined();
+
+    button('Try again')!.click();
     await settle();
     expect(listCustomers).toHaveBeenCalledTimes(2);
-    expect(query('app-banner')).not.toBeNull();
+    expect(query('app-load-error')).not.toBeNull();
 
     button('Try again')!.click();
     await settle();

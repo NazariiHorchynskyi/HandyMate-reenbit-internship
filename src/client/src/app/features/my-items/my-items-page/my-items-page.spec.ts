@@ -354,9 +354,9 @@ describe('MyItemsPage', () => {
       );
       await settle();
 
-      expect(query('app-banner')?.textContent).toContain(
-        "Couldn't load. Check your signal and try again.",
-      );
+      expect(query('app-load-error')?.textContent).toContain("Couldn't load.");
+      expect(query('app-load-error')?.textContent).toContain('Check your signal and try again.');
+      expect(query('app-banner')).toBeNull();
       expect(rows()).toHaveLength(0);
       expect(query('.empty-title')).toBeNull();
       expect(query('app-sticky-action-bar')?.contains(addButton() ?? null)).toBe(true);
@@ -364,7 +364,7 @@ describe('MyItemsPage', () => {
       button('Try again')!.click();
       await settle();
       expect(list).toHaveBeenCalledTimes(2);
-      expect(query('app-banner')).toBeNull();
+      expect(query('app-load-error')).toBeNull();
       expect(rows()).toHaveLength(ITEMS.length);
     });
 

@@ -2,7 +2,7 @@
 
 | Story | Folder |
 |---|---|
-| 3.1 Add job & New Job form | — |
+| 3.1 Add job & New Job form | [3.1-add-job-new-job-form](3.1-add-job-new-job-form/) |
 | 3.2 Choose or add a Customer for a Job | — |
 | 3.3 Visits on a Job | — |
 | 3.4 The Job screen | [3.4-job-screen](3.4-job-screen/) |

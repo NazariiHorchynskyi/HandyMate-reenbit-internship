@@ -110,6 +110,16 @@ function dayNumber({ year, month, day }: DateParts): number {
   return Math.round(utc.getTime() / DAY_MS);
 }
 
+/** `dayNumber` of a `YYYY-MM-DD` string; throws a `RangeError` for anything else. */
+export function dayNumberOf(value: string): number {
+  return dayNumber(parseDateParts(value));
+}
+
+/** The weekday of a `dayNumber`, counted from Monday: 0 is Monday and 6 is Sunday (weeks start on Monday). */
+export function mondayWeekday(day: number): number {
+  return (((day + 3) % 7) + 7) % 7;
+}
+
 /**
  * The day of a Visit as the Visit card shows it (Story 3.3), counted from `today` (both `YYYY-MM-DD`): "Today",
  * "Tomorrow", "Yesterday" (across month and year ends too), else the weekday, month and day ("Mon, Nov 23"), with the
@@ -126,9 +136,15 @@ export function formatVisitDay(date: string, today: string): string {
     case -1:
       return 'Yesterday';
   }
-  const weekday = WEEKDAYS[(((dayNumber(parts) + 4) % 7) + 7) % 7];
-  const shown = `${weekday}, ${MONTHS[parts.month - 1]} ${parts.day}`;
+  const shown = formatWeekdayDate(date);
   return parts.year === now.year ? shown : `${shown}, ${parts.year}`;
+}
+
+/** The weekday, month and day of a `YYYY-MM-DD` date, with no year: "Mon, Nov 23" (the Home header). */
+export function formatWeekdayDate(date: string): string {
+  const parts = parseDateParts(date);
+  const weekday = WEEKDAYS[(((dayNumber(parts) + 4) % 7) + 7) % 7];
+  return `${weekday}, ${MONTHS[parts.month - 1]} ${parts.day}`;
 }
 
 /** `MM/DD/YYYY`. A `YYYY-MM-DD` string ignores `timeZone`; a `Date` is shown in it. */

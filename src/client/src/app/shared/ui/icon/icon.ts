@@ -9,6 +9,7 @@ export type IconName =
   | 'more'
   | 'chevron-right'
   | 'chevron-left'
+  | 'home'
   | 'jobs'
   | 'customers'
   | 'close'
@@ -23,7 +24,10 @@ export type IconName =
   | 'more-vertical'
   | 'tag'
   | 'calendar'
-  | 'clock';
+  | 'clock'
+  | 'id-card'
+  | 'percent'
+  | 'user';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -86,11 +90,32 @@ export type IconName =
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3 2" />
         }
+        @case ('id-card') {
+          <rect x="2.5" y="4.5" width="19" height="15" rx="2" />
+          <circle cx="8.5" cy="10" r="2" />
+          <path d="M5.5 16a3 3 0 0 1 6 0" />
+          <path d="M14 10h4.5" />
+          <path d="M14 14h4.5" />
+        }
+        @case ('percent') {
+          <path d="M19 5 5 19" />
+          <circle cx="6.5" cy="6.5" r="2.5" />
+          <circle cx="17.5" cy="17.5" r="2.5" />
+        }
+        @case ('user') {
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
+        }
         @case ('chevron-right') {
           <path d="M9 6l6 6-6 6" />
         }
         @case ('chevron-left') {
           <path d="M15 6l-6 6 6 6" />
+        }
+        @case ('home') {
+          <path d="M3 10.5 12 3l9 7.5" />
+          <path d="M5.5 8.5V20a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V8.5" />
+          <path d="M10 21v-6h4v6" />
         }
         @case ('jobs') {
           <path d="M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" />

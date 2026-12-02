@@ -97,7 +97,7 @@ function sameValues(a: TaxAndTimeZoneModel, b: TaxAndTimeZoneModel): boolean {
 }
 
 /**
- * P-23 Tax and time zone (Design Notes 1.8-T2 and 1.8-T3): the tax name and rate and the time zone, one Save.
+ * P-23 Tax & Time zone (Design Notes 1.8-T2 and 1.8-T3): the tax name and rate and the time zone, one Save.
  * The title and Back are in the shell's screen header (the route `title`).
  *
  * The profile is read with `GET /api/providers/{id}` in the shared screen states. The form starts from the kept draft
@@ -133,7 +133,6 @@ export class TaxAndTimeZonePage {
   private readonly noticeBanner = viewChild<Banner>('notice');
 
   protected readonly zones = US_TIME_ZONES;
-  protected readonly couldNotLoad = COULD_NOT_LOAD_MESSAGE;
   protected readonly defaultedMessage = DEFAULTED_TIME_ZONE_MESSAGE;
   protected readonly zeroRateHint = ZERO_RATE_HINT;
   protected readonly taxNameHintId = 'tax-name-hint';

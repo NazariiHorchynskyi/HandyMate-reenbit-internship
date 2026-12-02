@@ -18,6 +18,7 @@ describe('Icon', () => {
     'more',
     'chevron-right',
     'chevron-left',
+    'home',
     'jobs',
     'customers',
     'close',
@@ -30,6 +31,9 @@ describe('Icon', () => {
     'tag',
     'calendar',
     'clock',
+    'id-card',
+    'percent',
+    'user',
   ])('draws the %s icon as SVG', (name) => {
     const host = render(name);
 
