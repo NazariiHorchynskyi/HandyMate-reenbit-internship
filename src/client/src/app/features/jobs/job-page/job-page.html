@@ -75,6 +75,13 @@
               (opened)="openVisit($event)"
             />
           </section>
+          <app-estimate-part
+            class="block"
+            [estimate]="j.estimate"
+            [canAdd]="j.status === activeStatus"
+            (add)="addEstimate()"
+            (opened)="openEstimate()"
+          />
           @if (sheetOpen()) {
             <app-visit-sheet
               [visit]="editedVisit()"

@@ -1,0 +1,93 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// The look of the My Items row (shared/items/item-row), not a button: the editable row comes with 4.2.
+:host {
+  display: block;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+  // The narrow layout below queries the host (as `shared/items/item-row` does); rem widths move with the text size.
+  container-type: inline-size;
+  // Words break only between words (the sheet allows breaks anywhere, for long unbroken text).
+  overflow-wrap: break-word;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'badge name name'
+    'badge price tax';
+  gap: 0 var(--spacing-3);
+  align-items: center;
+  min-height: rem(70px);
+  padding: var(--spacing-3);
+}
+
+.badge {
+  @include typography('label');
+
+  grid-area: badge;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: rem(34px);
+  height: rem(34px);
+  border-radius: var(--rounded-full);
+  color: var(--color-primary);
+  background-color: var(--color-primary-tint);
+}
+
+.name {
+  @include typography('body-strong');
+
+  grid-area: name;
+}
+
+.price {
+  @include typography('meta');
+
+  grid-area: price;
+  white-space: nowrap;
+  color: var(--color-ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tax {
+  @include typography('meta');
+
+  grid-area: tax;
+  justify-self: end;
+  padding: 0 var(--spacing-2);
+  border-radius: var(--rounded-full);
+  color: var(--color-neutral-chip);
+  background-color: var(--color-neutral-tint);
+  white-space: nowrap;
+
+  &.taxable {
+    color: var(--color-success);
+    background-color: var(--color-success-tint);
+  }
+}
+
+// Under 16 rem (large text: the row in the sheet is about 18 rem wide at normal text, narrower than a My Items row)
+// the badge takes a row of its own and the name, the price and the chip get the whole width under it, so words are
+// not cut (the layout keeps the badge on the left; at 200% that leaves too little room in the sheet).
+@container (max-width: 16rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'badge'
+      'name'
+      'price'
+      'tax';
+    row-gap: var(--spacing-1);
+    justify-items: start;
+  }
+
+  .tax {
+    justify-self: start;
+  }
+}
