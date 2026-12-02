@@ -415,3 +415,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-3-t2-estimate-tax.md`
   summary: The draft mark stays in the form's history entry after the draft is taken; it is harmless (the service holds nothing to match it), but a later Forward to that entry reads a stale mark.
   evidence: `EstimateDraftService.take` always empties the service, so a stale mark can never restore anything.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-3-t2-estimate-tax.md`
+  summary: Keep the draft over a reload or a tab the phone killed on Tax & Time zone (for example in `sessionStorage` by its id), or say that the items could not be kept, instead of an empty form with no word.
+  evidence: Real (medium), from `bmad-review` (adversarial lens); the build note accepted the loss (risk 2); a stored copy of the Line items needs a decision on where Customer prices may be kept.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-3-t2-estimate-tax.md`
+  summary: `ProviderShell` imports `EstimateDraftService` from a feature, as it already does `CompanyProfileDraftService` and `TaxAndTimeZoneService`; record the exception in `.claude/rules/client.md` or provide such drafts through a `shared/` token.
+  evidence: Real (low), from `bmad-review` (adversarial lens); the dependency rule says only lazy imports reference a feature.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-3-t2-estimate-tax.md`
+  summary: Move the "state of the navigation, else of the history entry" read, now in `JobPage.openedFromHome`, `EstimateFormPage.draftMark` and `TaxAndTimeZonePage.returnTarget`, into one `shared/history/` helper.
+  evidence: Real (low), from `bmad-review` (adversarial lens) and the build review; three copies of one rule can drift.

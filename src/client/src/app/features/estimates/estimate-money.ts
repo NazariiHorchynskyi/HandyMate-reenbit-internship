@@ -61,7 +61,10 @@ export function estimateTotals(
   return { subtotal, tax, total: subtotal + tax };
 }
 
-/** A rate in percent as the Provider reads it, without extra zeros: 8.250 → "8.25", 8.000 → "8". */
+/**
+ * A rate in percent as the Provider reads it, to 3 decimals (as `estimateTotals` reads it) without extra zeros: 8.250 →
+ * "8.25", 8.000 → "8".
+ */
 export function formatRate(rate: number): string {
-  return String(rate);
+  return String(Number(rate.toFixed(3)));
 }

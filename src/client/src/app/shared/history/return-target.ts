@@ -21,7 +21,12 @@ export function returnTargetOf(state: unknown): ReturnTarget | null {
     return null;
   }
   const { label, url } = target as Record<string, unknown>;
-  return typeof label === 'string' && label !== '' && typeof url === 'string' && url.startsWith('/')
+  return typeof label === 'string' && label !== '' && typeof url === 'string' && isAppPath(url)
     ? { label, url }
     : null;
+}
+
+/** A path of this app: starts with one `/`, so never another host (`//host`, `/\host`). */
+function isAppPath(url: string): boolean {
+  return url.startsWith('/') && !url.startsWith('//') && !url.includes('\\');
 }

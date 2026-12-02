@@ -1,4 +1,4 @@
-import { EstimateMoneyItem, estimateTotals } from './estimate-money';
+import { EstimateMoneyItem, estimateTotals, formatRate } from './estimate-money';
 
 /*
  * `estimateTotals` (Design Note 4.3-T2 tests, section 4.1): Subtotal, tax and Total in whole cents, by the rule of
@@ -59,5 +59,17 @@ describe('estimateTotals', () => {
       tax: null,
       total: 15500,
     });
+  });
+});
+
+describe('formatRate', () => {
+  it.each([
+    { rate: 8.25, shown: '8.25' },
+    { rate: 8, shown: '8' },
+    { rate: 0.001, shown: '0.001' },
+    { rate: 7.125, shown: '7.125' },
+    { rate: 8.250000000001, shown: '8.25' },
+  ])('shows $rate as "$shown"', ({ rate, shown }) => {
+    expect(formatRate(rate)).toBe(shown);
   });
 });
