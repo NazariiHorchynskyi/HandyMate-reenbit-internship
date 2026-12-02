@@ -50,30 +50,55 @@ describe('MorePage', () => {
       expect(page().querySelector('h1')).toBeNull();
     });
 
-    it('shows the Settings group with Company profile, My Items, Tax and time zone, then Account, each a link', () => {
-      expect(page().querySelector('h2')?.textContent).toBe('Settings');
-      const rows = [...page().querySelectorAll('ul a')];
-      expect(rows.map((row) => row.textContent?.trim())).toEqual([
-        'Company profile',
-        'My Items',
-        'Tax and time zone',
-        'Account',
-      ]);
-      expect(rows.map((row) => row.getAttribute('href'))).toEqual([
-        '/more/company-profile',
-        '/more/my-items',
-        '/more/tax-and-time-zone',
-        '/more/account',
+    it('shows the groups Work, then Settings', () => {
+      expect([...page().querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual([
+        'Work',
+        'Settings',
       ]);
       expect(page().querySelector('.empty')).toBeNull();
     });
 
-    it('opens Tax and time zone when its row is tapped', async () => {
+    it('shows My Items under Work, and Company profile, Tax & Time zone, then Account under Settings, each a link', () => {
+      const sections = [...page().querySelectorAll('section')];
+      const labels = sections.map((section) =>
+        [...section.querySelectorAll('ul a')].map((row) => row.textContent?.trim()),
+      );
+      const hrefs = sections.map((section) =>
+        [...section.querySelectorAll('ul a')].map((row) => row.getAttribute('href')),
+      );
+
+      expect(labels).toEqual([['My Items'], ['Company profile', 'Tax & Time zone', 'Account']]);
+      expect(hrefs).toEqual([
+        ['/more/my-items'],
+        ['/more/company-profile', '/more/tax-and-time-zone', '/more/account'],
+      ]);
+    });
+
+    it('gives each row an icon on the left and › on the right, both hidden from screen readers, and no hint', () => {
+      const rows = [...page().querySelectorAll<HTMLAnchorElement>('ul a')];
+      expect(rows.length).toBe(4);
+      for (const row of rows) {
+        const icons = [...row.querySelectorAll('app-icon')];
+        expect(icons.length).toBe(2);
+        expect(row.firstElementChild?.tagName.toLowerCase()).toBe('app-icon');
+        expect(row.lastElementChild?.tagName.toLowerCase()).toBe('app-icon');
+        icons.forEach((icon) => expect(icon.getAttribute('aria-hidden')).toBe('true'));
+      }
+      // The name is the only text of a row: no hint under it.
+      expect(rows.map((row) => row.textContent?.trim())).toEqual([
+        'My Items',
+        'Company profile',
+        'Tax & Time zone',
+        'Account',
+      ]);
+    });
+
+    it('opens Tax & Time zone when its row is tapped', async () => {
       page().querySelector<HTMLAnchorElement>('a[href="/more/tax-and-time-zone"]')!.click();
       await harness.fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe('/more/tax-and-time-zone');
-      expect(TestBed.inject(Title).getTitle()).toBe('Tax and time zone');
+      expect(TestBed.inject(Title).getTitle()).toBe('Tax & Time zone');
     });
 
     it('has no Sign out button: it is on the Account screen', () => {
@@ -131,8 +156,8 @@ describe('MorePage', () => {
       {
         heading: 'Settings',
         rows: [
-          { label: 'Company profile', path: '/more/company-profile' },
-          { label: 'Account', path: '/more/account' },
+          { label: 'Company profile', path: '/more/company-profile', icon: 'id-card' },
+          { label: 'Account', path: '/more/account', icon: 'user' },
         ],
       },
     ];
