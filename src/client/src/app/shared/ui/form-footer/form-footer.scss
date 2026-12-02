@@ -4,24 +4,20 @@
 // "Discard changes?" confirm dialog it opens is fixed over the screen, out of this row.
 :host {
   display: block;
-  // The narrow layout below queries the footer's width; rem widths move with the text size.
-  container-type: inline-size;
-}
-
-.buttons {
-  display: flex;
-  gap: var(--spacing-3);
-
-  > button {
-    flex: 1;
-  }
 }
 
 // At large text on a phone Cancel and Save no longer fit side by side: each takes a whole row, Cancel first, so
-// neither is cut at the screen edge (layouts/estimate-form/estimate_large_text_360, Design Note 4.1-T2 build).
-@container (max-width: 14rem) {
-  .buttons {
-    flex-direction: column;
+// neither is cut at the screen edge (layouts/estimate-form/estimate_large_text_360, Design Note 4.1-T2 build). They
+// wrap when the row is under 14rem (two bases and the gap); rem widths move with the text size. No size containment
+// (a container query): it would give the footer no width of its own, so a row or shrink-to-fit parent could squeeze
+// it to 0 (mentor's review of PR #369).
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+
+  > button {
+    flex: 1 1 calc((14rem - var(--spacing-3)) / 2);
   }
 }
 
