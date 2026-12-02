@@ -288,7 +288,8 @@ export class EstimateFormPage {
   private readonly history = new OverlayHistory({
     key: OVERLAY_ENTRY_KEY,
     isOpen: () => this.dirty() || this.pickerItems() !== null,
-    onBack: () => this.requestClose(),
+    // Back over the pop-up "Set up tax rate" closes it, as Esc does; else it asks "Discard changes?" as before.
+    onBack: () => (this.taxPrompt() ? this.closeTaxPrompt() : this.requestClose()),
   });
 
   constructor() {
@@ -483,10 +484,10 @@ export class EstimateFormPage {
   /**
    * **Go to Settings** of "Set up tax rate": with no "Discard changes?", the Back entry is given back, the Line items are
    * kept with the draft mark on the form's own history entry, and Tax & Time zone opens with "‹ Estimate". When that
-   * navigation does not happen, the draft is dropped and the form works again.
+   * navigation does not happen, the draft and the mark are dropped, the form works again and the pop-up shows again.
    */
   protected goToSettings(): void {
-    if (this.leaving || this.sending) {
+    if (this.leaving || this.sending || this.reloading()) {
       return;
     }
     this.leaving = true;
@@ -505,6 +506,10 @@ export class EstimateFormPage {
         .catch(() => false);
       if (!went) {
         this.drafts.drop();
+        if (!this.destroyRef.destroyed) {
+          this.location.replaceState(path, '', state);
+          this.taxPrompt.set(true);
+        }
       }
       return went;
     });

@@ -163,7 +163,7 @@ export class ConfirmDialog {
       this.opener = document.activeElement;
       this.rendered = true;
       this.makeOutsideInert();
-      this.focusTarget()?.focus();
+      this.focusTarget().focus();
     });
 
     inject(DestroyRef).onDestroy(() => {
@@ -197,13 +197,17 @@ export class ConfirmDialog {
     }
     const target = event.target;
     if (target instanceof Node && !this.host.contains(target)) {
-      this.focusTarget()?.focus();
+      this.focusTarget().focus();
     }
   }
 
-  /** Where the focus goes and is brought back to: Keep it, or the main button of a `closable` dialog. */
-  private focusTarget(): HTMLButtonElement | undefined {
-    return (this.closable() ? this.actionButton() : this.keepButton())?.nativeElement;
+  /**
+   * Where the focus goes and is brought back to: Keep it, or the main button of a `closable` dialog; the dialog itself
+   * if neither is there, so the focus never leaves it.
+   */
+  private focusTarget(): HTMLElement {
+    const button = this.closable() ? this.actionButton() : this.keepButton();
+    return button?.nativeElement ?? this.dialog().nativeElement;
   }
 
   protected onKeydown(event: KeyboardEvent): void {

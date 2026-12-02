@@ -15,8 +15,9 @@ export interface EstimateDraft {
 /**
  * The one draft of a new Estimate kept over the trip to Tax & Time zone (Design Note 4.3-T2 build, decision 4, A1).
  * **Kept** on Go to Settings, with its id written as the draft mark on the form's own history entry; **taken** by the
- * form when it opens again on an entry with that mark for the same Job; any other open of the form, Save, and every
- * other way out drop it, so an old draft never reaches a new Estimate.
+ * form when it opens again on an entry with that mark for the same Job. Any other open of the form (a new Estimate has
+ * a new entry, with no mark), Save, Cancel, Discard and "‹ Job" drop it, so an old draft never reaches a new
+ * Estimate; left on Tax & Time zone by another way, it stays until one of those or Sign out.
  *
  * Provided by `ProviderShell` (and so destroyed with it on Sign out), like the Company profile and the Tax & Time zone
  * drafts.

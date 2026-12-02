@@ -443,4 +443,51 @@ describe('EstimateFormPage: tax and totals', () => {
     expect(controlsNamed(root(), 'Back')).toHaveLength(1);
     expect(headerBack(root(), 'Estimate')).toBeNull();
   });
+  it('Back with the pop-up open closes it, with no "Discard changes?", and stays on the form', async () => {
+    await openPopUp();
+
+    TestBed.inject(Location).back();
+    await settle();
+
+    expect(popUp()).toBeNull();
+    expect(dialogNamed('Discard changes?')).toBeNull();
+    expect(url()).toBe(FORM_URL);
+    expect(
+      inOrder(
+        text(root()),
+        ITEMS.map((item) => item.name!),
+      ),
+    ).toBe(true);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('a new Estimate opened after a trip to Settings that did not come back is empty', async () => {
+    await openPopUp(TRIP_ITEMS);
+    await tap(button('Go to Settings', popUp()!), 'Go to Settings');
+
+    await harness.navigateByUrl('/more');
+    await settle();
+    await openForm();
+
+    const whole = text(root());
+    for (const item of TRIP_ITEMS) {
+      expect(whole).not.toContain(item.name!);
+    }
+    expect(root().querySelectorAll('.empty-row')).toHaveLength(2);
+    expectTotals('$0.00', null, '$0.00');
+  });
+
+  it('draws "‹ Estimate" on a row of its own on Tax & Time zone opened from the Estimate, and not from More', async () => {
+    await openPopUp();
+    await tap(button('Go to Settings', popUp()!), 'Go to Settings');
+
+    expect(root().querySelector('app-screen-header .bar.stacked')).not.toBeNull();
+
+    await harness.navigateByUrl('/more');
+    await settle();
+    await harness.navigateByUrl(SETTINGS_URL);
+    await settle();
+
+    expect(root().querySelector('app-screen-header .bar.stacked')).toBeNull();
+  });
 });
