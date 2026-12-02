@@ -133,11 +133,11 @@ describe('EstimatePage', () => {
     expect(whole).not.toContain('Number and date after Save');
   });
 
-  it('is read-only: no Cancel, Save or Add item, no text box and no empty rows', async () => {
+  it('is read-only: no Cancel, Save or Choose items, no text box and no empty rows', async () => {
     await open();
 
     expect(text(root())).toContain('Estimate E-0001');
-    for (const name of ['Cancel', 'Save', 'Add item']) {
+    for (const name of ['Cancel', 'Save', 'Choose items']) {
       expect(controlsNamed(root(), name), name).toHaveLength(0);
     }
     expect(root().querySelectorAll('input, textarea, select, [role="textbox"]')).toHaveLength(0);

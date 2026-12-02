@@ -96,7 +96,12 @@ const ROOM_EMPTY_FORM = 20;
   imports: [ItemPicker],
   template: `
     @if (showing()) {
-      <app-item-picker [items]="items()" [roomLeft]="roomLeft()" (done)="onDone($event)" />
+      <app-item-picker
+        [items]="items()"
+        [roomLeft]="roomLeft()"
+        [unavailableIds]="unavailable()"
+        (done)="onDone($event)"
+      />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -105,6 +110,7 @@ class PickerCaller {
   readonly showing = signal(false);
   readonly items = signal<readonly PickerItem[]>([]);
   readonly roomLeft = signal(ROOM_EMPTY_FORM);
+  readonly unavailable = signal<readonly string[]>([]);
   readonly results: ItemPickerResult[] = [];
 
   open(items: readonly PickerItem[], roomLeft: number): void {
@@ -897,6 +903,27 @@ describe('ItemPicker', () => {
           ],
         },
       ]);
+    });
+  });
+
+  describe('items already on the Estimate (BA decision, 2 Dec 2026)', () => {
+    it('stay in the list, inactive and read as "Already added"; a tap ticks nothing and Save stays inactive', async () => {
+      fixture.componentInstance.unavailable.set([PAINT.id]);
+      await open(ITEMS);
+
+      expect(rowNames()).toContain('Paint touch-up');
+      const paint = row('Paint touch-up');
+      expect(paint.getAttribute('aria-disabled')).toBe('true');
+      expect(text(paint)).toContain('Already added');
+      expect(row('AC repair').getAttribute('aria-disabled')).toBeNull();
+
+      await tapRow('Paint touch-up');
+
+      expect(isChecked('Paint touch-up')).toBe(false);
+      expect(saveInactive()).toBe(true);
+      await tapRow('AC repair');
+      await tapButton('Save');
+      expect(results()).toStrictEqual([{ kind: 'added', items: [returned(AC_REPAIR)] }]);
     });
   });
 });
