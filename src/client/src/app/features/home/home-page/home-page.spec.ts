@@ -107,7 +107,6 @@ function job(id: string): JobResponse {
     address: '48 Pine Ave, Austin, TX',
     description: `Job ${id}`,
     visits: [],
-    estimate: undefined,
     version: 0,
     canBeDeleted: true,
     hasDraftDocuments: false,
