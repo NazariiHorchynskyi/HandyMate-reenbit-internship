@@ -45,6 +45,8 @@ public sealed class EstimateRepositoryTests
         Assert.Equal([CatalogItemType.Material, CatalogItemType.Service], read.Items.Select(item => item.Type));
         Assert.Equal([true, false], read.Items.Select(item => item.Taxable));
         Assert.Equal([2, 1], read.Items.Select(item => item.Quantity));
+        Assert.Equal(("Sales tax", 8.875m), (read.TaxName, read.TaxRate));
+        Assert.Equal((170.5m, 7.99m, 178.49m), (read.Subtotal, read.Tax, read.Total));
         var provider = await LoadProviderAsync(seed.Provider.Id);
         Assert.Equal((1, versionBefore + 1), (provider.LastEstimateNumber, provider.Version));
         Assert.Equal(0, (await LoadJobAsync(seed.Provider.Id, seed.JobId)).Version);
@@ -168,7 +170,7 @@ public sealed class EstimateRepositoryTests
     }
 
     [Fact]
-    public async Task The_Job_read_has_the_Estimate_summary_with_the_subtotal_without_tax()
+    public async Task The_Job_read_has_the_Estimate_summary_with_the_stored_total()
     {
         var seed = await SeedAsync();
         var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve, Labor);
@@ -176,10 +178,71 @@ public sealed class EstimateRepositoryTests
         var job = (await ReadJobAsync(seed.Provider.Id, seed.JobId))!;
 
         Assert.Equal(
-            new EstimateSummary(estimate.Id, "E-0001", EstimateStatus.Draft, estimate.CreatedOn, 170.50m),
+            new EstimateSummary(estimate.Id, "E-0001", EstimateStatus.Draft, estimate.CreatedOn, 178.49m),
             job.Estimate);
         await ChangeJobAsync(seed.Provider.Id, seed.JobId, each => each.Cancel(new DateOnly(2026, 12, 1)));
         Assert.Equal(EstimateStatus.Canceled, (await ReadJobAsync(seed.Provider.Id, seed.JobId))!.Estimate!.Status);
+    }
+
+    [Fact]
+    public async Task The_tax_and_the_money_are_stored_and_read_back_not_worked_out_again()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve, Labor);
+
+        await ChangeTaxAsync(seed.Provider.Id, TaxSettings.Create("VAT", 20m));
+
+        var read = (await ReadAsync(seed.Provider.Id, estimate.Id))!;
+        Assert.Equal(("Sales tax", 8.875m), (read.TaxName, read.TaxRate));
+        Assert.Equal((170.5m, 7.99m, 178.49m), (read.Subtotal, read.Tax, read.Total));
+        Assert.Equal(178.49m, (await ReadJobAsync(seed.Provider.Id, seed.JobId))!.Estimate!.Total);
+        await using var plain = await CreateContextAsync(currentProviderId: null);
+        var row = await plain.Database
+            .SqlQuery<MoneyRow>($"SELECT TaxName, TaxRate, Subtotal, Tax, Total FROM Estimates WHERE Id = {estimate.Id}")
+            .SingleAsync();
+        Assert.Equal(new MoneyRow("Sales tax", 8.875m, 170.50m, 7.99m, 178.49m), row);
+    }
+
+    [Fact]
+    public async Task An_Estimate_with_no_Taxable_item_stores_no_tax_and_its_total_is_the_subtotal()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Labor);
+
+        var read = (await ReadAsync(seed.Provider.Id, estimate.Id))!;
+
+        Assert.Equal((null, null, null), (read.TaxName, read.TaxRate, read.Tax));
+        Assert.Equal((80.5m, 80.5m), (read.Subtotal, read.Total));
+        Assert.Equal(80.5m, (await ReadJobAsync(seed.Provider.Id, seed.JobId))!.Estimate!.Total);
+    }
+
+    [Fact]
+    public async Task Each_Providers_Estimate_is_stored_with_its_own_tax()
+    {
+        var first = await SeedAsync(TaxSettings.Create("State tax", 5m));
+        var second = await SeedAsync(TaxSettings.Create("VAT", 10m));
+
+        var (_, one) = await CreateAsync(first.Provider.Id, first.JobId, Valve);
+        var (_, two) = await CreateAsync(second.Provider.Id, second.JobId, Valve);
+
+        var readOne = (await ReadAsync(first.Provider.Id, one.Id))!;
+        var readTwo = (await ReadAsync(second.Provider.Id, two.Id))!;
+        Assert.Equal(("State tax", 5m, 4.5m, 94.5m), (readOne.TaxName, readOne.TaxRate, readOne.Tax, readOne.Total));
+        Assert.Equal(("VAT", 10m, 9m, 99m), (readTwo.TaxName, readTwo.TaxRate, readTwo.Tax, readTwo.Total));
+    }
+
+    [Fact]
+    public async Task The_largest_Total_the_limits_allow_is_stored_and_read_back_exactly()
+    {
+        var seed = await SeedAsync(TaxSettings.Create("Tax", 100m));
+        var item = Valve with { UnitPrice = 999_999.99m, Quantity = 999 };
+
+        var (result, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, [.. Enumerable.Repeat(item, 20)]);
+
+        Assert.Equal(EstimateSaveResult.Saved, result);
+        var read = (await ReadAsync(seed.Provider.Id, estimate.Id))!;
+        Assert.Equal((19_979_999_800.20m, 19_979_999_800.20m, 39_959_999_600.40m), (read.Subtotal, read.Tax, read.Total));
+        Assert.Equal(39_959_999_600.40m, (await ReadJobAsync(seed.Provider.Id, seed.JobId))!.Estimate!.Total);
     }
 
     [Fact]
@@ -403,7 +466,7 @@ public sealed class EstimateRepositoryTests
     }
 
     /// <summary>A new user with a Provider with a profile and a logo, a Customer and a Job. The database is shared, so the rows are unique to the test.</summary>
-    private static async Task<Seed> SeedAsync()
+    private static async Task<Seed> SeedAsync(TaxSettings? tax = null)
     {
         await using var dbContext = await CreateContextAsync(currentProviderId: null);
         var email = $"estimates.{Guid.NewGuid():N}@example.com";
@@ -416,6 +479,7 @@ public sealed class EstimateRepositoryTests
         };
         var provider = Provider.Create(user.Id, DateTimeOffset.UtcNow, Chicago);
         provider.UpdateProfile("Acme Plumbing", ["5552223333"], "1 Shop Rd", null);
+        provider.UpdateTaxAndTimeZone(tax ?? TaxSettings.Create("Sales tax", 8.875m), Chicago);
         var logoBlobName = $"{provider.Id}/logo.png";
         provider.SetLogo(logoBlobName);
         dbContext.Users.Add(user);
@@ -438,6 +502,14 @@ public sealed class EstimateRepositoryTests
         return new Seed(provider, customer.Id, await SaveJobAsync(provider.Id, customer.Id), logoBlobName);
     }
 
+    private static async Task ChangeTaxAsync(Guid providerId, TaxSettings tax)
+    {
+        await using var dbContext = await CreateContextAsync(providerId);
+        var provider = (await new ProviderRepository(dbContext).FindAsync(providerId, CancellationToken.None))!;
+        provider.UpdateTaxAndTimeZone(tax, Chicago);
+        Assert.True(await new ProviderRepository(dbContext).SaveChangesAsync(CancellationToken.None));
+    }
+
     private static async Task<Guid> SaveJobAsync(Guid providerId, Guid customerId)
     {
         await using var dbContext = await CreateContextAsync(providerId);
@@ -454,6 +526,8 @@ public sealed class EstimateRepositoryTests
         await dbContext.SaveChangesAsync();
         return job.Id;
     }
+
+    private sealed record MoneyRow(string? TaxName, decimal? TaxRate, decimal Subtotal, decimal? Tax, decimal Total);
 
     private sealed record Seed(Provider Provider, Guid CustomerId, Guid JobId, string LogoBlobName);
 

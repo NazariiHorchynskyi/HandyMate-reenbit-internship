@@ -98,6 +98,10 @@ public sealed partial class ErrorCodesTests
         Assert.Equal("estimate.items_required", ErrorCodes.EstimateItemsRequired);
         Assert.Equal("estimate.already_exists", ErrorCodes.EstimateAlreadyExists);
         Assert.Equal("estimate.too_many_items", ErrorCodes.EstimateTooManyItems);
+        Assert.Equal("estimate.tax_rate_required", EstimateErrorCodes.TaxRateRequired);
+        Assert.Contains("estimate.tax_rate_required", ErrorCodes.All);
+        Assert.Equal("estimate.tax_rate_required", ErrorCodes.EstimateTaxRateRequired);
+        Assert.Equal(EstimateErrorCodes.TaxRateRequired, ErrorCodes.EstimateTaxRateRequired);
         Assert.Equal(EstimateErrorCodes.ItemsRequired, ErrorCodes.EstimateItemsRequired);
         Assert.Equal(EstimateErrorCodes.AlreadyExists, ErrorCodes.EstimateAlreadyExists);
         Assert.Equal(EstimateErrorCodes.TooManyItems, ErrorCodes.EstimateTooManyItems);

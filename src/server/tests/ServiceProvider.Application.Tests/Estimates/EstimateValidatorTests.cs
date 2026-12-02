@@ -153,4 +153,47 @@ public sealed class EstimateValidatorTests
         Assert.Equal("estimate.item_quantity_required", EstimateItemErrorCodes.QuantityRequired);
         Assert.Equal("estimate.item_quantity_out_of_range", EstimateItemErrorCodes.QuantityOutOfRange);
     }
+
+    [Fact]
+    public void A_Taxable_item_with_a_tax_rate_of_0_is_tax_rate_required_on_items()
+    {
+        Assert.Equal(
+            [new EstimateError(EstimateErrorCodes.TaxRateRequired, "items")],
+            EstimateValidator.ValidateTaxRate([Valid with { Taxable = false }, Valid], 0m));
+        Assert.Equal(
+            [new EstimateError(EstimateErrorCodes.TaxRateRequired, "items")],
+            EstimateValidator.ValidateTaxRate([Valid, Valid], 0m));
+    }
+
+    [Fact]
+    public void A_Taxable_item_priced_0_with_a_tax_rate_of_0_is_tax_rate_required_too()
+    {
+        Assert.Equal(
+            [new EstimateError(EstimateErrorCodes.TaxRateRequired, "items")],
+            EstimateValidator.ValidateTaxRate([Valid with { UnitPrice = 0m }], 0m));
+    }
+
+    [Fact]
+    public void A_null_item_is_not_Taxable_and_does_not_throw()
+    {
+        Assert.Empty(EstimateValidator.ValidateTaxRate([null, Valid with { Taxable = false }], 0m));
+        Assert.Equal(
+            [new EstimateError(EstimateErrorCodes.TaxRateRequired, "items")],
+            EstimateValidator.ValidateTaxRate([null, Valid], 0m));
+    }
+
+    [Fact]
+    public void A_tax_rate_above_0_or_no_Taxable_item_has_no_tax_error()
+    {
+        Assert.Empty(EstimateValidator.ValidateTaxRate([Valid], 8.875m));
+        Assert.Empty(EstimateValidator.ValidateTaxRate([Valid], 0.001m));
+        Assert.Empty(EstimateValidator.ValidateTaxRate([Valid with { Taxable = false }], 0m));
+        Assert.Empty(EstimateValidator.ValidateTaxRate([Valid with { Taxable = false }], 5m));
+    }
+
+    [Fact]
+    public void The_tax_rate_required_code_is_estimate_tax_rate_required()
+    {
+        Assert.Equal("estimate.tax_rate_required", EstimateErrorCodes.TaxRateRequired);
+    }
 }
