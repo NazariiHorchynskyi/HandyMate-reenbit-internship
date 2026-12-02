@@ -2,19 +2,28 @@
 @use 'fields' as *;
 @use 'functions' as *;
 
-// Out of the flow and untouchable: taps and clicks go through to the page below.
+// Out of the flow and untouchable: taps and clicks go through to the page, or the sheet, below.
+// Over everything: the tab bar and the action bar (1), a sheet or a full-screen panel and their scrim (10) and a
+// confirm dialog (20), so a toast shown while a sheet is open is seen (4.2-T2).
 // Below 1024 px it is the page column, 16 px above the action bar (which publishes its height), which is above
-// the bottom navigation (taller by the home indicator area, `--safe-area-bottom`). It is above both (their z-index is 1).
+// the bottom navigation (taller by the home indicator area, `--safe-area-bottom`). While a sheet is open it is 16 px
+// above the sheet's footer instead: the topmost sheet publishes how far its footer is from the bottom of the screen.
 :host {
   @include page-column;
 
   position: fixed;
   inset-inline: 0;
   inset-block-end: calc(
-    var(--spacing-tab-bar-height) + var(--safe-area-bottom, 0px) + var(--action-bar-height, 0px) +
+    var(
+        --sheet-clearance,
+        calc(
+          var(--spacing-tab-bar-height) + var(--safe-area-bottom, 0px) +
+            var(--action-bar-height, 0px)
+        )
+      ) +
       var(--spacing-4)
   );
-  z-index: 2;
+  z-index: 30;
   pointer-events: none;
 }
 
@@ -66,12 +75,12 @@
 }
 
 // From 1024 px the left edge is the banners' (beside the rail), up to the content width. The navigation is the
-// rail and the action bar is not sticky, so there is nothing to clear.
+// rail and the action bar is not sticky, so only an open sheet's footer is cleared.
 @include desktop-up {
   :host {
     inset-inline: calc(var(--spacing-rail-width) + var(--spacing-margin-desktop))
       var(--spacing-margin-desktop);
-    inset-block-end: var(--spacing-5);
+    inset-block-end: calc(var(--sheet-clearance, 0px) + var(--spacing-5));
     width: auto;
     max-width: var(--spacing-content-max);
     margin-inline: 0;
