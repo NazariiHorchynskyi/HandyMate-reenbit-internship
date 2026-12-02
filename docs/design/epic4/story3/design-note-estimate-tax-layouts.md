@@ -99,3 +99,11 @@ Compared with 4.1-T2 layouts (9 screens from copies, 35 min with both stops) and
 - copies of the form, the totals block in three states – 10 min;
 - pop-up, Settings screen, 200% text – 10 min;
 - PNG export and review – 5 min.
+
+## 9. Progress
+### 4.3-T2, step 1 (layouts)
+- **2026-12-02, done** as in section 4, on `task/estimate-tax-layouts-#381` (from `feature/4.3-tax-and-totals-on-an-estimate`): this note (`25edc40`), six HTML artboards in `docs/design/epic4/story3/estimate-tax/project/` (five copied from the 4.1-T2 form artboards `estimate_new_with_items`, `estimate_discard` and `estimate_large_text`; the Settings one drawn after the built 1.8 screen with the tab bar of the 4.1-T2 Job screen; their files unchanged) and the PNGs in `layouts/estimate-tax/` (`ad6c480`): `estimate_tax_line` and `estimate_back_from_settings` at 360×1217, `estimate_no_taxable` 360×1077, `estimate_tax_not_set` and `tax_settings_from_estimate` at 360×800, `estimate_tax_large_text` 360×2706.
+- **Added while drawing:** the company block uses the GL initials in every artboard (4.1-T2's `estimate_new_with_items` had a logo); at 200% text "Total" and its amount go on two rows.
+- **Left for steps 2 and 3:** the tests and the build to these layouts and to section 4, including the shared header that stacks whenever the worded back and the title don't fit. **Open:** the two BA questions in section 7.
+- **Export:** Chrome headless at 360 px wide, scale 1, the height from the artboard's `data-h`.
+- **Actual:** about 15 min of work (2026-12-02, from about 17:25 to 17:40 by the clock), including both review stops and this note; the estimate was 40 min.
