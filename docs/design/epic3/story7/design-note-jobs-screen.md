@@ -20,7 +20,7 @@
 3. For the open tab only, `matchJobs` keeps the Jobs that match the search; `groupJobs` builds the rows:
    - **Active:** by `nextVisit.date` into Today, Tomorrow, Later this week, Next week, Upcoming (empty groups left out; inside a group by date, then start time, then the server's order). Jobs with no `nextVisit` go under **Not paid** by `lastVisit`, most recent first.
    - **Completed** by `paidOn`, **Canceled** by `canceledOn`, newest first.
-4. State: `error` (centred message, **Try again** reloads); `empty` when the tab with the search has no rows ("No jobs found for ‘{text}’." and "Check the spelling.", or the tab's own text); else `content`.
+4. State: `error` (centred message, **Try again** reloads); `empty` when the tab with the search has no rows ("No jobs found for '{text}'." in one line, with no icon and no hint, or the tab's own text); else `content`.
 5. Typing filters at once; 300 ms after the last key `q` goes to the URL (`replaceUrl`). A tab tap changes `tab` the same way and keeps `q`.
 6. A row opens `/jobs/{id}`.
 
