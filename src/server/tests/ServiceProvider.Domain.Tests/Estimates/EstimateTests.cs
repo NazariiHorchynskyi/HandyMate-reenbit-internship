@@ -13,7 +13,7 @@ namespace ServiceProvider.Domain.Tests.Estimates;
 /// number of the Provider, a copy of the Customer's name and first phone and of the Job's address, the Line items in the
 /// order entered, and every rule checked before the number is taken.
 /// </summary>
-public sealed class EstimateTests
+public sealed partial class EstimateTests
 {
     private const string Chicago = "America/Chicago";
 

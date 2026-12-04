@@ -77,6 +77,27 @@ public sealed class ClientLinkBuilderTests
         Assert.Empty(link.Query);
     }
 
+    // Design Note 4.6-T1: the Customer's page of an Estimate is /e/{token}, from Client:BaseUrl only.
+    [Theory]
+    [InlineData("https://app.example.com", "https://app.example.com/e/Ab0_-Ab0_-Ab0_-Ab0_-Ab")]
+    [InlineData("https://app.example.com/", "https://app.example.com/e/Ab0_-Ab0_-Ab0_-Ab0_-Ab")]
+    [InlineData("https://example.com/client/", "https://example.com/client/e/Ab0_-Ab0_-Ab0_-Ab0_-Ab")]
+    public void EstimatePageLink_IsTheBaseUrlTheEstimatePathAndTheToken(string baseUrl, string expected)
+    {
+        var link = Build(baseUrl).EstimatePageLink("Ab0_-Ab0_-Ab0_-Ab0_-Ab");
+
+        Assert.Equal(expected, link.AbsoluteUri);
+        Assert.Empty(link.Query);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    public void EstimatePageLink_RefusesAnEmptyToken(string? token)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => Build("https://app.example.com").EstimatePageLink(token!));
+    }
+
     private static ClientLinkBuilder Build(string baseUrl) =>
         new(Options.Create(new ClientOptions { BaseUrl = baseUrl }));
 }

@@ -56,6 +56,10 @@ const ESTIMATE: EstimateResponse = {
   tax: undefined,
   total: 155,
   version: 0,
+  link: undefined,
+  linkExpiresAt: undefined,
+  approvedOn: undefined,
+  customerComment: undefined,
   items: ITEMS.map(
     (item, index) => ({ ...item, id: `i-${index}` }) as EstimateResponse['items'][0],
   ),
