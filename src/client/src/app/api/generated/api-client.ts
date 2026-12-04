@@ -1823,6 +1823,90 @@ export class EstimatesClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Gives a Draft Estimate of the signed-in Provider its link for the Customer (Story 4.6).
+     * @return OK
+     */
+    generateEstimateLink(id: string): Observable<EstimateResponse> {
+        let url_ = this.baseUrl + "/api/estimates/{id}/link";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGenerateEstimateLink(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGenerateEstimateLink(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<EstimateResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<EstimateResponse>;
+        }));
+    }
+
+    protected processGenerateEstimateLink(response: HttpResponseBase): Observable<EstimateResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as EstimateResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable({
@@ -4058,7 +4142,7 @@ export interface EstimateItemResponse {
     [key: string]: any;
 }
 
-/** An Estimate, as `POST /api/jobs/{jobId}/estimates`, `GET /api/estimates/{id}` and `PUT /api/estimates/{id}` return it. */
+/** An Estimate, as `POST /api/jobs/{jobId}/estimates`, `GET /api/estimates/{id}`, `PUT /api/estimates/{id}` and `POST /api/estimates/{id}/link` return it. */
 export interface EstimateResponse {
     /** The Estimate id. */
     id: string;
@@ -4092,6 +4176,14 @@ export interface EstimateResponse {
     /** The Line items in the order they were entered in; their ids are new after every edit. */
     items: EstimateItemResponse[];
     company: EstimateCompanyResponse;
+    /** The full link of the Customer's page, e.g. `https://app.example.com/e/{token}`, while it works; null when never generated, expired, or after the Job was moved back to Active. */
+    link: string | undefined;
+    /** When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time. */
+    linkExpiresAt: string | undefined;
+    /** The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null until then. */
+    approvedOn: string | undefined;
+    /** The Customer's comment with a rejection (Story 4.9); null until then. */
+    customerComment: string | undefined;
 
     [key: string]: any;
 }
