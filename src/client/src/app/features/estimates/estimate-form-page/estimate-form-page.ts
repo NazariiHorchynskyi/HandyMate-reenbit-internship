@@ -343,8 +343,13 @@ export class EstimateFormPage {
     if ((this.currentUser.loaded() && !this.providerId()) || this.awayFailed()) {
       return 'error';
     }
-    return this.awayTarget() ? 'loading' : screenStateOf(this.data);
+    return this.awayTarget() || this.gone() ? 'loading' : screenStateOf(this.data);
   });
+
+  /** Edit mode: the read answered `404`, the Estimate was deleted elsewhere, so the form leaves (as after a Delete). */
+  private readonly gone = computed(
+    () => this.editing && this.data.status() === 'error' && isNotFound(this.data.error()),
+  );
 
   /** What the sheet shows, from the Job and the profile. */
   protected readonly view = computed(() => {
@@ -443,6 +448,11 @@ export class EstimateFormPage {
       const target = this.awayTarget();
       if (target) {
         void this.goAway(target);
+      }
+    });
+    effect(() => {
+      if (this.gone()) {
+        void this.goGone();
       }
     });
   }
@@ -769,18 +779,45 @@ export class EstimateFormPage {
     }
   }
 
+  /** The Estimate is gone (`404`): back to where it was opened from, as after a Delete, with no banner and no toast. */
+  private async leaveGone(): Promise<void> {
+    this.leaving = true;
+    this.drafts.drop();
+    await this.leave(() => this.appHistory.backTo(this.origin.url, 2));
+  }
+
+  /** `leaveGone` for a read that answered `404`; when the navigation does not happen, the failed load shows. */
+  private async goGone(): Promise<void> {
+    if (this.leaving) {
+      return;
+    }
+    await this.leaveGone();
+    if (!this.leaving && !this.destroyRef.destroyed) {
+      this.awayFailed.set(true);
+    }
+  }
+
   /**
    * **Reload** in edit mode: the Estimate and the profile are read again and the sheet shows the saved values (what was
    * typed is dropped). An Estimate that is no longer a Draft leaves as for `estimate.not_draft`; a failed read of
    * either keeps the banner.
    */
   private async reloadEstimate(providerId: string): Promise<void> {
-    const fresh = await firstValueFrom(
-      forkJoin({
-        estimate: this.estimates.get(this.estimateId),
-        profile: this.estimates.profile(providerId).pipe(catchError(() => of(null))),
-      }),
-    );
+    let fresh: { estimate: EstimateResponse; profile: ProviderProfileResponse | null };
+    try {
+      fresh = await firstValueFrom(
+        forkJoin({
+          estimate: this.estimates.get(this.estimateId),
+          profile: this.estimates.profile(providerId).pipe(catchError(() => of(null))),
+        }),
+      );
+    } catch (failure: unknown) {
+      if (isNotFound(failure) && !this.destroyRef.destroyed) {
+        await this.leaveGone();
+        return;
+      }
+      throw failure;
+    }
     if (this.destroyRef.destroyed) {
       return;
     }
@@ -799,10 +836,16 @@ export class EstimateFormPage {
 
   private async onSaveFailed(failure: unknown): Promise<void> {
     const problem = failure as Partial<ApiProblemDetails> | undefined;
-    if (this.editing && problem?.code === ApiProblemDetailsCode.Estimate_not_draft) {
+    if (this.editing && isNotDraft(problem)) {
       this.failure.set(null);
       this.leaving = true;
       await this.leave(() => this.backToEstimate());
+      return;
+    }
+    if (this.editing && isNotFound(failure)) {
+      // Deleted elsewhere: "Try again" could never work.
+      this.failure.set(null);
+      await this.leaveGone();
       return;
     }
     if (!this.editing && isLocked(problem)) {
@@ -892,9 +935,10 @@ export class EstimateFormPage {
   }
 
   private async onDeleteFailed(failure: unknown): Promise<void> {
-    const problem = failure as { code?: unknown; status?: unknown } | undefined;
+    const problem = failure as
+      (Partial<ApiProblemDetails> & { status?: unknown; code?: unknown }) | undefined;
     if (
-      problem?.code === ApiProblemDetailsCode.Estimate_not_draft ||
+      isNotDraft(problem) ||
       problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ||
       problem?.status === 409
     ) {
@@ -1045,6 +1089,17 @@ function isLocked(problem: Partial<ApiProblemDetails> | undefined): boolean {
     problem?.code === ApiProblemDetailsCode.Validation_failed &&
     (Array.isArray(problem.errors) ? problem.errors : []).some(
       (fieldError) => fieldError?.field === 'jobId' && LOCKED_CODES.includes(fieldError.code),
+    )
+  );
+}
+
+/** A `400 validation.failed` with `estimate.not_draft` on `id`: the Estimate is not a Draft any more. */
+function isNotDraft(problem: Partial<ApiProblemDetails> | undefined): boolean {
+  return (
+    problem?.code === ApiProblemDetailsCode.Validation_failed &&
+    (Array.isArray(problem.errors) ? problem.errors : []).some(
+      (fieldError) =>
+        fieldError?.field === 'id' && fieldError.code === ApiFieldErrorCode.Estimate_not_draft,
     )
   );
 }
