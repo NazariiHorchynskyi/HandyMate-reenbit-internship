@@ -15,8 +15,10 @@ let nextId = 1;
  * One Line item row on the Estimate sheet (Design Notes 4.1-T2 build, decision 3, and 4.2-T3, decisions E and 9;
  * layouts `layouts/estimate-line-items/form_items_added`, `form_quantity`, `form_quantity_max`,
  * `form_large_text`): one white card in the look of the My Items row and the Item picker row, without a button over it:
- * the S or M badge (named Service or Material; Service amber, Material blue, as the picker), the name, the unit price
- * and the Taxable or Not taxable chip **under** the price, so the row is the same before and after Save.
+ * the S or M badge (named Service or Material), the name, and the unit price with the Taxable or Not taxable chip.
+ * On the form (`editable`) the badge is amber for Service and blue for Material, as the picker, and the chip is under
+ * the price. A saved row follows the BA mockup (Design Note 4.4-T2, decision 10): both badges blue, the price with its
+ * quantity ("$65.00 × 2", so the rows add up to the Subtotal) and the chip at the right end of that line.
  *
  * `editable` (the new Estimate form) adds ✕ in the top-right corner and the − / + stepper under it. − is inactive at the
  * smallest quantity, + at the largest, where "You can add up to 999 of one item." shows under the row. Both buttons
