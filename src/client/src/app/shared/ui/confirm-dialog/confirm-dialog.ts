@@ -10,6 +10,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { Icon } from '../icon/icon';
 import { Spinner } from '../spinner/spinner';
 
 let nextId = 1;
@@ -31,10 +32,13 @@ let nextId = 1;
  *   and stops its own Esc and Tab, so Esc never reaches the sheet and Tab never leaves the dialog.
  * - `busy`: a spinner on the action, `aria-busy`, and nothing can be tapped or closed. The buttons stay focusable
  *   (`aria-disabled`), so the focus never falls out of the dialog.
+ * - `closable` ("Set up tax rate", Design Note 4.3-T2 build, decision 3): one main button and ✕ "Close" on the title's
+ *   row in place of the keep button; the focus goes to the main button (it takes Keep it's place above), and ✕ emits
+ *   `cancelled` as Esc and the scrim do. Off by default, so other dialogs are as before.
  */
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [Spinner],
+  imports: [Icon, Spinner],
   template: `
     <div class="scrim" aria-hidden="true" (click)="cancel()"></div>
     <div
@@ -46,7 +50,22 @@ let nextId = 1;
       [attr.aria-labelledby]="titleId"
       [attr.aria-describedby]="text() ? textId : null"
     >
-      <h2 class="title" [id]="titleId">{{ heading() }}</h2>
+      @if (closable()) {
+        <div class="title-row">
+          <h2 class="title" [id]="titleId">{{ heading() }}</h2>
+          <button
+            class="close"
+            type="button"
+            aria-label="Close"
+            [attr.aria-disabled]="busy() ? 'true' : null"
+            (click)="cancel()"
+          >
+            <app-icon name="close" />
+          </button>
+        </div>
+      } @else {
+        <h2 class="title" [id]="titleId">{{ heading() }}</h2>
+      }
       @if (text(); as sentence) {
         <p class="text" [id]="textId">{{ sentence }}</p>
       }
@@ -54,6 +73,7 @@ let nextId = 1;
         @for (kind of order(); track kind) {
           @if (kind === 'action') {
             <button
+              #actionButton
               [class]="danger() ? 'danger' : 'primary'"
               type="button"
               [attr.aria-disabled]="busy() ? 'true' : null"
@@ -106,7 +126,7 @@ export class ConfirmDialog {
   readonly busy = input(false);
   /**
    * One main button and ✕ "Close" in place of the keep button, with the focus on the main button ("Set up tax rate",
-   * Design Note 4.3-T2 tests, decision 3). Not used until the build (4.3-T2, step 3).
+   * Design Note 4.3-T2 build, decision 3).
    */
   readonly closable = input(false);
 
@@ -117,18 +137,22 @@ export class ConfirmDialog {
 
   protected readonly danger = computed(() => this.actionVariant() === 'danger');
   /** The buttons top to bottom, in the DOM and on screen: the safe choice comes first for a danger action. */
-  protected readonly order = computed<('action' | 'keep')[]>(() =>
-    this.danger() ? ['keep', 'action'] : ['action', 'keep'],
-  );
+  protected readonly order = computed<('action' | 'keep')[]>(() => {
+    if (this.closable()) {
+      return ['action'];
+    }
+    return this.danger() ? ['keep', 'action'] : ['action', 'keep'];
+  });
 
   protected readonly titleId = `app-confirm-dialog-title-${nextId}`;
   protected readonly textId = `app-confirm-dialog-text-${nextId++}`;
 
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
-  private readonly keepButton = viewChild.required<ElementRef<HTMLButtonElement>>('keepButton');
+  private readonly keepButton = viewChild<ElementRef<HTMLButtonElement>>('keepButton');
+  private readonly actionButton = viewChild<ElementRef<HTMLButtonElement>>('actionButton');
   /** The element that had the focus at the first render, before the dialog took it. */
   private opener: Element | null = null;
-  /** The first render is done: until then there is no Keep button to pull the focus back to. */
+  /** The first render is done: until then there is no button to pull the focus back to. */
   private rendered = false;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   /** The elements this dialog made inert, and only those (one that was inert already stays so). */
@@ -139,7 +163,7 @@ export class ConfirmDialog {
       this.opener = document.activeElement;
       this.rendered = true;
       this.makeOutsideInert();
-      this.keepButton().nativeElement.focus();
+      this.focusTarget().focus();
     });
 
     inject(DestroyRef).onDestroy(() => {
@@ -165,7 +189,7 @@ export class ConfirmDialog {
     }
   }
 
-  /** Focus that lands outside the dialog (a script, a click that got through) is brought back to Keep it. */
+  /** Focus that lands outside the dialog (a script, a click that got through) is brought back to the focus target. */
   protected onFocusIn(event: FocusEvent): void {
     // A dialog that replaces another is created before the other goes and gives the focus back: not its business yet.
     if (!this.rendered) {
@@ -173,8 +197,17 @@ export class ConfirmDialog {
     }
     const target = event.target;
     if (target instanceof Node && !this.host.contains(target)) {
-      this.keepButton().nativeElement.focus();
+      this.focusTarget().focus();
     }
+  }
+
+  /**
+   * Where the focus goes and is brought back to: Keep it, or the main button of a `closable` dialog; the dialog itself
+   * if neither is there, so the focus never leaves it.
+   */
+  private focusTarget(): HTMLElement {
+    const button = this.closable() ? this.actionButton() : this.keepButton();
+    return button?.nativeElement ?? this.dialog().nativeElement;
   }
 
   protected onKeydown(event: KeyboardEvent): void {

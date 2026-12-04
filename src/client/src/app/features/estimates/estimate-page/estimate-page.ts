@@ -17,6 +17,7 @@ import {
   EstimateSheetCompany,
   EstimateSheetCustomer,
   EstimateSheetHeading,
+  EstimateStoredTotals,
 } from '../estimate-sheet/estimate-sheet';
 import { ESTIMATE_LOAD_ERROR_MESSAGE, jobUrlOf, routeParam } from '../estimate-views';
 
@@ -24,8 +25,8 @@ import { ESTIMATE_LOAD_ERROR_MESSAGE, jobUrlOf, routeParam } from '../estimate-v
  * The saved Estimate at `/jobs/:jobId/estimates/:id` (Design Note 4.1-T2 build; layout `estimate_saved`): read-only,
  * "‹ Job" and "Estimate" centred, no bell, the tab bar with Jobs active, and the Estimate sheet with the number, the
  * status chip and the Created date, the company block read live, the copied Customer block, the Line items and the
- * totals. Opened after Save (in place of the form) and from the Job's Estimate row. "‹ Job" goes back through the
- * history, or opens the Job when the screen was opened directly.
+ * totals the server stored. Opened after Save (in place of the form) and from the Job's Estimate row. "‹ Job" goes
+ * back through the history, or opens the Job when the screen was opened directly.
  *
  * States: a skeleton after 300 ms, "Couldn't load. Check your signal and try again." with **Try again**, which reads
  * the Estimate again.
@@ -47,6 +48,7 @@ import { ESTIMATE_LOAD_ERROR_MESSAGE, jobUrlOf, routeParam } from '../estimate-v
               [title]="v.title"
               [customer]="v.customer"
               [items]="v.items"
+              [stored]="v.stored"
             />
           }
         </ng-template>
@@ -97,7 +99,22 @@ export class EstimatePage {
       address: estimate.address ?? undefined,
       phone: estimate.customerPhone ?? undefined,
     };
-    return { company, heading, customer, title: estimate.jobDescription, items: estimate.items };
+    // The totals the server stored, as they are: never worked out again (Design Note 4.3-T2 build, B1).
+    const stored: EstimateStoredTotals = {
+      subtotal: estimate.subtotal,
+      taxName: estimate.taxName ?? undefined,
+      taxRate: estimate.taxRate ?? undefined,
+      tax: estimate.tax ?? undefined,
+      total: estimate.total,
+    };
+    return {
+      company,
+      heading,
+      customer,
+      title: estimate.jobDescription,
+      items: estimate.items,
+      stored,
+    };
   });
 
   constructor() {
