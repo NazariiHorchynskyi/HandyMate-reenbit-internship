@@ -201,9 +201,10 @@ public sealed partial class JobsControllerTests
         Assert.Equal(0, await CountLinkTokensAsync(factory, provider));
     }
 
-    // The BA's decision (4 Dec 2026): back to Draft with its Job, the link stops working until the next Generate link.
+    // Review of PR #426: a Canceled Estimate's link stops working at once. The BA's decision (4 Dec 2026): back to Draft with
+    // its Job, the link still does not work until the next Generate link.
     [Fact]
-    public async Task Cancel_then_Move_to_Active_leaves_no_link_and_Generate_gives_the_same_token_for_7_days_from_now()
+    public async Task A_working_link_stops_at_Cancel_stays_stopped_after_Move_to_Active_and_Generate_gives_the_same_token_for_7_days_from_now()
     {
         var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
         using var factory = await DatabaseFactoryAsync(clock);
@@ -215,6 +216,14 @@ public sealed partial class JobsControllerTests
         using (var cancel = await SendAsync(client, provider, HttpMethod.Post, CancelUrl(jobId), new { version = 0 }))
         {
             Assert.Equal(HttpStatusCode.OK, cancel.StatusCode);
+        }
+
+        using (var read = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(id)))
+        {
+            var canceled = await AssertOkNoStoreAsync(read);
+            Assert.Equal("Canceled", canceled.GetProperty("status").GetString());
+            Assert.Equal(JsonValueKind.Null, canceled.GetProperty("link").ValueKind);
+            Assert.Equal(JsonValueKind.Null, canceled.GetProperty("linkExpiresAt").ValueKind);
         }
 
         using (var active = await SendAsync(client, provider, HttpMethod.Post, MoveToActiveUrl(jobId), new { version = 1 }))

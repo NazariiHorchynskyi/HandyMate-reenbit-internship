@@ -117,6 +117,7 @@ public sealed class EstimatesController(
     }
 
     /// <summary>Gives a Draft Estimate of the signed-in Provider its link for the Customer (Story 4.6).</summary>
+    /// <remarks>No body and no <c>version</c>: the link always shows the latest version of the Estimate. The answer is <c>200</c> with the Estimate, the same body as <c>GET</c>, with <c>link</c> (<c>{Client:BaseUrl}/e/{token}</c>, a random 22-character token) and <c>linkExpiresAt</c> (7 × 24 hours after the Generate link that made or renewed it). The first Generate makes the token; while the link works a repeated Generate changes nothing and returns the same link and time; once it has expired, or after the Job was moved back to Active, the same token works for a new 7 days. The number, the status, the Line items and the <c>version</c> never change, and nothing is sent to the Customer. An Estimate that is not a Draft (Approved, Not approved, Canceled) is <c>400 validation.failed</c> with <c>estimate.not_draft</c> on <c>id</c>, and nothing is stored. Two Generates at the same moment keep one token and both answer it; a save that lost to another change, with no working link after it, is <c>409 resource.changed_elsewhere</c>, so the client reads again. An Estimate that does not exist or belongs to another Provider returns the same <c>404 resource.not_found</c>.</remarks>
     [HttpPost("api/estimates/{id:guid}/link", Name = "GenerateEstimateLink")]
     [ProducesResponseType<EstimateResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
@@ -124,11 +125,13 @@ public sealed class EstimatesController(
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public Task<ActionResult<EstimateResponse>> GenerateLinkAsync(Guid id, CancellationToken cancellationToken)
+    public async Task<ActionResult<EstimateResponse>> GenerateLinkAsync(Guid id, CancellationToken cancellationToken)
     {
-        // Compile stub (Design Note 4.6-T1): the real action calls the handler.
-        _ = (generateEstimateLinkHandler, id, cancellationToken);
-        return Task.FromResult<ActionResult<EstimateResponse>>(StatusCode(StatusCodes.Status501NotImplemented));
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await generateEstimateLinkHandler.HandleAsync(new GenerateEstimateLinkCommand(id), cancellationToken);
+
+        return ToActionResult(result);
     }
 
     // A null item stays null, so its errors keep its index.
@@ -158,6 +161,17 @@ public sealed class EstimatesController(
             UpdateEstimateStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
             UpdateEstimateStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             _ => throw new InvalidOperationException($"Unknown {nameof(UpdateEstimateStatus)}: {result.Status}."),
+        };
+
+    private static ActionResult<EstimateResponse> ToActionResult(GenerateEstimateLinkResult result) =>
+        result.Status switch
+        {
+            GenerateEstimateLinkStatus.Generated => EstimateResponse.From(result.Estimate!),
+            // A refused state names id, the route parameter.
+            GenerateEstimateLinkStatus.Invalid => ValidationFailed(result.Errors),
+            GenerateEstimateLinkStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            GenerateEstimateLinkStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(GenerateEstimateLinkStatus)}: {result.Status}."),
         };
 
     private IActionResult ToActionResult(DeleteEstimateResult result) =>

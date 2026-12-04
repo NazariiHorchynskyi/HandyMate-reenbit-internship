@@ -4,8 +4,8 @@ namespace ServiceProvider.Domain.Tests.Estimates;
 
 /// <summary>
 /// Generate link on an Estimate (Story 4.6, Design Note 4.6-T1, sections 2 and 4): a new token on the first Generate, nothing
-/// changed while the link works, the same token with a new 7 days after it has expired, and only on a Draft. Edit and Cancel
-/// keep the link; Move to Active clears its time and keeps the token (the BA's decision, 4 Dec 2026).
+/// changed while the link works, the same token with a new 7 days after it has expired, and only on a Draft. Edit keeps the
+/// link; Cancel (review of PR #426) and Move to Active (the BA's decision, 4 Dec 2026) clear its time and keep the token.
 /// </summary>
 public sealed partial class EstimateTests
 {
@@ -107,19 +107,34 @@ public sealed partial class EstimateTests
         Assert.Equal(1, estimate.Version);
     }
 
+    // Review of PR #426: a Canceled Estimate's link stops working at once, as after Move to Active.
     [Fact]
-    public void Cancel_keeps_the_token_and_its_time_and_Generate_is_refused()
+    public void Cancel_clears_the_link_time_keeps_the_token_and_Generate_is_refused()
     {
         var (provider, job, customer) = Given();
         var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
         estimate.GenerateLink(UtcNow);
-        var link = (estimate.LinkToken, estimate.LinkExpiresAt);
+        var token = estimate.LinkToken;
 
         job.Cancel(new DateOnly(2026, 12, 1));
 
-        Assert.Equal(link, (estimate.LinkToken, estimate.LinkExpiresAt));
-        Assert.Throws<EstimateRuleException>(() => estimate.GenerateLink(UtcNow.AddDays(8)));
-        Assert.Equal(link, (estimate.LinkToken, estimate.LinkExpiresAt));
+        Assert.Equal(EstimateStatus.Canceled, estimate.Status);
+        Assert.Equal(token, estimate.LinkToken);
+        Assert.Null(estimate.LinkExpiresAt);
+        Assert.False(EstimateRules.IsLinkWorking(estimate.LinkExpiresAt, UtcNow));
+        Assert.Throws<EstimateRuleException>(() => estimate.GenerateLink(UtcNow.AddHours(1)));
+        Assert.Equal((token, (DateTimeOffset?)null), (estimate.LinkToken, estimate.LinkExpiresAt));
+    }
+
+    [Fact]
+    public void Cancel_of_an_Estimate_that_never_had_a_link_leaves_it_without_one()
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+
+        job.Cancel(new DateOnly(2026, 12, 1));
+
+        Assert.Equal(((string?)null, (DateTimeOffset?)null), (estimate.LinkToken, estimate.LinkExpiresAt));
     }
 
     [Fact]

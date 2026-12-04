@@ -32,6 +32,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _estimate);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _readBack);
+        _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_ => _readBack);
         _handler = new GenerateEstimateLinkCommandHandler(_repository, _reader, new FixedTimeProvider(UtcNow));
     }
 
@@ -46,7 +47,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         Assert.Equal(UtcNow.AddDays(7), _estimate.LinkExpiresAt);
         Assert.Equal(0, _estimate.Version);
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-        await _reader.Received(1).GetAsync(_estimate.Id, Arg.Any<CancellationToken>());
+        await _reader.Received(1).GetAsync(_estimate.Id, UtcNow, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -87,6 +88,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         Assert.Equal(GenerateEstimateLinkStatus.NotFound, result.Status);
         await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
         await _reader.DidNotReceiveWithAnyArgs().GetAsync(default, default);
+        await _reader.DidNotReceiveWithAnyArgs().GetAsync(default, default, default);
     }
 
     [Theory]
@@ -152,6 +154,72 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         Assert.Equal(GenerateEstimateLinkStatus.NotFound, result.Status);
     }
 
+    [Fact]
+    public async Task Generate_while_the_link_works_on_an_Estimate_deleted_before_the_read_is_not_found()
+    {
+        _estimate!.GenerateLink(UtcNow.AddDays(-1));
+        _readBack = null;
+
+        var result = await _handler.HandleAsync(new GenerateEstimateLinkCommand(_estimate.Id), CancellationToken.None);
+
+        Assert.Equal(GenerateEstimateLinkStatus.NotFound, result.Status);
+        await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // Review of PR #426: the clock is read once. Here it moves by one tick at each reading and the link expires between the first
+    // and the second, so a second reading would answer Generated with no link.
+    [Fact]
+    public async Task Generate_while_the_link_works_answers_the_link_even_when_it_expires_before_the_clock_is_read_again()
+    {
+        var clock = new SteppingTimeProvider(UtcNow, TimeSpan.FromTicks(1));
+        var handler = new GenerateEstimateLinkCommandHandler(_repository, _reader, clock);
+        _estimate!.GenerateLink(UtcNow.AddDays(-7).AddTicks(1));
+        var expiresAt = _estimate.LinkExpiresAt!.Value;
+        StubReaderWithLinkWorkingUntil(expiresAt, () => clock.GetUtcNow());
+
+        var result = await handler.HandleAsync(new GenerateEstimateLinkCommand(_estimate.Id), CancellationToken.None);
+
+        Assert.Equal(GenerateEstimateLinkStatus.Generated, result.Status);
+        Assert.Equal(ReadBackLink, result.Estimate!.Link);
+        await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task A_saved_Generate_reads_back_at_the_moment_of_Generate()
+    {
+        _readBack = null;
+        _reader.GetAsync(_estimate!.Id, UtcNow, Arg.Any<CancellationToken>()).Returns(Details(EstimateStatus.Draft, ReadBackLink));
+
+        var result = await _handler.HandleAsync(new GenerateEstimateLinkCommand(_estimate.Id), CancellationToken.None);
+
+        Assert.Equal(GenerateEstimateLinkStatus.Generated, result.Status);
+        Assert.Equal(ReadBackLink, result.Estimate!.Link);
+    }
+
+    [Fact]
+    public async Task A_lost_save_reads_the_Estimate_again_at_the_moment_of_Generate()
+    {
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
+        _readBack = Details(EstimateStatus.Draft, link: null);
+        _reader.GetAsync(_estimate!.Id, UtcNow, Arg.Any<CancellationToken>()).Returns(Details(EstimateStatus.Draft, ReadBackLink));
+
+        var result = await _handler.HandleAsync(new GenerateEstimateLinkCommand(_estimate.Id), CancellationToken.None);
+
+        Assert.Equal(GenerateEstimateLinkStatus.Generated, result.Status);
+        Assert.Equal(ReadBackLink, result.Estimate!.Link);
+    }
+
+    // A fake of the real reader: the link is there while it works, at the moment given or else at a new clock reading.
+    private void StubReaderWithLinkWorkingUntil(DateTimeOffset expiresAt, Func<DateTimeOffset> readClock)
+    {
+        EstimateDetails At(DateTimeOffset moment) =>
+            Details(EstimateStatus.Draft, EstimateRules.IsLinkWorking(expiresAt, moment) ? ReadBackLink : null);
+
+        _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => At(readClock()));
+        _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(call => At(call.ArgAt<DateTimeOffset>(1)));
+    }
+
     private static Estimate NewDraft()
     {
         var provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/Chicago");
@@ -190,4 +258,17 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         link is null ? null : UtcNow.AddDays(7),
         null,
         null);
+
+    /// <summary>A clock that moves forward by <c>step</c> each time it is read.</summary>
+    private sealed class SteppingTimeProvider(DateTimeOffset start, TimeSpan step) : TimeProvider
+    {
+        private DateTimeOffset _next = start;
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            var now = _next;
+            _next += step;
+            return now;
+        }
+    }
 }
