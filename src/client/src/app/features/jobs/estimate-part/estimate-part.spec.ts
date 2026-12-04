@@ -17,6 +17,7 @@ const ESTIMATE: EstimateSummaryResponse = {
   createdOn: '2026-12-01',
   // The stored Total with tax, $275.00 + $7.43, so the row shows the Total and not a Subtotal (4.3-T2).
   total: 282.43,
+  version: 0,
 };
 
 @Component({

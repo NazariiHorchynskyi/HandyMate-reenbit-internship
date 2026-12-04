@@ -493,6 +493,216 @@ public sealed class EstimateTests
         AssertNothingChanged(provider, job, before);
     }
 
+    // Edit (Story 4.4, Design Note 4.4-T1): Update replaces the Line items of a Draft with the current Settings.
+    [Fact]
+    public void Update_replaces_the_Line_items_with_new_ids_in_the_order_sent_and_raises_the_version_by_1()
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve, Labor]);
+        var oldIds = estimate.Items.Select(item => item.Id).ToArray();
+        var later = UtcNow.AddHours(1);
+
+        estimate.Update(provider, later, [Labor with { Quantity = 3 }, Valve with { Name = "  Pipe  " }, Valve]);
+
+        Assert.Equal(["Labor", "Pipe", "Valve"], estimate.Items.Select(item => item.Name));
+        Assert.Equal([0, 1, 2], estimate.Items.Select(item => item.Position));
+        Assert.Equal([3, 2, 2], estimate.Items.Select(item => item.Quantity));
+        Assert.Equal(3, estimate.Items.Select(item => item.Id).Distinct().Count());
+        Assert.Empty(estimate.Items.Select(item => item.Id).Intersect(oldIds));
+        Assert.All(estimate.Items, item => Assert.Equal(estimate.Id, item.EstimateId));
+        Assert.Equal(1, estimate.Version);
+
+        estimate.Update(provider, later, [Valve]);
+
+        Assert.Equal(2, estimate.Version);
+    }
+
+    [Fact]
+    public void Update_keeps_the_number_the_day_the_copies_the_Job_the_status_and_the_Providers_number_and_version()
+    {
+        var (provider, job, customer) = Given(phones: ["(555) 234-5678"], address: "12 Main St");
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+        var providerBefore = (provider.Version, provider.LastEstimateNumber);
+        var jobVersion = job.Version;
+        customer.Update("Someone Else", "else@example.com", ["5553456789"], [], null, null, null);
+
+        estimate.Update(provider, UtcNow.AddDays(3), [Labor]);
+
+        Assert.Equal(("E-0001", new DateOnly(2026, 12, 1)), (estimate.Number, estimate.CreatedOn));
+        Assert.Equal(("Linda Carter", "5552345678", "12 Main St"), (estimate.CustomerName, estimate.CustomerPhone, estimate.Address));
+        Assert.Equal((job.Id, provider.Id, EstimateStatus.Draft), (estimate.JobId, estimate.ProviderId, estimate.Status));
+        Assert.Same(estimate, job.Estimate);
+        Assert.Equal(providerBefore, (provider.Version, provider.LastEstimateNumber));
+        Assert.Equal(jobVersion, job.Version);
+    }
+
+    [Fact]
+    public void Update_works_out_the_money_with_the_Providers_current_tax_settings()
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+        Assert.Equal(8.875m, estimate.TaxRate);
+
+        provider.UpdateTaxAndTimeZone(TaxSettings.Create("VAT", 20m), Chicago);
+        estimate.Update(provider, UtcNow, [Valve, Labor]);
+
+        Assert.Equal(("VAT", 20m), (estimate.TaxName, estimate.TaxRate));
+        Assert.Equal(170.5m, estimate.Subtotal);
+        Assert.Equal(18m, estimate.Tax);
+        Assert.Equal(188.5m, estimate.Total);
+    }
+
+    [Fact]
+    public void Update_to_items_with_no_Taxable_item_has_no_tax_name_rate_or_tax_and_a_total_equal_to_the_subtotal()
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+
+        estimate.Update(provider, UtcNow, [Labor]);
+
+        Assert.Null(estimate.TaxName);
+        Assert.Null(estimate.TaxRate);
+        Assert.Null(estimate.Tax);
+        Assert.Equal(80.5m, estimate.Subtotal);
+        Assert.Equal(80.5m, estimate.Total);
+    }
+
+    [Fact]
+    public void Update_with_no_Taxable_item_and_a_tax_rate_of_0_is_saved()
+    {
+        var (provider, job, customer) = Given(taxRate: 0m);
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Labor]);
+
+        estimate.Update(provider, UtcNow, [Labor with { Quantity = 2 }]);
+
+        Assert.Equal(161m, estimate.Total);
+        Assert.Equal(1, estimate.Version);
+    }
+
+    public static TheoryData<string> RefusedEdits => new() { "none", "too many", "bad name", "bad price", "bad quantity", "taxable with rate 0" };
+
+    [Theory]
+    [MemberData(nameof(RefusedEdits))]
+    public void A_refused_Update_changes_nothing_and_keeps_the_old_Line_items(string kind)
+    {
+        var (provider, job, customer) = Given(taxRate: kind == "taxable with rate 0" ? 0m : DefaultRate);
+        var estimate = kind == "taxable with rate 0"
+            ? Estimate.Create(provider, job, customer, UtcNow, [Labor])
+            : Estimate.Create(provider, job, customer, UtcNow, [Valve, Labor]);
+        var before = Snapshot(estimate);
+        var providerBefore = (provider.Version, provider.LastEstimateNumber);
+        IReadOnlyList<EstimateLineItemInput> items = kind switch
+        {
+            "none" => [],
+            "too many" => [.. Enumerable.Repeat(Labor, EstimateRules.MaxItems + 1)],
+            "bad name" => [Labor, Labor with { Name = "  " }],
+            "bad price" => [Labor with { UnitPrice = 1.005m }],
+            "bad quantity" => [Labor with { Quantity = 1000 }],
+            _ => [Labor, Valve],
+        };
+
+        Assert.Throws<ArgumentException>(() => estimate.Update(provider, UtcNow.AddHours(1), items));
+
+        Assert.Equal(before, Snapshot(estimate));
+        Assert.Equal(providerBefore, (provider.Version, provider.LastEstimateNumber));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(20)]
+    public void Update_takes_exactly_1_and_exactly_20_Line_items(int count)
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve, Labor]);
+
+        estimate.Update(provider, UtcNow.AddHours(1), [.. Enumerable.Repeat(Labor, count)]);
+
+        Assert.Equal(count, estimate.Items.Count);
+        Assert.Equal(Enumerable.Range(0, count), estimate.Items.Select(item => item.Position));
+        Assert.Equal(1, estimate.Version);
+    }
+
+    [Fact]
+    public void Update_by_another_Provider_is_refused_and_changes_nothing()
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+        var before = Snapshot(estimate);
+        var (other, _, _) = Given();
+
+        Assert.Throws<ArgumentException>(() => estimate.Update(other, UtcNow, [Labor]));
+
+        Assert.Equal(before, Snapshot(estimate));
+    }
+
+    [Theory]
+    [InlineData(EstimateStatus.Approved)]
+    [InlineData(EstimateStatus.NotApproved)]
+    [InlineData(EstimateStatus.Canceled)]
+    public void Update_of_an_Estimate_that_is_not_a_Draft_breaks_the_not_Draft_rule_and_changes_nothing(EstimateStatus status)
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+        SetStatus(estimate, status);
+        var before = Snapshot(estimate);
+
+        var exception = Assert.Throws<EstimateRuleException>(() => estimate.Update(provider, UtcNow, [Labor]));
+
+        Assert.Equal(EstimateRule.NotDraft, exception.Rule);
+        Assert.Equal(before, Snapshot(estimate));
+    }
+
+    [Fact]
+    public void Update_of_an_Estimate_that_is_not_a_Draft_is_refused_before_the_items_are_checked()
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+        job.Cancel(new DateOnly(2026, 12, 1));
+
+        Assert.Equal(EstimateStatus.Canceled, estimate.Status);
+        Assert.Equal(EstimateRule.NotDraft, Assert.Throws<EstimateRuleException>(() => estimate.Update(provider, UtcNow, [])).Rule);
+    }
+
+    [Fact]
+    public void GuardDraft_lets_a_Draft_pass()
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+
+        estimate.GuardDraft();
+
+        Assert.Equal(EstimateStatus.Draft, estimate.Status);
+    }
+
+    [Theory]
+    [InlineData(EstimateStatus.Approved)]
+    [InlineData(EstimateStatus.NotApproved)]
+    [InlineData(EstimateStatus.Canceled)]
+    public void GuardDraft_refuses_every_other_status_with_the_not_Draft_rule(EstimateStatus status)
+    {
+        var (provider, job, customer) = Given();
+        var estimate = Estimate.Create(provider, job, customer, UtcNow, [Valve]);
+        SetStatus(estimate, status);
+
+        Assert.Equal(EstimateRule.NotDraft, Assert.Throws<EstimateRuleException>(estimate.GuardDraft).Rule);
+    }
+
+    // Nothing in the Domain sets Approved or NotApproved yet (Story 4.6), so the state is set the way the answer will.
+    private static void SetStatus(Estimate estimate, EstimateStatus status) =>
+        typeof(Estimate).GetProperty(nameof(Estimate.Status))!.SetValue(estimate, status);
+
+    private static string Snapshot(Estimate estimate) => string.Join(
+        "|",
+        estimate.Number,
+        estimate.Status,
+        estimate.Version,
+        estimate.TaxName,
+        estimate.TaxRate,
+        estimate.Subtotal,
+        estimate.Tax,
+        estimate.Total,
+        string.Join(",", estimate.Items.Select(item => $"{item.Id}/{item.Position}/{item.Name}/{item.UnitPrice}/{item.Quantity}")));
+
     // Tax settings always have a name above 0% (TaxSettings.Create); only old or hand-written data can break that.
     private static TaxSettings NamelessTax(decimal rate) =>
         (TaxSettings)typeof(TaxSettings)

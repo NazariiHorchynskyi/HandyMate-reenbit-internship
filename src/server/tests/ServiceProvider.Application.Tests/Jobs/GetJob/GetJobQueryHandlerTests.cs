@@ -32,7 +32,7 @@ public sealed class GetJobQueryHandlerTests
             CanBeDeleted: true,
             HasDraftDocuments: false,
             HasExpenses: false,
-            Estimate: new EstimateSummary(Guid.NewGuid(), "E-0001", EstimateStatus.Draft, new DateOnly(2026, 12, 1), 150.50m));
+            Estimate: new EstimateSummary(Guid.NewGuid(), "E-0001", EstimateStatus.Draft, new DateOnly(2026, 12, 1), 150.50m, 3));
         _repository.GetAsync(job.Id, Arg.Any<CancellationToken>()).Returns(job);
 
         Assert.Same(job, await _handler.HandleAsync(new GetJobQuery(job.Id), CancellationToken.None));

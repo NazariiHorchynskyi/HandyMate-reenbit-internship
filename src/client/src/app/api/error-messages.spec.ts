@@ -183,6 +183,7 @@ describe('Estimate texts', () => {
   it.each([
     [ApiProblemDetailsCode.Estimate_too_many_items, 'An estimate can have up to 20 items.'],
     [ApiProblemDetailsCode.Estimate_tax_rate_required, 'Set up your tax rate in Settings.'],
+    [ApiProblemDetailsCode.Estimate_not_draft, "This estimate can't be changed any more."],
     [ApiProblemDetailsCode.Estimate_item_name_required, 'Add an item name.'],
     [ApiProblemDetailsCode.Estimate_item_name_too_long, 'Use 100 characters or fewer.'],
     [ApiProblemDetailsCode.Estimate_item_name_invalid, 'Keep the item name on one line.'],
