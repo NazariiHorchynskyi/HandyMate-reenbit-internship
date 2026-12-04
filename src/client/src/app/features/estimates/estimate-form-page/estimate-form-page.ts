@@ -617,11 +617,12 @@ export class EstimateFormPage {
     if (isLocked(problem)) {
       this.failure.set(null);
       this.leaving = true;
-      if (hasJobIdCode(problem, ApiFieldErrorCode.Job_invoiced)) {
-        // The toast lives in the shell, which outlives this page, so it shows on the Job.
+      await this.leave(() => this.backToJob());
+      // Only once the form has left (`leave` resets `leaving` when it stays): the toast lives in the shell, which
+      // outlives this page, so it shows on the Job, never over a form that is still open.
+      if (this.leaving && hasJobIdCode(problem, ApiFieldErrorCode.Job_invoiced)) {
         this.toast.show(ERROR_MESSAGES[ApiProblemDetailsCode.Job_invoiced], { icon: false });
       }
-      await this.leave(() => this.backToJob());
       return;
     }
     if (isTaxRateRequired(problem)) {

@@ -347,6 +347,22 @@ public sealed class CreateEstimateCommandHandlerTests
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 
+    [Fact]
+    public async Task The_Invoice_is_answered_before_the_tax_rate_required_by_a_Taxable_item()
+    {
+        _taxRate = 0m;
+        var command = new CreateEstimateCommand(Guid.NewGuid(), [Valve with { Taxable = true }]);
+
+        var withoutInvoice = await _handler.HandleAsync(command, CancellationToken.None);
+        _jobHasInvoice = true;
+        var withInvoice = await _handler.HandleAsync(command, CancellationToken.None);
+
+        Assert.Equal([new EstimateError(EstimateErrorCodes.TaxRateRequired, "items")], withoutInvoice.Errors);
+        Assert.Equal([new EstimateError(JobErrorCodes.Invoiced, "jobId")], withInvoice.Errors);
+        Assert.Empty(_added);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
     [Theory]
     [MemberData(nameof(NoItems))]
     public async Task No_Line_item_is_items_required_on_items_and_uses_no_number(IReadOnlyList<EstimateItemInput?>? items)

@@ -19,6 +19,7 @@ import {
   SwaggerException,
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
+import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { OVERLAY_EXIT_FALLBACK_MS } from '../../../shared/history/overlay-history';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
@@ -549,6 +550,33 @@ describe('EstimateFormPage', () => {
     expect(text(root())).not.toContain("Couldn't save");
     expect(jobScreenGet.mock.calls.length).toBeGreaterThan(readsBefore);
     expect(toast()).toBe('This job already has an invoice.');
+  });
+
+  it('on job.invoiced shows no toast while the way back to the Job does not happen, and the form stays', async () => {
+    create.mockReturnValue(throwError(() => lockedBy(ApiFieldErrorCode.Job_invoiced)));
+    await openForm();
+    await giveItems();
+    const router = TestBed.inject(Router);
+    // The step back is skipped (the same URL again), as a navigation that does not end.
+    const back = vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(EstimatesHost))
+          .injector.get(AppHistoryService),
+        'back',
+      )
+      .mockImplementation(() => void router.navigateByUrl(router.url));
+
+    try {
+      save().click();
+      await settle();
+
+      expect(back).toHaveBeenCalledOnce();
+      expect(url()).toBe(FORM_URL);
+      expect(toast()).toBeUndefined();
+    } finally {
+      back.mockRestore();
+    }
   });
 
   it('on estimate.already_exists reads the Job again and opens the Estimate it now shows, with no banner', async () => {
