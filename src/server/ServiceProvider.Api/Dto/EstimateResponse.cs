@@ -5,7 +5,7 @@ using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Api.Dto;
 
-/// <summary>An Estimate, as <c>POST /api/jobs/{jobId}/estimates</c> and <c>GET /api/estimates/{id}</c> return it.</summary>
+/// <summary>An Estimate, as <c>POST /api/jobs/{jobId}/estimates</c>, <c>GET /api/estimates/{id}</c> and <c>PUT /api/estimates/{id}</c> return it.</summary>
 /// <param name="Id">The Estimate id.</param>
 /// <param name="JobId">The Job the Estimate was made in.</param>
 /// <param name="Number">The number in the Provider's sequence, e.g. <c>E-0001</c>.</param>
@@ -15,13 +15,13 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="CustomerPhone">The Customer's first phone as 10 digits, copied when the Estimate was made; null when the Customer had none. The client formats it.</param>
 /// <param name="Address">The Job's address, copied when the Estimate was made; null when none.</param>
 /// <param name="JobDescription">The Job's description, read live.</param>
-/// <param name="Subtotal">The sum of unit price times quantity of the Line items in USD, without tax, stored when the Estimate was made.</param>
-/// <param name="TaxName">The Provider's tax name copied when the Estimate was made; null with no Taxable Line item or when the settings had no name.</param>
-/// <param name="TaxRate">The Provider's tax rate in percent copied when the Estimate was made, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
-/// <param name="Tax">The tax on the Taxable Line items, rounded half-up to the cent; null with no Taxable Line item.</param>
+/// <param name="Subtotal">The sum of unit price times quantity of the Line items in USD, without tax, as of the last edit.</param>
+/// <param name="TaxName">The Provider's tax name copied when the Estimate was made and again at each edit; null with no Taxable Line item or when the settings had no name.</param>
+/// <param name="TaxRate">The Provider's tax rate in percent copied when the Estimate was made and again at each edit, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
+/// <param name="Tax">The tax on the Taxable Line items, rounded half-up to the cent, as of the last edit; null with no Taxable Line item.</param>
 /// <param name="Total">The subtotal plus the tax in USD.</param>
-/// <param name="Version">The edit-conflict version: 0 for a new Estimate.</param>
-/// <param name="Items">The Line items in the order they were entered in.</param>
+/// <param name="Version">The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change.</param>
+/// <param name="Items">The Line items in the order they were entered in; their ids are new after every edit.</param>
 /// <param name="Company">The company block, read live from the Provider's profile.</param>
 public sealed record EstimateResponse(
     Guid Id,

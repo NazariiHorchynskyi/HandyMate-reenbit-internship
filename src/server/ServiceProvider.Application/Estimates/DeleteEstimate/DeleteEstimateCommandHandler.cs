@@ -1,12 +1,50 @@
-﻿namespace ServiceProvider.Application.Estimates.DeleteEstimate;
+﻿using ServiceProvider.Domain.Estimates;
 
-/// <summary>Deletes a Draft Estimate with its Line items (Story 4.4).</summary>
+namespace ServiceProvider.Application.Estimates.DeleteEstimate;
+
+/// <summary>
+/// Deletes a Draft Estimate of the signed-in Provider with its Line items, for good (Story 4.4, Design Note 4.4-T1, section
+/// 2). The order is: not found, a stale version (changed elsewhere), not a Draft (<c>estimate.not_draft</c> on <c>id</c>);
+/// one save deletes the Estimate and its Line items; a save that lost a race is Deleted when the Estimate is gone by then, else changed elsewhere. The Provider's last number is not touched, so a number is never reused.
+/// </summary>
 public sealed class DeleteEstimateCommandHandler(IEstimateRepository repository)
 {
-    public Task<DeleteEstimateResult> HandleAsync(DeleteEstimateCommand command, CancellationToken cancellationToken)
+    public async Task<DeleteEstimateResult> HandleAsync(DeleteEstimateCommand command, CancellationToken cancellationToken)
     {
-        // Compile stub: the repository is used by the real handler.
-        _ = repository;
-        throw new NotImplementedException();
+        ArgumentNullException.ThrowIfNull(command);
+
+        // Through the isolation filter: a missing, an already deleted and another Provider's Estimate give the same answer.
+        var estimate = await repository.FindAsync(command.EstimateId, cancellationToken);
+        if (estimate is null)
+        {
+            return DeleteEstimateResult.NotFound();
+        }
+
+        if (estimate.Version != command.Version)
+        {
+            return DeleteEstimateResult.ChangedElsewhere();
+        }
+
+        try
+        {
+            estimate.GuardDraft();
+        }
+        catch (EstimateRuleException exception)
+        {
+            return DeleteEstimateResult.Invalid([EstimateRuleErrors.From(exception.Rule)]);
+        }
+
+        repository.Remove(estimate);
+
+        // The DELETE keeps the Version of the load: a change on another device between the load and this save is caught.
+        if (await repository.SaveChangesAsync(cancellationToken) == EstimateSaveResult.Saved)
+        {
+            return DeleteEstimateResult.Deleted();
+        }
+
+        // The save lost a race (the tracked entities are forgotten): when the Estimate is gone, the goal is met.
+        return await repository.FindAsync(command.EstimateId, cancellationToken) is null
+            ? DeleteEstimateResult.Deleted()
+            : DeleteEstimateResult.ChangedElsewhere();
     }
 }

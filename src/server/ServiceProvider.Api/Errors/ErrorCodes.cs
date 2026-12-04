@@ -256,20 +256,20 @@ internal static class ErrorCodes
     // Estimate codes (Stories 4.1 and 4.2) are produced by Application handlers; the strings are defined once, in
     // EstimateErrorCodes and, for the Line item fields (each on items[i].field), in EstimateItemErrorCodes.
 
-    /// <summary>A new Estimate without a Line item (field error on <c>items</c>).</summary>
+    /// <summary>A new or edited Estimate without a Line item (field error on <c>items</c>).</summary>
     public const string EstimateItemsRequired = EstimateErrorCodes.ItemsRequired;
 
-    /// <summary>A new Estimate with more than 20 Line items (field error on <c>items</c>; the item fields are not checked).</summary>
+    /// <summary>A new or edited Estimate with more than 20 Line items (field error on <c>items</c>; the item fields are not checked).</summary>
     public const string EstimateTooManyItems = EstimateErrorCodes.TooManyItems;
+
+    /// <summary>An edit or a delete of an Estimate that is not a Draft (field error on <c>id</c>, Story 4.4).</summary>
+    public const string EstimateNotDraft = EstimateErrorCodes.NotDraft;
 
     /// <summary>A Taxable Line item and a tax rate of 0, not set up or 0% (field error on <c>items</c>; the Provider sets the rate in Settings).</summary>
     public const string EstimateTaxRateRequired = EstimateErrorCodes.TaxRateRequired;
 
     /// <summary>The Job already has an Estimate, or a second tap tried to make one (409).</summary>
     public const string EstimateAlreadyExists = EstimateErrorCodes.AlreadyExists;
-
-    /// <summary>An edit or a delete of an Estimate that is not a Draft (field error on <c>id</c>, Story 4.4).</summary>
-    public const string EstimateNotDraft = EstimateErrorCodes.NotDraft;
 
     /// <summary>A delete the guard refuses on an Active Job whose Estimate is not a Draft (field error on <c>id</c>, Story 3.6); a Canceled or Completed Job answers with its lock code first.</summary>
     public const string JobCannotBeDeleted = JobErrorCodes.CannotBeDeleted;

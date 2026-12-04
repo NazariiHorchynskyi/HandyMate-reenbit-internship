@@ -1650,6 +1650,200 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "Estimates"
+        ],
+        "summary": "Replaces the Line items of a Draft Estimate of the signed-in Provider and works out the tax and totals again (Story 4.4).",
+        "description": "Send the full list of `items` and the `version` last read. The answer is `200` with the Estimate read back (the same body as the read): the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), `subtotal`, `tax` and `total` worked out as for a new Estimate, and `version` raised by 1; the number, `createdOn`, the Customer's name and phone, the address, the Job and `status` do not change, and neither does any number of the Provider. The checks run in this order: a missing or another Provider's Estimate is `404 resource.not_found`; a `version` older than the Estimate's is `409 resource.changed_elsewhere`; an Estimate that is not a Draft (Approved, Not approved or Canceled) is `400 validation.failed` with `estimate.not_draft` on `id` (the Estimate's state: the client reads it again); no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (the rules of a new Estimate); last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 is `estimate.tax_rate_required` on `items`. Nothing is saved on an error and the old items stay. A body without `version`, or with it as text, is `400 validation.failed` without field errors. A save that lost a race with another change of the Estimate is `409 resource.changed_elsewhere` and is not repeated.",
+        "operationId": "UpdateEstimate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEstimateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEstimateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Estimates"
+        ],
+        "summary": "Deletes a Draft Estimate of the signed-in Provider with its Line items, for good (Story 4.4).",
+        "description": "Send the `version` last read as a query parameter; a missing or non-numeric one is `400 validation.failed` without field errors. The answer is `204`; the Estimate and its Line items are deleted in one save, the Job has no Estimate any more and can get a new one, and the Estimate number is never used again. A `version` older than the Estimate's is `409 resource.changed_elsewhere`, answered before the status; an Estimate that is not a Draft is `400 validation.failed` with `estimate.not_draft` on `id`; nothing is deleted. A save that lost a race with another change returns `409 resource.changed_elsewhere`, unless the Estimate is gone by then (`204`); a repeated DELETE after success is `404`. An Estimate that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`.",
+        "operationId": "DeleteEstimate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/home": {
@@ -3783,6 +3977,7 @@
               "job.locked",
               "estimate.items_required",
               "estimate.too_many_items",
+              "estimate.not_draft",
               "estimate.tax_rate_required",
               "estimate.already_exists",
               "job.cannot_be_deleted",
@@ -3902,6 +4097,7 @@
               "job.locked",
               "estimate.items_required",
               "estimate.too_many_items",
+              "estimate.not_draft",
               "estimate.tax_rate_required",
               "estimate.already_exists",
               "job.cannot_be_deleted",
@@ -4620,7 +4816,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "The Line item id.",
+            "description": "The Line item id. It is new after every edit of the Estimate: do not keep it between saves.",
             "format": "uuid"
           },
           "name": {
@@ -4711,23 +4907,23 @@
           },
           "subtotal": {
             "type": "number",
-            "description": "The sum of unit price times quantity of the Line items in USD, without tax, stored when the Estimate was made.",
+            "description": "The sum of unit price times quantity of the Line items in USD, without tax, as of the last edit.",
             "format": "double"
           },
           "taxName": {
             "type": "string",
-            "description": "The Provider's tax name copied when the Estimate was made; null with no Taxable Line item or when the settings had no name.",
+            "description": "The Provider's tax name copied when the Estimate was made and again at each edit; null with no Taxable Line item or when the settings had no name.",
             "nullable": true
           },
           "taxRate": {
             "type": "number",
-            "description": "The Provider's tax rate in percent copied when the Estimate was made, e.g. `8.875`; null with no Taxable Line item.",
+            "description": "The Provider's tax rate in percent copied when the Estimate was made and again at each edit, e.g. `8.875`; null with no Taxable Line item.",
             "format": "double",
             "nullable": true
           },
           "tax": {
             "type": "number",
-            "description": "The tax on the Taxable Line items, rounded half-up to the cent; null with no Taxable Line item.",
+            "description": "The tax on the Taxable Line items, rounded half-up to the cent, as of the last edit; null with no Taxable Line item.",
             "format": "double",
             "nullable": true
           },
@@ -4738,7 +4934,7 @@
           },
           "version": {
             "type": "integer",
-            "description": "The edit-conflict version: 0 for a new Estimate.",
+            "description": "The edit-conflict version: 0 for a new Estimate, raised by each edit and each status change.",
             "format": "int32"
           },
           "items": {
@@ -4746,13 +4942,13 @@
             "items": {
               "$ref": "#/components/schemas/EstimateItemResponse"
             },
-            "description": "The Line items in the order they were entered in."
+            "description": "The Line items in the order they were entered in; their ids are new after every edit."
           },
           "company": {
             "$ref": "#/components/schemas/EstimateCompanyResponse"
           }
         },
-        "description": "An Estimate, as `POST /api/jobs/{jobId}/estimates` and `GET /api/estimates/{id}` return it."
+        "description": "An Estimate, as `POST /api/jobs/{jobId}/estimates`, `GET /api/estimates/{id}` and `PUT /api/estimates/{id}` return it."
       },
       "EstimateStatus": {
         "enum": [
@@ -4769,7 +4965,8 @@
           "number",
           "status",
           "createdOn",
-          "total"
+          "total",
+          "version"
         ],
         "type": "object",
         "properties": {
@@ -4794,6 +4991,11 @@
             "type": "number",
             "description": "The stored total in USD: the subtotal plus the tax.",
             "format": "double"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The edit-conflict version of the Estimate as read now; send it with a `PUT` or `DELETE` of the Estimate.",
+            "format": "int32"
           }
         },
         "description": "The Estimate of a Job, as `GET /api/jobs/{id}` shows it."
@@ -5606,6 +5808,31 @@
           }
         },
         "description": "Body of `PUT /api/customers/{id}`: the whole Customer card, with the rules of the create body; an optional field left out is cleared, and the lists are replaced as sent."
+      },
+      "UpdateEstimateRequest": {
+        "required": [
+          "items",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateEstimateItemRequest"
+            },
+            "description": "1 to 20 Line items, in the order to show them; the same rules as a new Estimate.",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Estimate as last read; an older one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `PUT /api/estimates/{id}`: the full list of Line items of a Draft Estimate; it replaces the old ones. Nothing else of the Estimate can be edited."
       },
       "UpdateJobRequest": {
         "required": [
