@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
@@ -117,6 +118,15 @@ public sealed class AppDbContextModelTests
     public void Provider_Version_is_a_concurrency_token_with_default_0()
     {
         var version = GetEntityType<Provider>().FindProperty(nameof(Provider.Version))!;
+
+        Assert.True(version.IsConcurrencyToken);
+        Assert.Equal(0, version.GetDefaultValue());
+    }
+
+    [Fact]
+    public void Estimate_Version_is_a_concurrency_token_with_default_0()
+    {
+        var version = GetEntityType<Estimate>().FindProperty(nameof(Estimate.Version))!;
 
         Assert.True(version.IsConcurrencyToken);
         Assert.Equal(0, version.GetDefaultValue());

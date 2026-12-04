@@ -16,6 +16,7 @@ const ESTIMATE: EstimateSummaryResponse = {
   status: EstimateStatus.Draft,
   createdOn: '2026-12-01',
   subtotal: 275,
+  version: 0,
 };
 
 @Component({
