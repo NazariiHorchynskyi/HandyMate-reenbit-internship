@@ -161,6 +161,13 @@ public sealed class Estimate : IProviderOwned
         return estimate;
     }
 
+    /// <summary>Replaces the Line items of a Draft (Story 4.4).</summary>
+    public void Update(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items) =>
+        throw new NotImplementedException();
+
+    /// <summary>Throws <see cref="EstimateRuleException"/> when the status is not <see cref="EstimateStatus.Draft"/>.</summary>
+    public void GuardDraft() => throw new NotImplementedException();
+
     /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>) and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
     /// <remarks>
     /// Any other status goes to Canceled, Approved and NotApproved included: the Customer's answer is not kept. This is the rule

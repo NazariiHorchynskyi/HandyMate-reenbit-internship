@@ -15,4 +15,7 @@ public static class EstimateErrorCodes
     public const string TaxRateRequired = "estimate.tax_rate_required";
 
     public const string AlreadyExists = "estimate.already_exists";
+
+    /// <summary>An edit or a delete of an Estimate that is not a Draft, on <c>id</c> (Design Note 4.4-T1).</summary>
+    public const string NotDraft = "estimate.not_draft";
 }
