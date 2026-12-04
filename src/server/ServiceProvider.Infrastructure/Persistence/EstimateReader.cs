@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Application.Providers.GetProvider;
+using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
@@ -43,6 +44,8 @@ internal sealed class EstimateReader(
                 estimate.Tax,
                 estimate.Total,
                 estimate.Version,
+                estimate.LinkToken,
+                estimate.LinkExpiresAt,
                 Items = estimate.Items
                     .OrderBy(item => item.Position)
                     .Select(item => new EstimateItemDetails(
@@ -67,8 +70,10 @@ internal sealed class EstimateReader(
             .SingleAsync(each => each.Id == row.ProviderId, cancellationToken);
         var profile = await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken);
 
-        // Compile stub (Design Note 4.6-T1): the link fields are filled by the real reader.
-        _ = (linkBuilder, timeProvider);
+        // The full link only while it works (Design Note 4.6-T1); the time is returned as stored, also after it passed.
+        var link = row.LinkToken is not null && EstimateRules.IsLinkWorking(row.LinkExpiresAt, timeProvider.GetUtcNow())
+            ? linkBuilder.EstimatePageLink(row.LinkToken).AbsoluteUri
+            : null;
 
         return new EstimateDetails(
             row.Id,
@@ -88,8 +93,9 @@ internal sealed class EstimateReader(
             row.Version,
             row.Items,
             new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
-            Link: null,
-            LinkExpiresAt: null,
+            link,
+            row.LinkExpiresAt,
+            // Stored by Stories 4.8 and 4.9.
             ApprovedOn: null,
             CustomerComment: null);
     }

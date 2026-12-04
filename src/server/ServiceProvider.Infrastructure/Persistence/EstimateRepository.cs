@@ -42,7 +42,7 @@ internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepo
         catch (DbUpdateConcurrencyException)
         {
             // The UPDATE or DELETE matched no row: the Provider's or the Estimate's Version (a concurrency token) changed after the
-            // load, so another save won. Forget everything tracked, so the next load reads the rows as they are now.
+            // load, or the Estimate's LinkToken (also a concurrency token: a second first Generate link), so another save won. Forget everything tracked, so the next load reads the rows as they are now.
             dbContext.ChangeTracker.Clear();
             return EstimateSaveResult.ChangedElsewhere;
         }

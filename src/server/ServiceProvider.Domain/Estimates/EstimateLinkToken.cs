@@ -1,4 +1,7 @@
-﻿namespace ServiceProvider.Domain.Estimates;
+﻿using System.Buffers.Text;
+using System.Security.Cryptography;
+
+namespace ServiceProvider.Domain.Estimates;
 
 /// <summary>
 /// The secret part of an Estimate's link (Story 4.6, Design Note 4.6-T1, decision 1): 16 random bytes (128 bits) in Base64Url
@@ -13,5 +16,5 @@ public static class EstimateLinkToken
     public const int Length = 22;
 
     /// <summary>A new random token.</summary>
-    public static string New() => throw new NotImplementedException();
+    public static string New() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(Bytes));
 }

@@ -24,7 +24,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Items">The Line items in the order they were entered in; their ids are new after every edit.</param>
 /// <param name="Company">The company block, read live from the Provider's profile.</param>
 /// <param name="Link">The full link of the Customer's page, e.g. <c>https://app.example.com/e/{token}</c>, while it works; null when never generated, expired, or after the Job was moved back to Active.</param>
-/// <param name="LinkExpiresAt">When the link stops working: 7 × 24 hours after the last Generate link; still returned after it passed; null when there is no link time.</param>
+/// <param name="LinkExpiresAt">When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time.</param>
 /// <param name="ApprovedOn">The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null until then.</param>
 /// <param name="CustomerComment">The Customer's comment with a rejection (Story 4.9); null until then.</param>
 public sealed record EstimateResponse(

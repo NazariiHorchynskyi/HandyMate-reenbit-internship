@@ -20,7 +20,13 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
     /// <summary>The Customer's page of an Estimate (Story 4.7 builds it): <c>/e/{token}</c>. One constant, like <see cref="VerifyEmailPath"/>.</summary>
     public const string EstimatePagePath = "/e";
 
-    public Uri EstimatePageLink(string token) => throw new NotImplementedException();
+    public Uri EstimatePageLink(string token)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(token);
+
+        // The token is Base64Url, safe in a path; escaped anyway so no value can change the path.
+        return new Uri($"{BaseUrl}{EstimatePagePath}/{Uri.EscapeDataString(token)}");
+    }
 
     public Uri EmailConfirmationLink(Guid userId, string token) => Build(VerifyEmailPath, userId, token);
 

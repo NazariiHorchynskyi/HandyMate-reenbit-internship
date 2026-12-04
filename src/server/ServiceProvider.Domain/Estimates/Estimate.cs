@@ -185,7 +185,20 @@ public sealed class Estimate : IProviderOwned
     /// <param name="utcNow">The time of Generate link, with a zero offset.</param>
     /// <returns>True when the token or its expiry changed; false when the link already worked.</returns>
     /// <exception cref="EstimateRuleException">The Estimate is not a Draft (<see cref="GuardDraft"/>); nothing changes.</exception>
-    public bool GenerateLink(DateTimeOffset utcNow) => throw new NotImplementedException();
+    public bool GenerateLink(DateTimeOffset utcNow)
+    {
+        GuardDraft();
+
+        if (EstimateRules.IsLinkWorking(LinkExpiresAt, utcNow))
+        {
+            return false;
+        }
+
+        // One link per Estimate: a token is made once and kept (the BA's decision, 4 Dec 2026).
+        LinkToken ??= EstimateLinkToken.New();
+        LinkExpiresAt = utcNow + EstimateRules.LinkLifetime;
+        return true;
+    }
 
     /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>) and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
     /// <remarks>
@@ -206,8 +219,10 @@ public sealed class Estimate : IProviderOwned
 
     /// <summary>Brings a Canceled Estimate back to Draft with its Job (<see cref="Job.MoveToActive"/>) and raises <see cref="Version"/> by 1; any other status is left as it is.</summary>
     /// <remarks>
-    /// The status before the cancel is not remembered, so an Estimate that was Approved or NotApproved comes back as a Draft
-    /// and the Provider shares a new link. This is the rule of FR20 (BA decision, 24 Nov 2026), not a loss by accident.
+    /// The status before the cancel is not remembered, so an Estimate that was Approved or NotApproved comes back as a Draft. This
+    /// is the rule of FR20 (BA decision, 24 Nov 2026), not a loss by accident. The link stops working: <see cref="LinkExpiresAt"/>
+    /// is cleared and <see cref="LinkToken"/> kept, so the next <see cref="GenerateLink"/> gives the same link for a new 7 days
+    /// (the BA's decision, 4 Dec 2026; Design Note 4.6-T1).
     /// </remarks>
     internal void Reactivate()
     {
@@ -217,6 +232,7 @@ public sealed class Estimate : IProviderOwned
         }
 
         Status = EstimateStatus.Draft;
+        LinkExpiresAt = null;
         Version++;
     }
 

@@ -3,7 +3,7 @@ using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Estimates;
 
-/// <summary>The steps shared by the Estimate actions that save Line items: make (Story 4.1) and edit (Story 4.4).</summary>
+/// <summary>The steps shared by the Estimate actions: the Line item mapping for make (Story 4.1) and edit (Story 4.4), and the save and read back for those two and Generate link (Story 4.6).</summary>
 internal static class EstimateChange
 {
     /// <summary>The Domain input of a validated item: every field is set.</summary>
