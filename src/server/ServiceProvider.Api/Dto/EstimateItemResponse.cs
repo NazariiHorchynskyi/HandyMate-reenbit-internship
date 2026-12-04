@@ -6,7 +6,7 @@ using ServiceProvider.Domain.CatalogItems;
 namespace ServiceProvider.Api.Dto;
 
 /// <summary>One Line item of an Estimate.</summary>
-/// <param name="Id">The Line item id.</param>
+/// <param name="Id">The Line item id. It is new after every edit of the Estimate: do not keep it between saves.</param>
 /// <param name="Name">The item name, trimmed.</param>
 /// <param name="UnitPrice">The Unit price in USD with 2 decimal places. The client formats it.</param>
 /// <param name="Type"><c>Service</c> or <c>Material</c>.</param>

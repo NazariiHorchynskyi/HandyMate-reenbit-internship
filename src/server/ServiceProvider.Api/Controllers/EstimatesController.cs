@@ -1,10 +1,13 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.CreateEstimate;
+using ServiceProvider.Application.Estimates.DeleteEstimate;
 using ServiceProvider.Application.Estimates.GetEstimate;
+using ServiceProvider.Application.Estimates.UpdateEstimate;
 
 namespace ServiceProvider.Api.Controllers;
 
@@ -15,7 +18,9 @@ namespace ServiceProvider.Api.Controllers;
 [ApiController]
 public sealed class EstimatesController(
     CreateEstimateCommandHandler createEstimateHandler,
-    GetEstimateQueryHandler getEstimateHandler) : ControllerBase
+    GetEstimateQueryHandler getEstimateHandler,
+    UpdateEstimateCommandHandler updateEstimateHandler,
+    DeleteEstimateCommandHandler deleteEstimateHandler) : ControllerBase
 {
     private const string GetEstimateRoute = "GetEstimate";
 
@@ -68,6 +73,47 @@ public sealed class EstimatesController(
             : EstimateResponse.From(estimate);
     }
 
+    /// <summary>Replaces the Line items of a Draft Estimate of the signed-in Provider and works out the tax and totals again (Story 4.4).</summary>
+    /// <remarks>Send the full list of <c>items</c> and the <c>version</c> last read. The answer is <c>200</c> with the Estimate read back (the same body as the read): the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), <c>subtotal</c>, <c>tax</c> and <c>total</c> worked out as for a new Estimate, and <c>version</c> raised by 1; the number, <c>createdOn</c>, the Customer's name and phone, the address, the Job and <c>status</c> do not change, and neither does any number of the Provider. The checks run in this order: a missing or another Provider's Estimate is <c>404 resource.not_found</c>; a <c>version</c> older than the Estimate's is <c>409 resource.changed_elsewhere</c>; an Estimate that is not a Draft (Approved, Not approved or Canceled) is <c>400 validation.failed</c> with <c>estimate.not_draft</c> on <c>id</c> (the Estimate's state: the client reads it again); no Line item is <c>estimate.items_required</c> on <c>items</c>; more than 20 is <c>estimate.too_many_items</c> on <c>items</c>, without item field errors; then every bad Line item field is reported at once on <c>items[i].field</c> (the rules of a new Estimate); last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 is <c>estimate.tax_rate_required</c> on <c>items</c>. Nothing is saved on an error and the old items stay. A body without <c>version</c>, or with it as text, is <c>400 validation.failed</c> without field errors. A save that lost a race with another change of the Estimate is <c>409 resource.changed_elsewhere</c> and is not repeated.</remarks>
+    [HttpPut("api/estimates/{id:guid}", Name = "UpdateEstimate")]
+    [RequestSizeLimit(CreateRequestSizeLimit)]
+    [ProducesResponseType<EstimateResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<EstimateResponse>> PutAsync(Guid id, UpdateEstimateRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await updateEstimateHandler.HandleAsync(
+            new UpdateEstimateCommand(id, ToItems(request.Items), request.Version),
+            cancellationToken);
+
+        return ToActionResult(result);
+    }
+
+    /// <summary>Deletes a Draft Estimate of the signed-in Provider with its Line items, for good (Story 4.4).</summary>
+    /// <remarks>Send the <c>version</c> last read as a query parameter; a missing or non-numeric one is <c>400 validation.failed</c> without field errors. The answer is <c>204</c>; the Estimate and its Line items are deleted in one save, the Job has no Estimate any more and can get a new one, and the Estimate number is never used again. A <c>version</c> older than the Estimate's is <c>409 resource.changed_elsewhere</c>, answered before the status; an Estimate that is not a Draft is <c>400 validation.failed</c> with <c>estimate.not_draft</c> on <c>id</c>; nothing is deleted. A save that lost a race with another change returns <c>409 resource.changed_elsewhere</c>, unless the Estimate is gone by then (<c>204</c>); a repeated DELETE after success is <c>404</c>. An Estimate that does not exist, was already deleted, or belongs to another Provider returns the same <c>404 resource.not_found</c>.</remarks>
+    [HttpDelete("api/estimates/{id:guid}", Name = "DeleteEstimate")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<IActionResult> DeleteAsync(Guid id, [FromQuery, BindRequired] int version, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await deleteEstimateHandler.HandleAsync(new DeleteEstimateCommand(id, version), cancellationToken);
+
+        return ToActionResult(result);
+    }
+
     // A null item stays null, so its errors keep its index.
     private static List<EstimateItemInput?>? ToItems(IReadOnlyList<CreateEstimateItemRequest?>? items) =>
         items?.Select(item => item is null
@@ -84,6 +130,28 @@ public sealed class EstimatesController(
             CreateEstimateStatus.AlreadyExists => ApiProblems.ToResult(ApiProblems.EstimateAlreadyExists()),
             CreateEstimateStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             _ => throw new InvalidOperationException($"Unknown {nameof(CreateEstimateStatus)}: {result.Status}."),
+        };
+
+    private static ActionResult<EstimateResponse> ToActionResult(UpdateEstimateResult result) =>
+        result.Status switch
+        {
+            UpdateEstimateStatus.Changed => EstimateResponse.From(result.Estimate!),
+            // The validator already uses the field names the client sent (items, items[0].name); a refused state names id.
+            UpdateEstimateStatus.Invalid => ValidationFailed(result.Errors),
+            UpdateEstimateStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            UpdateEstimateStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(UpdateEstimateStatus)}: {result.Status}."),
+        };
+
+    private IActionResult ToActionResult(DeleteEstimateResult result) =>
+        result.Status switch
+        {
+            DeleteEstimateStatus.Deleted => NoContent(),
+            // A refused delete names id, the route parameter.
+            DeleteEstimateStatus.Invalid => ValidationFailed(result.Errors),
+            DeleteEstimateStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            DeleteEstimateStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(DeleteEstimateStatus)}: {result.Status}."),
         };
 
     private static ObjectResult ValidationFailed(IReadOnlyList<EstimateError> errors) =>

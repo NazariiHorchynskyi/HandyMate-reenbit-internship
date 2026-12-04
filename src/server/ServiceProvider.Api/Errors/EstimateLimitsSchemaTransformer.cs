@@ -23,7 +23,8 @@ internal sealed class EstimateLimitsSchemaTransformer : IOpenApiSchemaTransforme
             return Task.CompletedTask;
         }
 
-        if (property.DeclaringType == typeof(CreateEstimateRequest) && property.Name == nameof(CreateEstimateRequest.Items))
+        if ((property.DeclaringType == typeof(CreateEstimateRequest) && property.Name == nameof(CreateEstimateRequest.Items))
+            || (property.DeclaringType == typeof(UpdateEstimateRequest) && property.Name == nameof(UpdateEstimateRequest.Items)))
         {
             schema.MinItems = 1;
             schema.MaxItems = EstimateRules.MaxItems;

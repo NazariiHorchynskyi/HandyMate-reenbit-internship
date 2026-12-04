@@ -94,7 +94,7 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
         builder.Property(estimate => estimate.CustomerPhone).HasMaxLength(CompanyProfileRules.PhoneLength).IsUnicode(false);
         builder.Property(estimate => estimate.Address).HasMaxLength(JobRules.AddressMaxLength);
 
-        // Raised by the Domain on every status change and checked by EF Core on every UPDATE (WHERE Version = @read).
+        // Raised by the Domain on every status change and every edit, and checked by EF Core on every UPDATE (WHERE Version = @read).
         builder.Property(estimate => estimate.Version).IsConcurrencyToken().HasDefaultValue(0).ValueGeneratedNever();
 
         // Owned rows in their own table: they load and save with the Estimate and are covered by its isolation filter,

@@ -48,10 +48,10 @@ public sealed class Estimate : IProviderOwned
     /// <summary>A copy of the Job's address; null when none.</summary>
     public string? Address { get; private set; }
 
-    /// <summary>The tax name copied from the Provider's Tax settings when the Estimate was made; null with no Taxable item, or when the settings had no name.</summary>
+    /// <summary>The tax name copied from the Provider's Tax settings when the Estimate was made and again at each <see cref="Update"/>; null with no Taxable item, or when the settings had no name.</summary>
     public string? TaxName { get; private set; }
 
-    /// <summary>The tax rate in percent copied from the Provider's Tax settings when the Estimate was made; null with no Taxable item.</summary>
+    /// <summary>The tax rate in percent copied from the Provider's Tax settings when the Estimate was made and again at each <see cref="Update"/>; null with no Taxable item.</summary>
     public decimal? TaxRate { get; private set; }
 
     /// <summary>The sum of quantity times unit price of the Line items, without tax.</summary>
@@ -63,7 +63,7 @@ public sealed class Estimate : IProviderOwned
     /// <summary>The subtotal plus the tax.</summary>
     public decimal Total { get; private set; }
 
-    /// <summary>The edit-conflict version: 0 for a new Estimate, raised by 1 on each status change.</summary>
+    /// <summary>The edit-conflict version: 0 for a new Estimate, raised by 1 on each status change and by each <see cref="Update"/>.</summary>
     public int Version { get; private set; }
 
     /// <summary>The Line items in the order they were entered in.</summary>
@@ -108,31 +108,9 @@ public sealed class Estimate : IProviderOwned
             throw new InvalidOperationException("The Job already has an Estimate.");
         }
 
-        if (items.Count == 0)
-        {
-            throw new ArgumentException("An Estimate needs at least one Line item.", nameof(items));
-        }
-
-        if (items.Count > EstimateRules.MaxItems)
-        {
-            throw new ArgumentException($"An Estimate can have at most {EstimateRules.MaxItems} Line items.", nameof(items));
-        }
-
-        // Checks the UTC offset and the time zone too.
+        // Every check runs here, before the number is taken (Design Notes 4.3-T1 and 4.4-T1).
+        var state = Prepare(provider, items);
         var today = JobRules.TodayIn(utcNow, provider.TimeZoneId);
-        var cleanItems = items.Select(GuardItem).ToList();
-
-        // Before the number is taken: a Taxable item needs a tax rate (Design Note 4.3-T1).
-        var taxRate = provider.TaxSettings.Rate;
-        var taxableSum = EstimateRules.CalculateTaxableSum(cleanItems);
-        var hasTaxableItem = cleanItems.Any(item => item.TaxStatus == TaxStatus.Taxable);
-        if (EstimateRules.IsTaxRateMissing(hasTaxableItem, taxRate))
-        {
-            throw new ArgumentException("A Taxable Line item needs the Provider's tax rate to be above 0.", nameof(items));
-        }
-
-        var subtotal = EstimateRules.CalculateSubtotal(cleanItems);
-        var tax = hasTaxableItem ? EstimateRules.CalculateTax(taxableSum, taxRate) : (decimal?)null;
 
         var estimate = new Estimate
         {
@@ -146,27 +124,51 @@ public sealed class Estimate : IProviderOwned
             CustomerName = customer.Name,
             CustomerPhone = customer.Phones.Select(phone => phone.Number).FirstOrDefault(),
             Address = job.Address,
-            // With no Taxable item there is no tax, even when a rate is set.
-            TaxName = hasTaxableItem ? provider.TaxSettings.Name : null,
-            TaxRate = hasTaxableItem ? taxRate : null,
-            Subtotal = subtotal,
-            Tax = tax,
-            Total = subtotal + (tax ?? 0m),
             Version = 0,
         };
-        estimate._items.AddRange(cleanItems.Select((item, position) =>
-            // A version 7 GUID, made from the creation time.
-            EstimateLineItem.Create(Guid.CreateVersion7(utcNow), estimate.Id, position, item)));
+        estimate.ApplyItems(state, utcNow);
         job.AttachEstimate(estimate);
         return estimate;
     }
 
-    /// <summary>Replaces the Line items of a Draft (Story 4.4).</summary>
-    public void Update(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items) =>
-        throw new NotImplementedException();
+    /// <summary>
+    /// Replaces the Line items of a Draft with <paramref name="items"/> (new ids, <see cref="EstimateLineItem.Position"/> = the order
+    /// sent), copies the Provider's current tax name and rate, works out the money again and raises <see cref="Version"/> by 1
+    /// (Story 4.4, Design Note 4.4-T1). The number, the day, the Customer and Job copies, the status and the Provider stay.
+    /// Every check runs before anything changes, so a refused edit keeps the old Line items.
+    /// </summary>
+    /// <param name="provider">The signed-in Provider, who owns the Estimate; its Tax settings are the current ones.</param>
+    /// <param name="utcNow">The edit time, with a zero offset; it makes the new Line item ids.</param>
+    /// <param name="items">The same rules as <see cref="Create"/>.</param>
+    /// <exception cref="EstimateRuleException">The Estimate is not a Draft (<see cref="GuardDraft"/>); checked first.</exception>
+    /// <exception cref="ArgumentException">A value breaks a rule, a Line item is Taxable and the tax rate is 0, or the Provider is not the owner.</exception>
+    public void Update(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(items);
 
-    /// <summary>Throws <see cref="EstimateRuleException"/> when the status is not <see cref="EstimateStatus.Draft"/>.</summary>
-    public void GuardDraft() => throw new NotImplementedException();
+        GuardDraft();
+
+        if (provider.Id != ProviderId)
+        {
+            throw new ArgumentException("The Estimate must be the Provider's own.", nameof(provider));
+        }
+
+        var state = Prepare(provider, items);
+
+        ApplyItems(state, utcNow);
+        Version++;
+    }
+
+    /// <summary>Throws <see cref="EstimateRuleException"/> with <see cref="EstimateRule.NotDraft"/> when the status is not <see cref="EstimateStatus.Draft"/>: only a Draft can be edited or deleted.</summary>
+    /// <exception cref="EstimateRuleException">The Estimate is Approved, NotApproved or Canceled.</exception>
+    public void GuardDraft()
+    {
+        if (Status != EstimateStatus.Draft)
+        {
+            throw new EstimateRuleException(EstimateRule.NotDraft);
+        }
+    }
 
     /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>) and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
     /// <remarks>
@@ -200,6 +202,68 @@ public sealed class Estimate : IProviderOwned
         Status = EstimateStatus.Draft;
         Version++;
     }
+
+    // The checks and the values shared by Create and Update; nothing is changed here, so a refusal leaves everything as it was.
+    private static EstimateState Prepare(Provider provider, IReadOnlyList<EstimateLineItemInput> items)
+    {
+        if (items.Count == 0)
+        {
+            throw new ArgumentException("An Estimate needs at least one Line item.", nameof(items));
+        }
+
+        if (items.Count > EstimateRules.MaxItems)
+        {
+            throw new ArgumentException($"An Estimate can have at most {EstimateRules.MaxItems} Line items.", nameof(items));
+        }
+
+        var cleanItems = items.Select(GuardItem).ToList();
+
+        // A Taxable item needs a tax rate (Design Note 4.3-T1).
+        var taxRate = provider.TaxSettings.Rate;
+        var taxableSum = EstimateRules.CalculateTaxableSum(cleanItems);
+        var hasTaxableItem = cleanItems.Any(item => item.TaxStatus == TaxStatus.Taxable);
+        if (EstimateRules.IsTaxRateMissing(hasTaxableItem, taxRate))
+        {
+            throw new ArgumentException("A Taxable Line item needs the Provider's tax rate to be above 0.", nameof(items));
+        }
+
+        var subtotal = EstimateRules.CalculateSubtotal(cleanItems);
+        var tax = hasTaxableItem ? EstimateRules.CalculateTax(taxableSum, taxRate) : (decimal?)null;
+
+        return new EstimateState(
+            cleanItems,
+            // With no Taxable item there is no tax, even when a rate is set.
+            hasTaxableItem ? provider.TaxSettings.Name : null,
+            hasTaxableItem ? taxRate : null,
+            subtotal,
+            tax,
+            subtotal + (tax ?? 0m));
+    }
+
+    // Sets the tax copy, the money and the new Line items from checked values.
+    private void ApplyItems(EstimateState state, DateTimeOffset utcNow)
+    {
+        // The new list is built first, so a throw changes nothing.
+        var newItems = state.Items.Select((item, position) =>
+            // A version 7 GUID, made from the time of the change.
+            EstimateLineItem.Create(Guid.CreateVersion7(utcNow), Id, position, item)).ToList();
+
+        TaxName = state.TaxName;
+        TaxRate = state.TaxRate;
+        Subtotal = state.Subtotal;
+        Tax = state.Tax;
+        Total = state.Total;
+        _items.Clear();
+        _items.AddRange(newItems);
+    }
+
+    private sealed record EstimateState(
+        List<EstimateLineItemInput> Items,
+        string? TaxName,
+        decimal? TaxRate,
+        decimal Subtotal,
+        decimal? Tax,
+        decimal Total);
 
     private static EstimateLineItemInput GuardItem(EstimateLineItemInput item)
     {
