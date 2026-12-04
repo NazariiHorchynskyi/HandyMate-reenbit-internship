@@ -19,15 +19,15 @@ Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{t
   - the codes `estimate.link_expired` (404) and `estimate.canceled` (410) with their problem bodies;
   - the log level of the ASP.NET Core request log is raised so the token is not written (see decision 6).
 - **Client:** `openapi.json` and the generated client are regenerated. The page itself is 4.7-T2.
-- **No migration:** the token and its expiry are columns of 4.6-T1.
+- **No migration:** 4.6-T1 is merged. `LinkToken` (22 characters, binary collation `Latin1_General_BIN2`, unique index) and `LinkExpiresAt` already exist on the Estimate. `Cancel` and `Reactivate` clear `LinkExpiresAt` and keep the token, and `Estimate.GenerateLink` is the only writer of the expiry.
 
 ## 2. Data flow
 **Read** (`GET /api/public/estimates/{token}`; the version route is the same up to step 6):
 1. The page sends the token from the URL. No `Authorization` header is needed. The rate limiter counts the request on the client IP, and the headers middleware has already marked the answer `no-store`, `noindex` and `no-referrer`.
-2. The handler asks the reader for the Estimate with that token. The token is compared exactly (case-sensitive, ordinal), whatever the collation of the column is. No match, or the Estimate was deleted → `404 estimate.link_expired`.
+2. The handler first checks the shape of the token (exactly 22 characters of `A-Za-z0-9_-`, `EstimateLinkToken.Length`); anything else → the same `404 estimate.link_expired`, with no database call. Then the reader asks for the Estimate with that token; the column has a binary collation, so the match is exact and case-sensitive. No match, or the Estimate was deleted → `404 estimate.link_expired`. The clock is read once for the whole request.
 3. The Estimate is Canceled → `410 estimate.canceled`, with no Estimate data. This comes **before** the expiry check: a canceled Estimate says "canceled" as long as its Job is canceled, even after 7 days.
 4. The Estimate has an answer (Approved or Not approved) → the answer is shown whatever the expiry says, so the Customer can always see what they answered.
-5. A Draft whose `linkExpiresAt` has passed (clock: `TimeProvider`) → the same `404 estimate.link_expired`, with the same body as in step 2. An unknown token, a deleted Draft and an expired link cannot be told apart.
+5. A Draft whose link does not work (`EstimateRules.IsLinkWorking` is false: `linkExpiresAt` has passed, or is null after the Job was canceled and moved back to Active) → the same `404 estimate.link_expired`, with the same body as in step 2. An unknown token, a deleted Draft and an expired link cannot be told apart.
 6. The version route stops here and answers `{ version }`.
 7. The document route builds the Customer's view:
    - the company block (name, phones, address, logo link or null), read live from the Provider's profile;
@@ -73,17 +73,18 @@ Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{t
 
 ### Comparing the token exactly
 
-#### Option A: `WHERE LinkToken = @token` and trust the collation
+#### Option A: `WHERE LinkToken = @token`, relying on the column's binary collation
 - **Pros:**
   - One simple query on the unique index.
+  - 4.6-T1 already set `Latin1_General_BIN2` on the column, so "abc" and "ABC" are two tokens.
 - **Cons:**
-  - SQL Server compares case-insensitively by default, so a token with other letter case would match.
+  - Exactness depends on the collation staying as it is; a migration test of 4.6-T1 guards it.
 
 #### Option B: Find by the index, then compare ordinally in memory
 - **Pros:**
-  - Exact whatever the column collation; no change to the migration of 4.6-T1.
+  - Exact whatever the collation is.
 - **Cons:**
-  - A token that differs only in case may still hit the index and then is dropped; the answer is the same 404.
+  - A second comparison that the database already does; one more place to keep right.
 
 ### Where the three headers are added
 
@@ -127,35 +128,36 @@ Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{t
 - **Cons:**
   - Two settings, and an attacker gets 120 guesses a minute.
 
-### How to build while 4.6-T1 is not merged
+### Reading the Estimate for the Customer
 
-#### Option A: Branch from the 4.6-T1 branch
+#### Option A: Reuse `IEstimateReader` (the Provider's read) with the filter switched off
 - **Pros:**
-  - The real columns are there from the start.
+  - The company block, the live Job title and the logo link are already built there.
 - **Cons:**
-  - 4.7 depends on an unreviewed branch and has to be rebased with it.
+  - The reader returns Provider-side data (and is tied to the current Provider), and a public answer could leak a field by accident; it also has no lookup by token.
 
-#### Option B: Build on the reader contract with a fake in the tests; connect the real reader after the merge
+#### Option B: A separate `IPublicEstimateReader` with its own small projection, reusing only `ProviderProfile.FromAsync` for the logo
 - **Pros:**
-  - Most of the work (view, handler, headers, rate limit, codes) does not wait.
+  - The Customer's view contains only what the page needs; nothing else can be added by mistake.
+  - Looks up by token, ignoring the isolation filter on purpose in one place.
 - **Cons:**
-  - The token and expiry tests on a real database and the regeneration of `openapi.json` wait for the merge.
+  - The projection of the Line items is written a second time.
 
 ## 4. Chosen approach and why
 1. **Order of the checks: Option B.**  
    **Reason:** it is the agreed behaviour (the answer is always visible, "canceled" while the Job is canceled, "expired" for a Draft and for a link that does not exist).
 2. **No `status` in the response: Option B.**  
    **Reason:** the mockups and the Customer's page do not show it, and the page needs only whether an answer exists. The task text is fixed to match.
-3. **Token comparison: Option B.**  
-   **Reason:** "compared exactly" must hold in every environment; it does not rely on a collation that 4.6-T1 may or may not set.
+3. **Token comparison: Option A.**  
+   **Reason:** 4.6-T1 put a binary collation on the column, so a plain equality is exact. A token that is not 22 URL-safe characters is refused before the query with the same 404.
 4. **Headers: Option B.**  
    **Reason:** only a middleware before the rate limiter marks the 429. The task requires the headers on every answer.
 5. **Rate limit: Option A.**  
    **Reason:** one counter per IP is the pattern already used, and 60 a minute leaves room for the 60-second polling. The settings follow the existing classes (`PermitLimit`, `Window`) and can be changed per environment.
 6. **Logs: Option B.**  
    **Reason:** the token lives in the path, and the framework writes the path itself. The category is raised to Warning in configuration, and the code logs no token. The nginx access log of 4.7-T2 and the hosting ingress log also see the path, which is listed as a risk.
-7. **Build order: Option B.**  
-   **Reason:** it lets the work start now. The reader contract is the one seam; after 4.6-T1 is merged, the real reader and the token tests replace the fake.
+7. **Reading for the Customer: Option B.**  
+   **Reason:** a separate small projection cannot leak Provider-side fields, and it keeps the one place that ignores the isolation filter easy to find and test.
 8. **Job title: live.**  
    **Reason:** no new column; the Provider's own Estimate read already takes the Job's description live. A rename does not raise `version`, so an open page learns of it only on reload.
 9. **Not approved wording stays out of the API.**  
@@ -163,8 +165,8 @@ Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{t
 
 ## 5. Risks and impact
 1. **Answered links never expire:** the link of an Approved, Not approved or Canceled Estimate has no end, so a token in a log, a browser history or a forwarded message opens the document for good. The three headers, the log level and the 22+ character random token are the protection.
-2. **Order against 4.12-T1 and 4.11-T1:** "Job back to Active" has to make the link show "expired" until Generate link, and Revise keeps the old term. Both are done by the data (`linkExpiresAt`) that 4.12 and 4.11 write; the public handler only reads it. If they write it differently, the Draft case here breaks.
-3. **The columns of the answer do not exist yet:** `approvedOn` and the comment come from 4.6-T1 (read) and 4.8 and 4.9 (write), and `notApprovedOn` has no source yet. Until then they are null. The shape of the view has to be agreed with 4.8 and 4.9 before they start, or the client is regenerated twice.
+2. **Order against 4.12-T1 and 4.11-T1:** "Job back to Active" already clears `linkExpiresAt` and keeps the token (`Cancel` and `Reactivate`, 4.6-T1), so the Draft case answers "expired" until Generate link. Revise (4.11) must keep the old term the same way; the public handler only reads it. If Revise writes it differently, the Draft case here breaks.
+3. **The answer is not stored yet:** `approvedOn` and `customerComment` are on the Provider's read, but always null (no column until 4.8 and 4.9), and `notApprovedOn` has no source at all. The handler decides "answered" by the status (Approved or Not approved), not by these dates, and the fields are null until 4.8 and 4.9. The shape of the view has to be agreed with them before they start, or the client is regenerated twice.
 4. **Isolation:** the reader skips the Provider isolation filter on purpose. The query must start from the token and project a small model, so no other Provider's data can come in through an included entity. A test checks that the JSON has no Notes, no Provider email, no Expenses and no Profit.
 5. **Same answer for three cases:** the 404 body and the headers are identical, but a lookup that finds the Estimate and then fails the expiry check can take a little longer than a miss. With a 128-bit random token this tells nobody anything.
 6. **Rate limit is in memory, per instance:** with more than one API instance the limit is per instance. The client IP is right only behind the forwarded-headers setup already in place; if it is not trusted, all Customers share one counter.
@@ -190,5 +192,5 @@ Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{t
 ## 8. Estimate
 2 Hours.
 
-- Failing tests, reader contract, `PublicEstimateReader`, the Customer's view and the handler with the check order - 1 h;
-- Controller, error codes, the headers middleware, the rate-limit policy, log level, `openapi.json` and client regeneration, and connecting the token and expiry from 4.6-T1 after its merge - 1 h.
+- Failing tests, `PublicEstimateReader`, the Customer's view and the handler with the check order - 1 h;
+- Controller, error codes, the headers middleware, the rate-limit policy, log level, `openapi.json` and client regeneration - 1 h.
