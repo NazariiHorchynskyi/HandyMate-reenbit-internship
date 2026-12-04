@@ -11,6 +11,12 @@ public interface IEstimateRepository
 {
     void Add(Estimate estimate);
 
+    /// <summary>The Estimate with its Line items, tracked, through the isolation filter; null when missing or another Provider's.</summary>
+    Task<Estimate?> FindAsync(Guid estimateId, CancellationToken cancellationToken);
+
+    /// <summary>Marks the Estimate for deletion; the next save deletes it with its Line items.</summary>
+    void Remove(Estimate estimate);
+
     /// <summary>The Job's Customer, tracked, through the isolation filter; archived Customers count.</summary>
     Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken);
 

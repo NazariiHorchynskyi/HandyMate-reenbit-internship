@@ -1,0 +1,11 @@
+﻿namespace ServiceProvider.Domain.Estimates;
+
+/// <summary>
+/// The Estimate rules that editing or deleting an Estimate can break (Story 4.4, Design Note 4.4-T1). The Application
+/// handler turns each one into an error code on <c>id</c>.
+/// </summary>
+public enum EstimateRule
+{
+    /// <summary>The Estimate is not a Draft (Approved, Not approved or Canceled), so it can be neither edited nor deleted.</summary>
+    NotDraft,
+}

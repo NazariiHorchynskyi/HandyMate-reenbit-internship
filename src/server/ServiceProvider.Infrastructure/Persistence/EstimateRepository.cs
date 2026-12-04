@@ -21,6 +21,11 @@ internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepo
 
     public void Add(Estimate estimate) => dbContext.Estimates.Add(estimate);
 
+    public Task<Estimate?> FindAsync(Guid estimateId, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public void Remove(Estimate estimate) => throw new NotImplementedException();
+
     // Through the isolation filter; archived Customers count (a Job can be made for one).
     public Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Customers.SingleOrDefaultAsync(customer => customer.Id == customerId, cancellationToken);

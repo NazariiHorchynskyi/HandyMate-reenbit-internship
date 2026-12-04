@@ -51,7 +51,8 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                 each.Number,
                 each.Status,
                 each.CreatedOn,
-                each.Total))
+                each.Total,
+                each.Version))
             .SingleOrDefaultAsync(cancellationToken);
 
         // A Draft Estimate goes with its Job (Story 3.6 with 4.1); one the Customer has answered keeps the Job from being deleted.

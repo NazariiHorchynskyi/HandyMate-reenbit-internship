@@ -268,6 +268,9 @@ internal static class ErrorCodes
     /// <summary>The Job already has an Estimate, or a second tap tried to make one (409).</summary>
     public const string EstimateAlreadyExists = EstimateErrorCodes.AlreadyExists;
 
+    /// <summary>An edit or a delete of an Estimate that is not a Draft (field error on <c>id</c>, Story 4.4).</summary>
+    public const string EstimateNotDraft = EstimateErrorCodes.NotDraft;
+
     /// <summary>A delete the guard refuses on an Active Job whose Estimate is not a Draft (field error on <c>id</c>, Story 3.6); a Canceled or Completed Job answers with its lock code first.</summary>
     public const string JobCannotBeDeleted = JobErrorCodes.CannotBeDeleted;
 
