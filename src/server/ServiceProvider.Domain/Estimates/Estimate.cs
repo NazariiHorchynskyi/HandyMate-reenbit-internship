@@ -66,6 +66,12 @@ public sealed class Estimate : IProviderOwned
     /// <summary>The edit-conflict version: 0 for a new Estimate, raised by 1 on each status change and by each <see cref="Update"/>.</summary>
     public int Version { get; private set; }
 
+    /// <summary>The secret part of the Estimate's link (<see cref="EstimateLinkToken"/>); null until the first <see cref="GenerateLink"/>. Kept by <see cref="Update"/> and <see cref="Reactivate"/>, so an Estimate has one link.</summary>
+    public string? LinkToken { get; private set; }
+
+    /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); null before the first <see cref="GenerateLink"/> and after <see cref="Reactivate"/>.</summary>
+    public DateTimeOffset? LinkExpiresAt { get; private set; }
+
     /// <summary>The Line items in the order they were entered in.</summary>
     public IReadOnlyList<EstimateLineItem> Items => [.. _items.OrderBy(item => item.Position)];
 
@@ -169,6 +175,17 @@ public sealed class Estimate : IProviderOwned
             throw new EstimateRuleException(EstimateRule.NotDraft);
         }
     }
+
+    /// <summary>
+    /// Gives a Draft its link (Story 4.6, Design Note 4.6-T1): with no token, a new one; with a token whose link doesn't work
+    /// (expired, or cleared by <see cref="Reactivate"/>), the same token. Either way <see cref="LinkExpiresAt"/> becomes
+    /// <paramref name="utcNow"/> + <see cref="EstimateRules.LinkLifetime"/>. While the link works nothing changes. The number,
+    /// the status, the Line items and <see cref="Version"/> never change.
+    /// </summary>
+    /// <param name="utcNow">The time of Generate link, with a zero offset.</param>
+    /// <returns>True when the token or its expiry changed; false when the link already worked.</returns>
+    /// <exception cref="EstimateRuleException">The Estimate is not a Draft (<see cref="GuardDraft"/>); nothing changes.</exception>
+    public bool GenerateLink(DateTimeOffset utcNow) => throw new NotImplementedException();
 
     /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>) and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
     /// <remarks>

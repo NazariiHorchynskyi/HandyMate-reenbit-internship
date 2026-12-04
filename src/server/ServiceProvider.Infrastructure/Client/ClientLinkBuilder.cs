@@ -2,11 +2,12 @@
 using Microsoft.Extensions.Options;
 
 using ServiceProvider.Application.Auth;
+using ServiceProvider.Application.Estimates;
 
 namespace ServiceProvider.Infrastructure.Client;
 
-/// <summary>Builds links to client pages from <c>Client:BaseUrl</c>.</summary>
-public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClientLinkBuilder
+/// <summary>Builds links to client pages from <c>Client:BaseUrl</c>: the email links and the Estimate page link (Design Note 4.6-T1).</summary>
+public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClientLinkBuilder, IEstimateLinkBuilder
 {
     /// <summary>
     /// The client page that confirms the email. One constant: if the client page task uses another route, this is the only line to change.
@@ -15,6 +16,11 @@ public sealed class ClientLinkBuilder(IOptions<ClientOptions> options) : IClient
 
     /// <summary>The client page that sets a new password (Story 1.4). One constant, like <see cref="VerifyEmailPath"/>.</summary>
     public const string ResetPasswordPath = "/reset-password";
+
+    /// <summary>The Customer's page of an Estimate (Story 4.7 builds it): <c>/e/{token}</c>. One constant, like <see cref="VerifyEmailPath"/>.</summary>
+    public const string EstimatePagePath = "/e";
+
+    public Uri EstimatePageLink(string token) => throw new NotImplementedException();
 
     public Uri EmailConfirmationLink(Guid userId, string token) => Build(VerifyEmailPath, userId, token);
 

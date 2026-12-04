@@ -1,0 +1,17 @@
+﻿namespace ServiceProvider.Domain.Estimates;
+
+/// <summary>
+/// The secret part of an Estimate's link (Story 4.6, Design Note 4.6-T1, decision 1): 16 random bytes (128 bits) in Base64Url
+/// without padding, so exactly <see cref="Length"/> characters of <c>A-Z a-z 0-9 - _</c>. It can't be guessed and is never logged.
+/// </summary>
+public static class EstimateLinkToken
+{
+    /// <summary>The random bytes of a token.</summary>
+    public const int Bytes = 16;
+
+    /// <summary>The characters of a token: 16 bytes in Base64Url without padding.</summary>
+    public const int Length = 22;
+
+    /// <summary>A new random token.</summary>
+    public static string New() => throw new NotImplementedException();
+}

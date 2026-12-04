@@ -6,6 +6,7 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.CreateEstimate;
 using ServiceProvider.Application.Estimates.DeleteEstimate;
+using ServiceProvider.Application.Estimates.GenerateEstimateLink;
 using ServiceProvider.Application.Estimates.GetEstimate;
 using ServiceProvider.Application.Estimates.UpdateEstimate;
 
@@ -20,7 +21,8 @@ public sealed class EstimatesController(
     CreateEstimateCommandHandler createEstimateHandler,
     GetEstimateQueryHandler getEstimateHandler,
     UpdateEstimateCommandHandler updateEstimateHandler,
-    DeleteEstimateCommandHandler deleteEstimateHandler) : ControllerBase
+    DeleteEstimateCommandHandler deleteEstimateHandler,
+    GenerateEstimateLinkCommandHandler generateEstimateLinkHandler) : ControllerBase
 {
     private const string GetEstimateRoute = "GetEstimate";
 
@@ -112,6 +114,21 @@ public sealed class EstimatesController(
         var result = await deleteEstimateHandler.HandleAsync(new DeleteEstimateCommand(id, version), cancellationToken);
 
         return ToActionResult(result);
+    }
+
+    /// <summary>Gives a Draft Estimate of the signed-in Provider its link for the Customer (Story 4.6).</summary>
+    [HttpPost("api/estimates/{id:guid}/link", Name = "GenerateEstimateLink")]
+    [ProducesResponseType<EstimateResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public Task<ActionResult<EstimateResponse>> GenerateLinkAsync(Guid id, CancellationToken cancellationToken)
+    {
+        // Compile stub (Design Note 4.6-T1): the real action calls the handler.
+        _ = (generateEstimateLinkHandler, id, cancellationToken);
+        return Task.FromResult<ActionResult<EstimateResponse>>(StatusCode(StatusCodes.Status501NotImplemented));
     }
 
     // A null item stays null, so its errors keep its index.

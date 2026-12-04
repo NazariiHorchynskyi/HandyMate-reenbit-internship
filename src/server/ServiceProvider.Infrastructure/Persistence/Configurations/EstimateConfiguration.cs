@@ -116,6 +116,10 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
             items.Property(item => item.TaxStatus).HasConversion<string>().HasMaxLength(EnumMaxLength).IsRequired();
             items.Property(item => item.Quantity).IsRequired();
         });
+        // Stub (Design Note 4.6-T1, commit a): mapped with the AddEstimateLink migration in commit b.
+        builder.Ignore(estimate => estimate.LinkToken);
+        builder.Ignore(estimate => estimate.LinkExpiresAt);
+
         builder.Navigation(estimate => estimate.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

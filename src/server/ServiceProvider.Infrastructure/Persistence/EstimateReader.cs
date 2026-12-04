@@ -11,7 +11,11 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// the read to the current Provider, so another Provider's Estimate is a miss. The company block is read live from the
 /// Provider's profile, with the logo link signed here (no storage call for a Provider without a logo).
 /// </summary>
-internal sealed class EstimateReader(AppDbContext dbContext, IFileStorage fileStorage) : IEstimateReader
+internal sealed class EstimateReader(
+    AppDbContext dbContext,
+    IFileStorage fileStorage,
+    IEstimateLinkBuilder linkBuilder,
+    TimeProvider timeProvider) : IEstimateReader
 {
     public async Task<EstimateDetails?> GetAsync(Guid estimateId, CancellationToken cancellationToken)
     {
@@ -63,6 +67,9 @@ internal sealed class EstimateReader(AppDbContext dbContext, IFileStorage fileSt
             .SingleAsync(each => each.Id == row.ProviderId, cancellationToken);
         var profile = await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken);
 
+        // Compile stub (Design Note 4.6-T1): the link fields are filled by the real reader.
+        _ = (linkBuilder, timeProvider);
+
         return new EstimateDetails(
             row.Id,
             row.JobId,
@@ -80,6 +87,10 @@ internal sealed class EstimateReader(AppDbContext dbContext, IFileStorage fileSt
             row.Total,
             row.Version,
             row.Items,
-            new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address));
+            new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
+            Link: null,
+            LinkExpiresAt: null,
+            ApprovedOn: null,
+            CustomerComment: null);
     }
 }

@@ -1846,6 +1846,98 @@
         }
       }
     },
+    "/api/estimates/{id}/link": {
+      "post": {
+        "tags": [
+          "Estimates"
+        ],
+        "summary": "Gives a Draft Estimate of the signed-in Provider its link for the Customer (Story 4.6).",
+        "operationId": "GenerateEstimateLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/home": {
       "get": {
         "tags": [
@@ -4861,7 +4953,11 @@
           "total",
           "version",
           "items",
-          "company"
+          "company",
+          "link",
+          "linkExpiresAt",
+          "approvedOn",
+          "customerComment"
         ],
         "type": "object",
         "properties": {
@@ -4946,9 +5042,31 @@
           },
           "company": {
             "$ref": "#/components/schemas/EstimateCompanyResponse"
+          },
+          "link": {
+            "type": "string",
+            "description": "The full link of the Customer's page, e.g. `https://app.example.com/e/{token}`, while it works; null when never generated, expired, or after the Job was moved back to Active.",
+            "nullable": true
+          },
+          "linkExpiresAt": {
+            "type": "string",
+            "description": "When the link stops working: 7 × 24 hours after the last Generate link; still returned after it passed; null when there is no link time.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "approvedOn": {
+            "type": "string",
+            "description": "The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null until then.",
+            "format": "date",
+            "nullable": true
+          },
+          "customerComment": {
+            "type": "string",
+            "description": "The Customer's comment with a rejection (Story 4.9); null until then.",
+            "nullable": true
           }
         },
-        "description": "An Estimate, as `POST /api/jobs/{jobId}/estimates`, `GET /api/estimates/{id}` and `PUT /api/estimates/{id}` return it."
+        "description": "An Estimate, as `POST /api/jobs/{jobId}/estimates`, `GET /api/estimates/{id}`, `PUT /api/estimates/{id}` and `POST /api/estimates/{id}/link` return it."
       },
       "EstimateStatus": {
         "enum": [

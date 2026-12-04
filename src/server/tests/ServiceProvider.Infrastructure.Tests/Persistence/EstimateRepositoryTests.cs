@@ -21,7 +21,7 @@ namespace ServiceProvider.Infrastructure.Tests.Persistence;
 /// saves nothing, and another Provider's Estimate is invisible.
 /// </summary>
 /// <remarks>Every test seeds Providers of its own, so tests share the database.</remarks>
-public sealed class EstimateRepositoryTests
+public sealed partial class EstimateRepositoryTests
 {
     private const string Chicago = "America/Chicago";
     private static readonly EstimateLineItemInput Valve = new("Valve", 45m, CatalogItemType.Material, TaxStatus.Taxable, 2);
@@ -545,10 +545,11 @@ public sealed class EstimateRepositoryTests
         return (await repository.SaveChangesAsync(CancellationToken.None), estimate);
     }
 
-    private static async Task<EstimateDetails?> ReadAsync(Guid providerId, Guid estimateId)
+    private static async Task<EstimateDetails?> ReadAsync(Guid providerId, Guid estimateId, TimeProvider? clock = null)
     {
         await using var dbContext = await CreateContextAsync(providerId);
-        return await new EstimateReader(dbContext, new FakeFileStorage()).GetAsync(estimateId, CancellationToken.None);
+        var reader = new EstimateReader(dbContext, new FakeFileStorage(), LinkBuilder, clock ?? TimeProvider.System);
+        return await reader.GetAsync(estimateId, CancellationToken.None);
     }
 
     private static async Task<Application.Jobs.JobDetails?> ReadJobAsync(Guid providerId, Guid jobId)
