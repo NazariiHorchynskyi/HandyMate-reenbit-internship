@@ -5,13 +5,15 @@ using Microsoft.Extensions.Options;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Infrastructure.Client;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
 /// <summary>
 /// The Estimate link on SQL Server (Story 4.6, Design Note 4.6-T1): the token and its time are stored and read back as the
-/// full link while it works; the token is unique and case-sensitive; a double tap keeps one token; Edit keeps it and Delete
-/// removes it.
+/// full link while it works; the token is unique and case-sensitive; a double tap keeps one token; Edit keeps it, Delete
+/// removes it, Cancel and Move to Active clear its time; a first Generate between the load and the save of an edit, a delete or
+/// a cancel makes that save lose.
 /// </summary>
 public sealed partial class EstimateRepositoryTests
 {
@@ -165,6 +167,95 @@ public sealed partial class EstimateRepositoryTests
         Assert.Equal((null, null), (read.Link, read.LinkExpiresAt));
         await using var all = await CreateContextAsync(currentProviderId: null);
         Assert.Equal(1, await all.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM Estimates WHERE LinkToken = {token} AND LinkExpiresAt IS NULL").SingleAsync());
+    }
+
+    // Review of PR #426: a Canceled Estimate's link stops working at once.
+    [Fact]
+    public async Task Cancel_saves_the_token_without_a_time_so_the_read_has_no_link()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+        var (_, token, _) = await GenerateAsync(seed.Provider.Id, estimate.Id, DateTimeOffset.UtcNow);
+
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+
+        var read = (await ReadAsync(seed.Provider.Id, estimate.Id))!;
+        Assert.Equal((Domain.Estimates.EstimateStatus.Canceled, null, null), (read.Status, read.Link, read.LinkExpiresAt));
+        await using var all = await CreateContextAsync(currentProviderId: null);
+        Assert.Equal(1, await all.Database.SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM Estimates WHERE LinkToken = {token} AND LinkExpiresAt IS NULL").SingleAsync());
+    }
+
+    // Review of PR #426: one clock reading per request; the reader decides the link at the moment it is given.
+    [Fact]
+    public async Task The_read_at_a_given_moment_decides_the_link_by_that_moment_and_not_by_the_clock()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+        var now = new DateTimeOffset(2026, 12, 4, 15, 0, 0, TimeSpan.Zero);
+        var (_, token, expiresAt) = await GenerateAsync(seed.Provider.Id, estimate.Id, now);
+        await using var dbContext = await CreateContextAsync(seed.Provider.Id);
+        var reader = new EstimateReader(dbContext, new FakeFileStorage(), LinkBuilder, new FixedTimeProvider(expiresAt!.Value));
+
+        var beforeExpiry = (await reader.GetAsync(estimate.Id, expiresAt.Value.AddTicks(-1), CancellationToken.None))!;
+        var byTheClock = (await reader.GetAsync(estimate.Id, CancellationToken.None))!;
+
+        Assert.Equal($"{BaseUrl}/e/{token}", beforeExpiry.Link);
+        Assert.Null(byTheClock.Link);
+    }
+
+    // Review of PR #426: LinkToken is a concurrency token, so a first Generate saved between the load and the save of an edit,
+    // a delete or a cancel makes that save lose (409 changed elsewhere). The Generate is kept.
+    [Fact]
+    public async Task A_first_Generate_saved_between_the_load_and_the_save_of_an_edit_makes_the_edit_changed_elsewhere()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+        await using var dbContext = await CreateContextAsync(seed.Provider.Id);
+        var repository = new EstimateRepository(dbContext);
+        var provider = (await new ProviderRepository(dbContext).FindAsync(seed.Provider.Id, CancellationToken.None))!;
+        var stale = (await repository.FindAsync(estimate.Id, CancellationToken.None))!;
+        var (_, token, _) = await GenerateAsync(seed.Provider.Id, estimate.Id, DateTimeOffset.UtcNow);
+        stale.Update(provider, DateTimeOffset.UtcNow, [Labor]);
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await repository.SaveChangesAsync(CancellationToken.None));
+
+        var read = (await ReadAsync(seed.Provider.Id, estimate.Id))!;
+        Assert.Equal(($"{BaseUrl}/e/{token}", 0), (read.Link, read.Version));
+        Assert.Equal(["Valve"], read.Items.Select(item => item.Name));
+    }
+
+    [Fact]
+    public async Task A_first_Generate_saved_between_the_load_and_the_save_of_a_delete_makes_the_delete_changed_elsewhere()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+        await using var dbContext = await CreateContextAsync(seed.Provider.Id);
+        var repository = new EstimateRepository(dbContext);
+        var stale = (await repository.FindAsync(estimate.Id, CancellationToken.None))!;
+        var (_, token, _) = await GenerateAsync(seed.Provider.Id, estimate.Id, DateTimeOffset.UtcNow);
+        repository.Remove(stale);
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await repository.SaveChangesAsync(CancellationToken.None));
+
+        Assert.Equal($"{BaseUrl}/e/{token}", (await ReadAsync(seed.Provider.Id, estimate.Id))!.Link);
+    }
+
+    [Fact]
+    public async Task A_first_Generate_saved_between_the_load_and_the_save_of_a_Job_cancel_makes_the_cancel_lose()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+        await using var dbContext = await CreateContextAsync(seed.Provider.Id);
+        var jobRepository = new JobRepository(dbContext);
+        var stale = (await jobRepository.FindAsync(seed.JobId, CancellationToken.None))!;
+        var (_, token, _) = await GenerateAsync(seed.Provider.Id, estimate.Id, DateTimeOffset.UtcNow);
+        stale.Cancel(new DateOnly(2026, 12, 1));
+
+        Assert.False(await jobRepository.SaveChangesAsync(CancellationToken.None));
+
+        var read = (await ReadAsync(seed.Provider.Id, estimate.Id))!;
+        Assert.Equal((Domain.Estimates.EstimateStatus.Draft, $"{BaseUrl}/e/{token}"), (read.Status, read.Link));
+        Assert.Equal(0, (await LoadJobAsync(seed.Provider.Id, seed.JobId)).Version);
     }
 
     private static async Task<(EstimateSaveResult Save, string Token, DateTimeOffset? ExpiresAt)> GenerateAsync(

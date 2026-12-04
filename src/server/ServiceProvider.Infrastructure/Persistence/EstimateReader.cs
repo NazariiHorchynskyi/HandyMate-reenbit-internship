@@ -18,7 +18,10 @@ internal sealed class EstimateReader(
     IEstimateLinkBuilder linkBuilder,
     TimeProvider timeProvider) : IEstimateReader
 {
-    public async Task<EstimateDetails?> GetAsync(Guid estimateId, CancellationToken cancellationToken)
+    public Task<EstimateDetails?> GetAsync(Guid estimateId, CancellationToken cancellationToken) =>
+        GetAsync(estimateId, timeProvider.GetUtcNow(), cancellationToken);
+
+    public async Task<EstimateDetails?> GetAsync(Guid estimateId, DateTimeOffset asOf, CancellationToken cancellationToken)
     {
         // One no-tracking query that joins the Job (through its own filter) for the live title. The Line items are sorted in
         // SQL by Position.
@@ -70,8 +73,8 @@ internal sealed class EstimateReader(
             .SingleAsync(each => each.Id == row.ProviderId, cancellationToken);
         var profile = await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken);
 
-        // The full link only while it works (Design Note 4.6-T1); the time is returned as stored, also after it passed.
-        var link = row.LinkToken is not null && EstimateRules.IsLinkWorking(row.LinkExpiresAt, timeProvider.GetUtcNow())
+        // The full link only while it works at asOf (Design Note 4.6-T1); the time is returned as stored, also after it passed.
+        var link = row.LinkToken is not null && EstimateRules.IsLinkWorking(row.LinkExpiresAt, asOf)
             ? linkBuilder.EstimatePageLink(row.LinkToken).AbsoluteUri
             : null;
 
