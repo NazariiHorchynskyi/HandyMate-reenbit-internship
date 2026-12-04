@@ -6,7 +6,7 @@
 ## 1. What this touches
 Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{token}` (the document) and `GET /api/public/estimates/{token}/version` (the number the page polls every 60 seconds). The Estimate is found by the link token that 4.6-T1 stores on it, and the answer is a separate Customer view of the Estimate: no Notes, no Provider email, no Expenses, no Profit and no `status`. **Tests first:** the failing tests are committed before the code.
 
-- **Domain:** no change. The rules for the three answers (found, expired, canceled) are written once, in one Application handler, not in the controller.
+- **Domain:** one small method, `EstimateLinkToken.IsWellFormed` (the shape of a token), next to `Length` and `New`; no other change. The rules for the three answers (found, expired, canceled) are written once, in one Application handler, not in the controller.
 - **Application:**
   - one query handler for the document and the version, so both routes give the same 404 and 410;
   - a reader contract `IPublicEstimateReader` (find by token, with the Provider's company block and the live Job title);
@@ -17,7 +17,7 @@ Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{t
   - one rate-limit policy for both routes (60 a minute per IP, answering 429);
   - a small middleware that adds `Cache-Control: no-store`, `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer` to everything under `/api/public`, **before** the rate limiter, so the 429 carries them too;
   - the codes `estimate.link_expired` (404) and `estimate.canceled` (410) with their problem bodies;
-  - the log level of the ASP.NET Core request log is raised so the token is not written (see decision 6).
+  - a wrapper around the log providers that replaces the token in log text with `{redacted}` (see decision 6); no deployment or configuration change.
 - **Client:** `openapi.json` and the generated client are regenerated. The page itself is 4.7-T2.
 - **No migration:** 4.6-T1 is merged. `LinkToken` (22 characters, binary collation `Latin1_General_BIN2`, unique index) and `LinkExpiresAt` already exist on the Estimate. `Cancel` and `Reactivate` clear `LinkExpiresAt` and keep the token, and `Estimate.GenerateLink` is the only writer of the expiry.
 
@@ -104,11 +104,13 @@ Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{t
 
 #### Option A: Redact the token in a custom logging layer
 - **Pros:**
-  - Request lines are still logged.
+  - Request lines are still logged, with the token hidden.
+  - No change to deployment or configuration.
 - **Cons:**
-  - Custom code on every logging path.
+  - A small piece of code (about 40 lines) in the Api.
+  - Covers a provider that prints the formatted message (the console one); a structured or JSON provider, or telemetry, reads the values and is not covered.
 
-#### Option B: Raise the level of the request log category to Warning (configuration)
+#### Option B: Raise the level of the request log category to Warning (configuration, `Logging__LogLevel__Microsoft.AspNetCore` in compose and Bicep)
 - **Pros:**
   - No code; the token is in the path only in these information lines.
 - **Cons:**
@@ -154,8 +156,8 @@ Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{t
    **Reason:** only a middleware before the rate limiter marks the 429. The task requires the headers on every answer.
 5. **Rate limit: Option A.**  
    **Reason:** one counter per IP is the pattern already used, and 60 a minute leaves room for the 60-second polling. The settings follow the existing classes (`PermitLimit`, `Window`) and can be changed per environment.
-6. **Logs: Option B.**  
-   **Reason:** the token lives in the path, and the framework writes the path itself. The category is raised to Warning in configuration, and the code logs no token. The nginx access log of 4.7-T2 and the hosting ingress log also see the path, which is listed as a risk.
+6. **Logs: Option A (changed during the build, at the developer's request).**  
+   **Reason:** the token lives in the path, and the framework writes the path itself. We chose to redact the token and not to raise the log level to Warning (Option B), because we want to keep seeing every request in the log: the request lines (`Request starting` and `Request finished`) show who called which route and how it ended, which helps when something goes wrong on staging. Option B would hide those lines for all routes, only to protect one path. A wrapper around every log provider replaces the token in the message and in scope text with `{redacted}`, so request lines stay visible and the deployment is not changed (no compose or Bicep setting). The code logs no token itself. A JSON or telemetry provider added later reads structured values and is not covered (the staging API uses the plain text console format today). Checked on staging in Log Analytics: the platform ingress writes no request paths; the nginx access log of the web container does, which is handled in 4.7-T2 (risk 11).
 7. **Reading for the Customer: Option B.**  
    **Reason:** a separate small projection cannot leak Provider-side fields, and it keeps the one place that ignores the isolation filter easy to find and test.
 8. **Job title: live.**  
@@ -173,6 +175,8 @@ Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{t
 7. **Logo link:** it lives 15 minutes, so a page left open longer shows a broken logo until the page is reloaded; the page falls back to initials. The Provider's logo is read live, so a removed logo shows as null on the next read.
 8. **Existing functionality:** the Provider's own `GET /api/estimates/{id}` is not changed. A new controller and a new reader are added, so there is no effect on the signed-in flows. Both stay under the existing exception handler.
 9. **Contract change:** the new routes and the two error codes appear in `openapi.json`; the generated client is regenerated and committed, as the CI check requires.
+10. **Limits of the log wrapper:** it hides everything after `/api/public/estimates/` in the token alphabet, whatever its length, in the message and in scope text. It does not cover the text of an exception, a provider that reads structured values (JSON console, telemetry), a provider added after `AddPresentation`, or the `/e/{token}` path; and because the wrapper has its own type, settings keyed to the console provider (`Logging:Console:LogLevel`, `AddFilter<ConsoleLoggerProvider>`) no longer match it, only the global `Logging:LogLevel` does.
+11. **For 4.7-T2 (the page host):** the nginx access log of the web container writes the path and has to skip `/e/` (`access_log off;`), and the page needs `Referrer-Policy: no-referrer` and `X-Robots-Tag: noindex` (headers on `/e/*` or a meta tag), because the three headers of this task are only on the API answers. The platform ingress writes no request paths (checked on staging in Log Analytics).
 
 ## 6. Technologies
 - .NET – 10 (SDK 10.0.403).

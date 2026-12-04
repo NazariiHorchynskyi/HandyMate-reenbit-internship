@@ -18,5 +18,10 @@ public sealed record PublicEstimateItemResponse(
     bool Taxable,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Quantity)
 {
-    public static PublicEstimateItemResponse From(PublicEstimateItem item) => throw new NotImplementedException();
+    public static PublicEstimateItemResponse From(PublicEstimateItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        return new PublicEstimateItemResponse(item.Name, item.UnitPrice, item.Type, item.Taxable, item.Quantity);
+    }
 }

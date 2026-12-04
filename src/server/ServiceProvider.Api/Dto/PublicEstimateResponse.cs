@@ -37,5 +37,25 @@ public sealed record PublicEstimateResponse(
     DateOnly? NotApprovedOn,
     string? CustomerComment)
 {
-    public static PublicEstimateResponse From(PublicEstimateView view) => throw new NotImplementedException();
+    public static PublicEstimateResponse From(PublicEstimateView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+
+        return new PublicEstimateResponse(
+            view.Number,
+            view.JobTitle,
+            view.CreatedOn,
+            EstimateCompanyResponse.From(view.Company),
+            new PublicEstimateCustomerResponse(view.CustomerName, view.Address, view.CustomerPhone),
+            [.. view.Items.Select(PublicEstimateItemResponse.From)],
+            view.Subtotal,
+            view.TaxName,
+            view.TaxRate,
+            view.Tax,
+            view.Total,
+            view.Version,
+            view.ApprovedOn,
+            view.NotApprovedOn,
+            view.CustomerComment);
+    }
 }

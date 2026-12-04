@@ -30,8 +30,12 @@ public sealed class PublicEstimatesController(PublicEstimateQueryHandler handler
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status410Gone, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status429TooManyRequests, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public Task<ActionResult<PublicEstimateResponse>> GetAsync(string token, CancellationToken cancellationToken) =>
-        throw new NotImplementedException($"{handler} {token} {cancellationToken}");
+    public async Task<ActionResult<PublicEstimateResponse>> GetAsync(string token, CancellationToken cancellationToken)
+    {
+        var result = await handler.GetDocumentAsync(new PublicEstimateQuery(token), cancellationToken);
+
+        return result.Outcome == PublicEstimateOutcome.Found ? PublicEstimateResponse.From(result.Value!) : ToProblem(result.Outcome);
+    }
 
     /// <summary>Returns only the version of the Estimate, for the Customer's page to poll (Story 4.7).</summary>
     /// <remarks>The same token, checks, <c>404 estimate.link_expired</c>, <c>410 estimate.canceled</c>, rate limit and headers as the document route; the answer is <c>200</c> with <c>{ version }</c>, the same number as in the document. The page reloads the document when it changes.</remarks>
@@ -41,6 +45,14 @@ public sealed class PublicEstimatesController(PublicEstimateQueryHandler handler
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status410Gone, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status429TooManyRequests, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public Task<ActionResult<PublicEstimateVersionResponse>> GetVersionAsync(string token, CancellationToken cancellationToken) =>
-        throw new NotImplementedException($"{handler} {token} {cancellationToken}");
+    public async Task<ActionResult<PublicEstimateVersionResponse>> GetVersionAsync(string token, CancellationToken cancellationToken)
+    {
+        var result = await handler.GetVersionAsync(new PublicEstimateQuery(token), cancellationToken);
+
+        return result.Outcome == PublicEstimateOutcome.Found ? new PublicEstimateVersionResponse(result.Value!.Version) : ToProblem(result.Outcome);
+    }
+
+    // The one place of the two answers of a link that gives no Estimate, for both routes.
+    private static ObjectResult ToProblem(PublicEstimateOutcome outcome) =>
+        ApiProblems.ToResult(outcome == PublicEstimateOutcome.Canceled ? ApiProblems.EstimateCanceled() : ApiProblems.EstimateLinkExpired());
 }

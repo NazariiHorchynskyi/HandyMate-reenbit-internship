@@ -19,5 +19,6 @@ public static class EstimateLinkToken
     public static string New() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(Bytes));
 
     /// <summary>True when <paramref name="token"/> has the shape of a token: exactly <see cref="Length"/> characters of <c>A-Z a-z 0-9 - _</c>. Checked character by character: a regex <c>$</c> also accepts a trailing line feed.</summary>
-    public static bool IsWellFormed(string? token) => throw new NotImplementedException();
+    public static bool IsWellFormed(string? token) =>
+        token is { Length: Length } && token.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 }

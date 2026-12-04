@@ -17,9 +17,77 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// </summary>
 internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage fileStorage) : IPublicEstimateReader
 {
-    public Task<PublicEstimateRecord?> FindAsync(string token, CancellationToken cancellationToken) =>
-        throw new NotImplementedException($"{dbContext} {fileStorage} {token} {cancellationToken}");
+    public async Task<PublicEstimateRecord?> FindAsync(string token, CancellationToken cancellationToken)
+    {
+        var row = await (
+            from estimate in dbContext.Estimates.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
+            join job in dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking() on estimate.JobId equals job.Id
+            join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking() on estimate.ProviderId equals provider.Id
+            where estimate.LinkToken == token
+            select new
+            {
+                estimate.Status,
+                estimate.LinkExpiresAt,
+                estimate.Number,
+                JobTitle = job.Description,
+                estimate.CreatedOn,
+                estimate.CustomerName,
+                estimate.Address,
+                estimate.CustomerPhone,
+                Items = estimate.Items
+                    .OrderBy(item => item.Position)
+                    .Select(item => new PublicEstimateItem(
+                        item.Name,
+                        item.UnitPrice,
+                        item.Type,
+                        item.TaxStatus == TaxStatus.Taxable,
+                        item.Quantity))
+                    .ToList(),
+                estimate.Subtotal,
+                estimate.TaxName,
+                estimate.TaxRate,
+                estimate.Tax,
+                estimate.Total,
+                estimate.Version,
+                Provider = provider,
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (row is null)
+        {
+            return null;
+        }
+
+        var profile = await ProviderProfile.FromAsync(row.Provider, fileStorage, cancellationToken);
+        var view = new PublicEstimateView(
+            row.Number,
+            row.JobTitle,
+            row.CreatedOn,
+            new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
+            row.CustomerName,
+            row.Address,
+            row.CustomerPhone,
+            row.Items,
+            row.Subtotal,
+            row.TaxName,
+            row.TaxRate,
+            row.Tax,
+            row.Total,
+            row.Version,
+
+            // Stored by Stories 4.8 and 4.9; null until then.
+            ApprovedOn: null,
+            NotApprovedOn: null,
+            CustomerComment: null);
+
+        return new PublicEstimateRecord(row.Status, row.LinkExpiresAt, view);
+    }
 
     public Task<PublicEstimateState?> FindStateAsync(string token, CancellationToken cancellationToken) =>
-        throw new NotImplementedException($"{dbContext} {fileStorage} {token} {cancellationToken}");
+        dbContext.Estimates
+            .IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter])
+            .AsNoTracking()
+            .Where(estimate => estimate.LinkToken == token)
+            .Select(estimate => new PublicEstimateState(estimate.Status, estimate.LinkExpiresAt, estimate.Version))
+            .SingleOrDefaultAsync(cancellationToken);
 }
