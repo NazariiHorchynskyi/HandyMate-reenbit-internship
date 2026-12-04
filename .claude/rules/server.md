@@ -71,11 +71,12 @@ src/server/
 │   │   ├── CustomerPhone.cs, CustomerAddress.cs, CustomerAddressLabel.cs, CustomerAddressInput.cs  # Owned rows and their input
 │   │   └── CustomerRules.cs          # Customer card field rules (reuses the Company profile phone rule)
 │   ├── Estimates/
-│   │   ├── Estimate.cs               # The Estimate of one Job (IProviderOwned): number (E-0001), status, CreatedOn in the Provider's time zone, a copy of the Customer's name and first phone and of the Job address, the tax name and rate copied from the Provider's Tax settings (null with no Taxable item), the stored Subtotal, Tax and Total, Version, Line items; Update (a Draft's Line items replaced, tax and totals worked out again, Version raised) and GuardDraft (only a Draft can be edited or deleted); Create and Update share one private step for the checks and the money
+│   │   ├── Estimate.cs               # The Estimate of one Job (IProviderOwned): number (E-0001), status, CreatedOn in the Provider's time zone, a copy of the Customer's name and first phone and of the Job address, the tax name and rate copied from the Provider's Tax settings (null with no Taxable item), the stored Subtotal, Tax and Total, Version, Line items; Update (a Draft's Line items replaced, tax and totals worked out again, Version raised), GuardDraft (only a Draft can be edited or deleted) and GenerateLink (a Draft's link: the token is made once and kept, the time is now + 7 days, nothing changes while it works; Version stays; Reactivate clears the time and keeps the token); Create and Update share one private step for the checks and the money
 │   │   ├── EstimateLineItem.cs, EstimateLineItemInput.cs  # A Line item (name, unit price, type, tax status, quantity, Position) with its own id; no Provider of its own, reached only through its Estimate; the database CHECK CK_EstimateLineItems_Quantity allows a quantity from 1 to 999 only
 │   │   ├── EstimateStatus.cs         # Draft, Approved, NotApproved or Canceled; the database CHECK CK_Estimates_Status allows only these
+│   │   ├── EstimateLinkToken.cs      # The token of an Estimate's link: 16 random bytes, Base64Url, 22 characters [A-Za-z0-9_-]
 │   │   ├── EstimateRule.cs, EstimateRuleException.cs  # The Estimate rule an edit or a delete can break: not a Draft (NotDraft)
-│   │   └── EstimateRules.cs          # The number format and the Line item limits: MaxItems (20) and QuantityMax (999), a quantity from 1 to 999 (name and price keep the My Items rules); the money rules: subtotal, taxable sum, tax rounded half-up to the cent (`CalculateTax`) and `IsTaxRateMissing` (a Taxable item with a rate of 0)
+│   │   └── EstimateRules.cs          # The number format and the Line item limits: MaxItems (20) and QuantityMax (999), a quantity from 1 to 999 (name and price keep the My Items rules); the money rules: subtotal, taxable sum, tax rounded half-up to the cent (`CalculateTax`) and `IsTaxRateMissing` (a Taxable item with a rate of 0); the link rules: `LinkLifetime` (7 days) and `IsLinkWorking` (a time not yet passed)
 │   ├── Jobs/
 │   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate (Cancel and MoveToActive change its status);
 │   │   │                             #   Update (description and address), CanBeDeleted (the status and the Estimate's status) and GuardDelete (Story 3.6)
@@ -125,8 +126,10 @@ src/server/
 │   ├── Estimates/
 │   │   ├── UpdateEstimate/, DeleteEstimate/  # Command + handler + result for editing and deleting a Draft; checks run in this order: not found, a stale version (changed elsewhere), not a Draft (estimate.not_draft on id), then for an edit the Line items and the tax rate; a delete that lost its save and finds the Estimate gone counts as deleted
 │   │   ├── EstimateChange.cs, EstimateRuleErrors.cs  # The Line item mapping and the save and read back shared by create and edit; a broken Estimate rule to its code on id
+│   │   ├── GenerateEstimateLink/     # Command + handler + result: not found, not a Draft (estimate.not_draft on id), then GenerateLink; saves only when it changed; a lost save is the working link read back (a double tap), not found, or changed elsewhere
 │   │   ├── CreateEstimate/, GetEstimate/  # Command (or Query) + handler; create checks the Job (missing, Canceled, Completed, already has an Estimate), then the Line items, takes the number and saves once; a lost save is already_exists or changed elsewhere, with no repeat
 │   │   ├── EstimateValidator.cs      # Line item field errors (items[i].field) before anything is saved; ValidateTaxRate gives estimate.tax_rate_required once the item fields are valid
+│   │   ├── IEstimateLinkBuilder.cs   # Port: the full link of an Estimate's Customer page from its token
 │   │   ├── IEstimateRepository.cs, IEstimateReader.cs  # Ports: add, find (tracked, with Line items), remove and save (EstimateSaveResult), read with the live company block
 │   │   └── EstimateDetails.cs, EstimateSummary.cs, EstimateItemInput.cs, EstimateError.cs, EstimateErrorCodes.cs, EstimateItemErrorCodes.cs  # Read models, input and codes (too_many_items and the Line item codes are published in the Api)
 │   ├── Home/
@@ -170,7 +173,7 @@ src/server/
 │   │   │                             #   entered order and the delete facts (CanBeDeleted and HasDraftDocuments from the Estimate's status), find (tracked, for changes), Customer check;
 │   │   │                             #   it also loads the Job's Estimate and adds the Estimate summary (number, status, stored total) to the Job read
 │   │   ├── EstimateRepository.cs     # Adds, finds (tracked, with Line items) and removes an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider or Estimate version are told apart
-│   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description and the company block live from the profile (logo link signed)
+│   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description, the company block live from the profile (logo link signed) and the full Customer link while it works (by TimeProvider)
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
@@ -179,7 +182,7 @@ src/server/
 │   │                                 #   PasswordResetEmailQueue + PasswordResetEmailWorker (background sending)
 │   ├── Storage/                      # BlobFileStorage (IFileStorage on Azure Blob Storage / Azurite), StorageOptions (+ validator)
 │   ├── DataProtection/               # Data Protection keys in SQL, wrapped with Key Vault on staging
-│   ├── Client/                       # ClientLinkBuilder: links into the Angular app for emails
+│   ├── Client/                       # ClientLinkBuilder: links into the Angular app for emails and the Estimate's Customer page (/e/{token}, IEstimateLinkBuilder)
 │   └── Health/                       # DatabaseReadyHealthCheck, health check tags
 │
 ├── ServiceProvider.Api/              # HTTP layer and composition root
