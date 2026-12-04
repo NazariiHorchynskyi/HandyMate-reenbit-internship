@@ -253,6 +253,9 @@ internal static class ErrorCodes
     /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>), or a Canceled Job is edited or deleted (on <c>id</c>, Story 3.6).</summary>
     public const string JobLocked = JobErrorCodes.JobLocked;
 
+    /// <summary>A new Estimate on a Job that already has an Invoice (field error on <c>jobId</c>, Design Note 4.5-T1; from Epic 5).</summary>
+    public const string JobInvoiced = JobErrorCodes.Invoiced;
+
     // Estimate codes (Stories 4.1 and 4.2) are produced by Application handlers; the strings are defined once, in
     // EstimateErrorCodes and, for the Line item fields (each on items[i].field), in EstimateItemErrorCodes.
 

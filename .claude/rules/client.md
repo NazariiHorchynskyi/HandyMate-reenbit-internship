@@ -108,7 +108,8 @@ src/client/
         │   │                         #   jobs.testing.ts (spec helpers); choose-customer/ (Choose customer,
         │   │                         #   a full-screen panel shown by the New job sheet: `chosen`, `closed`; New customer opens the shared form) and
         │   │                         #   choose-customer-row/ (name, email, phone, ›); estimate-part/ (the Job screen's Estimate part after
-        │   │                         #   Visits: "No estimate yet." with Add estimate on an Active Job, or the Estimate's row; `add`, `opened`)
+        │   │                         #   Visits: "No estimate yet." with Add estimate when `canAdd` (from canAddEstimate), or the Estimate's row;
+        │   │                         #   `add`, `opened`)
         │   ├── estimates/            # Estimates of a Job (Story 4.1), at /jobs/:jobId/estimates: estimate-form-page/ (the new Estimate form (Choose items opens the Item picker, reading My Items on each tap),
         │   │                         #   `new`, route `data.fullScreen`: "‹ Job" through `HeaderBack.run`, Cancel and Save, "Discard changes?", the
         │   │                         #   save and conflict banners), estimate-page/ (the read-only Estimate, `:id`), estimate-sheet/ (the printed form
@@ -156,7 +157,9 @@ src/client/
             │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── estimates/            # estimate-statuses.ts (ESTIMATE_STATUSES, estimateStatusLook: the four Estimate statuses with their word
-            │                         #   and chip family, for the Job screen and the Estimate screens; no API)
+            │                         #   and chip family, for the Job screen and the Estimate screens; no API), estimate-rules.ts
+            │                         #   (canAddEstimate: an Active Job with no Estimate; Epic 5 adds no Invoice; the Job screen's
+            │                         #   estimate-part takes canAdd from it, and the new Estimate form uses it as its only gate)
             ├── jobs/                 # Job code shared by every screen that shows a Job: job-statuses.ts (JOB_STATUSES, jobStatusLook:
             │                         #   the three statuses with their word and chip family, in one place)
             ├── items/                # Catalog item code shared by My Items and the Item picker: item-search.ts,
@@ -188,7 +191,7 @@ The app is organized by feature, not by file type. Everything for one screen or 
 - **Features don't import from each other.** When two features need the same code, move it to the nearest shared level. Code shared by one feature group goes in `features/<group>/shared/` (for example `features/auth/shared/`), and code shared by the whole app goes in `shared/`.
 - **Dependencies point one way:** `features/` → `shared/`, `auth/`, `api/`, `config/`. `shared/` never imports from `features/`. Only `app.routes.ts` and `layout/provider-shell/provider-routes.ts` reference a feature, and only through a lazy `loadChildren` import (or, in `provider-routes.ts`, the lazy `loadSheet` import of a sheet opened by a navigation button; the shell knows that sheet only through the `ProviderSheet` contract).
 - **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. There are five exceptions: `shared/validation/` (pure rules several features must apply the same way, such as the D2 password rules, which mirror a server policy, and `contact-rules.ts`, the email, phone and address rules every contact form applies the same way), `shared/items/`, `shared/customers/`, `shared/jobs/` and `shared/estimates/`. `shared/items/` is the catalog item code shared by My Items and the Item picker (and through the picker by Estimates and Invoices): the search and sort order, the item row, the item types (`catalog-item.ts`), `CatalogItemService`, the item validators and errors, the Add and Edit item form and the picker. `shared/customers/` is the Customer code shared by the Customers tab and Choose customer (from the New Job form): the search, `CustomerService`, the Customer validators, errors and messages, and the New and Edit Customer form. `shared/jobs/` is the Job status registry (the words and chip families of Active,
-  Completed and Canceled), so the Job screen, the Jobs list and Home show a status the same way; it calls no API. `shared/estimates/` is the same registry for the four Estimate statuses (Draft, Approved, Not approved, Canceled), shown by the Job screen's Estimate part and the Estimate screens; it calls no API. These are the only places in `shared/` that call the API, through their services and the generated client; `shared/ui/` never does.
+  Completed and Canceled), so the Job screen, the Jobs list and Home show a status the same way; it calls no API. `shared/estimates/` is the same registry for the four Estimate statuses (Draft, Approved, Not approved, Canceled), shown by the Job screen's Estimate part and the Estimate screens, and `canAddEstimate`, the one rule for when a Job takes a new Estimate; it calls no API. These are the only places in `shared/` that call the API, through their services and the generated client; `shared/ui/` never does.
 - **App-wide services are singletons** (`@Injectable({ providedIn: 'root' })`). Examples are `auth/` (session, guards, interceptor) and `api/` (generated clients, error messages).
 - **Only page components and services talk to the API.** They call the generated clients in `api/generated/`, never `HttpClient` directly. Components in `shared/ui/` never call it.
 - **A new feature has this layout:**

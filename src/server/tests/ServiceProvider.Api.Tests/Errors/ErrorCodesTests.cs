@@ -56,7 +56,7 @@ public sealed partial class ErrorCodesTests
     {
         var jobCodes = CodesOf(typeof(JobErrorCodes));
 
-        Assert.Equal(23, jobCodes.Length);
+        Assert.Equal(24, jobCodes.Length);
         Assert.All(jobCodes, code => Assert.Contains(code, ErrorCodes.All));
     }
 
@@ -105,6 +105,14 @@ public sealed partial class ErrorCodesTests
         Assert.Equal(EstimateErrorCodes.ItemsRequired, ErrorCodes.EstimateItemsRequired);
         Assert.Equal(EstimateErrorCodes.AlreadyExists, ErrorCodes.EstimateAlreadyExists);
         Assert.Equal(EstimateErrorCodes.TooManyItems, ErrorCodes.EstimateTooManyItems);
+    }
+
+    [Fact]
+    public void The_Job_invoice_code_is_published_with_its_public_string()
+    {
+        Assert.Equal("job.invoiced", ErrorCodes.JobInvoiced);
+        Assert.Equal(JobErrorCodes.Invoiced, ErrorCodes.JobInvoiced);
+        Assert.Contains(ErrorCodes.JobInvoiced, ErrorCodes.All);
     }
 
     [Fact]

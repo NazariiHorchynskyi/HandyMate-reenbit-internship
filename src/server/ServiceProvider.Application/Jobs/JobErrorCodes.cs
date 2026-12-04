@@ -94,4 +94,10 @@ public static class JobErrorCodes
     /// Completed or Canceled Job answers its lock code first, and every Active Job can be deleted.
     /// </summary>
     public const string CannotBeDeleted = "job.cannot_be_deleted";
+
+    /// <summary>
+    /// A new Estimate is refused because the Job already has an Invoice (field <c>jobId</c>; Story 4.5, Design Note 4.5-T1).
+    /// No Job reaches it before Epic 5: no Job has an Invoice yet.
+    /// </summary>
+    public const string Invoiced = "job.invoiced";
 }
