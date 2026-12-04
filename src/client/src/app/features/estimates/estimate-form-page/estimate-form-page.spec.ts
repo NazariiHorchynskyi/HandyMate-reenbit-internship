@@ -1237,14 +1237,14 @@ describe('EstimateFormPage', () => {
       expect(text(root())).toContain(SAVE_ERROR);
     });
 
-    it('a Save refused with a code of another story (tax rate) shows the save banner, not a refusal', async () => {
+    it('a Save refused with a code of another story shows the save banner, not a refusal', async () => {
       create.mockReturnValue(
         throwError(() => ({
           type: 't',
           title: 'x',
           status: 400,
           code: ApiProblemDetailsCode.Validation_failed,
-          errors: [{ field: 'items', code: 'estimate.tax_rate_required' }],
+          errors: [{ field: 'items', code: 'estimate.some_other_code' }],
         })),
       );
       await openForm();

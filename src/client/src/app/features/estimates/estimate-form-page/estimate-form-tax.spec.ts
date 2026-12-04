@@ -23,6 +23,7 @@ import { AuthService } from '../../../auth/auth.service';
 import { JobService } from '../../jobs/job.service';
 import { EstimateService } from '../estimate.service';
 import { EstimateSheet } from '../estimate-sheet/estimate-sheet';
+import { EstimateLineItem } from '../estimate-views';
 import {
   ITEMS,
   JOB_ID,
@@ -178,7 +179,9 @@ describe('EstimateFormPage: tax and totals', () => {
   async function giveItems(items: readonly CreateEstimateItemRequest[]): Promise<void> {
     const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet));
     expect(sheet, 'the Estimate sheet on the form').not.toBeNull();
-    (sheet.componentInstance as EstimateSheet).items.set(items);
+    (sheet.componentInstance as EstimateSheet).items.set(
+      items.map((item, index) => ({ ...item, id: `row-${index}` }) as unknown as EstimateLineItem),
+    );
     await settle();
   }
 
