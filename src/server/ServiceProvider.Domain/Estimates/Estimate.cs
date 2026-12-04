@@ -66,10 +66,10 @@ public sealed class Estimate : IProviderOwned
     /// <summary>The edit-conflict version: 0 for a new Estimate, raised by 1 on each status change and by each <see cref="Update"/>.</summary>
     public int Version { get; private set; }
 
-    /// <summary>The secret part of the Estimate's link (<see cref="EstimateLinkToken"/>); null until the first <see cref="GenerateLink"/>. Kept by <see cref="Update"/> and <see cref="Reactivate"/>, so an Estimate has one link.</summary>
+    /// <summary>The secret part of the Estimate's link (<see cref="EstimateLinkToken"/>); null until the first <see cref="GenerateLink"/>. Kept by <see cref="Update"/>, <see cref="Cancel"/> and <see cref="Reactivate"/>, so an Estimate has one link.</summary>
     public string? LinkToken { get; private set; }
 
-    /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); null before the first <see cref="GenerateLink"/> and after <see cref="Reactivate"/>.</summary>
+    /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); null before the first <see cref="GenerateLink"/> and after <see cref="Cancel"/> and <see cref="Reactivate"/>.</summary>
     public DateTimeOffset? LinkExpiresAt { get; private set; }
 
     /// <summary>The Line items in the order they were entered in.</summary>
@@ -200,11 +200,13 @@ public sealed class Estimate : IProviderOwned
         return true;
     }
 
-    /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>) and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
+    /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>), stops its link and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
     /// <remarks>
     /// Any other status goes to Canceled, Approved and NotApproved included: the Customer's answer is not kept. This is the rule
     /// of FR20 (BA decision, 24 Nov 2026): canceling a Job cancels its Estimate, and moving the Job back to Active makes the
-    /// Estimate a Draft, so the earlier approval no longer counts (see <see cref="Reactivate"/>).
+    /// Estimate a Draft, so the earlier approval no longer counts (see <see cref="Reactivate"/>). The link stops working at once:
+    /// <see cref="LinkExpiresAt"/> is cleared and <see cref="LinkToken"/> kept, as by <see cref="Reactivate"/>, so the Customer page
+    /// finds the token with no time (review of PR #426; Design Note 4.6-T1).
     /// </remarks>
     internal void Cancel()
     {
@@ -214,14 +216,16 @@ public sealed class Estimate : IProviderOwned
         }
 
         Status = EstimateStatus.Canceled;
+        LinkExpiresAt = null;
         Version++;
     }
 
     /// <summary>Brings a Canceled Estimate back to Draft with its Job (<see cref="Job.MoveToActive"/>) and raises <see cref="Version"/> by 1; any other status is left as it is.</summary>
     /// <remarks>
     /// The status before the cancel is not remembered, so an Estimate that was Approved or NotApproved comes back as a Draft. This
-    /// is the rule of FR20 (BA decision, 24 Nov 2026), not a loss by accident. The link stops working: <see cref="LinkExpiresAt"/>
-    /// is cleared and <see cref="LinkToken"/> kept, so the next <see cref="GenerateLink"/> gives the same link for a new 7 days
+    /// is the rule of FR20 (BA decision, 24 Nov 2026), not a loss by accident. The link stays stopped: <see cref="LinkExpiresAt"/>
+    /// is cleared (already by <see cref="Cancel"/>; cleared here too, so a link can never come back with the status) and
+    /// <see cref="LinkToken"/> kept, so the next <see cref="GenerateLink"/> gives the same link for a new 7 days
     /// (the BA's decision, 4 Dec 2026; Design Note 4.6-T1).
     /// </remarks>
     internal void Reactivate()
