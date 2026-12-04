@@ -233,13 +233,6 @@ describe('Estimate texts', () => {
   });
 });
 
-// Design Note 4.5-T1: the form leaves on this code, so the text is rarely seen.
-describe('Estimate invoice text', () => {
-  it('uses "This job already has an invoice." for estimate.invoice_exists', () => {
-    expect(errorMessageFor('estimate.invoice_exists')).toBe('This job already has an invoice.');
-  });
-});
-
 describe('errorMessageFor', () => {
   it.each(Object.entries(ERROR_MESSAGES))('returns the text for %s', (code, text) => {
     expect(errorMessageFor(code)).toBe(text);

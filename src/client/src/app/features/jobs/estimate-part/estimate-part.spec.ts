@@ -131,19 +131,17 @@ describe('EstimatePart', () => {
   });
 
   // Developer decision D2 (Design Note 4.5-T1): the chip keeps the 4.1-T2 colours, so Canceled stays danger.
-  it('keeps the 4.1-T2 chip colours: Draft neutral, Approved success, Not approved warning, Canceled danger', async () => {
-    const families: Record<EstimateStatus, string> = {
-      [EstimateStatus.Draft]: 'chip-neutral',
-      [EstimateStatus.Approved]: 'chip-success',
-      [EstimateStatus.NotApproved]: 'chip-warning',
-      [EstimateStatus.Canceled]: 'chip-danger',
-    };
+  it.each([
+    [EstimateStatus.Draft, 'chip-neutral'],
+    [EstimateStatus.Approved, 'chip-success'],
+    [EstimateStatus.NotApproved, 'chip-warning'],
+    [EstimateStatus.Canceled, 'chip-danger'],
+  ])('keeps the 4.1-T2 chip colour: %s is %s', async (status, family) => {
+    await show({ ...ESTIMATE, status });
 
-    for (const [status, family] of Object.entries(families)) {
-      await show({ ...ESTIMATE, status: status as EstimateStatus });
-
-      expect(root().querySelector('app-status-chip')?.classList, status).toContain(family);
-    }
+    const chips = root().querySelectorAll('app-status-chip');
+    expect(chips).toHaveLength(1);
+    expect(chips[0].classList).toContain(family);
   });
 
   it('the row is one link or button named by the number, and a tap emits opened', async () => {

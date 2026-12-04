@@ -1,6 +1,7 @@
 import { provideLocationMocks } from '@angular/common/testing';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Router, RouterOutlet, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of } from 'rxjs';
@@ -15,6 +16,7 @@ import { APP_HISTORY } from '../../../shared/history/app-history';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { EstimatePart } from '../estimate-part/estimate-part';
 import { JobService } from '../job.service';
 import { JOBS_ROUTES } from '../jobs.routes';
 import { accessibleName, text } from '../jobs.testing';
@@ -211,7 +213,16 @@ describe('JobPage: the Estimate part', () => {
     expect(controls('Add estimate')).toHaveLength(0);
   });
 
-  it('a Job read again with no Estimate (after its Draft was deleted) shows "No estimate yet." with Add estimate again', async () => {
+  // The part hides Add estimate behind any Estimate, so only its input shows that the screen asks canAddEstimate.
+  it('passes canAdd false to the Estimate part for an Active Job with an Estimate', async () => {
+    await open(job({ estimate: ESTIMATE }));
+
+    const part = harness.fixture.debugElement.query(By.directive(EstimatePart));
+    expect(part).not.toBeNull();
+    expect((part.componentInstance as EstimatePart).canAdd()).toBe(false);
+  });
+
+  it('a Job opened with no Estimate after one with an Estimate shows "No estimate yet." with Add estimate again', async () => {
     await open(job({ estimate: ESTIMATE }));
     expect(controls('Add estimate')).toHaveLength(0);
     await harness.navigateByUrl('/jobs');

@@ -59,4 +59,6 @@ describe('canAddEstimate', () => {
     expect(canAddEstimate(job({ status: JobStatus.Canceled, estimate: ESTIMATE }))).toBe(false);
     expect(canAddEstimate(job({ status: JobStatus.Completed, estimate: ESTIMATE }))).toBe(false);
   });
+
+  it.todo('is false for an Active Job with an Invoice (Epic 5)');
 });

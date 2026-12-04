@@ -9,7 +9,6 @@ using ServiceProvider.Api.Tests.TestSupport;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Infrastructure.Persistence;
-using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Api.Tests.Controllers;
 
@@ -327,7 +326,7 @@ public sealed partial class JobsControllerTests
         (estimate.GetProperty("taxName").GetString()!, estimate.GetProperty("taxRate").GetDecimal(), estimate.GetProperty("tax").GetDecimal(), estimate.GetProperty("total").GetDecimal());
 
     /// <summary>Signs up a Provider and sets up its Tax settings (Sales tax, 8.25%) so that Taxable Line items are accepted.</summary>
-    private static async Task<SignedUpProvider> SignUpWithTaxAsync(HttpClient client)
+    internal static async Task<SignedUpProvider> SignUpWithTaxAsync(HttpClient client)
     {
         var provider = await SignUpAsync(client);
         await SetUpTaxAsync(client, provider, 8.25m);
@@ -516,107 +515,6 @@ public sealed partial class JobsControllerTests
 
         using var exists = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), new { items = Array.Empty<object>() });
         await AssertEstimateAlreadyExistsAsync(exists);
-    }
-
-    // Design Note 4.5-T1: a Job with an Invoice takes no new Estimate. The port is swapped for one the test sets.
-    [Fact]
-    public async Task A_Job_with_an_Invoice_returns_400_invoice_exists_on_jobId_saves_nothing_and_uses_no_number()
-    {
-        var invoices = new SettableJobInvoiceReader { HasInvoice = true };
-        using var factory = await InvoiceFactoryAsync(invoices);
-        using var client = factory.CreateClient();
-        var provider = await SignUpWithTaxAsync(client);
-        var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
-        var jobId = created.GetProperty("id").GetGuid();
-
-        using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), ValidEstimateBody());
-
-        Assert.Equal([("jobId", "estimate.invoice_exists")], await AssertValidationFailedAsync(response));
-        Assert.Equal([jobId], invoices.Asked);
-        Assert.Equal(0, await CountEstimatesAsync(factory, provider));
-        Assert.Equal(0, await CountLineItemsAsync(factory, provider));
-        invoices.HasInvoice = false;
-        using var saved = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), ValidEstimateBody());
-        Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
-        Assert.Equal("E-0001", (await ReadJsonAsync(saved)).GetProperty("number").GetString());
-    }
-
-    [Theory]
-    [InlineData("Canceled", "job.locked")]
-    [InlineData("Completed", "job.completed_locked")]
-    public async Task A_locked_Job_with_an_Invoice_returns_its_lock_code_and_the_Invoice_is_not_asked(string status, string code)
-    {
-        var invoices = new SettableJobInvoiceReader { HasInvoice = true };
-        using var factory = await InvoiceFactoryAsync(invoices);
-        using var client = factory.CreateClient();
-        var provider = await SignUpWithTaxAsync(client);
-        var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
-        var locked = await LockJobAsync(client, provider, created, status);
-
-        using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(locked.GetProperty("id").GetGuid()), ValidEstimateBody());
-
-        Assert.Equal([("jobId", code)], await AssertValidationFailedAsync(response));
-        Assert.Empty(invoices.Asked);
-        Assert.Equal(0, await CountEstimatesAsync(factory, provider));
-    }
-
-    [Fact]
-    public async Task A_Job_with_an_Estimate_and_an_Invoice_returns_409_estimate_already_exists()
-    {
-        var invoices = new SettableJobInvoiceReader();
-        using var factory = await InvoiceFactoryAsync(invoices);
-        using var client = factory.CreateClient();
-        var provider = await SignUpWithTaxAsync(client);
-        var (jobId, _) = await CreateEstimateAsync(client, provider);
-        invoices.HasInvoice = true;
-
-        using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), ValidEstimateBody());
-
-        await AssertEstimateAlreadyExistsAsync(response);
-        Assert.Equal(1, await CountEstimatesAsync(factory, provider));
-    }
-
-    [Fact]
-    public async Task The_Invoice_is_answered_before_the_items_and_the_tax_rate()
-    {
-        var invoices = new SettableJobInvoiceReader { HasInvoice = true };
-        using var factory = await InvoiceFactoryAsync(invoices);
-        using var client = factory.CreateClient();
-        // No tax rate set up, so a Taxable item alone would be estimate.tax_rate_required.
-        var provider = await SignUpAsync(client);
-        var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
-        var jobId = created.GetProperty("id").GetGuid();
-
-        foreach (var body in new object[]
-        {
-            new { items = Array.Empty<object>() },
-            new { items = Enumerable.Repeat(EstimateItem("Valve", 45m, "Material", true, 2), 21).ToArray() },
-            new { items = new[] { EstimateItem("Valve", 45m, "Material", true, 0) } },
-            ValidEstimateBody(),
-        })
-        {
-            using var response = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), body);
-
-            Assert.Equal([("jobId", "estimate.invoice_exists")], await AssertValidationFailedAsync(response));
-        }
-
-        Assert.Equal(0, await CountEstimatesAsync(factory, provider));
-    }
-
-    [Fact]
-    public async Task Another_Providers_Job_with_an_Invoice_returns_404_and_the_Invoice_is_not_asked()
-    {
-        var invoices = new SettableJobInvoiceReader { HasInvoice = true };
-        using var factory = await InvoiceFactoryAsync(invoices);
-        using var client = factory.CreateClient();
-        var owner = await SignUpWithTaxAsync(client);
-        var other = await SignUpWithTaxAsync(client);
-        var created = await CreateJobWithVisitsAsync(client, owner, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
-
-        using var foreign = await SendAsync(client, other, HttpMethod.Post, EstimatesOf(created.GetProperty("id").GetGuid()), ValidEstimateBody());
-
-        await AssertNotFoundProblemAsync(foreign);
-        Assert.Empty(invoices.Asked);
     }
 
     [Theory]
@@ -936,20 +834,20 @@ public sealed partial class JobsControllerTests
         Assert.Equal("E-0001", (await GetJobAsync(client, provider, jobId)).GetProperty("estimate").GetProperty("number").GetString());
     }
 
-    private static string EstimatesOf(Guid jobId) => $"{JobsUrl}/{jobId}/estimates";
+    internal static string EstimatesOf(Guid jobId) => $"{JobsUrl}/{jobId}/estimates";
 
     private static string EstimateUrl(Guid estimateId) => $"/api/estimates/{estimateId}";
 
-    private static object EstimateItem(string name, decimal unitPrice, string type, bool taxable, int quantity) =>
+    internal static object EstimateItem(string name, decimal unitPrice, string type, bool taxable, int quantity) =>
         new { name, unitPrice, type, taxable, quantity };
 
-    private static object ValidEstimateBody() => new { items = new[] { EstimateItem("Valve", 45m, "Material", true, 2) } };
+    internal static object ValidEstimateBody() => new { items = new[] { EstimateItem("Valve", 45m, "Material", true, 2) } };
 
     /// <summary>A valid body with no Taxable item, so it saves for a Provider that has not set up a tax rate.</summary>
     private static object UntaxedEstimateBody() => new { items = new[] { EstimateItem("Valve", 45m, "Material", false, 2) } };
 
     /// <summary>Makes a Customer, a Job and its Estimate of the Provider; returns the Job id and the Estimate as the API answered.</summary>
-    private static async Task<(Guid JobId, JsonElement Estimate)> CreateEstimateAsync(HttpClient client, SignedUpProvider provider)
+    internal static async Task<(Guid JobId, JsonElement Estimate)> CreateEstimateAsync(HttpClient client, SignedUpProvider provider)
     {
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
         var jobId = created.GetProperty("id").GetGuid();
@@ -959,7 +857,7 @@ public sealed partial class JobsControllerTests
     }
 
     /// <summary>The Provider's Estimates in the database, read past the API, so a refused create is proven to save nothing.</summary>
-    private static async Task<int> CountEstimatesAsync(ApiFactory factory, SignedUpProvider provider)
+    internal static async Task<int> CountEstimatesAsync(ApiFactory factory, SignedUpProvider provider)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -969,7 +867,7 @@ public sealed partial class JobsControllerTests
     }
 
     /// <summary>The Line items of the Provider's Estimates in the database, read past the API.</summary>
-    private static async Task<int> CountLineItemsAsync(ApiFactory factory, SignedUpProvider provider)
+    internal static async Task<int> CountLineItemsAsync(ApiFactory factory, SignedUpProvider provider)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -982,44 +880,10 @@ public sealed partial class JobsControllerTests
             .SingleAsync();
     }
 
-    /// <summary>The database factory with the Invoice port swapped for <paramref name="invoices"/> (Design Note 4.5-T1).</summary>
-    private static async Task<ApiFactory> InvoiceFactoryAsync(SettableJobInvoiceReader invoices) => new(
-        connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
-        configureServices: services => services.AddSingleton<IJobInvoiceReader>(invoices));
-
-    private static async Task AssertEstimateAlreadyExistsAsync(HttpResponseMessage response)
+    internal static async Task AssertEstimateAlreadyExistsAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal(ApiProblems.ContentType, response.Content.Headers.ContentType?.MediaType);
         Assert.Equal(ErrorCodes.EstimateAlreadyExists, (await ReadJsonAsync(response)).GetProperty("code").GetString());
-    }
-
-    /// <summary>Stands in for the Invoice port until Epic 5: answers <see cref="HasInvoice"/> and records the Jobs asked about.</summary>
-    private sealed class SettableJobInvoiceReader : IJobInvoiceReader
-    {
-        private readonly List<Guid> _asked = [];
-
-        public bool HasInvoice { get; set; }
-
-        public IReadOnlyList<Guid> Asked
-        {
-            get
-            {
-                lock (_asked)
-                {
-                    return [.. _asked];
-                }
-            }
-        }
-
-        public Task<bool> HasInvoiceAsync(Guid jobId, CancellationToken cancellationToken)
-        {
-            lock (_asked)
-            {
-                _asked.Add(jobId);
-            }
-
-            return Task.FromResult(HasInvoice);
-        }
     }
 }

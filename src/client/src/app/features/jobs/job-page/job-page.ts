@@ -33,6 +33,7 @@ import {
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import {
@@ -119,8 +120,9 @@ type Attempt =
  *
  * The Visits are `readOnly` for a Completed or Canceled Job.
  *
- * The Estimate part comes after Visits (Design Note 4.1-T2 build, decision 6): **Add estimate** (Active Job only)
- * opens `estimates/new` of this Job, the Estimate's row opens `estimates/{id}`, both as new history entries.
+ * The Estimate part comes after Visits (Design Note 4.1-T2 build, decision 6): **Add estimate** (only when
+ * `canAddEstimate`: an Active Job with no Estimate, Design Note 4.5-T1) opens `estimates/new` of this Job, the
+ * Estimate's row opens `estimates/{id}`, both as new history entries.
  *
  * **Add visit** and a Visit card open the Visit sheet over the screen (Design Note 3.3-T3): `canDelete` with more
  * than one Visit, `locked` for a Job that is not Active, never `unsaved`, so a Visit that is over is view only. The
@@ -200,7 +202,7 @@ export class JobPage {
   /** The Edit job sheet, once its `@defer` block has loaded it. */
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
-  protected readonly activeStatus = JobStatus.Active;
+  protected readonly canAddEstimate = canAddEstimate;
   protected readonly notFoundText = JOB_NOT_FOUND_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
   protected readonly conflictText = errorMessageFor(

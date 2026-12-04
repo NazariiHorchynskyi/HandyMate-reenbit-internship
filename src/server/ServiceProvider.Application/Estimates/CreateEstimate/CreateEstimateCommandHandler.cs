@@ -9,12 +9,14 @@ namespace ServiceProvider.Application.Estimates.CreateEstimate;
 /// <summary>
 /// Makes the Draft Estimate of a Job (Story 4.1, Design Note 4.1-T1, section 2). The checks run in this order: the Job is
 /// missing or another Provider's (not found), Canceled (<c>job.locked</c>), Completed (<c>job.completed_locked</c>), already
-/// has an Estimate (<c>estimate.already_exists</c>), no Line items, more than <see cref="EstimateRules.MaxItems"/> Line items
-/// (<c>estimate.too_many_items</c>, Design Note 4.2-T1), then every Line item field at once, then a Taxable Line item with a
-/// tax rate of 0 (<c>estimate.tax_rate_required</c>, Design Note 4.3-T1). The Estimate stores the Provider's tax and the money.
+/// has an Estimate (<c>estimate.already_exists</c>), has an Invoice (<c>job.invoiced</c> on <c>jobId</c>, Design
+/// Note 4.5-T1), no Line items, more than <see cref="EstimateRules.MaxItems"/> Line items (<c>estimate.too_many_items</c>,
+/// Design Note 4.2-T1), then every Line item field at once, then a Taxable Line item with a tax rate of 0
+/// (<c>estimate.tax_rate_required</c>, Design Note 4.3-T1). The Estimate stores the Provider's tax and the money.
 /// </summary>
 public sealed class CreateEstimateCommandHandler(
     IJobRepository jobRepository,
+    IJobInvoiceReader jobInvoiceReader,
     IEstimateRepository repository,
     IProviderRepository providerRepository,
     IEstimateReader reader,
@@ -53,6 +55,12 @@ public sealed class CreateEstimateCommandHandler(
         if (job.Estimate is not null)
         {
             return CreateEstimateResult.AlreadyExists();
+        }
+
+        // Only now: the Job was read through the isolation filter, so another Provider's Job never reaches the port.
+        if (await jobInvoiceReader.HasInvoiceAsync(job.Id, cancellationToken))
+        {
+            return CreateEstimateResult.Invalid([new EstimateError(JobErrorCodes.Invoiced, EstimateValidator.JobIdField)]);
         }
 
         var errors = EstimateValidator.ValidateItems(command.Items);

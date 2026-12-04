@@ -250,14 +250,14 @@ public sealed class CreateEstimateCommandHandlerTests
 
     // Design Note 4.5-T1: a Job with an Invoice takes no new Estimate.
     [Fact]
-    public async Task A_Job_with_an_Invoice_is_invoice_exists_on_jobId_saves_nothing_and_uses_no_number()
+    public async Task A_Job_with_an_Invoice_is_job_invoiced_on_jobId_saves_nothing_and_uses_no_number()
     {
         _jobHasInvoice = true;
 
         var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
 
         Assert.Equal(CreateEstimateStatus.Invalid, result.Status);
-        Assert.Equal([new EstimateError(EstimateErrorCodes.InvoiceExists, "jobId")], result.Errors);
+        Assert.Equal([new EstimateError(JobErrorCodes.Invoiced, "jobId")], result.Errors);
         Assert.Empty(_added);
         Assert.Equal(0, _provider.LastEstimateNumber);
         _repository.DidNotReceiveWithAnyArgs().Add(default!);
@@ -340,7 +340,7 @@ public sealed class CreateEstimateCommandHandlerTests
         {
             var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), items), CancellationToken.None);
 
-            Assert.Equal([new EstimateError(EstimateErrorCodes.InvoiceExists, "jobId")], result.Errors);
+            Assert.Equal([new EstimateError(JobErrorCodes.Invoiced, "jobId")], result.Errors);
         }
 
         Assert.Empty(_added);

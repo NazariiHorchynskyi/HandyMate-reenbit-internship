@@ -22,6 +22,7 @@ import { CurrentUserService } from '../../../auth/current-user.service';
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { OVERLAY_EXIT_FALLBACK_MS } from '../../../shared/history/overlay-history';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { CatalogItem } from '../../../shared/items/catalog-item';
@@ -181,6 +182,12 @@ describe('EstimateFormPage', () => {
 
   function url(): string {
     return TestBed.inject(Router).url;
+  }
+
+  /** The toast of the host, which stands in for the shell and outlives the form. */
+  function toast(): string | undefined {
+    const host = harness.fixture.debugElement.query(By.directive(EstimatesHost));
+    return host.injector.get(ToastService).toast()?.message;
   }
 
   async function settle(): Promise<void> {
@@ -524,14 +531,13 @@ describe('EstimateFormPage', () => {
       expect(url(), code).toBe(JOB_URL);
       expect(text(root()), code).not.toContain("Couldn't save");
       expect(jobScreenGet.mock.calls.length, code).toBeGreaterThan(readsBefore);
+      expect(toast(), code).toBeUndefined();
     }
   });
 
-  // Design Note 4.5-T1: a Job with an Invoice takes no Estimate; the form leaves as it does for job.locked.
-  it('on estimate.invoice_exists on jobId closes the form with no banner and the Job is read again', async () => {
-    create.mockReturnValue(
-      throwError(() => lockedBy('estimate.invoice_exists' as ApiFieldErrorCode)),
-    );
+  // Design Note 4.5-T1: a Job with an Invoice takes no Estimate; the form leaves as it does for job.locked and says why.
+  it('on job.invoiced on jobId closes the form with no banner, the Job is read again and the toast says "This job already has an invoice."', async () => {
+    create.mockReturnValue(throwError(() => lockedBy(ApiFieldErrorCode.Job_invoiced)));
     await openForm();
     await giveItems();
     const readsBefore = jobScreenGet.mock.calls.length;
@@ -542,6 +548,7 @@ describe('EstimateFormPage', () => {
     expect(url()).toBe(JOB_URL);
     expect(text(root())).not.toContain("Couldn't save");
     expect(jobScreenGet.mock.calls.length).toBeGreaterThan(readsBefore);
+    expect(toast()).toBe('This job already has an invoice.');
   });
 
   it('on estimate.already_exists reads the Job again and opens the Estimate it now shows, with no banner', async () => {
