@@ -7,7 +7,9 @@ import {
   computed,
   effect,
   inject,
+  linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,7 +21,8 @@ import {
   NavigationSkipped,
   Router,
 } from '@angular/router';
-import { catchError, filter, finalize, firstValueFrom, forkJoin, of, take } from 'rxjs';
+import { Observable, catchError, filter, finalize, firstValueFrom, forkJoin, of, take } from 'rxjs';
+import { isNotFound } from '../../../api/api-errors';
 import {
   ERROR_MESSAGES,
   SAVE_NETWORK_ERROR_MESSAGE,
@@ -29,15 +32,19 @@ import {
   ApiFieldErrorCode,
   ApiProblemDetails,
   ApiProblemDetailsCode,
+  EstimateResponse,
+  EstimateStatus,
   JobResponse,
   JobStatus,
+  ProviderProfileResponse,
 } from '../../../api/generated/api-client';
 import { ESTIMATE_ITEMS_MAX } from '../../../api/generated/api-limits';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
-import { RETURN_TARGET_KEY, ReturnTarget } from '../../../shared/history/return-target';
+import { ReturnTarget, returnStateOf } from '../../../shared/history/return-target';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { ItemPicker } from '../../../shared/items/item-picker/item-picker';
 import { ItemPickerResult, PickerItem } from '../../../shared/items/item-picker/item-picker-result';
@@ -60,8 +67,10 @@ import {
   EstimateSheet,
   EstimateSheetCompany,
   EstimateSheetCustomer,
+  EstimateSheetHeading,
 } from '../estimate-sheet/estimate-sheet';
 import {
+  ESTIMATE_DELETE_ERROR_MESSAGE,
   ESTIMATE_LOAD_ERROR_MESSAGE,
   EstimateLineItem,
   estimateUrlOf,
@@ -69,8 +78,10 @@ import {
   isRowOf,
   lineItemOf,
   newRowId,
+  originOf,
   requestItemsOf,
   routeParam,
+  sameItems,
 } from '../estimate-views';
 
 /**
@@ -96,10 +107,18 @@ const TAX_PROMPT = {
 } as const;
 
 /**
- * A failed Save that shows a banner: "Couldn't save…" with Try again, the conflict with Reload, or a refusal of the
- * rows (`400` with an `estimate.*` code) with its text and no action (Design Note 4.2-T3, decision F).
+ * A failed Save (or, `delete`, a failed Delete) that shows a banner: "Couldn't save…" with Try again, the conflict with Reload, or a refusal of the
+ * rows (`400` with an `estimate.*` code) with its text and no action (Design Note 4.2-T3, decision F); `delete` is
+ * "Couldn't delete…" with Try again (Design Note 4.4-T2).
  */
-type SaveFailure = 'save' | 'conflict' | 'refused';
+type SaveFailure = 'save' | 'conflict' | 'refused' | 'delete';
+
+/** What the form reads when it opens: the Job (a new Estimate) or the Estimate (an edit), and the Company profile. */
+interface FormData {
+  readonly job?: JobResponse;
+  readonly estimate?: EstimateResponse;
+  readonly profile: ProviderProfileResponse;
+}
 
 /** Where the form goes when the Job it was opened on takes no new Estimate. */
 type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readonly id: string };
@@ -136,6 +155,16 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * `EstimateDraftService`, marks the form's own history entry with the draft's id and opens Tax & Time zone with the
  * return target "‹ Estimate". Back on that entry, the form takes the draft (only when the mark and the Job match; any
  * other open drops it), and the Job and the profile are read again, so the new rate shows.
+ *
+ * Edit mode (Design Note 4.4-T2): the route `:id/edit` has an `id`. The sheet is filled from `GET /api/estimates/{id}`
+ * and the profile (read together), with the saved number and Created date and the saved items (new local row ids).
+ * "Changed" means the rows differ from the saved ones; Save sends `PUT` once with the `version` as read. Save,
+ * Cancel, Discard and `estimate.not_draft` leave with `AppHistoryService.backTo(estimateUrl)`, so the history stays
+ * Job → Estimate; the Reload of the conflict banner reads both again and drops what was typed. **Delete** (above the
+ * footer) asks "Delete this estimate?" in the shared danger dialog, sends `DELETE ?version=N` and, on `204` or
+ * `404`, goes to the origin (the return target in the router state, else the Job): two entries back when the
+ * recorded history shows it there, else in place of the form. An Estimate that is not a Draft opens its screen in
+ * place of the form.
  *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
@@ -183,11 +212,55 @@ export class EstimateFormPage {
     ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere];
   protected readonly taxPromptText = TAX_PROMPT;
 
+  private readonly route = inject(ActivatedRoute);
   /** The Job of the URL; the page is not reused for another Job. */
-  private readonly jobId = routeParam(inject(ActivatedRoute).snapshot, 'jobId');
+  private readonly jobId = routeParam(this.route.snapshot, 'jobId');
+  /** The Estimate of the URL (edit mode); empty on the new Estimate form. */
+  private readonly estimateId = this.route.snapshot.paramMap.get('id') ?? '';
+  /** Edit mode: the route has an `id`. */
+  protected readonly editing = this.estimateId !== '';
+  /** Where Delete returns to: the return target in the router state, else the Job of the URL. */
+  private readonly origin = originOf(openingStateOf(inject(Router), inject(Location)), this.jobId);
 
-  /** The Line items on the form. */
-  protected readonly items = signal<readonly EstimateLineItem[]>([]);
+  protected readonly deleteErrorText = ESTIMATE_DELETE_ERROR_MESSAGE;
+
+  /** The Estimate as read (edit mode). */
+  private readonly estimate = computed(() =>
+    this.data.hasValue() ? this.data.value().estimate : undefined,
+  );
+
+  /**
+   * The Line items on the form. In edit mode they start as the saved ones (each with a new local id) and start again
+   * whenever the Estimate is read again, so a Reload drops what was typed.
+   */
+  protected readonly items = linkedSignal<
+    EstimateResponse | undefined,
+    readonly EstimateLineItem[]
+  >({
+    source: () => this.estimate(),
+    computation: (estimate) => {
+      // Back from Settings with a kept draft: the first read of the Estimate starts with the typed rows instead.
+      const restored = estimate ? this.restoredItems : null;
+      if (restored) {
+        this.restoredItems = null;
+        return restored;
+      }
+      return (estimate?.items ?? []).map(({ name, unitPrice, type, taxable, quantity }) => ({
+        id: newRowId(),
+        name,
+        unitPrice,
+        type,
+        taxable,
+        quantity,
+      }));
+    },
+  });
+  /** The rows kept over the trip to Settings (edit mode), used once when the Estimate is read. */
+  private restoredItems: readonly EstimateLineItem[] | null = null;
+  /** The saved Line items (edit mode), what "changed" is measured against. */
+  private readonly savedItems = computed<readonly EstimateLineItem[]>(
+    () => this.estimate()?.items ?? [],
+  );
   /** My Items for the open picker; `null` while it is closed. Read again on each tap of Choose items. */
   protected readonly pickerItems = signal<readonly PickerItem[] | null>(null);
   /** My Items is being read for the picker: Choose items is busy and a second tap is ignored. */
@@ -213,6 +286,10 @@ export class EstimateFormPage {
   protected readonly failure = signal<SaveFailure | null>(null);
   /** "Set up tax rate" is open: a Taxable item and no tax rate. */
   protected readonly taxPrompt = signal(false);
+  /** "Delete this estimate?" is open. */
+  protected readonly deleteOpen = signal(false);
+  /** The DELETE is on its way (the dialog is busy). */
+  protected readonly deleting = signal(false);
   /** Set at once by `save`, so a double tap sends once. */
   private sending = false;
   /** The page is leaving by a navigation of its own: nothing else starts. */
@@ -223,23 +300,40 @@ export class EstimateFormPage {
 
   private readonly providerId = computed(() => this.currentUser.user()?.providerId);
 
-  /** The Job and the Company profile, read together when the Provider id is known. */
+  /** The Job (new) or the Estimate (edit), and the Company profile, read together when the Provider id is known. */
   protected readonly data = rxResource({
     params: () => {
       const providerId = this.providerId();
       return providerId ? { jobId: this.jobId, providerId } : undefined;
     },
-    stream: ({ params }) =>
-      forkJoin({
-        job: this.estimates.job(params.jobId),
-        profile: this.estimates.profile(params.providerId),
-      }),
+    stream: ({ params }): Observable<FormData> =>
+      this.editing
+        ? forkJoin({
+            estimate: this.estimates.get(this.estimateId),
+            profile: this.estimates.profile(params.providerId),
+          })
+        : forkJoin({
+            job: this.estimates.job(params.jobId),
+            profile: this.estimates.profile(params.providerId),
+          }),
   });
 
-  /** Where the form goes instead of showing, when the Job as read takes no new Estimate. */
-  private readonly awayTarget = computed<AwayTarget | null>(() =>
-    this.data.hasValue() ? awayTargetOf(this.data.value().job) : null,
-  );
+  /**
+   * Where the form goes instead of showing: when the Job as read takes no new Estimate, or the Estimate as read is not
+   * a Draft (its screen, in place of the form).
+   */
+  private readonly awayTarget = computed<AwayTarget | null>(() => {
+    if (!this.data.hasValue()) {
+      return null;
+    }
+    const { job, estimate } = this.data.value();
+    if (estimate) {
+      return estimate.status === EstimateStatus.Draft
+        ? null
+        : { kind: 'estimate', id: estimate.id };
+    }
+    return job ? awayTargetOf(job) : null;
+  });
 
   /**
    * `/api/me` answered with no Provider id (or failed): nothing can be read, so it is a failed load. A Job that takes
@@ -258,28 +352,52 @@ export class EstimateFormPage {
     if (!data) {
       return null;
     }
-    const { job, profile } = data;
+    const { job, estimate, profile } = data;
     const company: EstimateSheetCompany = {
       logoUrl: profile.logoUrl ?? undefined,
       businessName: profile.businessName ?? undefined,
       phones: profile.phones ?? [],
       address: profile.address ?? undefined,
     };
-    const customer: EstimateSheetCustomer = {
-      name: job.customer.name,
-      address: job.address ?? undefined,
-      phone: job.customer.phone ?? undefined,
-    };
+    const customer: EstimateSheetCustomer = estimate
+      ? {
+          name: estimate.customerName,
+          address: estimate.address ?? undefined,
+          phone: estimate.customerPhone ?? undefined,
+        }
+      : {
+          name: job?.customer.name ?? '',
+          address: job?.address ?? undefined,
+          phone: job?.customer.phone ?? undefined,
+        };
+    // The saved number and Created date, no chip (layout `estimate_edit_form`).
+    const heading: EstimateSheetHeading | null = estimate
+      ? { number: estimate.number, createdOn: estimate.createdOn }
+      : null;
     const taxSettings: EstimateTaxSettings = {
       name: profile.taxName ?? undefined,
       rate: profile.taxRate ?? 0,
     };
-    return { company, customer, title: job.description, taxSettings };
+    return {
+      company,
+      customer,
+      heading,
+      title: estimate?.jobDescription ?? job?.description ?? '',
+      taxSettings,
+    };
   });
 
-  protected readonly dirty = computed(() => this.items().length > 0);
-  protected readonly busy = computed(() => this.saving() || this.reloading());
-  protected readonly canSave = computed(() => this.state() === 'content' && this.dirty());
+  /** New: the form has Line items. Edit: the rows differ from the saved ones. */
+  protected readonly dirty = computed(() =>
+    this.editing ? !sameItems(this.items(), this.savedItems()) : this.items().length > 0,
+  );
+  protected readonly busy = computed(() => this.saving() || this.reloading() || this.deleting());
+  /** **Delete** shows on the edit form once the Estimate is read. */
+  protected readonly canDelete = computed(() => this.editing && this.state() === 'content');
+  /** Save is inactive with no rows, as on the new form (an edit that removed every row is for Delete). */
+  protected readonly canSave = computed(
+    () => this.state() === 'content' && this.dirty() && this.items().length > 0,
+  );
 
   /**
    * The Back entry, held while the form has Line items or the picker is open over it (the helper is shared with My
@@ -287,9 +405,17 @@ export class EstimateFormPage {
    */
   private readonly history = new OverlayHistory({
     key: OVERLAY_ENTRY_KEY,
-    isOpen: () => this.dirty() || this.pickerItems() !== null,
-    // Back over the pop-up "Set up tax rate" closes it, as Esc does; else it asks "Discard changes?" as before.
-    onBack: () => (this.taxPrompt() ? this.closeTaxPrompt() : this.requestClose()),
+    isOpen: () => this.dirty() || this.pickerItems() !== null || this.deleteOpen(),
+    // Back over "Delete this estimate?" or "Set up tax rate" closes it, as Esc does; else it asks "Discard changes?".
+    onBack: () => {
+      if (this.deleteOpen()) {
+        this.closeDelete();
+      } else if (this.taxPrompt()) {
+        this.closeTaxPrompt();
+      } else {
+        this.requestClose();
+      }
+    },
   });
 
   constructor() {
@@ -300,7 +426,18 @@ export class EstimateFormPage {
       run: () => this.requestClose(),
     });
     this.destroyRef.onDestroy(() => this.header.clear());
-    this.restoreDraft();
+    // The edit form's title is the saved number (layout `estimate_edit_form`); until it is read the route's shows.
+    effect(() => {
+      const estimate = this.estimate();
+      if (this.editing && estimate) {
+        this.header.set(`Estimate ${estimate.number}`, null);
+      }
+    });
+    if (this.editing) {
+      this.restoreEditDraft();
+    } else {
+      this.restoreDraft();
+    }
     // A Job that takes no new Estimate: the form leaves as soon as the Job is read (a navigation, out of the signals).
     effect(() => {
       const target = this.awayTarget();
@@ -348,17 +485,27 @@ export class EstimateFormPage {
   }
 
   /**
+   * Edit mode: the kept draft (the typed rows, kept on Go to Settings) comes back when the form opens on its own history
+   * entry with the draft mark, for this Job; any other open drops it. It is used once the Estimate is read, and the Back
+   * entry is added when the restored rows differ from the saved ones.
+   */
+  private restoreEditDraft(): void {
+    const items = this.drafts.take(this.jobId, this.draftMark());
+    this.restoredItems = items && items.length > 0 ? items : null;
+    effect(() => {
+      if (this.estimate() && this.dirty()) {
+        untracked(() => this.syncHistory());
+      }
+    });
+  }
+
+  /**
    * The draft mark of the history entry the form opens on. An in-app navigation (a tap, not the first navigation) is a
    * new entry and carries its own state only; a Back or Forward (and a reload) reads the browser entry's state, as the
    * Job screen's `openedFromHome` does.
    */
   private draftMark(): unknown {
-    const navigation = this.router.currentNavigation();
-    const fromNavigation = navigation?.extras.state;
-    const state =
-      navigation?.trigger === 'imperative' && this.router.navigated
-        ? fromNavigation
-        : (fromNavigation ?? this.location.getState());
+    const state = openingStateOf(this.router, this.location);
     return isObject(state) ? state[ESTIMATE_DRAFT_KEY] : undefined;
   }
 
@@ -380,7 +527,7 @@ export class EstimateFormPage {
   }
 
   private syncHistory(): void {
-    if (this.dirty() || this.pickerItems() !== null) {
+    if (this.dirty() || this.pickerItems() !== null || this.deleteOpen()) {
       this.history.enter();
     } else {
       this.history.leave();
@@ -473,7 +620,7 @@ export class EstimateFormPage {
     }
     this.leaving = true;
     this.drafts.drop();
-    void this.leave(() => this.backToJob());
+    void this.leave(() => (this.editing ? this.backToEstimate() : this.backToJob()));
   }
 
   /** ✕, Esc or the scrim of "Set up tax rate": the form stays as it was. */
@@ -502,7 +649,7 @@ export class EstimateFormPage {
       });
       const target: ReturnTarget = { label: 'Estimate', url: path };
       const went = await this.router
-        .navigateByUrl(TAX_SETTINGS_URL, { state: { [RETURN_TARGET_KEY]: target } })
+        .navigateByUrl(TAX_SETTINGS_URL, { state: returnStateOf(target) })
         .catch(() => false);
       if (!went) {
         this.drafts.drop();
@@ -531,14 +678,24 @@ export class EstimateFormPage {
       this.taxPrompt.set(true);
       return;
     }
+    // Edit mode sends the version as read: with no Estimate read there is nothing to save.
+    const estimate = this.estimate();
+    if (this.editing && !estimate) {
+      return;
+    }
     this.sending = true;
     this.saving.set(true);
     this.closeRefusal();
     // Only the request is in the try: a navigation that fails after the Estimate is saved is no failed Save.
     let savedId: string;
     try {
+      const rows = requestItemsOf(this.items());
       savedId = (
-        await firstValueFrom(this.estimates.create(this.jobId, requestItemsOf(this.items())))
+        await firstValueFrom(
+          this.editing && estimate
+            ? this.estimates.update(this.estimateId, estimate.version, rows)
+            : this.estimates.create(this.jobId, rows),
+        )
       ).id;
     } catch (failure: unknown) {
       if (!this.destroyRef.destroyed) {
@@ -549,7 +706,12 @@ export class EstimateFormPage {
     }
     if (!this.destroyRef.destroyed) {
       this.drafts.drop();
-      await this.openEstimate(savedId);
+      if (this.editing) {
+        this.leaving = true;
+        await this.leave(() => this.backToEstimate());
+      } else {
+        await this.openEstimate(savedId);
+      }
     }
     this.endSave();
   }
@@ -574,6 +736,10 @@ export class EstimateFormPage {
     }
     this.reloading.set(true);
     try {
+      if (this.editing) {
+        await this.reloadEstimate(providerId);
+        return;
+      }
       const fresh = await firstValueFrom(
         forkJoin({
           job: this.estimates.job(this.jobId),
@@ -603,9 +769,43 @@ export class EstimateFormPage {
     }
   }
 
+  /**
+   * **Reload** in edit mode: the Estimate and the profile are read again and the sheet shows the saved values (what was
+   * typed is dropped). An Estimate that is no longer a Draft leaves as for `estimate.not_draft`; a failed read of
+   * either keeps the banner.
+   */
+  private async reloadEstimate(providerId: string): Promise<void> {
+    const fresh = await firstValueFrom(
+      forkJoin({
+        estimate: this.estimates.get(this.estimateId),
+        profile: this.estimates.profile(providerId).pipe(catchError(() => of(null))),
+      }),
+    );
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    if (fresh.estimate.status !== EstimateStatus.Draft) {
+      this.leaving = true;
+      await this.leave(() => this.backToEstimate());
+      return;
+    }
+    if (!fresh.profile) {
+      return;
+    }
+    this.data.set({ estimate: fresh.estimate, profile: fresh.profile });
+    this.failure.set(null);
+    this.syncHistory();
+  }
+
   private async onSaveFailed(failure: unknown): Promise<void> {
     const problem = failure as Partial<ApiProblemDetails> | undefined;
-    if (isLocked(problem)) {
+    if (this.editing && problem?.code === ApiProblemDetailsCode.Estimate_not_draft) {
+      this.failure.set(null);
+      this.leaving = true;
+      await this.leave(() => this.backToEstimate());
+      return;
+    }
+    if (!this.editing && isLocked(problem)) {
       this.failure.set(null);
       this.leaving = true;
       await this.leave(() => this.backToJob());
@@ -616,7 +816,7 @@ export class EstimateFormPage {
       this.taxPrompt.set(true);
       return;
     }
-    if (problem?.code === ApiProblemDetailsCode.Estimate_already_exists) {
+    if (!this.editing && problem?.code === ApiProblemDetailsCode.Estimate_already_exists) {
       await this.openExisting();
       return;
     }
@@ -629,6 +829,83 @@ export class EstimateFormPage {
     this.failure.set(
       problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ? 'conflict' : 'save',
     );
+  }
+
+  /** **Delete** above the footer: "Delete this estimate?" opens, with its Back entry. */
+  protected askDelete(): void {
+    if (!this.editing || this.deleteOpen() || this.busy() || this.sending || this.leaving) {
+      return;
+    }
+    this.deleteOpen.set(true);
+    this.history.enter();
+  }
+
+  /** **Keep estimate**, Esc, the scrim or Back: nothing is sent (the dialog ignores them while busy). */
+  protected closeDelete(): void {
+    if (!this.deleteOpen() || this.deleting()) {
+      return;
+    }
+    this.deleteOpen.set(false);
+    this.history.leave();
+  }
+
+  /**
+   * **Delete** of the dialog, and Try again of the delete banner: `DELETE ?version=N` once. `204` and `404` (already
+   * gone) go to the origin, with no toast; `409` and `estimate.not_draft` go back to the Estimate screen, which reads
+   * again; anything else shows "Couldn't delete…" with Try again.
+   */
+  protected async confirmDelete(): Promise<void> {
+    const estimate = this.estimate();
+    if (!estimate || this.sending || this.leaving || this.reloading()) {
+      return;
+    }
+    this.sending = true;
+    this.deleting.set(true);
+    this.failure.set(null);
+    let gone = false;
+    try {
+      await firstValueFrom(this.estimates.delete(estimate.id, estimate.version), {
+        defaultValue: undefined,
+      });
+      gone = true;
+    } catch (failure: unknown) {
+      if (isNotFound(failure)) {
+        gone = true;
+      } else if (!this.destroyRef.destroyed) {
+        await this.onDeleteFailed(failure);
+      }
+    }
+    if (gone && !this.destroyRef.destroyed) {
+      this.drafts.drop();
+      this.leaving = true;
+      // The history is Job → Estimate → form: the origin is two entries back when the recorded entries show it.
+      await this.leave(() => this.appHistory.backTo(this.origin.url, 2));
+      if (!this.leaving && !this.destroyRef.destroyed) {
+        this.deleteOpen.set(false);
+        this.history.leave();
+      }
+    }
+    if (!this.destroyRef.destroyed) {
+      this.sending = false;
+      this.deleting.set(false);
+    }
+  }
+
+  private async onDeleteFailed(failure: unknown): Promise<void> {
+    const problem = failure as { code?: unknown; status?: unknown } | undefined;
+    if (
+      problem?.code === ApiProblemDetailsCode.Estimate_not_draft ||
+      problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ||
+      problem?.status === 409
+    ) {
+      // The Estimate is not what the form showed: the Estimate screen reads it again.
+      this.leaving = true;
+      await this.leave(() => this.backToEstimate());
+      return;
+    }
+    this.deleteOpen.set(false);
+    this.history.leave();
+    this.failure.set('delete');
   }
 
   /** `estimate.already_exists`: the Job is read again and its Estimate opened; else the save banner. */
@@ -722,6 +999,14 @@ export class EstimateFormPage {
     );
     this.appHistory.back(jobUrlOf(this.jobId));
     return (await ended) instanceof NavigationEnd;
+  }
+
+  /**
+   * Back to the Estimate's own entry (the history stays Job → Estimate), or the Estimate in place of the form when it was
+   * opened directly; the Estimate screen reads again. Resolves `true` when the navigation ended.
+   */
+  private backToEstimate(): Promise<boolean> {
+    return this.appHistory.backTo(estimateUrlOf(this.jobId, this.estimateId));
   }
 }
 

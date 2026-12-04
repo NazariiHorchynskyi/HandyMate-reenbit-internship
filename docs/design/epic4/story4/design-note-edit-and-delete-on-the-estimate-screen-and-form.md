@@ -95,7 +95,7 @@ The history is Job → Estimate → form, so the origin is two entries back.
 4. **Delete button and dialog.** A full-width button with a red outline above the footer, only in edit mode. The dialog is `app-confirm-dialog` with `actionVariant="danger"`: heading "Delete this estimate?", no text, `keepLabel` "Keep estimate", action "Delete", `busy` while the `DELETE` is on its way. **Keep estimate**, Esc, the scrim and Back send nothing. The order and words follow the other delete dialogs (Keep job, Keep visit, Keep item); the BA agreed to use the shared dialog, so the layout `estimate_delete_confirm` is redrawn with Keep estimate first.
 5. **Conflict: D1.** **Reason:** the banner's own words, and no silent overwrite. The 4.1 create form keeps its D1 behaviour (nothing there to lose).
 6. **Dirty check.** The form keeps the saved items and compares the rows with them (the sheet's `items` model), instead of "has items". The edit form's Back entry is held while changed or the picker is open, as now.
-7. **Messages.** `estimate.not_draft` shows "This estimate can't be changed any more." for both Edit and Delete (the BA approved the text). The save and delete failure banners reuse the existing texts; the delete one is "Couldn't delete. Check your signal and try again." with **Try again**, as for the Job and My Items.
+7. **Messages.** `estimate.not_draft` shows "This estimate can't be changed any more." for both Edit and Delete (the BA approved the text). The save and delete failure banners reuse the existing texts; the delete one is "Couldn't delete. Check your signal and try again." with **Try again**. The Job and My Items use "Couldn't save…" for their delete failures; this banner says what failed.
 8. **Status word: E1.** `ESTIMATE_STATUSES[Draft].word` becomes "Pending". The accessible name of the Job's row and the tests that read "Draft" change with it.
 9. **Order of work.** Layouts first (six PNGs in `layouts/estimate-edit/`, 360 px: `estimate_draft_screen`, `estimate_edit_form`, `estimate_delete_confirm`, `job_after_delete`, `estimate_approved_screen`, `estimate_edit_large_text`); the mockup's **Choose items** is drawn **Add item** (4.2-T3) and the Profit text follows Story 3.4. Then the tests, failing, then the build.
 
@@ -124,9 +124,9 @@ The history is Job → Estimate → form, so the origin is two entries back.
 - **Future considerations:** The Estimates list (4.13) will open the Estimate with its own return target, so Delete returns there; nothing else is expected to change.
 
 ## 8. Estimate
-6 Hours, compared with 4.1-T2 (the layouts, 36 tests and a 2 h build, all in one form).
+3 Hours, compared with 4.1-T2 (the layouts, 36 tests and a 2 h build, all in one form).
 
-- layouts, six PNGs at 360 px and 200% text, and the approval – 1 h;
-- failing tests (the Estimate screen, the edit form, saving, closing, save failures, deleting, delete failures) – 2 h;
-- build (route and edit mode, Edit, Delete and dialog, history after Delete, the "Pending" word, existing tests) – 2.5 h;
+- layouts, six PNGs at 360 px and 200% text, and the approval – 0.5 h;
+- failing tests (the Estimate screen, the edit form, saving, closing, save failures, deleting, delete failures) – 1 h;
+- build (route and edit mode, Edit, Delete and dialog, history after Delete, the "Pending" word, existing tests) – 1 h;
 - checks, reviews and the manual check – 0.5 h.
