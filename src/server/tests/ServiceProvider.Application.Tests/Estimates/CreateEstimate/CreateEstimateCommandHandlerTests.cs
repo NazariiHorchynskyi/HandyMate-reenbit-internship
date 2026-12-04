@@ -23,6 +23,7 @@ public sealed class CreateEstimateCommandHandlerTests
     private static readonly EstimateItemInput Valve = new("Valve", 45m, CatalogItemType.Material, true, 2);
 
     private readonly IJobRepository _jobRepository = Substitute.For<IJobRepository>();
+    private readonly IJobInvoiceReader _invoiceReader = Substitute.For<IJobInvoiceReader>();
     private readonly IEstimateRepository _repository = Substitute.For<IEstimateRepository>();
     private readonly IProviderRepository _providerRepository = Substitute.For<IProviderRepository>();
     private readonly IEstimateReader _reader = Substitute.For<IEstimateReader>();
@@ -35,6 +36,7 @@ public sealed class CreateEstimateCommandHandlerTests
     private JobStatus _jobStatus = JobStatus.Active;
     private decimal _taxRate = 8.875m;
     private bool _jobHasEstimate;
+    private bool _jobHasInvoice;
 
     public CreateEstimateCommandHandlerTests()
     {
@@ -51,12 +53,13 @@ public sealed class CreateEstimateCommandHandlerTests
             return _provider;
         });
         _jobRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => NewJob());
+        _invoiceReader.HasInvoiceAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _jobHasInvoice);
         _repository.FindCustomerAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _customer);
         _repository.When(repository => repository.Add(Arg.Any<Estimate>())).Do(call => _added.Add(call.Arg<Estimate>()));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => Details(call.Arg<Guid>()));
         _handler = new CreateEstimateCommandHandler(
-            _jobRepository, _repository, _providerRepository, _reader, _currentProvider, new FixedTimeProvider(UtcNow));
+            _jobRepository, _invoiceReader, _repository, _providerRepository, _reader, _currentProvider, new FixedTimeProvider(UtcNow));
     }
 
     [Fact]
@@ -241,6 +244,105 @@ public sealed class CreateEstimateCommandHandlerTests
         var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), []), CancellationToken.None);
 
         Assert.Equal(CreateEstimateStatus.AlreadyExists, result.Status);
+        Assert.Empty(_added);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    // Design Note 4.5-T1: a Job with an Invoice takes no new Estimate.
+    [Fact]
+    public async Task A_Job_with_an_Invoice_is_invoice_exists_on_jobId_saves_nothing_and_uses_no_number()
+    {
+        _jobHasInvoice = true;
+
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.Invalid, result.Status);
+        Assert.Equal([new EstimateError(EstimateErrorCodes.InvoiceExists, "jobId")], result.Errors);
+        Assert.Empty(_added);
+        Assert.Equal(0, _provider.LastEstimateNumber);
+        _repository.DidNotReceiveWithAnyArgs().Add(default!);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task The_Invoice_is_asked_once_for_the_Job_that_was_read()
+    {
+        await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        await _invoiceReader.Received(1).HasInvoiceAsync(_job.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task With_no_Invoice_the_Estimate_is_made_as_before()
+    {
+        _jobHasInvoice = false;
+
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.Created, result.Status);
+        Assert.Single(_added);
+        Assert.Equal(1, _provider.LastEstimateNumber);
+    }
+
+    [Fact]
+    public async Task A_missing_or_another_Providers_Job_is_not_found_and_the_Invoice_is_not_asked()
+    {
+        _jobHasInvoice = true;
+        _jobRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Job?)null);
+
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.NotFound, result.Status);
+        await _invoiceReader.DidNotReceiveWithAnyArgs().HasInvoiceAsync(default, default);
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Canceled, JobErrorCodes.JobLocked)]
+    [InlineData(JobStatus.Completed, JobErrorCodes.CompletedLocked)]
+    public async Task The_lock_is_answered_before_the_Invoice_and_the_Invoice_is_not_asked(JobStatus status, string code)
+    {
+        _jobHasInvoice = true;
+        _jobStatus = status;
+
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal([new EstimateError(code, "jobId")], result.Errors);
+        await _invoiceReader.DidNotReceiveWithAnyArgs().HasInvoiceAsync(default, default);
+    }
+
+    [Fact]
+    public async Task The_existing_Estimate_is_answered_before_the_Invoice()
+    {
+        _jobHasInvoice = true;
+        _jobHasEstimate = true;
+
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.AlreadyExists, result.Status);
+        Assert.Empty(_added);
+    }
+
+    [Fact]
+    public async Task The_Invoice_is_answered_before_the_items_the_item_count_the_item_fields_and_the_tax_rate()
+    {
+        _jobHasInvoice = true;
+        _taxRate = 0m;
+
+        IReadOnlyList<EstimateItemInput?>[] bodies =
+        [
+            [],
+            [.. Enumerable.Repeat(Valve, 21)],
+            [Valve with { Quantity = 0 }],
+            [Valve],
+        ];
+
+        foreach (var items in bodies)
+        {
+            var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), items), CancellationToken.None);
+
+            Assert.Equal([new EstimateError(EstimateErrorCodes.InvoiceExists, "jobId")], result.Errors);
+        }
+
         Assert.Empty(_added);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }

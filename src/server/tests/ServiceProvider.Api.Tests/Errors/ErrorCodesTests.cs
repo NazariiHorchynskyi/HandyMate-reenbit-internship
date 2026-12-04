@@ -108,6 +108,13 @@ public sealed partial class ErrorCodesTests
     }
 
     [Fact]
+    public void The_Estimate_invoice_code_is_published_with_its_public_string()
+    {
+        Assert.Equal("estimate.invoice_exists", EstimateErrorCodes.InvoiceExists);
+        Assert.Contains("estimate.invoice_exists", ErrorCodes.All);
+    }
+
+    [Fact]
     public void Every_Estimate_item_field_code_from_Application_is_published()
     {
         var itemCodes = CodesOf(typeof(EstimateItemErrorCodes));

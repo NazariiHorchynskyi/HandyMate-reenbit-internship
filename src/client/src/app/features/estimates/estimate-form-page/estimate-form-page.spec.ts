@@ -527,6 +527,23 @@ describe('EstimateFormPage', () => {
     }
   });
 
+  // Design Note 4.5-T1: a Job with an Invoice takes no Estimate; the form leaves as it does for job.locked.
+  it('on estimate.invoice_exists on jobId closes the form with no banner and the Job is read again', async () => {
+    create.mockReturnValue(
+      throwError(() => lockedBy('estimate.invoice_exists' as ApiFieldErrorCode)),
+    );
+    await openForm();
+    await giveItems();
+    const readsBefore = jobScreenGet.mock.calls.length;
+
+    save().click();
+    await settle();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain("Couldn't save");
+    expect(jobScreenGet.mock.calls.length).toBeGreaterThan(readsBefore);
+  });
+
   it('on estimate.already_exists reads the Job again and opens the Estimate it now shows, with no banner', async () => {
     create.mockReturnValue(throwError(alreadyExists));
     await openForm();

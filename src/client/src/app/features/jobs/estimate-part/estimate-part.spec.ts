@@ -107,6 +107,45 @@ describe('EstimatePart', () => {
     expect(controls('Add estimate')).toHaveLength(0);
   });
 
+  // Design Note 4.5-T1, matrix "Part: row" (mockup 2): an answered Estimate shows the same row, with its chip and ›.
+  it('with an Approved Estimate shows "Estimate E-0001", "Created 11/20/2026", "$187.43", the Approved chip and ›, and no Add estimate', async () => {
+    await show({
+      ...ESTIMATE,
+      status: EstimateStatus.Approved,
+      createdOn: '2026-11-20',
+      total: 187.43,
+    });
+
+    const rows = controls('Estimate E-0001');
+    expect(rows).toHaveLength(1);
+    const row = rows[0];
+    expect(text(row)).toContain('Estimate E-0001');
+    expect(text(row)).toContain('Created 11/20/2026');
+    expect(text(row)).toContain('$187.43');
+    const chip = row.querySelector('app-status-chip');
+    expect(chip && text(chip)).toBe('Approved');
+    expect(chip?.classList).toContain('chip-success');
+    expect(row.querySelector('app-icon[name="chevron-right"]')).not.toBeNull();
+    expect(text(root())).not.toContain('No estimate yet.');
+    expect(controls('Add estimate')).toHaveLength(0);
+  });
+
+  // Developer decision D2 (Design Note 4.5-T1): the chip keeps the 4.1-T2 colours, so Canceled stays danger.
+  it('keeps the 4.1-T2 chip colours: Draft neutral, Approved success, Not approved warning, Canceled danger', async () => {
+    const families: Record<EstimateStatus, string> = {
+      [EstimateStatus.Draft]: 'chip-neutral',
+      [EstimateStatus.Approved]: 'chip-success',
+      [EstimateStatus.NotApproved]: 'chip-warning',
+      [EstimateStatus.Canceled]: 'chip-danger',
+    };
+
+    for (const [status, family] of Object.entries(families)) {
+      await show({ ...ESTIMATE, status: status as EstimateStatus });
+
+      expect(root().querySelector('app-status-chip')?.classList, status).toContain(family);
+    }
+  });
+
   it('the row is one link or button named by the number, and a tap emits opened', async () => {
     await show(ESTIMATE);
 

@@ -202,6 +202,28 @@ describe('JobPage: the Estimate part', () => {
     expect(url()).toBe(`/jobs/${ID}/estimates/e-1`);
   });
 
+  // Design Note 4.5-T1: Add estimate follows canAddEstimate(job), an Active Job with no Estimate.
+  it('an Active Job with an Estimate shows its row and no Add estimate', async () => {
+    await open(job({ estimate: ESTIMATE }));
+
+    expect(controls('Estimate E-0001')).toHaveLength(1);
+    expect(text(root())).not.toContain('No estimate yet.');
+    expect(controls('Add estimate')).toHaveLength(0);
+  });
+
+  it('a Job read again with no Estimate (after its Draft was deleted) shows "No estimate yet." with Add estimate again', async () => {
+    await open(job({ estimate: ESTIMATE }));
+    expect(controls('Add estimate')).toHaveLength(0);
+    await harness.navigateByUrl('/jobs');
+    await settle();
+
+    await open(job());
+
+    expect(controls('Estimate E-0001')).toHaveLength(0);
+    expect(text(root())).toContain('No estimate yet.');
+    expect(controls('Add estimate')).toHaveLength(1);
+  });
+
   it('a Completed and a Canceled Job with no Estimate show "No estimate yet." with no Add estimate', async () => {
     for (const shown of [
       job({ status: JobStatus.Completed, paidOn: '2026-11-24' }),
