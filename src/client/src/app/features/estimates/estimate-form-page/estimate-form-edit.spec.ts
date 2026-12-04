@@ -7,6 +7,7 @@ import { Router, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
 import {
+  ApiFieldErrorCode,
   ApiProblemDetailsCode,
   CreateEstimateItemRequest,
   EstimateResponse,
@@ -62,6 +63,17 @@ function offline(): unknown {
 
 function problem(status: number, code: ApiProblemDetailsCode): unknown {
   return { type: 't', title: 'x', status, code };
+}
+
+/** What the server sends for an Estimate that is not a Draft: `400 validation.failed` with the code on `id`. */
+function notDraft(): unknown {
+  return {
+    type: 't',
+    title: 'x',
+    status: 400,
+    code: ApiProblemDetailsCode.Validation_failed,
+    errors: [{ field: 'id', code: ApiFieldErrorCode.Estimate_not_draft }],
+  };
 }
 
 describe('EstimateFormPage in edit mode', () => {
@@ -389,9 +401,7 @@ describe('EstimateFormPage in edit mode', () => {
   });
 
   it('estimate.not_draft on Save closes the form and shows the Estimate screen', async () => {
-    update.mockReturnValueOnce(
-      throwError(() => problem(400, ApiProblemDetailsCode.Estimate_not_draft)),
-    );
+    update.mockReturnValueOnce(throwError(() => notDraft()));
     await openEdit();
     await changeQuantity();
     getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
@@ -401,6 +411,69 @@ describe('EstimateFormPage in edit mode', () => {
 
     expect(url()).toBe(ESTIMATE_URL);
     expect(button('Edit')).toBeNull();
+  });
+
+  it('estimate.not_draft on Save shows no save-failure banner and sends nothing again', async () => {
+    update.mockReturnValueOnce(throwError(() => notDraft()));
+    await openEdit();
+    await changeQuantity();
+    getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(text(root())).not.toContain("Couldn't save");
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it('a 404 on Save (the Estimate was deleted elsewhere) leaves for where the Estimate was opened from, with no banner', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+    );
+    await openEdit();
+    await changeQuantity();
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain("Couldn't save");
+  });
+
+  it('a 404 when the edit form reads the Estimate leaves for where it was opened from, with no load error and no Try again that cannot work', async () => {
+    await harness.navigateByUrl(JOB_URL);
+    await settle();
+    await harness.navigateByUrl(ESTIMATE_URL);
+    await settle();
+    getEstimate.mockReturnValue(
+      throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+    );
+
+    await TestBed.inject(Router).navigateByUrl(EDIT_URL, {
+      state: { returnTarget: { label: 'Job', url: JOB_URL } },
+    });
+    await settle();
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(button('Try again')).toBeNull();
+  });
+
+  it('a 404 on Reload (the Estimate was deleted elsewhere) leaves for where it was opened from', async () => {
+    update.mockReturnValueOnce(
+      throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+    );
+    await openEdit();
+    await changeQuantity();
+    await tap(save(), 'Save');
+    getEstimate.mockReturnValue(
+      throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+    );
+
+    await tap(button('Reload'), 'Reload');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
   });
 
   it('a direct URL of the edit form of an Estimate that is not a Draft opens the Estimate screen in place', async () => {
@@ -580,9 +653,7 @@ describe('EstimateFormPage in edit mode', () => {
     });
 
     it('estimate.not_draft returns to the Estimate screen, which reads again', async () => {
-      remove.mockReturnValueOnce(
-        throwError(() => problem(400, ApiProblemDetailsCode.Estimate_not_draft)),
-      );
+      remove.mockReturnValueOnce(throwError(() => notDraft()));
       const confirm = await openDelete();
       getEstimate.mockReturnValue(of({ ...savedEstimate(), status: EstimateStatus.Approved }));
 
@@ -591,6 +662,7 @@ describe('EstimateFormPage in edit mode', () => {
 
       expect(url()).toBe(ESTIMATE_URL);
       expect(button('Edit')).toBeNull();
+      expect(text(root())).not.toContain(DELETE_ERROR);
     });
 
     it('a 409 returns to the Estimate screen, which reads again', async () => {
