@@ -389,7 +389,7 @@ describe('EstimateFormPage', () => {
     expect(create).toHaveBeenCalledOnce();
   });
 
-  it('after Save opens the read-only Estimate with "‹ Job", "Estimate E-0001", Draft and the Created date, sending nothing more', async () => {
+  it('after Save opens the read-only Estimate with "‹ Job", "Estimate E-0001", Pending and the Created date, sending nothing more', async () => {
     create.mockReturnValue(of(savedEstimate()));
     await openForm();
     await giveItems();
@@ -401,7 +401,7 @@ describe('EstimateFormPage', () => {
     expect(headerBack(root(), 'Job')).not.toBeNull();
     const whole = text(root());
     expect(whole).toContain('Estimate E-0001');
-    expect(whole).toContain(EstimateStatus.Draft);
+    expect(whole).toContain('Pending');
     expect(whole).toContain('Created 12/01/2026');
     expect(whole).not.toContain('Sent');
     for (const name of ['Cancel', 'Save', 'Choose items']) {
