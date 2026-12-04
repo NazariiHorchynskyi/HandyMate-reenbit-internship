@@ -12,8 +12,9 @@ import { formatCurrency, formatDate } from '../../../shared/formatting/formattin
 import { initialsOf } from '../../../shared/formatting/initials';
 import { formatPhone } from '../../../shared/formatting/phone';
 import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
+import { EstimateTaxSettings, estimateTotals } from '../estimate-money';
 import { EstimateLine } from '../estimate-line/estimate-line';
-import { EstimateTotals } from '../estimate-totals/estimate-totals';
+import { EstimateTaxLine, EstimateTotals } from '../estimate-totals/estimate-totals';
 
 /** The company block: the Company profile before Save, the Estimate's live block after it. */
 export interface EstimateSheetCompany {
@@ -52,6 +53,18 @@ function phoneParts(phone: string): readonly string[] {
 /** The two grey rows that stand for no Line items. */
 const EMPTY_ROWS: readonly number[] = [0, 1];
 
+/** The totals the server stored with a saved Estimate, shown as they are (Design Note 4.3-T2 build, B1). In USD. */
+export interface EstimateStoredTotals {
+  readonly subtotal: number;
+  /** None when the Estimate has no tax. */
+  readonly taxName?: string;
+  /** In percent; none or 0 when the Estimate has no tax. */
+  readonly taxRate?: number;
+  /** None when the Estimate has no tax. */
+  readonly tax?: number;
+  readonly total: number;
+}
+
 /** Makes the ids of each sheet unique, so two sheets can share a page (the Customer's page of 4.5). */
 let nextId = 1;
 
@@ -61,8 +74,9 @@ let nextId = 1;
  * light blue when there is none or its link no longer opens; the business name, each phone and the address), a
  * divider, the number line (`heading`: "Number and date after Save" when `null`, else "Estimate E-0001", the status
  * chip and "Created MM/DD/YYYY"), the Job title with a slot at its end (`[appEstimateTitleEnd]`, for Choose job later),
- * the For card (no input look), "Items", the Line items, and the totals: Subtotal = Σ unit price × quantity, Tax $0.00
- * and Total = Subtotal until tax comes (4.3). The new Estimate form, the Estimate screen and later the Customer's page
+ * the For card (no input look), "Items", the Line items, and the totals: worked out live from `items` and
+ * `taxSettings` by `estimateTotals` (the form), or the `stored` ones of a saved Estimate as they are (the Estimate
+ * screen; Design Note 4.3-T2 build, decision 2). The new Estimate form, the Estimate screen and later the Customer's page
  * (4.5) share it.
  *
  * `items` are the Line items on the sheet; the form binds them two-way, and the Item picker of 4.2 writes into them.
@@ -85,6 +99,10 @@ export class EstimateSheet {
   /** The new Estimate form: the empty rows and Add item. */
   readonly editable = input(false);
   readonly items = model<readonly CreateEstimateItemRequest[]>([]);
+  /** The tax settings the totals are worked out with (the profile's on the form); `null` for none. */
+  readonly taxSettings = input<EstimateTaxSettings | null>(null);
+  /** The totals a saved Estimate stored: shown as they are, in place of working them out. */
+  readonly stored = input<EstimateStoredTotals | null>(null);
 
   protected readonly emptyRows = EMPTY_ROWS;
   private readonly uid = nextId++;
@@ -121,17 +139,30 @@ export class EstimateSheet {
     };
   });
 
-  /** Σ unit price × quantity, counted in whole cents. */
-  private readonly subtotalAmount = computed(
-    () =>
-      this.items().reduce(
-        (cents, item) => cents + Math.round((item.unitPrice ?? 0) * 100) * (item.quantity ?? 1),
-        0,
-      ) / 100,
-  );
-
-  protected readonly subtotal = computed(() => formatCurrency(this.subtotalAmount()));
-  /** No tax until 4.3. */
-  protected readonly tax = formatCurrency(0);
-  protected readonly total = computed(() => formatCurrency(this.subtotalAmount()));
+  /** Subtotal, the tax line and Total as the totals block shows them. */
+  protected readonly totals = computed(() => {
+    const stored = this.stored();
+    if (stored) {
+      const taxLine: EstimateTaxLine | null =
+        stored.tax !== undefined && stored.taxRate
+          ? { name: stored.taxName || undefined, rate: stored.taxRate, amount: stored.tax }
+          : null;
+      return {
+        subtotal: formatCurrency(stored.subtotal),
+        taxLine,
+        total: formatCurrency(stored.total),
+      };
+    }
+    const settings = this.taxSettings();
+    const cents = estimateTotals(this.items(), settings?.rate);
+    const taxLine: EstimateTaxLine | null =
+      cents.tax === null || !settings
+        ? null
+        : { name: settings.name || undefined, rate: settings.rate, amount: cents.tax / 100 };
+    return {
+      subtotal: formatCurrency(cents.subtotal / 100),
+      taxLine,
+      total: formatCurrency(cents.total / 100),
+    };
+  });
 }

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CatalogItemType, CreateEstimateItemRequest } from '../../../api/generated/api-client';
-import { ITEMS, accessibleName, text } from '../estimates.testing';
+import { ITEMS, TAX_LINE, accessibleName, text } from '../estimates.testing';
 import { EstimateSheet, EstimateSheetCompany } from './estimate-sheet';
 
 /*
@@ -59,7 +59,8 @@ describe('EstimateSheet', () => {
     fixture.detectChanges();
   }
 
-  it('counts unit price × quantity in cents: 3 × $12.35 and 1 × $90.00 are $127.05, with Tax $0.00', async () => {
+  // Changed in 4.3-T2 (Design Note 4.3-T2 tests, section 4.4): the "Tax $0.00" placeholder row is gone.
+  it('counts unit price × quantity in cents: 3 × $12.35 and 1 × $90.00 are $127.05, with no tax line and no tax settings', async () => {
     await show([
       {
         name: 'Edging, per bed',
@@ -79,7 +80,7 @@ describe('EstimateSheet', () => {
 
     const whole = text(root());
     expect(whole).toMatch(/Subtotal\s*\$127\.05/);
-    expect(whole).toMatch(/Tax\s*\$0\.00/);
+    expect(whole).not.toMatch(TAX_LINE);
     expect(whole).toMatch(/Total\s*\$127\.05/);
   });
 

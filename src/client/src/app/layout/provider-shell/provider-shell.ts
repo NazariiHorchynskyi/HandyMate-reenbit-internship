@@ -9,6 +9,7 @@ import { BannerOutlet } from '../../shared/ui/banner/banner-outlet';
 import { ToastOutlet } from '../../shared/ui/toast/toast-outlet';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { CompanyProfileDraftService } from '../../features/company-profile/company-profile-draft.service';
+import { EstimateDraftService } from '../../features/estimates/estimate-draft.service';
 import { TaxAndTimeZoneService } from '../../features/tax-and-time-zone/tax-and-time-zone.service';
 import { AppHistoryService } from './app-history.service';
 import { APP_HISTORY } from '../../shared/history/app-history';
@@ -52,6 +53,9 @@ import { ViewportService } from './viewport.service';
     CompanyProfileDraftService,
     CurrentUserService,
     EMAIL_UNVERIFIED_BANNER_SOURCE,
+    // The new Estimate's Line items kept over the trip to Tax & Time zone; destroyed with the shell (Design Note
+    // 4.3-T2 build, decision 4).
+    EstimateDraftService,
     // The sheet over the live screen (New job) and its history entry; destroyed with the shell (Design Note 3.1-T2c).
     ProviderSheetService,
     // P-23 keeps unsaved values after Back; destroyed with the shell on Sign out (Design Note 1.8-T3).

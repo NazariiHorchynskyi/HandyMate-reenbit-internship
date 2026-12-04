@@ -34,6 +34,7 @@ import {
   JOB_TITLE,
   ME,
   OtherScreen,
+  TAX_LINE,
   accessibleName,
   companyProfile,
   controlsNamed,
@@ -273,7 +274,7 @@ describe('EstimateFormPage', () => {
       'Items',
       'Add item',
       'Subtotal',
-      'Tax',
+      // 4.3-T2: no tax line with no Line items (Design Note 4.3-T2 tests, section 4.4).
       'Total',
       'Cancel',
       'Save',
@@ -301,13 +302,14 @@ describe('EstimateFormPage', () => {
     expect(logo!.getAttribute('src')).toBe('https://blob.example.com/logos/p-1.png?sig=x');
   });
 
-  it('with no Line items shows two empty rows, Subtotal, Tax and Total $0.00, and Save inactive', async () => {
+  // Changed in 4.3-T2 (Design Note 4.3-T2 tests, section 4.4): the "Tax $0.00" placeholder row is gone.
+  it('with no Line items shows two empty rows, Subtotal and Total $0.00 with no tax line, and Save inactive', async () => {
     await openForm();
 
     expect(root().querySelectorAll('.empty-row')).toHaveLength(2);
     const whole = text(root());
     expect(whole).toMatch(total('Subtotal', '$0.00'));
-    expect(whole).toMatch(total('Tax', '$0.00'));
+    expect(whole).not.toMatch(TAX_LINE);
     expect(whole).toMatch(total('Total', '$0.00'));
     expect(button('Add item')).not.toBeNull();
     expect(isInactive(save())).toBe(true);
@@ -343,7 +345,8 @@ describe('EstimateFormPage', () => {
     expect(whole).not.toContain('(555) 013-4472');
   });
 
-  it('with Line items makes Save active, with Subtotal and Total $275.00, Tax $0.00 and no empty rows', async () => {
+  // Changed in 4.3-T2 (Design Note 4.3-T2 tests, section 4.4): the tax line at the profile's 8.25%.
+  it('with Line items makes Save active, with Subtotal $275.00, "Sales tax (8.25%)" $7.43, Total $282.43 and no empty rows', async () => {
     await openForm();
 
     await giveItems();
@@ -351,8 +354,8 @@ describe('EstimateFormPage', () => {
     expect(isInactive(save())).toBe(false);
     const whole = text(root());
     expect(whole).toMatch(total('Subtotal', '$275.00'));
-    expect(whole).toMatch(total('Tax', '$0.00'));
-    expect(whole).toMatch(total('Total', '$275.00'));
+    expect(whole).toMatch(/Sales tax \(8\.25%\)\s*\$7\.43/);
+    expect(whole).toMatch(total('Total', '$282.43'));
     expect(root().querySelectorAll('.empty-row')).toHaveLength(0);
   });
 
