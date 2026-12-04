@@ -15,7 +15,8 @@ const ESTIMATE: EstimateSummaryResponse = {
   number: 'E-0001',
   status: EstimateStatus.Draft,
   createdOn: '2026-12-01',
-  total: 275,
+  // The stored Total with tax, $275.00 + $7.43, so the row shows the Total and not a Subtotal (4.3-T2).
+  total: 282.43,
 };
 
 @Component({
@@ -100,7 +101,7 @@ describe('EstimatePart', () => {
     const whole = text(root());
     expect(whole).toContain('Estimate E-0001');
     expect(whole).toContain('Created 12/01/2026');
-    expect(whole).toContain('$275.00');
+    expect(whole).toContain('$282.43');
     expect(whole).toContain('Draft');
     expect(whole).not.toContain('No estimate yet.');
     expect(controls('Add estimate')).toHaveLength(0);

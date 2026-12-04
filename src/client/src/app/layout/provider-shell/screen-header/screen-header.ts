@@ -44,7 +44,11 @@ interface HeaderState {
   imports: [Icon],
   template: `
     <header class="header">
-      <div class="bar" [class.centred]="override.back() !== null">
+      <div
+        class="bar"
+        [class.centred]="override.back() !== null"
+        [class.stacked]="override.back()?.stacked === true"
+      >
         @if (override.back(); as worded) {
           <button
             type="button"
