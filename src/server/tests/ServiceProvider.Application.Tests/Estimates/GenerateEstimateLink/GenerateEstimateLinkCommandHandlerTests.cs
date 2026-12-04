@@ -152,6 +152,18 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         Assert.Equal(GenerateEstimateLinkStatus.NotFound, result.Status);
     }
 
+    [Fact]
+    public async Task Generate_while_the_link_works_on_an_Estimate_deleted_before_the_read_is_not_found()
+    {
+        _estimate!.GenerateLink(UtcNow.AddDays(-1));
+        _readBack = null;
+
+        var result = await _handler.HandleAsync(new GenerateEstimateLinkCommand(_estimate.Id), CancellationToken.None);
+
+        Assert.Equal(GenerateEstimateLinkStatus.NotFound, result.Status);
+        await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     private static Estimate NewDraft()
     {
         var provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/Chicago");

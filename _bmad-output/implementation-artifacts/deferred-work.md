@@ -436,4 +436,8 @@
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t1-estimate-link-api.md`
   summary: A link sent to the wrong person can't be stopped or replaced: the token is kept for good (the BA's decision of 4 Dec 2026), so the only way is to wait for the 7 days. Question for the BA: is a "New link" (a new token) needed?
-  evidence: Real, by design (4.6-T1 blind review). The Design Note notes that a hash column or a new token can be added later without breaking links already sent.
+  evidence: Real, by design (4.6-T1 blind review). The Design Note notes that a hash column or a new token can be added later without breaking links already sent. Today Cancel then Move to Active stops the link early, but the next Generate brings the same token back (4.6-T1 `bmad-review`).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t1-estimate-link-api.md`
+  summary: `npm run check` fails at test and build: the client fixtures typed as `EstimateResponse` (`features/estimates/estimates.testing.ts` `savedEstimate()`, `estimate.service.spec.ts` `ESTIMATE`) lack the 4.3-T1 money fields and now the four 4.6-T1 fields (`link`, `linkExpiresAt`, `approvedOn`, `customerComment`); the `EstimateSummaryResponse` fixtures lack `total` (TS2741) and `estimate-part.ts` reads `subtotal` from an index signature (TS4111).
+  evidence: Real, from before this change (4.3-T1 contract drift), made wider by 4.6-T1; from `bmad-review` (verification-gap and adversarial lenses). Outside 4.6-T1's files (`src/app/api` only); fix before or in 4.6-T2.

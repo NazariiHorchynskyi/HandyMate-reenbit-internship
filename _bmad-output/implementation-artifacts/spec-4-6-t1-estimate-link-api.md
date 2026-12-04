@@ -99,6 +99,15 @@ context:
 | `EstimateChange` summary names only make and edit (blind) | low | patch | Now also used by Generate link; summary updated. |
 | `AddEstimatesMigrationTests` lists the new columns; collation and filter untested (blind) | false | rejected | 4.3-T1 updated the same list for its columns; `AddEstimateLinkMigrationTests` checks the collation and the filter (committed in `ad38012a`, outside the diff). |
 | The client types the four fields as `string \| undefined` while the API sends null (blind) | low | rejected | The project-wide NSwag setting, the same as `taxName` and `customerPhone`; not caused by this change. |
+| `bmad-review`: an Estimate canceled between the load and the read back answers 200 with the Canceled body (edge) | low | rejected | The body shows the Estimate as it is now; Cancel keeps the link by design. |
+| `bmad-review`: client fixtures typed as `EstimateResponse` lack the new fields, so `npm run check` stays red (verification gap, adversarial) | real | defer | Outside `src/app/api`; the build already failed from 4.3-T1; filed in `deferred-work.md`. |
+| `bmad-review`: the `link` doc doesn't say a non-Draft Estimate keeps its link (adversarial) | low | patch | One clause added to the DTO doc; `openapi.json` and the client regenerated. |
+| `bmad-review`: the repository concurrency comment is one long line and names only a second Generate (adversarial) | low | patch | Wrapped; it now names an edit, cancel or delete loaded before a first Generate. |
+| `bmad-review`: a token clash 500 logs the SQL message with the token (adversarial) | low | rejected | The same 2^-128 case as the first row; a branch for it is not worth its code. |
+| `bmad-review`: 409 on a request with no `version`; two renewals both save, last time wins (adversarial) | low | rejected | Design Note decision 5; both renewals give a working link, the client re-reads. |
+| `bmad-review`: no CHECK on the token's form; `linkExpiresAt` not called UTC; screen clock advice (adversarial) | low | rejected | Only `EstimateLinkToken.New()` writes a token; `date-time` carries its offset; screen advice is 4.6-T2's. |
+| `bmad-review`: no test for a working link on an Estimate deleted before the read (adversarial) | low | patch | Application test added: `NotFound`, no save. |
+| `bmad-review`: the revoke entry has no workaround (adversarial) | low | patch | `deferred-work.md` entry now says Cancel then Move to Active stops it, and Generate brings the same token back. |
 
 ## Verification
 

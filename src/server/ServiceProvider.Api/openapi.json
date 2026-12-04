@@ -5046,7 +5046,7 @@
           },
           "link": {
             "type": "string",
-            "description": "The full link of the Customer's page, e.g. `https://app.example.com/e/{token}`, while it works; null when never generated, expired, or after the Job was moved back to Active.",
+            "description": "The full link of the Customer's page, e.g. `https://app.example.com/e/{token}`, while it works, also on an Estimate that is no longer a Draft; null when never generated, expired, or after the Job was moved back to Active.",
             "nullable": true
           },
           "linkExpiresAt": {

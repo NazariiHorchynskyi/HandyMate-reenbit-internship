@@ -4176,7 +4176,7 @@ export interface EstimateResponse {
     /** The Line items in the order they were entered in; their ids are new after every edit. */
     items: EstimateItemResponse[];
     company: EstimateCompanyResponse;
-    /** The full link of the Customer's page, e.g. `https://app.example.com/e/{token}`, while it works; null when never generated, expired, or after the Job was moved back to Active. */
+    /** The full link of the Customer's page, e.g. `https://app.example.com/e/{token}`, while it works, also on an Estimate that is no longer a Draft; null when never generated, expired, or after the Job was moved back to Active. */
     link: string | undefined;
     /** When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time. */
     linkExpiresAt: string | undefined;
