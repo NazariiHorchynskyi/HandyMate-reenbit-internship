@@ -427,3 +427,13 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-3-t2-estimate-tax.md`
   summary: Move the "state of the navigation, else of the history entry" read, now in `JobPage.openedFromHome`, `EstimateFormPage.draftMark` and `TaxAndTimeZonePage.returnTarget`, into one `shared/history/` helper.
   evidence: Real (low), from `bmad-review` (adversarial lens) and the build review; three copies of one rule can drift.
+
+## Deferred from: 4.6-T1 build (estimate link API, 2026-12-04)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t1-estimate-link-api.md`
+  summary: No API test proves that a lost Generate link save (`GenerateEstimateLinkStatus.ChangedElsewhere`) answers `409 resource.changed_elsewhere`; only the handler and the repository race are tested.
+  evidence: Real (low), from the 4.6-T1 verification-gap review. Closing it needs a substituted `IEstimateRepository` in `ApiFactory` that returns `ChangedElsewhere`; the mapping is one line, the same as for Edit.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t1-estimate-link-api.md`
+  summary: A link sent to the wrong person can't be stopped or replaced: the token is kept for good (the BA's decision of 4 Dec 2026), so the only way is to wait for the 7 days. Question for the BA: is a "New link" (a new token) needed?
+  evidence: Real, by design (4.6-T1 blind review). The Design Note notes that a hash column or a new token can be added later without breaking links already sent.
