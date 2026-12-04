@@ -9,7 +9,7 @@ import { StatusChip, StatusFamily } from '../../../shared/ui/status-chip/status-
 interface EstimateRowView {
   readonly number: string;
   readonly created: string;
-  readonly subtotal: string;
+  readonly total: string;
   readonly word: string;
   readonly family: StatusFamily;
   readonly label: string;
@@ -19,7 +19,7 @@ interface EstimateRowView {
  * The Estimate part of the Job screen, after Visits (Design Note 4.1-T2 build, decision 6; layouts `job_no_estimate`
  * and `job_with_estimate`): the heading "Estimate", then "No estimate yet." with **Add estimate** (only when `canAdd`:
  * an Active Job), or the Estimate's row as one button: "Estimate E-0001" in bold and "Created MM/DD/YYYY" on the left,
- * the Subtotal over the status chip on the right, then ›. The row opens the Estimate (`opened`).
+ * the Total over the status chip on the right, then ›. The row opens the Estimate (`opened`).
  */
 @Component({
   selector: 'app-estimate-part',
@@ -47,14 +47,14 @@ export class EstimatePart {
     const look = estimateStatusLook(estimate.status);
     const number = `Estimate ${estimate.number}`;
     const created = `Created ${formatDate(estimate.createdOn)}`;
-    const subtotal = formatCurrency(estimate.subtotal);
+    const total = formatCurrency(estimate.total);
     return {
       number,
       created,
-      subtotal,
+      total,
       word: look.word,
       family: look.family,
-      label: `${number}, ${created}, ${subtotal}, ${look.word}`,
+      label: `${number}, ${created}, ${total}, ${look.word}`,
     };
   });
 }

@@ -54,7 +54,7 @@
   }
 }
 
-// The number and the date on the left, the Subtotal and the chip on the right (job_with_estimate_360).
+// The number and the date on the left, the Total and the chip on the right (job_with_estimate_360).
 .main {
   display: flex;
   flex: 1 1 auto;
@@ -98,7 +98,7 @@
   color: var(--color-ink-secondary);
 }
 
-.subtotal {
+.total {
   @include typography('amount');
 
   white-space: nowrap;
@@ -111,7 +111,7 @@
 }
 
 // Under 16 rem (large text: the row is about 18.6 rem wide on a 360 px phone at normal text, 12.4 rem at 150%) the
-// two sides stack, as the Line item rows do: the number and the date get the whole width, the Subtotal and the chip
+// two sides stack, as the Line item rows do: the number and the date get the whole width, the Total and the chip
 // go under them. The › stays on the right.
 @container (max-width: 16rem) {
   .main {

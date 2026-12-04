@@ -198,7 +198,7 @@ public sealed partial class JobsControllerTests
         var provider = await SignUpAsync(client);
         var first = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
         var firstId = first.GetProperty("id").GetGuid();
-        using var created = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(firstId), ValidEstimateBody());
+        using var created = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(firstId), UntaxedEstimateBody());
         var estimateId = (await ReadJsonAsync(created)).GetProperty("id").GetGuid();
         using (var read = await SendAsync(client, provider, HttpMethod.Get, JobUrl(firstId)))
         {
@@ -216,7 +216,7 @@ public sealed partial class JobsControllerTests
         }
 
         var second = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
-        using var next = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(second.GetProperty("id").GetGuid()), ValidEstimateBody());
+        using var next = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(second.GetProperty("id").GetGuid()), UntaxedEstimateBody());
         Assert.Equal("E-0002", (await ReadJsonAsync(next)).GetProperty("number").GetString());
     }
 
@@ -231,7 +231,7 @@ public sealed partial class JobsControllerTests
         var provider = await SignUpAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
         var jobId = created.GetProperty("id").GetGuid();
-        using var estimate = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), ValidEstimateBody());
+        using var estimate = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), UntaxedEstimateBody());
         var estimateId = (await ReadJsonAsync(estimate)).GetProperty("id").GetGuid();
         // Nothing sets these two statuses yet (Story 4.6), so the row is changed the way the Customer's answer will.
         await using (var scope = factory.Services.CreateAsyncScope())

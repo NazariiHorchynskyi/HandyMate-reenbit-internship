@@ -843,6 +843,9 @@ public sealed partial class JobsControllerTests
 
     private static object ValidEstimateBody() => new { items = new[] { EstimateItem("Valve", 45m, "Material", true, 2) } };
 
+    /// <summary>A valid body with no Taxable item, so it saves for a Provider that has not set up a tax rate.</summary>
+    private static object UntaxedEstimateBody() => new { items = new[] { EstimateItem("Valve", 45m, "Material", false, 2) } };
+
     /// <summary>Makes a Customer, a Job and its Estimate of the Provider; returns the Job id and the Estimate as the API answered.</summary>
     private static async Task<(Guid JobId, JsonElement Estimate)> CreateEstimateAsync(HttpClient client, SignedUpProvider provider)
     {

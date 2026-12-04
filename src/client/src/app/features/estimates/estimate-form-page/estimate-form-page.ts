@@ -768,9 +768,9 @@ function isLocked(problem: Partial<ApiProblemDetails> | undefined): boolean {
 function isTaxRateRequired(problem: Partial<ApiProblemDetails> | undefined): boolean {
   return (
     problem?.code === ApiProblemDetailsCode.Validation_failed &&
-    (problem.errors ?? []).some(
+    (Array.isArray(problem.errors) ? problem.errors : []).some(
       (fieldError) =>
-        fieldError.field === 'items' &&
+        fieldError?.field === 'items' &&
         fieldError.code === ApiFieldErrorCode.Estimate_tax_rate_required,
     )
   );

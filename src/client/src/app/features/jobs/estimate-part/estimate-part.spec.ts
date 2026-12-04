@@ -94,7 +94,7 @@ describe('EstimatePart', () => {
     expect(controls('Add estimate')).toHaveLength(0);
   });
 
-  it('with an Estimate shows one row: the number, the Created date, the Subtotal and Draft, and no Add estimate', async () => {
+  it('with an Estimate shows one row: the number, the Created date, the Total and Draft, and no Add estimate', async () => {
     await show(ESTIMATE);
 
     expect(heading()).toBe('Estimate');

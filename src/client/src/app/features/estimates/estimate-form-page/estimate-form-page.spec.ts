@@ -539,7 +539,7 @@ describe('EstimateFormPage', () => {
             number: 'E-0001',
             status: EstimateStatus.Draft,
             createdOn: '2026-12-01',
-            subtotal: 275,
+            total: 275,
           },
         }),
       ),
@@ -627,7 +627,7 @@ describe('EstimateFormPage', () => {
             number: 'E-0001',
             status: EstimateStatus.Draft,
             createdOn: '2026-12-01',
-            subtotal: 275,
+            total: 275,
           },
         }),
       ),
@@ -761,7 +761,7 @@ describe('EstimateFormPage', () => {
             number: 'E-0001',
             status: EstimateStatus.Draft,
             createdOn: '2026-12-01',
-            subtotal: 275,
+            total: 275,
           },
         }),
       ),
@@ -833,7 +833,7 @@ describe('EstimateFormPage', () => {
             number: 'E-0001',
             status: EstimateStatus.Draft,
             createdOn: '2026-12-01',
-            subtotal: 275,
+            total: 275,
           },
         }),
       ),
@@ -863,7 +863,7 @@ describe('EstimateFormPage', () => {
             number: 'E-0001',
             status: EstimateStatus.Draft,
             createdOn: '2026-12-01',
-            subtotal: 275,
+            total: 275,
           },
         }),
       ),
@@ -1232,7 +1232,7 @@ describe('EstimateFormPage', () => {
       expect(text(root())).toContain(SAVE_ERROR);
     });
 
-    it('a Save refused with a code of another story (tax rate) shows the save banner, not a refusal', async () => {
+    it('a Save refused with the tax rate code (Story 4.3) opens "Set up tax rate", not a refusal or the save banner', async () => {
       create.mockReturnValue(
         throwError(() => ({
           type: 't',
@@ -1247,7 +1247,9 @@ describe('EstimateFormPage', () => {
 
       await tap(save(), 'Save');
 
-      expect(text(root())).toContain(SAVE_ERROR);
+      const whole = text(root());
+      expect(whole).toContain('Set up tax rate');
+      expect(whole).not.toContain(SAVE_ERROR);
     });
 
     it('a catalog item with the same name but another price is not greyed out', async () => {

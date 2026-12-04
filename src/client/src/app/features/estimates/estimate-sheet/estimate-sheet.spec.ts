@@ -1,7 +1,14 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CatalogItemType } from '../../../api/generated/api-client';
-import { LINE_ITEMS, TAX_LINE, accessibleName, controlsNamed, isInactive, text } from '../estimates.testing';
+import {
+  LINE_ITEMS,
+  TAX_LINE,
+  accessibleName,
+  controlsNamed,
+  isInactive,
+  text,
+} from '../estimates.testing';
 import { EstimateLineItem } from '../estimate-views';
 import { EstimateSheet, EstimateSheetCompany } from './estimate-sheet';
 
