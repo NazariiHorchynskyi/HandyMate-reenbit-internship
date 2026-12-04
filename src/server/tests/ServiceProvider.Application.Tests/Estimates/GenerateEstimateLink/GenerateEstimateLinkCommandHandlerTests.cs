@@ -32,6 +32,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         _repository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _estimate);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _readBack);
+        _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_ => _readBack);
         _handler = new GenerateEstimateLinkCommandHandler(_repository, _reader, new FixedTimeProvider(UtcNow));
     }
 
@@ -46,7 +47,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         Assert.Equal(UtcNow.AddDays(7), _estimate.LinkExpiresAt);
         Assert.Equal(0, _estimate.Version);
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
-        await _reader.Received(1).GetAsync(_estimate.Id, Arg.Any<CancellationToken>());
+        await _reader.Received(1).GetAsync(_estimate.Id, UtcNow, Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -87,6 +88,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         Assert.Equal(GenerateEstimateLinkStatus.NotFound, result.Status);
         await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
         await _reader.DidNotReceiveWithAnyArgs().GetAsync(default, default);
+        await _reader.DidNotReceiveWithAnyArgs().GetAsync(default, default, default);
     }
 
     [Theory]
