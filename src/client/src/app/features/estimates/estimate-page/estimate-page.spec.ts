@@ -102,12 +102,13 @@ describe('EstimatePage', () => {
     return route.data;
   }
 
-  it('reads the Estimate once, shows "‹ Job" and "Estimate" with the tab bar, and "‹ Job" opens the Job', async () => {
+  // Changed in 4.6-T2 (Design Note 4.6-T2 tests, section 4.5): the header title is "Estimate E-0001".
+  it('reads the Estimate once, shows "‹ Job" and "Estimate E-0001" with the tab bar, and "‹ Job" opens the Job', async () => {
     await open();
 
     expect(get).toHaveBeenCalledOnce();
     expect(get).toHaveBeenCalledWith('e-1');
-    expect(headerTitle(root())).toBe('Estimate');
+    expect(headerTitle(root())).toBe('Estimate E-0001');
     expect(TestBed.inject(Title).getTitle()).toBe('Estimate');
     expect(routeData()['fullScreen']).toBeFalsy();
 
@@ -130,7 +131,7 @@ describe('EstimatePage', () => {
     await open();
 
     const whole = text(root());
-    // The status chip is the first thing on the sheet, above the company block (the BA mockup, 4.4-T2).
+    // The status chip comes first, just above the sheet (the BA mockup; Design Note 4.6-T2 tests, section 4.5).
     const order = [
       'Pending',
       'Green Lawn Care',

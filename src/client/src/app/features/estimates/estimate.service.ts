@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable } from 'rxjs';
 import {
   CreateEstimateItemRequest,
   EstimateResponse,
@@ -46,6 +46,15 @@ export class EstimateService {
   /** `GET /api/estimates/{id}`: the Estimate with its Line items and the company block read live. */
   get(id: string): Observable<EstimateResponse> {
     return this.estimates.getEstimate(id);
+  }
+
+  /**
+   * `POST /api/estimates/{id}/link` of a Draft Estimate (4.6-T1): the whole Estimate with `link` and `linkExpiresAt`.
+   * Stub until the build (Design Note 4.6-T2 tests, decision 4): sends nothing.
+   */
+  generateLink(id: string): Observable<EstimateResponse> {
+    void id;
+    return EMPTY;
   }
 
   /** `GET /api/jobs/{id}`: the Job the form is opened from, with its `estimate` summary. */

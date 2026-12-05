@@ -117,6 +117,11 @@ export class EstimateSheet {
   readonly taxSettings = input<EstimateTaxSettings | null>(null);
   /** The totals a saved Estimate stored: shown as they are, in place of working them out. */
   readonly stored = input<EstimateStoredTotals | null>(null);
+  /**
+   * `YYYY-MM-DD` of an Approved Estimate: "Approved on MM/DD/YYYY" under Total (Design Note 4.6-T2 tests, decision 4;
+   * layout `estimate_approved`). Not shown yet (stub until the build).
+   */
+  readonly approvedOn = input<string | null>(null);
   /** The page is reading My Items for the picker: **Choose items** is busy. */
   readonly choosing = input(false);
   /** **Choose items** was tapped (never at the row limit, never while `choosing`). */
