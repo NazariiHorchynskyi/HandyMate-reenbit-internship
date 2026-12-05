@@ -1,3 +1,4 @@
+@use 'fields' as *;
 @use 'tab-page' as *;
 
 // Layouts: layouts/estimate-form/estimate_new_empty_360, estimate_new_with_items_360, estimate_save_error_360. A
@@ -33,4 +34,15 @@
   display: block;
   height: 24rem;
   border-radius: var(--rounded-lg);
+}
+
+// Delete (edit form): full width, red outline, under the sheet; it scrolls with the form, above Cancel and Save.
+.delete {
+  @include button-danger;
+
+  margin-block-start: var(--spacing-5);
+
+  &[aria-disabled='true'] {
+    cursor: progress;
+  }
 }

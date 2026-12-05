@@ -1,4 +1,7 @@
 <article class="sheet">
+  @if (number()?.look; as look) {
+    <app-status-chip class="status" [word]="look.word" [family]="look.family" />
+  }
   <div class="company">
     <div class="logo" [class.image]="logoUrl()" aria-hidden="true">
       @if (logoUrl(); as url) {
@@ -27,7 +30,6 @@
   @if (number(); as n) {
     <div class="number-row">
       <h2 class="number">{{ n.text }}</h2>
-      <app-status-chip [word]="n.word" [family]="n.family" />
     </div>
     <p class="meta">{{ n.created }}</p>
   } @else {

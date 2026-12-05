@@ -8,12 +8,12 @@ export interface EstimateStatusLook {
 }
 
 /**
- * The four Estimate statuses in one place for every screen (Design Note 4.1-T2 build, section 1): Draft neutral,
+ * The four Estimate statuses in one place for every screen (Design Note 4.1-T2 build, section 1): Draft (shown as "Pending") neutral,
  * Approved success, Not approved warning, Canceled danger. The Job screen and the Estimate screens show a status the
  * same way. No API calls.
  */
 export const ESTIMATE_STATUSES: Readonly<Record<EstimateStatus, EstimateStatusLook>> = {
-  [EstimateStatus.Draft]: { word: 'Draft', family: 'neutral' },
+  [EstimateStatus.Draft]: { word: 'Pending', family: 'neutral' },
   [EstimateStatus.Approved]: { word: 'Approved', family: 'success' },
   [EstimateStatus.NotApproved]: { word: 'Not approved', family: 'warning' },
   [EstimateStatus.Canceled]: { word: 'Canceled', family: 'danger' },

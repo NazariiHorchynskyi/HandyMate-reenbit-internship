@@ -153,6 +153,27 @@ describe('EstimateService', () => {
     expect(await answer).toEqual(ESTIMATE);
   });
 
+  it('update sends PUT /api/estimates/{id} with the items and the version and answers with the Estimate', async () => {
+    const answer = firstValueFrom(service.update('e-1', 4, ITEMS));
+
+    const request = backend.expectOne(`${API}/api/estimates/e-1`);
+    expect(request.request.method).toBe('PUT');
+    expect(JSON.parse(request.request.body as string)).toEqual({ items: ITEMS, version: 4 });
+    request.flush(blob(ESTIMATE), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(ESTIMATE);
+  });
+
+  it('delete sends DELETE /api/estimates/{id}?version=N and completes on 204', async () => {
+    const answer = firstValueFrom(service.delete('e-1', 4), { defaultValue: undefined });
+
+    const request = backend.expectOne(`${API}/api/estimates/e-1?version=4`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+
+    await expect(answer).resolves.toBeFalsy();
+  });
+
   it('job sends GET /api/jobs/{id} and answers with the Job', async () => {
     const answer = firstValueFrom(service.job('job-1'));
 

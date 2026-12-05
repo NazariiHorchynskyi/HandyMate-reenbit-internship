@@ -487,6 +487,49 @@ describe('AppHistoryService', () => {
     });
   });
 
+  describe('backTo with steps', () => {
+    it('goes back that many entries when the recorded entry there is the screen (/jobs/1 → /customers → /more/account)', async () => {
+      await harness.navigateByUrl('/jobs/job-1');
+      await harness.navigateByUrl('/customers');
+      await harness.navigateByUrl('/more/account');
+      const go = vi.spyOn(location, 'historyGo');
+
+      const done = service().backTo('/jobs/job-1', 2);
+      await settle();
+
+      await expect(done).resolves.toBe(true);
+      expect(go).toHaveBeenCalledExactlyOnceWith(-2);
+      expect(router.url).toBe('/jobs/job-1');
+      expect(service().position()).toBe(0);
+    });
+
+    it('opens the screen in place of the current entry when the entry that many back is another screen', async () => {
+      await harness.navigateByUrl('/more');
+      await harness.navigateByUrl('/customers');
+      await harness.navigateByUrl('/more/account');
+      const go = vi.spyOn(location, 'historyGo');
+
+      const done = service().backTo('/jobs/job-1', 2);
+      await settle();
+
+      await expect(done).resolves.toBe(true);
+      expect(go).not.toHaveBeenCalled();
+      expect(router.url).toBe('/jobs/job-1');
+      expect(location.urlChanges.at(-1)).toBe('replace: /jobs/job-1');
+    });
+
+    it('opens the screen in place when fewer entries are recorded than the steps', async () => {
+      await harness.navigateByUrl('/more/account');
+      const go = vi.spyOn(location, 'historyGo');
+
+      service().backTo('/jobs/job-1', 2);
+      await settle();
+
+      expect(go).not.toHaveBeenCalled();
+      expect(router.url).toBe('/jobs/job-1');
+    });
+  });
+
   it('reads a navigation that ended before it was created', async () => {
     await harness.navigateByUrl('/more');
 

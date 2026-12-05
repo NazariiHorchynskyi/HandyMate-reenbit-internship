@@ -29,6 +29,20 @@ export class EstimateService {
     return this.estimates.createEstimate(jobId, { items: [...items] });
   }
 
+  /** `PUT /api/estimates/{id}` with the Line items and the `version` as read: the changed Draft Estimate (`200`). */
+  update(
+    id: string,
+    version: number,
+    items: readonly CreateEstimateItemRequest[],
+  ): Observable<EstimateResponse> {
+    return this.estimates.updateEstimate(id, { items: [...items], version });
+  }
+
+  /** `DELETE /api/estimates/{id}?version=N` of a Draft Estimate (`204`). */
+  delete(id: string, version: number): Observable<void> {
+    return this.estimates.deleteEstimate(id, version);
+  }
+
   /** `GET /api/estimates/{id}`: the Estimate with its Line items and the company block read live. */
   get(id: string): Observable<EstimateResponse> {
     return this.estimates.getEstimate(id);

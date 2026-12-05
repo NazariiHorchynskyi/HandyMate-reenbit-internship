@@ -99,13 +99,18 @@ h3 {
   border-block-start: 1px solid var(--color-border-default);
 }
 
-// "Estimate E-0001" and the chip on one line; the chip goes under the number when the text is large.
+// The status chip of a saved Estimate: the first thing on the sheet, above the company block (the BA mockup).
+.status {
+  align-self: flex-start;
+  margin-block-end: var(--spacing-2);
+}
+
+// "Estimate E-0001" on its own line, "Created …" under it.
 .number-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-2);
   align-items: center;
-  justify-content: space-between;
 }
 
 .number {

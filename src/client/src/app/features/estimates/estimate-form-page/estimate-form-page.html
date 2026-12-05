@@ -20,6 +20,16 @@
         (action)="save()"
         >{{ saveErrorText }}</app-banner
       >
+    } @else if (failure() === 'delete') {
+      <app-banner
+        class="banner"
+        variant="danger"
+        announce="alert"
+        actionLabel="Try again"
+        [busy]="busy()"
+        (action)="confirmDelete()"
+        >{{ deleteErrorText }}</app-banner
+      >
     } @else if (failure() === 'refused') {
       <!-- No action: the same rows would be refused again. It closes when the rows change or on the next Save. -->
       <app-banner class="banner" variant="danger" announce="alert">{{ refusedText() }}</app-banner>
@@ -32,6 +42,7 @@
         @if (view(); as v) {
           <app-estimate-sheet
             [company]="v.company"
+            [heading]="v.heading"
             [title]="v.title"
             [customer]="v.customer"
             [editable]="true"
@@ -56,6 +67,16 @@
         }
       </ng-template>
     </app-screen-state>
+    @if (canDelete()) {
+      <button
+        class="delete"
+        type="button"
+        [attr.aria-disabled]="busy() ? 'true' : null"
+        (click)="askDelete()"
+      >
+        Delete
+      </button>
+    }
   </div>
   <app-sticky-action-bar>
     <app-form-footer
@@ -66,6 +87,17 @@
       (closed)="close()"
     />
   </app-sticky-action-bar>
+  @if (deleteOpen()) {
+    <app-confirm-dialog
+      heading="Delete this estimate?"
+      keepLabel="Keep estimate"
+      actionLabel="Delete"
+      actionVariant="danger"
+      [busy]="deleting()"
+      (confirmed)="confirmDelete()"
+      (cancelled)="closeDelete()"
+    />
+  }
   @if (taxPrompt()) {
     <app-confirm-dialog
       [heading]="taxPromptText.heading"

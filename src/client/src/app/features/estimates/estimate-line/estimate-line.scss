@@ -16,17 +16,19 @@
   overflow-wrap: break-word;
 }
 
-// Read-only: the badge on the left, the name, the price and the chip under it.
+// Read-only (the BA mockup and layout `estimate_saved`): the badge on the left, the name, and the price × quantity with
+// the chip at the right end of its line.
 .row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'badge name'
-    'badge price'
-    'badge tax';
+    'badge name name'
+    'badge price tax';
   gap: var(--spacing-1) var(--spacing-3);
   align-items: center;
   min-height: rem(70px);
+  // Extra height of the min-height goes around the lines, so the price line stays close under the name.
+  align-content: center;
   padding: var(--spacing-3);
 }
 
@@ -53,7 +55,7 @@
   color: var(--color-primary);
   background-color: var(--color-primary-tint);
 
-  // S (Service) is amber, M (Material) blue: the colors of the Item picker.
+  // On the form S (Service) is amber, M (Material) blue, the colors of the Item picker; a saved row has both blue.
   &.service {
     color: var(--color-warning);
     background-color: var(--color-warning-tint);
@@ -74,6 +76,10 @@
   white-space: nowrap;
   color: var(--color-ink-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+.row:not(.editable) .tax {
+  justify-self: end;
 }
 
 .tax {
@@ -188,6 +194,10 @@
       'stepper';
     row-gap: var(--spacing-1);
     justify-items: start;
+  }
+
+  .row:not(.editable) .tax {
+    justify-self: start;
   }
 
   .row.editable {
