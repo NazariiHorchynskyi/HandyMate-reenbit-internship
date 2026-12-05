@@ -1,15 +1,36 @@
 @use 'tab-page' as *;
 
-// Layout: layouts/estimate-form/estimate_saved_360.
+// Layouts: layouts/estimate-screen/. A column that fills the screen: the page, then the footer's sticky action bar
+// (last), so the bar sits at the bottom edge, above the tab bar, as on My Items and Customers.
 
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
 }
 
 .page {
   @include tab-page-column;
 
+  box-sizing: border-box;
+  width: 100%;
   padding-block-start: var(--spacing-4);
+}
+
+// The failed Generate link: the danger banner at the top, above the chip.
+.banner {
+  display: flex;
+  margin-block-end: var(--spacing-4);
+}
+
+// The status chip above the sheet, at its own width.
+.status {
+  display: flex;
+  margin-block-end: var(--spacing-3);
+}
+
+// The quoted comment of a Rejected Estimate, between the chip and the sheet.
+.comment {
+  margin-block-end: var(--spacing-3);
 }
 
 // Loading: one block in the shape of the sheet.
