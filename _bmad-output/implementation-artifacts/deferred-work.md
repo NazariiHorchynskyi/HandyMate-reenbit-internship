@@ -451,7 +451,8 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t2-estimate-screen.md`
   summary: The read-only link field grows with the link through `field-sizing: content`, which Safari doesn't support yet; there it stays two rows and scrolls at 200% text.
   evidence: Real (low; blind review). Check on an iPhone at large text; if it matters, size the field from the link length.
+  closed: Done in the 4.6-T2 QA fixes (`design-note-estimate-screen-build.md`, section 9): the field (now `estimate-link-field`, under the sheet) has `rows="1"`, and where `field-sizing` is unknown the component sets its height from the link's `scrollHeight` whenever its width changes, so it fits its link in every browser: one row when the link fits, more only when it wraps. Checked in Chrome with `field-sizing` and with it switched off; not yet on a real iPhone.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t2-estimate-screen.md`
   summary: The shared `Banner` sets the native `disabled` on its focused action while `busy`, so Try again drops the focus to the page during the request on every screen that uses it.
-  evidence: Real (low; 4.6-T2 `bmad-review`, adversarial). Pre-existing in `shared/ui/banner/banner.ts`; the fix (aria-disabled with a tap guard) changes every banner, so it belongs to its own task.
+  evidence: Real (low; 4.6-T2 `bmad-review`, adversarial). Pre-existing in `shared/ui/banner/banner.ts`; the fix (aria-disabled with a tap guard) changes every banner, so it belongs to its own task. Where the focus goes when the banner appears is not part of this: it goes to the banner itself, as on every other screen, so its words are read, and Try again is the next Tab stop (the developer's decision after the 4.6-T2 QA check, A1; the handoff that said Try again takes the focus was wrong).

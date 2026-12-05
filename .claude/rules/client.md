@@ -112,8 +112,9 @@ src/client/
         │   ├── estimates/            # Estimates of a Job (Story 4.1), at /jobs/:jobId/estimates: estimate-form-page/ (the new Estimate form (Choose items opens the Item picker, reading My Items on each tap),
         │   │                         #   `new`, route `data.fullScreen`: "‹ Job" through `HeaderBack.run`, Cancel and Save, "Discard changes?", the
         │   │                         #   save and conflict banners), estimate-page/ (the Estimate screen, `:id`: the status chip, the comment, the sheet, the footer;
-        │   │                         #   Generate link, Copy link), estimate-footer/ (the sticky bar by status and link: Generate link, "works until" and Copy link
-        │   │                         #   with the hand-copy field, Revise), estimate-comment/ ("Dana asked:" and the quoted comment), estimate-sheet/ (the printed form
+        │   │                         #   Generate link, Copy link), estimate-footer/ (the sticky bar by status and link: Generate link, "works until" and Copy link,
+        │   │                         #   Revise), estimate-link-field/ (after a refused copy: the hint and the read-only box with the link, right after the sheet,
+        │   │                         #   as tall as the link), estimate-comment/ ("Dana asked:" and the quoted comment), estimate-sheet/ (the printed form
         │   │                         #   shared by both and later the Customer's page, no status chip; `items` model), estimate-line/ (a Line item row: read-only on the saved Estimate, editable on the form with the − / + stepper and ✕; `EstimateLineItem` in estimate-views.ts),
         │   │                         #   estimate-totals/ (Subtotal, the tax line "Sales tax (8.25%)" only when there is tax, Total, "Approved on"), estimate-money.ts
         │   │                         #   (estimateTotals: whole cents, half-up as the server; formatRate), estimate-draft.service.ts (the form's

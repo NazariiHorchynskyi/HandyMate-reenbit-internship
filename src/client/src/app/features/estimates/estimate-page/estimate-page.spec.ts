@@ -408,6 +408,32 @@ describe('EstimatePage', () => {
     expect([field!.selectionStart, field!.selectionEnd]).toEqual([0, link.length]);
   });
 
+  // Added in the QA fixes of the 4.6-T2 build (R3): at 200% text the sticky bar was taller than the screen.
+  it('after a refused copy shows the hint and the link field under the sheet, outside the sticky bar, with the focus on the field', async () => {
+    const link = 'https://app.example.com/e/q7Lm2Xv9TzR4kWb8Nc1PdA';
+    get.mockReturnValue(of({ ...savedEstimate(), link, linkExpiresAt: '2026-11-27T18:30:00Z' }));
+    copy.mockResolvedValue(false);
+    await open();
+
+    await tap(controlsNamed(root(), 'Copy link')[0], 'Copy link');
+
+    const field = root().querySelector<HTMLTextAreaElement>('textarea');
+    const hint = [...root().querySelectorAll('p')].find(
+      (element) => text(element) === 'Press and hold the link to copy it.',
+    );
+    expect(field, 'the link field').not.toBeNull();
+    expect(hint, 'the hint').toBeDefined();
+    expect(field!.closest('app-sticky-action-bar'), 'the field is not in the bar').toBeNull();
+    expect(hint!.closest('app-sticky-action-bar'), 'the hint is not in the bar').toBeNull();
+    const sheet = root().querySelector('app-estimate-sheet')!;
+    expect(
+      sheet.compareDocumentPosition(field!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      'the field is after the sheet',
+    ).toBeTruthy();
+    expect(document.activeElement).toBe(field);
+    expect(controlsNamed(root(), 'Copy link')[0].closest('app-sticky-action-bar')).not.toBeNull();
+  });
+
   it('after a successful Generate link puts the focus on Copy link', async () => {
     generateLink.mockReturnValue(
       of({

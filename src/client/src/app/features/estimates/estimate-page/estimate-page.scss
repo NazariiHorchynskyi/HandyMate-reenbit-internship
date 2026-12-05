@@ -33,6 +33,11 @@
   margin-block-end: var(--spacing-3);
 }
 
+// After a refused copy: the hint and the read-only link field, under the sheet.
+.link-field {
+  margin-block-start: var(--spacing-4);
+}
+
 // Loading: one block in the shape of the sheet.
 .sheet-skeleton {
   display: block;

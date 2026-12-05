@@ -221,10 +221,12 @@
 
   // The chip stays inside the card: at 200% "Not taxable" is wider than a narrow card, so it wraps between its words
   // (a word alone wider than the line still breaks). The radius is half a line, so one line keeps the pill shape and
-  // two lines get rounded corners that do not cut the text.
+  // two lines get rounded corners that do not cut the text. The narrower side padding keeps "taxable" whole in a card
+  // narrowed by a desktop scrollbar (180 px at normal text, 4.6-T2 QA fixes).
   .tax {
     box-sizing: border-box;
     max-width: 100%;
+    padding-inline: var(--spacing-2);
     border-radius: 0.7em;
     white-space: normal;
   }

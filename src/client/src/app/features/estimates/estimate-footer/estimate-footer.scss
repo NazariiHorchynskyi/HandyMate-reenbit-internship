@@ -36,22 +36,6 @@ p {
   gap: var(--spacing-2);
 }
 
-// "Press and hold the link to copy it." above the field.
-.hint {
-  @include typography('body');
-
-  color: var(--color-ink-primary);
-}
-
-// The whole link, read-only, wrapped over as many lines as it needs (two rows where `field-sizing` is unknown).
-.field {
-  @include field-input;
-
-  field-sizing: content;
-  resize: none;
-  overflow-wrap: anywhere;
-}
-
 // The link icon and "The link works until MM/DD/YYYY.", centred above Copy link.
 .works-until {
   @include typography('meta');

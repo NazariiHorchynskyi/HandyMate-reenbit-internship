@@ -44,6 +44,7 @@ import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { EstimateService } from '../estimate.service';
 import { EstimateComment } from '../estimate-comment/estimate-comment';
 import { EstimateFooter } from '../estimate-footer/estimate-footer';
+import { EstimateLinkField } from '../estimate-link-field/estimate-link-field';
 import {
   EstimateSheet,
   EstimateSheetCompany,
@@ -77,8 +78,8 @@ const COMING_SOON_MESSAGE = 'Coming soon';
  * The footer: **Generate link** sends `POST /api/estimates/{id}/link` once and shows the answer (no second read); when
  * the Estimate changed elsewhere or is gone it is read again, with no banner; any other failure shows "Couldn't
  * save…" with **Try again**. **Copy link** writes the link to the clipboard: "Link copied." or, when the browser
- * refuses, the link in a read-only field until the screen is left. **Revise** says "Coming soon" until 4.11. The link
- * is never logged.
+ * refuses, the link in a read-only field under the sheet until the screen is left. **Revise** says "Coming soon"
+ * until 4.11. The link is never logged.
  *
  * States: a skeleton after 300 ms, "Couldn't load. Check your signal and try again." with **Try again**, which reads
  * the Estimate again.
@@ -89,6 +90,7 @@ const COMING_SOON_MESSAGE = 'Coming soon';
     Banner,
     EstimateComment,
     EstimateFooter,
+    EstimateLinkField,
     EstimateSheet,
     ScreenContent,
     ScreenSkeleton,
@@ -135,6 +137,10 @@ const COMING_SOON_MESSAGE = 'Coming soon';
               [stored]="v.stored"
               [approvedOn]="v.approvedOn"
             />
+            <!-- After a refused copy: under the sheet, so it scrolls with the page (QA fixes, R3). -->
+            @if (copyFailed() && v.status === draft && v.link; as link) {
+              <app-estimate-link-field class="link-field" [link]="link" />
+            }
           }
         </ng-template>
       </app-screen-state>
@@ -145,7 +151,6 @@ const COMING_SOON_MESSAGE = 'Coming soon';
         [link]="v.link"
         [worksUntil]="v.worksUntil"
         [generating]="generating() || estimate.isLoading()"
-        [copyFailed]="copyFailed()"
         (generateRequested)="generate()"
         (copyRequested)="copyLink()"
         (reviseRequested)="revise()"
@@ -172,6 +177,7 @@ export class EstimatePage {
 
   private readonly failureBanner = viewChild<Banner>('failureBanner');
   private readonly footer = viewChild(EstimateFooter);
+  private readonly linkField = viewChild(EstimateLinkField);
 
   protected readonly draft = EstimateStatus.Draft;
 
@@ -184,7 +190,10 @@ export class EstimatePage {
   /** The last Generate link failed for a reason Try again can fix. */
   private readonly failedState = signal(false);
   protected readonly failed = this.failedState.asReadonly();
-  /** A Copy link was refused on this screen: the link shows in a read-only field until the screen is left. */
+  /**
+   * A Copy link was refused on this screen: the link shows in a read-only field under the sheet until the screen is
+   * left.
+   */
   private readonly copyFailedState = signal(false);
   protected readonly copyFailed = this.copyFailedState.asReadonly();
 
@@ -321,8 +330,9 @@ export class EstimatePage {
       this.toast.show(LINK_COPIED_MESSAGE);
     } else {
       this.copyFailedState.set(true);
-      // The hint and the field appear: the focus goes to the field, which selects the whole link.
-      afterNextRender(() => this.footer()?.focusLink(), { injector: this.injector });
+      // The hint and the field appear under the sheet: the focus goes to the field, which selects the whole link, and
+      // both are scrolled into view.
+      afterNextRender(() => this.linkField()?.focus(), { injector: this.injector });
     }
   }
 
