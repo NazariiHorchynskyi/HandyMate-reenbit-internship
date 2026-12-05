@@ -1846,6 +1846,99 @@
         }
       }
     },
+    "/api/estimates/{id}/link": {
+      "post": {
+        "tags": [
+          "Estimates"
+        ],
+        "summary": "Gives a Draft Estimate of the signed-in Provider its link for the Customer (Story 4.6).",
+        "description": "No body and no `version`: the link always shows the latest version of the Estimate. The answer is `200` with the Estimate, the same body as `GET`, with `link` (`{Client:BaseUrl}/e/{token}`, a random 22-character token) and `linkExpiresAt` (7 × 24 hours after the Generate link that made or renewed it). The first Generate makes the token; while the link works a repeated Generate changes nothing and returns the same link and time; once it has expired, or after the Job was moved back to Active, the same token works for a new 7 days. The number, the status, the Line items and the `version` never change, and nothing is sent to the Customer. An Estimate that is not a Draft (Approved, Not approved, Canceled) is `400 validation.failed` with `estimate.not_draft` on `id`, and nothing is stored. Two Generates at the same moment keep one token and both answer it; a save that lost to another change, with no working link after it, is `409 resource.changed_elsewhere`, so the client reads again. An Estimate that does not exist or belongs to another Provider returns the same `404 resource.not_found`.",
+        "operationId": "GenerateEstimateLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/home": {
       "get": {
         "tags": [
@@ -4861,7 +4954,11 @@
           "total",
           "version",
           "items",
-          "company"
+          "company",
+          "link",
+          "linkExpiresAt",
+          "approvedOn",
+          "customerComment"
         ],
         "type": "object",
         "properties": {
@@ -4946,9 +5043,31 @@
           },
           "company": {
             "$ref": "#/components/schemas/EstimateCompanyResponse"
+          },
+          "link": {
+            "type": "string",
+            "description": "The full link of the Customer's page, e.g. `https://app.example.com/e/{token}`, while it works, also on an Estimate that is no longer a Draft; null when never generated, expired, or after the Job was moved back to Active.",
+            "nullable": true
+          },
+          "linkExpiresAt": {
+            "type": "string",
+            "description": "When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "approvedOn": {
+            "type": "string",
+            "description": "The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null until then.",
+            "format": "date",
+            "nullable": true
+          },
+          "customerComment": {
+            "type": "string",
+            "description": "The Customer's comment with a rejection (Story 4.9); null until then.",
+            "nullable": true
           }
         },
-        "description": "An Estimate, as `POST /api/jobs/{jobId}/estimates`, `GET /api/estimates/{id}` and `PUT /api/estimates/{id}` return it."
+        "description": "An Estimate, as `POST /api/jobs/{jobId}/estimates`, `GET /api/estimates/{id}`, `PUT /api/estimates/{id}` and `POST /api/estimates/{id}/link` return it."
       },
       "EstimateStatus": {
         "enum": [

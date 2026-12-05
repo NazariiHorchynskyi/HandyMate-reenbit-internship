@@ -3,7 +3,7 @@ using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Estimates;
 
-/// <summary>An Estimate as the create and read answers return it (Design Note 4.1-T1, section 2). The tax and the money are the stored values (Design Note 4.3-T1); <c>TaxName</c>, <c>TaxRate</c> and <c>Tax</c> are null with no Taxable Line item. The Job title is read live (the Job can be edited in 3.6), the Line items come by Position and the company block is read live from the Provider profile, not stored with the Estimate.</summary>
+/// <summary>An Estimate as the create and read answers return it (Design Note 4.1-T1, section 2). <c>Link</c> is the full URL while the link works, else null; <c>LinkExpiresAt</c> is as stored; <c>ApprovedOn</c> and <c>CustomerComment</c> are null until Stories 4.8 and 4.9 (Design Note 4.6-T1). The tax and the money are the stored values (Design Note 4.3-T1); <c>TaxName</c>, <c>TaxRate</c> and <c>Tax</c> are null with no Taxable Line item. The Job title is read live (the Job can be edited in 3.6), the Line items come by Position and the company block is read live from the Provider profile, not stored with the Estimate.</summary>
 public sealed record EstimateDetails(
     Guid Id,
     Guid JobId,
@@ -21,7 +21,11 @@ public sealed record EstimateDetails(
     decimal Total,
     int Version,
     IReadOnlyList<EstimateItemDetails> Items,
-    EstimateCompany Company);
+    EstimateCompany Company,
+    string? Link,
+    DateTimeOffset? LinkExpiresAt,
+    DateOnly? ApprovedOn,
+    string? CustomerComment);
 
 public sealed record EstimateItemDetails(Guid Id, string Name, decimal UnitPrice, CatalogItemType Type, bool Taxable, int Quantity);
 

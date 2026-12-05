@@ -224,6 +224,16 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("JobId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("LinkExpiresAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LinkToken")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(22)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(22)")
+                        .UseCollation("Latin1_General_BIN2");
+
                     b.Property<string>("Number")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -269,6 +279,11 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                     b.HasIndex("JobId")
                         .IsUnique()
                         .HasDatabaseName("IX_Estimates_JobId");
+
+                    b.HasIndex("LinkToken")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Estimates_LinkToken")
+                        .HasFilter("[LinkToken] IS NOT NULL");
 
                     b.HasIndex("ProviderId", "Number")
                         .IsUnique()

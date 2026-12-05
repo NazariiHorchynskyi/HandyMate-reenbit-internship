@@ -40,6 +40,12 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
     /// <summary>The unique index on the Job: a second Estimate for a Job (a double tap) breaks it.</summary>
     public const string JobIdIndexName = "IX_Estimates_JobId";
 
+    /// <summary>The unique index on the link token, only for Estimates with a token: two Estimates never share a link.</summary>
+    public const string LinkTokenIndexName = "IX_Estimates_LinkToken";
+
+    // Base64Url is case-sensitive: a binary collation keeps "abc" and "ABC" two tokens (Design Note 4.6-T1, decision 1).
+    private const string LinkTokenCollation = "Latin1_General_BIN2";
+
     /// <summary>The unique index on the Provider and the number.</summary>
     public const string NumberIndexName = "IX_Estimates_ProviderId_Number";
 
@@ -116,6 +122,18 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
             items.Property(item => item.TaxStatus).HasConversion<string>().HasMaxLength(EnumMaxLength).IsRequired();
             items.Property(item => item.Quantity).IsRequired();
         });
+
+        // The link (Design Note 4.6-T1): the token as it is, not hashed like a refresh token, because GET must show the full
+        // link again (decision 1); unique when set (EF Core filters the index on IS NOT NULL). A
+        // concurrency token, so the second of two first Generates (WHERE LinkToken IS NULL) fails and one token is kept.
+        builder.Property(estimate => estimate.LinkToken)
+            .HasMaxLength(EstimateLinkToken.Length)
+            .IsUnicode(false)
+            .UseCollation(LinkTokenCollation)
+            .IsConcurrencyToken();
+        builder.HasIndex(estimate => estimate.LinkToken).IsUnique().HasDatabaseName(LinkTokenIndexName);
+        builder.Property(estimate => estimate.LinkExpiresAt);
+
         builder.Navigation(estimate => estimate.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

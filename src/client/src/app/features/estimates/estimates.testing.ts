@@ -165,6 +165,10 @@ export function savedEstimate(id = 'e-1'): EstimateResponse {
     tax: 7.43,
     total: 282.43,
     version: 0,
+    link: undefined,
+    linkExpiresAt: undefined,
+    approvedOn: undefined,
+    customerComment: undefined,
     items: ITEMS.map(
       (item, index) =>
         ({ ...item, id: `i-${index}` }) as unknown as EstimateResponse['items'][number],

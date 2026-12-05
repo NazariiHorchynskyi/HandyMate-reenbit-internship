@@ -255,5 +255,9 @@ public sealed class UpdateEstimateCommandHandlerTests
         97.99m,
         0,
         [],
-        new EstimateCompany(null, null, [], null));
+        new EstimateCompany(null, null, [], null),
+        null,
+        null,
+        null,
+        null);
 }

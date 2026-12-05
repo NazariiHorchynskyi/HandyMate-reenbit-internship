@@ -37,7 +37,8 @@ export interface EstimateSheetCompany {
 /** The number line of a saved Estimate; `null` on a new one ("Number and date after Save"). */
 export interface EstimateSheetHeading {
   readonly number: string;
-  readonly status: EstimateStatus;
+  /** None on the edit form: the number and the date only, no chip. */
+  readonly status?: EstimateStatus;
   /** `YYYY-MM-DD`. */
   readonly createdOn: string;
 }
@@ -80,8 +81,9 @@ let nextId = 1;
  * The printed form of an Estimate (Design Note 4.1-T2 build, decision 3; layouts `estimate_new_empty`,
  * `estimate_new_with_items`, `estimate_saved`): one white sheet with the company block (the logo, or the initials on
  * light blue when there is none or its link no longer opens; the business name, each phone and the address), a
- * divider, the number line (`heading`: "Number and date after Save" when `null`, else "Estimate E-0001", the status
- * chip and "Created MM/DD/YYYY"), the Job title with a slot at its end (`[appEstimateTitleEnd]`, for Choose job later),
+ * divider, the number line (`heading`: "Number and date after Save" when `null`, else "Estimate E-0001" and "Created
+ * MM/DD/YYYY"; a saved Estimate's status chip is the first thing on the sheet, above the company block, Design Note
+ * 4.4-T2), the Job title with a slot at its end (`[appEstimateTitleEnd]`, for Choose job later),
  * the For card (no input look), "Items", the Line items, and the totals: worked out live from `items` and
  * `taxSettings` by `estimateTotals` (the form), or the `stored` ones of a saved Estimate as they are (the Estimate
  * screen; Design Note 4.3-T2 build, decision 2). The new Estimate form, the Estimate screen and later the Customer's page
@@ -154,11 +156,10 @@ export class EstimateSheet {
     if (!heading) {
       return null;
     }
-    const look = estimateStatusLook(heading.status);
+    const look = heading.status ? estimateStatusLook(heading.status) : null;
     return {
       text: `Estimate ${heading.number}`,
-      word: look.word,
-      family: look.family,
+      look,
       created: `Created ${formatDate(heading.createdOn)}`,
     };
   });

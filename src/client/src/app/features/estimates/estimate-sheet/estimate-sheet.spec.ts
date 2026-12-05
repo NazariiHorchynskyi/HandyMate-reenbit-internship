@@ -247,9 +247,13 @@ describe('EstimateSheet', () => {
       expect(fixture.componentInstance.chosen).toBe(0);
     });
 
-    it('the read-only sheet has no stepper, ✕ or Choose items, but the chip is under the price', async () => {
+    it('the read-only sheet has no stepper, ✕ or Choose items, and each row shows its quantity', async () => {
       await show(LINE_ITEMS);
 
+      const rows = [...root().querySelectorAll('app-estimate-line')].map((row) => text(row));
+      expect(rows[0]).toMatch(/× \d+/);
+      // A saved row has blue badges; amber S is for the editable row of the form only.
+      expect(root().querySelector('.badge.service')).toBeNull();
       expect(controlsNamed(root(), 'Choose items')).toHaveLength(0);
       expect(controlsNamed(root(), 'Remove Hedge trimming')).toHaveLength(0);
       expect(controlsNamed(root(), 'Increase quantity of Hedge trimming')).toHaveLength(0);

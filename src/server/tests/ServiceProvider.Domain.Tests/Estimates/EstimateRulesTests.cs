@@ -109,4 +109,29 @@ public sealed class EstimateRulesTests
 
         Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), tax);
     }
+
+    [Fact]
+    public void A_link_works_for_7_times_24_hours()
+    {
+        Assert.Equal(TimeSpan.FromHours(7 * 24), EstimateRules.LinkLifetime);
+    }
+
+    // Design Note 4.6-T1: a link works while now is before its expiry; at exactly the expiry it has expired.
+    [Theory]
+    [InlineData(-60, true)]
+    [InlineData(-1, true)]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    public void A_link_works_only_before_its_expiry(int secondsFromExpiry, bool works)
+    {
+        var expiresAt = new DateTimeOffset(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
+
+        Assert.Equal(works, EstimateRules.IsLinkWorking(expiresAt, expiresAt.AddSeconds(secondsFromExpiry)));
+    }
+
+    [Fact]
+    public void Without_an_expiry_no_link_works()
+    {
+        Assert.False(EstimateRules.IsLinkWorking(null, DateTimeOffset.UnixEpoch));
+    }
 }

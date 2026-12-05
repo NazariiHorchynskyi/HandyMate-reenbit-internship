@@ -3,7 +3,7 @@ using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Estimates;
 
-/// <summary>The steps shared by the Estimate actions that save Line items: make (Story 4.1) and edit (Story 4.4).</summary>
+/// <summary>The steps shared by the Estimate actions: the Line item mapping for make (Story 4.1) and edit (Story 4.4), and the save and read back for those two and Generate link (Story 4.6).</summary>
 internal static class EstimateChange
 {
     /// <summary>The Domain input of a validated item: every field is set.</summary>
@@ -19,10 +19,25 @@ internal static class EstimateChange
     /// the read back is null when another device deleted the Estimate right after the save. Any other save result is
     /// returned as it is, with no read back.
     /// </summary>
-    public static async Task<(EstimateSaveResult Save, EstimateDetails? Saved)> SaveAndReadBackAsync(
+    public static Task<(EstimateSaveResult Save, EstimateDetails? Saved)> SaveAndReadBackAsync(
         IEstimateRepository repository,
         IEstimateReader reader,
         Guid estimateId,
+        CancellationToken cancellationToken) =>
+        SaveThenReadAsync(repository, () => reader.GetAsync(estimateId, cancellationToken), cancellationToken);
+
+    /// <summary>The same save, with the read back's link decided at <paramref name="asOf"/>: the one clock reading of Generate link.</summary>
+    public static Task<(EstimateSaveResult Save, EstimateDetails? Saved)> SaveAndReadBackAsync(
+        IEstimateRepository repository,
+        IEstimateReader reader,
+        Guid estimateId,
+        DateTimeOffset asOf,
+        CancellationToken cancellationToken) =>
+        SaveThenReadAsync(repository, () => reader.GetAsync(estimateId, asOf, cancellationToken), cancellationToken);
+
+    private static async Task<(EstimateSaveResult Save, EstimateDetails? Saved)> SaveThenReadAsync(
+        IEstimateRepository repository,
+        Func<Task<EstimateDetails?>> readBack,
         CancellationToken cancellationToken)
     {
         var save = await repository.SaveChangesAsync(cancellationToken);
@@ -31,6 +46,6 @@ internal static class EstimateChange
             return (save, null);
         }
 
-        return (save, await reader.GetAsync(estimateId, cancellationToken));
+        return (save, await readBack());
     }
 }
