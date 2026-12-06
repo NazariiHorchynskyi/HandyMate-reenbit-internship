@@ -100,6 +100,7 @@ internal sealed class EstimateReader(
             row.LinkExpiresAt,
             // Stored by Stories 4.8 and 4.9.
             ApprovedOn: null,
+            NotApprovedOn: null,
             CustomerComment: null);
     }
 }

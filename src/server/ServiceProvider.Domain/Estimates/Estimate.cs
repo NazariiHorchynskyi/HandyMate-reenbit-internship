@@ -72,6 +72,15 @@ public sealed class Estimate : IProviderOwned
     /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); null before the first <see cref="GenerateLink"/> and after <see cref="Cancel"/> and <see cref="Reactivate"/>.</summary>
     public DateTimeOffset? LinkExpiresAt { get; private set; }
 
+    /// <summary>The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null otherwise.</summary>
+    public DateOnly? ApprovedOn { get; private set; }
+
+    /// <summary>The day the Customer did not approve (rejected) the Estimate, in the Provider's time zone (Story 4.9); null otherwise.</summary>
+    public DateOnly? NotApprovedOn { get; private set; }
+
+    /// <summary>The Customer's comment with a rejection, trimmed, as plain text (Story 4.9); null otherwise.</summary>
+    public string? CustomerComment { get; private set; }
+
     /// <summary>The Line items in the order they were entered in.</summary>
     public IReadOnlyList<EstimateLineItem> Items => [.. _items.OrderBy(item => item.Position)];
 
@@ -199,6 +208,14 @@ public sealed class Estimate : IProviderOwned
         LinkExpiresAt = utcNow + EstimateRules.LinkLifetime;
         return true;
     }
+
+    /// <summary>The Customer approves a Draft from the link (Story 4.8, Design Note 4.8-T1).</summary>
+    // Stub (4.8-T1, commit A): built in commit B.
+    public EstimateEvent Approve(DateTimeOffset utcNow, string timeZoneId) => throw new NotImplementedException();
+
+    /// <summary>The Customer rejects a Draft from the link with a comment (Story 4.9, Design Note 4.8-T1).</summary>
+    // Stub (4.8-T1, commit A): built in commit B.
+    public EstimateEvent Reject(string? comment, DateTimeOffset utcNow, string timeZoneId) => throw new NotImplementedException();
 
     /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>), stops its link and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
     /// <remarks>

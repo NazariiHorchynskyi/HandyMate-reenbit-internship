@@ -67,4 +67,11 @@ public static class EstimateRules
     /// <summary>True while a link generated to work until <paramref name="expiresAt"/> still works at <paramref name="utcNow"/>: <c>utcNow &lt; expiresAt</c>; false with no expiry.</summary>
     public static bool IsLinkWorking(DateTimeOffset? expiresAt, DateTimeOffset utcNow) =>
         expiresAt is not null && utcNow < expiresAt.Value;
+
+    /// <summary>The most characters of the Customer's comment with a rejection, after trimming (Story 4.9, Design Note 4.8-T1).</summary>
+    public const int CommentMaxLength = 1000;
+
+    /// <summary>The comment trimmed at both ends (line breaks inside are kept), or null when nothing is left.</summary>
+    // Stub (4.8-T1, commit A): built in commit B.
+    public static string? CleanComment(string? comment) => throw new NotImplementedException();
 }

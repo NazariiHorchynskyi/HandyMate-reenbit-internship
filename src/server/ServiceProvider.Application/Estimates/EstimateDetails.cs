@@ -25,6 +25,7 @@ public sealed record EstimateDetails(
     string? Link,
     DateTimeOffset? LinkExpiresAt,
     DateOnly? ApprovedOn,
+    DateOnly? NotApprovedOn,
     string? CustomerComment);
 
 public sealed record EstimateItemDetails(Guid Id, string Name, decimal UnitPrice, CatalogItemType Type, bool Taxable, int Quantity);

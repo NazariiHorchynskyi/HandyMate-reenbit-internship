@@ -134,6 +134,11 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
         builder.HasIndex(estimate => estimate.LinkToken).IsUnique().HasDatabaseName(LinkTokenIndexName);
         builder.Property(estimate => estimate.LinkExpiresAt);
 
+        // Stub (4.8-T1, commit A): mapped with the migration in commit B.
+        builder.Ignore(estimate => estimate.ApprovedOn);
+        builder.Ignore(estimate => estimate.NotApprovedOn);
+        builder.Ignore(estimate => estimate.CustomerComment);
+
         builder.Navigation(estimate => estimate.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

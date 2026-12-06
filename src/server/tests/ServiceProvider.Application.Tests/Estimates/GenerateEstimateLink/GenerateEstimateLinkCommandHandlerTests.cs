@@ -257,6 +257,7 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         link,
         link is null ? null : UtcNow.AddDays(7),
         null,
+        null,
         null);
 
     /// <summary>A clock that moves forward by <c>step</c> each time it is read.</summary>

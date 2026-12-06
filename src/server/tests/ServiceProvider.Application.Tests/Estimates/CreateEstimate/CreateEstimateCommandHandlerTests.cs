@@ -438,5 +438,6 @@ public sealed class CreateEstimateCommandHandlerTests
         null,
         null,
         null,
+        null,
         null);
 }
