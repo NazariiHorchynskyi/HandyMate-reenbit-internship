@@ -3814,6 +3814,194 @@ export class PublicEstimatesClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * The Customer approves the Estimate from its link (Story 4.8).
+     * @return OK
+     */
+    approvePublicEstimate(token: string, body: ApproveEstimateRequest): Observable<PublicEstimateResponse> {
+        let url_ = this.baseUrl + "/api/public/estimates/{token}/approve";
+        if (token === undefined || token === null)
+            throw new globalThis.Error("The parameter 'token' must be defined.");
+        url_ = url_.replace("{token}", encodeURIComponent("" + token));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processApprovePublicEstimate(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processApprovePublicEstimate(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<PublicEstimateResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<PublicEstimateResponse>;
+        }));
+    }
+
+    protected processApprovePublicEstimate(response: HttpResponseBase): Observable<PublicEstimateResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as PublicEstimateResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 410) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result410: any = null;
+            result410 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Gone", status, _responseText, _headers, result410);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * The Customer rejects the Estimate from its link with a comment (Story 4.9).
+     * @return OK
+     */
+    rejectPublicEstimate(token: string, body: RejectEstimateRequest): Observable<PublicEstimateResponse> {
+        let url_ = this.baseUrl + "/api/public/estimates/{token}/reject";
+        if (token === undefined || token === null)
+            throw new globalThis.Error("The parameter 'token' must be defined.");
+        url_ = url_.replace("{token}", encodeURIComponent("" + token));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processRejectPublicEstimate(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processRejectPublicEstimate(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<PublicEstimateResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<PublicEstimateResponse>;
+        }));
+    }
+
+    protected processRejectPublicEstimate(response: HttpResponseBase): Observable<PublicEstimateResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as PublicEstimateResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 410) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result410: any = null;
+            result410 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Gone", status, _responseText, _headers, result410);
+            }));
+        } else if (status === 429) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result429: any = null;
+            result429 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Too Many Requests", status, _responseText, _headers, result429);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable({
@@ -3999,6 +4187,18 @@ export interface ApiDuplicateCustomer {
     [key: string]: any;
 }
 
+/** The Customer's saved answer of an Estimate: `approvedOn`, or `notApprovedOn` with `customerComment`. */
+export interface ApiEstimateAnswer {
+    /** The day the Customer approved it, in the Provider's time zone; null for a rejection. */
+    approvedOn: string | undefined;
+    /** The day the Customer rejected it, in the Provider's time zone; null for an approval. */
+    notApprovedOn: string | undefined;
+    /** The comment of the rejection; null for an approval. */
+    customerComment: string | undefined;
+
+    [key: string]: any;
+}
+
 /** An error of one request field. */
 export interface ApiFieldError {
     /** Request field name as sent by the client, e.g. `password`. */
@@ -4020,8 +4220,17 @@ export interface ApiProblemDetails {
     /** Stable machine-readable error code. */
     code: ApiProblemDetailsCode;
     duplicate?: ApiDuplicateCustomer | undefined;
+    answer?: ApiEstimateAnswer | undefined;
     /** Errors of single request fields, so a form can show each one under its field. Omitted when there are none. */
     errors?: ApiFieldError[] | undefined;
+
+    [key: string]: any;
+}
+
+/** Body of `POST /api/public/estimates/{token}/approve`: the Customer approves the Estimate. */
+export interface ApproveEstimateRequest {
+    /** Required: the `version` of the Estimate the Customer's page read; another one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    version: number;
 
     [key: string]: any;
 }
@@ -4352,6 +4561,8 @@ export interface EstimateResponse {
     linkExpiresAt: string | undefined;
     /** The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null until then. */
     approvedOn: string | undefined;
+    /** The day the Customer rejected the Estimate, in the Provider's time zone (Story 4.9); null until then. */
+    notApprovedOn: string | undefined;
     /** The Customer's comment with a rejection (Story 4.9); null until then. */
     customerComment: string | undefined;
 
@@ -4667,6 +4878,16 @@ export interface RefreshRequest {
     [key: string]: any;
 }
 
+/** Body of `POST /api/public/estimates/{token}/reject`: the Customer rejects the Estimate with a comment. */
+export interface RejectEstimateRequest {
+    /** Required: the `version` of the Estimate the Customer's page read; another one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    version: number;
+    /** What to change, as typed: required, up to 1,000 characters after trimming, line breaks allowed; stored trimmed, as plain text. Missing or blank is `estimate.comment_required` and too long `estimate.comment_too_long`, on `comment`. */
+    comment: string | undefined;
+
+    [key: string]: any;
+}
+
 /** Body of `POST /api/auth/resend-confirmation-by-link`: the user from the confirmation link. */
 export interface ResendConfirmationByLinkRequest {
     /** The `userId` from the link. */
@@ -4951,6 +5172,9 @@ export enum ApiFieldErrorCode {
     Estimate_already_exists = "estimate.already_exists",
     Estimate_link_expired = "estimate.link_expired",
     Estimate_canceled = "estimate.canceled",
+    Estimate_already_answered = "estimate.already_answered",
+    Estimate_comment_required = "estimate.comment_required",
+    Estimate_comment_too_long = "estimate.comment_too_long",
     Job_cannot_be_deleted = "job.cannot_be_deleted",
     Estimate_item_name_required = "estimate.item_name_required",
     Estimate_item_name_too_long = "estimate.item_name_too_long",
@@ -5045,6 +5269,9 @@ export enum ApiProblemDetailsCode {
     Estimate_already_exists = "estimate.already_exists",
     Estimate_link_expired = "estimate.link_expired",
     Estimate_canceled = "estimate.canceled",
+    Estimate_already_answered = "estimate.already_answered",
+    Estimate_comment_required = "estimate.comment_required",
+    Estimate_comment_too_long = "estimate.comment_too_long",
     Job_cannot_be_deleted = "job.cannot_be_deleted",
     Estimate_item_name_required = "estimate.item_name_required",
     Estimate_item_name_too_long = "estimate.item_name_too_long",

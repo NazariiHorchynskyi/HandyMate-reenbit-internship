@@ -191,15 +191,33 @@ public sealed class AnswerEstimateCommandHandlerTests
     {
         var (estimate, _) = Stored();
         var (edited, _) = NewEstimate(Now.AddDays(1));
+
+        // A second Draft for the second answer: the first answer already made the first object Approved in memory.
+        var (another, _) = NewEstimate(Now.AddDays(1));
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicEstimateTarget(estimate, LosAngeles), new PublicEstimateTarget(edited, LosAngeles), new PublicEstimateTarget(estimate, LosAngeles), null);
+            .Returns(new PublicEstimateTarget(estimate, LosAngeles), new PublicEstimateTarget(edited, LosAngeles), new PublicEstimateTarget(another, LosAngeles), null);
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
 
         var draft = await HandleAsync(EstimateAnswer.Approve, estimate.Version);
-        var gone = await HandleAsync(EstimateAnswer.Approve, estimate.Version);
+        var gone = await HandleAsync(EstimateAnswer.Approve, another.Version);
 
         Assert.Equal(AnswerEstimateOutcome.ChangedElsewhere, draft.Outcome);
         Assert.Equal(AnswerEstimateOutcome.ChangedElsewhere, gone.Outcome);
+    }
+
+    [Fact]
+    public async Task A_lost_save_whose_re_read_is_Canceled_is_canceled()
+    {
+        var (estimate, _) = Stored();
+        var (canceled, job) = NewEstimate(Now.AddDays(1));
+        job.Cancel(new DateOnly(2026, 12, 1));
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
+            .Returns(new PublicEstimateTarget(estimate, LosAngeles), new PublicEstimateTarget(canceled, LosAngeles));
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
+
+        var result = await HandleAsync(EstimateAnswer.Approve, estimate.Version);
+
+        Assert.Equal(AnswerEstimateOutcome.Canceled, result.Outcome);
     }
 
     private Task<AnswerEstimateResult> HandleAsync(EstimateAnswer answer, int version, string? comment = "Can you do $150?") =>

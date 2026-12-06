@@ -209,13 +209,60 @@ public sealed class Estimate : IProviderOwned
         return true;
     }
 
-    /// <summary>The Customer approves a Draft from the link (Story 4.8, Design Note 4.8-T1).</summary>
-    // Stub (4.8-T1, commit A): built in commit B.
-    public EstimateEvent Approve(DateTimeOffset utcNow, string timeZoneId) => throw new NotImplementedException();
+    /// <summary>
+    /// The Customer approves a Draft from the link (Story 4.8, Design Note 4.8-T1): Approved, <see cref="ApprovedOn"/> = today in
+    /// the Provider's time zone, <see cref="Version"/> raised by 1. The link fields don't change.
+    /// </summary>
+    /// <param name="utcNow">The time of the answer, with a zero offset.</param>
+    /// <param name="timeZoneId">The Provider's time zone (the day of the answer).</param>
+    /// <returns>The <see cref="EstimateEventType.EstimateApproved"/> event to save with the Estimate.</returns>
+    /// <exception cref="EstimateRuleException">Canceled (<see cref="EstimateRule.NotDraft"/>) or already answered (<see cref="EstimateRule.AlreadyAnswered"/>); nothing changes.</exception>
+    public EstimateEvent Approve(DateTimeOffset utcNow, string timeZoneId)
+    {
+        GuardAnswerable();
 
-    /// <summary>The Customer rejects a Draft from the link with a comment (Story 4.9, Design Note 4.8-T1).</summary>
-    // Stub (4.8-T1, commit A): built in commit B.
-    public EstimateEvent Reject(string? comment, DateTimeOffset utcNow, string timeZoneId) => throw new NotImplementedException();
+        var today = JobRules.TodayIn(utcNow, timeZoneId);
+
+        Status = EstimateStatus.Approved;
+        ApprovedOn = today;
+        NotApprovedOn = null;
+        CustomerComment = null;
+        Version++;
+        return EstimateEvent.For(this, EstimateEventType.EstimateApproved, utcNow, today, null);
+    }
+
+    /// <summary>
+    /// The Customer rejects a Draft from the link with a comment (Story 4.9, Design Note 4.8-T1): NotApproved,
+    /// <see cref="NotApprovedOn"/> = today in the Provider's time zone, <see cref="CustomerComment"/> trimmed
+    /// (<see cref="EstimateRules.CleanComment"/>), <see cref="Version"/> raised by 1. The link fields don't change.
+    /// </summary>
+    /// <param name="comment">The comment as typed: required, up to <see cref="EstimateRules.CommentMaxLength"/> characters after trimming.</param>
+    /// <param name="utcNow">The time of the answer, with a zero offset.</param>
+    /// <param name="timeZoneId">The Provider's time zone (the day of the answer).</param>
+    /// <returns>The <see cref="EstimateEventType.EstimateNotApproved"/> event, with the comment, to save with the Estimate.</returns>
+    /// <exception cref="EstimateRuleException">Canceled (<see cref="EstimateRule.NotDraft"/>) or already answered (<see cref="EstimateRule.AlreadyAnswered"/>); checked first; nothing changes.</exception>
+    /// <exception cref="ArgumentException">The comment is blank or too long; nothing changes.</exception>
+    public EstimateEvent Reject(string? comment, DateTimeOffset utcNow, string timeZoneId)
+    {
+        GuardAnswerable();
+
+        var clean = EstimateRules.CleanComment(comment)
+            ?? throw new ArgumentException("A comment is required.", nameof(comment));
+
+        if (clean.Length > EstimateRules.CommentMaxLength)
+        {
+            throw new ArgumentException($"A comment must be at most {EstimateRules.CommentMaxLength} characters.", nameof(comment));
+        }
+
+        var today = JobRules.TodayIn(utcNow, timeZoneId);
+
+        Status = EstimateStatus.NotApproved;
+        ApprovedOn = null;
+        NotApprovedOn = today;
+        CustomerComment = clean;
+        Version++;
+        return EstimateEvent.For(this, EstimateEventType.EstimateNotApproved, utcNow, today, clean);
+    }
 
     /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>), stops its link and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
     /// <remarks>
@@ -254,7 +301,22 @@ public sealed class Estimate : IProviderOwned
 
         Status = EstimateStatus.Draft;
         LinkExpiresAt = null;
+        // A Draft never carries an answer (Design Note 4.8-T1, decision 9); the events stay.
+        ApprovedOn = null;
+        NotApprovedOn = null;
+        CustomerComment = null;
         Version++;
+    }
+
+    // Only a Draft can be answered: a Canceled one is not a Draft, an answered one says so (Design Note 4.8-T1).
+    private void GuardAnswerable()
+    {
+        if (Status is EstimateStatus.Approved or EstimateStatus.NotApproved)
+        {
+            throw new EstimateRuleException(EstimateRule.AlreadyAnswered);
+        }
+
+        GuardDraft();
     }
 
     // The checks and the values shared by Create and Update; nothing is changed here, so a refusal leaves everything as it was.

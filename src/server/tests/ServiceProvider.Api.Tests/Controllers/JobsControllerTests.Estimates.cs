@@ -22,7 +22,7 @@ public sealed partial class JobsControllerTests
     private static readonly string[] EstimatePropertyNames =
         [
             "address", "approvedOn", "company", "createdOn", "customerComment", "customerName", "customerPhone", "id", "items",
-            "jobDescription", "jobId", "link", "linkExpiresAt", "number", "status", "subtotal", "tax", "taxName", "taxRate", "total",
+            "jobDescription", "jobId", "link", "linkExpiresAt", "notApprovedOn", "number", "status", "subtotal", "tax", "taxName", "taxRate", "total",
             "version",
         ];
 
