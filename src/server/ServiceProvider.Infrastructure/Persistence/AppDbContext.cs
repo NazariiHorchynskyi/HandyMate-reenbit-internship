@@ -69,6 +69,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
     Guid? IProviderIsolatedContext.CurrentProviderId => CurrentProviderId;
 
+    /// <summary>
+    /// Makes this context act as <paramref name="providerId"/> for the rest of its life (Design Note 4.8-T1, decision 1): the
+    /// one way to write with nobody signed in, used only by <see cref="PublicEstimateRepository"/> with the Provider of the
+    /// Estimate found by its token. Throws when a Provider is signed in, or when it already acts as another Provider.
+    /// </summary>
+    // Stub (4.8-T1, commit A): built in commit B.
+    internal void ActAsProvider(Guid providerId) => _ = (this, providerId);
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         // Here, not in AddDbContext: every context, from DI or made by hand, gets the save guard.

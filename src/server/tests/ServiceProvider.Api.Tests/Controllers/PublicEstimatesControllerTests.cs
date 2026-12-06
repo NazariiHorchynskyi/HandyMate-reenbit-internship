@@ -14,7 +14,7 @@ using ServiceProvider.Tests.Shared;
 namespace ServiceProvider.Api.Tests.Controllers;
 
 /// <summary><c>GET /api/public/estimates/{token}</c> and <c>/version</c> (Story 4.7, Design Note 4.7-T1): anonymous, one 404 and 410, the three headers on every answer, one rate limit.</summary>
-public sealed class PublicEstimatesControllerTests
+public sealed partial class PublicEstimatesControllerTests
 {
     private const string Password = "Password1";
     private const string TimeZoneId = "America/Chicago";
@@ -245,7 +245,14 @@ public sealed class PublicEstimatesControllerTests
     /// <summary>Signs a Provider up, makes a Customer, a Job and an Estimate and generates its link; returns the Job id, the token and the Estimate id.</summary>
     private static async Task<(Guid JobId, string Token, Guid EstimateId)> MakeLinkAsync(HttpClient client)
     {
-        using var signUp = await client.PostAsJsonAsync("/api/auth/sign-up", new { email = $"public.{Guid.NewGuid():N}@example.com", password = Password, timeZoneId = TimeZoneId });
+        var linked = await LinkAsync(client);
+        return (linked.JobId, linked.Token, linked.EstimateId);
+    }
+
+    /// <summary>As <see cref="MakeLinkAsync"/>, for a Provider in <paramref name="timeZoneId"/>, also with the Provider's access token (Design Note 4.8-T1).</summary>
+    private static async Task<Linked> LinkAsync(HttpClient client, string timeZoneId = TimeZoneId)
+    {
+        using var signUp = await client.PostAsJsonAsync("/api/auth/sign-up", new { email = $"public.{Guid.NewGuid():N}@example.com", password = Password, timeZoneId });
         Assert.Equal(HttpStatusCode.Created, signUp.StatusCode);
         var accessToken = (await ReadJsonAsync(signUp)).GetProperty("accessToken").GetString()!;
 
@@ -265,7 +272,7 @@ public sealed class PublicEstimatesControllerTests
         var estimateId = estimate.GetProperty("id").GetGuid();
         var link = await SendAsync(client, accessToken, HttpMethod.Post, $"/api/estimates/{estimateId}/link");
         var token = link.GetProperty("link").GetString()!.Split("/e/")[1];
-        return (jobId, token, estimateId);
+        return new Linked(jobId, token, estimateId, accessToken);
     }
 
     private static async Task<JsonElement> SendAsync(HttpClient client, string accessToken, HttpMethod method, string path, object? body = null)
