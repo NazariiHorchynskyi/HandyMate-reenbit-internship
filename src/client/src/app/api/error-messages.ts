@@ -162,6 +162,11 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Estimate_link_expired]:
     'This estimate link has expired. Ask for a new one.',
   [ApiProblemDetailsCode.Estimate_canceled]: 'This estimate was canceled.',
+  // The Customer's answer from the link (Stories 4.8 and 4.9, Design Note 4.8-T1). The page (4.8-T2) shows the saved
+  // answer instead of this text; it is a fallback. The two comment codes come back as field errors on `comment`.
+  [ApiProblemDetailsCode.Estimate_already_answered]: 'You have already answered this estimate.',
+  [ApiProblemDetailsCode.Estimate_comment_required]: 'Please tell us what to change.',
+  [ApiProblemDetailsCode.Estimate_comment_too_long]: 'This is too long. Please shorten it.',
   // Edit and delete a Job (Story 3.6, Design Note 3.6-T1, decision 8): a Job with an Estimate the Customer has answered
   // is refused too (Story 4.1); the client reloads on it (3.6-T2).
   [ApiProblemDetailsCode.Job_cannot_be_deleted]: "This job can't be deleted anymore.",

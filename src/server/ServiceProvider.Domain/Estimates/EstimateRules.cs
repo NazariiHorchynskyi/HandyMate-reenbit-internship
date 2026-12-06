@@ -72,6 +72,9 @@ public static class EstimateRules
     public const int CommentMaxLength = 1000;
 
     /// <summary>The comment trimmed at both ends (line breaks inside are kept), or null when nothing is left.</summary>
-    // Stub (4.8-T1, commit A): built in commit B.
-    public static string? CleanComment(string? comment) => throw new NotImplementedException();
+    public static string? CleanComment(string? comment)
+    {
+        var trimmed = comment?.Trim();
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
 }

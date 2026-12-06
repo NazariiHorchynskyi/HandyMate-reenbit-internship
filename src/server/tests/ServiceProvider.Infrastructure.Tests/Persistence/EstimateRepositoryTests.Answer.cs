@@ -75,6 +75,25 @@ public sealed partial class EstimateRepositoryTests
     }
 
     [Fact]
+    public async Task An_answer_to_a_Draft_deleted_after_its_lookup_is_changed_elsewhere_and_saves_no_event()
+    {
+        var (seed, estimate, token) = await LinkedDraftAsync();
+        await using var dbContext = await CreateContextAsync(currentProviderId: null);
+        var repository = new PublicEstimateRepository(dbContext);
+        var target = (await repository.FindByTokenAsync(token, CancellationToken.None))!;
+        repository.AddEvent(target.Estimate.Approve(DateTimeOffset.UtcNow, target.TimeZoneId));
+        await using (var provider = await CreateContextAsync(seed.Provider.Id))
+        {
+            await provider.Estimates.Where(row => row.Id == estimate.Id).ExecuteDeleteAsync();
+        }
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await repository.SaveChangesAsync(CancellationToken.None));
+
+        Assert.Empty(dbContext.ChangeTracker.Entries());
+        Assert.Empty(await EventsAsync(estimate.Id));
+    }
+
+    [Fact]
     public async Task The_acting_context_still_refuses_a_change_to_another_Providers_row()
     {
         var (_, _, token) = await LinkedDraftAsync();
