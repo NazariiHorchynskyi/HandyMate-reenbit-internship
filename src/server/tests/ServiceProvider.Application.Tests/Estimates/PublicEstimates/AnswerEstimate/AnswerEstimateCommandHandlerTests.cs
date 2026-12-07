@@ -17,7 +17,7 @@ namespace ServiceProvider.Application.Tests.Estimates.PublicEstimates.AnswerEsti
 /// The Customer's answer from the link (Design Note 4.8-T1, section 2): the order of the checks (token shape, lookup, Canceled,
 /// already answered, a Draft needs a working link, a stale version, the comment last), one event and one save, and a lost save.
 /// </summary>
-public sealed class AnswerEstimateCommandHandlerTests
+public sealed partial class AnswerEstimateCommandHandlerTests
 {
     private const string Token = "AbCdEfGhIjKlMnOpQrSt-_";
     private const string LosAngeles = "America/Los_Angeles";

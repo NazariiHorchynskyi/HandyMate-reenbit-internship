@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Invoices;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Jobs;
@@ -18,6 +19,7 @@ namespace ServiceProvider.Application.Jobs;
 /// <param name="HasDraftDocuments">Whether the Job has a Draft Estimate or Invoice that a delete removes; an Invoice comes with Epic 5.</param>
 /// <param name="HasExpenses">Whether the Job has Expenses that a delete removes; false until Epic 6.</param>
 /// <param name="Estimate">The Job's Estimate (Story 4.1) with its total; null when it has none.</param>
+/// <param name="Invoice">The Job's Invoice (Story 5.1) with its total; null when it has none.</param>
 public sealed record JobDetails(
     Guid Id,
     JobStatus Status,
@@ -32,7 +34,8 @@ public sealed record JobDetails(
     bool CanBeDeleted,
     bool HasDraftDocuments,
     bool HasExpenses,
-    EstimateSummary? Estimate);
+    EstimateSummary? Estimate,
+    InvoiceSummary? Invoice = null);
 
 /// <summary>The Customer of a Job: contact details only, never the private notes.</summary>
 /// <param name="Id">The Customer id.</param>

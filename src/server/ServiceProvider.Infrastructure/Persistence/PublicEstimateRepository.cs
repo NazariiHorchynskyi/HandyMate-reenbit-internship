@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
@@ -40,6 +41,11 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
     }
 
     public void AddEvent(EstimateEvent estimateEvent) => dbContext.EstimateEvents.Add(estimateEvent);
+
+    public Task<InvoiceSource?> FindInvoiceSourceAsync(Estimate estimate, CancellationToken cancellationToken) =>
+        throw new NotImplementedException("5.1-T1");
+
+    public void AddInvoice(Invoice invoice) => throw new NotImplementedException("5.1-T1");
 
     public async Task<EstimateSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
     {

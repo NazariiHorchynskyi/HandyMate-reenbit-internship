@@ -20,6 +20,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="HasDraftDocuments">Whether a delete also removes a Draft Estimate or Invoice; an Invoice comes with Epic 5.</param>
 /// <param name="HasExpenses">Whether a delete also removes Expenses; always false until Epic 6.</param>
 /// <param name="Estimate">The Job's Estimate (Story 4.1): its number, status, day and total with tax; null when the Job has none.</param>
+/// <param name="Invoice">The Job's Invoice (Story 5.1): its number, status, day and total; null when the Job has none.</param>
 public sealed record JobResponse(
     Guid Id,
     [property: JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))] JobStatus Status,
@@ -34,7 +35,8 @@ public sealed record JobResponse(
     bool CanBeDeleted,
     bool HasDraftDocuments,
     bool HasExpenses,
-    EstimateSummaryResponse? Estimate)
+    EstimateSummaryResponse? Estimate,
+    InvoiceSummaryResponse? Invoice)
 {
     public static JobResponse From(JobDetails job)
     {
@@ -54,6 +56,7 @@ public sealed record JobResponse(
             job.CanBeDeleted,
             job.HasDraftDocuments,
             job.HasExpenses,
-            job.Estimate is { } estimate ? EstimateSummaryResponse.From(estimate) : null);
+            job.Estimate is { } estimate ? EstimateSummaryResponse.From(estimate) : null,
+            job.Invoice is { } invoice ? InvoiceSummaryResponse.From(invoice) : null);
     }
 }
