@@ -8,6 +8,7 @@ using ServiceProvider.Application.Estimates.CreateEstimate;
 using ServiceProvider.Application.Estimates.DeleteEstimate;
 using ServiceProvider.Application.Estimates.GenerateEstimateLink;
 using ServiceProvider.Application.Estimates.GetEstimate;
+using ServiceProvider.Application.Estimates.ListEstimates;
 using ServiceProvider.Application.Estimates.UpdateEstimate;
 
 namespace ServiceProvider.Api.Controllers;
@@ -22,7 +23,8 @@ public sealed class EstimatesController(
     GetEstimateQueryHandler getEstimateHandler,
     UpdateEstimateCommandHandler updateEstimateHandler,
     DeleteEstimateCommandHandler deleteEstimateHandler,
-    GenerateEstimateLinkCommandHandler generateEstimateLinkHandler) : ControllerBase
+    GenerateEstimateLinkCommandHandler generateEstimateLinkHandler,
+    ListEstimatesQueryHandler listEstimatesHandler) : ControllerBase
 {
     private const string GetEstimateRoute = "GetEstimate";
 
@@ -54,6 +56,19 @@ public sealed class EstimatesController(
             cancellationToken);
 
         return ToActionResult(result);
+    }
+
+    /// <summary>Returns every Estimate of the signed-in Provider, of every status, for the Estimates tab (Story 4.13).</summary>
+    /// <remarks>No paging and no search: <c>items</c> holds every Estimate, by the day made, newest first; Estimates of the same day by number, highest first. Each row has the number, status, day made, stored total (tax included), the Job id and its current description, and the Customer name and address copied on the Estimate (<c>address</c> is null when none); no Line items. A Provider with no Estimates gets an empty <c>items</c>.</remarks>
+    [HttpGet("api/estimates", Name = "ListEstimates")]
+    [ProducesResponseType<EstimateListResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<EstimateListResponse>> ListAsync(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        return EstimateListResponse.From(await listEstimatesHandler.HandleAsync(new ListEstimatesQuery(), cancellationToken));
     }
 
     /// <summary>Returns one Estimate with its Line items and the company block; only the signed-in Provider's own Estimates (Story 4.1).</summary>
