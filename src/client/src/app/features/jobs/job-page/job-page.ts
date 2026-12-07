@@ -216,17 +216,17 @@ export class JobPage {
   /** A status change or a delete is on its way (and stays so once the Job is deleted: the page is about to go). */
   protected readonly actionSaving = signal(false);
   /**
-   * A Job action, a request of the Visit sheet or a read of the Job (the status Reload or the sheet's) is on its
-   * way: **…**, the dialogs, Try again and Reload do nothing, so nothing is sent with the version of a Job that is
-   * about to change.
-   */
-  /**
    * The Job on screen is being read again (a Reload, or the read after Edit job or a refused action): it stays on
    * screen, dimmed under "Loading the latest…", and taps on it do nothing until the answer.
    */
   protected readonly reading = computed(
     () => this.job.status() === 'reloading' && this.job.hasValue(),
   );
+  /**
+   * A Job action, a request of the Visit sheet or a read of the Job (the status Reload or the sheet's) is on its
+   * way: **…**, the dialogs, Try again and Reload do nothing, so nothing is sent with the version of a Job that is
+   * about to change.
+   */
   protected readonly busy = computed(
     () => this.actionSaving() || this.saving() || this.job.isLoading(),
   );
@@ -629,8 +629,8 @@ export class JobPage {
     }
     this.closeSheet(null);
     this.failure.set(null);
-    this.focusAfterRead = true;
-    this.job.reload();
+    // Only a read that started ends: a flag left on would move the focus after some later read.
+    this.focusAfterRead = this.job.reload();
   }
 
   /** **Add estimate**: the new Estimate form of this Job. */

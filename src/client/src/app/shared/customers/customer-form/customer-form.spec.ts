@@ -592,7 +592,7 @@ describe('CustomerForm', () => {
   describe('phones and addresses', () => {
     beforeEach(() => create());
 
-    it('adds phones up to 3, with Remove on the extra rows and + Add phone gone at 3, and removing a row keeps the others in order', async () => {
+    it('adds phones up to 3, with Remove on the extra rows and Add phone gone at 3, and removing a row keeps the others in order', async () => {
       await addPhone();
       await addPhone();
 
@@ -612,7 +612,7 @@ describe('CustomerForm', () => {
       expect(input('phone-2').value).toBe('2125550111');
     });
 
-    it('adds addresses up to 3 with Home picked, each block its own radio group, and removing a block drops its label and sends the focus to + Add address', async () => {
+    it('adds addresses up to 3 with Home picked, each block its own radio group, and removing a block drops its label and sends the focus to Add address', async () => {
       await addAddress();
       expect(document.activeElement).toBe(input('address-2'));
       await addAddress();
@@ -643,7 +643,7 @@ describe('CustomerForm', () => {
       expect(input('address-3')).toBeNull();
       expect(input('address-2').value).toBe('3 Pine St');
       expect(checked(2)).toBe('Home');
-      expect(document.activeElement).toBe(button('+ Add address'));
+      expect(document.activeElement).toBe(button('Add address'));
     });
   });
 
@@ -1187,8 +1187,8 @@ describe('CustomerForm', () => {
       expect(input('email').readOnly).toBe(true);
       expect(input('notes').readOnly).toBe(true);
       expect(button('Cancel')!.disabled).toBe(true);
-      expect(button('+ Add phone')!.disabled).toBe(true);
-      expect(button('+ Add address')!.disabled).toBe(true);
+      expect(button('Add phone')!.disabled).toBe(true);
+      expect(button('Add address')!.disabled).toBe(true);
       expect(radios(1).every((radio) => radio.disabled)).toBe(true);
       expect(query('[role="status"]')?.textContent).toContain('Saving the customer');
 
