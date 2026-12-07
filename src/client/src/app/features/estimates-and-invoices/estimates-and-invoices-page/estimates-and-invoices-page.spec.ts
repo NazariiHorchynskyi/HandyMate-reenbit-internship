@@ -199,6 +199,24 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(selectedTab()).toBe('Estimates');
       expect(list).toHaveBeenCalledOnce();
     });
+
+    it('ties the tabs to one tab panel, labelled by the selected tab', async () => {
+      await open();
+      const panel = page().querySelector<HTMLElement>('[role="tabpanel"]');
+      expect(panel, 'the tab panel').toBeTruthy();
+
+      for (const candidate of tabs()) {
+        expect(candidate.getAttribute('aria-controls')).toBe(panel!.id);
+      }
+      expect(panel!.getAttribute('aria-labelledby')).toBe(tab('Estimates')!.id);
+
+      tab('Invoices')!.click();
+      await wait(0);
+
+      expect(page().querySelector('[role="tabpanel"]')!.getAttribute('aria-labelledby')).toBe(
+        tab('Invoices')!.id,
+      );
+    });
   });
 
   describe('the Invoices tab', () => {
@@ -318,10 +336,63 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(counter()).toBe('6 estimates');
     });
 
+    it('shows ✕ "Clear search" only while there is text; it empties the field and puts the focus back in it', async () => {
+      await open();
+      const clear = (): HTMLButtonElement | null =>
+        page().querySelector<HTMLButtonElement>('button[aria-label="Clear search"]');
+      expect(clear()).toBeNull();
+
+      await type('duct');
+      expect(clear(), 'Clear search').toBeTruthy();
+      clear()!.click();
+      await wait(0);
+
+      expect(field()!.value).toBe('');
+      expect(document.activeElement).toBe(field());
+      expect(cards()).toHaveLength(6);
+      expect(clear()).toBeNull();
+    });
+
     it('keeps the search in the URL as ?q=', async () => {
       await open(`${LIST_URL}?q=duct`);
 
       expect(field()?.value).toBe('duct');
+      expect(cards()).toHaveLength(1);
+    });
+
+    // Added in the 4.13-T2 build review: the search survives a tab change (`selectTab` takes the pending text).
+    it('keeps the search across Invoices and back, in the URL and in the field', async () => {
+      await open();
+      await type('duct');
+
+      tab('Invoices')!.click();
+      await wait(0);
+      expect(TestBed.inject(Location).path()).toBe(`${LIST_URL}?q=duct&tab=invoices`);
+
+      tab('Estimates')!.click();
+      await wait(0);
+
+      expect(TestBed.inject(Location).path()).toBe(`${LIST_URL}?q=duct`);
+      expect(field()?.value).toBe('duct');
+      expect(cards()).toHaveLength(1);
+    });
+
+    // Added in the 4.13-T2 build review: a card tapped before the URL follows the typing writes the search first.
+    it('brings the search back with ← Back from an Estimate, also when the card was tapped at once', async () => {
+      await open();
+      await type('faucet');
+      expect(TestBed.inject(Location).path()).toBe(LIST_URL);
+
+      cards()[0].querySelector<HTMLAnchorElement>('a')!.click();
+      await wait(0);
+      expect(TestBed.inject(Router).url).toBe('/jobs/job-47/estimates/e-47');
+
+      TestBed.inject(Location).back();
+      await wait(0);
+      await wait(0);
+
+      expect(TestBed.inject(Location).path()).toBe(`${LIST_URL}?q=faucet`);
+      expect(field()?.value).toBe('faucet');
       expect(cards()).toHaveLength(1);
     });
   });

@@ -71,18 +71,17 @@ export const ARCHIVED_CUSTOMER_NOUN: CounterNoun = {
 
 /**
  * The counter above the list: "9 customers" without a search, "2 customers found" while searching. `noun` names the
- * Customers without a search; the search text always says "customers found", on the Archived screen too (2.3-T1).
+ * Customers without a search; `foundNoun` names them while searching ("customers found" by default, on the Archived
+ * screen too, 2.3-T1; "estimates found" on the Estimates tab, 4.13-T2).
  */
 export function counterText(
   count: number,
   searching: boolean,
   noun = CUSTOMER_NOUN,
-  // Stub (Design Note 4.13-T2, section 4.2): the noun of a search, used by the build.
   foundNoun = CUSTOMER_NOUN,
 ): string {
-  void foundNoun;
   if (searching) {
-    return `${count} ${count === 1 ? CUSTOMER_NOUN.one : CUSTOMER_NOUN.many} found`;
+    return `${count} ${count === 1 ? foundNoun.one : foundNoun.many} found`;
   }
   return `${count} ${count === 1 ? noun.one : noun.many}`;
 }
