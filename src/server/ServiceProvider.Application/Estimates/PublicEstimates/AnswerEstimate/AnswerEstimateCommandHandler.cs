@@ -65,26 +65,41 @@ public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repos
 
         if (await repository.SaveChangesAsync(cancellationToken) != EstimateSaveResult.Saved)
         {
-            return await LostSaveAsync(command.Token, cancellationToken);
+            return await LostSaveAsync(command.Token, now, cancellationToken);
         }
 
+        // The answer is saved. A read-back that finds nothing (the row went away in between) is not "changed elsewhere", which
+        // would ask the Customer to answer again: it is the answer just saved, as the next tap would hear. A read-back that
+        // throws stays a 500; the save is done, and the next tap gets "already answered" (Design Note 4.8-T1, review of PR #446).
         var record = await reader.FindAsync(command.Token, cancellationToken);
-        return record is null ? AnswerEstimateResult.ChangedElsewhere() : AnswerEstimateResult.Answered(record.View);
+        return record is null ? AnswerEstimateResult.AlreadyAnswered(AnswerOf(estimate)) : AnswerEstimateResult.Answered(record.View);
     }
 
-    // Another save won (an answer, an edit or a Cancel): the row as it is now decides (Design Note 4.8-T1, decision 4). A Cancel
-    // is the same 410 as the read, so the Customer is not sent to reload a page that is gone.
-    private async Task<AnswerEstimateResult> LostSaveAsync(string token, CancellationToken cancellationToken)
+    // Another save won (an answer, an edit, a Cancel or a move back to Active): the row as it is now decides, with the same link
+    // check as the read (Design Note 4.8-T1, decision 4). A Cancel is the same 410, and a deleted Estimate or a Draft without a
+    // working link the same 404, as the read, so the Customer is not sent to reload a page that is gone; only a Draft whose link
+    // works is reloaded.
+    private async Task<AnswerEstimateResult> LostSaveAsync(string token, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var current = await repository.FindByTokenAsync(token, cancellationToken);
-        if (current?.Estimate.Status == EstimateStatus.Canceled)
+        if (current is null)
+        {
+            return AnswerEstimateResult.LinkExpired();
+        }
+
+        var estimate = current.Estimate;
+        var link = PublicEstimateQueryHandler.CheckLink(estimate.Status, estimate.LinkExpiresAt, now);
+        if (link == PublicEstimateOutcome.Canceled)
         {
             return AnswerEstimateResult.Canceled();
         }
 
-        return current is not null && IsAnswered(current.Estimate)
-            ? AnswerEstimateResult.AlreadyAnswered(AnswerOf(current.Estimate))
-            : AnswerEstimateResult.ChangedElsewhere();
+        if (IsAnswered(estimate))
+        {
+            return AnswerEstimateResult.AlreadyAnswered(AnswerOf(estimate));
+        }
+
+        return link == PublicEstimateOutcome.LinkExpired ? AnswerEstimateResult.LinkExpired() : AnswerEstimateResult.ChangedElsewhere();
     }
 
     private static bool IsAnswered(Estimate estimate) =>

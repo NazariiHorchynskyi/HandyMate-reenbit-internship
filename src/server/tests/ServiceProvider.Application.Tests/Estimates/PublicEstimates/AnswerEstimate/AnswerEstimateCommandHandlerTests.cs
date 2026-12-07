@@ -1,4 +1,6 @@
-﻿using NSubstitute;
+﻿using System.Globalization;
+
+using NSubstitute;
 
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
@@ -169,6 +171,26 @@ public sealed class AnswerEstimateCommandHandlerTests
         await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
+    // The answer is saved but its read-back finds nothing (the row went away in between): the Customer is told it is answered,
+    // with the answer just saved, as the next tap would; not "changed elsewhere", which would ask to answer again.
+    [Theory]
+    [InlineData(EstimateAnswer.Approve, "2026-12-05", null, null)]
+    [InlineData(EstimateAnswer.Reject, null, "2026-12-05", "Can you do $150?")]
+    public async Task A_saved_answer_whose_read_back_finds_nothing_is_already_answered_with_the_answer_just_saved(
+        EstimateAnswer answer, string? approvedOn, string? notApprovedOn, string? comment)
+    {
+        var (estimate, _) = Stored();
+        _reader.FindAsync(Token, Arg.Any<CancellationToken>()).Returns((PublicEstimateRecord?)null);
+
+        var result = await HandleAsync(answer, estimate.Version, "  Can you do $150?");
+
+        Assert.Equal(AnswerEstimateOutcome.AlreadyAnswered, result.Outcome);
+        Assert.Equal(
+            new PublicEstimateAnswer(approvedOn is null ? null : DateOnly.Parse(approvedOn, CultureInfo.InvariantCulture), notApprovedOn is null ? null : DateOnly.Parse(notApprovedOn, CultureInfo.InvariantCulture), comment),
+            result.Answer);
+        await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
     [Theory]
     [MemberData(nameof(Answers))]
     public async Task A_lost_save_whose_re_read_is_answered_is_already_answered_with_the_winners_answer(EstimateAnswer answer)
@@ -187,22 +209,50 @@ public sealed class AnswerEstimateCommandHandlerTests
     }
 
     [Fact]
-    public async Task A_lost_save_whose_re_read_is_still_a_Draft_or_gone_is_changed_elsewhere()
+    public async Task A_lost_save_whose_re_read_is_still_a_Draft_with_a_working_link_is_changed_elsewhere()
     {
         var (estimate, _) = Stored();
         var (edited, _) = NewEstimate(Now.AddDays(1));
-
-        // A second Draft for the second answer: the first answer already made the first object Approved in memory.
-        var (another, _) = NewEstimate(Now.AddDays(1));
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
-            .Returns(new PublicEstimateTarget(estimate, LosAngeles), new PublicEstimateTarget(edited, LosAngeles), new PublicEstimateTarget(another, LosAngeles), null);
+            .Returns(new PublicEstimateTarget(estimate, LosAngeles), new PublicEstimateTarget(edited, LosAngeles));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
 
-        var draft = await HandleAsync(EstimateAnswer.Approve, estimate.Version);
-        var gone = await HandleAsync(EstimateAnswer.Approve, another.Version);
+        var result = await HandleAsync(EstimateAnswer.Approve, estimate.Version);
 
-        Assert.Equal(AnswerEstimateOutcome.ChangedElsewhere, draft.Outcome);
-        Assert.Equal(AnswerEstimateOutcome.ChangedElsewhere, gone.Outcome);
+        Assert.Equal(AnswerEstimateOutcome.ChangedElsewhere, result.Outcome);
+    }
+
+    // The Estimate was deleted between the lookup and the save: the same 404 as the read of a deleted Estimate.
+    [Theory]
+    [MemberData(nameof(Answers))]
+    public async Task A_lost_save_whose_re_read_finds_nothing_is_link_expired(EstimateAnswer answer)
+    {
+        var (estimate, _) = Stored();
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
+            .Returns(new PublicEstimateTarget(estimate, LosAngeles), (PublicEstimateTarget?)null);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
+
+        var result = await HandleAsync(answer, estimate.Version);
+
+        Assert.Equal(AnswerEstimateOutcome.LinkExpired, result.Outcome);
+    }
+
+    // The same 404 as the read: the Provider moved the Job back to Active (no link time) or the link ran out since the page read.
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(null)]
+    public async Task A_lost_save_whose_re_read_is_a_Draft_without_a_working_link_is_link_expired(int? ticksFromNow)
+    {
+        var (estimate, _) = Stored();
+        var (expired, _) = NewEstimate(ticksFromNow is { } ticks ? Now.AddTicks(ticks) : null);
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
+            .Returns(new PublicEstimateTarget(estimate, LosAngeles), new PublicEstimateTarget(expired, LosAngeles));
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
+
+        var result = await HandleAsync(EstimateAnswer.Approve, estimate.Version);
+
+        Assert.Equal(AnswerEstimateOutcome.LinkExpired, result.Outcome);
     }
 
     [Fact]

@@ -4092,7 +4092,7 @@
           "PublicEstimates"
         ],
         "summary": "The Customer rejects the Estimate from its link with a comment (Story 4.9).",
-        "description": "No sign-in; an access token sent along is ignored. The body is `{ version, comment }`. The same checks, in the same order, as approve; then, last, the comment: missing, empty or spaces only is `400 validation.failed` with `estimate.comment_required` on `comment`, and over 1,000 characters after trimming the same with `estimate.comment_too_long`. The comment is stored trimmed, line breaks inside kept, as plain text. The answer is `200` with the Customer's view, with `notApprovedOn` the Provider's day, `customerComment` and `version` raised by 1. The same rate limit and headers as the reads.",
+        "description": "No sign-in; an access token sent along is ignored. The body is `{ version, comment }`. The same checks, in the same order, as approve; then, last, the comment: missing, empty or spaces only is `400 validation.failed` with `estimate.comment_required` on `comment`, and over 1,000 characters after trimming, or a body over 16 KB, the same with `estimate.comment_too_long`. The comment is stored trimmed, line breaks inside kept, as plain text. The answer is `200` with the Customer's view, with `notApprovedOn` the Provider's day, `customerComment` and `version` raised by 1. The same rate limit and headers as the reads.",
         "operationId": "RejectPublicEstimate",
         "parameters": [
           {
