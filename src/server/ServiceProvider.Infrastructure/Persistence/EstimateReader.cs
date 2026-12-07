@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Application.Providers.GetProvider;
+using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
@@ -11,9 +12,16 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// the read to the current Provider, so another Provider's Estimate is a miss. The company block is read live from the
 /// Provider's profile, with the logo link signed here (no storage call for a Provider without a logo).
 /// </summary>
-internal sealed class EstimateReader(AppDbContext dbContext, IFileStorage fileStorage) : IEstimateReader
+internal sealed class EstimateReader(
+    AppDbContext dbContext,
+    IFileStorage fileStorage,
+    IEstimateLinkBuilder linkBuilder,
+    TimeProvider timeProvider) : IEstimateReader
 {
-    public async Task<EstimateDetails?> GetAsync(Guid estimateId, CancellationToken cancellationToken)
+    public Task<EstimateDetails?> GetAsync(Guid estimateId, CancellationToken cancellationToken) =>
+        GetAsync(estimateId, timeProvider.GetUtcNow(), cancellationToken);
+
+    public async Task<EstimateDetails?> GetAsync(Guid estimateId, DateTimeOffset asOf, CancellationToken cancellationToken)
     {
         // One no-tracking query that joins the Job (through its own filter) for the live title. The Line items are sorted in
         // SQL by Position.
@@ -39,6 +47,8 @@ internal sealed class EstimateReader(AppDbContext dbContext, IFileStorage fileSt
                 estimate.Tax,
                 estimate.Total,
                 estimate.Version,
+                estimate.LinkToken,
+                estimate.LinkExpiresAt,
                 Items = estimate.Items
                     .OrderBy(item => item.Position)
                     .Select(item => new EstimateItemDetails(
@@ -63,6 +73,11 @@ internal sealed class EstimateReader(AppDbContext dbContext, IFileStorage fileSt
             .SingleAsync(each => each.Id == row.ProviderId, cancellationToken);
         var profile = await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken);
 
+        // The full link only while it works at asOf (Design Note 4.6-T1); the time is returned as stored, also after it passed.
+        var link = row.LinkToken is not null && EstimateRules.IsLinkWorking(row.LinkExpiresAt, asOf)
+            ? linkBuilder.EstimatePageLink(row.LinkToken).AbsoluteUri
+            : null;
+
         return new EstimateDetails(
             row.Id,
             row.JobId,
@@ -80,6 +95,11 @@ internal sealed class EstimateReader(AppDbContext dbContext, IFileStorage fileSt
             row.Total,
             row.Version,
             row.Items,
-            new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address));
+            new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
+            link,
+            row.LinkExpiresAt,
+            // Stored by Stories 4.8 and 4.9.
+            ApprovedOn: null,
+            CustomerComment: null);
     }
 }

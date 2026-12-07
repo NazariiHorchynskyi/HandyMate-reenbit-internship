@@ -405,7 +405,8 @@ describe('EstimateFormPage', () => {
     await tap(save(), 'Save');
 
     expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-1`);
-    expect(headerTitle(root())).toBe('Estimate');
+    // Changed in 4.6-T2 (Design Note 4.6-T2 tests, section 4.5): the Estimate screen's title is "Estimate E-0001".
+    expect(headerTitle(root())).toBe('Estimate E-0001');
     expect(headerBack(root(), 'Job')).not.toBeNull();
     const whole = text(root());
     expect(whole).toContain('Estimate E-0001');

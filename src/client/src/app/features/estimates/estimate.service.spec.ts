@@ -56,6 +56,10 @@ const ESTIMATE: EstimateResponse = {
   tax: undefined,
   total: 155,
   version: 0,
+  link: undefined,
+  linkExpiresAt: undefined,
+  approvedOn: undefined,
+  customerComment: undefined,
   items: ITEMS.map(
     (item, index) => ({ ...item, id: `i-${index}` }) as EstimateResponse['items'][0],
   ),
@@ -158,6 +162,25 @@ describe('EstimateService', () => {
     request.flush(blob(ESTIMATE), { status: 200, statusText: 'OK' });
 
     expect(await answer).toEqual(ESTIMATE);
+  });
+
+  it('generateLink sends POST /api/estimates/{id}/link with no body and answers with the Estimate and its link (4.6-T2)', async () => {
+    const linked = {
+      ...ESTIMATE,
+      link: 'https://app.example.com/e/q7Lm2Xv9TzR4kWb8Nc1PdA',
+      linkExpiresAt: '2026-11-27T18:30:00Z',
+    };
+    const answer = firstValueFrom(service.generateLink('e-1'), { defaultValue: undefined });
+
+    const request = backend.match(`${API}/api/estimates/e-1/link`);
+    expect(request, 'one POST /api/estimates/e-1/link').toHaveLength(1);
+    expect(request[0].request.method).toBe('POST');
+    request[0].flush(blob(linked), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toMatchObject({
+      id: ESTIMATE.id,
+      link: linked.link,
+    });
   });
 
   it('delete sends DELETE /api/estimates/{id}?version=N and completes on 204', async () => {

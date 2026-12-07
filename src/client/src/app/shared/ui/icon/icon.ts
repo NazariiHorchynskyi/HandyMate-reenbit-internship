@@ -25,6 +25,8 @@ export type IconName =
   | 'tag'
   | 'calendar'
   | 'clock'
+  | 'link'
+  | 'copy'
   | 'id-card'
   | 'percent'
   | 'user';
@@ -89,6 +91,14 @@ export type IconName =
         @case ('clock') {
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3 2" />
+        }
+        @case ('link') {
+          <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+          <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+        }
+        @case ('copy') {
+          <rect x="9" y="9" width="12" height="12" rx="2" />
+          <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
         }
         @case ('id-card') {
           <rect x="2.5" y="4.5" width="19" height="15" rx="2" />

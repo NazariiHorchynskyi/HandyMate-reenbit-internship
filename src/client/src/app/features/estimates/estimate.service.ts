@@ -48,6 +48,13 @@ export class EstimateService {
     return this.estimates.getEstimate(id);
   }
 
+  /**
+   * `POST /api/estimates/{id}/link` of a Draft Estimate (4.6-T1): the whole Estimate with `link` and `linkExpiresAt`.
+   */
+  generateLink(id: string): Observable<EstimateResponse> {
+    return this.estimates.generateEstimateLink(id);
+  }
+
   /** `GET /api/jobs/{id}`: the Job the form is opened from, with its `estimate` summary. */
   job(id: string): Observable<JobResponse> {
     return this.jobs.getJob(id);

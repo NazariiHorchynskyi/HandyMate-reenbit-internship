@@ -33,7 +33,11 @@ public sealed class GetEstimateQueryHandlerTests
             97.99m,
             0,
             [],
-            new EstimateCompany(null, "Acme Plumbing", ["5551112222"], null));
+            new EstimateCompany(null, "Acme Plumbing", ["5551112222"], null),
+            null,
+            null,
+            null,
+            null);
         _reader.GetAsync(estimate.Id, Arg.Any<CancellationToken>()).Returns(estimate);
 
         Assert.Same(estimate, await _handler.HandleAsync(new GetEstimateQuery(estimate.Id), CancellationToken.None));

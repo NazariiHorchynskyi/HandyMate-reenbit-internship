@@ -61,6 +61,8 @@ public sealed class AddEstimatesMigrationTests
                 new ColumnRow("CustomerPhone", "varchar", "YES", null),
                 new ColumnRow("Id", "uniqueidentifier", "NO", null),
                 new ColumnRow("JobId", "uniqueidentifier", "NO", null),
+                new ColumnRow("LinkExpiresAt", "datetimeoffset", "YES", null),
+                new ColumnRow("LinkToken", "varchar", "YES", null),
                 new ColumnRow("Number", "varchar", "NO", null),
                 new ColumnRow("ProviderId", "uniqueidentifier", "NO", null),
                 new ColumnRow("Status", "nvarchar", "NO", null),
