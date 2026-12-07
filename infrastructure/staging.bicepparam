@@ -27,7 +27,7 @@ param logDailyQuotaGb = '0.15'
 param jwtSigningKeySecretExists = true
 // Container Apps platform network: the ingress reaches the API from 100.100.0.x (measured 2026-11-09, infrastructure/README.md, step 4).
 param ingressNetwork = '100.100.0.0/16'
-param emailSenderName = 'Service Provider'
+param emailSenderName = 'HandyMate'
 // Links in emails (1.3-T8): the Data Protection keys are wrapped with the Key Vault key data-protection. true since the
 // administrator assigned Key Vault Crypto User to the API identity (on the vault, 2026-11-11); do not set it back to false
 // while wrapped keys exist (infrastructure/README.md, step 5).
