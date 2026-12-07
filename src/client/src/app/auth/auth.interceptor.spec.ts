@@ -136,6 +136,38 @@ describe('authInterceptor', () => {
   });
 
   it.each([
+    `${API}/api/public/estimates/q7Lm2Xv9TzR4kWb8Nc1PdA`,
+    `${API}/api/public/estimates/q7Lm2Xv9TzR4kWb8Nc1PdA/version`,
+  ])('does not add the token to the public call %s (the Customer page, 4.7-T2)', async (url) => {
+    auth.setSession(session('a'));
+
+    const result = firstValueFrom(http.get(url));
+    await settle();
+    const request = backend.expectOne(url);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({});
+
+    await result;
+  });
+
+  it('leaves a public call untouched with an old session: no refresh and no sign-in, even on 401 (4.7-T2)', async () => {
+    auth.setSession(session('old', -1));
+    const url = `${API}/api/public/estimates/q7Lm2Xv9TzR4kWb8Nc1PdA`;
+
+    const result = firstValueFrom(http.get(url));
+    await settle();
+    const request = backend.expectOne(url);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush(null, UNAUTHORIZED);
+
+    await expect(result).rejects.toMatchObject({ status: 401 });
+    await settle();
+    backend.expectNone(REFRESH_URL);
+    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-old');
+  });
+
+  it.each([
     ['post', `${API}/api/auth/resend-confirmation`],
     ['get', `${API}/api/me`],
   ])('adds the token to the %s call to %s (authorized endpoints)', async (method, url) => {

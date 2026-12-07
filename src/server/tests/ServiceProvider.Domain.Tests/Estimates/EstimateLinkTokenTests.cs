@@ -16,6 +16,21 @@ public sealed class EstimateLinkTokenTests
     }
 
     [Fact]
+    public void A_new_token_is_well_formed() => Assert.True(EstimateLinkToken.IsWellFormed(EstimateLinkToken.New()));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("short")]
+    [InlineData("AbCdEfGhIjKlMnOpQrSt-")]
+    [InlineData("AbCdEfGhIjKlMnOpQrSt-_A")]
+    [InlineData("AbCdEfGhIjKlMnOpQrSt-+")]
+    [InlineData("AbCdEfGhIjKlMnOpQrS\n")]
+    [InlineData("AbCdEfGhIjKlMnOpQrSt-é")]
+    public void A_token_of_the_wrong_length_or_with_another_character_is_not_well_formed(string? token) =>
+        Assert.False(EstimateLinkToken.IsWellFormed(token));
+
+    [Fact]
     public void A_thousand_tokens_are_all_different()
     {
         var tokens = Enumerable.Range(0, 1000).Select(_ => EstimateLinkToken.New()).ToHashSet(StringComparer.Ordinal);

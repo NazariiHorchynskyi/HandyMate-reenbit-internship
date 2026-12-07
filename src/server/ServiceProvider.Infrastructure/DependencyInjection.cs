@@ -18,6 +18,7 @@ using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Application.Home.GetHome;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.ListJobs;
@@ -75,6 +76,7 @@ public static class DependencyInjection
         services.AddScoped<IJobInvoiceReader, NoJobInvoiceReader>();
         services.AddScoped<IEstimateRepository, EstimateRepository>();
         services.AddScoped<IEstimateReader, EstimateReader>();
+        services.AddScoped<IPublicEstimateReader, PublicEstimateReader>();
         services.AddScoped<IVisitListReader, VisitListReader>();
         services.AddScoped<IJobListReader, JobListReader>();
         services.AddScoped<IHomeReader, HomeReader>();

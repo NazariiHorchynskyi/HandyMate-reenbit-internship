@@ -38,6 +38,14 @@ export const routes: Routes = [
         (m) => m.RESET_PASSWORD_ROUTES,
       ),
   },
+  // Public, no guard and outside the shell: the Customer's page of an Estimate link, opened with no account (4.7-T2).
+  {
+    path: 'e',
+    loadChildren: () =>
+      import('./features/estimates/customer-estimate.routes').then(
+        (m) => m.CUSTOMER_ESTIMATE_ROUTES,
+      ),
+  },
   // Behind the guard: every page that needs a signed-in Provider.
   {
     path: '',

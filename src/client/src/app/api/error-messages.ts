@@ -159,6 +159,10 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Estimate_not_draft]: "This estimate can't be changed any more.",
   // A second tap or a second device on the same Job; the form (4.1-T2) opens the Estimate that exists.
   [ApiProblemDetailsCode.Estimate_already_exists]: 'This job already has an estimate.',
+  // The cards of the Customer's page from the link (Design Note 4.7-T2, decision 10): a 404 for an unknown, deleted or
+  // expired link alike, and a 410 for a canceled Estimate.
+  [ApiProblemDetailsCode.Estimate_link_expired]: 'This link has expired.',
+  [ApiProblemDetailsCode.Estimate_canceled]: 'This estimate was canceled.',
   // A Job with an Invoice takes no Estimate (Design Note 4.5-T1, from Epic 5): shown as a toast when the new Estimate
   // form goes back to the Job.
   [ApiProblemDetailsCode.Job_invoiced]: 'This job already has an invoice.',

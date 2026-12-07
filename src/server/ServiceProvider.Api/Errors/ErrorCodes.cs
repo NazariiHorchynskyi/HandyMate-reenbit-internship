@@ -274,6 +274,12 @@ internal static class ErrorCodes
     /// <summary>The Job already has an Estimate, or a second tap tried to make one (409).</summary>
     public const string EstimateAlreadyExists = EstimateErrorCodes.AlreadyExists;
 
+    /// <summary>The Customer's link does not work: unknown token, deleted Estimate or an expired Draft's link (404, Story 4.7).</summary>
+    public const string EstimateLinkExpired = EstimateErrorCodes.LinkExpired;
+
+    /// <summary>The Customer's link opens a Canceled Estimate (410, Story 4.7).</summary>
+    public const string EstimateCanceled = EstimateErrorCodes.Canceled;
+
     /// <summary>A delete the guard refuses on an Active Job whose Estimate is not a Draft (field error on <c>id</c>, Story 3.6); a Canceled or Completed Job answers with its lock code first.</summary>
     public const string JobCannotBeDeleted = JobErrorCodes.CannotBeDeleted;
 

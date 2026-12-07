@@ -21,6 +21,7 @@ internal static class RateLimitingExtensions
         AddIpLimitOptions<ResetPasswordRateLimitSettings>(services, configuration, ResetPasswordRateLimitSettings.SectionName);
         AddIpLimitOptions<ChangePasswordRateLimitSettings>(services, configuration, ChangePasswordRateLimitSettings.SectionName);
         AddIpLimitOptions<LogoUploadRateLimitSettings>(services, configuration, LogoUploadRateLimitSettings.SectionName);
+        AddIpLimitOptions<PublicEstimateRateLimitSettings>(services, configuration, PublicEstimateRateLimitSettings.SectionName);
 
         // In memory, per API instance: enough for one App Service instance. Behind a proxy the client IP needs
         // forwarded headers from the known ingress network (ForwardedHeadersSettings, UseForwardedHeaders), or all clients share one partition.
@@ -38,6 +39,8 @@ internal static class RateLimitingExtensions
             AddIpPolicy<ChangePasswordRateLimitSettings>(options, ChangePasswordRateLimitSettings.PolicyName);
             // Only the logo upload: it carries a file of up to 1 MB. Removing a logo and every read are not limited by it.
             AddIpPolicy<LogoUploadRateLimitSettings>(options, LogoUploadRateLimitSettings.PolicyName);
+            // The Customer's Estimate link: one policy for both routes (document and version), one counter per IP for the two.
+            AddIpPolicy<PublicEstimateRateLimitSettings>(options, PublicEstimateRateLimitSettings.PolicyName);
 
             options.OnRejected = async (context, cancellationToken) =>
             {

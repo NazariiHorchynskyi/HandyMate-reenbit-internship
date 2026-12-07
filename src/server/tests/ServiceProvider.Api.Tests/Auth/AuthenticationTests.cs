@@ -185,6 +185,8 @@ public sealed class AuthenticationTests
                 "api/auth/sign-in",
                 "api/auth/sign-out",
                 "api/auth/sign-up",
+                "api/public/estimates/{token}",
+                "api/public/estimates/{token}/version",
                 "api/status",
                 "health/live",
                 "health/ready",

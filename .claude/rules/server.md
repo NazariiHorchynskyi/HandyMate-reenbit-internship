@@ -74,7 +74,7 @@ src/server/
 │   │   ├── Estimate.cs               # The Estimate of one Job (IProviderOwned): number (E-0001), status, CreatedOn in the Provider's time zone, a copy of the Customer's name and first phone and of the Job address, the tax name and rate copied from the Provider's Tax settings (null with no Taxable item), the stored Subtotal, Tax and Total, Version, Line items; Update (a Draft's Line items replaced, tax and totals worked out again, Version raised), GuardDraft (only a Draft can be edited or deleted) and GenerateLink (a Draft's link: the token is made once and kept, the time is now + 7 days, nothing changes while it works; Version stays; Cancel and Reactivate clear the time and keep the token, so a Canceled Estimate's link stops at once); Create and Update share one private step for the checks and the money
 │   │   ├── EstimateLineItem.cs, EstimateLineItemInput.cs  # A Line item (name, unit price, type, tax status, quantity, Position) with its own id; no Provider of its own, reached only through its Estimate; the database CHECK CK_EstimateLineItems_Quantity allows a quantity from 1 to 999 only
 │   │   ├── EstimateStatus.cs         # Draft, Approved, NotApproved or Canceled; the database CHECK CK_Estimates_Status allows only these
-│   │   ├── EstimateLinkToken.cs      # The token of an Estimate's link: 16 random bytes, Base64Url, 22 characters [A-Za-z0-9_-]
+│   │   ├── EstimateLinkToken.cs      # The token of an Estimate's link: 16 random bytes, Base64Url, 22 characters [A-Za-z0-9_-]; IsWellFormed checks the shape
 │   │   ├── EstimateRule.cs, EstimateRuleException.cs  # The Estimate rule an edit or a delete can break: not a Draft (NotDraft)
 │   │   └── EstimateRules.cs          # The number format and the Line item limits: MaxItems (20) and QuantityMax (999), a quantity from 1 to 999 (name and price keep the My Items rules); the money rules: subtotal, taxable sum, tax rounded half-up to the cent (`CalculateTax`) and `IsTaxRateMissing` (a Taxable item with a rate of 0); the link rules: `LinkLifetime` (7 days) and `IsLinkWorking` (a time not yet passed)
 │   ├── Jobs/
@@ -130,6 +130,7 @@ src/server/
 │   │   ├── CreateEstimate/, GetEstimate/  # Command (or Query) + handler; create checks the Job (missing, Canceled, Completed, already has an Estimate, has an Invoice (job.invoiced)), then the Line items, takes the number and saves once; a lost save is already_exists or changed elsewhere, with no repeat
 │   │   ├── EstimateValidator.cs      # Line item field errors (items[i].field) before anything is saved; ValidateTaxRate gives estimate.tax_rate_required once the item fields are valid
 │   │   ├── IEstimateLinkBuilder.cs   # Port: the full link of an Estimate's Customer page from its token
+│   │   ├── PublicEstimates/          # The Customer's link (Story 4.7): PublicEstimateQueryHandler (document and version; one place for the 404 estimate.link_expired and 410 estimate.canceled, order: token shape, find, Canceled, answered, Draft needs a working link), IPublicEstimateReader port (find by token), the Customer view and state models, PublicEstimateResult
 │   │   ├── IEstimateRepository.cs, IEstimateReader.cs  # Ports: add, find (tracked, with Line items), remove and save (EstimateSaveResult), read with the live company block (GetAsync(id, ct) decides the link by the clock, GetAsync(id, asOf, ct) at a given moment)
 │   │   └── EstimateDetails.cs, EstimateSummary.cs, EstimateItemInput.cs, EstimateError.cs, EstimateErrorCodes.cs, EstimateItemErrorCodes.cs  # Read models, input and codes (too_many_items and the Line item codes are published in the Api)
 │   ├── Home/
@@ -175,6 +176,7 @@ src/server/
 │   │   │                             #   it also loads the Job's Estimate and adds the Estimate summary (number, status, stored total) to the Job read
 │   │   ├── EstimateRepository.cs     # Adds, finds (tracked, with Line items) and removes an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider or Estimate version are told apart
 │   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description, the company block live from the profile (logo link signed) and the full Customer link while it works (by TimeProvider, or at the moment given)
+│   │   ├── PublicEstimateReader.cs   # The only reader that ignores the Provider isolation filter (Estimates, Jobs, Providers): finds an Estimate by its link token (exact, case-sensitive) and projects the Customer view with the live Job title and company block
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   ├── NoJobInvoiceReader.cs     # IJobInvoiceReader until Epic 5: no Job has an Invoice yet
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
@@ -190,14 +192,15 @@ src/server/
 ├── ServiceProvider.Api/              # HTTP layer and composition root
 │   ├── Program.cs                    # Startup and middleware pipeline
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
-│   ├── Controllers/                  # AuthController, EmailConfirmationController, PasswordResetController, MeController,
+│   ├── Controllers/                  # PublicEstimatesController (anonymous, GET /api/public/estimates/{token}[/version]; headers middleware before the rate limiter in UsePresentation), AuthController, EmailConfirmationController, PasswordResetController, MeController,
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
 │   │                                 #   EstimatesController, HomeController, VisitsController (GET /api/visits?date=), StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers in bodies and int query parameters as plain integers, the Estimate limits from EstimateRules), OverSizeLimitFieldErrorAttribute (the field error of a body over its [RequestSizeLimit]: the logo upload)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims
 │   ├── Configuration/                # Settings classes: CORS, forwarded headers, rate limit for each endpoint
-│   ├── Extensions/                   # Setup moved out of DependencyInjection.cs: forwarded headers, JWT, rate limiting, health endpoints
+│   ├── Logging/                      # RedactingLoggerProvider wraps every log provider and EstimateLinkTokenRedactor hides the token of an Estimate's link (/api/public/estimates/{token}) in log messages and scopes; a structured provider added later is not covered
+│   ├── Extensions/                   # Setup moved out of DependencyInjection.cs: forwarded headers, JWT, rate limiting, health endpoints, log token redaction
 │   ├── Properties/launchSettings.json
 │   ├── appsettings.Development.json  # appsettings.json is git-ignored
 │   └── openapi.json                  # Generated on build; committed; the client is generated from it

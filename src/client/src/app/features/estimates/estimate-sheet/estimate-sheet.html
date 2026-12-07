@@ -12,8 +12,19 @@
     }
     @for (phone of phones(); track $index) {
       <p class="line">
-        @for (part of phone; track $index) {
-          {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+        @if (callablePhones()) {
+          <a class="phone-link" [href]="phone.href">
+            <app-icon class="phone-icon" name="phone" />
+            <span class="phone-text">
+              @for (part of phone.parts; track $index) {
+                {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+              }
+            </span>
+          </a>
+        } @else {
+          @for (part of phone.parts; track $index) {
+            {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+          }
         }
       </p>
     }

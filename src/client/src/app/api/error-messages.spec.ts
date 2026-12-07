@@ -234,6 +234,16 @@ describe('Estimate texts', () => {
   });
 });
 
+// The Customer page from the Estimate link (Design Note 4.7-T2, decision 10): the words of its cards.
+describe('Customer page texts', () => {
+  it.each([
+    [ApiProblemDetailsCode.Estimate_link_expired, 'This link has expired.'],
+    [ApiProblemDetailsCode.Estimate_canceled, 'This estimate was canceled.'],
+  ])('uses the card text for %s', (code, text) => {
+    expect(errorMessageFor(code)).toBe(text);
+  });
+});
+
 describe('errorMessageFor', () => {
   it.each(Object.entries(ERROR_MESSAGES))('returns the text for %s', (code, text) => {
     expect(errorMessageFor(code)).toBe(text);

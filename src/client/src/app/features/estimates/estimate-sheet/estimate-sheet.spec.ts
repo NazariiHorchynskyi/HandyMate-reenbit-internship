@@ -260,3 +260,61 @@ describe('EstimateSheet', () => {
     });
   });
 });
+
+@Component({
+  selector: 'app-estimate-sheet-phones-host',
+  imports: [EstimateSheet],
+  template: `
+    <app-estimate-sheet
+      [company]="company"
+      title="Spring cleanup"
+      [customer]="{ name: 'Maple Grove Townhomes', phone: '5550134472' }"
+      [callablePhones]="callable()"
+    />
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class PhonesHost {
+  readonly company: EstimateSheetCompany = { ...COMPANY, phones: ['5550142290', '5550147731'] };
+  readonly callable = signal(false);
+}
+
+/*
+ * `callablePhones` (Design Note 4.7-T2, decision 2): off by default, so the Provider's screens keep plain phones; on
+ * the Customer's page each company phone is a `tel:` link. The Customer's own phone stays text.
+ */
+describe('EstimateSheet callablePhones (4.7-T2)', () => {
+  let fixture: ComponentFixture<PhonesHost>;
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(PhonesHost);
+  });
+
+  async function render(callable: boolean): Promise<HTMLElement> {
+    fixture.componentInstance.callable.set(callable);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('draws the phones as text by default', async () => {
+    const host = await render(false);
+
+    expect(host.querySelectorAll('a')).toHaveLength(0);
+    expect(text(host)).toContain('(555) 014-2290');
+    expect(text(host)).toContain('(555) 014-7731');
+  });
+
+  it('draws each company phone as a tel: link with the phone as its name', async () => {
+    const host = await render(true);
+
+    const links = [...host.querySelectorAll<HTMLAnchorElement>('a')];
+    expect(links.map((link) => [link.getAttribute('href'), accessibleName(link)])).toEqual([
+      ['tel:+15550142290', '(555) 014-2290'],
+      ['tel:+15550147731', '(555) 014-7731'],
+    ]);
+    // The Customer's phone in the For card is not a link.
+    expect(text(host)).toContain('(555) 013-4472');
+  });
+});

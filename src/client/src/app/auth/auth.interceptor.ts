@@ -26,11 +26,17 @@ const SESSION_PATHS = [
 ];
 
 /**
+ * The Customer's calls (the page of an Estimate link, 4.7-T2): they never carry the access token, and never refresh or
+ * open sign-in, so a Provider who opens their own link with an old session on the device still sees the Estimate.
+ */
+const PUBLIC_PATH_PREFIX = '/api/public/';
+
+/**
  * Adds the access token to API requests and keeps it fresh (Design Note 1.3-T2):
  * - refreshes first when the token is known to be expired;
  * - on `401` refreshes once and repeats the request once; parallel requests share one refresh (`AuthService`);
  * - when the refresh token is rejected, clears the session and opens P-01.
- * Requests to other sites, and the calls in `SESSION_PATHS`, pass through untouched.
+ * Requests to other sites, the calls in `SESSION_PATHS` and the public calls under `/api/public/` pass through untouched.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthService);
@@ -70,7 +76,7 @@ function needsAccessToken(url: string, baseUrl: string): boolean {
   }
 
   const path = url.slice(baseUrl.length).split('?')[0];
-  return !SESSION_PATHS.includes(path);
+  return !SESSION_PATHS.includes(path) && !path.startsWith(PUBLIC_PATH_PREFIX);
 }
 
 function send(
