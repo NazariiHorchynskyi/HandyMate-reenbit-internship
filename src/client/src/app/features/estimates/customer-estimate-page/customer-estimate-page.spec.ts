@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
 import {
   ApiProblemDetailsCode,
   PublicEstimateResponse,
@@ -11,6 +11,7 @@ import {
   SwaggerException,
 } from '../../../api/generated/api-client';
 import { CUSTOMER_ESTIMATE_ROUTES } from '../customer-estimate.routes';
+import { CUSTOMER_REQUEST_TIMEOUT_MS } from '../customer-estimate.service';
 import {
   JOB_TITLE,
   OtherScreen,
@@ -21,7 +22,7 @@ import {
   publicEstimate,
   text,
 } from '../estimates.testing';
-import { VERSION_CHECK_INTERVAL_MS } from './customer-estimate-page';
+import { IDLE_STOP_MS, VERSION_CHECK_INTERVAL_MS } from './customer-estimate-page';
 
 /*
  * The Customer's page from the Estimate link (Design Note 4.7-T2, section 4 item 11; layouts `layouts/customer-estimate/`)
@@ -131,11 +132,28 @@ describe('CustomerEstimatePage', () => {
   }
 
   describe('the page', () => {
-    it('reads the Estimate of the token once and is titled "Estimate"', async () => {
+    it('reads the Estimate of the token once and is titled with its number and the business (review fix)', async () => {
       await open();
 
       expect(getPublicEstimate).toHaveBeenCalledOnce();
       expect(getPublicEstimate).toHaveBeenCalledWith(TOKEN);
+      expect(TestBed.inject(Title).getTitle()).toBe('Estimate E-0001 from Green Lawn Care');
+    });
+
+    it('is titled with the number alone when the business has no name, and "Estimate" on a card', async () => {
+      getPublicEstimate.mockReturnValueOnce(
+        of(
+          publicEstimate({
+            company: { ...publicEstimate().company, businessName: undefined },
+          }),
+        ),
+      );
+      await open();
+      expect(TestBed.inject(Title).getTitle()).toBe('Estimate E-0001');
+
+      getPublicEstimate.mockReturnValueOnce(throwError(() => NOT_FOUND));
+      await harness.navigateByUrl('/other');
+      await open();
       expect(TestBed.inject(Title).getTitle()).toBe('Estimate');
     });
 
@@ -256,6 +274,76 @@ describe('CustomerEstimatePage', () => {
       await settle();
 
       expect(robots()).toBeNull();
+    });
+
+    it('puts back a robots meta that was there before when the page is left (review fix)', async () => {
+      const before = document.createElement('meta');
+      before.name = 'robots';
+      before.content = 'nofollow';
+      document.head.append(before);
+      try {
+        await open();
+        expect(robots()?.getAttribute('content')).toBe('noindex');
+
+        await harness.navigateByUrl('/other');
+        await settle();
+
+        expect(robots()?.getAttribute('content')).toBe('nofollow');
+      } finally {
+        robots()?.remove();
+      }
+    });
+
+    it("takes the Provider app's install tags out of <head> while on the page and puts them back after (review fix)", async () => {
+      const manifest = document.createElement('link');
+      manifest.rel = 'manifest';
+      manifest.href = 'manifest.webmanifest';
+      const appTitle = document.createElement('meta');
+      appTitle.name = 'apple-mobile-web-app-title';
+      appTitle.content = 'HandyMate';
+      document.head.append(manifest, appTitle);
+      const installTags = () =>
+        document.head.querySelectorAll(
+          'link[rel="manifest"], meta[name="apple-mobile-web-app-title"]',
+        );
+      try {
+        await open();
+        expect(installTags()).toHaveLength(0);
+
+        await harness.navigateByUrl('/other');
+        await settle();
+
+        expect(installTags()).toHaveLength(2);
+      } finally {
+        manifest.remove();
+        appTitle.remove();
+      }
+    });
+
+    it('tells a screen reader the Estimate is loading (review fix)', async () => {
+      const answer = new Subject<PublicEstimateResponse>();
+      getPublicEstimate.mockReturnValueOnce(answer);
+
+      await open();
+
+      const status = [...root().querySelectorAll('[role="status"]')].map((element) =>
+        text(element),
+      );
+      expect(status).toContain('Loading the estimate…');
+      answer.next(publicEstimate());
+      answer.complete();
+      await settle();
+      expect(text(root())).not.toContain('Loading the estimate…');
+    });
+
+    it('shows "Couldn\'t load." when the first read gets no answer for 15 seconds (review fix)', async () => {
+      getPublicEstimate.mockReturnValueOnce(NEVER);
+
+      await open();
+      expect(text(root())).not.toContain("Couldn't load.");
+      await wait(CUSTOMER_REQUEST_TIMEOUT_MS);
+
+      expect(text(root())).toContain("Couldn't load.");
     });
   });
 
@@ -378,6 +466,36 @@ describe('CustomerEstimatePage', () => {
 
       expect(document.activeElement && text(document.activeElement)).toBe("Couldn't load.");
     });
+
+    it('Try again that fails again: the focus is on the title of "Couldn\'t load." (review fix)', async () => {
+      getPublicEstimate.mockReturnValue(throwError(() => bare(0)));
+      await open();
+
+      await tap(controlsNamed(root(), 'Try again')[0], 'Try again');
+
+      expect(document.activeElement && text(document.activeElement)).toBe("Couldn't load.");
+    });
+
+    it('Try again that gets a 404: the focus is on the title of "This link has expired." (review fix)', async () => {
+      getPublicEstimate.mockReturnValueOnce(throwError(() => bare(0)));
+      getPublicEstimate.mockReturnValueOnce(throwError(() => NOT_FOUND));
+      await open();
+
+      await tap(controlsNamed(root(), 'Try again')[0], 'Try again');
+
+      expect(text(root())).toBe(EXPIRED);
+      expect(document.activeElement && text(document.activeElement)).toBe(EXPIRED);
+    });
+
+    it('Try again that reads the Estimate: the focus is on the page, not on <body> (review fix)', async () => {
+      getPublicEstimate.mockReturnValueOnce(throwError(() => bare(0)));
+      await open();
+
+      await tap(controlsNamed(root(), 'Try again')[0], 'Try again');
+
+      expect(text(root())).toContain('Estimate E-0001');
+      expect(document.activeElement).toBe(root());
+    });
   });
 
   describe('change while open', () => {
@@ -441,10 +559,11 @@ describe('CustomerEstimatePage', () => {
       getPublicEstimateVersion.mockReturnValue(answer);
       await open();
 
-      await wait(VERSION_CHECK_INTERVAL_MS);
+      // Within the 15-second time limit of a read (CUSTOMER_REQUEST_TIMEOUT_MS), the return to the tab starts nothing.
       await wait(VERSION_CHECK_INTERVAL_MS);
       await setVisibility('hidden');
       await setVisibility('visible');
+      await wait(CUSTOMER_REQUEST_TIMEOUT_MS - 1_000);
       expect(getPublicEstimateVersion).toHaveBeenCalledOnce();
 
       answer.next({ version: 3 });
@@ -566,8 +685,10 @@ describe('CustomerEstimatePage', () => {
       getPublicEstimate.mockReturnValue(answer);
       await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
 
+      // The check comes from the return to the tab, inside the 15-second time limit of the Refresh read.
       getPublicEstimateVersion.mockReturnValue(throwError(() => GONE));
-      await wait(VERSION_CHECK_INTERVAL_MS);
+      await setVisibility('hidden');
+      await setVisibility('visible');
       expect(text(root())).toBe(CANCELED);
 
       answer.next(publicEstimate({ version: 4 }));
@@ -600,6 +721,118 @@ describe('CustomerEstimatePage', () => {
       expect(document.activeElement).toBe(root());
       expect(document.activeElement).not.toBe(document.body);
     });
+
+    it('keeps the card a check showed when a Refresh on its way then fails with a 404 (review fix)', async () => {
+      getPublicEstimateVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      const answer = new Subject<PublicEstimateResponse>();
+      getPublicEstimate.mockReturnValue(answer);
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      // The check comes from the return to the tab, inside the 15-second time limit of the Refresh read.
+      getPublicEstimateVersion.mockReturnValue(throwError(() => GONE));
+      await setVisibility('hidden');
+      await setVisibility('visible');
+      const title = document.activeElement;
+      expect(text(root())).toBe(CANCELED);
+
+      answer.error(NOT_FOUND);
+      await settle();
+
+      expect(text(root())).toBe(CANCELED);
+      expect(document.activeElement).toBe(title);
+    });
+
+    it('keeps the banner when Refresh brings a version older than one a check saw (review fix)', async () => {
+      getPublicEstimateVersion.mockReturnValue(of({ version: 5 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      getPublicEstimate.mockReturnValue(of(publicEstimate({ version: 4 })));
+
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      expect(text(root())).toContain(UPDATED);
+      getPublicEstimate.mockReturnValue(of(publicEstimate({ version: 5 })));
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      expect(text(root())).not.toContain(UPDATED);
+    });
+
+    it('lets the next check run when one gets no answer for 15 seconds (review fix)', async () => {
+      await open();
+      getPublicEstimateVersion.mockReturnValueOnce(NEVER);
+      getPublicEstimateVersion.mockReturnValue(of({ version: 4 }));
+
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(text(root())).not.toContain(UPDATED);
+      await wait(VERSION_CHECK_INTERVAL_MS);
+
+      expect(getPublicEstimateVersion).toHaveBeenCalledTimes(2);
+      expect(text(root())).toContain(UPDATED);
+    });
+
+    it('stops the 60-second check while the banner is up; a return to the tab still checks; Refresh starts it again', async () => {
+      getPublicEstimateVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(text(root())).toContain(UPDATED);
+
+      await wait(3 * VERSION_CHECK_INTERVAL_MS);
+      expect(getPublicEstimateVersion).toHaveBeenCalledOnce();
+
+      await setVisibility('hidden');
+      await setVisibility('visible');
+      expect(getPublicEstimateVersion).toHaveBeenCalledTimes(2);
+
+      getPublicEstimate.mockReturnValue(of(publicEstimate({ version: 4 })));
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+      expect(text(root())).not.toContain(UPDATED);
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(getPublicEstimateVersion).toHaveBeenCalledTimes(3);
+    });
+
+    it('stops after 60 minutes with no activity; a tap on the page checks at once and starts it again', async () => {
+      await open();
+
+      await wait(IDLE_STOP_MS);
+      const checks = IDLE_STOP_MS / VERSION_CHECK_INTERVAL_MS;
+      expect(getPublicEstimateVersion).toHaveBeenCalledTimes(checks);
+      await wait(5 * VERSION_CHECK_INTERVAL_MS);
+      expect(getPublicEstimateVersion).toHaveBeenCalledTimes(checks);
+
+      getPublicEstimateVersion.mockReturnValue(of({ version: 4 }));
+      root().dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await settle();
+      expect(getPublicEstimateVersion).toHaveBeenCalledTimes(checks + 1);
+      expect(text(root())).toContain(UPDATED);
+    });
+
+    it('starts the stopped check again when the tab comes back into view after 60 idle minutes', async () => {
+      await open();
+      await wait(IDLE_STOP_MS + VERSION_CHECK_INTERVAL_MS);
+      const checks = IDLE_STOP_MS / VERSION_CHECK_INTERVAL_MS;
+
+      await setVisibility('hidden');
+      await setVisibility('visible');
+      expect(getPublicEstimateVersion).toHaveBeenCalledTimes(checks + 1);
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(getPublicEstimateVersion).toHaveBeenCalledTimes(checks + 2);
+    });
+
+    it.each(['keydown', 'wheel'])(
+      'a %s on the page counts as activity: the check keeps going past 60 minutes',
+      async (type) => {
+        await open();
+        await wait(IDLE_STOP_MS - VERSION_CHECK_INTERVAL_MS);
+        root().dispatchEvent(new Event(type, { bubbles: true }));
+        await settle();
+
+        await wait(2 * VERSION_CHECK_INTERVAL_MS);
+
+        expect(getPublicEstimateVersion).toHaveBeenCalledTimes(
+          IDLE_STOP_MS / VERSION_CHECK_INTERVAL_MS + 1,
+        );
+      },
+    );
 
     it('sends no check after the page is left', async () => {
       await open();

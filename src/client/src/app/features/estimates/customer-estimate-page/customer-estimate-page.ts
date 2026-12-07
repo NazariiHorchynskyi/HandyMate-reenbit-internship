@@ -12,7 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Meta } from '@angular/platform-browser';
+import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { isGone, isNotFound } from '../../../api/api-errors';
@@ -37,6 +37,12 @@ import { EstimateLineItem } from '../estimate-views';
 /** How often the page asks whether the Estimate changed while it shows (Design Note 4.7-T2, decision 3). */
 export const VERSION_CHECK_INTERVAL_MS = 60_000;
 
+/**
+ * The 60-second check stops after this long with no activity on the page (no tap, key, wheel or return to the tab),
+ * so a tab left open does not ask all day; the next activity checks at once and starts it again.
+ */
+export const IDLE_STOP_MS = 60 * 60_000;
+
 /** What the page shows: the read is running, the Estimate, or one of the three end states. */
 export type CustomerEstimateState =
   | { readonly kind: 'loading' }
@@ -56,6 +62,12 @@ interface EndCard {
   /** **Try again** under the text. */
   readonly retry: boolean;
 }
+
+/** The robots meta of the page, as `Meta` finds it. */
+const ROBOTS_SELECTOR = "name='robots'";
+
+/** The Provider app's install tags in `index.html`: the web app manifest and the iOS app title. */
+const INSTALL_TAGS_SELECTOR = 'link[rel="manifest"], meta[name="apple-mobile-web-app-title"]';
 
 const EXPIRED_CARD: EndCard = {
   icon: 'timer',
@@ -91,10 +103,13 @@ const ERROR_CARD: EndCard = {
  * reads again; the focus goes to the card's title.
  *
  * While the Estimate shows and the tab is visible, the page asks for its version every 60 seconds and when the tab
- * comes back into view, one check at a time: a higher version shows the banner, `404` or `410` the matching card, any
+ * comes back into view, one check at a time. The timer stops while the banner is up and after 60 minutes with no tap,
+ * key, wheel or return to the tab; the next of them checks at once and starts it again. Each check: a higher version shows the banner, `404` or `410` the matching card, any
  * other failure nothing. **Refresh** reads the Estimate again; a failure keeps the banner and the Estimate.
  *
- * The robots `noindex` meta is set while the page shows; leaving it stops the timer and the listener.
+ * While the page shows, the robots meta is `noindex` and the Provider app's install tags (the web app manifest and the
+ * iOS app title) are taken out of `<head>`, so "Add to Home Screen" saves this page, not the Provider app; leaving it
+ * puts them back as they were and stops the timer and the listener. The tab title names the Estimate and the business.
  */
 @Component({
   selector: 'app-customer-estimate-page',
@@ -104,12 +119,16 @@ const ERROR_CARD: EndCard = {
   host: {
     tabindex: '-1',
     '[attr.aria-busy]': "state().kind === 'loading' ? 'true' : null",
+    '(pointerdown)': 'wake()',
+    '(keydown)': 'wake()',
+    '(wheel)': 'wake()',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CustomerEstimatePage {
   private readonly estimates = inject(CustomerEstimateService);
   private readonly meta = inject(Meta);
+  private readonly titleService = inject(Title);
   private readonly document = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
@@ -132,11 +151,25 @@ export class CustomerEstimatePage {
   /** A version check is on its way: no other starts until it answers. */
   private readonly checking = signal(false);
 
+  /** The highest version a check has seen, so an older answer to Refresh keeps the banner. */
+  private readonly latestVersion = signal(0);
+
   /** The tab is in view. */
   private readonly visible = signal(this.isVisible());
 
-  /** The 60-second check runs: the Estimate shows and the tab is in view. */
-  private readonly polling = computed(() => this.state().kind === 'document' && this.visible());
+  /** Timer checks since the last activity on the page; at `IDLE_STOP_MS` the timer stops. */
+  private readonly quietChecks = signal(0);
+
+  /** No activity for `IDLE_STOP_MS`: the timer has stopped until the next one. */
+  private readonly idle = signal(false);
+
+  /**
+   * The 60-second check runs: the Estimate shows, the tab is in view, the banner is not up (it has nothing more to
+   * tell until Refresh; a return to the tab still checks for 404 and 410) and the page is not idle.
+   */
+  private readonly polling = computed(
+    () => this.state().kind === 'document' && this.visible() && !this.updated() && !this.idle(),
+  );
 
   /** What the sheet, the answer line and the bar show, from the Estimate. */
   protected readonly view = computed(() => {
@@ -207,13 +240,25 @@ export class CustomerEstimatePage {
   });
 
   constructor() {
-    // Only while this page shows: no other page of the app carries it (Design Note 4.7-T2, decision 9).
+    // Only while this page shows: no other page of the app carries it (Design Note 4.7-T2, decision 9). A robots meta
+    // that was there before is put back on leave.
+    const previousRobots = this.meta.getTag(ROBOTS_SELECTOR)?.content ?? null;
     this.meta.updateTag({ name: 'robots', content: 'noindex' });
+
+    // The Provider app's install tags leave <head> while this page shows, and come back on leave.
+    const installTags = [
+      ...this.document.head.querySelectorAll<HTMLElement>(INSTALL_TAGS_SELECTOR),
+    ];
+    for (const tag of installTags) {
+      tag.remove();
+    }
 
     const onVisibilityChange = () => {
       const visible = this.isVisible();
       this.visible.set(visible);
       if (visible) {
+        this.quietChecks.set(0);
+        this.idle.set(false);
         void this.checkVersion();
       }
     };
@@ -224,16 +269,33 @@ export class CustomerEstimatePage {
       if (!this.polling()) {
         return;
       }
-      const timer = setInterval(() => void this.checkVersion(), VERSION_CHECK_INTERVAL_MS);
+      const timer = setInterval(() => this.tick(), VERSION_CHECK_INTERVAL_MS);
       onCleanup(() => clearInterval(timer));
     });
 
     this.destroyRef.onDestroy(() => {
       this.document.removeEventListener('visibilitychange', onVisibilityChange);
-      this.meta.removeTag("name='robots'");
+      if (previousRobots === null) {
+        this.meta.removeTag(ROBOTS_SELECTOR);
+      } else {
+        this.meta.updateTag({ name: 'robots', content: previousRobots });
+      }
+      this.document.head.append(...installTags);
     });
 
     void this.load();
+  }
+
+  /**
+   * A tap, a key or the wheel on the page: the idle count starts again, and a page that had gone idle checks at once
+   * and starts its timer again.
+   */
+  protected wake(): void {
+    this.quietChecks.set(0);
+    if (this.idle()) {
+      this.idle.set(false);
+      void this.checkVersion();
+    }
   }
 
   /** **Try again** on "Couldn't load.": the focus waits on the page, so it does not fall to `<body>` with the button. */
@@ -261,7 +323,8 @@ export class CustomerEstimatePage {
       if (this.destroyRef.destroyed) {
         return;
       }
-      if (isNotFound(error) || isGone(error)) {
+      // A check may already have ended the page: the card it shows stays.
+      if (this.stateValue().kind === 'document' && (isNotFound(error) || isGone(error))) {
         this.end(error);
       }
     } finally {
@@ -296,9 +359,14 @@ export class CustomerEstimatePage {
     }
   }
 
+  /** The Estimate on screen; the banner stays while a check has seen a newer version than this one. */
   private show(estimate: PublicEstimateResponse): void {
-    this.updatedState.set(false);
+    this.updatedState.set(this.latestVersion() > estimate.version);
     this.stateValue.set({ kind: 'document', estimate });
+    const business = estimate.company.businessName;
+    this.titleService.setTitle(
+      business ? `Estimate ${estimate.number} from ${business}` : `Estimate ${estimate.number}`,
+    );
   }
 
   /** `404` → "This link has expired.", `410` → "This estimate was canceled.", anything else → "Couldn't load.". */
@@ -315,6 +383,15 @@ export class CustomerEstimatePage {
     afterNextRender(() => this.focusCard(always), { injector: this.injector });
   }
 
+  /** One beat of the 60-second timer: a check, then idle once `IDLE_STOP_MS` has passed with no activity. */
+  private tick(): void {
+    void this.checkVersion();
+    this.quietChecks.update((count) => count + 1);
+    if (this.quietChecks() * VERSION_CHECK_INTERVAL_MS >= IDLE_STOP_MS) {
+      this.idle.set(true);
+    }
+  }
+
   /**
    * Asks for the version, one check at a time, only while the Estimate shows and the tab is in view. A higher version
    * shows the banner; `404` or `410` switches to its card; any other failure changes nothing (the next check tries again).
@@ -329,6 +406,7 @@ export class CustomerEstimatePage {
       if (this.destroyRef.destroyed) {
         return;
       }
+      this.latestVersion.update((latest) => Math.max(latest, version));
       const state = this.stateValue();
       if (state.kind === 'document' && version > state.estimate.version) {
         this.updatedState.set(true);

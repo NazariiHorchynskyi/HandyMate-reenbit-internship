@@ -80,7 +80,8 @@ context:
 - **Focus:** "Couldn't load." always takes the focus (as `LoadError`); the expired and canceled cards take it when the focus was on the page or fell to `<body>`; after a successful Refresh the focus goes to the page host.
 - **Icons:** `check`, `timer` and `ban` added to the shared `Icon`.
 - **Build warning:** `estimate-sheet.scss` is 226 bytes over its 5 kB style budget (a warning; two other components were already over).
-- **Deferred:** a test that pins the service worker's `enabled` wiring (`deferred-work.md`).
+- **Deferred:** a test that pins the service worker's `enabled` wiring (`deferred-work.md`); closed by the `bmad-review` fixes below.
+- **`bmad-review` fixes (2026-12-07, chosen by the developer):** a 15-second time limit on every read (`CUSTOMER_REQUEST_TIMEOUT_MS`); the robots meta that was there before is put back on leave; the manifest link and the iOS app title leave `<head>` while the page shows; the tab title "Estimate E-0001 from {business}"; a hidden "Loading the estimate…" status; focus tests for Try again; `serviceWorkerEnabled(devMode, pathname)` tested; `navigationRequestStrategy: "freshness"` so a page comes from the network first; a failed Refresh never replaces a card a check showed; the banner stays while a check saw a newer version than the one Refresh brought; `publicErrorBodyInterceptor` keeps the status of a non-JSON 404 or 410 on `/api/public/`. The 60-second check also stops while the banner is up and after 60 minutes with no tap, key, wheel or return to the tab (`IDLE_STOP_MS`); the next of them checks at once and starts it again. Two tests changed because of them: the title expectation (route and page specs) and "asks one at a time" (now inside the 15-second limit).
 
 ## Spec Change Log
 

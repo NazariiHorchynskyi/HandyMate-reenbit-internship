@@ -1,5 +1,5 @@
 import ngswConfig from '../../ngsw-config.json';
-import { isCustomerPath } from './app.config';
+import { isCustomerPath, serviceWorkerEnabled } from './app.config';
 
 /*
  * The service worker and the Customer's page (Design Note 4.7-T2, decision 5): not registered when the app starts on
@@ -25,6 +25,24 @@ describe('the service worker on the Customer page (4.7-T2)', () => {
     const { navigationUrls } = ngswConfig as { navigationUrls?: string[] };
 
     expect(navigationUrls).toEqual([...DEFAULT_NAVIGATION_URLS, '!/e/**']);
+  });
+
+  it.each([
+    { devMode: false, path: '/home', enabled: true },
+    { devMode: false, path: '/e/abc', enabled: false },
+    { devMode: true, path: '/home', enabled: false },
+    { devMode: true, path: '/e/abc', enabled: false },
+  ])(
+    'serviceWorkerEnabled is $enabled in dev mode $devMode on $path (review fix)',
+    ({ devMode, path, enabled }) => {
+      expect(serviceWorkerEnabled(devMode, path)).toBe(enabled);
+    },
+  );
+
+  it('asks the network first for a page, so a new route works before the worker updates (review fix)', () => {
+    expect((ngswConfig as { navigationRequestStrategy?: string }).navigationRequestStrategy).toBe(
+      'freshness',
+    );
   });
 
   it('has no data groups, so no API answer is cached', () => {

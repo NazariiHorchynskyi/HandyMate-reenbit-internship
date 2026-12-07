@@ -537,7 +537,8 @@ describe('routes', () => {
       expect(inApp(harness)).toBe(false);
       expect(document.querySelector('app-screen-header, app-main-nav')).toBeNull();
       expect(page.textContent).toContain('Estimate E-0001');
-      expect(TestBed.inject(Title).getTitle()).toBe('Estimate');
+      // The tab names the Estimate and the business (review fix of 4.7-T2).
+      expect(TestBed.inject(Title).getTitle()).toBe('Estimate E-0001 from Green Lawn Care');
     }
 
     it('opens without a session: no guard, no header or tab bar, no Authorization header', async () => {

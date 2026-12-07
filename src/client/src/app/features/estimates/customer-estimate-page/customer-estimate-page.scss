@@ -151,6 +151,12 @@ app-sticky-action-bar {
   margin: 0;
   font-weight: 700;
   color: var(--color-ink-primary);
+
+  // The title takes the focus by script only (tabindex -1, never a Tab stop), so a screen reader reads the card: no
+  // focus ring, as the page host, the sheets and the dialogs.
+  &:focus {
+    outline: none;
+  }
 }
 
 .card-text {

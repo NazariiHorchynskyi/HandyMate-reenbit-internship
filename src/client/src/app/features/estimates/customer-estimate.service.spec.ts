@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { API_BASE_URL, ApiProblemDetailsCode } from '../../api/generated/api-client';
-import { CustomerEstimateService } from './customer-estimate.service';
+import { CUSTOMER_REQUEST_TIMEOUT_MS, CustomerEstimateService } from './customer-estimate.service';
 import { TOKEN, publicEstimate } from './estimates.testing';
 
 /*
@@ -54,6 +54,28 @@ describe('CustomerEstimateService', () => {
     request.flush(blob({ version: 4 }), { status: 200, statusText: 'OK' });
 
     expect(await answer).toBe(4);
+  });
+
+  it('fails with a TimeoutError when a read gets no answer for 15 seconds (review fix)', async () => {
+    vi.useFakeTimers();
+    try {
+      const answers = Promise.allSettled([
+        firstValueFrom(service.get(TOKEN)),
+        firstValueFrom(service.version(TOKEN)),
+      ]);
+      const estimateRequest = backend.expectOne(ESTIMATE_URL);
+      const versionRequest = backend.expectOne(`${ESTIMATE_URL}/version`);
+
+      await vi.advanceTimersByTimeAsync(CUSTOMER_REQUEST_TIMEOUT_MS);
+
+      const [estimate, version] = await answers;
+      expect(estimate).toMatchObject({ status: 'rejected', reason: { name: 'TimeoutError' } });
+      expect(version).toMatchObject({ status: 'rejected', reason: { name: 'TimeoutError' } });
+      expect(estimateRequest.cancelled).toBe(true);
+      expect(versionRequest.cancelled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('fails with the problem body of a 404 and a 410 as it is, and with status 0 and no code offline', async () => {

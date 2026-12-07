@@ -1,5 +1,6 @@
 @switch (state().kind) {
   @case ('loading') {
+    <p class="visually-hidden" role="status">Loading the estimate…</p>
     <div class="column loading" aria-hidden="true">
       <app-skeleton class="sheet-skeleton" />
     </div>
