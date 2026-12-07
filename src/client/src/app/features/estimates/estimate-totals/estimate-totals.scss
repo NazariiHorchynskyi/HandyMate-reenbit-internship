@@ -55,4 +55,13 @@
       font-variant-numeric: tabular-nums;
     }
   }
+
+  // "Approved on" and the date under Total, in the success colour, the date bold.
+  &.approved {
+    color: var(--color-success);
+
+    dd {
+      font-weight: 700;
+    }
+  }
 }
