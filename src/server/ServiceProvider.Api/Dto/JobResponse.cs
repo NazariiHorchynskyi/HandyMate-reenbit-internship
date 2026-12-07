@@ -16,8 +16,8 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Description">The short description, trimmed.</param>
 /// <param name="Visits">The Visits, sorted by date, then start time, then the order they were entered in.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new Job.</param>
-/// <param name="CanBeDeleted">Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft can (Stories 3.6 and 4.1).</param>
-/// <param name="HasDraftDocuments">Whether a delete also removes a Draft Estimate or Invoice; an Invoice comes with Epic 5.</param>
+/// <param name="CanBeDeleted">Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft and whose Invoice, if any, is Pending can (Stories 3.6, 4.1 and 5.1).</param>
+/// <param name="HasDraftDocuments">Whether a delete also removes a Draft Estimate or a Pending Invoice (Story 5.1).</param>
 /// <param name="HasExpenses">Whether a delete also removes Expenses; always false until Epic 6.</param>
 /// <param name="Estimate">The Job's Estimate (Story 4.1): its number, status, day and total with tax; null when the Job has none.</param>
 /// <param name="Invoice">The Job's Invoice (Story 5.1): its number, status, day and total; null when the Job has none.</param>

@@ -13,6 +13,6 @@ public static class InvoiceRules
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(sequence, 1);
 
-        throw new NotImplementedException(string.Create(CultureInfo.InvariantCulture, $"5.1-T1: {NumberPrefix}{sequence}"));
+        return string.Create(CultureInfo.InvariantCulture, $"{NumberPrefix}{sequence:D4}");
     }
 }

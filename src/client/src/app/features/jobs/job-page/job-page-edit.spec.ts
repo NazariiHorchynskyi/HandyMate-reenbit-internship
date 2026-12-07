@@ -79,6 +79,7 @@ function activeJob(overrides: Partial<JobResponse> = {}): JobResponse {
     hasDraftDocuments: false,
     hasExpenses: false,
     estimate: undefined,
+    invoice: undefined,
     ...overrides,
   };
 }

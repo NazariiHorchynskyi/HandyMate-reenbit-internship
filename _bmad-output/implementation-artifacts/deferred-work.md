@@ -541,3 +541,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-10-t1-email-to-the-provider.md`
   summary: An answer email whose last (3rd) try was claimed but never finished (a crash, a stop in the middle of a pass, or a database error in the claim or in that event's own mark: since the PR B review the other events of the pass still get their try) is never marked given up or logged, and a stop also uses up a try of every claimed event not reached yet; a sweep in the claim (a 3rd try whose lease ended → `EmailFailedAt` + the gave-up log) or a release of unreached claims on stop would close it.
   evidence: The crash case was accepted in Design Note 4.10-T1 decision 2; the stop case needs several events in one pass plus two earlier failures (4.10-T1 `bmad-build` review, finding 7).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
+  summary: After approved, Cancel job, Move to Active, an edit of the Draft and a second approval (or a delete of that Draft and a new Estimate approved), the kept Pending Invoice still has the first approval's Line items, totals and day; and a Reject after Cancel and Move to Active leaves that Invoice Pending. Decide whether the Invoice follows the Estimate (5.5 or 5.8) and ask the BA.
+  evidence: Decision 1 keeps the existing Invoice and no code refreshes it (`AnswerEstimateCommandHandler` adds an Invoice only when `job.Invoice is null`); 5.1-T1 `bmad-build` review, blind and edge-case layers.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
+  summary: `npm audit --audit-level=high` in `src/client` fails with 1 critical (cross-spawn) and 9 moderate advisories in transitive packages; update them in a dependency task.
+  evidence: Seen on 2026-12-07 during 5.1-T1 with `package.json` and `package-lock.json` unchanged by the task, so it is not caused by it.

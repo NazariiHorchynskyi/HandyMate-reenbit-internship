@@ -80,9 +80,15 @@ src/server/
 │   │   ├── EstimateLinkToken.cs      # The token of an Estimate's link: 16 random bytes, Base64Url, 22 characters [A-Za-z0-9_-]; IsWellFormed checks the shape
 │   │   ├── EstimateRule.cs, EstimateRuleException.cs  # The Estimate rules: not a Draft (NotDraft, an edit, a delete or an answer of a Canceled one), already answered (AlreadyAnswered) and not revisable (NotRevisable, a revise of anything but a NotApproved one)
 │   │   └── EstimateRules.cs          # The number format and the Line item limits: MaxItems (20) and QuantityMax (999), a quantity from 1 to 999 (name and price keep the My Items rules); the money rules: subtotal, taxable sum, tax rounded half-up to the cent (`CalculateTax`) and `IsTaxRateMissing` (a Taxable item with a rate of 0); the link rules: `LinkLifetime` (7 days) and `IsLinkWorking` (a time not yet passed); the comment rules: `CommentMaxLength` (1,000) and `CleanComment` (trimmed, null when blank)
+│   ├── Invoices/
+│   │   ├── Invoice.cs                # The Invoice of one Job (IProviderOwned, Story 5.1): number (I-0001), status, CreatedOn (the Estimate's approval day), a copy of the approved Estimate's Customer name, phone, address, tax and stored totals, Version, Line items;
+│   │   │                             #   CreateFromEstimate (every check first, then the Provider's next number; attaches it to the Job); no link to the Estimate
+│   │   ├── InvoiceLineItem.cs        # A copied Line item with its own id; reached only through its Invoice; the database CHECK CK_InvoiceLineItems_Quantity allows 1 to 999
+│   │   ├── InvoiceStatus.cs          # Pending, Rejected, Paid or Canceled (only Pending is made now); the database CHECK CK_Invoices_Status allows only these
+│   │   └── InvoiceRules.cs           # The number format (I- and at least 4 digits)
 │   ├── Jobs/
-│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate (Cancel, MoveToActive and Complete carry their status to it through the one private CarryStatusToDocuments, which Epic 5 extends with the Invoice);
-│   │   │                             #   Update (description and address), CanBeDeleted (the status and the Estimate's status) and GuardDelete (Story 3.6)
+│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate and its Invoice (Cancel, MoveToActive and Complete carry their status to it through the one private CarryStatusToDocuments, which Story 5.5 extends with the Invoice);
+│   │   │                             #   Update (description and address), CanBeDeleted (the status, the Estimate's and the Invoice's status) and GuardDelete (Story 3.6)
 │   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Position = entered order, Version) with its own id; no Provider of its own, reached only through its Job
 │   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: a Completed or Canceled Job (job.locked, first), too many Visits, the only Visit, a Visit that is over
 │   │   ├── JobStatus.cs              # Active, Completed (only Job.Complete, Epic 8) or Canceled; the database CHECK CK_Jobs_Status allows only these
@@ -90,9 +96,9 @@ src/server/
 │   │   ├── JobRule.cs, JobRuleException.cs  # The rules an edit or a delete of a Job can break: locked (Canceled), completed locked, the delete guard
 │   │   └── JobRules.cs               # Description, purpose and Visit rules (an earlier end is the next day; NowIn gives the Provider's local time,
 │   │                                 #   IsVisitLocked: a Visit is over once its day and its end have passed); the address keeps the Customer Address rules;
-│   │                                 #   IsLocked (every status but Active: the one lock rule of every guard) and CanBeDeleted (the one delete guard)
+│   │                                 #   IsLocked (every status but Active: the one lock rule of every guard) and CanBeDeleted (the one delete guard: a Draft Estimate and a Pending Invoice go with their Job)
 │   └── Providers/
-│       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version, the last Estimate number (TakeNextEstimateNumber raises it and Version)
+│       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version, the last Estimate and Invoice numbers (TakeNextEstimateNumber and TakeNextInvoiceNumber raise one and Version)
 │       ├── ProviderPhone.cs, CompanyProfileRules.cs   # Phones and the Company profile field rules
 │       ├── TaxSettings.cs, TaxRules.cs  # Tax name and rate (EF complex type) and their rules; rate 0 means no tax
 │       ├── TimeZoneRules.cs          # The 11 US time zones a Provider can pick
@@ -136,12 +142,16 @@ src/server/
 │   │   ├── IEstimateLinkBuilder.cs   # Port: the full link of an Estimate's Customer page from its token
 │   │   ├── ListEstimates/            # ListEstimatesQuery + handler (the signed-in Provider required), IEstimateListReader port, EstimateListItem (list row: number, status, day made, stored total, Job id and live title, Customer name and address copies; id-only ToString, no Line items)
 │   │   ├── PublicEstimates/          # The Customer's link (Story 4.7): PublicEstimateQueryHandler (document and version; one place for the 404 estimate.link_expired and 410 estimate.canceled, order: token shape, find, Canceled, answered, Draft needs a working link), IPublicEstimateReader port (find by token), the Customer view and state models, PublicEstimateResult;
-│   │   │                             #   IPublicEstimateRepository port (find by token, tracked, with the Provider's time zone; add the event; save);
-│   │   │                             #   AnswerEstimate/ (Story 4.8): one handler for Approve and Reject (the read's checks, then a stale version, then the comment; one save with the event; a lost save is already answered or changed elsewhere), EstimateCommentValidator, the result with the saved answer
+│   │   │                             #   IPublicEstimateRepository port (find by token, tracked, with the Provider's time zone; the Invoice source (Provider and Job with its Invoice); add the event and the Invoice; save);
+│   │   │                             #   AnswerEstimate/ (Story 4.8): one handler for Approve and Reject (the read's checks, then a stale version, then the comment; one save with the event; a lost save is already answered or changed elsewhere), EstimateCommentValidator, the result with the saved answer;
+│   │   │                             #   an approval also makes the Job's Pending Invoice in the same save unless the Job has one (Story 5.1)
 │   │   ├── AnswerEmails/             # The email to the Provider when the Customer answers (Story 4.10): IEstimateAnswerEmailOutbox port (claim, read, mark sent / retry / failed), EstimateAnswerEmailData (id-only ToString),
 │   │   │                             #   EstimateAnswerEmailPolicy (3 tries, waits 30 s and 2 min, 2-minute lease, 20-second send timeout, 5 a pass), SendEstimateAnswerEmailsHandler (one pass; logs ids only)
 │   │   ├── IEstimateRepository.cs, IEstimateReader.cs  # Ports: add, find (tracked, with Line items), remove and save (EstimateSaveResult), read with the live company block (GetAsync(id, ct) decides the link by the clock, GetAsync(id, asOf, ct) at a given moment)
 │   │   └── EstimateDetails.cs, EstimateSummary.cs, EstimateItemInput.cs, EstimateError.cs, EstimateErrorCodes.cs, EstimateItemErrorCodes.cs  # Read models, input and codes (too_many_items and the Line item codes are published in the Api)
+│   ├── Invoices/
+│   │   ├── GetInvoice/               # GetInvoiceQuery + handler (Story 5.1)
+│   │   └── IInvoiceReader.cs, InvoiceDetails.cs (with InvoiceItemDetails), InvoiceSummary.cs  # Read port and models; the summary is the Job's invoice part
 │   ├── Home/
 │   │   └── GetHome/                  # GetHomeQuery + handler (the Provider's local now from the clock and time zone), IHomeReader port, HomeData (today, business name, hasJobs, Visits), HomeVisit (id-only ToString)
 │   ├── Jobs/
@@ -160,7 +170,7 @@ src/server/
 │   │   ├── OneLineTextValidator.cs   # The one-line text check shared by the description and the Visit purpose
 │   │   ├── VisitRuleErrors.cs        # Turns a broken Job rule (VisitRuleException) into its error code and field
 │   │   ├── VisitChangeResult.cs, VisitChangeStatus.cs, VisitDeleteResult.cs, VisitDeleteStatus.cs  # Outcomes of adding, updating and deleting a Visit
-│   │   └── JobInput.cs, JobDetails.cs (with the Estimate summary), CreateJobResult.cs, JobError.cs, JobErrorCodes.cs (with job.invoiced), IJobRepository.cs
+│   │   └── JobInput.cs, JobDetails.cs (with the Estimate and Invoice summaries), CreateJobResult.cs, JobError.cs, JobErrorCodes.cs (with job.invoiced), IJobRepository.cs
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail, EstimateAnswerEmail (approved / rejected, no link)
 │   ├── Persistence/IUnitOfWork.cs
 │   └── Status/                       # StatusService and its ports (app info, database status)
@@ -180,16 +190,17 @@ src/server/
 │   │   ├── HomeReader.cs             # Home: business name and hasJobs in one small query; the Visits of Active Jobs in the next 3 days that are not over, in one projection
 │   │   ├── VisitSql.cs               # The shared "Visit is not over" expression, used by JobListReader and HomeReader
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
-│   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits, and a Draft Estimate with its Line items and, by the database cascade, its events; Epic 5 adds the Draft Invoice), read with the Visits by date, start time and the
-│   │   │                             #   entered order and the delete facts (CanBeDeleted and HasDraftDocuments from the Estimate's status), find (tracked, for changes), Customer check;
-│   │   │                             #   it also loads the Job's Estimate and adds the Estimate summary (number, status, stored total) to the Job read
+│   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits, a Draft Estimate with its Line items and, by the database cascade, its events, and a Pending Invoice with its Line items), read with the Visits by date, start time and the
+│   │   │                             #   entered order and the delete facts (CanBeDeleted and HasDraftDocuments from the Estimate's and the Invoice's status), find (tracked, with the Estimate and the Invoice, for changes), Customer check;
+│   │   │                             #   it also adds the Estimate and Invoice summaries (number, status, stored total) to the Job read
 │   │   ├── EstimateRepository.cs     # Adds, finds (tracked, with Line items) and removes an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider or Estimate version are told apart
 │   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description, the company block live from the profile (logo link signed) and the full Customer link while it works (by TimeProvider, or at the moment given); the Customer's comment only while NotApprovedOn is set (it stays stored after a revise, which clears NotApprovedOn; a Canceled one keeps showing it)
 │   │   ├── EstimateListReader.cs     # The Estimates list in one no-tracking query: Estimates joined to Jobs (live title), newest day first, then number descending (text order; right while the number has 4 digits)
 │   │   ├── PublicEstimateReader.cs   # A reader that ignores the Provider isolation filter (Estimates, Jobs, Providers; the callers are pinned by an architecture test): finds an Estimate by its link token (exact, case-sensitive) and projects the Customer view with the live Job title and company block; the Customer's comment only while NotApprovedOn is set
-│   │   ├── PublicEstimateRepository.cs  # The one writer without a signed-in Provider: finds the Estimate by its token (tracked, ignoring the filter), then AppDbContext.ActAsProvider (its only caller, pinned by an architecture test) so the save guard checks the answer and its event
+│   │   ├── PublicEstimateRepository.cs  # The one writer without a signed-in Provider: finds the Estimate by its token (tracked, ignoring the filter), then AppDbContext.ActAsProvider (its only caller, pinned by an architecture test) so the save guard checks the answer and its event; an approval loads the Provider and the Job (with its Invoice) through the filter and saves the Invoice in the same save; a refused Invoice INSERT (IX_Invoices_JobId, IX_Invoices_ProviderId_Number, FK_Invoices_Jobs_JobId) is a lost save
 │   │   ├── EstimateAnswerEmailOutbox.cs  # The answer events as an email outbox: one-statement claim (UPDLOCK, READPAST, lease), one read ignoring the filter with every join on the event's ProviderId (to the account email),
 │   │   │                             #   marks that set only the four Email* shadow columns by id and try; no tracked writes
+│   │   ├── InvoiceReader.cs          # Reads an Invoice with its Line items by Position through the isolation filter (Story 5.1)
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   ├── NoJobInvoiceReader.cs     # IJobInvoiceReader until Epic 5: no Job has an Invoice yet
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
@@ -208,7 +219,7 @@ src/server/
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # PublicEstimatesController (anonymous, GET /api/public/estimates/{token}[/version], POST .../approve and .../reject; headers middleware before the rate limiter in UsePresentation), AuthController, EmailConfirmationController, PasswordResetController, MeController,
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
-│   │                                 #   EstimatesController, HomeController, VisitsController (GET /api/visits?date=), StatusController
+│   │                                 #   EstimatesController, InvoicesController (GET /api/invoices/{id}), HomeController, VisitsController (GET /api/visits?date=), StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers in bodies and int query parameters as plain integers, the Estimate limits from EstimateRules), OverSizeLimitFieldErrorAttribute (the field error of a body over its [RequestSizeLimit]: the logo upload, the comment of a reject from the link)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token; always null under /api/public), JwtBearerOptionsSetup, UserClaims

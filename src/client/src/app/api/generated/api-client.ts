@@ -2140,6 +2140,92 @@ export class HomeClient {
 @Injectable({
     providedIn: 'root'
 })
+export class InvoicesClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Returns one Invoice with its Line items; only the signed-in Provider's own Invoices (Story 5.1).
+     * @return OK
+     */
+    getInvoice(id: string): Observable<InvoiceResponse> {
+        let url_ = this.baseUrl + "/api/invoices/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetInvoice(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetInvoice(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<InvoiceResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<InvoiceResponse>;
+        }));
+    }
+
+    protected processGetInvoice(response: HttpResponseBase): Observable<InvoiceResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as InvoiceResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class JobsClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -3967,7 +4053,7 @@ export class PublicEstimatesClient {
     }
 
     /**
-     * The Customer approves the Estimate from its link (Story 4.8).
+     * The Customer approves the Estimate from its link (Story 4.8); the Job's Pending Invoice is made in the same save (Story 5.1).
      * @return OK
      */
     approvePublicEstimate(token: string, body: ApproveEstimateRequest): Observable<PublicEstimateResponse> {
@@ -4822,6 +4908,83 @@ export interface HomeVisitResponse {
     [key: string]: any;
 }
 
+/** One Line item of an Invoice, copied from the approved Estimate. */
+export interface InvoiceItemResponse {
+    /** The Line item id. */
+    id: string;
+    /** The item name. */
+    name: string;
+    /** The Unit price in USD with 2 decimal places. The client formats it. */
+    unitPrice: number;
+    type: CatalogItemType;
+    /** `true` for a taxable item. */
+    taxable: boolean;
+    /** A whole number above 0. */
+    quantity: number;
+
+    [key: string]: any;
+}
+
+/** An Invoice, as `GET /api/invoices/{id}` returns it (Story 5.1): a copy of the approved Estimate, never worked out again. */
+export interface InvoiceResponse {
+    /** The Invoice id. */
+    id: string;
+    /** The Job of the Invoice. */
+    jobId: string;
+    /** The number in the Provider's Invoice sequence, e.g. `I-0001`. */
+    number: string;
+    status: InvoiceStatus;
+    /** The day the Invoice was made (the approval day) in the Provider's time zone, e.g. `2026-12-07`. */
+    createdOn: string;
+    /** The Customer's name, copied from the Estimate. */
+    customerName: string;
+    /** The Customer's phone as 10 digits, copied from the Estimate; null when none. The client formats it. */
+    customerPhone: string | undefined;
+    /** The Job's address, copied from the Estimate; null when none. */
+    address: string | undefined;
+    /** The subtotal in USD, copied from the Estimate. */
+    subtotal: number;
+    /** The tax name, copied from the Estimate; null with no Taxable Line item or no name. */
+    taxName: string | undefined;
+    /** The tax rate in percent, copied from the Estimate, e.g. `8.875`; null with no Taxable Line item. */
+    taxRate: number | undefined;
+    /** The tax in USD, copied from the Estimate; null with no Taxable Line item. */
+    tax: number | undefined;
+    /** The total in USD, copied from the Estimate. */
+    total: number;
+    /** The edit-conflict version: 0 for a new Invoice. */
+    version: number;
+    /** The Line items in the order they were entered in. */
+    items: InvoiceItemResponse[];
+
+    [key: string]: any;
+}
+
+/** The status of an Invoice (Epic 5, Design Note 5.1-T1): a new one is Pending; Rejected, Paid and Canceled come with later stories. */
+export enum InvoiceStatus {
+    Pending = "Pending",
+    Rejected = "Rejected",
+    Paid = "Paid",
+    Canceled = "Canceled",
+}
+
+/** The Invoice of a Job, as `GET /api/jobs/{id}` shows it (Story 5.1). */
+export interface InvoiceSummaryResponse {
+    /** The Invoice id. */
+    id: string;
+    /** The number in the Provider's Invoice sequence, e.g. `I-0001`. */
+    number: string;
+    status: InvoiceStatus;
+    /** The day the Invoice was made in the Provider's time zone, e.g. `2026-12-07`. */
+    createdOn: string;
+    /** The stored total in USD, copied from the approved Estimate. */
+    total: number;
+    /** The edit-conflict version of the Invoice as read now. */
+    version: number;
+
+    [key: string]: any;
+}
+
 /** The Customer of a Job: contact details only, never the private notes. */
 export interface JobCustomerResponse {
     /** The Customer id. */
@@ -4905,13 +5068,14 @@ export interface JobResponse {
     visits: VisitResponse[];
     /** The edit-conflict version: 0 for a new Job. */
     version: number;
-    /** Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft can (Stories 3.6 and 4.1). */
+    /** Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft and whose Invoice, if any, is Pending can (Stories 3.6, 4.1 and 5.1). */
     canBeDeleted: boolean;
-    /** Whether a delete also removes a Draft Estimate or Invoice; an Invoice comes with Epic 5. */
+    /** Whether a delete also removes a Draft Estimate or a Pending Invoice (Story 5.1). */
     hasDraftDocuments: boolean;
     /** Whether a delete also removes Expenses; always false until Epic 6. */
     hasExpenses: boolean;
     estimate: EstimateSummaryResponse | undefined;
+    invoice: InvoiceSummaryResponse | undefined;
 
     [key: string]: any;
 }
