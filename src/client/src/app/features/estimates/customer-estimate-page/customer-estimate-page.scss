@@ -89,6 +89,14 @@
 
 .primary {
   @include button-primary;
+
+  // "Send" with nothing typed (layout reject_sheet_empty): grey and inactive. Sending is `aria-disabled`, not
+  // `disabled`, so a working button keeps its blue.
+  &:disabled {
+    color: var(--color-ink-disabled);
+    background-color: var(--color-surface-sunken);
+    cursor: default;
+  }
 }
 
 .secondary {
