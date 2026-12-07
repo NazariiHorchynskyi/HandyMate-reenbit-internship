@@ -277,6 +277,15 @@ internal static class ErrorCodes
     /// <summary>The Customer's link opens a Canceled Estimate (410, Story 4.7).</summary>
     public const string EstimateCanceled = EstimateErrorCodes.Canceled;
 
+    /// <summary>The Customer's link answers an Estimate that is already Approved or Not approved (409 with the saved answer in <c>answer</c>, Story 4.8).</summary>
+    public const string EstimateAlreadyAnswered = EstimateErrorCodes.AlreadyAnswered;
+
+    /// <summary>A rejection with an empty comment or one of spaces only (field error on <c>comment</c>, Story 4.9).</summary>
+    public const string EstimateCommentRequired = EstimateErrorCodes.CommentRequired;
+
+    /// <summary>A rejection with a comment over 1,000 characters after trimming (field error on <c>comment</c>, Story 4.9).</summary>
+    public const string EstimateCommentTooLong = EstimateErrorCodes.CommentTooLong;
+
     /// <summary>A delete the guard refuses on an Active Job whose Estimate is not a Draft (field error on <c>id</c>, Story 3.6); a Canceled or Completed Job answers with its lock code first.</summary>
     public const string JobCannotBeDeleted = JobErrorCodes.CannotBeDeleted;
 

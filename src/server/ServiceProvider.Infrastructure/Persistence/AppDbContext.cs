@@ -60,14 +60,47 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     /// </summary>
     public DbSet<Estimate> Estimates => Set<Estimate>();
 
+    /// <summary>The append-only record of the Customer's answers (Story 4.8): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/> entity.</summary>
+    public DbSet<EstimateEvent> EstimateEvents => Set<EstimateEvent>();
+
     /// <summary>Refresh tokens as SHA-256 hashes (Story 1.3).</summary>
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     // A member of the context, not the captured ICurrentProvider: the model (and its filters) is built once and
     // shared by every context, and EF Core turns a context member into a query parameter read per query.
-    private Guid? CurrentProviderId => currentProvider.ProviderId;
+    private Guid? CurrentProviderId => currentProvider.ProviderId ?? _actingProviderId;
 
     Guid? IProviderIsolatedContext.CurrentProviderId => CurrentProviderId;
+
+    // Set only by ActAsProvider, for a context with nobody signed in.
+    private Guid? _actingProviderId;
+
+    /// <summary>
+    /// Makes this context act as <paramref name="providerId"/> for the rest of its life (Design Note 4.8-T1, decision 1): the
+    /// one way to write with nobody signed in, used only by <see cref="PublicEstimateRepository"/> with the Provider of the
+    /// Estimate found by its token. Throws when a Provider is signed in, or when it already acts as another Provider.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="providerId"/> is empty.</exception>
+    /// <exception cref="InvalidOperationException">A Provider is signed in, or the context already acts as another Provider.</exception>
+    internal void ActAsProvider(Guid providerId)
+    {
+        if (providerId == Guid.Empty)
+        {
+            throw new ArgumentException("A Provider id is required.", nameof(providerId));
+        }
+
+        if (currentProvider.ProviderId is not null)
+        {
+            throw new InvalidOperationException("A context with a signed-in Provider can't act as a Provider.");
+        }
+
+        if (_actingProviderId is { } acting && acting != providerId)
+        {
+            throw new InvalidOperationException("The context already acts as another Provider.");
+        }
+
+        _actingProviderId = providerId;
+    }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {

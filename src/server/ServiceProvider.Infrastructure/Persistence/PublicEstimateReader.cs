@@ -49,6 +49,9 @@ internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage 
                 estimate.Tax,
                 estimate.Total,
                 estimate.Version,
+                estimate.ApprovedOn,
+                estimate.NotApprovedOn,
+                estimate.CustomerComment,
                 Provider = provider,
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -74,11 +77,9 @@ internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage 
             row.Tax,
             row.Total,
             row.Version,
-
-            // Stored by Stories 4.8 and 4.9; null until then.
-            ApprovedOn: null,
-            NotApprovedOn: null,
-            CustomerComment: null);
+            row.ApprovedOn,
+            row.NotApprovedOn,
+            row.CustomerComment);
 
         return new PublicEstimateRecord(row.Status, row.LinkExpiresAt, view);
     }

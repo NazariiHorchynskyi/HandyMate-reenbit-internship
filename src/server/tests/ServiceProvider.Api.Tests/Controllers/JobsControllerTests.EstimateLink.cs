@@ -30,7 +30,7 @@ public sealed partial class JobsControllerTests
         var (_, estimate) = await CreateEstimateAsync(client, provider);
         var id = estimate.GetProperty("id").GetGuid();
         Assert.Equal(EstimatePropertyNames, PropertyNames(estimate));
-        foreach (var name in new[] { "link", "linkExpiresAt", "approvedOn", "customerComment" })
+        foreach (var name in new[] { "link", "linkExpiresAt", "approvedOn", "notApprovedOn", "customerComment" })
         {
             Assert.Equal(JsonValueKind.Null, estimate.GetProperty(name).ValueKind);
         }
@@ -40,6 +40,7 @@ public sealed partial class JobsControllerTests
         var generated = await AssertOkNoStoreAsync(response);
         Assert.Equal(EstimatePropertyNames, PropertyNames(generated));
         Assert.Equal(JsonValueKind.Null, generated.GetProperty("approvedOn").ValueKind);
+        Assert.Equal(JsonValueKind.Null, generated.GetProperty("notApprovedOn").ValueKind);
         Assert.Equal(JsonValueKind.Null, generated.GetProperty("customerComment").ValueKind);
         Assert.Matches(LinkPattern, generated.GetProperty("link").GetString()!);
         Assert.Equal(clock.GetUtcNow().AddDays(7), generated.GetProperty("linkExpiresAt").GetDateTimeOffset());

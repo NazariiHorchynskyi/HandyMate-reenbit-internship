@@ -49,6 +49,9 @@ internal sealed class EstimateReader(
                 estimate.Version,
                 estimate.LinkToken,
                 estimate.LinkExpiresAt,
+                estimate.ApprovedOn,
+                estimate.NotApprovedOn,
+                estimate.CustomerComment,
                 Items = estimate.Items
                     .OrderBy(item => item.Position)
                     .Select(item => new EstimateItemDetails(
@@ -98,8 +101,8 @@ internal sealed class EstimateReader(
             new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
             link,
             row.LinkExpiresAt,
-            // Stored by Stories 4.8 and 4.9.
-            ApprovedOn: null,
-            CustomerComment: null);
+            row.ApprovedOn,
+            row.NotApprovedOn,
+            row.CustomerComment);
     }
 }

@@ -3806,7 +3806,7 @@
           "PublicEstimates"
         ],
         "summary": "Returns the Estimate for the Customer who opened its link (Story 4.7).",
-        "description": "No sign-in. The token is the 22 characters after `/e/` in the link and is compared exactly, also in case. The answer is `200` with the Customer's view: number, Job title, created day, the company block read live, the Customer's name, address and phone copied on the Estimate, the Line items in the order entered, subtotal, tax name, rate and amount (null with no Taxable item), total, `version`, and `approvedOn`, `notApprovedOn` and `customerComment` (always null until Stories 4.8 and 4.9); it has no status, Notes, Provider email, Expenses, Profit or ids. The checks run in this order: a token that is not 22 characters of letters, digits, `-` and `_`, or that no Estimate has, is `404 estimate.link_expired` (no database call for a badly shaped one); a Canceled Estimate is `410 estimate.canceled` with no Estimate data, whatever the link time; an Approved or Not approved Estimate is shown whatever the link time; a Draft whose link has expired, or has no link time after the Job was moved back to Active, is the same `404 estimate.link_expired`, with the same body as an unknown token. More than 60 requests a minute from one IP, both routes together, is `429 rate_limit.exceeded`. Every answer has `Cache-Control: no-store`, `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`.",
+        "description": "No sign-in. The token is the 22 characters after `/e/` in the link and is compared exactly, also in case. The answer is `200` with the Customer's view: number, Job title, created day, the company block read live, the Customer's name, address and phone copied on the Estimate, the Line items in the order entered, subtotal, tax name, rate and amount (null with no Taxable item), total, `version`, and the Customer's answer: `approvedOn`, or `notApprovedOn` with `customerComment` (null on a Draft); it has no status, Notes, Provider email, Expenses, Profit or ids. The checks run in this order: a token that is not 22 characters of letters, digits, `-` and `_`, or that no Estimate has, is `404 estimate.link_expired` (no database call for a badly shaped one); a Canceled Estimate is `410 estimate.canceled` with no Estimate data, whatever the link time; an Approved or Not approved Estimate is shown whatever the link time; a Draft whose link has expired, or has no link time after the Job was moved back to Active, is the same `404 estimate.link_expired`, with the same body as an unknown token. More than 60 requests a minute from one IP, every public route together (the answers too), is `429 rate_limit.exceeded`. Every answer has `Cache-Control: no-store`, `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`.",
         "operationId": "GetPublicEstimate",
         "parameters": [
           {
@@ -3923,6 +3923,250 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/estimates/{token}/approve": {
+      "post": {
+        "tags": [
+          "PublicEstimates"
+        ],
+        "summary": "The Customer approves the Estimate from its link (Story 4.8).",
+        "description": "No sign-in; an access token sent along is ignored. The body is `{ version }`, the `version` the page read. The checks run in this order: a badly shaped or unknown token, or a deleted Estimate, is `404 estimate.link_expired` (the same body as the read); a Canceled Estimate is `410 estimate.canceled`; an Estimate already Approved or Not approved is `409 estimate.already_answered` with the saved answer in `answer` (`approvedOn`, `notApprovedOn`, `customerComment`), whatever the version; a Draft whose link has expired is the same `404`; another `version` is `409 resource.changed_elsewhere` (the Provider changed the Estimate: reload it). The answer is `200` with the Customer's view, as the read, with `approvedOn` the Provider's day and `version` raised by 1. Of two answers at once one is saved and the other is `409 estimate.already_answered`. The same rate limit and headers as the reads.",
+        "operationId": "ApprovePublicEstimate",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveEstimateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveEstimateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/estimates/{token}/reject": {
+      "post": {
+        "tags": [
+          "PublicEstimates"
+        ],
+        "summary": "The Customer rejects the Estimate from its link with a comment (Story 4.9).",
+        "description": "No sign-in; an access token sent along is ignored. The body is `{ version, comment }`. The same checks, in the same order, as approve; then, last, the comment: missing, empty or spaces only is `400 validation.failed` with `estimate.comment_required` on `comment`, and over 1,000 characters after trimming, or a body over 16 KB, the same with `estimate.comment_too_long`. The comment is stored trimmed, line breaks inside kept, as plain text. The answer is `200` with the Customer's view, with `notApprovedOn` the Provider's day, `customerComment` and `version` raised by 1. The same rate limit and headers as the reads.",
+        "operationId": "RejectPublicEstimate",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectEstimateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectEstimateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4145,6 +4389,34 @@
         },
         "description": "The other Customer that has a phone number being saved, so the form can name and open it."
       },
+      "ApiEstimateAnswer": {
+        "required": [
+          "approvedOn",
+          "notApprovedOn",
+          "customerComment"
+        ],
+        "type": "object",
+        "properties": {
+          "approvedOn": {
+            "type": "string",
+            "description": "The day the Customer approved it, in the Provider's time zone; null for a rejection.",
+            "format": "date",
+            "nullable": true
+          },
+          "notApprovedOn": {
+            "type": "string",
+            "description": "The day the Customer rejected it, in the Provider's time zone; null for an approval.",
+            "format": "date",
+            "nullable": true
+          },
+          "customerComment": {
+            "type": "string",
+            "description": "The comment of the rejection; null for an approval.",
+            "nullable": true
+          }
+        },
+        "description": "The Customer's saved answer of an Estimate: `approvedOn`, or `notApprovedOn` with `customerComment`."
+      },
       "ApiFieldError": {
         "required": [
           "field",
@@ -4239,6 +4511,9 @@
               "estimate.already_exists",
               "estimate.link_expired",
               "estimate.canceled",
+              "estimate.already_answered",
+              "estimate.comment_required",
+              "estimate.comment_too_long",
               "job.cannot_be_deleted",
               "estimate.item_name_required",
               "estimate.item_name_too_long",
@@ -4361,6 +4636,9 @@
               "estimate.already_exists",
               "estimate.link_expired",
               "estimate.canceled",
+              "estimate.already_answered",
+              "estimate.comment_required",
+              "estimate.comment_too_long",
               "job.cannot_be_deleted",
               "estimate.item_name_required",
               "estimate.item_name_too_long",
@@ -4388,6 +4666,19 @@
               }
             ]
           },
+          "answer": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/ApiEstimateAnswer"
+              }
+            ]
+          },
           "errors": {
             "type": "array",
             "items": {
@@ -4398,6 +4689,20 @@
           }
         },
         "description": "Error body (RFC 9457 problem details) with the stable ErrorCodes code. Nothing else is exposed."
+      },
+      "ApproveEstimateRequest": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Estimate the Customer's page read; another one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `POST /api/public/estimates/{token}/approve`: the Customer approves the Estimate."
       },
       "AuthSessionResponse": {
         "required": [
@@ -5126,6 +5431,7 @@
           "link",
           "linkExpiresAt",
           "approvedOn",
+          "notApprovedOn",
           "customerComment"
         ],
         "type": "object",
@@ -5226,6 +5532,12 @@
           "approvedOn": {
             "type": "string",
             "description": "The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null until then.",
+            "format": "date",
+            "nullable": true
+          },
+          "notApprovedOn": {
+            "type": "string",
+            "description": "The day the Customer rejected the Estimate, in the Provider's time zone (Story 4.9); null until then.",
             "format": "date",
             "nullable": true
           },
@@ -5992,6 +6304,26 @@
           }
         },
         "description": "Body of `POST /api/auth/refresh`."
+      },
+      "RejectEstimateRequest": {
+        "required": [
+          "version",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Estimate the Customer's page read; another one returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          },
+          "comment": {
+            "type": "string",
+            "description": "What to change, as typed: required, up to 1,000 characters after trimming, line breaks allowed; stored trimmed, as plain text. Missing or blank is `estimate.comment_required` and too long `estimate.comment_too_long`, on `comment`.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/public/estimates/{token}/reject`: the Customer rejects the Estimate with a comment."
       },
       "ResendConfirmationByLinkRequest": {
         "required": [

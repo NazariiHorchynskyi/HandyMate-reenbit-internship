@@ -168,6 +168,7 @@ export function savedEstimate(id = 'e-1'): EstimateResponse {
     link: undefined,
     linkExpiresAt: undefined,
     approvedOn: undefined,
+    notApprovedOn: undefined,
     customerComment: undefined,
     items: ITEMS.map(
       (item, index) =>
