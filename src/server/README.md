@@ -219,7 +219,7 @@ Logged, never with the address, token, link or password: `PasswordResetLinkRejec
 | `Jwt:SigningKey` | — (user secrets or environment) | Signs and validates access tokens; at least 32 bytes. Set by Docker Compose from `JWT_SIGNING_KEY` in `.env` |
 | `Email:Provider` | `Smtp` | `AzureCommunicationServices` or `Smtp`. `Smtp` is accepted only in Development |
 | `Email:FromAddress` | `noreply@serviceprovider.local` | Sender address. With ACS it must belong to a verified sending domain |
-| `Email:SenderName` | `Service Provider` | Sender name (the product name, placeholder until OQ-23 is decided) |
+| `Email:SenderName` | `HandyMate` | Sender name: the product name, decided by the BA on 7 Dec 2026 (OQ-23 closed) |
 | `Email:SmtpHost`, `Email:SmtpPort` | `127.0.0.1`, `1025` | Mailpit. Docker Compose sets `mailpit` and `1025` for the `api` container |
 | `Email:AcsEndpoint` | — (set by Bicep in Azure) | ACS endpoint, `https://<name>.<region>.communication.azure.com`. The API signs in with its managed identity (`AZURE_CLIENT_ID`), no secret. Used when no connection string is set |
 | `Email:AcsConnectionString` | — (user secrets or environment) | ACS connection string, for local use with a real ACS resource. With `AzureCommunicationServices` one of the two is required. A secret |

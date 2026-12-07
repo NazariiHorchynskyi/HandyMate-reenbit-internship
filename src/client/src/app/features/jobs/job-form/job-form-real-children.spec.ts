@@ -9,8 +9,8 @@ import { JobForm } from './job-form';
 /*
  * The New job page with the real Choose customer and Visit sheet (no `overrideComponent`), so the real `chosen` and
  * `closed` outputs are proven (the Visit sheet's `saved` and `deleted` in `job-form-visits.spec.ts`). The
- * server is stubbed at the client: the list has one Customer. Everything is found by role, accessible name and visible
- * text only.
+ * server is stubbed at the client: the list has two Customers, one of them with no Address. Everything is found by
+ * role, accessible name and visible text only.
  */
 
 const ANA: CustomerListItemResponse = {
@@ -19,6 +19,15 @@ const ANA: CustomerListItemResponse = {
   email: 'ana.r@example.com',
   phones: ['5552345678'],
   firstAddress: '12 Oak St, Austin, TX',
+};
+
+/** No Address: its list row has no `firstAddress`. */
+const BEN: CustomerListItemResponse = {
+  id: 'id-ben',
+  name: 'Ben Cole',
+  email: 'ben.c@example.com',
+  phones: [],
+  firstAddress: undefined,
 };
 
 describe('JobForm with the real Choose customer and Visit sheet', () => {
@@ -32,7 +41,7 @@ describe('JobForm with the real Choose customer and Visit sheet', () => {
         { provide: JobService, useValue: { create: () => of(), visitsOn: () => of([]) } },
         {
           provide: CustomersClient,
-          useValue: { listCustomers: () => of({ items: [ANA], archivedCount: 0 }) },
+          useValue: { listCustomers: () => of({ items: [ANA, BEN], archivedCount: 0 }) },
         },
       ],
     });
@@ -87,6 +96,25 @@ describe('JobForm with the real Choose customer and Visit sheet', () => {
     await settle();
   }
 
+  /** The text field labelled `name`. */
+  function field(name: string): HTMLInputElement | HTMLTextAreaElement {
+    const label = [...root().querySelectorAll('label')].find(
+      (candidate) => text(candidate) === name,
+    );
+    const found = label ? root().querySelector<HTMLInputElement>(`[id="${label.htmlFor}"]`) : null;
+    if (!found) {
+      throw new Error(`No field "${name}"`);
+    }
+    return found;
+  }
+
+  async function type(name: string, value: string): Promise<void> {
+    const element = field(name);
+    element.value = value;
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+  }
+
   it('shows the Customer picked in the real Choose customer on the Customer row', async () => {
     await tap('Choose customer');
     expect(dialogNamed('Choose customer')).not.toBeNull();
@@ -112,6 +140,32 @@ describe('JobForm with the real Choose customer and Visit sheet', () => {
     expect(dialogNamed('Choose customer')).toBeNull();
     expect(dialogNamed('New job')).not.toBeNull();
     expect(text(button(ANA.name))).toContain(ANA.email);
+  });
+
+  it('fills the Address from the list row of the real Choose customer, and clears it for a row without one', async () => {
+    await tap('Choose customer');
+    await tap(ANA.name);
+
+    expect(field('Address').value).toBe(ANA.firstAddress);
+
+    await tap(ANA.name);
+    await tap(BEN.name);
+
+    expect(text(button(BEN.name))).toContain(BEN.email);
+    expect(field('Address').value).toBe('');
+  });
+
+  it('keeps an Address edited by hand when the same Customer is picked again in the real Choose customer', async () => {
+    await tap('Choose customer');
+    await tap(ANA.name);
+    await type('Address', '55 Typed St, Austin, TX');
+
+    await tap(ANA.name);
+    expect(dialogNamed('Choose customer')).not.toBeNull();
+    await tap(ANA.name);
+
+    expect(dialogNamed('New job')).not.toBeNull();
+    expect(field('Address').value).toBe('55 Typed St, Austin, TX');
   });
 
   it('returns to the form on the ✕ of the real Visit sheet', async () => {
