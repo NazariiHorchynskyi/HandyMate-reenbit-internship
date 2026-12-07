@@ -493,3 +493,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-12-t1-estimate-follows-its-job.md`
   summary: After 4.10-T1 (the answer email outbox) and 4.12-T1 are merged, add a test that an answer followed by Cancel job, Move to Active and Delete job before the worker runs deletes the unsent event and the worker goes on without an error.
   evidence: Delete job removes `EstimateEvents` by `ON DELETE CASCADE` (4.12-T1), and the outbox lives on those rows on another branch; 4.10-T1 handles "a claimed event that is gone" only for a claimed one (4.12-T1 `bmad-review`, adversarial lens).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
+  summary: After approved, Cancel job, Move to Active, an edit of the Draft and a second approval (or a delete of that Draft and a new Estimate approved), the kept Pending Invoice still has the first approval's Line items, totals and day; and a Reject after Cancel and Move to Active leaves that Invoice Pending. Decide whether the Invoice follows the Estimate (5.5 or 5.8) and ask the BA.
+  evidence: Decision 1 keeps the existing Invoice and no code refreshes it (`AnswerEstimateCommandHandler` adds an Invoice only when `job.Invoice is null`); 5.1-T1 `bmad-build` review, blind and edge-case layers.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
+  summary: `npm audit --audit-level=high` in `src/client` fails with 1 critical (cross-spawn) and 9 moderate advisories in transitive packages; update them in a dependency task.
+  evidence: Seen on 2026-12-07 during 5.1-T1 with `package.json` and `package-lock.json` unchanged by the task, so it is not caused by it.

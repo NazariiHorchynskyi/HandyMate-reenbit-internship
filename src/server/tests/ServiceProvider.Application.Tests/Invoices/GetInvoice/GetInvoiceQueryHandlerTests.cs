@@ -23,7 +23,7 @@ public sealed class GetInvoiceQueryHandlerTests
             "I-0001",
             InvoiceStatus.Pending,
             new DateOnly(2026, 12, 7),
-            "Linda Carter",
+            "Test Customer",
             "5552345678",
             "12 Main St",
             90m,

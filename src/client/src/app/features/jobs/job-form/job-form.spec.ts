@@ -251,6 +251,7 @@ const CREATED: JobResponse = {
   canceledOn: undefined,
   paidOn: undefined,
   estimate: undefined,
+  invoice: undefined,
   customer: { id: ANN.id, name: ANN.name, email: ANN.email, phone: ANN.phones[0] },
   address: ANN.addresses[0].text,
   description: 'Fix the leak',

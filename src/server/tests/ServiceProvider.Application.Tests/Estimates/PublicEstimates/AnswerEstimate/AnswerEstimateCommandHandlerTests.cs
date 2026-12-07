@@ -282,15 +282,23 @@ public sealed partial class AnswerEstimateCommandHandlerTests
     // A Draft with a link that works for another day, found by the token, of a Provider in Los Angeles.
     private (Estimate Estimate, Job Job) Stored() => StoredUntil(Now.AddDays(1));
 
-    // A Draft with a link time of expiresAt (null: none), found by the token, of a Provider in Los Angeles.
+    // A Draft with a link time of expiresAt (null: none), found by the token, of a Provider in Los Angeles, with its Provider and
+    // Job as the source of the Invoice an approval makes (Story 5.1).
     private (Estimate Estimate, Job Job) StoredUntil(DateTimeOffset? expiresAt)
     {
-        var (estimate, job) = NewEstimate(expiresAt);
+        var (provider, estimate, job) = NewEstimateOf(expiresAt);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles));
+        _repository.FindInvoiceSourceAsync(estimate, Arg.Any<CancellationToken>()).Returns(new InvoiceSource(provider, job));
         return (estimate, job);
     }
 
     private static (Estimate Estimate, Job Job) NewEstimate(DateTimeOffset? expiresAt)
+    {
+        var (_, estimate, job) = NewEstimateOf(expiresAt);
+        return (estimate, job);
+    }
+
+    private static (Provider Provider, Estimate Estimate, Job Job) NewEstimateOf(DateTimeOffset? expiresAt)
     {
         var created = Now.AddDays(-8);
         var provider = Provider.Create(Guid.NewGuid(), created, LosAngeles);
@@ -306,7 +314,7 @@ public sealed partial class AnswerEstimateCommandHandlerTests
         var estimate = Estimate.Create(provider, job, customer, created, [new EstimateLineItemInput("Valve", 45m, CatalogItemType.Material, TaxStatus.NotTaxable, 2)]);
         estimate.GenerateLink(created);
         typeof(Estimate).GetProperty(nameof(Estimate.LinkExpiresAt))!.SetValue(estimate, expiresAt);
-        return (estimate, job);
+        return (provider, estimate, job);
     }
 
     private static PublicEstimateView View() => new(

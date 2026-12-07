@@ -81,6 +81,7 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     canceledOn: undefined,
     paidOn: undefined,
     estimate: undefined,
+    invoice: undefined,
     customer: {
       id: 'c-lena',
       name: 'Lena Park',

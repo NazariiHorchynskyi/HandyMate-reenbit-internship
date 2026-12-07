@@ -53,7 +53,10 @@ public static class JobRules
     /// <param name="estimateStatus">The status of the Job's Estimate; null when it has none.</param>
     /// <param name="invoiceStatus">The status of the Job's Invoice; null when it has none.</param>
     public static bool CanBeDeleted(JobStatus status, EstimateStatus? estimateStatus, InvoiceStatus? invoiceStatus = null) =>
-        !IsLocked(status) && (estimateStatus is null or EstimateStatus.Draft);
+        !IsLocked(status)
+        && (estimateStatus is null or EstimateStatus.Draft)
+        // A Pending Invoice goes with its Job too (Design Note 5.1-T1, decision 3); a Paid, Rejected or Canceled one never does.
+        && (invoiceStatus is null or InvoiceStatus.Pending);
 
     /// <summary>Trims a description or a Visit purpose and puts it in Unicode form C; spaces inside are kept.</summary>
     /// <returns>The cleaned text; null when nothing is left.</returns>

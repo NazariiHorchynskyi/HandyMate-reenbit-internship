@@ -215,7 +215,12 @@ public sealed class Provider
     /// number is saved with the Invoice that uses it, in one save, so a failed save does not use it.
     /// </summary>
     /// <returns>The number, e.g. <c>I-0001</c>, <c>I-0002</c> (<see cref="Invoices.InvoiceRules.FormatNumber"/>).</returns>
-    public string TakeNextInvoiceNumber() => throw new NotImplementedException("5.1-T1");
+    public string TakeNextInvoiceNumber()
+    {
+        LastInvoiceNumber++;
+        Version++;
+        return Invoices.InvoiceRules.FormatNumber(LastInvoiceNumber);
+    }
 
     /// <summary>Sets the logo to the blob that was just stored (Story 1.7); a logo that was set before is replaced. Raises the version.</summary>
     /// <param name="blobName">The blob name, at most <see cref="CompanyProfileRules.LogoBlobNameMaxLength"/> characters.</param>
