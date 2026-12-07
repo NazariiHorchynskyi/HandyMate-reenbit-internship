@@ -82,11 +82,11 @@ export class ScreenHeaderService {
     this.currentActiveTab.set(path);
   }
 
-  // Stub (Design Note 4.13-T2, section 4.2): `clear` resets the active tab in the build.
   clear(): void {
     this.set(null, null);
     this.setMenu(null);
     this.setBell(true);
     this.setBack(null);
+    this.setActiveTab(null);
   }
 }

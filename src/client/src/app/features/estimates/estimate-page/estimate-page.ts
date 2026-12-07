@@ -172,7 +172,7 @@ export class EstimatePage {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly jobId = routeParam(this.route.snapshot, 'jobId');
-  /** Where the Estimate was opened from (the Job's row or, later, the Estimates list). */
+  /** Where the Estimate was opened from (the Job's row or the Estimates list). */
   private readonly origin = originOf(openingStateOf(this.router, inject(Location)), this.jobId);
 
   private readonly failureBanner = viewChild<Banner>('failureBanner');
@@ -267,6 +267,10 @@ export class EstimatePage {
       // Any return target but the Job puts the worded back on a row of its own (layout `estimate_from_list`).
       ...(this.origin.url === jobUrl ? {} : { stacked: true }),
     });
+    // Opened from Estimates & Invoices: the tab bar shows More, the list's tab (layout `estimate_from_list`).
+    if (this.origin.url.startsWith('/more/estimates-and-invoices')) {
+      this.header.setActiveTab('more');
+    }
     effect(() => {
       const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;
       this.header.set(
