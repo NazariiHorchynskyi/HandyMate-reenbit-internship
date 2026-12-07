@@ -185,6 +185,12 @@ export class MyItemsPage {
     this.text.set((event.target as HTMLInputElement).value);
   }
 
+  /** Clear search (BUG-015): the field is emptied, every row shows at once and the focus goes back to the field. */
+  protected clearSearch(): void {
+    this.text.set('');
+    this.searchField()?.nativeElement.focus();
+  }
+
   protected reload(): void {
     this.load();
   }
