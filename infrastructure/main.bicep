@@ -83,7 +83,7 @@ param gitHubBranch string = 'main'
 param emailDataLocation string = 'Europe'
 
 @description('Sender name shown to the recipient of an email (the product name; a placeholder until OQ-23 is decided).')
-param emailSenderName string = 'Service Provider'
+param emailSenderName string = 'HandyMate'
 
 @description('True once the Key Vault secret jwt-signing-key exists. The API needs it to start, so the reference is added to the API only then (infrastructure/README.md).')
 param jwtSigningKeySecretExists bool = false
