@@ -14,12 +14,11 @@ import {
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { isNotFound } from '../../../api/api-errors';
 import {
-  ApiProblemDetailsCode,
   CustomerAddressResponse,
   CustomerResponse,
   CustomersClient,
-  SwaggerException,
 } from '../../../api/generated/api-client';
 import {
   HEADER_ACTION_ID,
@@ -247,15 +246,4 @@ export class CustomerPage {
       injector: this.injector,
     });
   }
-}
-
-/** A `404` is the problem body `resource.not_found` (parsed by the generated client) or a bare `404`. */
-function isNotFound(error: unknown): boolean {
-  const cause = (error as { cause?: unknown } | undefined)?.cause ?? error;
-  if (cause instanceof SwaggerException) {
-    return cause.status === 404;
-  }
-  return (
-    (cause as { code?: unknown } | undefined)?.code === ApiProblemDetailsCode.Resource_not_found
-  );
 }

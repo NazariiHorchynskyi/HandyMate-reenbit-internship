@@ -1,4 +1,4 @@
-import { RETURN_TARGET_KEY, returnTargetOf } from './return-target';
+import { RETURN_TARGET_KEY, returnStateOf, returnTargetOf } from './return-target';
 
 /* The return target in a router state (Design Note 4.3-T2 build, decision 5): only a worded label and a path of the app. */
 describe('returnTargetOf', () => {
@@ -33,5 +33,13 @@ describe('returnTargetOf', () => {
     },
   ])('gives null for $why', ({ state }) => {
     expect(returnTargetOf(state)).toBeNull();
+  });
+});
+
+describe('returnStateOf', () => {
+  it('writes the state that returnTargetOf reads back', () => {
+    const target = { label: 'Job', url: '/jobs/job-1' };
+
+    expect(returnTargetOf(returnStateOf(target))).toEqual(target);
   });
 });

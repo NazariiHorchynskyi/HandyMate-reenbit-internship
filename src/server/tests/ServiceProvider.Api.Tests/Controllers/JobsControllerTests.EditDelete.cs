@@ -195,7 +195,7 @@ public sealed partial class JobsControllerTests
         var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
         using var factory = await DatabaseFactoryAsync(clock);
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var first = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
         var firstId = first.GetProperty("id").GetGuid();
         using var created = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(firstId), UntaxedEstimateBody());
@@ -228,7 +228,7 @@ public sealed partial class JobsControllerTests
         var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
         using var factory = await DatabaseFactoryAsync(clock);
         using var client = factory.CreateClient();
-        var provider = await SignUpAsync(client);
+        var provider = await SignUpWithTaxAsync(client);
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(DayIn(clock, 1), "09:00:00", "10:00:00", "Inspect the leak"));
         var jobId = created.GetProperty("id").GetGuid();
         using var estimate = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), UntaxedEstimateBody());

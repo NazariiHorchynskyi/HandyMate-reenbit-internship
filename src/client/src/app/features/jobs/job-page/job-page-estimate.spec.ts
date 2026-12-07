@@ -38,6 +38,7 @@ const ESTIMATE: EstimateSummaryResponse = {
   status: EstimateStatus.Draft,
   createdOn: '2026-12-01',
   total: 275,
+  version: 0,
 };
 
 function job(overrides: Partial<JobResponse> = {}): JobResponse {
@@ -200,6 +201,9 @@ describe('JobPage: the Estimate part', () => {
     await settle();
 
     expect(url()).toBe(`/jobs/${ID}/estimates/e-1`);
+    expect(TestBed.inject(Router).lastSuccessfulNavigation()?.extras.state).toEqual({
+      returnTarget: { label: 'Job', url: `/jobs/${ID}` },
+    });
   });
 
   it('a Completed and a Canceled Job with no Estimate show "No estimate yet." with no Add estimate', async () => {

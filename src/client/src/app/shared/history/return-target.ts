@@ -30,3 +30,8 @@ export function returnTargetOf(state: unknown): ReturnTarget | null {
 function isAppPath(url: string): boolean {
   return url.startsWith('/') && !url.startsWith('//') && !url.includes('\\');
 }
+
+/** The router state that passes `target` on to the next screen: what `returnTargetOf` reads. */
+export function returnStateOf(target: ReturnTarget): Record<string, ReturnTarget> {
+  return { [RETURN_TARGET_KEY]: target };
+}

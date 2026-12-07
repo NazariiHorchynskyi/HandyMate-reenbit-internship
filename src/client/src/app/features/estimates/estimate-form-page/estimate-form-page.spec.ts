@@ -389,7 +389,7 @@ describe('EstimateFormPage', () => {
     expect(create).toHaveBeenCalledOnce();
   });
 
-  it('after Save opens the read-only Estimate with "‹ Job", "Estimate E-0001", Draft and the Created date, sending nothing more', async () => {
+  it('after Save opens the read-only Estimate with "‹ Job", "Estimate E-0001", Pending and the Created date, sending nothing more', async () => {
     create.mockReturnValue(of(savedEstimate()));
     await openForm();
     await giveItems();
@@ -401,7 +401,7 @@ describe('EstimateFormPage', () => {
     expect(headerBack(root(), 'Job')).not.toBeNull();
     const whole = text(root());
     expect(whole).toContain('Estimate E-0001');
-    expect(whole).toContain(EstimateStatus.Draft);
+    expect(whole).toContain('Pending');
     expect(whole).toContain('Created 12/01/2026');
     expect(whole).not.toContain('Sent');
     for (const name of ['Cancel', 'Save', 'Choose items']) {
@@ -540,6 +540,7 @@ describe('EstimateFormPage', () => {
             status: EstimateStatus.Draft,
             createdOn: '2026-12-01',
             total: 275,
+            version: 0,
           },
         }),
       ),
@@ -628,6 +629,7 @@ describe('EstimateFormPage', () => {
             status: EstimateStatus.Draft,
             createdOn: '2026-12-01',
             total: 275,
+            version: 0,
           },
         }),
       ),
@@ -762,6 +764,7 @@ describe('EstimateFormPage', () => {
             status: EstimateStatus.Draft,
             createdOn: '2026-12-01',
             total: 275,
+            version: 0,
           },
         }),
       ),
@@ -834,6 +837,7 @@ describe('EstimateFormPage', () => {
             status: EstimateStatus.Draft,
             createdOn: '2026-12-01',
             total: 275,
+            version: 0,
           },
         }),
       ),
@@ -864,6 +868,7 @@ describe('EstimateFormPage', () => {
             status: EstimateStatus.Draft,
             createdOn: '2026-12-01',
             total: 275,
+            version: 0,
           },
         }),
       ),
@@ -1250,6 +1255,24 @@ describe('EstimateFormPage', () => {
       const whole = text(root());
       expect(whole).toContain('Set up tax rate');
       expect(whole).not.toContain(SAVE_ERROR);
+    });
+
+    it('a Save refused with a code of another story shows the save banner, not a refusal', async () => {
+      create.mockReturnValue(
+        throwError(() => ({
+          type: 't',
+          title: 'x',
+          status: 400,
+          code: ApiProblemDetailsCode.Validation_failed,
+          errors: [{ field: 'items', code: 'estimate.some_other_code' }],
+        })),
+      );
+      await openForm();
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      expect(text(root())).toContain(SAVE_ERROR);
     });
 
     it('a catalog item with the same name but another price is not greyed out', async () => {

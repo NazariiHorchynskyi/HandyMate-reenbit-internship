@@ -21,6 +21,13 @@ internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepo
 
     public void Add(Estimate estimate) => dbContext.Estimates.Add(estimate);
 
+    // Tracked, with the Line items, through the isolation filter: another Provider's Estimate is null, as a missing one.
+    public Task<Estimate?> FindAsync(Guid estimateId, CancellationToken cancellationToken) =>
+        dbContext.Estimates.Include(estimate => estimate.Items).SingleOrDefaultAsync(estimate => estimate.Id == estimateId, cancellationToken);
+
+    // The Line items are owned, so the next save deletes them with the Estimate; the Job (if tracked) is left without one.
+    public void Remove(Estimate estimate) => dbContext.Estimates.Remove(estimate);
+
     // Through the isolation filter; archived Customers count (a Job can be made for one).
     public Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Customers.SingleOrDefaultAsync(customer => customer.Id == customerId, cancellationToken);
@@ -34,8 +41,8 @@ internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepo
         }
         catch (DbUpdateConcurrencyException)
         {
-            // The Provider's UPDATE matched no row: its Version (a concurrency token) changed after the load, so another save
-            // took the number. Forget everything tracked, so the next load reads the rows as they are now.
+            // The UPDATE or DELETE matched no row: the Provider's or the Estimate's Version (a concurrency token) changed after the
+            // load, so another save won. Forget everything tracked, so the next load reads the rows as they are now.
             dbContext.ChangeTracker.Clear();
             return EstimateSaveResult.ChangedElsewhere;
         }

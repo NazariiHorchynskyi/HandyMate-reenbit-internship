@@ -178,7 +178,7 @@ public sealed class EstimateRepositoryTests
         var job = (await ReadJobAsync(seed.Provider.Id, seed.JobId))!;
 
         Assert.Equal(
-            new EstimateSummary(estimate.Id, "E-0001", EstimateStatus.Draft, estimate.CreatedOn, 178.49m),
+            new EstimateSummary(estimate.Id, "E-0001", EstimateStatus.Draft, estimate.CreatedOn, 178.49m, 0),
             job.Estimate);
         await ChangeJobAsync(seed.Provider.Id, seed.JobId, each => each.Cancel(new DateOnly(2026, 12, 1)));
         Assert.Equal(EstimateStatus.Canceled, (await ReadJobAsync(seed.Provider.Id, seed.JobId))!.Estimate!.Status);
@@ -377,6 +377,144 @@ public sealed class EstimateRepositoryTests
         }
 
         Assert.NotNull(await ReadJobAsync(seed.Provider.Id, seed.JobId));
+        Assert.Equal(1, await CountEstimatesAsync(seed.Provider.Id));
+    }
+
+    // Edit and delete (Story 4.4, Design Note 4.4-T1).
+    [Fact]
+    public async Task FindAsync_returns_the_tracked_Estimate_with_its_Line_items_and_nothing_for_another_Provider()
+    {
+        var seed = await SeedAsync();
+        var other = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve, Labor);
+
+        await using (var dbContext = await CreateContextAsync(seed.Provider.Id))
+        {
+            var found = (await new EstimateRepository(dbContext).FindAsync(estimate.Id, CancellationToken.None))!;
+
+            Assert.Equal(["Valve", "Labor"], found.Items.Select(item => item.Name));
+            Assert.Contains(found, dbContext.ChangeTracker.Entries<Estimate>().Select(entry => entry.Entity));
+            Assert.Null(await new EstimateRepository(dbContext).FindAsync(Guid.NewGuid(), CancellationToken.None));
+        }
+
+        await using var otherContext = await CreateContextAsync(other.Provider.Id);
+        Assert.Null(await new EstimateRepository(otherContext).FindAsync(estimate.Id, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Update_and_save_replace_the_Line_items_and_raise_the_version_without_touching_the_Provider_or_the_Job()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve, Labor);
+        var providerBefore = await LoadProviderAsync(seed.Provider.Id);
+        var oldIds = estimate.Items.Select(item => item.Id).ToArray();
+
+        await using (var dbContext = await CreateContextAsync(seed.Provider.Id))
+        {
+            var repository = new EstimateRepository(dbContext);
+            var provider = (await new ProviderRepository(dbContext).FindAsync(seed.Provider.Id, CancellationToken.None))!;
+            var stored = (await repository.FindAsync(estimate.Id, CancellationToken.None))!;
+            stored.Update(provider, DateTimeOffset.UtcNow, [Labor with { Quantity = 4 }, Valve with { Name = "Pipe" }, Valve]);
+            Assert.Equal(EstimateSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
+        }
+
+        var read = (await ReadAsync(seed.Provider.Id, estimate.Id))!;
+        Assert.Equal(["Labor", "Pipe", "Valve"], read.Items.Select(item => item.Name));
+        Assert.Equal([4, 2, 2], read.Items.Select(item => item.Quantity));
+        Assert.Empty(read.Items.Select(item => item.Id).Intersect(oldIds));
+        Assert.Equal((1, "E-0001", EstimateStatus.Draft), (read.Version, read.Number, read.Status));
+        Assert.Equal(3, await CountLineItemsAsync(estimate.Id));
+        var providerAfter = await LoadProviderAsync(seed.Provider.Id);
+        Assert.Equal((providerBefore.Version, providerBefore.LastEstimateNumber), (providerAfter.Version, providerAfter.LastEstimateNumber));
+        Assert.Equal(0, (await LoadJobAsync(seed.Provider.Id, seed.JobId)).Version);
+    }
+
+    [Fact]
+    public async Task Remove_and_save_delete_the_Estimate_with_its_Line_items_and_leave_the_Job_without_one()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve, Labor);
+        var providerBefore = await LoadProviderAsync(seed.Provider.Id);
+
+        await using (var dbContext = await CreateContextAsync(seed.Provider.Id))
+        {
+            var repository = new EstimateRepository(dbContext);
+            var job = (await new JobRepository(dbContext).FindAsync(seed.JobId, CancellationToken.None))!;
+            var stored = (await repository.FindAsync(estimate.Id, CancellationToken.None))!;
+            stored.GuardDraft();
+            repository.Remove(stored);
+            Assert.Equal(EstimateSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
+            Assert.Null(job.Estimate);
+        }
+
+        Assert.Null(await ReadAsync(seed.Provider.Id, estimate.Id));
+        Assert.Equal(0, await CountEstimatesAsync(seed.Provider.Id));
+        Assert.Equal(0, await CountLineItemsAsync(estimate.Id));
+        Assert.Null((await ReadJobAsync(seed.Provider.Id, seed.JobId))!.Estimate);
+        var providerAfter = await LoadProviderAsync(seed.Provider.Id);
+        Assert.Equal((providerBefore.Version, providerBefore.LastEstimateNumber), (providerAfter.Version, providerAfter.LastEstimateNumber));
+        var (_, again) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+        Assert.Equal("E-0002", again.Number);
+    }
+
+    [Fact]
+    public async Task An_edit_and_a_delete_read_before_another_edit_was_saved_are_changed_elsewhere_and_save_nothing()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+        await using var staleEdit = await CreateContextAsync(seed.Provider.Id);
+        await using var staleDelete = await CreateContextAsync(seed.Provider.Id);
+        var editRepository = new EstimateRepository(staleEdit);
+        var deleteRepository = new EstimateRepository(staleDelete);
+        var forEdit = (await editRepository.FindAsync(estimate.Id, CancellationToken.None))!;
+        var forDelete = (await deleteRepository.FindAsync(estimate.Id, CancellationToken.None))!;
+
+        await using (var winner = await CreateContextAsync(seed.Provider.Id))
+        {
+            var repository = new EstimateRepository(winner);
+            var provider = (await new ProviderRepository(winner).FindAsync(seed.Provider.Id, CancellationToken.None))!;
+            var stored = (await repository.FindAsync(estimate.Id, CancellationToken.None))!;
+            stored.Update(provider, DateTimeOffset.UtcNow, [Labor]);
+            Assert.Equal(EstimateSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
+        }
+
+        var providerOfEdit = (await new ProviderRepository(staleEdit).FindAsync(seed.Provider.Id, CancellationToken.None))!;
+        forEdit.Update(providerOfEdit, DateTimeOffset.UtcNow, [Valve with { Name = "Lost" }]);
+        deleteRepository.Remove(forDelete);
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await editRepository.SaveChangesAsync(CancellationToken.None));
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await deleteRepository.SaveChangesAsync(CancellationToken.None));
+        Assert.Empty(staleEdit.ChangeTracker.Entries());
+        Assert.Empty(staleDelete.ChangeTracker.Entries());
+        var read = (await ReadAsync(seed.Provider.Id, estimate.Id))!;
+        Assert.Equal(1, read.Version);
+        Assert.Equal(["Labor"], read.Items.Select(item => item.Name));
+    }
+
+    [Fact]
+    public async Task An_edit_and_a_delete_read_before_the_Job_was_canceled_are_changed_elsewhere_and_the_Estimate_stays_Canceled()
+    {
+        var seed = await SeedAsync();
+        var (_, estimate) = await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
+        await using var staleEdit = await CreateContextAsync(seed.Provider.Id);
+        await using var staleDelete = await CreateContextAsync(seed.Provider.Id);
+        var editRepository = new EstimateRepository(staleEdit);
+        var deleteRepository = new EstimateRepository(staleDelete);
+        var forEdit = (await editRepository.FindAsync(estimate.Id, CancellationToken.None))!;
+        var forDelete = (await deleteRepository.FindAsync(estimate.Id, CancellationToken.None))!;
+        var providerOfEdit = (await new ProviderRepository(staleEdit).FindAsync(seed.Provider.Id, CancellationToken.None))!;
+
+        // The winner changes only the status and the Version of the Estimate; its Line items are untouched.
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+
+        forEdit.Update(providerOfEdit, DateTimeOffset.UtcNow, [Labor]);
+        deleteRepository.Remove(forDelete);
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await editRepository.SaveChangesAsync(CancellationToken.None));
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await deleteRepository.SaveChangesAsync(CancellationToken.None));
+        var read = (await ReadAsync(seed.Provider.Id, estimate.Id))!;
+        Assert.Equal((EstimateStatus.Canceled, 1), (read.Status, read.Version));
+        Assert.Equal(["Valve"], read.Items.Select(item => item.Name));
         Assert.Equal(1, await CountEstimatesAsync(seed.Provider.Id));
     }
 

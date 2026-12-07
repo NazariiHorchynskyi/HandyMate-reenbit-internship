@@ -5,11 +5,11 @@ namespace ServiceProvider.Domain.Estimates;
 /// <summary>
 /// One Line item of an <see cref="Estimate"/> (Story 4.1, Design Note 4.1-T1): a copy of what was typed or picked, so
 /// editing My Items later does not change it. It has its own id and no Provider of its own: it is reached and isolated
-/// only through its Estimate. Only <see cref="Estimate.Create"/> makes one.
+/// only through its Estimate. Only <see cref="Estimate.Create"/> and <see cref="Estimate.Update"/> make one.
 /// </summary>
 public sealed class EstimateLineItem
 {
-    // Used by EF Core to materialize rows; application code uses Estimate.Create.
+    // Used by EF Core to materialize rows; application code uses Estimate.Create and Update.
     private EstimateLineItem()
     {
         Name = string.Empty;

@@ -15,6 +15,7 @@ import {
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, firstValueFrom, map } from 'rxjs';
+import { isNotFound } from '../../../api/api-errors';
 import {
   ERROR_MESSAGES,
   JOB_STATUS_SAVE_ERROR_MESSAGE,
@@ -28,13 +29,14 @@ import {
   ApiProblemDetailsCode,
   JobResponse,
   JobStatus,
-  SwaggerException,
   UpdateVisitRequest,
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { APP_HISTORY } from '../../../shared/history/app-history';
+import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
+import { ReturnTarget, returnStateOf } from '../../../shared/history/return-target';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -357,12 +359,7 @@ export class JobPage {
    * navigation at all also read the state of the browser entry.
    */
   private openedFromHome(): boolean {
-    const navigation = this.router.currentNavigation();
-    const fromNavigation = navigation?.extras.state;
-    const state =
-      navigation?.trigger === 'imperative' && this.router.navigated
-        ? fromNavigation
-        : (fromNavigation ?? this.location.getState());
+    const state = openingStateOf(this.router, this.location);
     return isObject(state) && state['from'] === 'home';
   }
 
@@ -642,7 +639,12 @@ export class JobPage {
   protected openEstimate(): void {
     const estimate = this.job.value()?.estimate;
     if (estimate) {
-      void this.router.navigate(['estimates', estimate.id], { relativeTo: this.route });
+      // The Estimate screen passes this on to its edit form, where Delete returns to.
+      const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
+      void this.router.navigate(['estimates', estimate.id], {
+        relativeTo: this.route,
+        state: returnStateOf(target),
+      });
     }
   }
 
@@ -849,17 +851,6 @@ function isConflict(error: unknown): boolean {
   const problem = error as { code?: unknown; status?: unknown } | undefined;
   return (
     problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere || problem?.status === 409
-  );
-}
-
-/** A `404` is the problem body `resource.not_found` (parsed by the generated client) or a bare `404`. */
-function isNotFound(error: unknown): boolean {
-  const cause = (error as { cause?: unknown } | undefined)?.cause ?? error;
-  if (cause instanceof SwaggerException) {
-    return cause.status === 404;
-  }
-  return (
-    (cause as { code?: unknown } | undefined)?.code === ApiProblemDetailsCode.Resource_not_found
   );
 }
 
