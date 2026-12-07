@@ -81,6 +81,51 @@ public sealed partial class EstimateRepositoryTests
     }
 
     [Fact]
+    public async Task A_repeated_Invoice_number_makes_the_approval_lose_without_an_error_and_stores_nothing()
+    {
+        var (seed, _, firstToken) = await LinkedDraftAsync();
+        await using (var first = await PrepareApprovalAsync(firstToken))
+        {
+            Assert.Equal(EstimateSaveResult.Saved, await first.SaveAsync());
+        }
+
+        var secondJobId = await SaveJobAsync(seed.Provider.Id, seed.CustomerId);
+        var (_, second) = await CreateAsync(seed.Provider.Id, secondJobId, Valve);
+        var (_, secondToken, _) = await GenerateAsync(seed.Provider.Id, second.Id, DateTimeOffset.UtcNow);
+        await using (var reset = await CreateContextAsync(currentProviderId: null))
+        {
+            // Only the unique number index is left to refuse the second I-0001.
+            await reset.Database.ExecuteSqlAsync($"UPDATE Providers SET LastInvoiceNumber = 0 WHERE Id = {seed.Provider.Id}");
+        }
+
+        await using var repeated = await PrepareApprovalAsync(secondToken);
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await repeated.SaveAsync());
+
+        Assert.Empty(repeated.TrackedEntries);
+        Assert.Equal((EstimateStatus.Draft, 0), ((await ReadAsync(seed.Provider.Id, second.Id))!.Status, (await EventsAsync(second.Id)).Count));
+        Assert.Equal((0, 1), ((await LoadProviderAsync(seed.Provider.Id)).LastInvoiceNumber, await CountInvoicesAsync(seed.Provider.Id)));
+    }
+
+    [Fact]
+    public async Task An_approval_whose_Job_is_deleted_between_the_load_and_the_save_loses_without_an_error_and_stores_no_Invoice()
+    {
+        var (seed, estimate, token) = await LinkedDraftAsync();
+        await using var approval = await PrepareApprovalAsync(token);
+        await using (var provider = await CreateContextAsync(seed.Provider.Id))
+        {
+            await provider.Estimates.Where(row => row.Id == estimate.Id).ExecuteDeleteAsync();
+            await provider.Jobs.Where(row => row.Id == seed.JobId).ExecuteDeleteAsync();
+        }
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await approval.SaveAsync());
+
+        Assert.Empty(approval.TrackedEntries);
+        Assert.Empty(await EventsAsync(estimate.Id));
+        Assert.Equal((0, 0), ((await LoadProviderAsync(seed.Provider.Id)).LastInvoiceNumber, await CountInvoicesAsync(seed.Provider.Id)));
+    }
+
+    [Fact]
     public async Task A_Job_with_a_Draft_Estimate_and_a_Pending_Invoice_can_be_deleted_and_is_removed_with_both_and_their_Line_items()
     {
         var (seed, estimate, token) = await LinkedDraftAsync();
@@ -107,6 +152,29 @@ public sealed partial class EstimateRepositoryTests
         Assert.Null(await ReadJobAsync(seed.Provider.Id, seed.JobId));
         Assert.Equal((0, 0, 0), (await CountEstimatesAsync(seed.Provider.Id), await CountInvoicesAsync(seed.Provider.Id), await CountInvoiceLineItemsAsync(read.Invoice.Id)));
         Assert.Empty(await EventsAsync(estimate.Id));
+    }
+
+    [Fact]
+    public async Task A_Job_whose_only_document_is_a_Pending_Invoice_can_be_deleted_and_warns_that_it_goes_too()
+    {
+        var (seed, estimate, token) = await LinkedDraftAsync();
+        await using (var approval = await PrepareApprovalAsync(token))
+        {
+            Assert.Equal(EstimateSaveResult.Saved, await approval.SaveAsync());
+        }
+
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 6)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.MoveToActive());
+        await using (var dbContext = await CreateContextAsync(seed.Provider.Id))
+        {
+            // The Draft again is deleted on its own (Story 4.1), so only the Invoice is left.
+            await dbContext.Estimates.Where(row => row.Id == estimate.Id).ExecuteDeleteAsync();
+        }
+
+        var read = (await ReadJobAsync(seed.Provider.Id, seed.JobId))!;
+
+        Assert.Null(read.Estimate);
+        Assert.Equal((InvoiceStatus.Pending, true, true), (read.Invoice!.Status, read.CanBeDeleted, read.HasDraftDocuments));
     }
 
     // Finds the Estimate by its token with nobody signed in, loads the Invoice source, approves and adds the event and the

@@ -13,6 +13,6 @@ public enum InvoiceStatus
     /// <summary>Paid online or in cash (Stories 5.10 and 8.9).</summary>
     Paid,
 
-    /// <summary>Its Job was canceled (Story 5.4).</summary>
+    /// <summary>Its Job was canceled (Story 5.5).</summary>
     Canceled,
 }

@@ -7,7 +7,6 @@ public sealed class GetInvoiceQueryHandler(IInvoiceReader reader)
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        _ = reader;
-        throw new NotImplementedException("5.1-T1");
+        return reader.GetAsync(query.InvoiceId, cancellationToken);
     }
 }

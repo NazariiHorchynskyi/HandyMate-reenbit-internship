@@ -1,11 +1,13 @@
 ﻿using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
 
 /// <summary>
 /// The Customer approves or rejects an Estimate from the link (Stories 4.8 and 4.9, Design Note 4.8-T1, section 2). One flow with
 /// the read of 4.7-T1: the token shape, the lookup, Canceled, already answered, a Draft needs a working link, a stale version,
-/// then the comment of a rejection.
+/// then the comment of a rejection. An approval also makes the Job's Pending Invoice in the same save (Story 5.1, Design Note
+/// 5.1-T1, section 2), unless the Job already has one (decision 1).
 /// </summary>
 public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repository, IPublicEstimateReader reader, TimeProvider timeProvider)
 {
@@ -58,10 +60,28 @@ public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repos
             }
         }
 
-        var estimateEvent = command.Answer == EstimateAnswer.Approve
-            ? estimate.Approve(now, target.TimeZoneId)
-            : estimate.Reject(command.Comment, now, target.TimeZoneId);
-        repository.AddEvent(estimateEvent);
+        if (command.Answer == EstimateAnswer.Approve)
+        {
+            // Only an answer that passed every check loads what the Invoice needs (Design Note 5.1-T1, section 2, step 2).
+            var source = await repository.FindInvoiceSourceAsync(estimate, cancellationToken);
+            if (source is null)
+            {
+                // The Job was deleted after the lookup: nothing is saved, and the row as it is now decides the answer.
+                return await LostSaveAsync(command.Token, now, cancellationToken);
+            }
+
+            repository.AddEvent(estimate.Approve(now, target.TimeZoneId));
+
+            // One Invoice per Job: approved again after Cancel and Move to Active keeps the one it has (decision 1).
+            if (source.Job.Invoice is null)
+            {
+                repository.AddInvoice(Invoice.CreateFromEstimate(source.Provider, source.Job, estimate, now));
+            }
+        }
+        else
+        {
+            repository.AddEvent(estimate.Reject(command.Comment, now, target.TimeZoneId));
+        }
 
         if (await repository.SaveChangesAsync(cancellationToken) != EstimateSaveResult.Saved)
         {
