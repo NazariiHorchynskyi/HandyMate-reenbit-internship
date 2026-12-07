@@ -6,7 +6,8 @@ namespace ServiceProvider.Application.Estimates.AnswerEmails;
 
 /// <summary>
 /// One pass of the email to the Provider when the Customer answers (Story 4.10, Design Note 4.10-T1): claims the due events, and
-/// for each reads the data, builds the email, sends it with its own timeout and marks it sent, due again or given up. Logs only
+/// for each reads the data, builds the email, sends it with its own timeout and marks it sent, due again or given up; a read or
+/// mark that throws is logged and the pass goes on with the next event. Logs only
 /// event and Estimate ids, the try and the failure kind.
 /// </summary>
 public sealed partial class SendEstimateAnswerEmailsHandler(
@@ -27,6 +28,9 @@ public sealed partial class SendEstimateAnswerEmailsHandler(
     /// <inheritdoc cref="SentEventName"/>
     public const string NothingToSendEventName = "EstimateAnswerEmailNothingToSend";
 
+    /// <inheritdoc cref="SentEventName"/>
+    public const string EventFailedEventName = "EstimateAnswerEmailEventFailed";
+
     /// <summary>Runs one pass; returns how many events it claimed.</summary>
     /// <param name="stoppingToken">Stops claiming and moving to the next event; a send already running finishes on its own timeout.</param>
     public async Task<int> HandleAsync(CancellationToken stoppingToken)
@@ -41,7 +45,16 @@ public sealed partial class SendEstimateAnswerEmailsHandler(
                 break;
             }
 
-            await HandleOneAsync(claim, stoppingToken);
+            try
+            {
+                await HandleOneAsync(claim, stoppingToken);
+            }
+            catch (Exception exception) when (!IsStopping(exception, stoppingToken))
+            {
+                // A read or a mark failed (the database may be down): the next events still get their try. An event whose mark
+                // failed after a send is sent again after its lease (accepted in the Design Note). Only the type is logged.
+                LogEventFailed(logger, claim.EventId, claim.Attempt, exception.GetType().Name);
+            }
         }
 
         return claimed.Count;
@@ -105,6 +118,13 @@ public sealed partial class SendEstimateAnswerEmailsHandler(
     // after a restart. Any other cancellation (the send timeout, a client's own timeout) is a failed try.
     private static bool IsStopping(Exception exception, CancellationToken stoppingToken) =>
         exception is OperationCanceledException canceled && stoppingToken.CanBeCanceled && canceled.CancellationToken == stoppingToken;
+
+    [LoggerMessage(
+        EventId = 2306,
+        EventName = EventFailedEventName,
+        Level = LogLevel.Error,
+        Message = "The answer email of event {EventId} failed outside the send on try {Attempt} ({Failure}); the pass goes on with the next event.")]
+    private static partial void LogEventFailed(ILogger logger, Guid eventId, int attempt, string failure);
 
     [LoggerMessage(
         EventId = 2305,

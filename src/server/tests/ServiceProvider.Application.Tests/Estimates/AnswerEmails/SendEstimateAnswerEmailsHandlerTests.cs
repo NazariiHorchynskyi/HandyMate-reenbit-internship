@@ -94,6 +94,28 @@ public sealed class SendEstimateAnswerEmailsHandlerTests
     }
 
     [Fact]
+    public async Task A_mark_that_throws_after_a_send_does_not_stop_the_other_claimed_events_and_logs_that_event_id_only()
+    {
+        var (first, firstData) = Claim(attempt: 1, EstimateEventType.EstimateNotApproved);
+        var (second, secondData) = Claim(attempt: 1, EstimateEventType.EstimateApproved);
+        var (third, thirdData) = Claim(attempt: 1, EstimateEventType.EstimateApproved);
+        _outbox.ClaimDueAsync(Now, Arg.Any<CancellationToken>()).Returns([first, second, third]);
+        _outbox.MarkSentAsync(first, Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException($"mark failed for {Owner}: {Comment}")));
+
+        Assert.Equal(3, await Handler(_ => null).HandleAsync(CancellationToken.None));
+
+        Assert.Equal(3, _sent.Count);
+        await _outbox.Received(1).MarkSentAsync(second, Now, Arg.Any<CancellationToken>());
+        await _outbox.Received(1).MarkSentAsync(third, Now, Arg.Any<CancellationToken>());
+        var failure = Assert.Single(_logger.Messages, message => message.Contains(nameof(InvalidOperationException), StringComparison.Ordinal));
+        Assert.Contains(firstData.EventId.ToString(), failure, StringComparison.Ordinal);
+        Assert.DoesNotContain(secondData.EventId.ToString(), failure, StringComparison.Ordinal);
+        Assert.DoesNotContain(thirdData.EventId.ToString(), failure, StringComparison.Ordinal);
+        AssertLogHasIdsOnly(secondData);
+    }
+
+    [Fact]
     public async Task An_event_gone_with_its_Estimate_is_neither_sent_nor_marked()
     {
         var claimed = new ClaimedEstimateEvent(Guid.NewGuid(), 1);

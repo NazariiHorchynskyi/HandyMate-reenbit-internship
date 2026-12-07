@@ -465,5 +465,5 @@
   evidence: Real by design (Reactivate clears the answer, the token is kept); nothing reads the events yet (4.8-T1 `bmad-review`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-10-t1-email-to-the-provider.md`
-  summary: An answer email whose last (3rd) try was claimed but never finished (a crash, a stop in the middle of a pass, or a database error in the pass) is never marked given up or logged, and a stop also uses up a try of every claimed event not reached yet; a sweep in the claim (a 3rd try whose lease ended → `EmailFailedAt` + the gave-up log) or a release of unreached claims on stop would close it.
+  summary: An answer email whose last (3rd) try was claimed but never finished (a crash, a stop in the middle of a pass, or a database error in the claim or in that event's own mark: since the PR B review the other events of the pass still get their try) is never marked given up or logged, and a stop also uses up a try of every claimed event not reached yet; a sweep in the claim (a 3rd try whose lease ended → `EmailFailedAt` + the gave-up log) or a release of unreached claims on stop would close it.
   evidence: The crash case was accepted in Design Note 4.10-T1 decision 2; the stop case needs several events in one pass plus two earlier failures (4.10-T1 `bmad-build` review, finding 7).
