@@ -6,14 +6,14 @@
 ## 1. What this touches
 The client side of Stories 4.8 and 4.9, in three steps: layouts, then failing Vitest tests, then the build.
 
-- **The Customer's page** (4.7-T2, route `/e/:token`): its footer gets two working buttons. **Approve** opens the shared confirm dialog (**Yes, approve** and **Not yet**); **Reject** opens a bottom sheet with a text area and **Send**. A Pending page shows both; an answered page shows the answer line on top (green "✓ You approved this estimate on MM/DD/YYYY.", amber "You rejected this estimate on MM/DD/YYYY.") and no buttons.
-- **The Provider's Estimate screen** (4.6-T2): the "Approved on" row and the Rejected comment box already exist from 4.6-T2. This task wires the answer states and the **Revise** stub to real data; the comment box is not changed (it shows the first word of the Customer's name, "Dana asked:", as the BA answered on 4 Dec).
-- **The Job's Estimate row** (4.5-T1) shows the new chip, Approved or Rejected.
-- **Server:** no change. 4.8-T1 (#412) already has `POST /api/public/estimates/{token}/approve` and `/reject`, the `answer` body on `409 estimate.already_answered`, and `approvedOn`, `notApprovedOn` and `customerComment` on the Estimate; its pull requests (#445, #446) are open.
+- **The Customer's page** (4.7-T2, route `/e/:token`): its footer gets two working buttons. **Approve** opens the shared confirm dialog (**Yes, approve** and **Not yet**); **Reject** opens a bottom sheet with a text area and **Send**. A Pending page shows both; an answered page shows the answer line on top (green with a check icon, "You approved this estimate on MM/DD/YYYY."; amber, "You rejected this estimate on MM/DD/YYYY.") and no buttons. 4.7-T2 already has the page, the bar with **Reject** and **Approve** (stubs `approve()` and `reject()`), the green line for `approvedOn` and `answerable` (no `approvedOn` and no `notApprovedOn`); this task replaces the stubs, adds the amber line for `notApprovedOn` and sends the answers through `PublicEstimatesClient.approvePublicEstimate` and `rejectPublicEstimate` (new methods on `CustomerEstimateService`).
+- **The Provider's Estimate screen** (4.6-T2): already built and tested there. The "Approved on" row under Total, the Approved and Rejected chips, the comment box ("Dana asked:", the first word of the Customer's name, as the BA answered on 4 Dec), **Revise** (a stub) and no Edit, Delete or link buttons on an answered Estimate are in `estimate-page`, with specs in `estimate-page-link.spec.ts` and `estimate-comment.spec.ts`. Nothing to build here except what the check found missing (section 5, risk 10).
+- **The Job's Estimate row** (4.5-T1) already shows the chip through `estimateStatusLook` ("Rejected" for `NotApproved`); this task only adds a spec for Approved and Rejected rows.
+- **Server:** no change. 4.8-T1 (#412) already has `POST /api/public/estimates/{token}/approve` and `/reject`, the `answer` body on `409 estimate.already_answered`, and `approvedOn`, `notApprovedOn` and `customerComment` on the Estimate; it is merged into `feature/4.8` (#445, #446).
 
-**Layouts (step 1, drawn with this note):** 15 whole-screen 360 px artboards, redrawn from the BA's mockups `Story4.8_Mockups_2026.12.01` (screens 1–5) and `Story4.9_Mockups_2026.12.01` (screens 1–3) and from the card's list. HTML sources in `docs/design/epic4/story8/customer-answer/project/`, PNGs in `layouts/customer-answer/`. The provider screens and the Job screen are copies of the 4.6-T2 and 4.1-T2 artboards (those files stay as they are).
+**Layouts (step 1, drawn with this note):** 15 whole-screen 360 px artboards. The Customer's page is drawn on the frame of the 4.7-T2 layouts (`layouts/customer-estimate/`: grey page, the shared sheet in a white card, phones as call links, the sticky bar), with the made-up data of 4.6-T2. The dialog, the sheet and the answers are redrawn from the BA's mockups `Story4.8_Mockups_2026.12.01` (screens 1–5) and `Story4.9_Mockups_2026.12.01` (screens 1–3) and from the card's list. HTML sources in `docs/design/epic4/story8/customer-answer/project/`, PNGs in `layouts/customer-answer/`. The provider screens and the Job screen are copies of the 4.6-T2 and 4.1-T2 artboards (those files stay as they are).
 
-**Depends on:** 4.8-T1 (not merged into `feature/4.8` yet), 4.7-T2 (the Customer's page and its footer: not built, its layouts in #411 are not approved yet), 4.6-T2 (merged into `feature/4.6`, not yet into `feature/4.7` or `feature/4.8`: PR #447), 4.5-T1 (the Job row and chip). The tests and the build wait for these to be in `feature/4.8`.
+**Depends on:** 4.8-T1 (in this branch), 4.6-T2 (in this branch), 4.5-T1 (the Job row and chip, in this branch) and 4.7-T2 (the Customer's page, built and merged into `feature/4.7-customer-opens-the-estimate-link`, **not in this branch yet**). The tests and the build for the Customer's page start once `feature/4.7` is merged into this branch.
 
 **Not in scope** (the card): the Draft Invoice (5.1), the email to the Provider (4.10), Revise itself (4.11, a stub), the Customer's page itself and its errors "This link has expired." and "This estimate was canceled." (4.7-T2; here only their use after an answer).
 
@@ -22,7 +22,7 @@ The client side of Stories 4.8 and 4.9, in three steps: layouts, then failing Vi
 1. The Customer taps **Approve** → the confirm dialog opens over the page: "Approve this estimate?", the number, the business name and the Total; the focus starts on **Not yet**.
 2. **Not yet**, Esc or a tap outside → the dialog closes, nothing is sent.
 3. **Yes, approve** → `POST /api/public/estimates/{token}/approve` with `{ version }` (the version of the page the Customer is looking at). The button shows a spinner and cannot be tapped twice.
-4. `200` → the body is the Customer's view with `approvedOn`; the page shows "✓ You approved this estimate on MM/DD/YYYY." and both buttons are gone.
+4. `200` → the body is the Customer's view with `approvedOn`; the page shows "You approved this estimate on MM/DD/YYYY." with the check icon and both buttons are gone.
 
 **Reject** (Customer's page, Pending):
 1. The Customer taps **Reject** → the bottom sheet opens: "What would you like changed?", ✕, a text area, "Required · up to 1,000 characters" and **Send**. **Send** is inactive while the field is empty or has only spaces.
@@ -41,7 +41,7 @@ The client side of Stories 4.8 and 4.9, in three steps: layouts, then failing Vi
 1. The Estimate screen reads `GET /api/estimates/{id}`: `status`, `approvedOn`, `customerComment`, `customerName` (the copy kept on the Estimate).
 2. **Approved** → the green chip "Approved", "Approved on MM/DD/YYYY" under Total, no footer (no Generate link, Copy link, Edit or Delete).
 3. **Rejected** (API `NotApproved`) → the amber chip "Rejected", the comment box on top ("Dana asked:", the first word of `customerName`, and the comment in quotes, plain text), **Revise** (a stub until 4.11); no Edit or Delete.
-4. The Job's Estimate row reads the status from the Job's `estimate` summary and shows the same chip.
+4. The Job's Estimate row reads the status from the Job's `estimate` summary and shows the same chip. All four steps are built already (4.6-T2); they are listed so the tests and the manual check cover them.
 
 ## 3. Alternatives
 
@@ -135,10 +135,10 @@ The shared `ConfirmDialog` takes one plain `text` string. The BA's mockup shows 
    - **The Job screen** (mockup 4.8 screen 5) also shows a Draft Invoice row and the Profit block: not drawn here (Draft Invoice is 5.1); only the Estimate row with the new chip.
    - **Added to the card's list:** `approve_confirm_failed` and `reject_sheet_failed` (the card's tests ask for the no-signal message, its layout list does not have it), `approve_confirm_large_text` (the card says "200% text"; both overlays are drawn at 200%), `job_estimate_approved` and `job_estimate_rejected` (the card's "the Job row").
    - **At 200% text** the sheet's body and the dialog scroll inside the screen, and **Send**, **Try again** and the dialog buttons stay reachable; the title of the sheet takes five lines.
-   - **The Customer's page** is drawn from the BA's mockups (a white page, no card, the footer with Reject and Approve side by side, stacked with Approve on top at 200% text); the Customer's page itself belongs to 4.7-T2, whose layouts are not approved yet; if they differ, the two sets are aligned before the tests.
+   - **The Customer's page** is drawn on the 4.7-T2 frame (grey page, the sheet in a white card, call links, the bar with **Reject** and **Approve** side by side, stacked with **Reject** on top at 200% text), not the BA's mockup (a white page with no card): 4.7-T2 chose the shared sheet as 4.6-T2 leaves it. The answer line is its green block with a check icon (the card writes "✓" as a character); the amber line for a rejection has the left edge of the BA's mockup 4.9. Only the sample data differs: the Customer is "Dana Pryor" and the Estimate was created 11/20/2026, as on the 4.6-T2 screens (4.7-T2's layouts use a business Customer and 12/01/2026).
 
 ## 5. Risks and impact
-1. **Dependencies not merged:** 4.8-T1, 4.7-T2 and 4.6-T2 are not in `feature/4.8` yet; the tests and the build cannot start until they are. The layouts of 4.7-T2 (#411) are not approved, so the Customer's page here may need a small redraw.
+1. **4.7-T2 is not in this branch yet:** the Customer's page, its stubs and its specs come with `feature/4.7-customer-opens-the-estimate-link` (a merge conflict is expected only in `deferred-work.md`); the tests and the build of the Customer's page wait for it. 4.8-T1 and 4.6-T2 are in.
 2. **Shared components:** the confirm dialog gets a content slot and the sheet a left-aligned title option. Both are optional, so the existing dialogs and sheets must not change; their tests must still pass.
 3. **The name of a business Customer:** "… asked:" shows the first word of `customerName`, so "Smith Plumbing LLC" reads "Smith asked:"; the BA has not answered this (open since 4.6-T2); the layouts and the tests follow the BA's answer for a person.
 4. **Double tap and lost answers:** a second tap on **Yes, approve** must not send twice (the button is busy); if two answers race, the server returns `409 estimate.already_answered` with the saved answer, and the page must show it, not an error.
@@ -147,6 +147,7 @@ The shared `ConfirmDialog` takes one plain `text` string. The BA's mockup shows 
 7. **Dates and time zones:** a `Date` made from the `YYYY-MM-DD` text would show the previous day west of UTC; the formatting must stay text-based.
 8. **Privacy of the link:** the token is in the URL; nothing new is logged or sent as a referrer (4.7-T2's rules apply to the new requests too).
 9. **Focus and keyboard:** the dialog's focus starts on **Not yet**; the sheet returns the focus to **Reject** on close; the text area keeps its text while the sheet is closed and reopened (the page keeps it, the sheet does not).
+10. **Line breaks in the comment:** the server keeps the line breaks of the comment ("line breaks allowed"), and the Provider's comment box (`estimate-comment`) shows them as spaces. The build adds `white-space: pre-line` to the comment and a spec; the Customer's text area keeps Enter as a new line, so **Send** is by the button only.
 
 ## 6. Technologies
 - Angular – 22, TypeScript – 6, RxJS – 7, SCSS (the client in `src/client`).
@@ -166,6 +167,6 @@ The shared `ConfirmDialog` takes one plain `text` string. The BA's mockup shows 
 2 hours.
 
 - layouts (15 artboards, copied from 4.1-T2, 4.6-T2 and the mockups) – 0.25 hours;
-- failing tests (the dialog, the sheet, the failures, the Provider's screens, the Job row) – 0.5 hours;
-- build (the footer, the dialog slot, the sheet, the answer line, the Provider's states) – 1 hour;
+- failing tests (the dialog, the sheet, the failures and the answers on the Customer's page; for the Provider only the Job row and the line breaks, the rest exists from 4.6-T2) – 0.5 hours;
+- build (the two answers on the Customer's page, the dialog slot, the sheet, the amber line, the comment's line breaks) – 1 hour;
 - review fixes and the manual check – 0.25 hours.
