@@ -21,6 +21,11 @@
   text-align: center;
 }
 
+// With no icon (a search with no match) the same spacing as the other no-match lines.
+.empty-plain {
+  padding-block: var(--spacing-6);
+}
+
 // A 24 px icon in a 64 px grey circle.
 .empty-icon {
   display: grid;
