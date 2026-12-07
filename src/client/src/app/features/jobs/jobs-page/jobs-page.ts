@@ -80,11 +80,14 @@ export class JobsPage {
     screenStateOf(this.jobs, () => this.groups().length === 0),
   );
 
-  /** The empty state: no match for the search, else the tab's own words. */
-  protected readonly empty = computed<{ icon: IconName; title: string; text: string }>(() => {
+  /**
+   * The empty state: no match for the search, else the tab's own words. A search with no match is one line in straight
+   * quotes, with no icon (the search field has one) and no hint (EXPERIENCE.md, Search with no match).
+   */
+  protected readonly empty = computed<{ icon?: IconName; title: string; text: string }>(() => {
     const search = this.search();
     return search
-      ? { icon: 'search', title: `No jobs found for ‘${search}’.`, text: 'Check the spelling.' }
+      ? { title: `No jobs found for '${search}'.`, text: '' }
       : { icon: 'jobs', ...EMPTY_TEXTS[this.tab()] };
   });
 
