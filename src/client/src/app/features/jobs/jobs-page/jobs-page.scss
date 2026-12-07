@@ -3,8 +3,8 @@
 @use 'tab-page' as *;
 @use 'list-page';
 
-// Layouts: layouts/jobs-list/jobs_*_360.png (Design Note 3.7-T2). The search field and the list gap come from
-// _list-page.scss; the tabs, rows and states have their own components.
+// Layouts: layouts/jobs-list/jobs_*_360.png (Design Note 3.7-T2). The search field with its Clear search cross and the
+// list gap come from _list-page.scss; the tabs, rows and states have their own components.
 
 :host {
   display: block;
@@ -35,45 +35,6 @@
 
 .search {
   margin-block-end: var(--spacing-2);
-}
-
-// Room for the clear button on the right.
-.input {
-  padding-inline-end: var(--spacing-7);
-
-  // The clear button is ours; the browser's own would be a second one.
-  &::-webkit-search-cancel-button {
-    appearance: none;
-  }
-}
-
-// ✕ in a grey disc, in a 48 px target on the right of the field.
-.clear {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  display: grid;
-  place-items: center;
-  width: var(--spacing-tap-target);
-  margin: auto 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--rounded-md);
-  background: none;
-  cursor: pointer;
-
-  // The shared `.search app-icon` rule pins the magnifier to the left; the ✕ stays in the button.
-  app-icon {
-    position: static;
-    inset: auto;
-    margin: 0;
-    width: var(--spacing-5);
-    height: var(--spacing-5);
-    padding: var(--spacing-1);
-    border-radius: var(--rounded-full);
-    color: var(--color-ink-on-primary);
-    background-color: var(--color-ink-secondary);
-  }
 }
 
 // A band: its heading, then the rows.

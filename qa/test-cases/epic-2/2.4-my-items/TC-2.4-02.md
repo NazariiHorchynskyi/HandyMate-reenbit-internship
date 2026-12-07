@@ -26,6 +26,8 @@
 | Field | Value |
 |---|---|
 | **Environment** | Staging · build `1.0.0` on 2026-11-26 (from `/api/status`, last migration 2026-11-25) · iPhone 12 Pro, iOS 27.0.1, Safari, region Ukraine · Samsung Galaxy A31, Android 12, Chrome, Incognito tab |
-| **Status** | Failed |
+| **Status** | Passed (after the fix of BUG-006; was Failed on 2026-11-26) |
 | **Bug ID** | [BUG-006](../../../bugs/epic-2/2.4-my-items/BUG-006.md) |
-| **Tested by · Date** | QA-1 (iPhone) · QA-1 (Android) · 2026-11-26 |
+| **Tested by · Date** | QA-1 (iPhone) · QA-1 (Android) · 2026-11-26; rerun 2026-11-29 (iPhone) and 2026-12-01 (Android) |
+
+**Rerun:** iPhone 12 Pro (iOS 27.0.1, Safari, region Ukraine), 2026-11-29, in the retest of BUG-006: `12,49` shows as `12.49` and saves as $12.49. Samsung Galaxy A31 (Android 12, Chrome), 2026-12-01, steps 2–4 with `Copper pipe 3/4"`, `12.49`, Material, Not taxable: the keypad has a decimal point, the form closes with no message, the row shows **M**, the name, **$12.49**, **Not taxable** and ⋮, in A–Z order. Passed.

@@ -97,7 +97,7 @@ services:
       Email__SmtpHost: mailpit
       Email__SmtpPort: "1025"
       Email__FromAddress: noreply@serviceprovider.local
-      Email__SenderName: Service Provider
+      Email__SenderName: HandyMate
       ConnectionStrings__Default: Server=sqlserver,1433;Database=${MSSQL_DB:?MSSQL_DB is not set};User Id=sa;Password=${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is not set};Encrypt=True;TrustServerCertificate=True
       Cors__AllowedOrigins__0: http://localhost:${WEB_PORT:-4200}
       # Links in emails (e.g. email confirmation) open the client here.
