@@ -61,6 +61,7 @@ import {
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { EstimateService } from '../estimate.service';
+import { EstimateComment } from '../estimate-comment/estimate-comment';
 import { ESTIMATE_DRAFT_KEY, EstimateDraftService } from '../estimate-draft.service';
 import { EstimateTaxSettings } from '../estimate-money';
 import {
@@ -79,6 +80,7 @@ import {
   lineItemOf,
   newRowId,
   originOf,
+  REVISE_DATA_KEY,
   requestItemsOf,
   routeParam,
   sameItems,
@@ -166,6 +168,12 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * recorded history shows it there, else in place of the form. An Estimate that is not a Draft opens its screen in
  * place of the form.
  *
+ * Revise mode (Design Note 4.11-T2): the route `:id/revise` is this edit form on a Rejected (Not approved) Estimate,
+ * with the Customer's comment pinned above the sheet (`EstimateComment`), no Delete, and Save always active once the
+ * form is read and has a Line item, even with no changes (`dirty` still decides "Discard changes?"). Save sends
+ * `POST /api/estimates/{id}/revise` with the version as read and leaves like the edit's Save. `estimate.not_revisable`
+ * closes the form like `estimate.not_draft`; an Estimate that is not Not approved opens its screen in place of the form.
+ *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
  *
@@ -179,6 +187,7 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
   imports: [
     Banner,
     ConfirmDialog,
+    EstimateComment,
     EstimateSheet,
     FormFooter,
     ItemPicker,
@@ -219,6 +228,8 @@ export class EstimateFormPage {
   private readonly estimateId = this.route.snapshot.paramMap.get('id') ?? '';
   /** Edit mode: the route has an `id`. */
   protected readonly editing = this.estimateId !== '';
+  /** Revise mode (4.11-T2): the route `:id/revise`, the edit form of a Rejected Estimate. */
+  protected readonly revising = this.editing && this.route.snapshot.data[REVISE_DATA_KEY] === true;
   /** Where Delete returns to: the return target in the router state, else the Job of the URL. */
   private readonly origin = originOf(openingStateOf(inject(Router), inject(Location)), this.jobId);
 
@@ -318,6 +329,11 @@ export class EstimateFormPage {
           }),
   });
 
+  /** The status the Estimate must have for this form: a Draft to edit, Not approved to revise. */
+  private readonly requiredStatus = this.revising
+    ? EstimateStatus.NotApproved
+    : EstimateStatus.Draft;
+
   /**
    * Where the form goes instead of showing: when the Job as read takes no new Estimate, or the Estimate as read is not
    * a Draft (its screen, in place of the form).
@@ -328,9 +344,7 @@ export class EstimateFormPage {
     }
     const { job, estimate } = this.data.value();
     if (estimate) {
-      return estimate.status === EstimateStatus.Draft
-        ? null
-        : { kind: 'estimate', id: estimate.id };
+      return estimate.status === this.requiredStatus ? null : { kind: 'estimate', id: estimate.id };
     }
     return job ? awayTargetOf(job) : null;
   });
@@ -386,6 +400,7 @@ export class EstimateFormPage {
     return {
       company,
       customer,
+      comment: this.revising ? estimate?.customerComment?.trim() || undefined : undefined,
       heading,
       title: estimate?.jobDescription ?? job?.description ?? '',
       taxSettings,
@@ -398,10 +413,15 @@ export class EstimateFormPage {
   );
   protected readonly busy = computed(() => this.saving() || this.reloading() || this.deleting());
   /** **Delete** shows on the edit form once the Estimate is read. */
-  protected readonly canDelete = computed(() => this.editing && this.state() === 'content');
-  /** Save is inactive with no rows, as on the new form (an edit that removed every row is for Delete). */
+  protected readonly canDelete = computed(
+    () => this.editing && !this.revising && this.state() === 'content',
+  );
+  /**
+   * Save is inactive with no rows, as on the new form (an edit that removed every row is for Delete). Revise ignores
+   * `dirty`: it can be saved with no changes, and `dirty` still decides "Discard changes?".
+   */
   protected readonly canSave = computed(
-    () => this.state() === 'content' && this.dirty() && this.items().length > 0,
+    () => this.state() === 'content' && (this.revising || this.dirty()) && this.items().length > 0,
   );
 
   /**
@@ -702,9 +722,11 @@ export class EstimateFormPage {
       const rows = requestItemsOf(this.items());
       savedId = (
         await firstValueFrom(
-          this.editing && estimate
-            ? this.estimates.update(this.estimateId, estimate.version, rows)
-            : this.estimates.create(this.jobId, rows),
+          this.revising && estimate
+            ? this.estimates.revise(this.estimateId, estimate.version, rows)
+            : this.editing && estimate
+              ? this.estimates.update(this.estimateId, estimate.version, rows)
+              : this.estimates.create(this.jobId, rows),
         )
       ).id;
     } catch (failure: unknown) {
@@ -821,7 +843,7 @@ export class EstimateFormPage {
     if (this.destroyRef.destroyed) {
       return;
     }
-    if (fresh.estimate.status !== EstimateStatus.Draft) {
+    if (fresh.estimate.status !== this.requiredStatus) {
       this.leaving = true;
       await this.leave(() => this.backToEstimate());
       return;
@@ -836,7 +858,7 @@ export class EstimateFormPage {
 
   private async onSaveFailed(failure: unknown): Promise<void> {
     const problem = failure as Partial<ApiProblemDetails> | undefined;
-    if (this.editing && isNotDraft(problem)) {
+    if (this.editing && (isNotDraft(problem) || isNotRevisable(problem))) {
       this.failure.set(null);
       this.leaving = true;
       await this.leave(() => this.backToEstimate());
@@ -876,7 +898,14 @@ export class EstimateFormPage {
 
   /** **Delete** above the footer: "Delete this estimate?" opens, with its Back entry. */
   protected askDelete(): void {
-    if (!this.editing || this.deleteOpen() || this.busy() || this.sending || this.leaving) {
+    if (
+      !this.editing ||
+      this.revising ||
+      this.deleteOpen() ||
+      this.busy() ||
+      this.sending ||
+      this.leaving
+    ) {
       return;
     }
     this.deleteOpen.set(true);
@@ -1100,6 +1129,17 @@ function isNotDraft(problem: Partial<ApiProblemDetails> | undefined): boolean {
     (Array.isArray(problem.errors) ? problem.errors : []).some(
       (fieldError) =>
         fieldError?.field === 'id' && fieldError.code === ApiFieldErrorCode.Estimate_not_draft,
+    )
+  );
+}
+
+/** A `400 validation.failed` with `estimate.not_revisable` on `id`: the Estimate is not Not approved any more. */
+function isNotRevisable(problem: Partial<ApiProblemDetails> | undefined): boolean {
+  return (
+    problem?.code === ApiProblemDetailsCode.Validation_failed &&
+    (Array.isArray(problem.errors) ? problem.errors : []).some(
+      (fieldError) =>
+        fieldError?.field === 'id' && fieldError.code === ApiFieldErrorCode.Estimate_not_revisable,
     )
   );
 }

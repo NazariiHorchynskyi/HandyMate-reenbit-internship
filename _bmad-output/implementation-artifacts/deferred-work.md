@@ -494,3 +494,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t1-revise-a-not-approved-estimate.md`
   summary: Nothing records that a revise happened or what the rejected version was; the Story 4.11 status timeline (UX-DR24) may need a "Revised" entry.
   evidence: Revise writes no event by design (4.11-T1 note, decision 2); the BA question is in section 7 of the note. A new event type needs a migration of CK_EstimateEvents_Type.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t2-revise-form-with-the-customers-comment.md`
+  summary: Add the Customer's-page test that, after a Revise, the open page shows "This estimate was just updated." and, after Refresh, the answer line is gone and Reject and Approve are back.
+  evidence: The design note (risk 5) expects it as a test only, but the spec made it conditional and it was not written; the 4.7-T2 version check and the 4.11-T1 comment rule are covered separately.
