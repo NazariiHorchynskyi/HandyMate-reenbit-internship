@@ -59,6 +59,47 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
     }
 
     [Fact]
+    public async Task An_event_whose_Provider_is_not_the_Provider_of_its_Estimate_is_sent_to_nobody()
+    {
+        var first = await SeedAsync(approved: true);
+        var second = await SeedAsync(approved: true);
+        var eventId = Guid.CreateVersion7();
+        await using (var dbContext = CreateContext())
+        {
+            // Another Provider's event on the first Provider's Estimate: the read must match every join on the event's own Provider.
+            await dbContext.Database.ExecuteSqlAsync($"""
+                DELETE FROM EstimateEvents WHERE Id IN ({first.EventId}, {second.EventId});
+                INSERT INTO EstimateEvents (Id, ProviderId, EstimateId, Type, OccurredAt, [On], Comment)
+                SELECT {eventId}, e.ProviderId, {first.EstimateId}, 'EstimateApproved', {_clock.GetUtcNow()}, {AnswerDay}, NULL
+                FROM Estimates e WHERE e.Id = {second.EstimateId};
+                """);
+        }
+
+        await PassAsync();
+
+        Assert.Equal(0, _sender.Calls);
+        Assert.Empty(_sender.Sent);
+        Assert.Equal(new EmailState(1, false, false), await StateAsync(eventId));
+    }
+
+    [Fact]
+    public async Task A_claim_takes_the_oldest_events_first_in_their_order()
+    {
+        var seeds = new List<Seed>();
+        for (var i = 0; i < 6; i++)
+        {
+            seeds.Add(await SeedAsync(approved: true));
+            _clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        var claimed = await ClaimAsync(_clock.GetUtcNow());
+
+        Assert.Equal(
+            seeds.Take(EstimateAnswerEmailPolicy.BatchSize).Select(seed => seed.EventId),
+            claimed.Select(claim => claim.EventId));
+    }
+
+    [Fact]
     public async Task A_sender_that_throws_twice_and_then_works_sends_one_email_and_the_event_is_marked_sent()
     {
         var seed = await SeedAsync(approved: false);
@@ -140,12 +181,16 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
             new EstimateAnswerEmailOutbox(firstContext).ClaimDueAsync(now, CancellationToken.None),
             new EstimateAnswerEmailOutbox(secondContext).ClaimDueAsync(now, CancellationToken.None));
 
+        // Six events are more than one batch: while one claim holds its rows, the other skips them (READPAST) and may get fewer or
+        // none; whatever neither took is claimed by the next pass. No event is ever claimed twice.
         var claimed = claims.SelectMany(claim => claim).Select(claim => claim.EventId).ToList();
-        Assert.Equal(seeds.Select(seed => seed.EventId).Order(), claimed.Order());
         Assert.Equal(claimed.Count, claimed.Distinct().Count());
+        claimed.AddRange((await ClaimAsync(now)).Select(claim => claim.EventId));
+        Assert.Equal(seeds.Select(seed => seed.EventId).Order(), claimed.Order());
         Assert.Empty(await ClaimAsync(now.Add(EstimateAnswerEmailPolicy.Lease).AddSeconds(-1)));
         var again = await ClaimAsync(now.Add(EstimateAnswerEmailPolicy.Lease));
-        Assert.Equal(6, again.Count);
+        // Six events are more than one batch, so the claim after the lease takes a full batch of them.
+        Assert.Equal(EstimateAnswerEmailPolicy.BatchSize, again.Count);
         Assert.All(again, claim => Assert.Equal(2, claim.Attempt));
     }
 
@@ -162,9 +207,12 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
             var outbox = new EstimateAnswerEmailOutbox(dbContext);
             await outbox.MarkSentAsync(stale, now, CancellationToken.None);
             await outbox.MarkFailedAsync(stale, now, CancellationToken.None);
+            await outbox.MarkRetryAsync(stale, now, CancellationToken.None);
         }
 
         Assert.Equal(new EmailState(2, false, false), await StateAsync(seed.EventId));
+        // The stale retry did not cut the current claim's lease short.
+        Assert.Empty(await ClaimAsync(now.Add(EstimateAnswerEmailPolicy.Lease).Add(EstimateAnswerEmailPolicy.Lease).AddSeconds(-1)));
         await using (var dbContext = CreateContext())
         {
             await new EstimateAnswerEmailOutbox(dbContext).MarkSentAsync(current, now, CancellationToken.None);
@@ -190,7 +238,7 @@ public sealed class EstimateAnswerEmailOutboxTests(EstimateAnswerEmailOutboxTest
             using var worker = new EstimateAnswerEmailWorker(
                 services.GetRequiredService<IServiceScopeFactory>(),
                 TimeProvider.System,
-                Options.Create(new EstimateAnswerEmailOptions { PollInterval = TimeSpan.FromMilliseconds(100) }),
+                Options.Create(new EstimateAnswerEmailOptions { PollInterval = TimeSpan.FromHours(1) }),
                 new ListLogger<EstimateAnswerEmailWorker>());
 
             await worker.StartAsync(CancellationToken.None);

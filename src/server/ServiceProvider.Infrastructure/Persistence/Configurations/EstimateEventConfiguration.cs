@@ -20,6 +20,14 @@ internal sealed class EstimateEventConfiguration : IEntityTypeConfiguration<Esti
     // Named so the public repository can tell "the Estimate was deleted after the lookup" from any other database error.
     internal const string EstimateForeignKeyName = "FK_EstimateEvents_Estimates_EstimateId";
 
+    internal const string EmailAttemptsColumn = "EmailAttempts";
+
+    internal const string EmailDueAtColumn = "EmailDueAt";
+
+    internal const string EmailSentAtColumn = "EmailSentAt";
+
+    internal const string EmailFailedAtColumn = "EmailFailedAt";
+
     private static readonly string TypeCheckSql =
         $"[Type] IN ({string.Join(", ", Enum.GetNames<EstimateEventType>().Select(name => $"N'{name}'"))})";
 
@@ -49,5 +57,29 @@ internal sealed class EstimateEventConfiguration : IEntityTypeConfiguration<Esti
         builder.Property(estimateEvent => estimateEvent.OccurredAt).IsRequired();
         builder.Property(estimateEvent => estimateEvent.On).IsRequired();
         builder.Property(estimateEvent => estimateEvent.Comment).HasMaxLength(EstimateRules.CommentMaxLength);
+
+        ConfigureEmailState(builder);
+    }
+
+    // The delivery state of the email to the Provider (Story 4.10, Design Note 4.10-T1, decision 3): shadow columns, not Domain
+    // state. Written only by EstimateAnswerEmailOutbox, in its own SQL statements.
+    private static void ConfigureEmailState(EntityTypeBuilder<EstimateEvent> builder)
+    {
+        // Tries claimed so far; 0 for a new event and for the events saved before the columns existed.
+        builder.Property<int>(EmailAttemptsColumn).HasDefaultValue(0).IsRequired();
+
+        // The lease while a try runs, then the time of the next try; null means due now.
+        builder.Property<DateTimeOffset?>(EmailDueAtColumn);
+
+        // The provider accepted the email; never claimed again.
+        builder.Property<DateTimeOffset?>(EmailSentAtColumn);
+
+        // The last try failed; never claimed again.
+        builder.Property<DateTimeOffset?>(EmailFailedAtColumn);
+
+        // The poll reads only the few events still unsent.
+        builder.HasIndex(EmailDueAtColumn, nameof(EstimateEvent.OccurredAt))
+            .HasDatabaseName("IX_EstimateEvents_EmailDue")
+            .HasFilter($"[{EmailSentAtColumn}] IS NULL AND [{EmailFailedAtColumn}] IS NULL");
     }
 }

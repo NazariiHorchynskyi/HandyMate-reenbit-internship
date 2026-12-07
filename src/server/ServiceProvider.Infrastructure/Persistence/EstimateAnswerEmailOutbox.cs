@@ -1,4 +1,6 @@
-﻿using ServiceProvider.Application.Estimates.AnswerEmails;
+﻿using Microsoft.EntityFrameworkCore;
+
+using ServiceProvider.Application.Estimates.AnswerEmails;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
@@ -10,18 +12,103 @@ namespace ServiceProvider.Infrastructure.Persistence;
 /// </summary>
 internal sealed class EstimateAnswerEmailOutbox(AppDbContext dbContext) : IEstimateAnswerEmailOutbox
 {
-    public Task<IReadOnlyList<ClaimedEstimateEvent>> ClaimDueAsync(DateTimeOffset utcNow, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ClaimedEstimateEvent>> ClaimDueAsync(DateTimeOffset utcNow, CancellationToken cancellationToken)
     {
-        _ = dbContext;
-        return Task.FromResult<IReadOnlyList<ClaimedEstimateEvent>>([]);
+        var leaseEnd = utcNow.Add(EstimateAnswerEmailPolicy.Lease);
+
+        // One statement: the rows another worker holds are skipped (READPAST), not waited for, and the ones taken here are held
+        // by the lease in the same update, so two workers never claim the same event.
+        var rows = await dbContext.Database
+            .SqlQuery<ClaimedRow>($"""
+                WITH due AS (
+                    SELECT TOP ({EstimateAnswerEmailPolicy.BatchSize}) Id, OccurredAt, EmailAttempts, EmailDueAt
+                    FROM EstimateEvents WITH (UPDLOCK, READPAST, ROWLOCK)
+                    WHERE EmailSentAt IS NULL
+                      AND EmailFailedAt IS NULL
+                      AND EmailAttempts < {EstimateAnswerEmailPolicy.MaxTries}
+                      AND (EmailDueAt IS NULL OR EmailDueAt <= {utcNow})
+                    ORDER BY OccurredAt
+                )
+                UPDATE due
+                SET EmailAttempts = EmailAttempts + 1, EmailDueAt = {leaseEnd}
+                OUTPUT inserted.Id, inserted.EmailAttempts, inserted.OccurredAt
+                """)
+            .ToListAsync(cancellationToken);
+
+        // OUTPUT has no order of its own.
+        return [.. rows.OrderBy(row => row.OccurredAt).ThenBy(row => row.Id).Select(row => new ClaimedEstimateEvent(row.Id, row.EmailAttempts))];
     }
 
-    public Task<EstimateAnswerEmailData?> FindAsync(Guid eventId, CancellationToken cancellationToken) =>
-        Task.FromResult<EstimateAnswerEmailData?>(null);
+    public async Task<EstimateAnswerEmailData?> FindAsync(Guid eventId, CancellationToken cancellationToken)
+    {
+        // Nobody is signed in, so the isolation filter is ignored; every join matches the event's own Provider instead, and the
+        // address is the account email of that Provider's user (never the Company profile email).
+        return await (
+            from answer in dbContext.EstimateEvents.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
+            join estimate in dbContext.Estimates.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
+                on answer.EstimateId equals estimate.Id
+            join job in dbContext.Jobs.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
+                on estimate.JobId equals job.Id
+            join provider in dbContext.Providers.IgnoreQueryFilters([AppDbContext.ProviderIsolationFilter]).AsNoTracking()
+                on answer.ProviderId equals provider.Id
+            join user in dbContext.Users.AsNoTracking() on provider.UserId equals user.Id
+            where answer.Id == eventId
+                && estimate.ProviderId == answer.ProviderId
+                && job.ProviderId == answer.ProviderId
+                && user.Email != null
+            select new EstimateAnswerEmailData
+            {
+                EventId = answer.Id,
+                EstimateId = estimate.Id,
+                Type = answer.Type,
+                On = answer.On,
+                Comment = answer.Comment,
+                Number = estimate.Number,
+                CustomerName = estimate.CustomerName,
+                JobTitle = job.Description,
+                Total = estimate.Total,
+                To = user.Email!,
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+    }
 
-    public Task MarkSentAsync(ClaimedEstimateEvent claimed, DateTimeOffset utcNow, CancellationToken cancellationToken) => Task.CompletedTask;
+    public async Task MarkSentAsync(ClaimedEstimateEvent claimed, DateTimeOffset utcNow, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(claimed);
 
-    public Task MarkRetryAsync(ClaimedEstimateEvent claimed, DateTimeOffset dueAt, CancellationToken cancellationToken) => Task.CompletedTask;
+        await dbContext.Database.ExecuteSqlAsync($"""
+            UPDATE EstimateEvents SET EmailSentAt = {utcNow}
+            WHERE Id = {claimed.EventId} AND EmailAttempts = {claimed.Attempt} AND EmailSentAt IS NULL AND EmailFailedAt IS NULL
+            """, cancellationToken);
+    }
 
-    public Task MarkFailedAsync(ClaimedEstimateEvent claimed, DateTimeOffset utcNow, CancellationToken cancellationToken) => Task.CompletedTask;
+    public async Task MarkRetryAsync(ClaimedEstimateEvent claimed, DateTimeOffset dueAt, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(claimed);
+
+        await dbContext.Database.ExecuteSqlAsync($"""
+            UPDATE EstimateEvents SET EmailDueAt = {dueAt}
+            WHERE Id = {claimed.EventId} AND EmailAttempts = {claimed.Attempt} AND EmailSentAt IS NULL AND EmailFailedAt IS NULL
+            """, cancellationToken);
+    }
+
+    public async Task MarkFailedAsync(ClaimedEstimateEvent claimed, DateTimeOffset utcNow, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(claimed);
+
+        await dbContext.Database.ExecuteSqlAsync($"""
+            UPDATE EstimateEvents SET EmailFailedAt = {utcNow}
+            WHERE Id = {claimed.EventId} AND EmailAttempts = {claimed.Attempt} AND EmailSentAt IS NULL AND EmailFailedAt IS NULL
+            """, cancellationToken);
+    }
+
+    // The row the claim returns; settable properties, so EF Core can read it from raw SQL.
+    private sealed class ClaimedRow
+    {
+        public Guid Id { get; set; }
+
+        public int EmailAttempts { get; set; }
+
+        public DateTimeOffset OccurredAt { get; set; }
+    }
 }
