@@ -185,6 +185,18 @@ public sealed class Estimate : IProviderOwned
         }
     }
 
+    /// <summary>Revises a Not approved Estimate (Story 4.11, Design Note 4.11-T1). Stub: not built yet.</summary>
+    public void Revise(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(items);
+        _ = (utcNow, Version);
+        throw new NotImplementedException();
+    }
+
+    /// <summary>Only a Not approved Estimate can be revised (Story 4.11, Design Note 4.11-T1). Stub: not built yet.</summary>
+    public void GuardRevisable() => throw new NotImplementedException();
+
     /// <summary>
     /// Gives a Draft its link (Story 4.6, Design Note 4.6-T1): with no token, a new one; with a token whose link doesn't work
     /// (expired, or cleared by <see cref="Reactivate"/>), the same token. Either way <see cref="LinkExpiresAt"/> becomes
