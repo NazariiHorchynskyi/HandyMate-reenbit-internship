@@ -7,6 +7,8 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
+  EstimateStatus,
+  EstimateSummaryResponse,
   JobResponse,
   JobStatus,
   SwaggerException,
@@ -256,6 +258,14 @@ describe('JobPage: Cancel job and Move to Active', () => {
     return /Created 11\/18\/2026\W*(Active|Completed|Canceled)/.exec(text(root()))?.[1];
   }
 
+  /** The accessible name of the Estimate row: number, Created date, Total and status word. */
+  function estimateRow(): string | undefined {
+    const row = [...root().querySelectorAll<HTMLElement>('a, button')].find((candidate) =>
+      accessibleName(candidate).startsWith('Estimate E-0001'),
+    );
+    return row ? accessibleName(row) : undefined;
+  }
+
   function addVisit(): HTMLElement | null {
     return named(root(), 'Add visit');
   }
@@ -408,6 +418,33 @@ describe('JobPage: Cancel job and Move to Active', () => {
 
     expect(moveToActive).toHaveBeenCalledWith(ID, 3);
     expect(shownStatus()).toBe('Active');
+  });
+
+  // Story 4.12 (Design Note 4.12-T1): the Estimate row follows the status from the action's answer, with no other read.
+  it('the Estimate row shows Canceled after Cancel job and Draft after Move to Active, with no read of the Job beyond the first', async () => {
+    const estimate = (status: EstimateStatus, version: number): EstimateSummaryResponse => ({
+      id: 'e-1',
+      number: 'E-0001',
+      status,
+      createdOn: '2026-11-20',
+      total: 275,
+      version,
+    });
+    await open(activeJob({ estimate: estimate(EstimateStatus.Approved, 1) }));
+    cancel.mockReturnValue(
+      of({ ...canceledJob(3), estimate: estimate(EstimateStatus.Canceled, 2) }),
+    );
+    moveToActive.mockReturnValue(
+      of(activeJob({ version: 4, estimate: estimate(EstimateStatus.Draft, 3) })),
+    );
+    expect(estimateRow()).toBe('Estimate E-0001, Created 11/20/2026, $275.00, Approved');
+
+    await cancelJob();
+    expect(estimateRow()).toBe('Estimate E-0001, Created 11/20/2026, $275.00, Canceled');
+
+    await moveJobToActive();
+    expect(estimateRow()).toBe('Estimate E-0001, Created 11/20/2026, $275.00, Draft');
+    expect(get).toHaveBeenCalledOnce();
   });
 
   it('with no signal shows "Couldn\'t save" with Try again and keeps the status; Try again sends the same action with no dialog', async () => {

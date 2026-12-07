@@ -95,6 +95,37 @@ public sealed class JobEstimateStatusTests
         Assert.Equal(JobRule.Locked, Assert.Throws<JobRuleException>(job.GuardDelete).Rule);
     }
 
+    // Story 4.12 (Design Note 4.12-T1): Cancel job cancels the Estimate whatever the Customer answered.
+    [Theory]
+    [InlineData(EstimateStatus.Draft)]
+    [InlineData(EstimateStatus.Approved)]
+    [InlineData(EstimateStatus.NotApproved)]
+    public void Cancel_sets_an_Estimate_in_any_status_to_Canceled_and_raises_its_version_by_1(EstimateStatus status)
+    {
+        var (job, estimate) = JobWithEstimate(status);
+        var version = estimate.Version;
+
+        job.Cancel(Today);
+
+        Assert.Equal((EstimateStatus.Canceled, version + 1), (estimate.Status, estimate.Version));
+    }
+
+    // Story 4.12 (Design Note 4.12-T1): Complete (Epic 8) leaves the Estimate as it is.
+    [Theory]
+    [InlineData(EstimateStatus.Draft)]
+    [InlineData(EstimateStatus.Approved)]
+    [InlineData(EstimateStatus.NotApproved)]
+    public void Complete_leaves_the_Estimates_status_and_version_as_they_were(EstimateStatus status)
+    {
+        var (job, estimate) = JobWithEstimate(status);
+        var version = estimate.Version;
+
+        job.Complete(Today);
+
+        Assert.Equal(JobStatus.Completed, job.Status);
+        Assert.Equal((status, version), (estimate.Status, estimate.Version));
+    }
+
     [Fact]
     public void A_Job_without_an_Estimate_still_cancels_and_moves_to_Active()
     {
@@ -106,6 +137,22 @@ public sealed class JobEstimateStatusTests
 
         Assert.Null(job.Estimate);
         Assert.Equal(2, job.Version);
+    }
+
+    private static (Job Job, Estimate Estimate) JobWithEstimate(EstimateStatus status)
+    {
+        var (job, estimate) = JobWithEstimate();
+        switch (status)
+        {
+            case EstimateStatus.Approved:
+                estimate.Approve(UtcNow, "America/Chicago");
+                break;
+            case EstimateStatus.NotApproved:
+                estimate.Reject("Can you do it for less?", UtcNow, "America/Chicago");
+                break;
+        }
+
+        return (job, estimate);
     }
 
     private static (Job Job, Estimate Estimate) JobWithEstimate()
