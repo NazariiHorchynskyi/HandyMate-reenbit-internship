@@ -16,7 +16,8 @@ export interface EstimateTaxLine {
  * 3, and 4.3-T2 build, decision 2): Subtotal, the tax line ("Sales tax (8.25%)", or "Tax (8.25%)" with no name) only
  * when there is tax, then Total larger and bold; the amounts on the right. Nothing in it can be tapped. At large text
  * the tax line wraps as Subtotal does: when the name and the amount don't fit side by side, the amount moves under the
- * name, so no word breaks. The sheet passes the formatted amounts.
+ * name, so no word breaks. The sheet passes the formatted amounts. An Approved Estimate adds "Approved on MM/DD/YYYY"
+ * under Total, in the success colour with the date bold (Design Note 4.6-T2 build, A1; layout `estimate_approved`).
  */
 @Component({
   selector: 'app-estimate-totals',
@@ -36,6 +37,12 @@ export interface EstimateTaxLine {
         <dt>Total</dt>
         <dd>{{ total() }}</dd>
       </div>
+      @if (approvedOn(); as date) {
+        <div class="total-line approved">
+          <dt>Approved on</dt>
+          <dd>{{ date }}</dd>
+        </div>
+      }
     </dl>
   `,
   styleUrl: './estimate-totals.scss',
@@ -46,6 +53,8 @@ export class EstimateTotals {
   readonly total = input.required<string>();
   /** The tax line, or `null` for none (no Taxable item, or a rate of 0). */
   readonly taxLine = input<EstimateTaxLine | null>(null);
+  /** "MM/DD/YYYY" of an Approved Estimate, or `null` for none (the form never sets it). */
+  readonly approvedOn = input<string | null>(null);
 
   /** The words and the amount of the tax line, as shown. */
   protected readonly tax = computed(() => {

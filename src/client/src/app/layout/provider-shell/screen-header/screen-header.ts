@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, PendingTasks, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PendingTasks, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRouteSnapshot,
@@ -64,7 +64,15 @@ interface HeaderState {
             <app-icon name="chevron-left" />
           </button>
         }
-        <h1 class="title">{{ override.title() ?? state().title }}</h1>
+        <!-- Each word in a box of its own, so a word breaks only when it alone is wider than the line. -->
+        <h1 class="title">
+          @for (word of titleWords(); track $index) {
+            @if (!$first) {
+              &ngsp;
+            }
+            <span class="word">{{ word }}</span>
+          }
+        </h1>
         @if (override.action(); as action) {
           <button [id]="actionId" type="button" class="action" (click)="action.run()">
             {{ action.label }}
@@ -110,6 +118,14 @@ export class ScreenHeader {
       map(() => this.read()),
     ),
     { initialValue: this.read() },
+  );
+
+  /**
+   * The words of the title. Each is drawn whole on its line ("Estimate" / "E-0001" at 200% text, never "E-" /
+   * "0001"): the browser would otherwise break after a hyphen inside a word that fits.
+   */
+  protected readonly titleWords = computed(() =>
+    (this.override.title() ?? this.state().title).split(' ').filter((word) => word !== ''),
   );
 
   protected back(fallbackUrl: string): void {
