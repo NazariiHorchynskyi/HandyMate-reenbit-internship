@@ -437,3 +437,29 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t1-estimate-link-api.md`
   summary: A link sent to the wrong person can't be stopped or replaced: the token is kept for good (the BA's decision of 4 Dec 2026), so the only way is to wait for the 7 days. Question for the BA: is a "New link" (a new token) needed?
   evidence: Real, by design (4.6-T1 blind review). The Design Note notes that a hash column or a new token can be added later without breaking links already sent. Today Cancel then Move to Active stops the link early, but the next Generate brings the same token back (4.6-T1 `bmad-review`).
+
+## Deferred from: 4.8-T1 build (approve and reject from the link, 2026-12-06)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: The client's auth interceptor still sends the Provider's access token (and refreshes it on 401) on `/api/public` calls; take `/api/public` out of it when 4.8-T2 builds the Customer's page.
+  evidence: Decided at the 4.8-T1 design stop: the server now ignores a token under `/api/public` (`HttpCurrentProvider`), so sending it only leaks it to a route that does not need it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: `FK_EstimateEvents_Providers_ProviderId` is Restrict (SQL Server refuses a second cascade path); an account deletion added later must delete a Provider's events (or rely on the cascade through Estimates in the same statement) and be tested.
+  evidence: Real only once a Provider can be deleted; today no production code deletes a Provider (4.8-T1 verification-gap and blind reviews).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: The answer does not look at the Job's status, and `Job.Complete` does not stop the Estimate's link, so a Draft with a working link on a Completed Job could still be answered. Decide in Epic 5 when Complete is wired: stop the link on Complete, or refuse the answer.
+  evidence: Real once a Job can be completed; today no production code calls `Job.Complete` (4.8-T1 `bmad-review`, adversarial lens).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: On Reject, a stale version is `409 resource.changed_elsewhere` (reload); the 4.8-T2 page must keep the typed comment across that reload.
+  evidence: Real for 4.8-T2; the server checks the version before the comment by design (4.8-T1 `bmad-review`).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: Question for the BA: does an approval need evidence beyond the time and day (for example IP or browser), for a Customer who later says they never approved?
+  evidence: Open product question from the 4.8-T1 `bmad-review`; the event row is the place to add it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: After Cancel, Move to Active and Generate link the same token can answer again, so one Estimate can have several answer events; the first reader of the events (4.10 or 5.1) must take the latest, or an event must mark the cycle.
+  evidence: Real by design (Reactivate clears the answer, the token is kept); nothing reads the events yet (4.8-T1 `bmad-review`).

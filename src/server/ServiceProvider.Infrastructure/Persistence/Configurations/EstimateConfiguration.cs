@@ -134,10 +134,10 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
         builder.HasIndex(estimate => estimate.LinkToken).IsUnique().HasDatabaseName(LinkTokenIndexName);
         builder.Property(estimate => estimate.LinkExpiresAt);
 
-        // Stub (4.8-T1, commit A): mapped with the migration in commit B.
-        builder.Ignore(estimate => estimate.ApprovedOn);
-        builder.Ignore(estimate => estimate.NotApprovedOn);
-        builder.Ignore(estimate => estimate.CustomerComment);
+        // The Customer's answer (Design Note 4.8-T1): the day in the Provider's time zone and the comment of a rejection, as plain text.
+        builder.Property(estimate => estimate.ApprovedOn);
+        builder.Property(estimate => estimate.NotApprovedOn);
+        builder.Property(estimate => estimate.CustomerComment).HasMaxLength(EstimateRules.CommentMaxLength);
 
         builder.Navigation(estimate => estimate.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
     }

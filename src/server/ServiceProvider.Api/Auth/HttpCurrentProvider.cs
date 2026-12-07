@@ -9,11 +9,19 @@ namespace ServiceProvider.Api.Auth;
 /// <remarks>
 /// Replaces the Infrastructure default (<c>NoCurrentProvider</c>). The value comes from the request's validated access
 /// token, on any endpoint that receives one; a request without a valid token gets null, and Provider-scoped reads
-/// find nothing.
+/// find nothing. Under <c>/api/public</c> it is always null, also with a valid token: no public route has a signed-in
+/// Provider, and the Customer's link acts as its Estimate's Provider (Design Note 4.8-T1, decision 1).
 /// </remarks>
 internal sealed class HttpCurrentProvider(IHttpContextAccessor httpContextAccessor) : ICurrentProvider
 {
-    public Guid? ProviderId => ReadProviderId(httpContextAccessor.HttpContext?.User);
+    // The public routes (the Customer's link); a segment boundary, so /api/publicity is not one of them.
+    private static readonly PathString PublicPath = new("/api/public");
+
+    public Guid? ProviderId => httpContextAccessor.HttpContext is { } context && !IsPublic(context.Request.Path)
+        ? ReadProviderId(context.User)
+        : null;
+
+    private static bool IsPublic(PathString path) => path.StartsWithSegments(PublicPath, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The Provider id of a signed-in user, or null when the claim is missing, repeated, not a GUID or empty.

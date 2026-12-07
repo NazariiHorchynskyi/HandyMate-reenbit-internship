@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -32,9 +34,11 @@ public sealed partial class PublicEstimatesControllerTests
     [Fact]
     public async Task Approve_with_no_sign_in_returns_200_with_the_view_on_the_Providers_day_and_records_one_EstimateApproved_event()
     {
-        using var factory = await FactoryAsync(new FixedTimeProvider(LateEveningInLosAngeles));
+        var clock = new MutableTimeProvider(DateTimeOffset.UtcNow);
+        using var factory = await FactoryAsync(clock);
         using var client = factory.CreateClient();
         var linked = await LinkAsync(client, LosAngeles);
+        MoveTo(clock, LateEveningInLosAngeles);
 
         using var response = await AnswerAsync(client, linked.Token, Approve, version: 0);
 
@@ -48,9 +52,11 @@ public sealed partial class PublicEstimatesControllerTests
     [Fact]
     public async Task Reject_stores_the_comment_trimmed_with_one_event_and_every_read_shows_the_answer()
     {
-        using var factory = await FactoryAsync(new FixedTimeProvider(LateEveningInLosAngeles));
+        var clock = new MutableTimeProvider(DateTimeOffset.UtcNow);
+        using var factory = await FactoryAsync(clock);
         using var client = factory.CreateClient();
         var linked = await LinkAsync(client, LosAngeles);
+        MoveTo(clock, LateEveningInLosAngeles);
 
         using var response = await AnswerAsync(client, linked.Token, Reject, version: 0, comment: "  Can you do $150?\n ");
 
@@ -103,9 +109,11 @@ public sealed partial class PublicEstimatesControllerTests
     [Fact]
     public async Task A_second_answer_is_409_already_answered_with_the_saved_answer_and_nothing_changes()
     {
-        using var factory = await FactoryAsync(new FixedTimeProvider(LateEveningInLosAngeles));
+        var clock = new MutableTimeProvider(DateTimeOffset.UtcNow);
+        using var factory = await FactoryAsync(clock);
         using var client = factory.CreateClient();
         var linked = await LinkAsync(client, LosAngeles);
+        MoveTo(clock, LateEveningInLosAngeles);
         using (var first = await AnswerAsync(client, linked.Token, Approve, version: 0))
         {
             Assert.Equal(HttpStatusCode.OK, first.StatusCode);
@@ -269,6 +277,30 @@ public sealed partial class PublicEstimatesControllerTests
         Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
         AssertHeaders(limited);
     }
+
+    [Theory]
+    [MemberData(nameof(Routes))]
+    public void An_answer_has_a_request_size_limit_of_16_KB(string route)
+    {
+        // The test server does not enforce the limit (Kestrel does), so the limit is checked as endpoint metadata; the answer to
+        // a body over it is covered by ApiExceptionHandlerTests.
+        using var factory = new ApiFactory();
+        var endpoint = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Single(candidate => candidate.RoutePattern.RawText == $"api/public/estimates/{{token}}/{route}");
+
+        Assert.Equal(16 * 1024, endpoint.Metadata.GetMetadata<IRequestSizeLimitMetadata>()!.MaxRequestBodySize);
+
+        // A long paste in the comment is the only way over it, so reject says "too long" under the comment; approve has no field.
+        var fieldError = endpoint.Metadata.GetMetadata<OverSizeLimitFieldErrorAttribute>();
+        Assert.Equal(
+            route == Reject ? ("comment", ErrorCodes.EstimateCommentTooLong) : ((string, string)?)null,
+            fieldError is null ? null : (fieldError.Field, fieldError.Code));
+    }
+
+    // The setup signs in on the real time (the access token is checked against it); the answer then runs at the given moment,
+    // still before the link expires.
+    private static void MoveTo(MutableTimeProvider clock, DateTimeOffset utcNow) => clock.Advance(utcNow - clock.GetUtcNow());
 
     private static Task<HttpResponseMessage> AnswerAsync(HttpClient client, string token, string route, int version, string? comment = null) =>
         client.PostAsJsonAsync($"{Url(token)}/{route}", route == Reject ? (object)new { version, comment } : new { version });
