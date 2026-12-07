@@ -283,7 +283,7 @@ public sealed partial class PublicEstimatesControllerTests
     public void An_answer_has_a_request_size_limit_of_16_KB(string route)
     {
         // The test server does not enforce the limit (Kestrel does), so the limit is checked as endpoint metadata; the answer to
-        // a body over it is covered by InvalidModelStateResponseTests.
+        // a body over it is covered by ApiExceptionHandlerTests.
         using var factory = new ApiFactory();
         var endpoint = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()

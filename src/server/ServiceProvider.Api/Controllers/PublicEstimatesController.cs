@@ -81,7 +81,7 @@ public sealed class PublicEstimatesController(PublicEstimateQueryHandler handler
     }
 
     /// <summary>The Customer rejects the Estimate from its link with a comment (Story 4.9).</summary>
-    /// <remarks>No sign-in; an access token sent along is ignored. The body is <c>{ version, comment }</c>. The same checks, in the same order, as approve; then, last, the comment: missing, empty or spaces only is <c>400 validation.failed</c> with <c>estimate.comment_required</c> on <c>comment</c>, and over 1,000 characters after trimming the same with <c>estimate.comment_too_long</c>. The comment is stored trimmed, line breaks inside kept, as plain text. The answer is <c>200</c> with the Customer's view, with <c>notApprovedOn</c> the Provider's day, <c>customerComment</c> and <c>version</c> raised by 1. The same rate limit and headers as the reads.</remarks>
+    /// <remarks>No sign-in; an access token sent along is ignored. The body is <c>{ version, comment }</c>. The same checks, in the same order, as approve; then, last, the comment: missing, empty or spaces only is <c>400 validation.failed</c> with <c>estimate.comment_required</c> on <c>comment</c>, and over 1,000 characters after trimming, or a body over 16 KB, the same with <c>estimate.comment_too_long</c>. The comment is stored trimmed, line breaks inside kept, as plain text. The answer is <c>200</c> with the Customer's view, with <c>notApprovedOn</c> the Provider's day, <c>customerComment</c> and <c>version</c> raised by 1. The same rate limit and headers as the reads.</remarks>
     [HttpPost("reject", Name = "RejectPublicEstimate")]
     [RequestSizeLimit(AnswerRequestSizeLimit)]
     [OverSizeLimitFieldError(EstimateCommentValidator.CommentField, ErrorCodes.EstimateCommentTooLong)]

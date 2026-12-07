@@ -19,7 +19,7 @@ public sealed class AnswerEstimateResult
     /// <summary>The Customer's view read back after the save; set only when <see cref="Outcome"/> is <see cref="AnswerEstimateOutcome.Answered"/>.</summary>
     public PublicEstimateView? View { get; }
 
-    /// <summary>The answer already saved; set only when <see cref="Outcome"/> is <see cref="AnswerEstimateOutcome.AlreadyAnswered"/>.</summary>
+    /// <summary>The answer saved; set only when <see cref="Outcome"/> is <see cref="AnswerEstimateOutcome.AlreadyAnswered"/>.</summary>
     public PublicEstimateAnswer? Answer { get; }
 
     /// <summary>The comment errors; set only when <see cref="Outcome"/> is <see cref="AnswerEstimateOutcome.Invalid"/>.</summary>
@@ -44,16 +44,16 @@ public enum AnswerEstimateOutcome
     /// <summary>Saved with its event: 200 with the view.</summary>
     Answered,
 
-    /// <summary>An unknown or badly shaped token, a deleted Estimate, or a Draft whose link does not work: 404, as the read.</summary>
+    /// <summary>An unknown or badly shaped token, a deleted Estimate, or a Draft whose link does not work, also when found so after a lost save: 404, as the read.</summary>
     LinkExpired,
 
     /// <summary>The Estimate is Canceled: 410, as the read.</summary>
     Canceled,
 
-    /// <summary>The Estimate is already Approved or Not approved: 409 with the saved answer.</summary>
+    /// <summary>The Estimate is already Approved or Not approved, or this answer was saved and its read-back found nothing: 409 with the saved answer.</summary>
     AlreadyAnswered,
 
-    /// <summary>The version is older than the Estimate's, or another save changed it and it is not answered: 409.</summary>
+    /// <summary>The version is older than the Estimate's, or another save changed it and it is a Draft whose link works: 409.</summary>
     ChangedElsewhere,
 
     /// <summary>A rejection's comment is missing or too long: 400 with the error on <c>comment</c>.</summary>
