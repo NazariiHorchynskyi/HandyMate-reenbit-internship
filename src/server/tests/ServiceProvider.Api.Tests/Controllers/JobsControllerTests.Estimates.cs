@@ -327,7 +327,7 @@ public sealed partial class JobsControllerTests
         (estimate.GetProperty("taxName").GetString()!, estimate.GetProperty("taxRate").GetDecimal(), estimate.GetProperty("tax").GetDecimal(), estimate.GetProperty("total").GetDecimal());
 
     /// <summary>Signs up a Provider and sets up its Tax settings (Sales tax, 8.25%) so that Taxable Line items are accepted.</summary>
-    private static async Task<SignedUpProvider> SignUpWithTaxAsync(HttpClient client)
+    internal static async Task<SignedUpProvider> SignUpWithTaxAsync(HttpClient client)
     {
         var provider = await SignUpAsync(client);
         await SetUpTaxAsync(client, provider, 8.25m);
@@ -835,20 +835,20 @@ public sealed partial class JobsControllerTests
         Assert.Equal("E-0001", (await GetJobAsync(client, provider, jobId)).GetProperty("estimate").GetProperty("number").GetString());
     }
 
-    private static string EstimatesOf(Guid jobId) => $"{JobsUrl}/{jobId}/estimates";
+    internal static string EstimatesOf(Guid jobId) => $"{JobsUrl}/{jobId}/estimates";
 
     private static string EstimateUrl(Guid estimateId) => $"/api/estimates/{estimateId}";
 
-    private static object EstimateItem(string name, decimal unitPrice, string type, bool taxable, int quantity) =>
+    internal static object EstimateItem(string name, decimal unitPrice, string type, bool taxable, int quantity) =>
         new { name, unitPrice, type, taxable, quantity };
 
-    private static object ValidEstimateBody() => new { items = new[] { EstimateItem("Valve", 45m, "Material", true, 2) } };
+    internal static object ValidEstimateBody() => new { items = new[] { EstimateItem("Valve", 45m, "Material", true, 2) } };
 
     /// <summary>A valid body with no Taxable item, so it saves for a Provider that has not set up a tax rate.</summary>
     private static object UntaxedEstimateBody() => new { items = new[] { EstimateItem("Valve", 45m, "Material", false, 2) } };
 
     /// <summary>Makes a Customer, a Job and its Estimate of the Provider; returns the Job id and the Estimate as the API answered.</summary>
-    private static async Task<(Guid JobId, JsonElement Estimate)> CreateEstimateAsync(HttpClient client, SignedUpProvider provider)
+    internal static async Task<(Guid JobId, JsonElement Estimate)> CreateEstimateAsync(HttpClient client, SignedUpProvider provider)
     {
         var created = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
         var jobId = created.GetProperty("id").GetGuid();
@@ -858,7 +858,7 @@ public sealed partial class JobsControllerTests
     }
 
     /// <summary>The Provider's Estimates in the database, read past the API, so a refused create is proven to save nothing.</summary>
-    private static async Task<int> CountEstimatesAsync(ApiFactory factory, SignedUpProvider provider)
+    internal static async Task<int> CountEstimatesAsync(ApiFactory factory, SignedUpProvider provider)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -868,7 +868,7 @@ public sealed partial class JobsControllerTests
     }
 
     /// <summary>The Line items of the Provider's Estimates in the database, read past the API.</summary>
-    private static async Task<int> CountLineItemsAsync(ApiFactory factory, SignedUpProvider provider)
+    internal static async Task<int> CountLineItemsAsync(ApiFactory factory, SignedUpProvider provider)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -881,7 +881,7 @@ public sealed partial class JobsControllerTests
             .SingleAsync();
     }
 
-    private static async Task AssertEstimateAlreadyExistsAsync(HttpResponseMessage response)
+    internal static async Task AssertEstimateAlreadyExistsAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal(ApiProblems.ContentType, response.Content.Headers.ContentType?.MediaType);

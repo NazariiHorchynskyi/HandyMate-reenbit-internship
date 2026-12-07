@@ -428,6 +428,12 @@
   summary: Move the "state of the navigation, else of the history entry" read, now in `JobPage.openedFromHome`, `EstimateFormPage.draftMark` and `TaxAndTimeZonePage.returnTarget`, into one `shared/history/` helper.
   evidence: Real (low), from `bmad-review` (adversarial lens) and the build review; three copies of one rule can drift.
 
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-5-t1-one-estimate-per-job.md`
+  summary: When Epic 5 adds Invoices, add `&& !job.invoice` to the client's `canAddEstimate` (`shared/estimates/estimate-rules.ts`) and replace `NoJobInvoiceReader` with a real `IJobInvoiceReader` query through the isolation filter.
+  evidence: Until then the server never refuses an Estimate for an Invoice. Once the reader is real, the client would offer **Add estimate** on a Job with an Invoice, and Save would be refused with `job.invoiced`, sending the form back to the Job with the toast "This job already has an invoice." (Design Note 4.5-T1, risks 2 and 6).
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-5-t1-one-estimate-per-job.md`
+  summary: Close in Epic 5 the gap between the `job.invoiced` check and the Estimate save: the create handler checks `HasInvoiceAsync` before saving, with no constraint behind it. For example, make Invoice creation take the Provider's number the way `Estimate.Create` does (`TakeNextEstimateNumber` raises `Provider.Version`), so concurrent creates conflict and the loser is `resource.changed_elsewhere`, or check again inside the save.
+  evidence: An Invoice created between the check and the Estimate save would leave a Job with both. This can't happen before Epic 5, and the unique index guards only one Estimate per Job, not the Invoice. Documented on `IJobInvoiceReader`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-4-t2-edit-and-delete-on-the-estimate-screen-and-form.md`
   summary: Decide whether Edit and Delete of a Draft Estimate must be hidden when its Job is Canceled or Completed (the new form already leaves for such a Job).
   evidence: Unverified (would be medium); `estimate-form-page.ts` checks only the Estimate's status. Settle it by checking whether the server lets a Canceled or Completed Job keep a Draft Estimate that can be edited (4.4-T1 checks only `estimate.not_draft`).

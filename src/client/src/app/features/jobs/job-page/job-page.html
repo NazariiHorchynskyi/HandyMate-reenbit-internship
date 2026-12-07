@@ -89,7 +89,7 @@
             <app-estimate-part
               class="block"
               [estimate]="j.estimate"
-              [canAdd]="j.status === activeStatus"
+              [canAdd]="canAddEstimate(j)"
               (add)="addEstimate()"
               (opened)="openEstimate()"
             />
