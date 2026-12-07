@@ -113,7 +113,9 @@ src/client/
         │   │                         #   `new`, route `data.fullScreen`: "‹ Job" through `HeaderBack.run`, Cancel and Save, "Discard changes?", the
         │   │                         #   save and conflict banners), estimate-page/ (the read-only Estimate, `:id`), estimate-sheet/ (the printed form
         │   │                         #   shared by both and later the Customer's page; `items` model), estimate-line/ (a Line item row: read-only on the saved Estimate, editable on the form with the − / + stepper and ✕; `EstimateLineItem` in estimate-views.ts),
-        │   │                         #   estimate-totals/ (Subtotal, Tax, Total), estimate.service.ts (create, get, the Job, the profile),
+        │   │                         #   estimate-totals/ (Subtotal, the tax line "Sales tax (8.25%)" only when there is tax, Total), estimate-money.ts
+        │   │                         #   (estimateTotals: whole cents, half-up as the server; formatRate), estimate-draft.service.ts (the form's
+        │   │                         #   Line items kept over the trip to Tax & Time zone; provided by the shell), estimate.service.ts (create, get, the Job, the profile),
         │   │                         #   estimate-views.ts, estimates.routes.ts, estimates.testing.ts (spec helpers)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
@@ -130,7 +132,7 @@ src/client/
         │                             #   and ›), more.routes.ts (lazy-loads company-profile/, my-items/, tax-and-time-zone/ and account/)
         │
         ├── layout/provider-shell/    # Shell for the signed-in Provider: main-nav (tab bar, rail from 1024 px: link tabs and the Add job button),
-        │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…", turn the bell off with `bell`, and a worded `back` with a centred title, its own row at large text, and `run` to let the screen handle it; the Job screen uses the last three), provider-routes.ts (tabs in the order Home 1, Jobs 2, Add job 3,
+        │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…", turn the bell off with `bell`, and a worded `back` with a centred title, its own row at large text or always with `stacked`, and `run` to let the screen handle it; the Job screen uses the last three), provider-routes.ts (tabs in the order Home 1, Jobs 2, Add job 3,
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
         │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place, resolving whether it opened; provided as APP_HISTORY for features), viewport.service.ts (1024 px signal); a route with
@@ -145,7 +147,8 @@ src/client/
             ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
             │                         #   `onBack`, `onAway`, `exit` before a page leaves by its own navigation; used by My Items, the Job screen (its Visit and Edit job sheets),
             │                         #   the new Estimate form and the provider shell's sheet), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)
-            │                         #   app-history.ts (APP_HISTORY: the shell's AppHistoryService as features see it, `backTo`); `release()` returns the replacing navigation's extras
+            │                         #   app-history.ts (APP_HISTORY: the shell's AppHistoryService as features see it, `backTo`); `release()` returns the replacing navigation's extras;
+            │                         #   return-target.ts (the return target in router state: the Estimate form opens Tax & Time zone with "‹ Estimate")
             ├── url-search/           # url-search.ts: injectUrlSearch(), a search text kept in the URL as `?q=` (typing filters at once, the URL
             │                         #   follows 300 ms later, `writePending`, `take`); used by the Customers and Jobs tabs
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
@@ -167,7 +170,7 @@ src/client/
             │                         #   validation-messages.ts (errorMessages: the words of each form error), contact-rules.ts (email,
             │                         #   phone and address rules: isValidEmail, normalizePhone, cleanAddress, phonesToSend), address-rules.ts
             │                         #   (ADDRESS_PATTERN and the 250-character limit of a Customer or Job Address)
-            └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet; `announce` null leaves the role to a live region around it), checkbox (native box with label and hint, 48 px row; `card` puts it on a light blue card), confirm-dialog (keepLabel; optional `text`, a title only without it; actionVariant "danger" puts Keep
+            └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet; `announce` null leaves the role to a live region around it), checkbox (native box with label and hint, 48 px row; `card` puts it on a light blue card), confirm-dialog (keepLabel; optional `text`, a title only without it; `closable`: one main button and ✕ "Close", the focus on the main button; actionVariant "danger" puts Keep
                                       #   first), field-error, form-footer (Cancel / Save of a form sheet, `canSave`, stacked at large text, the close rules and
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. calendar, clock, id-card, percent, user), money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:

@@ -3904,6 +3904,16 @@ export interface EstimateResponse {
     address: string | undefined;
     /** The Job's description, read live. */
     jobDescription: string;
+    /** The sum of unit price times quantity of the Line items in USD, without tax, stored when the Estimate was made. */
+    subtotal: number;
+    /** The Provider's tax name copied when the Estimate was made; null with no Taxable Line item or when the settings had no name. */
+    taxName: string | undefined;
+    /** The Provider's tax rate in percent copied when the Estimate was made, e.g. `8.875`; null with no Taxable Line item. */
+    taxRate: number | undefined;
+    /** The tax on the Taxable Line items, rounded half-up to the cent; null with no Taxable Line item. */
+    tax: number | undefined;
+    /** The subtotal plus the tax in USD. */
+    total: number;
     /** The edit-conflict version: 0 for a new Estimate. */
     version: number;
     /** The Line items in the order they were entered in. */
@@ -3930,8 +3940,8 @@ export interface EstimateSummaryResponse {
     status: EstimateStatus;
     /** The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`. */
     createdOn: string;
-    /** The sum of unit price times quantity of the Line items in USD, without tax. */
-    subtotal: number;
+    /** The stored total in USD: the subtotal plus the tax. */
+    total: number;
 
     [key: string]: any;
 }
@@ -4420,6 +4430,7 @@ export enum ApiFieldErrorCode {
     Job_locked = "job.locked",
     Estimate_items_required = "estimate.items_required",
     Estimate_too_many_items = "estimate.too_many_items",
+    Estimate_tax_rate_required = "estimate.tax_rate_required",
     Estimate_already_exists = "estimate.already_exists",
     Job_cannot_be_deleted = "job.cannot_be_deleted",
     Estimate_item_name_required = "estimate.item_name_required",
@@ -4510,6 +4521,7 @@ export enum ApiProblemDetailsCode {
     Job_locked = "job.locked",
     Estimate_items_required = "estimate.items_required",
     Estimate_too_many_items = "estimate.too_many_items",
+    Estimate_tax_rate_required = "estimate.tax_rate_required",
     Estimate_already_exists = "estimate.already_exists",
     Job_cannot_be_deleted = "job.cannot_be_deleted",
     Estimate_item_name_required = "estimate.item_name_required",

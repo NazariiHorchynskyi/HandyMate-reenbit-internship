@@ -137,8 +137,8 @@ public sealed class AddEstimateLineItemQuantityCheckMigrationTests
             VALUES ({jobId}, {provider.Id}, {customer.Id}, 'Fix kitchen sink', 'Active', {created}, 0)
             """);
         await plain.Database.ExecuteSqlAsync($"""
-            INSERT INTO Estimates (Id, ProviderId, JobId, Number, Status, CreatedOn, CustomerName, Version)
-            VALUES ({estimateId}, {provider.Id}, {jobId}, {number}, 'Draft', {created}, 'Test Customer', 0)
+            INSERT INTO Estimates (Id, ProviderId, JobId, Number, Status, CreatedOn, CustomerName, Version, Subtotal, Total)
+            VALUES ({estimateId}, {provider.Id}, {jobId}, {number}, 'Draft', {created}, 'Test Customer', 0, 0, 0)
             """);
         return estimateId;
     }

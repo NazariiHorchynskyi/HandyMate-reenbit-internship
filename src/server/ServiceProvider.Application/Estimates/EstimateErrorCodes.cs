@@ -11,5 +11,8 @@ public static class EstimateErrorCodes
     /// <summary>More than <see cref="Domain.Estimates.EstimateRules.MaxItems"/> Line items, on <c>items</c>.</summary>
     public const string TooManyItems = "estimate.too_many_items";
 
+    /// <summary>A Taxable Line item and a tax rate of 0 (not set up, or 0%), on <c>items</c> (Design Note 4.3-T1).</summary>
+    public const string TaxRateRequired = "estimate.tax_rate_required";
+
     public const string AlreadyExists = "estimate.already_exists";
 }

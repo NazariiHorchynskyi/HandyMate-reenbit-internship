@@ -7,8 +7,8 @@ namespace ServiceProvider.Domain.Estimates;
 
 /// <summary>
 /// The Estimate of a <see cref="Job"/> (Story 4.1, Design Note 4.1-T1): a number, a status, the day it was made in the
-/// Provider's time zone, a copy of the Customer's name and first phone and of the Job's address, the edit-conflict version
-/// and the Line items. A Job has at most one. It belongs to exactly one Provider: <see cref="ProviderId"/> is set once, by
+/// Provider's time zone, a copy of the Customer's name and first phone and of the Job's address, a copy of the Provider's tax
+/// name and rate and the worked-out subtotal, tax and total (Design Note 4.3-T1), the edit-conflict version and the Line items. A Job has at most one. It belongs to exactly one Provider: <see cref="ProviderId"/> is set once, by
 /// <see cref="Create"/>. The company block of the document is not stored; it is read live from the Provider's profile.
 /// </summary>
 public sealed class Estimate : IProviderOwned
@@ -48,6 +48,21 @@ public sealed class Estimate : IProviderOwned
     /// <summary>A copy of the Job's address; null when none.</summary>
     public string? Address { get; private set; }
 
+    /// <summary>The tax name copied from the Provider's Tax settings when the Estimate was made; null with no Taxable item, or when the settings had no name.</summary>
+    public string? TaxName { get; private set; }
+
+    /// <summary>The tax rate in percent copied from the Provider's Tax settings when the Estimate was made; null with no Taxable item.</summary>
+    public decimal? TaxRate { get; private set; }
+
+    /// <summary>The sum of quantity times unit price of the Line items, without tax.</summary>
+    public decimal Subtotal { get; private set; }
+
+    /// <summary>The tax on the Taxable Line items, rounded half-up to the cent; null with no Taxable Line item.</summary>
+    public decimal? Tax { get; private set; }
+
+    /// <summary>The subtotal plus the tax.</summary>
+    public decimal Total { get; private set; }
+
     /// <summary>The edit-conflict version: 0 for a new Estimate, raised by 1 on each status change.</summary>
     public int Version { get; private set; }
 
@@ -64,7 +79,7 @@ public sealed class Estimate : IProviderOwned
     /// <param name="customer">The Customer of <paramref name="job"/>.</param>
     /// <param name="utcNow">The creation time, with a zero offset.</param>
     /// <param name="items">1 to <see cref="EstimateRules.MaxItems"/>; each name trimmed, one line, up to 100 characters; price 0 to 999,999.99 with at most 2 decimals; quantity from 1 to <see cref="EstimateRules.QuantityMax"/>.</param>
-    /// <exception cref="ArgumentException">A value breaks a rule, or the Job and Customer are not the Provider's own.</exception>
+    /// <exception cref="ArgumentException">A value breaks a rule, a Line item is Taxable and the Provider's tax rate is 0 (<see cref="EstimateRules.IsTaxRateMissing"/>), or the Job and Customer are not the Provider's own.</exception>
     /// <exception cref="InvalidOperationException">The Job is not Active or already has an Estimate.</exception>
     public static Estimate Create(
         Provider provider,
@@ -107,6 +122,18 @@ public sealed class Estimate : IProviderOwned
         var today = JobRules.TodayIn(utcNow, provider.TimeZoneId);
         var cleanItems = items.Select(GuardItem).ToList();
 
+        // Before the number is taken: a Taxable item needs a tax rate (Design Note 4.3-T1).
+        var taxRate = provider.TaxSettings.Rate;
+        var taxableSum = EstimateRules.CalculateTaxableSum(cleanItems);
+        var hasTaxableItem = cleanItems.Any(item => item.TaxStatus == TaxStatus.Taxable);
+        if (EstimateRules.IsTaxRateMissing(hasTaxableItem, taxRate))
+        {
+            throw new ArgumentException("A Taxable Line item needs the Provider's tax rate to be above 0.", nameof(items));
+        }
+
+        var subtotal = EstimateRules.CalculateSubtotal(cleanItems);
+        var tax = hasTaxableItem ? EstimateRules.CalculateTax(taxableSum, taxRate) : (decimal?)null;
+
         var estimate = new Estimate
         {
             // A version 7 GUID, made from the creation time.
@@ -119,6 +146,12 @@ public sealed class Estimate : IProviderOwned
             CustomerName = customer.Name,
             CustomerPhone = customer.Phones.Select(phone => phone.Number).FirstOrDefault(),
             Address = job.Address,
+            // With no Taxable item there is no tax, even when a rate is set.
+            TaxName = hasTaxableItem ? provider.TaxSettings.Name : null,
+            TaxRate = hasTaxableItem ? taxRate : null,
+            Subtotal = subtotal,
+            Tax = tax,
+            Total = subtotal + (tax ?? 0m),
             Version = 0,
         };
         estimate._items.AddRange(cleanItems.Select((item, position) =>

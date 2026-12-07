@@ -37,7 +37,7 @@ const ESTIMATE: EstimateSummaryResponse = {
   number: 'E-0001',
   status: EstimateStatus.Draft,
   createdOn: '2026-12-01',
-  subtotal: 275,
+  total: 275,
 };
 
 function job(overrides: Partial<JobResponse> = {}): JobResponse {

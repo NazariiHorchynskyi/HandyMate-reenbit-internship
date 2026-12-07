@@ -20,13 +20,15 @@ export interface HeaderMenu {
  * through the history, or to `url` when there is no in-app screen before (Design Note 3.8-T2 build, decision B1);
  * with `alwaysUrl` it always opens `url` ("‹ Jobs" always opens the Jobs tab, developer decision). With `run` it calls
  * `run` in place of going back, so the screen decides (the new Estimate form asks "Discard changes?" first, Design
- * Note 4.1-T2 build, decision 2).
+ * Note 4.1-T2 build, decision 2). With `stacked` the worded back is on a row of its own at any width, with the title
+ * under it on the left (Tax & Time zone opened from the Estimate, Design Note 4.3-T2 build, decision 5).
  */
 export interface HeaderBack {
   readonly label: string;
   readonly url: string;
   readonly alwaysUrl?: boolean;
   readonly run?: () => void;
+  readonly stacked?: boolean;
 }
 
 /**

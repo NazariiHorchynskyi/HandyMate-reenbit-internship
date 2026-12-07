@@ -33,6 +33,11 @@ internal sealed class EstimateReader(AppDbContext dbContext, IFileStorage fileSt
                 estimate.CustomerPhone,
                 estimate.Address,
                 JobDescription = job.Description,
+                estimate.Subtotal,
+                estimate.TaxName,
+                estimate.TaxRate,
+                estimate.Tax,
+                estimate.Total,
                 estimate.Version,
                 Items = estimate.Items
                     .OrderBy(item => item.Position)
@@ -68,6 +73,11 @@ internal sealed class EstimateReader(AppDbContext dbContext, IFileStorage fileSt
             row.CustomerPhone,
             row.Address,
             row.JobDescription,
+            row.Subtotal,
+            row.TaxName,
+            row.TaxRate,
+            row.Tax,
+            row.Total,
             row.Version,
             row.Items,
             new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address));

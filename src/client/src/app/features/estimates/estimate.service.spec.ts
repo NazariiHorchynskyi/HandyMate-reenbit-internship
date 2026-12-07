@@ -50,6 +50,11 @@ const ESTIMATE: EstimateResponse = {
   customerPhone: '5550134472',
   address: '418 Cedar Lane, Springfield, IL 62704',
   jobDescription: 'Spring cleanup, mulch beds and weekly mowing',
+  subtotal: 155,
+  taxName: undefined,
+  taxRate: undefined,
+  tax: undefined,
+  total: 155,
   version: 0,
   items: ITEMS.map(
     (item, index) => ({ ...item, id: `i-${index}` }) as EstimateResponse['items'][0],

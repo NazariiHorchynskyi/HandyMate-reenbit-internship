@@ -33,6 +33,7 @@ public sealed class CreateEstimateCommandHandlerTests
     private Customer _customer = null!;
     private Job _job = null!;
     private JobStatus _jobStatus = JobStatus.Active;
+    private decimal _taxRate = 8.875m;
     private bool _jobHasEstimate;
 
     public CreateEstimateCommandHandlerTests()
@@ -42,6 +43,11 @@ public sealed class CreateEstimateCommandHandlerTests
         _providerRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ =>
         {
             _provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/Chicago");
+            if (_taxRate > 0m)
+            {
+                _provider.UpdateTaxAndTimeZone(TaxSettings.Create("Sales tax", _taxRate), "America/Chicago");
+            }
+
             return _provider;
         });
         _jobRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => NewJob());
@@ -94,6 +100,89 @@ public sealed class CreateEstimateCommandHandlerTests
         Assert.Equal(["Valve", "Labor"], items.Select(item => item.Name));
         Assert.Equal([TaxStatus.Taxable, TaxStatus.NotTaxable], items.Select(item => item.TaxStatus));
         Assert.Equal([2, 1], items.Select(item => item.Quantity));
+    }
+
+    [Fact]
+    public async Task The_Estimate_stores_the_Providers_tax_and_the_worked_out_money()
+    {
+        await _handler.HandleAsync(
+            new CreateEstimateCommand(Guid.NewGuid(), [Valve, new EstimateItemInput("Labor", 80.5m, CatalogItemType.Service, false, 1)]),
+            CancellationToken.None);
+
+        var estimate = Assert.Single(_added);
+        Assert.Equal(("Sales tax", 8.875m), (estimate.TaxName, estimate.TaxRate));
+        Assert.Equal((170.5m, 7.99m, 178.49m), (estimate.Subtotal, estimate.Tax, estimate.Total));
+    }
+
+    [Fact]
+    public async Task A_Taxable_item_with_no_tax_rate_is_tax_rate_required_on_items_and_uses_no_number()
+    {
+        _taxRate = 0m;
+
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.Invalid, result.Status);
+        Assert.Equal([new EstimateError(EstimateErrorCodes.TaxRateRequired, "items")], result.Errors);
+        Assert.Empty(_added);
+        Assert.Equal(0, _provider.LastEstimateNumber);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task No_Taxable_item_and_no_tax_rate_saves_with_no_tax()
+    {
+        _taxRate = 0m;
+
+        var result = await _handler.HandleAsync(
+            new CreateEstimateCommand(Guid.NewGuid(), [Valve with { Taxable = false }]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.Created, result.Status);
+        var estimate = Assert.Single(_added);
+        Assert.Equal((null, null, null), (estimate.TaxName, estimate.TaxRate, estimate.Tax));
+        Assert.Equal((90m, 90m), (estimate.Subtotal, estimate.Total));
+        Assert.Equal(1, _provider.LastEstimateNumber);
+    }
+
+    [Fact]
+    public async Task Bad_item_fields_are_reported_without_the_tax_check_even_with_no_tax_rate()
+    {
+        _taxRate = 0m;
+
+        var result = await _handler.HandleAsync(
+            new CreateEstimateCommand(Guid.NewGuid(), [Valve, Valve with { Quantity = 0 }]), CancellationToken.None);
+
+        Assert.Equal([new EstimateError(EstimateItemErrorCodes.QuantityOutOfRange, "items[1].quantity")], result.Errors);
+        Assert.Empty(_added);
+    }
+
+    [Fact]
+    public async Task The_lock_the_existing_Estimate_and_the_items_are_checked_before_the_tax_rate()
+    {
+        _taxRate = 0m;
+        _jobStatus = JobStatus.Canceled;
+
+        var locked = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal([new EstimateError(JobErrorCodes.JobLocked, "jobId")], locked.Errors);
+        _jobStatus = JobStatus.Completed;
+
+        var completed = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal([new EstimateError(JobErrorCodes.CompletedLocked, "jobId")], completed.Errors);
+        _jobStatus = JobStatus.Active;
+        _jobHasEstimate = true;
+
+        var exists = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.AlreadyExists, exists.Status);
+        _jobHasEstimate = false;
+
+        var none = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), []), CancellationToken.None);
+        var tooMany = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [.. Enumerable.Repeat(Valve, 21)]), CancellationToken.None);
+
+        Assert.Equal([new EstimateError(EstimateErrorCodes.ItemsRequired, "items")], none.Errors);
+        Assert.Equal([new EstimateError(EstimateErrorCodes.TooManyItems, "items")], tooMany.Errors);
+        Assert.Empty(_added);
     }
 
     [Fact]
@@ -312,7 +401,7 @@ public sealed class CreateEstimateCommandHandlerTests
 
         if (_jobHasEstimate)
         {
-            Estimate.Create(_provider, _job, _customer, UtcNow, [new EstimateLineItemInput("Old", 1m, CatalogItemType.Service, TaxStatus.Taxable, 1)]);
+            Estimate.Create(_provider, _job, _customer, UtcNow, [new EstimateLineItemInput("Old", 1m, CatalogItemType.Service, TaxStatus.NotTaxable, 1)]);
         }
 
         switch (_jobStatus)
@@ -338,6 +427,11 @@ public sealed class CreateEstimateCommandHandlerTests
         null,
         null,
         "Fix kitchen sink",
+        90m,
+        "Sales tax",
+        8.875m,
+        7.99m,
+        97.99m,
         0,
         [],
         new EstimateCompany(null, null, [], null));

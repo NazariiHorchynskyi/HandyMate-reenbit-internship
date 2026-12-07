@@ -64,6 +64,11 @@ public sealed class AddEstimatesMigrationTests
                 new ColumnRow("Number", "varchar", "NO", null),
                 new ColumnRow("ProviderId", "uniqueidentifier", "NO", null),
                 new ColumnRow("Status", "nvarchar", "NO", null),
+                new ColumnRow("Subtotal", "decimal", "NO", null),
+                new ColumnRow("Tax", "decimal", "YES", null),
+                new ColumnRow("TaxName", "nvarchar", "YES", null),
+                new ColumnRow("TaxRate", "decimal", "YES", null),
+                new ColumnRow("Total", "decimal", "NO", null),
                 new ColumnRow("Version", "int", "NO", "((0))"),
             ],
             columns);
@@ -239,8 +244,8 @@ public sealed class AddEstimatesMigrationTests
         var created = new DateOnly(2026, 12, 1);
 
         await dbContext.Database.ExecuteSqlAsync($"""
-            INSERT INTO Estimates (Id, ProviderId, JobId, Number, Status, CreatedOn, CustomerName, Version)
-            VALUES ({estimateId}, {providerId}, {jobId}, {number}, {status}, {created}, 'Test Customer', 0)
+            INSERT INTO Estimates (Id, ProviderId, JobId, Number, Status, CreatedOn, CustomerName, Version, Subtotal, Total)
+            VALUES ({estimateId}, {providerId}, {jobId}, {number}, {status}, {created}, 'Test Customer', 0, 0, 0)
             """);
         return estimateId;
     }
