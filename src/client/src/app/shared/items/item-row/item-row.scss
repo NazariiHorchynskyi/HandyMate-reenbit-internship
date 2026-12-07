@@ -41,6 +41,27 @@
   background-color: var(--color-primary-tint);
 }
 
+// Disabled (the Item picker: already on the Estimate, BA decision of 2 Dec): grey and dimmed, no pressed look.
+:host(:has(.main[aria-disabled='true'])) {
+  border-color: var(--color-border-default);
+  background-color: var(--color-surface-sunken);
+  box-shadow: none;
+}
+
+.main[aria-disabled='true'] {
+  color: var(--color-ink-disabled);
+  cursor: default;
+
+  .badge,
+  .tax {
+    opacity: 0.6;
+  }
+}
+
+.sr-only {
+  @include visually-hidden;
+}
+
 // Badge on the left, centred on both lines; the name above, the price and the chip below.
 .main {
   box-sizing: border-box;
@@ -138,5 +159,26 @@
     justify-self: start;
     min-width: 0;
     white-space: normal;
+  }
+}
+
+// A checkbox row (the Item picker) under 20 rem (layouts/estimate-line-items/item_picker_large_text_360, Design Note
+// 4.2-T2 build, section 4.4): the badge on its own top line; the name, the price and the chip under it at the full
+// width of the card, so no word breaks. The picker puts its box at the top right, in line with the badge, in its own
+// styles (the card is the container of its end slot too). My Items' rows (no checkbox) keep the layout above.
+@container (max-width: 20rem) {
+  // The picker's `.mark` (item-picker.scss) lines up with the 34 px badge and the spacing-3 padding: change both together.
+  .main[role='checkbox'] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'badge'
+      'name'
+      'price'
+      'tax';
+    padding-inline-end: var(--spacing-3);
+  }
+
+  .main[role='checkbox'] .badge {
+    justify-self: start;
   }
 }

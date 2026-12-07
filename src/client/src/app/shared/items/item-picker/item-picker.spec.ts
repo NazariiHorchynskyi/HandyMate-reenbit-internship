@@ -6,12 +6,14 @@ import { CatalogItemService } from '../catalog-item.service';
 import { ItemForm } from '../item-form/item-form';
 import { ItemRowData } from '../item-row-data';
 import { ItemPicker } from './item-picker';
+import { ToastService } from '../../ui/toast/toast.service';
 import { ItemPickerResult, PickerItem } from './item-picker-result';
 
 /*
- * The Item picker through a stub caller (Design Note 2.5-T1b, sections 4.1 and 4.4). The 2.5-T1a layouts don't exist
- * yet, so everything is found by role, accessible name and visible text only, never by CSS class or a child
- * component's tag. The one exception is `app-item-picker`, to check that the caller removed the picker.
+ * The Item picker "Choose items" through a stub caller (Design Notes 2.5-T1b, sections 4.1 and 4.4, and 4.2-T2 tests,
+ * section 4.1; layouts `layouts/estimate-line-items/`). Everything is found by role, accessible name and visible text
+ * only, never by CSS class or a child component's tag. The one exception is `app-item-picker`, to check that the
+ * caller removed the picker.
  */
 
 const AC_REPAIR: PickerItem = {
@@ -85,13 +87,21 @@ function returned(item: PickerItem): ItemRowData {
   };
 }
 
+/** The room the Estimate form leaves when it has no Line items (20 minus none). */
+const ROOM_EMPTY_FORM = 20;
+
 /** Stands in for the Estimate editor: shows the picker, records every `done` result and removes the picker on it. */
 @Component({
   selector: 'app-picker-caller',
   imports: [ItemPicker],
   template: `
     @if (showing()) {
-      <app-item-picker [items]="items()" (done)="onDone($event)" />
+      <app-item-picker
+        [items]="items()"
+        [roomLeft]="roomLeft()"
+        [unavailableIds]="unavailable()"
+        (done)="onDone($event)"
+      />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -99,10 +109,13 @@ function returned(item: PickerItem): ItemRowData {
 class PickerCaller {
   readonly showing = signal(false);
   readonly items = signal<readonly PickerItem[]>([]);
+  readonly roomLeft = signal(ROOM_EMPTY_FORM);
+  readonly unavailable = signal<readonly string[]>([]);
   readonly results: ItemPickerResult[] = [];
 
-  open(items: readonly PickerItem[]): void {
+  open(items: readonly PickerItem[], roomLeft: number): void {
     this.items.set(items);
+    this.roomLeft.set(roomLeft);
     this.showing.set(true);
   }
 
@@ -115,13 +128,15 @@ class PickerCaller {
 describe('ItemPicker', () => {
   let fixture: ComponentFixture<PickerCaller>;
 
-  /** The catalog service the Add new item form saves through (2.5-T2c); selecting never calls it. */
+  /** The catalog service the Add new item form saves through (2.5-T2c); ticking never calls it. */
   let createItem: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     createItem = vi.fn();
     TestBed.configureTestingModule({
       providers: [
+        // The picker shows "Saved to My Items." through it (Design Note 4.2-T2 tests, section 4, C1).
+        ToastService,
         {
           provide: CatalogItemService,
           useValue: {
@@ -158,9 +173,9 @@ describe('ItemPicker', () => {
     await fixture.whenStable();
   }
 
-  /** The caller opens the picker with `items`. */
-  async function open(items: readonly PickerItem[]): Promise<void> {
-    fixture.componentInstance.open(items);
+  /** The caller opens the picker with `items` and the room its form leaves. */
+  async function open(items: readonly PickerItem[], roomLeft = ROOM_EMPTY_FORM): Promise<void> {
+    fixture.componentInstance.open(items, roomLeft);
     await settle();
   }
 
@@ -185,27 +200,32 @@ describe('ItemPicker', () => {
       .trim();
   }
 
-  /** The dialog named "Add item". */
+  /** The dialog named "Choose items". */
   function dialog(): HTMLElement {
     const found = [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
-      (candidate) => labelledBy(candidate) === 'Add item',
+      (candidate) => labelledBy(candidate) === 'Choose items',
     );
     if (!found) {
-      throw new Error('No dialog named "Add item" is shown');
+      throw new Error('No dialog named "Choose items" is shown');
     }
     return found;
   }
 
-  /** The field whose `<label>` reads "Search items". */
+  /** A field's accessible name: `aria-label`, else `aria-labelledby`, else its `<label>`s. */
+  function fieldName(field: HTMLInputElement): string {
+    const labels = [...(field.labels ?? [])].map((label) => text(label)).join(' ');
+    return field.getAttribute('aria-label') ?? (labelledBy(field) || labels);
+  }
+
+  /** The field named "Search items"; the layouts show no visible label, only the placeholder "Search". */
   function searchField(): HTMLInputElement {
-    const label = [...dialog().querySelectorAll('label')].find(
-      (candidate) => text(candidate) === 'Search items',
+    const found = [...dialog().querySelectorAll('input')].filter(
+      (candidate) => fieldName(candidate) === 'Search items',
     );
-    const control = label?.control;
-    if (!(control instanceof HTMLInputElement)) {
-      throw new Error('No field labelled "Search items" in the dialog');
+    if (found.length !== 1) {
+      throw new Error(`Expected one field named "Search items", found ${found.length}`);
     }
-    return control;
+    return found[0];
   }
 
   async function search(value: string): Promise<void> {
@@ -247,22 +267,17 @@ describe('ItemPicker', () => {
     await settle();
   }
 
-  /** The buttons of the dialog that are neither rows nor ✕. */
-  function actionButtons(): HTMLButtonElement[] {
-    return [...dialog().querySelectorAll('button')].filter(
-      (candidate) => candidate.getAttribute('role') !== 'checkbox' && nameOf(candidate) !== 'Close',
+  /** The button of the dialog whose accessible name is `name`, or null. */
+  function findButton(name: string): HTMLButtonElement | null {
+    return (
+      [...dialog().querySelectorAll('button')].find((candidate) => nameOf(candidate) === name) ??
+      null
     );
-  }
-
-  function actionNames(): string[] {
-    return actionButtons().map(nameOf);
   }
 
   /** The button of the dialog whose accessible name is `name`. */
   function button(name: string): HTMLButtonElement {
-    const found = [...dialog().querySelectorAll('button')].find(
-      (candidate) => nameOf(candidate) === name,
-    );
+    const found = findButton(name);
     if (!found) {
       throw new Error(`No button "${name}" in the dialog`);
     }
@@ -274,17 +289,50 @@ describe('ItemPicker', () => {
     await settle();
   }
 
+  /** Save is inactive: `disabled` or `aria-disabled="true"`, whichever the build uses. */
+  function saveInactive(): boolean {
+    const save = button('Save');
+    return save.disabled || save.getAttribute('aria-disabled') === 'true';
+  }
+
+  /** Add new item is inactive: `aria-disabled="true"`, so it stays in the Tab order and is read as dimmed. */
+  function addNewInactive(): boolean {
+    return button('Add new item').getAttribute('aria-disabled') === 'true';
+  }
+
+  /** The Add new item form, or null. */
+  function addNewForm(): HTMLElement | null {
+    return (
+      [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
+        (candidate) => labelledBy(candidate) === 'Add new item',
+      ) ?? null
+    );
+  }
+
+  /** `first` comes before `second` in the page. */
+  function isBefore(first: Node, second: Node): boolean {
+    return (first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  }
+
+  /** The limit text for `count` more items (N = 1 is open with the BA, so not used). */
+  function limitText(count: number): string {
+    return `You can add ${count} more items.`;
+  }
+
   /** ✕ */
   async function close(): Promise<void> {
     await tapButton('Close');
   }
 
-  describe('layout and selection', () => {
-    it('opens as the dialog "Add item" with ✕, the search field and the rows in My Items order, none checked', async () => {
+  describe('layout', () => {
+    it('opens as the dialog "Choose items": ✕, Search, Add new item, the rows in My Items order none ticked, Cancel and Save', async () => {
       await open(ITEMS);
 
       expect(button('Close')).toBeTruthy();
-      expect(searchField()).toBeTruthy();
+      expect(searchField().placeholder).toBe('Search');
+      const addNew = button('Add new item');
+      expect(isBefore(searchField(), addNew)).toBe(true);
+      expect(isBefore(addNew, rows()[0])).toBe(true);
       expect(rowNames()).toEqual(MY_ITEMS_ORDER);
       for (const name of MY_ITEMS_ORDER) {
         const shown = SHOWN[name];
@@ -297,12 +345,18 @@ describe('ItemPicker', () => {
         expect(rowText).not.toContain(shown.tax === 'Taxable' ? 'Not taxable' : 'Taxable');
         expect(row(name).getAttribute('aria-checked')).toBe('false');
       }
+      const cancel = button('Cancel');
+      const save = button('Save');
+      expect(isBefore(rows()[rows().length - 1], cancel)).toBe(true);
+      expect(isBefore(cancel, save)).toBe(true);
       const menus = [...root().querySelectorAll('button')].filter((candidate) =>
         nameOf(candidate).startsWith('Actions for'),
       );
       expect(menus).toEqual([]);
-      expect(text(dialog())).not.toContain('No items yet');
-      expect(text(dialog())).not.toContain('No items found.');
+      const dialogText = text(dialog());
+      expect(dialogText).not.toContain('No items yet');
+      expect(dialogText).not.toContain('No items found.');
+      expect(dialogText).not.toContain('You can add');
     });
 
     it('opens with the focus inside the dialog but not on Search items, so the phone keyboard stays closed', async () => {
@@ -312,7 +366,38 @@ describe('ItemPicker', () => {
       expect(document.activeElement).not.toBe(searchField());
     });
 
-    it('checks a row on a tap and unchecks it on another tap; a row selected again goes to the end', async () => {
+    it('shows the magnifier in Search items, as the other searches do, hidden from screen readers', async () => {
+      await open(ITEMS);
+
+      const magnifier = searchField().parentElement?.querySelector('app-icon[name="search"]');
+      expect(magnifier).not.toBeNull();
+      expect(magnifier?.getAttribute('aria-hidden')).toBe('true');
+      expect(isBefore(magnifier!, searchField())).toBe(true);
+    });
+
+    it('shows Add new item whatever the search and the ticks', async () => {
+      await open(ITEMS);
+      expect(findButton('Add new item')).not.toBeNull();
+
+      await search('gutter');
+      expect(rowNames()).toEqual(['gutter cleaning']);
+      expect(findButton('Add new item')).not.toBeNull();
+
+      await tapRow('gutter cleaning');
+      expect(findButton('Add new item')).not.toBeNull();
+
+      await search('a');
+      expect(rowNames()).toEqual(['AC repair', 'gutter cleaning', 'Paint touch-up']);
+      await tapRow('AC repair');
+      expect(findButton('Add new item')).not.toBeNull();
+
+      await search(NO_MATCH);
+      expect(findButton('Add new item')).not.toBeNull();
+    });
+  });
+
+  describe('ticking', () => {
+    it('ticks a row on a tap and unticks it on another tap; a row ticked again goes to the end', async () => {
       await open(ITEMS);
 
       await tapRow('AC repair');
@@ -324,7 +409,7 @@ describe('ItemPicker', () => {
 
       await tapRow('AC repair');
       expect(isChecked('AC repair')).toBe(true);
-      await tapButton('Add 2 items');
+      await tapButton('Save');
 
       expect(results()).toStrictEqual([
         { kind: 'added', items: [returned(PAINT), returned(AC_REPAIR)] },
@@ -345,7 +430,7 @@ describe('ItemPicker', () => {
       ]);
     });
 
-    it('keeps the selection across a search', async () => {
+    it('keeps the ticks across a new search, and Save after it returns them in the tap order', async () => {
       await open(ITEMS);
       await tapRow('AC repair');
       await tapRow('Paint touch-up');
@@ -353,7 +438,6 @@ describe('ItemPicker', () => {
       await search('pipe');
       expect(rowNames()).toEqual(['3/4" pipe']);
       await tapRow('3/4" pipe');
-      expect(actionNames()).toEqual(['Add 3 items']);
 
       await search('');
       expect(rowNames()).toEqual(MY_ITEMS_ORDER);
@@ -362,10 +446,9 @@ describe('ItemPicker', () => {
         'Paint touch-up',
         '3/4" pipe',
       ]);
-      expect(actionNames()).toEqual(['Add 3 items']);
 
       await search('pipe');
-      await tapButton('Add 3 items');
+      await tapButton('Save');
 
       expect(results()).toStrictEqual([
         { kind: 'added', items: [returned(AC_REPAIR), returned(PAINT), returned(PIPE)] },
@@ -373,47 +456,251 @@ describe('ItemPicker', () => {
     });
   });
 
-  describe('button, search and empty texts', () => {
-    it('shows only Add new item with nothing selected, whatever the search', async () => {
+  describe('Save and Cancel', () => {
+    it('Save is inactive with nothing ticked and returns nothing; a tick makes it active, unticking all inactive again', async () => {
       await open(ITEMS);
-      expect(actionNames()).toEqual(['Add new item']);
+      expect(saveInactive()).toBe(true);
 
-      await search('gutter');
-      expect(rowNames()).toEqual(['gutter cleaning']);
-      expect(actionNames()).toEqual(['Add new item']);
-
-      await search('a');
-      expect(rowNames()).toEqual(['AC repair', 'gutter cleaning', 'Paint touch-up']);
-      expect(actionNames()).toEqual(['Add new item']);
-
-      await search(NO_MATCH);
-      expect(actionNames()).toEqual(['Add new item']);
-    });
-
-    it('shows only "Add 1 item" with one row selected and only "Add 3 items" with three', async () => {
-      await open(ITEMS);
+      await tapButton('Save');
+      expect(results()).toStrictEqual([]);
+      expect(pickerShown()).toBe(true);
 
       await tapRow('gutter cleaning');
-      expect(actionNames()).toEqual(['Add 1 item']);
-
+      expect(saveInactive()).toBe(false);
       await tapRow('#2 filter');
-      await tapRow('AC repair');
-      expect(actionNames()).toEqual(['Add 3 items']);
+      expect(saveInactive()).toBe(false);
+
+      await tapRow('gutter cleaning');
+      await tapRow('#2 filter');
+      expect(saveInactive()).toBe(true);
+      await tapButton('Save');
+      expect(results()).toStrictEqual([]);
     });
 
-    it('shows Add new item again when every row is unselected', async () => {
+    it('returns the ticked items in the order they were tapped on Save and goes away', async () => {
+      await open(ITEMS);
+      await tapRow('Paint touch-up');
+      await tapRow('AC repair');
+      await tapRow('3/4" pipe');
+
+      await tapButton('Save');
+
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(PAINT), returned(AC_REPAIR), returned(PIPE)] },
+      ]);
+      expect(pickerShown()).toBe(false);
+    });
+
+    it('lets an item that was already added be ticked and returned again', async () => {
       await open(ITEMS);
       await tapRow('AC repair');
-      await tapRow('Paint touch-up');
-      expect(actionNames()).toEqual(['Add 2 items']);
+      await tapButton('Save');
 
+      await open(ITEMS);
+      expect(isChecked('AC repair')).toBe(false);
       await tapRow('AC repair');
-      await tapRow('Paint touch-up');
+      await tapButton('Save');
 
-      expect(actionNames()).toEqual(['Add new item']);
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(AC_REPAIR)] },
+        { kind: 'added', items: [returned(AC_REPAIR)] },
+      ]);
+      expect(pickerShown()).toBe(false);
     });
 
-    it('shows "No items found." and no rows when the search matches nothing', async () => {
+    it('returns closed on Cancel with items ticked, at once, and opens again with nothing ticked', async () => {
+      await open(ITEMS);
+      await tapRow('AC repair');
+      await tapRow('#2 filter');
+
+      await tapButton('Cancel');
+
+      expect(results()).toStrictEqual([{ kind: 'closed' }]);
+      expect(pickerShown()).toBe(false);
+      expect(text(root())).not.toContain('Discard changes?');
+
+      await open(ITEMS);
+      expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual([]);
+      expect(saveInactive()).toBe(true);
+    });
+
+    it('returns closed on ✕ and on Esc with items ticked, and opens again with nothing ticked', async () => {
+      await open(ITEMS);
+      await tapRow('AC repair');
+      await tapRow('#2 filter');
+
+      await close();
+
+      expect(results()).toStrictEqual([{ kind: 'closed' }]);
+      expect(pickerShown()).toBe(false);
+
+      await open(ITEMS);
+      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+      expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual([]);
+      expect(saveInactive()).toBe(true);
+
+      await tapRow('gutter cleaning');
+      dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+
+      expect(results()).toStrictEqual([{ kind: 'closed' }, { kind: 'closed' }]);
+      expect(pickerShown()).toBe(false);
+    });
+  });
+
+  describe('limit', () => {
+    it('with room for 2, makes two ticks but not the third and shows "You can add 2 more items."', async () => {
+      await open(ITEMS, 2);
+      await tapRow('Paint touch-up');
+      await tapRow('AC repair');
+
+      await tapRow('3/4" pipe');
+
+      expect(isChecked('3/4" pipe')).toBe(false);
+      expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual(['AC repair', 'Paint touch-up']);
+      expect(text(dialog())).toContain(limitText(2));
+
+      await tapButton('Save');
+
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(PAINT), returned(AC_REPAIR)] },
+      ]);
+    });
+
+    it('counts the ticks across a search, and makes the next tick again after an untick', async () => {
+      await open(ITEMS, 2);
+      await tapRow('gutter cleaning');
+      await search('pipe');
+      await tapRow('3/4" pipe');
+
+      await search('filter');
+      await tapRow('#2 filter');
+      expect(isChecked('#2 filter')).toBe(false);
+      expect(text(dialog())).toContain(limitText(2));
+
+      await search('');
+      await tapRow('gutter cleaning');
+      await tapRow('#2 filter');
+      expect(isChecked('#2 filter')).toBe(true);
+      await tapButton('Save');
+
+      expect(results()).toStrictEqual([
+        { kind: 'added', items: [returned(PIPE), returned(FILTER)] },
+      ]);
+    });
+
+    it('hides "You can add 2 more items." after an untick', async () => {
+      await open(ITEMS, 2);
+      await tapRow('Paint touch-up');
+      await tapRow('AC repair');
+      await tapRow('3/4" pipe');
+      expect(text(dialog())).toContain(limitText(2));
+
+      await tapRow('AC repair');
+
+      expect(text(dialog())).not.toContain('You can add');
+    });
+
+    it('says the limit in a status region that is there before it, and says it again on each refused tick', async () => {
+      await open(ITEMS, 2);
+      const regions = () => [...dialog().querySelectorAll('[role="status"]')];
+      expect(regions().length).toBe(1);
+      const region = regions()[0];
+      expect(text(region)).toBe('');
+
+      await tapRow('Paint touch-up');
+      await tapRow('AC repair');
+      await tapRow('3/4" pipe');
+      expect(regions()).toEqual([region]);
+      expect(text(region)).toBe(limitText(2));
+      const first = region.firstElementChild;
+
+      await tapRow('#2 filter');
+
+      expect(text(region)).toBe(limitText(2));
+      expect(region.firstElementChild).not.toBeNull();
+      expect(region.firstElementChild).not.toBe(first);
+    });
+
+    it('ticks every row and shows no limit when the room is more than the items', async () => {
+      await open(ITEMS, ITEMS.length + 1);
+
+      for (const name of MY_ITEMS_ORDER) {
+        await tapRow(name);
+      }
+
+      expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual(MY_ITEMS_ORDER);
+      expect(text(dialog())).not.toContain('You can add');
+      expect(saveInactive()).toBe(false);
+      expect(addNewInactive()).toBe(false);
+    });
+
+    it('at the limit makes Add new item inactive but still a named button, and active again after an untick', async () => {
+      await open(ITEMS, 2);
+      expect(addNewInactive()).toBe(false);
+      await tapRow('Paint touch-up');
+      expect(addNewInactive()).toBe(false);
+
+      await tapRow('AC repair');
+
+      expect(addNewInactive()).toBe(true);
+      expect(button('Add new item').disabled).toBe(false);
+
+      await tapRow('AC repair');
+
+      expect(addNewInactive()).toBe(false);
+    });
+
+    it('at the limit a tap on Add new item opens nothing and shows "You can add 2 more items.", again on each tap', async () => {
+      await open(ITEMS, 2);
+      await tapRow('Paint touch-up');
+      await tapRow('AC repair');
+      const region = dialog().querySelector('[role="status"]');
+      expect(text(region!)).toBe('');
+
+      await tapButton('Add new item');
+
+      expect(addNewForm()).toBeNull();
+      expect(text(region!)).toBe(limitText(2));
+      const first = region!.firstElementChild;
+
+      await tapButton('Add new item');
+
+      expect(addNewForm()).toBeNull();
+      expect(text(region!)).toBe(limitText(2));
+      expect(region!.firstElementChild).not.toBe(first);
+      expect(results()).toStrictEqual([]);
+      expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual(['AC repair', 'Paint touch-up']);
+
+      await tapRow('AC repair');
+
+      expect(text(region!)).toBe('');
+      expect(addNewInactive()).toBe(false);
+    });
+
+    it.each([0, -1, -5])(
+      'with room %i ticks no row, makes Add new item inactive and opens nothing on its tap',
+      async (room) => {
+        await open(ITEMS, room);
+
+        expect(addNewInactive()).toBe(true);
+        await tapRow('AC repair');
+        expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual([]);
+        // Counted as 0; the wording for 0 is the BA's open question 2, so only today's text is pinned.
+        expect(text(dialog())).toContain(limitText(0));
+
+        await tapButton('Add new item');
+
+        expect(addNewForm()).toBeNull();
+        expect(saveInactive()).toBe(true);
+        await tapButton('Save');
+        expect(results()).toStrictEqual([]);
+      },
+    );
+  });
+
+  describe('search and empty texts', () => {
+    it('shows "No items found." and no rows when the search matches nothing, with Add new item and Save inactive', async () => {
       await open(ITEMS);
 
       await search(NO_MATCH);
@@ -421,7 +708,8 @@ describe('ItemPicker', () => {
       expect(text(dialog())).toContain('No items found.');
       expect(text(dialog())).not.toContain('No items yet');
       expect(rows()).toEqual([]);
-      expect(actionNames()).toEqual(['Add new item']);
+      expect(findButton('Add new item')).not.toBeNull();
+      expect(saveInactive()).toBe(true);
     });
 
     it('shows "No items yet" and "Add your first item." with Add new item for an empty list', async () => {
@@ -432,11 +720,11 @@ describe('ItemPicker', () => {
       expect(dialogText).toContain('Add your first item.');
       expect(dialogText).not.toContain('No items found.');
       expect(rows()).toEqual([]);
-      expect(actionNames()).toEqual(['Add new item']);
+      expect(saveInactive()).toBe(true);
 
       await tapButton('Add new item');
 
-      // The Add new item form replaces the dialog (2.5-T2c, checked in item-picker-add-item.spec.ts); the picker stays.
+      // The Add new item form replaces the dialog (checked in item-picker-add-item.spec.ts); the picker stays.
       expect(results()).toStrictEqual([]);
       expect(pickerShown()).toBe(true);
       expect(createItem).not.toHaveBeenCalled();
@@ -454,61 +742,7 @@ describe('ItemPicker', () => {
     });
   });
 
-  describe('result', () => {
-    it('returns the selected items in the order they were tapped and goes away on Add 3 items', async () => {
-      await open(ITEMS);
-      await tapRow('Paint touch-up');
-      await tapRow('AC repair');
-      await tapRow('3/4" pipe');
-
-      await tapButton('Add 3 items');
-
-      expect(results()).toStrictEqual([
-        { kind: 'added', items: [returned(PAINT), returned(AC_REPAIR), returned(PIPE)] },
-      ]);
-      expect(pickerShown()).toBe(false);
-    });
-
-    it('lets an item that was already added be selected and returned again', async () => {
-      await open(ITEMS);
-      await tapRow('AC repair');
-      await tapButton('Add 1 item');
-
-      await open(ITEMS);
-      expect(isChecked('AC repair')).toBe(false);
-      await tapRow('AC repair');
-      await tapButton('Add 1 item');
-
-      expect(results()).toStrictEqual([
-        { kind: 'added', items: [returned(AC_REPAIR)] },
-        { kind: 'added', items: [returned(AC_REPAIR)] },
-      ]);
-      expect(pickerShown()).toBe(false);
-    });
-
-    it('returns closed on ✕ and on Esc with items selected, and opens again with nothing checked', async () => {
-      await open(ITEMS);
-      await tapRow('AC repair');
-      await tapRow('#2 filter');
-
-      await close();
-
-      expect(results()).toStrictEqual([{ kind: 'closed' }]);
-      expect(pickerShown()).toBe(false);
-
-      await open(ITEMS);
-      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
-      expect(MY_ITEMS_ORDER.filter(isChecked)).toEqual([]);
-      expect(actionNames()).toEqual(['Add new item']);
-
-      await tapRow('gutter cleaning');
-      dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      await settle();
-
-      expect(results()).toStrictEqual([{ kind: 'closed' }, { kind: 'closed' }]);
-      expect(pickerShown()).toBe(false);
-    });
-
+  describe('Add new item', () => {
     it("gives the focus back to the caller's button on close after Add new item and Cancel", async () => {
       // The caller's button that opens the picker, outside the picker as on the Estimate.
       const opener = document.createElement('button');
@@ -540,7 +774,7 @@ describe('ItemPicker', () => {
       }
     });
 
-    it('returns one item when Save and a second submit come in the same tick with Save to My Items unchecked', async () => {
+    it('adds one item when Save and a second submit come in the same tick with Save to My Items unchecked', async () => {
       await open(ITEMS);
       await tapButton('Add new item');
       const form = [...root().querySelectorAll<HTMLElement>('[role="dialog"]')].find(
@@ -590,7 +824,13 @@ describe('ItemPicker', () => {
       formElement.requestSubmit();
       await settle();
 
+      // The picker comes back with the one new item ticked (the BA's answer of 2 Dec); Save returns it.
       expect(createItem).not.toHaveBeenCalled();
+      expect(results()).toStrictEqual([]);
+      expect(
+        rows().filter((candidate) => text(candidate).includes('Gutter cleaning')),
+      ).toHaveLength(1);
+      await tapButton('Save');
       expect(results()).toStrictEqual([
         {
           kind: 'added',
@@ -601,7 +841,40 @@ describe('ItemPicker', () => {
       ]);
     });
 
-    it('returns one result even when the form reports two before the caller removes the picker', async () => {
+    it('shows "Saved to My Items." once and adds one item when the form reports two saves before the picker shows again', async () => {
+      const showToast = vi.spyOn(TestBed.inject(ToastService), 'show');
+      await open(ITEMS);
+      await tapButton('Add new item');
+      const form = fixture.debugElement.query(By.directive(ItemForm));
+      const created = {
+        id: 'id-new',
+        name: 'Gutter cleaning',
+        unitPrice: 120,
+        type: CatalogItemType.Service,
+        taxStatus: TaxStatus.Taxable,
+        version: 0,
+      };
+
+      form.triggerEventHandler('saved', created);
+      form.triggerEventHandler('saved', created);
+      await settle();
+
+      expect(showToast.mock.calls).toEqual([['Saved to My Items.']]);
+      expect(
+        rows().filter((candidate) => text(candidate).includes('Gutter cleaning')),
+      ).toHaveLength(1);
+      await tapButton('Save');
+      expect(results()).toStrictEqual([
+        {
+          kind: 'added',
+          items: [
+            { name: 'Gutter cleaning', unitPrice: 120, type: 'Service', taxStatus: 'Taxable' },
+          ],
+        },
+      ]);
+    });
+
+    it('adds one item even when the form reports two before the picker shows again', async () => {
       await open(ITEMS);
       await tapButton('Add new item');
       const form = fixture.debugElement.query(By.directive(ItemForm));
@@ -617,6 +890,11 @@ describe('ItemPicker', () => {
       form.triggerEventHandler('entered', typed);
       await settle();
 
+      expect(results()).toStrictEqual([]);
+      expect(
+        rows().filter((candidate) => text(candidate).includes('Gutter cleaning')),
+      ).toHaveLength(1);
+      await tapButton('Save');
       expect(results()).toStrictEqual([
         {
           kind: 'added',
@@ -625,6 +903,27 @@ describe('ItemPicker', () => {
           ],
         },
       ]);
+    });
+  });
+
+  describe('items already on the Estimate (BA decision, 2 Dec 2026)', () => {
+    it('stay in the list, inactive and read as "Already added"; a tap ticks nothing and Save stays inactive', async () => {
+      fixture.componentInstance.unavailable.set([PAINT.id]);
+      await open(ITEMS);
+
+      expect(rowNames()).toContain('Paint touch-up');
+      const paint = row('Paint touch-up');
+      expect(paint.getAttribute('aria-disabled')).toBe('true');
+      expect(text(paint)).toContain('Already added');
+      expect(row('AC repair').getAttribute('aria-disabled')).toBeNull();
+
+      await tapRow('Paint touch-up');
+
+      expect(isChecked('Paint touch-up')).toBe(false);
+      expect(saveInactive()).toBe(true);
+      await tapRow('AC repair');
+      await tapButton('Save');
+      expect(results()).toStrictEqual([{ kind: 'added', items: [returned(AC_REPAIR)] }]);
     });
   });
 });

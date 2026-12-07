@@ -21,6 +21,21 @@ public sealed class EstimateValidatorTests
         Assert.Equal([new EstimateError(EstimateErrorCodes.ItemsRequired, "items")], EstimateValidator.Validate([]));
     }
 
+    [Fact]
+    public void Twenty_valid_items_have_no_errors()
+    {
+        Assert.Empty(EstimateValidator.Validate([.. Enumerable.Repeat(Valid, 20)]));
+    }
+
+    [Fact]
+    public void More_than_20_items_is_only_too_many_items_on_items_and_the_item_fields_are_not_checked()
+    {
+        IReadOnlyList<EstimateItemInput?> items = [Valid with { Name = null, Quantity = 0 }, null, .. Enumerable.Repeat(Valid, 19)];
+
+        Assert.Equal(21, items.Count);
+        Assert.Equal([new EstimateError(EstimateErrorCodes.TooManyItems, "items")], EstimateValidator.Validate(items));
+    }
+
     [Theory]
     [InlineData(null, EstimateItemErrorCodes.NameRequired)]
     [InlineData("", EstimateItemErrorCodes.NameRequired)]
@@ -80,7 +95,9 @@ public sealed class EstimateValidatorTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void A_quantity_of_0_or_less_is_out_of_range_and_a_missing_one_is_required(int quantity)
+    [InlineData(1000)]
+    [InlineData(int.MaxValue)]
+    public void A_quantity_out_of_1_to_999_is_out_of_range_and_a_missing_one_is_required(int quantity)
     {
         Assert.Equal(
             [new EstimateError(EstimateItemErrorCodes.QuantityOutOfRange, "items[0].quantity")],
@@ -88,6 +105,12 @@ public sealed class EstimateValidatorTests
         Assert.Equal(
             [new EstimateError(EstimateItemErrorCodes.QuantityRequired, "items[0].quantity")],
             EstimateValidator.Validate([Valid with { Quantity = null }]));
+    }
+
+    [Fact]
+    public void A_quantity_of_1_and_of_999_is_allowed()
+    {
+        Assert.Empty(EstimateValidator.Validate([Valid with { Quantity = 1 }, Valid with { Quantity = 999 }]));
     }
 
     [Fact]
@@ -118,6 +141,7 @@ public sealed class EstimateValidatorTests
     public void The_item_codes_have_the_published_strings()
     {
         Assert.Equal("estimate.items_required", EstimateErrorCodes.ItemsRequired);
+        Assert.Equal("estimate.too_many_items", EstimateErrorCodes.TooManyItems);
         Assert.Equal("estimate.already_exists", EstimateErrorCodes.AlreadyExists);
         Assert.Equal("estimate.item_name_required", EstimateItemErrorCodes.NameRequired);
         Assert.Equal("estimate.item_name_too_long", EstimateItemErrorCodes.NameTooLong);

@@ -9,7 +9,8 @@ namespace ServiceProvider.Application.Estimates.CreateEstimate;
 /// <summary>
 /// Makes the Draft Estimate of a Job (Story 4.1, Design Note 4.1-T1, section 2). The checks run in this order: the Job is
 /// missing or another Provider's (not found), Canceled (<c>job.locked</c>), Completed (<c>job.completed_locked</c>), already
-/// has an Estimate (<c>estimate.already_exists</c>), no Line items, then every Line item field at once.
+/// has an Estimate (<c>estimate.already_exists</c>), no Line items, more than <see cref="EstimateRules.MaxItems"/> Line items
+/// (<c>estimate.too_many_items</c>, Design Note 4.2-T1), then every Line item field at once.
 /// </summary>
 public sealed class CreateEstimateCommandHandler(
     IJobRepository jobRepository,

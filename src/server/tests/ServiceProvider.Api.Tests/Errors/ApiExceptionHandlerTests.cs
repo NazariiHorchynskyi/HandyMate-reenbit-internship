@@ -29,4 +29,22 @@ public sealed class ApiExceptionHandlerTests
         Assert.Equal(ErrorCodes.Unexpected, json.RootElement.GetProperty("code").GetString());
         Assert.Equal(500, json.RootElement.GetProperty("status").GetInt32());
     }
+
+    [Fact]
+    public async Task A_body_over_the_size_limit_is_the_bare_400_validation_failed()
+    {
+        var handler = new ApiExceptionHandler(NullLogger<ApiExceptionHandler>.Instance);
+        var context = new DefaultHttpContext();
+        await using var body = new MemoryStream();
+        context.Response.Body = body;
+
+        var handled = await handler.TryHandleAsync(
+            context, new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge), CancellationToken.None);
+
+        Assert.True(handled);
+        Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
+        using var json = JsonDocument.Parse(body.ToArray());
+        Assert.Equal(ErrorCodes.ValidationFailed, json.RootElement.GetProperty("code").GetString());
+        Assert.False(json.RootElement.TryGetProperty("errors", out var errors) && errors.ValueKind != JsonValueKind.Null);
+    }
 }

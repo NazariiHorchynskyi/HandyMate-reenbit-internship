@@ -16,9 +16,11 @@ import {
   ProviderProfileResponse,
 } from '../../api/generated/api-client';
 import { AppHistoryService } from '../../layout/provider-shell/app-history.service';
+import { CatalogItem } from '../../shared/items/catalog-item';
 import { ScreenHeader } from '../../layout/provider-shell/screen-header/screen-header';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { accessibleName, text } from '../jobs/jobs.testing';
+import { EstimateLineItem } from './estimate-views';
 
 export { accessibleName, text };
 
@@ -111,6 +113,34 @@ export const ITEMS: readonly CreateEstimateItemRequest[] = [
     taxable: true,
     quantity: 1,
   },
+];
+
+/** `ITEMS` as rows of the form: each with a local id, as the sheet holds them. */
+export const LINE_ITEMS: readonly EstimateLineItem[] = ITEMS.map(
+  (item, index) => ({ ...item, id: `row-${index}` }) as unknown as EstimateLineItem,
+);
+
+/** The Provider's My Items for the picker: the three of `ITEMS` and a fourth, "Supply line". */
+export const CATALOG_ITEMS: readonly CatalogItem[] = [
+  ...ITEMS.map(
+    (item, index) =>
+      ({
+        id: `c-${index}`,
+        name: item.name,
+        unitPrice: item.unitPrice,
+        type: item.type,
+        taxStatus: item.taxable ? 'Taxable' : 'NotTaxable',
+        version: 0,
+      }) as unknown as CatalogItem,
+  ),
+  {
+    id: 'c-3',
+    name: 'Supply line',
+    unitPrice: 14,
+    type: CatalogItemType.Material,
+    taxStatus: 'Taxable',
+    version: 0,
+  } as unknown as CatalogItem,
 ];
 
 /** The saved Draft E-0001 with `ITEMS`, as `POST` and `GET` answer it. */

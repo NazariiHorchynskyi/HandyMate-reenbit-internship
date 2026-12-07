@@ -10,6 +10,7 @@ import { Checkbox } from './checkbox';
       [hint]="hint()"
       [(checked)]="checked"
       [disabled]="disabled()"
+      [card]="card()"
     />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -18,6 +19,7 @@ class Host {
   readonly hint = signal<string | undefined>('Uncheck for a one-time item');
   readonly checked = signal(true);
   readonly disabled = signal(false);
+  readonly card = signal(false);
 }
 
 describe('Checkbox', () => {
@@ -87,6 +89,30 @@ describe('Checkbox', () => {
     await settle();
 
     expect(box().checked).toBe(false);
+  });
+
+  it('with card, puts the box, label and hint on one card that toggles on a tap and stays when unchecked', async () => {
+    fixture.componentInstance.card.set(true);
+    await settle();
+
+    // The card is a look (light blue, bold label): found by its class, the one exception (Design Note 4.2-T2 tests).
+    const card = root().querySelector<HTMLElement>('.card');
+    if (!card) {
+      throw new Error('No card around the checkbox');
+    }
+    expect(card.contains(box())).toBe(true);
+    expect(card.textContent).toContain('Save to My Items');
+    expect(card.textContent).toContain('Uncheck for a one-time item');
+
+    card.click();
+    await settle();
+    expect(box().checked).toBe(false);
+    expect(fixture.componentInstance.checked()).toBe(false);
+    expect(root().querySelector('.card')).toBe(card);
+
+    card.click();
+    await settle();
+    expect(box().checked).toBe(true);
   });
 
   it('can not be changed while disabled', async () => {

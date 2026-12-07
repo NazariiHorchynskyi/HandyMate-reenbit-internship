@@ -1,7 +1,9 @@
 @use 'fields' as *;
 @use 'functions' as *;
 
-// The look of the My Items row (shared/items/item-row), not a button: the editable row comes with 4.2.
+// Layouts: layouts/estimate-line-items/form_items_added_360, form_quantity_360, form_quantity_max_360,
+// form_large_text_360. One white card in the look of the My Items row and the picker row (no button over it); the chip
+// is under the price in both modes, so a row is the same before and after Save.
 :host {
   display: block;
   box-sizing: border-box;
@@ -14,22 +16,34 @@
   overflow-wrap: break-word;
 }
 
+// Read-only: the badge on the left, the name, the price and the chip under it.
 .row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas:
-    'badge name name'
-    'badge price tax';
-  gap: 0 var(--spacing-3);
+    'badge name'
+    'badge price'
+    'badge tax';
+  gap: var(--spacing-1) var(--spacing-3);
   align-items: center;
   min-height: rem(70px);
   padding: var(--spacing-3);
+}
+
+// Editable: ✕ in the top-right corner and the stepper under it, at the end of the price and chip lines.
+.row.editable {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'badge name remove'
+    'badge price stepper'
+    'badge tax stepper';
 }
 
 .badge {
   @include typography('label');
 
   grid-area: badge;
+  align-self: start;
   box-sizing: border-box;
   display: grid;
   place-items: center;
@@ -38,12 +52,19 @@
   border-radius: var(--rounded-full);
   color: var(--color-primary);
   background-color: var(--color-primary-tint);
+
+  // S (Service) is amber, M (Material) blue: the colors of the Item picker.
+  &.service {
+    color: var(--color-warning);
+    background-color: var(--color-warning-tint);
+  }
 }
 
 .name {
   @include typography('body-strong');
 
   grid-area: name;
+  align-self: start;
 }
 
 .price {
@@ -59,8 +80,8 @@
   @include typography('meta');
 
   grid-area: tax;
-  justify-self: end;
-  padding: 0 var(--spacing-2);
+  justify-self: start;
+  padding: 0 var(--spacing-3);
   border-radius: var(--rounded-full);
   color: var(--color-neutral-chip);
   background-color: var(--color-neutral-tint);
@@ -72,19 +93,120 @@
   }
 }
 
-// Under 16 rem (large text: the row in the sheet is about 18 rem wide at normal text, narrower than a My Items row)
-// the badge takes a row of its own and the name, the price and the chip get the whole width under it, so words are
-// not cut (the layout keeps the badge on the left; at 200% that leaves too little room in the sheet).
+// ✕: a 48 px tap target whose glyph sits in the corner of the card.
+.remove {
+  grid-area: remove;
+  justify-self: end;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--spacing-tap-target);
+  height: var(--spacing-tap-target);
+  margin: calc(-1 * var(--spacing-3)) calc(-1 * var(--spacing-3)) calc(-1 * var(--spacing-3)) 0;
+  padding: 0;
+  border: 0;
+  color: var(--color-ink-secondary);
+  background: none;
+  cursor: pointer;
+}
+
+// − 1 +: one outlined control, 48 px tall, a 48 px button at each end.
+.stepper {
+  grid-area: stepper;
+  align-self: center;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--spacing-tap-target);
+  border: 2px solid var(--color-primary);
+  border-radius: var(--rounded-md);
+}
+
+.step {
+  @include typography('title');
+
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--spacing-tap-target);
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rounded-sm);
+  color: var(--color-primary);
+  background: none;
+  cursor: pointer;
+
+  // Inactive at the limit: dimmed, still in the Tab order; the tap does nothing.
+  &[aria-disabled='true'] {
+    color: var(--color-ink-disabled);
+    cursor: default;
+  }
+}
+
+.quantity {
+  @include typography('body-strong');
+
+  min-width: 2ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+// "You can add up to 999 of one item.": red, with an error icon, under the row's content.
+.limit {
+  @include typography('meta');
+
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+  margin: 0;
+  padding: 0 var(--spacing-3) var(--spacing-3);
+  color: var(--color-danger);
+}
+
+.limit-icon {
+  flex: none;
+  width: rem(20px);
+  height: rem(20px);
+}
+
+// Under 16 rem (large text: the row in the sheet is about 18 rem wide at normal text) the badge and ✕ share the first
+// line and the name, the price, the chip and the stepper get the whole width under them, so words are not cut
+// (layouts/estimate-line-items/form_large_text_360).
 @container (max-width: 16rem) {
-  .row {
+  .row,
+  .row.editable {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'badge'
       'name'
       'price'
-      'tax';
+      'tax'
+      'stepper';
     row-gap: var(--spacing-1);
     justify-items: start;
+  }
+
+  .row.editable {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'badge remove'
+      'name name'
+      'price price'
+      'tax tax'
+      'stepper stepper';
+  }
+
+  .remove {
+    align-self: start;
+  }
+
+  .stepper {
+    justify-self: start;
+    margin-block-start: var(--spacing-2);
   }
 
   // The chip stays inside the card: at 200% "Not taxable" is wider than a narrow card, so it wraps between its words
@@ -92,7 +214,6 @@
   // two lines get rounded corners that do not cut the text.
   .tax {
     box-sizing: border-box;
-    justify-self: start;
     max-width: 100%;
     border-radius: 0.7em;
     white-space: normal;

@@ -89,25 +89,36 @@ public sealed partial class ErrorCodesTests
     }
 
     [Fact]
-    public void The_published_Estimate_codes_are_the_two_the_client_has_texts_for()
+    public void Every_Estimate_code_from_Application_is_published()
     {
         var estimateCodes = CodesOf(typeof(EstimateErrorCodes));
 
-        Assert.Equal(2, estimateCodes.Length);
+        Assert.NotEmpty(estimateCodes);
         Assert.All(estimateCodes, code => Assert.Contains(code, ErrorCodes.All));
         Assert.Equal("estimate.items_required", ErrorCodes.EstimateItemsRequired);
         Assert.Equal("estimate.already_exists", ErrorCodes.EstimateAlreadyExists);
+        Assert.Equal("estimate.too_many_items", ErrorCodes.EstimateTooManyItems);
         Assert.Equal(EstimateErrorCodes.ItemsRequired, ErrorCodes.EstimateItemsRequired);
         Assert.Equal(EstimateErrorCodes.AlreadyExists, ErrorCodes.EstimateAlreadyExists);
+        Assert.Equal(EstimateErrorCodes.TooManyItems, ErrorCodes.EstimateTooManyItems);
     }
 
     [Fact]
-    public void The_Estimate_item_field_codes_are_not_published_until_the_form_gives_them_texts()
+    public void Every_Estimate_item_field_code_from_Application_is_published()
     {
         var itemCodes = CodesOf(typeof(EstimateItemErrorCodes));
 
-        Assert.Equal(9, itemCodes.Length);
-        Assert.All(itemCodes, code => Assert.DoesNotContain(code, ErrorCodes.All));
+        Assert.NotEmpty(itemCodes);
+        Assert.All(itemCodes, code => Assert.Contains(code, ErrorCodes.All));
+        Assert.Equal(EstimateItemErrorCodes.NameRequired, ErrorCodes.EstimateItemNameRequired);
+        Assert.Equal(EstimateItemErrorCodes.NameTooLong, ErrorCodes.EstimateItemNameTooLong);
+        Assert.Equal(EstimateItemErrorCodes.NameInvalid, ErrorCodes.EstimateItemNameInvalid);
+        Assert.Equal(EstimateItemErrorCodes.PriceRequired, ErrorCodes.EstimateItemPriceRequired);
+        Assert.Equal(EstimateItemErrorCodes.PriceOutOfRange, ErrorCodes.EstimateItemPriceOutOfRange);
+        Assert.Equal(EstimateItemErrorCodes.TypeRequired, ErrorCodes.EstimateItemTypeRequired);
+        Assert.Equal(EstimateItemErrorCodes.TaxableRequired, ErrorCodes.EstimateItemTaxableRequired);
+        Assert.Equal(EstimateItemErrorCodes.QuantityRequired, ErrorCodes.EstimateItemQuantityRequired);
+        Assert.Equal(EstimateItemErrorCodes.QuantityOutOfRange, ErrorCodes.EstimateItemQuantityOutOfRange);
     }
 
     [Fact]

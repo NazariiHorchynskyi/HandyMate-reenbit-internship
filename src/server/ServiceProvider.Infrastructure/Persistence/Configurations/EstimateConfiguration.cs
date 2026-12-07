@@ -1,4 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Globalization;
+
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 using ServiceProvider.Domain.CatalogItems;
@@ -27,6 +29,8 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
 
     private const string StatusCheckName = "CK_Estimates_Status";
 
+    private const string QuantityCheckName = "CK_EstimateLineItems_Quantity";
+
     /// <summary>The unique index on the Job: a second Estimate for a Job (a double tap) breaks it.</summary>
     public const string JobIdIndexName = "IX_Estimates_JobId";
 
@@ -35,6 +39,9 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
 
     private static readonly string StatusCheckSql =
         $"[Status] IN ({string.Join(", ", Enum.GetNames<EstimateStatus>().Select(name => $"N'{name}'"))})";
+
+    private static readonly string QuantityCheckSql =
+        string.Create(CultureInfo.InvariantCulture, $"[Quantity] BETWEEN 1 AND {EstimateRules.QuantityMax}");
 
     public void Configure(EntityTypeBuilder<Estimate> builder)
     {
@@ -80,7 +87,9 @@ internal sealed class EstimateConfiguration : IEntityTypeConfiguration<Estimate>
         // because an owned type cannot be queried on its own. No Provider of their own, like the Visits of a Job.
         builder.OwnsMany(estimate => estimate.Items, items =>
         {
-            items.ToTable("EstimateLineItems");
+            // The database refuses a quantity outside the Domain's range (Design Note 4.2-T1), as a last guard behind the
+            // Domain. Built from EstimateRules, so a new limit changes the model and needs a migration that changes the CHECK.
+            items.ToTable("EstimateLineItems", table => table.HasCheckConstraint(QuantityCheckName, QuantityCheckSql));
             items.WithOwner().HasForeignKey(item => item.EstimateId);
             items.HasKey(item => item.Id);
             items.Property(item => item.Id).ValueGeneratedNever();

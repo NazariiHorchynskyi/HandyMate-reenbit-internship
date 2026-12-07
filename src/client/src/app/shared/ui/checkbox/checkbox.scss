@@ -20,6 +20,23 @@
   &:has(.box:disabled) {
     cursor: default;
   }
+
+  // The Save to My Items card (layouts/estimate-line-items/add_new_item_360, Design Note 4.2-T2 build, section 4.2):
+  // light blue, ticked or not, 12 × 16 px padding; the label bold.
+  &.card {
+    padding: var(--spacing-3) var(--spacing-4);
+    border-radius: var(--rounded-md);
+    background-color: var(--color-primary-tint);
+
+    .label {
+      @include typography('body-strong');
+    }
+
+    // High contrast: the fill is gone, so a border keeps the card's edge.
+    @media (forced-colors: active) {
+      border: rem(1px) solid CanvasText;
+    }
+  }
 }
 
 // A 24 px box with a 6 px radius: a 2 px ink-secondary border, or a primary fill with a white check.

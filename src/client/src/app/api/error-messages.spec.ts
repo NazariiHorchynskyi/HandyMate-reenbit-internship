@@ -178,6 +178,60 @@ describe('Customer card texts (Story 2.1)', () => {
   });
 });
 
+// Estimate texts (Design Note 4.2-T1, section 2). Name, price, type and tax reuse the My Items texts.
+describe('Estimate texts', () => {
+  it.each([
+    [ApiProblemDetailsCode.Estimate_too_many_items, 'An estimate can have up to 20 items.'],
+    [ApiProblemDetailsCode.Estimate_item_name_required, 'Add an item name.'],
+    [ApiProblemDetailsCode.Estimate_item_name_too_long, 'Use 100 characters or fewer.'],
+    [ApiProblemDetailsCode.Estimate_item_name_invalid, 'Keep the item name on one line.'],
+    [ApiProblemDetailsCode.Estimate_item_price_required, 'Enter a price.'],
+    [
+      ApiProblemDetailsCode.Estimate_item_price_out_of_range,
+      'Enter a price from $0.00 to $999,999.99.',
+    ],
+    [ApiProblemDetailsCode.Estimate_item_type_required, 'Choose Service or Material.'],
+    [ApiProblemDetailsCode.Estimate_item_taxable_required, 'Choose Taxable or Not taxable.'],
+    [ApiProblemDetailsCode.Estimate_item_quantity_required, 'Enter a quantity.'],
+    [ApiProblemDetailsCode.Estimate_item_quantity_out_of_range, 'Enter a quantity from 1 to 999.'],
+  ])('uses the agreed text for %s', (code, text) => {
+    expect(errorMessageFor(code)).toBe(text);
+  });
+
+  it.each([
+    [
+      ApiProblemDetailsCode.Estimate_item_name_required,
+      ApiProblemDetailsCode.Catalog_item_name_required,
+    ],
+    [
+      ApiProblemDetailsCode.Estimate_item_name_too_long,
+      ApiProblemDetailsCode.Catalog_item_name_too_long,
+    ],
+    [
+      ApiProblemDetailsCode.Estimate_item_name_invalid,
+      ApiProblemDetailsCode.Catalog_item_name_invalid,
+    ],
+    [
+      ApiProblemDetailsCode.Estimate_item_price_required,
+      ApiProblemDetailsCode.Catalog_item_price_required,
+    ],
+    [
+      ApiProblemDetailsCode.Estimate_item_price_out_of_range,
+      ApiProblemDetailsCode.Catalog_item_price_out_of_range,
+    ],
+    [
+      ApiProblemDetailsCode.Estimate_item_type_required,
+      ApiProblemDetailsCode.Catalog_item_type_required,
+    ],
+    [
+      ApiProblemDetailsCode.Estimate_item_taxable_required,
+      ApiProblemDetailsCode.Catalog_item_tax_status_required,
+    ],
+  ])('reads %s the same as the My Items code %s', (code, catalogCode) => {
+    expect(errorMessageFor(code)).toBe(errorMessageFor(catalogCode));
+  });
+});
+
 describe('errorMessageFor', () => {
   it.each(Object.entries(ERROR_MESSAGES))('returns the text for %s', (code, text) => {
     expect(errorMessageFor(code)).toBe(text);

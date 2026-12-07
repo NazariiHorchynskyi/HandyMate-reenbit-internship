@@ -310,6 +310,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t1-estimate-create-and-read-endpoints.md`
   summary: Set an upper limit for a Line item's quantity (for example 9,999) together with the 20-item limit in Story 4.2, after asking the BA/QA intern.
   evidence: Design note 4.1-T1 (questions for the BA/QA intern): `quantity` is only checked as above 0, so `int.MaxValue` is accepted and the subtotal reaches about 2 trillion, past the exact range of JavaScript numbers; the item count limit also comes in 4.2.
+  closed: Done in 4.2-T1 (`spec-4-2-t1-estimate-line-item-limits.md`, issue #360): the BA set the limit at 999. `EstimateRules.QuantityMax = 999` and `MaxItems = 20` are checked by `EstimateValidator` (`estimate.item_quantity_out_of_range`, `estimate.too_many_items`), guarded in `Estimate.Create` and by the CHECK `CK_EstimateLineItems_Quantity` (migration `AddEstimateLineItemQuantityCheck`); the largest subtotal is about $19.98 billion, far inside the exact range of JavaScript numbers.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t1-estimate-line-item-limits.md`
+  summary: Update `.claude/rules/server.md`: the Line item codes are now published, and `EstimateRules.cs` has `MaxItems` and `QuantityMax`.
+  evidence: Review of 4.2-T1: the Application/Estimates entry still says "the Line item codes are not published in the Api yet"; CLAUDE.md flow step 6 updates the rules files.
+  closed: Done in 4.2-T1 after the review (server.md and client.md updated).
 
 ## Deferred from: spec-4-1-t2-estimate-form.md (2026-12-01)
 
@@ -344,3 +350,54 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
   summary: `OVERLAY_EXIT_FALLBACK_MS` (3 s) is a judgment call with no log: a router that goes silent after an Angular update would be hidden behind it. Add a log line when the app has client logging.
   evidence: bmad-review (adversarial lens). The client has no logging or telemetry yet.
+
+## Deferred from: spec-4-2-t2-item-picker-choose-items.md (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: DESIGN.md still describes the toast as a dark block with no icon and the picker's round selection mark; update it once the BA answers whether every toast becomes the white card with the check.
+  evidence: Design note 4.2-T2 build, risks 1 and 2; the rules say DESIGN.md is not edited in a build task.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: The picker's look at 360 px and 200% text (the square box, the limit flag, Cancel and Save, the checkbox row at large text) has no manual check until 4.2-T3 wires the picker into the Estimate form.
+  evidence: Design note 4.2-T2 build, risk 4; the picker has no caller yet.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: Decide what the picker does with no room left (`roomLeft` 0 or below: "You can add 0 more items." today) and whether Add new item respects `roomLeft` (today it returns one more item even at the limit).
+  evidence: The card's BA questions 3 and 2; unverified (medium): depends on whether 4.2-T3 opens the picker when the Estimate is full.
+  closed: The BA's answer of 2 Dec 2026 (question 3): with no room left Add new item is inactive. Built in the review fixes of PR #374 (`design-note-item-picker-choose-items-build.md`, section 10): `roomLeft` 0 or below counts as 0, no row ticks, Add new item is inactive (`aria-disabled`) and its tap shows the limit text; the new items count toward the limit. The text for N = 0 stays with question 2 (entry below).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: Fix the limit text for N = 1 ("You can add 1 more items.") and N = 0 ("You can add 0 more items.", now shown when there is no room left and a row or Add new item is tapped) once the BA gives the wording.
+  evidence: The card's BA question 2, still open after the BA's answer of 2 Dec 2026 to questions 1 and 3.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: Add a test that a second `saved` from the form before the picker is removed shows "Saved to My Items." only once.
+  evidence: `ItemPicker.onItemSaved` guards it, but no test covers it; the form's busy state makes it unreachable today.
+  closed: Tested in the review fixes of PR #374: "shows "Saved to My Items." once and adds one item when the form reports two saves…" in `item-picker.spec.ts`; the guard is now "the form is still open" (`adding`), since the picker no longer returns after the form's Save.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: Add `expect(...toast()?.icon).toBe(false)` to the failure and "Coming soon" toast tests in `provider-sheet.service.spec.ts` and `screen-header.spec.ts` (or check for no `svg` in the outlet in the "Coming soon" test of `provider-shell.spec.ts`).
+  evidence: Their files belong to other developers, who agreed to the one `{ icon: false }` argument only; dropping it there would show a green check on a failure with no failing test.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-2-t2-item-picker-choose-items.md`
+  summary: Add new item is now shown while rows are ticked, and its Save returns only the new item, so the ticked rows are dropped; decide whether the ticked items come too (new one last) and whether the total respects `roomLeft`.
+  evidence: The card's BA question 1 (mockup screen 6); `ItemPicker.onItemAdded` returns `[newItem]`; no test ticks rows before Add new item (bmad-review, edge-case and adversarial lenses).
+  closed: The BA's answer of 2 Dec 2026 (question 1): after Add new item and Save the picker comes back with the earlier ticks kept and the new item ticked on top; the picker's Save returns them all in tap order, within `roomLeft`. Built and tested in the review fixes of PR #374 (`design-note-item-picker-choose-items-build.md`, section 10).
+
+## Deferred from: the review fixes of PR #374 (4.2-T2, 2026-12-02)
+
+- source_spec: `docs/design/epic4/story2/design-note-item-picker-choose-items-build.md` (section 10)
+  summary: A new item saved to My Items gets a picker-only id (`new-N`), not the server's id; if a caller ever reloads `items` while the picker is open, the item shows twice and both rows can be ticked.
+  evidence: Real (low), from `bmad-review` (edge-case and adversarial lenses). No caller reloads the list while the picker is open (4.2-T3 passes it once); settle in 4.2-T3 if it does.
+
+- source_spec: `docs/design/epic4/story2/design-note-item-picker-choose-items-build.md` (section 10)
+  summary: A `roomLeft` that changes while the picker is open: a raised room leaves an earlier limit text shown until the next untick; a `NaN` room counts as no limit.
+  evidence: Unverified (low), from `bmad-review` (edge-case and adversarial lenses). 4.2-T3 passes a fixed whole number for each opening; a lowered room while the form is open is handled and tested.
+
+- source_spec: `docs/design/epic4/story2/design-note-item-picker-choose-items-build.md` (section 10)
+  summary: With no room left and no items, the empty state still says "Add your first item." while Add new item is inactive; and after the form's Save nothing tells a screen reader that the new item was added and ticked (no toast for a one-time item). Questions for the BA/QA intern.
+  evidence: Real (low), from `bmad-review` (adversarial lens). Depends on whether 4.2-T3 opens the picker when the Estimate is full; the layouts draw neither.
+
+- source_spec: `docs/design/epic4/story2/design-note-item-picker-choose-items-build.md` (section 10)
+  summary: Cancel and Discard on the Add new item form while its save is on its way drop the answer: the item is in My Items with no toast and no row.
+  evidence: Real (low), from before this change (2.5-T2c), from `bmad-review` (adversarial lens); the form's own close rules, not the picker's.

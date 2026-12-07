@@ -3714,7 +3714,7 @@ export interface CreateEstimateItemRequest {
     type: CatalogItemType | undefined;
     /** `true` for a taxable item. Tax itself comes with a later story. */
     taxable: boolean | undefined;
-    /** A whole number above 0, as a JSON number. */
+    /** A whole number from 1 to 999, as a JSON number; outside is `estimate.item_quantity_out_of_range`. A value that is not a JSON whole number in the int range (a string, a fraction, 3000000000) makes the whole body unreadable (`validation.failed` without field errors). */
     quantity: number | undefined;
 
     [key: string]: any;
@@ -3722,7 +3722,7 @@ export interface CreateEstimateItemRequest {
 
 /** Body of `POST /api/jobs/{jobId}/estimates`: the Line items of a new Draft Estimate. No Customer data, address, number, date or status is sent: the server copies the Customer and the Job address and numbers the Estimate. */
 export interface CreateEstimateRequest {
-    /** At least 1 Line item, in the order to show them (a missing or empty list is `estimate.items_required` on `items`); the upper limit comes with the item picker. */
+    /** 1 to 20 Line items, in the order to show them. A missing or empty list is `estimate.items_required` and more than 20 is `estimate.too_many_items`, both on `items` without item field errors. */
     items: CreateEstimateItemRequest[] | undefined;
 
     [key: string]: any;
@@ -4419,8 +4419,18 @@ export enum ApiFieldErrorCode {
     Job_not_canceled = "job.not_canceled",
     Job_locked = "job.locked",
     Estimate_items_required = "estimate.items_required",
+    Estimate_too_many_items = "estimate.too_many_items",
     Estimate_already_exists = "estimate.already_exists",
     Job_cannot_be_deleted = "job.cannot_be_deleted",
+    Estimate_item_name_required = "estimate.item_name_required",
+    Estimate_item_name_too_long = "estimate.item_name_too_long",
+    Estimate_item_name_invalid = "estimate.item_name_invalid",
+    Estimate_item_price_required = "estimate.item_price_required",
+    Estimate_item_price_out_of_range = "estimate.item_price_out_of_range",
+    Estimate_item_type_required = "estimate.item_type_required",
+    Estimate_item_taxable_required = "estimate.item_taxable_required",
+    Estimate_item_quantity_required = "estimate.item_quantity_required",
+    Estimate_item_quantity_out_of_range = "estimate.item_quantity_out_of_range",
 }
 
 export enum ApiProblemDetailsCode {
@@ -4499,8 +4509,18 @@ export enum ApiProblemDetailsCode {
     Job_not_canceled = "job.not_canceled",
     Job_locked = "job.locked",
     Estimate_items_required = "estimate.items_required",
+    Estimate_too_many_items = "estimate.too_many_items",
     Estimate_already_exists = "estimate.already_exists",
     Job_cannot_be_deleted = "job.cannot_be_deleted",
+    Estimate_item_name_required = "estimate.item_name_required",
+    Estimate_item_name_too_long = "estimate.item_name_too_long",
+    Estimate_item_name_invalid = "estimate.item_name_invalid",
+    Estimate_item_price_required = "estimate.item_price_required",
+    Estimate_item_price_out_of_range = "estimate.item_price_out_of_range",
+    Estimate_item_type_required = "estimate.item_type_required",
+    Estimate_item_taxable_required = "estimate.item_taxable_required",
+    Estimate_item_quantity_required = "estimate.item_quantity_required",
+    Estimate_item_quantity_out_of_range = "estimate.item_quantity_out_of_range",
 }
 
 export interface FileParameter {

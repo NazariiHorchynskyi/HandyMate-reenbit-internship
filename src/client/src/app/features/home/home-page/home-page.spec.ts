@@ -97,6 +97,7 @@ function job(id: string): JobResponse {
     createdOn: '2026-11-18',
     canceledOn: undefined,
     paidOn: undefined,
+    estimate: undefined,
     customer: {
       id: 'c-oak-lane',
       name: 'Oak Lane Rentals',
@@ -106,7 +107,6 @@ function job(id: string): JobResponse {
     address: '48 Pine Ave, Austin, TX',
     description: `Job ${id}`,
     visits: [],
-    estimate: undefined,
     version: 0,
     canBeDeleted: true,
     hasDraftDocuments: false,

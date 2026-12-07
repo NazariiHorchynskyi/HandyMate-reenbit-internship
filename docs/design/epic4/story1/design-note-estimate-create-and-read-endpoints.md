@@ -30,12 +30,12 @@ The server side of creating an Estimate from a Job: `POST /api/jobs/{jobId}/esti
 
 | Field | Type | Null? | Rule |
 | --- | --- | --- | --- |
-| `items` | array | no | At least 1 (`estimate.items_required`); the upper limit comes in 4.2 |
+| `items` | array | no | 1 to 20 (`estimate.items_required`; above 20 is `estimate.too_many_items` on `items`, Design Note 4.2-T1) |
 | `items[].name` | string | no | Trimmed, one line, up to 100 characters (as My Items) |
 | `items[].unitPrice` | decimal | no | 0 to 999,999.99, at most 2 decimals (the My Items rule); stored as `decimal(18,2)` |
 | `items[].type` | `Service`, `Material` | no | A string, as `CatalogItemType` |
 | `items[].taxable` | boolean | no | `true` is `TaxStatus.Taxable` |
-| `items[].quantity` | integer | no | `> 0` |
+| `items[].quantity` | integer | no | 1 to 999, whole number; outside is `estimate.item_quantity_out_of_range` (Design Note 4.2-T1) |
 
 There is no Customer data, address, number, date or status in the body. Success is `201` with the Estimate below and `Location: /api/estimates/{id}`.
 
