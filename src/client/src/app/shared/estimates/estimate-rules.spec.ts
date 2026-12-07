@@ -37,6 +37,7 @@ const ESTIMATE = {
   status: EstimateStatus.Draft,
   createdOn: '2026-11-20',
   total: 187.43,
+  version: 0,
 };
 
 describe('canAddEstimate', () => {
