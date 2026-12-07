@@ -27,4 +27,20 @@ public sealed class EstimateLimitsSchemaTransformerTests
         Assert.Equal(20, EstimateRules.MaxItems);
         Assert.Equal(999, EstimateRules.QuantityMax);
     }
+
+    [Theory]
+    [InlineData("UpdateEstimateRequest")]
+    [InlineData("ReviseEstimateRequest")]
+    public async Task The_edit_and_the_revise_publish_1_to_20_items_as_the_create(string schema)
+    {
+        using var factory = new ApiFactory("Development");
+        using var client = factory.CreateClient();
+
+        var document = await client.GetStringAsync(new Uri("/openapi/v1.json", UriKind.Relative), CancellationToken.None);
+
+        using var json = JsonDocument.Parse(document);
+        var items = json.RootElement.GetProperty("components").GetProperty("schemas").GetProperty(schema).GetProperty("properties").GetProperty("items");
+        Assert.Equal(1, items.GetProperty("minItems").GetInt32());
+        Assert.Equal(EstimateRules.MaxItems, items.GetProperty("maxItems").GetInt32());
+    }
 }

@@ -8,6 +8,7 @@ using ServiceProvider.Application.Estimates.CreateEstimate;
 using ServiceProvider.Application.Estimates.DeleteEstimate;
 using ServiceProvider.Application.Estimates.GenerateEstimateLink;
 using ServiceProvider.Application.Estimates.GetEstimate;
+using ServiceProvider.Application.Estimates.ReviseEstimate;
 using ServiceProvider.Application.Estimates.UpdateEstimate;
 
 namespace ServiceProvider.Api.Controllers;
@@ -22,7 +23,8 @@ public sealed class EstimatesController(
     GetEstimateQueryHandler getEstimateHandler,
     UpdateEstimateCommandHandler updateEstimateHandler,
     DeleteEstimateCommandHandler deleteEstimateHandler,
-    GenerateEstimateLinkCommandHandler generateEstimateLinkHandler) : ControllerBase
+    GenerateEstimateLinkCommandHandler generateEstimateLinkHandler,
+    ReviseEstimateCommandHandler reviseEstimateHandler) : ControllerBase
 {
     private const string GetEstimateRoute = "GetEstimate";
 
@@ -134,6 +136,29 @@ public sealed class EstimatesController(
         return ToActionResult(result);
     }
 
+    /// <summary>Revises a Not approved Estimate of the signed-in Provider: replaces its Line items and makes it a Draft with a working link again (Story 4.11).</summary>
+    /// <remarks>Send the full list of <c>items</c> and the <c>version</c> last read. The Customer did not approve the Estimate; the Provider changes it and sends it again. The answer is <c>200</c> with the Estimate read back (the same body as the read): <c>status</c> <c>Draft</c>, the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), <c>subtotal</c>, <c>tax</c> and <c>total</c> worked out as for a new Estimate, <c>notApprovedOn</c> and <c>customerComment</c> null, the same <c>link</c> working again with <c>linkExpiresAt</c> 7 × 24 hours from now (even when the old link still worked), and <c>version</c> raised by 1, so the Customer's open page reloads; the number, <c>createdOn</c>, the Customer's name and phone, the address and the Job do not change. The same items as stored are allowed and send the same price again. The checks run in this order: a missing or another Provider's Estimate is <c>404 resource.not_found</c>; a <c>version</c> older than the Estimate's is <c>409 resource.changed_elsewhere</c>; an Estimate that is not Not approved (a Draft, Approved or Canceled) is <c>400 validation.failed</c> with <c>estimate.not_revisable</c> on <c>id</c> (the Estimate's state: the client reads it again); no Line item is <c>estimate.items_required</c> on <c>items</c>; more than 20 is <c>estimate.too_many_items</c> on <c>items</c>, without item field errors; then every bad Line item field is reported at once on <c>items[i].field</c> (the rules of a new Estimate); last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 is <c>estimate.tax_rate_required</c> on <c>items</c>. Nothing is saved on an error. A body without <c>version</c>, or with it as text, is <c>400 validation.failed</c> without field errors. A save that lost a race with another change of the Estimate is <c>409 resource.changed_elsewhere</c> and is not repeated. Nothing is sent to the Customer.</remarks>
+    [HttpPost("api/estimates/{id:guid}/revise", Name = "ReviseEstimate")]
+    [RequestSizeLimit(CreateRequestSizeLimit)]
+    [ProducesResponseType<EstimateResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<EstimateResponse>> ReviseAsync(Guid id, ReviseEstimateRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await reviseEstimateHandler.HandleAsync(
+            new ReviseEstimateCommand(id, ToItems(request.Items), request.Version),
+            cancellationToken);
+
+        return ToActionResult(result);
+    }
+
     // A null item stays null, so its errors keep its index.
     private static List<EstimateItemInput?>? ToItems(IReadOnlyList<CreateEstimateItemRequest?>? items) =>
         items?.Select(item => item is null
@@ -161,6 +186,17 @@ public sealed class EstimatesController(
             UpdateEstimateStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
             UpdateEstimateStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             _ => throw new InvalidOperationException($"Unknown {nameof(UpdateEstimateStatus)}: {result.Status}."),
+        };
+
+    private static ActionResult<EstimateResponse> ToActionResult(ReviseEstimateResult result) =>
+        result.Status switch
+        {
+            ReviseEstimateStatus.Changed => EstimateResponse.From(result.Estimate!),
+            // The validator already uses the field names the client sent (items, items[0].name); a refused state names id.
+            ReviseEstimateStatus.Invalid => ValidationFailed(result.Errors),
+            ReviseEstimateStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            ReviseEstimateStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(ReviseEstimateStatus)}: {result.Status}."),
         };
 
     private static ActionResult<EstimateResponse> ToActionResult(GenerateEstimateLinkResult result) =>
