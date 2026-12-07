@@ -12,8 +12,19 @@
     }
     @for (phone of phones(); track $index) {
       <p class="line">
-        @for (part of phone; track $index) {
-          {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+        @if (callablePhones()) {
+          <a class="phone-link" [href]="phone.href">
+            <app-icon class="phone-icon" name="phone" />
+            <span class="phone-text">
+              @for (part of phone.parts; track $index) {
+                {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+              }
+            </span>
+          </a>
+        } @else {
+          @for (part of phone.parts; track $index) {
+            {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+          }
         }
       </p>
     }
@@ -27,7 +38,6 @@
   @if (number(); as n) {
     <div class="number-row">
       <h2 class="number">{{ n.text }}</h2>
-      <app-status-chip [word]="n.word" [family]="n.family" />
     </div>
     <p class="meta">{{ n.created }}</p>
   } @else {
@@ -96,5 +106,10 @@
   </section>
 
   @let t = totals();
-  <app-estimate-totals [subtotal]="t.subtotal" [taxLine]="t.taxLine" [total]="t.total" />
+  <app-estimate-totals
+    [subtotal]="t.subtotal"
+    [taxLine]="t.taxLine"
+    [total]="t.total"
+    [approvedOn]="approvedDate()"
+  />
 </article>

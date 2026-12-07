@@ -17,7 +17,12 @@ const SALES_TAX: EstimateTaxLine = { name: 'Sales tax', rate: 8.25, amount: 7.43
   selector: 'app-estimate-totals-host',
   imports: [EstimateTotals],
   template: `
-    <app-estimate-totals [subtotal]="subtotal()" [total]="total()" [taxLine]="taxLine()" />
+    <app-estimate-totals
+      [subtotal]="subtotal()"
+      [total]="total()"
+      [taxLine]="taxLine()"
+      [approvedOn]="approvedOn()"
+    />
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -25,6 +30,7 @@ class Host {
   readonly subtotal = signal('$275.00');
   readonly total = signal('$282.43');
   readonly taxLine = signal<EstimateTaxLine | null>(SALES_TAX);
+  readonly approvedOn = signal<string | null>(null);
 }
 
 describe('EstimateTotals', () => {
@@ -97,5 +103,16 @@ describe('EstimateTotals', () => {
     expect(whole).toMatch(/Subtotal\s*\$185\.00/);
     expect(whole).toMatch(/Total\s*\$185\.00/);
     expect(whole).not.toMatch(TAX_LINE);
+  });
+
+  // Added in the 4.6-T2 build (Design Note 4.6-T2 build, A1; layout `estimate_approved`).
+  it('shows "Approved on" and the date under Total when it is given, and nothing of it otherwise', async () => {
+    await show(SALES_TAX);
+    expect(text(root())).not.toContain('Approved on');
+
+    fixture.componentInstance.approvedOn.set('11/21/2026');
+    await show(SALES_TAX);
+
+    expect(text(root())).toMatch(/Total\s*\$282\.43\s*Approved on\s*11\/21\/2026/);
   });
 });
