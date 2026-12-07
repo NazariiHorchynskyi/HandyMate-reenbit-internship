@@ -266,7 +266,8 @@ public sealed class Estimate : IProviderOwned
 
     /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>), stops its link and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
     /// <remarks>
-    /// Any other status goes to Canceled, Approved and NotApproved included: the Customer's answer is not kept. This is the rule
+    /// Any other status goes to Canceled, Approved and NotApproved included. The answer fields stay while Canceled and are cleared
+    /// by <see cref="Reactivate"/>, so the Customer's answer does not count after Move to Active. This is the rule
     /// of FR20 (BA decision, 24 Nov 2026): canceling a Job cancels its Estimate, and moving the Job back to Active makes the
     /// Estimate a Draft, so the earlier approval no longer counts (see <see cref="Reactivate"/>). The link stops working at once:
     /// <see cref="LinkExpiresAt"/> is cleared and <see cref="LinkToken"/> kept, as by <see cref="Reactivate"/>, so the Customer page
