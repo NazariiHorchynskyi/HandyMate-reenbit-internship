@@ -1237,6 +1237,26 @@ describe('EstimateFormPage', () => {
       expect(text(root())).toContain(SAVE_ERROR);
     });
 
+    it('a Save refused with the tax rate code (Story 4.3) opens "Set up tax rate", not a refusal or the save banner', async () => {
+      create.mockReturnValue(
+        throwError(() => ({
+          type: 't',
+          title: 'x',
+          status: 400,
+          code: ApiProblemDetailsCode.Validation_failed,
+          errors: [{ field: 'items', code: 'estimate.tax_rate_required' }],
+        })),
+      );
+      await openForm();
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      const whole = text(root());
+      expect(whole).toContain('Set up tax rate');
+      expect(whole).not.toContain(SAVE_ERROR);
+    });
+
     it('a Save refused with a code of another story shows the save banner, not a refusal', async () => {
       create.mockReturnValue(
         throwError(() => ({
