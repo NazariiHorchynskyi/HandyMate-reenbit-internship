@@ -161,3 +161,19 @@ Comparison with 4.6-T2, the closest task (same three steps), and the PR sizes (l
 | C. Build | about 35 min, then QA about 30 min | +994/−81 | page 250, card 120, functions 60, tabs 80, service and routes 40, shell 40, More 10, styles about 200, spec and progress 150: **about +950** |
 
 Step C is the one at risk of the 1,000-line limit; if it goes over, the styles of the tabs reuse `job-tabs.scss` through a shared partial instead of a copy.
+
+## 9. Progress
+### 4.13-T2, steps A and B (layouts, failing tests)
+- **2026-12-07, done.** A: this note, 9 artboards and 9 PNGs in `layouts/estimates-list/` (`1934f5d0`, about 16:10–16:26 with both stops). B: stubs and 43 failing tests, 3,212 passing (`154a099d`, 16:26–16:33), on top of the merged 4.13-T1 endpoint (`0a2b66a9`).
+
+### 4.13-T2, step C (build)
+- **2026-12-07, done** as in section 4, on `task/estimates-tab-build-#419` (from `154a099d`), with `bmad-build` (spec `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`), then `bmad-review`.
+- **Tests:** the tests of `154a099d` pass with no change to what they expect; 2 new `it`s from the review (✕ "Clear search"; the tab panel tied to the tabs). `npm run check` passes: 172 files, **3,269 tests** (the three style budget warnings were there before). Server: `dotnet build -c Release` 0 warnings, `dotnet test` 2,638 passed, 11 skipped as before; `openapi.json` had only line-ending changes and was restored.
+- **Built differently from section 4.3:**
+  - item 7: `MainNav` reads `ScreenHeaderService.activeTab` itself; `provider-shell.ts` is unchanged (the frozen `main-nav.spec.ts` sets the service on a bare `MainNav`). The nav keeps two link branches with one shared body, because the frozen "follows the navigation" test needs `routerLinkActive`.
+  - The page reads the Estimates with a plain subscription, not `rxResource`: a loading resource keeps the app unstable, and the More test that opens this screen waits for stability (as My Items).
+  - The Estimate screen marks More only for a return target under `/more/estimates-and-invoices` (review).
+- **Deferred** (`deferred-work.md`): the copied tabs and list styles; a modified click on a card; the two writers of `active` in the nav; a read on every visit; the smaller list points from the review.
+- **Manual check** on the local stack (`api` and `web` rebuilt), one throwaway account with made-up data, 360 px, normal and 200% text: the tab with cards, search "duct", no match "gazebo", empty, Invoices, More, and the Estimate opened from the list ("‹ Estimates", More marked). They match the PNGs, apart from the Differences of 4.5 (the shared stacked header's spacing) and one more: at 200% text the Estimate screen's worded back reads "‹ Estim…" (the shared back header truncates; 4.6-T2's screen, not this task).
+- **PR size** against `task/estimates-tab-tests-#419`: 21 files, +1,132 / −42 with this section; code and tests +971 / −36, the spec, this note, `deferred-work.md` and the rules file the rest. Over the 1,000 limit (see the summary to the developer).
+- **Actual:** about 1 h 5 min by the clock (16:10–17:15) for all three steps; the estimate was 2.5 h. Step C took about 40 min, 15 of them lost on the screenshot script (the reset-mail limit on the throwaway account).

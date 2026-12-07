@@ -50,22 +50,50 @@ describe('MorePage', () => {
       expect(page().querySelector('h1')).toBeNull();
     });
 
-    it('shows the Settings group with Company profile, My Items, Tax and time zone, then Account, each a link', () => {
-      expect(page().querySelector('h2')?.textContent).toBe('Settings');
-      const rows = [...page().querySelectorAll('ul a')];
-      expect(rows.map((row) => row.textContent?.trim())).toEqual([
-        'Company profile',
-        'My Items',
-        'Tax and time zone',
-        'Account',
+    // Changed in 4.13-T2 (Design Note 4.13-T2, section 4.4 decision 2; UX-DR8): Work, then Settings.
+    it('shows Work (Estimates & Invoices, My Items), then Settings (Company profile, Tax and time zone, Account), each a link', () => {
+      const sections = [...page().querySelectorAll('section')].map((section) => [
+        section.querySelector('h2')?.textContent,
+        [...section.querySelectorAll('ul a')].map((row) => [
+          row.textContent?.trim(),
+          row.getAttribute('href'),
+        ]),
       ]);
-      expect(rows.map((row) => row.getAttribute('href'))).toEqual([
-        '/more/company-profile',
-        '/more/my-items',
-        '/more/tax-and-time-zone',
-        '/more/account',
+      expect(sections).toEqual([
+        [
+          'Work',
+          [
+            ['Estimates & Invoices', '/more/estimates-and-invoices'],
+            ['My Items', '/more/my-items'],
+          ],
+        ],
+        [
+          'Settings',
+          [
+            ['Company profile', '/more/company-profile'],
+            ['Tax and time zone', '/more/tax-and-time-zone'],
+            ['Account', '/more/account'],
+          ],
+        ],
       ]);
       expect(page().querySelector('.empty')).toBeNull();
+    });
+
+    // Added in 4.13-T2 (Design Note 4.13-T2, section 4.2).
+    it('opens Estimates & Invoices when its row is tapped, with "‹ More" and the title', async () => {
+      const row = page().querySelector<HTMLAnchorElement>('a[href="/more/estimates-and-invoices"]');
+      expect(row, 'the Estimates & Invoices row').not.toBeNull();
+      row!.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/more/estimates-and-invoices');
+      expect(TestBed.inject(Title).getTitle()).toBe('Estimates & Invoices');
+      const shell = harness.fixture.nativeElement as HTMLElement;
+      expect(shell.querySelector('app-screen-header h1')?.textContent?.trim()).toBe(
+        'Estimates & Invoices',
+      );
+      expect(shell.querySelector('[aria-label="Back to More"]')).not.toBeNull();
+      expect(shell.querySelector('app-estimates-and-invoices-page')).not.toBeNull();
     });
 
     it('opens Tax and time zone when its row is tapped', async () => {

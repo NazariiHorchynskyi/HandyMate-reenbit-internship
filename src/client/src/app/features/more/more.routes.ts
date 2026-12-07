@@ -10,6 +10,15 @@ export const MORE_ROUTES: Routes = [
     loadChildren: () =>
       import('../company-profile/company-profile.routes').then((m) => m.COMPANY_PROFILE_ROUTES),
   },
+  // Estimates & Invoices (Story 4.13): below the More tab, in the Work group.
+  {
+    path: 'estimates-and-invoices',
+    title: 'Estimates & Invoices',
+    loadChildren: () =>
+      import('../estimates-and-invoices/estimates-and-invoices.routes').then(
+        (m) => m.ESTIMATES_AND_INVOICES_ROUTES,
+      ),
+  },
   // My Items (Story 2.4): the price catalog, below the More tab so the tab stays active and Back returns to More.
   {
     path: 'my-items',

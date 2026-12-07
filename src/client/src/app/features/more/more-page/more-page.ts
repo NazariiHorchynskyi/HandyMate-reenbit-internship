@@ -12,13 +12,22 @@ export interface MoreSection {
   readonly rows: readonly MoreRow[];
 }
 
-/** Company profile (1.7) and Tax and time zone (1.8) add their rows to "Settings", above Account. */
+/**
+ * "Work" (Estimates & Invoices, 4.13; My Items, 2.4), then "Settings" (Company profile, 1.7; Tax and time zone, 1.8;
+ * Account), UX-DR8.
+ */
 export const MORE_SECTIONS: readonly MoreSection[] = [
+  {
+    heading: 'Work',
+    rows: [
+      { label: 'Estimates & Invoices', path: '/more/estimates-and-invoices' },
+      { label: 'My Items', path: '/more/my-items' },
+    ],
+  },
   {
     heading: 'Settings',
     rows: [
       { label: 'Company profile', path: '/more/company-profile' },
-      { label: 'My Items', path: '/more/my-items' },
       { label: 'Tax and time zone', path: '/more/tax-and-time-zone' },
       { label: 'Account', path: '/more/account' },
     ],

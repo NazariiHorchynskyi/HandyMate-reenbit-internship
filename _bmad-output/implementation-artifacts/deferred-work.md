@@ -460,3 +460,27 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-7-t2-customer-estimate-page.md`
   summary: No test pins that the service worker's `enabled` in `app.config.ts` depends on the start path; only `isCustomerPath` and `ngsw-config.json` are tested.
   evidence: Real (low), from the 4.7-T2 verification-gap review. Reverting `enabled` to `!isDevMode()` passes every test; closing it means moving the expression into a pure exported function and testing it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: The Estimates & Invoices screen copies the Jobs list's tabs (`document-tabs` from `job-tabs`) and its list styles (✕ clear, group title, cards gap, skeleton card) instead of sharing them.
+  evidence: Real (low; 4.13-T2 build review, blind hunter). The copy was the Design Note's choice (section 4.3 item 2) to keep Story 3.7's code untouched; a later change to one tablist or list style can drift from the other. Fix: a shared tabs component in `shared/ui` (tab list, id prefix, panel id) and the shared rules in `styles/_list-page.scss`, used by Jobs and Estimates & Invoices.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: Ctrl, Cmd or middle click on an Estimate card opens a new browser tab without the router state, so it shows "‹ Job" and marks Jobs, and `opened` still writes the pending search.
+  evidence: Real (low; desktop only; 4.13-T2 bmad-review, adversarial and edge-case lenses). Every card link that passes a return target in router state (Home's Visit card, the Estimate form's Tax link) has the same gap. Fix: ignore modified clicks in `opened`, and fall back to a return target in the URL if a new tab must keep it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: The main nav, when no tab is requested, marks the tab twice: by `routerLinkActive` and by the `isUrlTab` bindings; and the `@if (activeTab())` switch re-creates the tab links, so a focused tab link loses focus when an Estimate from the list opens or closes.
+  evidence: Possible (low; 4.13-T2 bmad-review, adversarial and edge-case lenses). The two-branch template keeps the frozen "follows the navigation" test green; one link per tab with one computed active flag needs that test reworked first.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: The Estimates tab reads `GET /api/estimates` on every visit, also on ← Back from an Estimate and when it opens on `?tab=invoices`, so Back shows the skeleton again and loses the scroll position.
+  evidence: Real (low; 4.13-T2 bmad-review, adversarial lens). The Jobs and Customers tabs read on every visit the same way. Fix: keep the last list in `EstimatesListService` and refresh it behind the shown list; read only while the Estimates tab is open.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: Smaller points from the 4.13-T2 review: the counter's `role="status"` is created with its text (may not be announced); the card link's accessible name is all its text run together; the order inside a day relies on the server's order with no client test; a created date after the Provider's today would show "Tomorrow"; `?q=` stays in the URL on the Invoices tab and will pre-fill an Invoices search in Epic 5; the tabs stacked at large text do not move with ↑ ↓.
+  evidence: Possible (low; 4.13-T2 bmad-review, adversarial and edge-case lenses). Each matches the Jobs list or the Customers list today; fix them together with the shared tabs and list styles above.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: At 200% text the Estimate screen opened from the Estimates tab shows its worded back as "‹ Estim…": the shared screen header (worded back from 4.6-T2) truncates the label instead of wrapping it.
+  evidence: Real (low; 4.13-T2 manual check, 360 px at 200% text). Not this task's code; fix in `layout/provider-shell/screen-header` so a stacked worded back wraps or fits, as `estimates_large_text` draws "‹ More".
