@@ -423,13 +423,7 @@ The Job's data model and the empty states of the Estimate, Invoice, Expenses and
 
 Another Provider's Job returns "not found" (NFR-8).
 
-**Out of the MVP:** comparing the Estimate and the Invoice (T 1:57:01). It isn't in MVP Scope v1.1. The rules below are kept for later.
-
-Comparison rules `[ASSUMPTION — layout]`:
-- Estimate and Invoice are shown side by side.
-- Each Invoice Line item copied from the Estimate keeps a link to its source line.
-- Lines are marked **Added**, **Removed** or **Changed** (quantity or price), and the difference in total is shown.
-- With only one Document, it's shown alone.
+Comparing the Estimate and the Invoice (T 1:57:01) is removed (BA decision, 7 Dec 2026).
 
 #### FR-24: Job list
 A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (M20 5:24–5:40; MVP Scope v1.1 Job list view); the Active tab opens first. Each row shows the Job description, the Customer, the address and the visit date (MVP Scope v1.1 Job list view), plus the purpose of that Visit on its own line, ending with "…" when it's long; if the Job has no address, the address line isn't shown (BA decision, 24 Nov 2026). About 5 Jobs fit on one phone screen, as a layout target, and the rest scroll (BA decision, 24 Nov 2026). A search field finds Jobs. There are no filters or other sorting (MVP Scope v1.1 Job list view). The rules below are BA decisions of 24 Nov 2026 (OQ-53 closed):
@@ -895,11 +889,11 @@ The client ruled these out:
 
 The MVP is defined by MVP Scope v1.1, agreed with the client on 20 Nov 2026. MVP Scope v1.1 marks Account, Company profile and Customers as done, and the rest as planned.
 
-- **In the MVP:** FR-1–FR-4, FR-11–FR-13, FR-15–FR-18, FR-20–FR-22, FR-23 (without the comparison), FR-24–FR-32, FR-34–FR-38, FR-40, FR-41, FR-43–FR-48, FR-51, FR-56 (email), FR-57, FR-58, FR-66, FR-68.
+- **In the MVP:** FR-1–FR-4, FR-11–FR-13, FR-15–FR-18, FR-20–FR-22, FR-23, FR-24–FR-32, FR-34–FR-38, FR-40, FR-41, FR-43–FR-48, FR-51, FR-56 (email), FR-57, FR-58, FR-66, FR-68.
 - **Could:** FR-56 in-app notifications, FR-67.
 - **Open (§11):** FR-5 (OQ-55), FR-33 and FR-42 (OQ-48), FR-52 (OQ-51), FR-65 (OQ-54).
 - **Release 2:** FR-6–FR-10, FR-49, FR-50, FR-53, FR-54, FR-60–FR-64.
-- **Out of the MVP:** FR-23 comparison, FR-39, FR-55, FR-59, and copying Estimates and Invoices (FR-26, FR-36, FR-45).
+- **Out of the MVP:** FR-39, FR-55, FR-59, and copying Estimates and Invoices (FR-26, FR-36, FR-45).
 - **Removed:** FR-14, FR-19.
 
 ### 8.2 Out of scope for MVP
@@ -928,7 +922,6 @@ The MVP is defined by MVP Scope v1.1, agreed with the client on 20 Nov 2026. MVP
 | Weekly and monthly Profit overview | Out of the MVP | MVP Scope v1.1 has only Job profit |
 | Copying Estimates and Invoices | Out of the MVP | Not in MVP Scope v1.1 |
 | Payments log | Out of the MVP | Not in MVP Scope v1.1 |
-| Estimate against Invoice comparison | Out of the MVP | Not in MVP Scope v1.1 |
 | "Pay {business name} directly" box | Out of the MVP | Every Invoice link offers Pay {total} (MVP Scope v1.1 Invoice (Customer's flow)) |
 | Profit forecast ("Expected") | Out of the MVP | MVP Scope v1.1 Job profit |
 | Reminders for unanswered Estimates and unpaid Invoices | Not in v1 | `[ASSUMPTION — OQ-26]` |
@@ -1091,7 +1084,6 @@ Every inline `[ASSUMPTION]`, for confirmation by the owner named in §11:
 | FR-7, FR-8, BR-18, §6.2 Subscription | Cancel in 3 taps, effective at end of period; 7-day grace period; Subscription states (Release 2) |
 | FR-9 | Read-only Providers can subscribe and change password and billing; Customer links keep working (Release 2) |
 | FR-13, NFR-11 | Private notes never appear on Customer-facing output |
-| FR-23 | Side-by-side comparison with Added, Removed and Changed (out of the MVP) |
 | FR-27, BR-13 | Amount limits and rounding |
 | FR-56 | Push notifications when the app is on the home screen (OQ-61) |
 | FR-65 | Support email on Customer links and emails (OQ-54) |

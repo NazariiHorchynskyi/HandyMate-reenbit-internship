@@ -278,11 +278,6 @@ components:
     rounded: '{rounded.md}'
     rowTypography: '{typography.amount}'
     totalTypography: '{typography.amount-large}'
-  comparison-row: # out of the MVP (MVP Scope v1.1: not in the scope)
-    minHeight: '{spacing.row-min-height}'
-    dividerColor: '{colors.border-default}'
-    valueTypography: '{typography.amount}'
-    oldValueColor: '{colors.ink-secondary}'
   profit-figure:
     rowTypography: '{typography.amount}'
     resultTypography: '{typography.amount-large}'
@@ -385,7 +380,7 @@ The palette has one action colour, four status colours and neutrals. Every text 
 | Meta | `{typography.meta}` | Dates, secondary lines, tab labels, the support footer |
 | Button | `{typography.button}` | All buttons |
 | Amount large | `{typography.amount-large}` | The Total on Documents; the Job's Profit ("This week you made $920.20" is out of the MVP) |
-| Amount | `{typography.amount}` | Amounts in rows and totals (the comparison and the Payments log are out of the MVP) |
+| Amount | `{typography.amount}` | Amounts in rows and totals (the Payments log is out of the MVP) |
 
 **Rules:**
 - **Nothing below 16 px.**
@@ -409,7 +404,6 @@ The palette has one action colour, four status colours and neutrals. Every text 
   - Content is capped at 640 px (`{spacing.content-max}`) on tablets and on Customer pages.
   - On desktop, these get two columns (see EXPERIENCE.md Responsive & Platform):
     - the Invoice editor: form plus live preview (the Estimate form stays one column in the middle: E4S 4.1);
-    - the Estimate vs Invoice comparison (out of the MVP).
 - **Thumb zone:** the main action always sits in the **sticky action bar** at the bottom, above the tab bar. On the Job screen the actions sit inside their parts instead, and there's no sticky bar (BA decision, 24 Nov 2026). Only Back (left) and, on the right, the **…** button on the Job screen or ✕ on forms and sheets (BA decision, 24 Nov 2026) sit in the top corners; there is no notification bell (Story 1.6).
 - **Tap targets:** at least 48 × 48 px (`{spacing.tap-target}`), with at least 8 px between neighbours (MVP Scope v1.1 Non-functional requirements: buttons at least 48 px).
 - **Density:** list rows are at least 64 px tall (`{spacing.row-min-height}`), and the app shows **fewer things, larger**. If something doesn't fit, it moves to the next screen. Text never shrinks to fit.
@@ -565,9 +559,6 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 - **Message-only Customer page** (C-04): the Document header with business details only (no prices), then one sentence in `{typography.title}` and one in body. No buttons except a tappable phone number. The support footer still shows.
 - **Support footer** (every Customer page, FR-65; there are no Customer emails in the MVP) `[OPEN — OQ-54]`: one line in `{typography.meta}`, ink-secondary, above a top border: "Problem with this document? Contact support@{product domain}." It is the only place the product appears `[ASSUMPTION — UX-2]`.
 - **Quoted comment** (the Customer's rejection comment, pinned in the Estimate editor and Document view): an amber-tinted block with a 4 px amber left edge. "Linda asked:" in `{typography.label}`, then her words in body, shown as plain text.
-- **Estimate vs Invoice comparison** (Job detail, FR-23): **out of the MVP** (MVP Scope v1.1: not in the scope).
-  - **Phone:** a stacked list. Each row shows the Line item name, then "Estimate $90.00 → Invoice $120.00", with the old value in ink-secondary. A chip names the change: **Added** (`chip-info`), **Removed** (`chip-neutral`, name struck through) or **Changed** (`chip-warning`). Unchanged lines collapse into one row, "3 items unchanged", which expands on tap. The last row is the difference in `{typography.amount}`: "Invoice is $30.00 more than the estimate".
-  - **Desktop:** two columns, Estimate left and Invoice right, with the chips between them.
 - **Profit figure:** rows in `{typography.amount}`, then the result in `{typography.amount-large}`. The rows are "Invoiced (before tax)" with the Invoice total before tax, and "Expenses" with the Total of Expenses (MVP Scope v1.1 Job profit; BA decision, 24 Nov 2026). Under the result, a lock icon and "Only you see the profit." in `{typography.meta}`, the same lock pattern as "Notes · only you see these" on the Customer card (BA decision, 25 Nov 2026). ("Invoiced, after refunds" and "Payment fees" are Release 2.) The Profit is shown only after an Invoice is added, also on a Canceled Job (BA decision, 24 Nov 2026), where it's calculated as usual from the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (BA decision, 25 Nov 2026).
 
   | Case | What the Profit part shows |

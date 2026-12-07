@@ -449,7 +449,7 @@ The client asked for **no special accessibility features** (T 1:21:49). This flo
 |---|---|
 | 360–599 px (phone) | Single column, bottom tab bar, sticky action bar, sheets from the bottom. |
 | 600–1023 px (tablet) | Same as phone; content max width 640 px, centred |
-| ≥ 1024 px (desktop) | Side bar with the five items. **P-11 Estimate form**: a full screen, shown on a computer as the same single column in the middle (E4S). **P-12 Invoice editor**: a bottom sheet now (BA decision, 25 Nov 2026), a centred dialog on a computer; the live preview is designed with Epic 5. **P-07 Job detail**: left to the developers (BA decision, 24 Nov 2026). Sheets become centred dialogs. (The Estimate vs Invoice comparison is out of the MVP.) |
+| ≥ 1024 px (desktop) | Side bar with the five items. **P-11 Estimate form**: a full screen, shown on a computer as the same single column in the middle (E4S). **P-12 Invoice editor**: a bottom sheet now (BA decision, 25 Nov 2026), a centred dialog on a computer; the live preview is designed with Epic 5. **P-07 Job detail**: left to the developers (BA decision, 24 Nov 2026). Sheets become centred dialogs. |
 | Customer pages, any width | Single column, max width 640 px, with the Provider's header on top and the support footer at the bottom. They must work in messaging and email apps (NFR-3). |
 
 - **Browsers:** the targets are in NFR-3, with QA on mobile first (NFR-1).
