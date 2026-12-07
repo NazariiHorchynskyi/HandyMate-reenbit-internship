@@ -485,3 +485,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
   summary: After Cancel, Move to Active and Generate link the same token can answer again, so one Estimate can have several answer events; the first reader of the events (4.10 or 5.1) must take the latest, or an event must mark the cycle.
   evidence: Real by design (Reactivate clears the answer, the token is kept); nothing reads the events yet (4.8-T1 `bmad-review`).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-12-t1-estimate-follows-its-job.md`
+  summary: Every build rewrites `src/server/ServiceProvider.Api/openapi.json` with LF line endings while the working copy is CRLF, so the file shows as modified with no content change; add a `.gitattributes` rule (`eol=lf`) or normalise the generator's line endings.
+  evidence: `git diff --ignore-cr-at-eol` is empty while `git status` lists the file after `dotnet build` (4.12-T1 `bmad-review`, adversarial lens).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-12-t1-estimate-follows-its-job.md`
+  summary: After 4.10-T1 (the answer email outbox) and 4.12-T1 are merged, add a test that an answer followed by Cancel job, Move to Active and Delete job before the worker runs deletes the unsent event and the worker goes on without an error.
+  evidence: Delete job removes `EstimateEvents` by `ON DELETE CASCADE` (4.12-T1), and the outbox lives on those rows on another branch; 4.10-T1 handles "a claimed event that is gone" only for a claimed one (4.12-T1 `bmad-review`, adversarial lens).

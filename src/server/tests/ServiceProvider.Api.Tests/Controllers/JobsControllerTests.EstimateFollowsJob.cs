@@ -45,6 +45,10 @@ public sealed partial class JobsControllerTests
         }
 
         await AssertPublicProblemAsync(client, token, HttpStatusCode.Gone, ErrorCodes.EstimateCanceled);
+        using (var canceledPoll = await client.GetAsync($"{PublicUrl(token)}/version"))
+        {
+            Assert.Equal(HttpStatusCode.Gone, canceledPoll.StatusCode);
+        }
 
         using (var moved = await SendAsync(client, provider, HttpMethod.Post, MoveToActiveUrl(jobId), new { version = 1 }))
         {
@@ -62,19 +66,31 @@ public sealed partial class JobsControllerTests
             }
         }
 
-        await AssertPublicProblemAsync(client, token, HttpStatusCode.NotFound, ErrorCodes.EstimateLinkExpired);
+        await AssertPublicProblemAsync(client, token, HttpStatusCode.NotFound, ErrorCodes.EstimateLinkExpired, "/version");
+        Assert.Equal(1, await CountEventsAsync(factory, id));
 
         Assert.Equal(link, (await GenerateLinkAsync(client, provider, id)).GetProperty("link").GetString());
         using (var page = await client.GetAsync(PublicUrl(token)))
         {
             Assert.Equal(HttpStatusCode.OK, page.StatusCode);
             var view = await ReadJsonAsync(page);
-            Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (view.GetProperty("approvedOn").ValueKind, view.GetProperty("notApprovedOn").ValueKind));
+            foreach (var name in new[] { "approvedOn", "notApprovedOn", "customerComment" })
+            {
+                Assert.Equal(JsonValueKind.Null, view.GetProperty(name).ValueKind);
+            }
+
             Assert.Equal(3, view.GetProperty("version").GetInt32());
         }
 
-        using var again = await AnswerFromLinkAsync(client, token, route, version: 3);
-        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        using (var again = await AnswerFromLinkAsync(client, token, route, version: 3))
+        {
+            Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        }
+
+        using var answered = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(id));
+        var expected = route == ApproveRoute ? "Approved" : "NotApproved";
+        Assert.Equal(expected, (await AssertOkNoStoreAsync(answered)).GetProperty("status").GetString());
+        Assert.Equal(2, await CountEventsAsync(factory, id));
     }
 
     [Fact]
@@ -110,6 +126,8 @@ public sealed partial class JobsControllerTests
             Assert.True(job.GetProperty("hasDraftDocuments").GetBoolean());
         }
 
+        Assert.Equal(1, await CountEventsAsync(factory, id));
+
         using var response = await SendAsync(client, provider, HttpMethod.Delete, JobUrl(jobId));
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -119,9 +137,13 @@ public sealed partial class JobsControllerTests
         }
 
         Assert.Equal((0, 0, 0), (await CountEstimatesAsync(factory, provider), await CountLineItemsAsync(factory, provider), await CountEventsAsync(factory, id)));
+        using (var job = await SendAsync(client, provider, HttpMethod.Get, JobUrl(jobId)))
+        {
+            await AssertNotFoundProblemAsync(job);
+        }
+
         await AssertPublicProblemAsync(client, token, HttpStatusCode.NotFound, ErrorCodes.EstimateLinkExpired);
-        using var poll = await client.GetAsync($"{PublicUrl(token)}/version");
-        Assert.Equal(HttpStatusCode.NotFound, poll.StatusCode);
+        await AssertPublicProblemAsync(client, token, HttpStatusCode.NotFound, ErrorCodes.EstimateLinkExpired, "/version");
     }
 
     private static string PublicUrl(string token) => $"/api/public/estimates/{token}";
@@ -131,9 +153,9 @@ public sealed partial class JobsControllerTests
             $"{PublicUrl(token)}/{route}",
             route == RejectRoute ? (object)new { version, comment = "Can you do it for less?" } : new { version });
 
-    private static async Task AssertPublicProblemAsync(HttpClient client, string token, HttpStatusCode status, string code)
+    private static async Task AssertPublicProblemAsync(HttpClient client, string token, HttpStatusCode status, string code, string route = "")
     {
-        using var response = await client.GetAsync(PublicUrl(token));
+        using var response = await client.GetAsync(PublicUrl(token) + route);
         Assert.Equal(status, response.StatusCode);
         Assert.Equal(code, (await ReadJsonAsync(response)).GetProperty("code").GetString());
     }

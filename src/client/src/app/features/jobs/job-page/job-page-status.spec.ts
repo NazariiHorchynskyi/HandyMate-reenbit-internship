@@ -421,7 +421,7 @@ describe('JobPage: Cancel job and Move to Active', () => {
   });
 
   // Story 4.12 (Design Note 4.12-T1): the Estimate row follows the status from the action's answer, with no other read.
-  it('the Estimate row shows Canceled after Cancel job and Draft after Move to Active, with no read of the Job beyond the first', async () => {
+  it('the Estimate row shows Canceled after Cancel job and Pending after Move to Active, with no read of the Job beyond the first', async () => {
     const estimate = (status: EstimateStatus, version: number): EstimateSummaryResponse => ({
       id: 'e-1',
       number: 'E-0001',
@@ -443,7 +443,7 @@ describe('JobPage: Cancel job and Move to Active', () => {
     expect(estimateRow()).toBe('Estimate E-0001, Created 11/20/2026, $275.00, Canceled');
 
     await moveJobToActive();
-    expect(estimateRow()).toBe('Estimate E-0001, Created 11/20/2026, $275.00, Draft');
+    expect(estimateRow()).toBe('Estimate E-0001, Created 11/20/2026, $275.00, Pending');
     expect(get).toHaveBeenCalledOnce();
   });
 

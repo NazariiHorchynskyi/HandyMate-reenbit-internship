@@ -80,7 +80,7 @@ src/server/
 │   │   ├── EstimateRule.cs, EstimateRuleException.cs  # The Estimate rules: not a Draft (NotDraft, an edit, a delete or an answer of a Canceled one) and already answered (AlreadyAnswered)
 │   │   └── EstimateRules.cs          # The number format and the Line item limits: MaxItems (20) and QuantityMax (999), a quantity from 1 to 999 (name and price keep the My Items rules); the money rules: subtotal, taxable sum, tax rounded half-up to the cent (`CalculateTax`) and `IsTaxRateMissing` (a Taxable item with a rate of 0); the link rules: `LinkLifetime` (7 days) and `IsLinkWorking` (a time not yet passed); the comment rules: `CommentMaxLength` (1,000) and `CleanComment` (trimmed, null when blank)
 │   ├── Jobs/
-│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate (Cancel and MoveToActive change its status);
+│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate (Cancel, MoveToActive and Complete carry their status to it through the one private CarryStatusToDocuments, which Epic 5 extends with the Invoice);
 │   │   │                             #   Update (description and address), CanBeDeleted (the status and the Estimate's status) and GuardDelete (Story 3.6)
 │   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Position = entered order, Version) with its own id; no Provider of its own, reached only through its Job
 │   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: a Completed or Canceled Job (job.locked, first), too many Visits, the only Visit, a Visit that is over
@@ -174,7 +174,7 @@ src/server/
 │   │   ├── HomeReader.cs             # Home: business name and hasJobs in one small query; the Visits of Active Jobs in the next 3 days that are not over, in one projection
 │   │   ├── VisitSql.cs               # The shared "Visit is not over" expression, used by JobListReader and HomeReader
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
-│   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits, and a Draft Estimate with its Line items), read with the Visits by date, start time and the
+│   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits, and a Draft Estimate with its Line items and, by the database cascade, its events; Epic 5 adds the Draft Invoice), read with the Visits by date, start time and the
 │   │   │                             #   entered order and the delete facts (CanBeDeleted and HasDraftDocuments from the Estimate's status), find (tracked, for changes), Customer check;
 │   │   │                             #   it also loads the Job's Estimate and adds the Estimate summary (number, status, stored total) to the Job read
 │   │   ├── EstimateRepository.cs     # Adds, finds (tracked, with Line items) and removes an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider or Estimate version are told apart

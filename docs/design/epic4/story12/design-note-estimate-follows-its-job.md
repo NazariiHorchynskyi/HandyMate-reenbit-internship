@@ -130,3 +130,14 @@ Suggestion only, for Roman's own estimate: **about 1 h.**
 - checks, both reviews, the manual check on the local stack – 0.45 h.
 
 **PR size** (the mentor's limit is 1,000 lines a PR): commit (A) about 450 lines (tests ~300: Domain ~50, Infrastructure ~40, Api ~170, client ~40; this note ~150); commit (B) about 150 (Job ~30, the spec ~80, docs ~40). **About 600 together: one PR is enough**, with the two commits kept for the review order. 4.8-T1's PRs were +1,803 and about +2,300; 4.10-T1's +1,507 and about +1,620.
+
+## 9. Progress
+### 4.12-T1, step 3 (build)
+- **2026-12-07, done** as in section 4, in two commits: (A) this note and the gap tests (`6601b684`); (B) `Job.CarryStatusToDocuments`, the comments, the review fixes to the tests, the bmad-build spec, the deferred work and the rules lines. No contract, migration or client change: `openapi.json` differs only in line endings and is not committed.
+- **Where the tests are** (they moved from section 4): both Api tests are in a new partial, `JobsControllerTests.EstimateFollowsJob.cs`; the Infrastructure test is in `EstimateRepositoryTests.Answer.cs`; the client test is in `job-page-status.spec.ts` (it uses that spec's Cancel and Move to Active helpers). The ✘ and ◐ test gaps of section 1 are now covered.
+- **Tests:** the 11 tests of commit A passed at once, as decided. Added in B from the reviews: a refused Move to Active and a refused Complete leave the Estimate alone; Complete leaves the whole Estimate (link and answer too); the Api theory also checks the `/version` poll after Cancel and after Move to Active, one event kept across Move to Active, and the second answer's status with two events; the delete test checks one event before the delete, the Job's 404 and `/version` 404 `estimate.link_expired`. Server 2,757 passed, 11 skipped as before; client 3,031.
+- **Changed during the build:** the `Estimate.Cancel` remark now says the answer fields stay while Canceled and `Reactivate` clears them (it said "not kept", which the code never did).
+- **Reviews:** bmad-build review (10 findings) and bmad-review (19 findings, verification-gap none): fixed within scope; deferred to `deferred-work.md`: the `openapi.json` line-ending churn, and a test after the merge with 4.10-T1 that deleting a Job with an unsent answer event leaves the outbox worker running. Already deferred by 4.8-T1: a Draft with a working link on a Completed Job can still be answered.
+- **Manual check:** skipped, as Roman decided: nothing changes in the UI, and the Api tests run the whole flow through real HTTP and SQL Server.
+- **PR size:** one PR. Commit A +392; commit B about +300 / −22 with the spec, this section and the rules lines (code ~45, tests ~55). About 690 together.
+- **Actual:** about 45 min (2026-12-07, 14:50–15:35), including the note's stop and both reviews; the estimate was about 1 h.

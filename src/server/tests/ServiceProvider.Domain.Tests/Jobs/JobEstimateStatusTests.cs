@@ -118,12 +118,26 @@ public sealed class JobEstimateStatusTests
     public void Complete_leaves_the_Estimates_status_and_version_as_they_were(EstimateStatus status)
     {
         var (job, estimate) = JobWithEstimate(status);
-        var version = estimate.Version;
+        var before = Snapshot(estimate);
 
         job.Complete(Today);
 
         Assert.Equal(JobStatus.Completed, job.Status);
-        Assert.Equal((status, version), (estimate.Status, estimate.Version));
+        Assert.Equal(before, Snapshot(estimate));
+    }
+
+    // Story 4.12 (Design Note 4.12-T1): a refused status change never reaches the cascade.
+    [Fact]
+    public void A_refused_Move_to_Active_or_Complete_leaves_the_Estimate_alone()
+    {
+        var (active, approved) = JobWithEstimate(EstimateStatus.Approved);
+        Assert.Throws<JobStatusRuleException>(active.MoveToActive);
+        Assert.Equal((EstimateStatus.Approved, 1), (approved.Status, approved.Version));
+
+        var (canceled, estimate) = JobWithEstimate();
+        canceled.Cancel(Today);
+        Assert.Throws<JobStatusRuleException>(() => canceled.Complete(Today));
+        Assert.Equal((EstimateStatus.Canceled, 1), (estimate.Status, estimate.Version));
     }
 
     [Fact]
@@ -139,9 +153,14 @@ public sealed class JobEstimateStatusTests
         Assert.Equal(2, job.Version);
     }
 
+    private static (EstimateStatus, int, string?, DateTimeOffset?, DateOnly?, DateOnly?, string?) Snapshot(Estimate estimate) =>
+        (estimate.Status, estimate.Version, estimate.LinkToken, estimate.LinkExpiresAt, estimate.ApprovedOn, estimate.NotApprovedOn, estimate.CustomerComment);
+
+    // The Estimate has a working link before it is answered, as on the Customer's page.
     private static (Job Job, Estimate Estimate) JobWithEstimate(EstimateStatus status)
     {
         var (job, estimate) = JobWithEstimate();
+        estimate.GenerateLink(UtcNow);
         switch (status)
         {
             case EstimateStatus.Approved:
@@ -150,6 +169,10 @@ public sealed class JobEstimateStatusTests
             case EstimateStatus.NotApproved:
                 estimate.Reject("Can you do it for less?", UtcNow, "America/Chicago");
                 break;
+            case EstimateStatus.Draft:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(status), status, "Only Draft, Approved and NotApproved are set up here.");
         }
 
         return (job, estimate);
