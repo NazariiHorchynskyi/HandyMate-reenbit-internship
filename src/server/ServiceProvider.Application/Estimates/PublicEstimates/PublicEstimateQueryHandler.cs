@@ -1,0 +1,66 @@
+﻿using ServiceProvider.Domain.Estimates;
+
+namespace ServiceProvider.Application.Estimates.PublicEstimates;
+
+/// <summary>
+/// The one place for the answers of the Customer's link (Story 4.7, Design Note 4.7-T1, section 2), so the document and the
+/// version give the same 404 and 410. The checks run in this order, with the clock read once: the shape of the token (no database
+/// call), the Estimate by token, Canceled (410, no data), answered (shown whatever the expiry), then a Draft needs a working link.
+/// </summary>
+public sealed class PublicEstimateQueryHandler(IPublicEstimateReader reader, TimeProvider timeProvider)
+{
+    public Task<PublicEstimateResult<PublicEstimateView>> GetDocumentAsync(PublicEstimateQuery query, CancellationToken cancellationToken) =>
+        ReadAsync<PublicEstimateView>(
+            query,
+            async token =>
+            {
+                var record = await reader.FindAsync(token, cancellationToken);
+                return record is null ? null : new Found<PublicEstimateView>(record.Status, record.LinkExpiresAt, record.View);
+            });
+
+    public Task<PublicEstimateResult<PublicEstimateVersion>> GetVersionAsync(PublicEstimateQuery query, CancellationToken cancellationToken) =>
+        ReadAsync<PublicEstimateVersion>(
+            query,
+            async token =>
+            {
+                var state = await reader.FindStateAsync(token, cancellationToken);
+                return state is null ? null : new Found<PublicEstimateVersion>(state.Status, state.LinkExpiresAt, new PublicEstimateVersion(state.Version));
+            });
+
+    // The one flow of both routes: the clock once, the shape of the token (no database call), the lookup, then the checks.
+    private async Task<PublicEstimateResult<T>> ReadAsync<T>(PublicEstimateQuery query, Func<string, Task<Found<T>?>> find)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var now = timeProvider.GetUtcNow();
+        if (!EstimateLinkToken.IsWellFormed(query.Token))
+        {
+            return PublicEstimateResult.LinkExpired<T>();
+        }
+
+        var found = await find(query.Token);
+        return found is null
+            ? PublicEstimateResult.LinkExpired<T>()
+            : Check(found.Status, found.LinkExpiresAt, now, found.Value);
+    }
+
+    private static PublicEstimateResult<T> Check<T>(EstimateStatus status, DateTimeOffset? linkExpiresAt, DateTimeOffset now, T value)
+        where T : class
+    {
+        if (status == EstimateStatus.Canceled)
+        {
+            return PublicEstimateResult.Canceled<T>();
+        }
+
+        // An answer (Approved or Not approved) is shown whatever the expiry says; only a Draft needs a working link.
+        if (status == EstimateStatus.Draft && !EstimateRules.IsLinkWorking(linkExpiresAt, now))
+        {
+            return PublicEstimateResult.LinkExpired<T>();
+        }
+
+        return PublicEstimateResult.Found(value);
+    }
+
+    private sealed record Found<T>(EstimateStatus Status, DateTimeOffset? LinkExpiresAt, T Value);
+}

@@ -18,4 +18,10 @@ public static class EstimateErrorCodes
 
     /// <summary>An edit or a delete of an Estimate that is not a Draft, on <c>id</c> (Design Note 4.4-T1).</summary>
     public const string NotDraft = "estimate.not_draft";
+
+    /// <summary>The Customer's link does not work: an unknown or badly shaped token, a deleted Estimate, or a Draft whose link has expired (404, Design Note 4.7-T1). One code, so the three cannot be told apart.</summary>
+    public const string LinkExpired = "estimate.link_expired";
+
+    /// <summary>The Customer's link opens a Canceled Estimate (410, Design Note 4.7-T1).</summary>
+    public const string Canceled = "estimate.canceled";
 }

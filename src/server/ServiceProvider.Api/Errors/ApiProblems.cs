@@ -60,6 +60,20 @@ internal static class ApiProblems
         Status: StatusCodes.Status409Conflict,
         Code: ErrorCodes.EstimateAlreadyExists);
 
+    /// <summary>404 <see cref="ErrorCodes.EstimateLinkExpired"/>: the same body for an unknown token, a badly shaped one, a deleted Estimate and an expired Draft link.</summary>
+    public static ApiProblemDetails EstimateLinkExpired() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.5",
+        Title: "This estimate link has expired or does not exist.",
+        Status: StatusCodes.Status404NotFound,
+        Code: ErrorCodes.EstimateLinkExpired);
+
+    /// <summary>410 <see cref="ErrorCodes.EstimateCanceled"/>: the Estimate was canceled; the answer holds no Estimate data.</summary>
+    public static ApiProblemDetails EstimateCanceled() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.11",
+        Title: "This estimate was canceled.",
+        Status: StatusCodes.Status410Gone,
+        Code: ErrorCodes.EstimateCanceled);
+
     /// <summary>
     /// 409 <see cref="ErrorCodes.CustomerDuplicatePhone"/>: another Customer of the same Provider has one of the phone
     /// numbers. A warning; nothing was saved. The title carries no name, only <c>duplicate</c> does.

@@ -68,6 +68,7 @@ internal static class DependencyInjection
         services.AddForwardedHeaders(configuration);
         services.AddJwtAuthentication();
         services.AddRateLimiting(configuration);
+        services.AddEstimateLinkTokenRedaction();
         return services;
     }
 
@@ -83,10 +84,37 @@ internal static class DependencyInjection
                 : null;
     }
 
+    // The Customer's routes carry a secret token in the path, so nothing under /api/public may be cached, indexed or leaked through a
+    // Referer header. A middleware at the start of the pipeline, because the redirect, the rate limiter and the exception handler answer before any controller runs.
+    private static WebApplication UsePublicResponseHeaders(this WebApplication app)
+    {
+        app.Use(async (context, next) =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api/public", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.OnStarting(() =>
+                {
+                    var headers = context.Response.Headers;
+                    headers.CacheControl = "no-store";
+                    headers["X-Robots-Tag"] = "noindex";
+                    headers["Referrer-Policy"] = "no-referrer";
+                    return Task.CompletedTask;
+                });
+            }
+
+            await next(context);
+        });
+
+        return app;
+    }
+
     public static WebApplication UsePresentation(this WebApplication app)
     {
         // First, so HSTS, HTTPS redirection and the rate limiter see the client, not the ingress.
         app.UseForwardedHeaders();
+
+        // Before everything that can answer (HTTPS redirect, CORS, the exception handler, the rate limiter), so every answer under /api/public carries the headers.
+        app.UsePublicResponseHeaders();
 
         app.UseExceptionHandler();
 

@@ -3800,6 +3800,170 @@
         }
       }
     },
+    "/api/public/estimates/{token}": {
+      "get": {
+        "tags": [
+          "PublicEstimates"
+        ],
+        "summary": "Returns the Estimate for the Customer who opened its link (Story 4.7).",
+        "description": "No sign-in. The token is the 22 characters after `/e/` in the link and is compared exactly, also in case. The answer is `200` with the Customer's view: number, Job title, created day, the company block read live, the Customer's name, address and phone copied on the Estimate, the Line items in the order entered, subtotal, tax name, rate and amount (null with no Taxable item), total, `version`, and `approvedOn`, `notApprovedOn` and `customerComment` (always null until Stories 4.8 and 4.9); it has no status, Notes, Provider email, Expenses, Profit or ids. The checks run in this order: a token that is not 22 characters of letters, digits, `-` and `_`, or that no Estimate has, is `404 estimate.link_expired` (no database call for a badly shaped one); a Canceled Estimate is `410 estimate.canceled` with no Estimate data, whatever the link time; an Approved or Not approved Estimate is shown whatever the link time; a Draft whose link has expired, or has no link time after the Job was moved back to Active, is the same `404 estimate.link_expired`, with the same body as an unknown token. More than 60 requests a minute from one IP, both routes together, is `429 rate_limit.exceeded`. Every answer has `Cache-Control: no-store`, `X-Robots-Tag: noindex` and `Referrer-Policy: no-referrer`.",
+        "operationId": "GetPublicEstimate",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/estimates/{token}/version": {
+      "get": {
+        "tags": [
+          "PublicEstimates"
+        ],
+        "summary": "Returns only the version of the Estimate, for the Customer's page to poll (Story 4.7).",
+        "description": "The same token, checks, `404 estimate.link_expired`, `410 estimate.canceled`, rate limit and headers as the document route; the answer is `200` with `{ version }`, the same number as in the document. The page reloads the document when it changes.",
+        "operationId": "GetPublicEstimateVersion",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateVersionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateVersionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicEstimateVersionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/status": {
       "get": {
         "tags": [
@@ -4073,6 +4237,8 @@
               "estimate.not_draft",
               "estimate.tax_rate_required",
               "estimate.already_exists",
+              "estimate.link_expired",
+              "estimate.canceled",
               "job.cannot_be_deleted",
               "estimate.item_name_required",
               "estimate.item_name_too_long",
@@ -4193,6 +4359,8 @@
               "estimate.not_draft",
               "estimate.tax_rate_required",
               "estimate.already_exists",
+              "estimate.link_expired",
+              "estimate.canceled",
               "job.cannot_be_deleted",
               "estimate.item_name_required",
               "estimate.item_name_too_long",
@@ -5640,6 +5808,177 @@
         },
         "description": "A Provider's Company profile."
       },
+      "PublicEstimateCustomerResponse": {
+        "required": [
+          "name",
+          "address",
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The Customer's name."
+          },
+          "address": {
+            "type": "string",
+            "description": "The Job's address; null when none.",
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "description": "The Customer's first phone as 10 digits; null when none. The client formats it.",
+            "nullable": true
+          }
+        },
+        "description": "The \"For\" card of the Customer's page: copies kept on the Estimate."
+      },
+      "PublicEstimateItemResponse": {
+        "required": [
+          "name",
+          "unitPrice",
+          "type",
+          "taxable",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The item name."
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "The Unit price in USD with 2 decimal places. The client formats it.",
+            "format": "double"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CatalogItemType"
+          },
+          "taxable": {
+            "type": "boolean",
+            "description": "`true` for a taxable item."
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "A whole number above 0.",
+            "format": "int32"
+          }
+        },
+        "description": "One Line item as the Customer sees it."
+      },
+      "PublicEstimateResponse": {
+        "required": [
+          "number",
+          "jobTitle",
+          "createdOn",
+          "company",
+          "customer",
+          "items",
+          "subtotal",
+          "taxName",
+          "taxRate",
+          "tax",
+          "total",
+          "version",
+          "approvedOn",
+          "notApprovedOn",
+          "customerComment"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "string",
+            "description": "The number in the Provider's sequence, e.g. `E-0001`."
+          },
+          "jobTitle": {
+            "type": "string",
+            "description": "The Job's description, read live."
+          },
+          "createdOn": {
+            "type": "string",
+            "description": "The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`.",
+            "format": "date"
+          },
+          "company": {
+            "$ref": "#/components/schemas/EstimateCompanyResponse"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/PublicEstimateCustomerResponse"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicEstimateItemResponse"
+            },
+            "description": "The Line items in the order they were entered in."
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "The sum of unit price times quantity in USD, without tax.",
+            "format": "double"
+          },
+          "taxName": {
+            "type": "string",
+            "description": "The tax name; null with no Taxable Line item or when the settings had no name.",
+            "nullable": true
+          },
+          "taxRate": {
+            "type": "number",
+            "description": "The tax rate in percent, e.g. `8.875`; null with no Taxable Line item.",
+            "format": "double",
+            "nullable": true
+          },
+          "tax": {
+            "type": "number",
+            "description": "The tax on the Taxable Line items, rounded half-up to the cent; null with no Taxable Line item.",
+            "format": "double",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "description": "The subtotal plus the tax in USD.",
+            "format": "double"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The edit version; the page polls the version route and reloads when it changes. A rename of the Job does not raise it.",
+            "format": "int32"
+          },
+          "approvedOn": {
+            "type": "string",
+            "description": "The day the Customer approved the Estimate (Story 4.8); null until then.",
+            "format": "date",
+            "nullable": true
+          },
+          "notApprovedOn": {
+            "type": "string",
+            "description": "The day the Customer did not approve the Estimate (Story 4.9); null until then.",
+            "format": "date",
+            "nullable": true
+          },
+          "customerComment": {
+            "type": "string",
+            "description": "The Customer's comment with a rejection (Story 4.9); null until then.",
+            "nullable": true
+          }
+        },
+        "description": "The Estimate as the Customer sees it through the link: no status, Notes, Provider email, Expenses, Profit or ids."
+      },
+      "PublicEstimateVersionResponse": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "The Estimate's edit version, as in int PublicEstimateResponse.Version.",
+            "format": "int32"
+          }
+        },
+        "description": "The number the Customer's page polls to see that the Estimate changed."
+      },
       "RefreshRequest": {
         "required": [
           "refreshToken"
@@ -6169,6 +6508,9 @@
     },
     {
       "name": "Providers"
+    },
+    {
+      "name": "PublicEstimates"
     },
     {
       "name": "Status"
