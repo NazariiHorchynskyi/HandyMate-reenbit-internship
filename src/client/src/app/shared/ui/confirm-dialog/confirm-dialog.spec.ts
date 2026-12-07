@@ -107,6 +107,21 @@ class ClosableHost {
 })
 class SlotHost {}
 
+@Component({
+  imports: [ConfirmDialog],
+  template: `
+    <app-confirm-dialog heading="Approve this estimate?" actionLabel="Yes, approve">
+      @if (late()) {
+        <p id="late">Total $282.43</p>
+      }
+    </app-confirm-dialog>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class LateSlotHost {
+  readonly late = signal(false);
+}
+
 describe('ConfirmDialog content slot (Design Note 4.8-T2)', () => {
   it('shows projected content between the title and the buttons, and nothing when none is given', async () => {
     const fixture = TestBed.createComponent(SlotHost);
@@ -151,6 +166,26 @@ describe('ConfirmDialog content slot (Design Note 4.8-T2)', () => {
       wordedDialog.querySelector('.text')!.id,
     );
     (worded.nativeElement as HTMLElement).remove();
+  });
+  it('describes the dialog with content that is projected after it opened, and stops when it goes', async () => {
+    const fixture = TestBed.createComponent(LateSlotHost);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('[role=alertdialog]')!;
+    // An `@if` that is false leaves only an empty anchor in the slot: no description.
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+
+    fixture.componentInstance.late.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(dialog.getAttribute('aria-describedby')).toBe(dialog.querySelector('.content')!.id);
+
+    fixture.componentInstance.late.set(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+    (fixture.nativeElement as HTMLElement).remove();
   });
 });
 

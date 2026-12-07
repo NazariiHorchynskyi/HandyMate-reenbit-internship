@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  afterEveryRender,
   afterNextRender,
   computed,
   inject,
@@ -153,7 +154,7 @@ export class ConfirmDialog {
   protected readonly textId = `app-confirm-dialog-text-${nextId++}`;
   protected readonly contentId = `app-confirm-dialog-content-${nextId - 1}`;
 
-  /** Something is projected into the content slot (read at the first render). */
+  /** Something is projected into the content slot (read after every render, so content that comes later counts too). */
   private readonly hasContent = signal(false);
   /** The sentence and the projected content describe the dialog; with neither there is no description. */
   protected readonly describedBy = computed(() => {
@@ -174,8 +175,13 @@ export class ConfirmDialog {
   private readonly madeInert: HTMLElement[] = [];
 
   constructor() {
+    // An element or some text in the slot; the empty anchor an `@if` leaves behind does not count.
+    afterEveryRender(() => {
+      const slot = this.content().nativeElement;
+      this.hasContent.set(slot.childElementCount > 0 || (slot.textContent ?? '').trim() !== '');
+    });
+
     afterNextRender(() => {
-      this.hasContent.set(this.content().nativeElement.childNodes.length > 0);
       this.opener = document.activeElement;
       this.rendered = true;
       this.makeOutsideInert();
