@@ -51,7 +51,9 @@ internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage 
                 estimate.Version,
                 estimate.ApprovedOn,
                 estimate.NotApprovedOn,
-                estimate.CustomerComment,
+                // The comment stays stored after a revise; it is shown only while NotApprovedOn is set, which a revise clears and a
+                // Cancel keeps (Design Note 4.11-T1, the human's decision of 2026-12-07).
+                CustomerComment = estimate.NotApprovedOn != null ? estimate.CustomerComment : null,
                 Provider = provider,
             })
             .SingleOrDefaultAsync(cancellationToken);

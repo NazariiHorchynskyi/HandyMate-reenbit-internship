@@ -346,7 +346,8 @@ public sealed partial class JobsControllerTests
         Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
     }
 
-    // The comment stays stored after the answer; only a Not approved Estimate shows it (Design Note 4.11-T1, decision 3).
+    // The comment stays stored after the answer; both reads show it only while NotApprovedOn is set (Design Note 4.11-T1,
+    // decision 3, the human's decision of 2026-12-07). The row is changed the way a revise or an approval leaves it: no NotApprovedOn.
     [Theory]
     [InlineData("Draft")]
     [InlineData("Approved")]
@@ -356,7 +357,7 @@ public sealed partial class JobsControllerTests
         using var client = factory.CreateClient();
         var provider = await SignUpWithTaxAsync(client);
         var rejected = await RejectedEstimateAsync(client, provider);
-        await SetEstimateStatusAsync(factory, rejected.Id, status);
+        await SetStatusWithoutAnswerDayAsync(factory, rejected.Id, status);
 
         using var read = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(rejected.Id));
         using var page = await client.GetAsync(PublicEstimateUrl(rejected.Token));
@@ -364,6 +365,104 @@ public sealed partial class JobsControllerTests
         Assert.Equal(JsonValueKind.Null, (await AssertOkNoStoreAsync(read)).GetProperty("customerComment").ValueKind);
         Assert.Equal(HttpStatusCode.OK, page.StatusCode);
         Assert.Equal(JsonValueKind.Null, (await ReadJsonAsync(page)).GetProperty("customerComment").ValueKind);
+    }
+
+    // 4.8-T1 decision 9: Cancel keeps the answer, so the Provider still sees why the Customer said no.
+    [Fact]
+    public async Task A_rejected_then_Canceled_Estimate_still_shows_the_answer_day_and_the_comment_to_the_Provider()
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var rejected = await RejectedEstimateAsync(client, provider);
+        using (var cancel = await SendAsync(client, provider, HttpMethod.Post, CancelUrl(rejected.JobId), new { version = 0 }))
+        {
+            Assert.Equal(HttpStatusCode.OK, cancel.StatusCode);
+        }
+
+        using var read = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(rejected.Id));
+
+        var canceled = await AssertOkNoStoreAsync(read);
+        Assert.Equal(("Canceled", FirstComment), (canceled.GetProperty("status").GetString(), canceled.GetProperty("customerComment").GetString()));
+        Assert.Equal(rejected.Estimate.GetProperty("notApprovedOn").GetString(), canceled.GetProperty("notApprovedOn").GetString());
+        Assert.NotNull(canceled.GetProperty("notApprovedOn").GetString());
+    }
+
+    // Design Note 4.11-T1, risk 2: a Customer's page still open on the old prices can't approve them.
+    [Fact]
+    public async Task After_Revise_an_Approve_from_the_link_with_the_old_version_is_409_changed_elsewhere_and_nothing_changes()
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var rejected = await RejectedEstimateAsync(client, provider);
+        using var revise = await ReviseAsync(client, provider, rejected.Id, 1, EstimateItem("Valve", 40m, "Material", true, 2));
+        var revised = await AssertOkNoStoreAsync(revise);
+
+        using var approve = await client.PostAsJsonAsync($"{PublicEstimateUrl(rejected.Token)}/approve", new { version = 1 });
+
+        Assert.Equal(HttpStatusCode.Conflict, approve.StatusCode);
+        Assert.Equal(ErrorCodes.ChangedElsewhere, (await ReadJsonAsync(approve)).GetProperty("code").GetString());
+        using var read = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(rejected.Id));
+        Assert.Equal(revised.ToString(), (await AssertOkNoStoreAsync(read)).ToString());
+        Assert.Equal(1, await CountEstimateEventsAsync(factory, rejected.Id));
+    }
+
+    // A revise clears NotApprovedOn, so a Cancel after it shows no old answer (Design Note 4.11-T1, decision 3).
+    [Fact]
+    public async Task A_revised_then_Canceled_Estimate_shows_no_answer_day_and_no_comment()
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var rejected = await RejectedEstimateAsync(client, provider);
+        using (var revise = await ReviseAsync(client, provider, rejected.Id, 1, EstimateItem("Valve", 40m, "Material", true, 2)))
+        {
+            Assert.Equal(HttpStatusCode.OK, revise.StatusCode);
+        }
+
+        using (var cancel = await SendAsync(client, provider, HttpMethod.Post, CancelUrl(rejected.JobId), new { version = 0 }))
+        {
+            Assert.Equal(HttpStatusCode.OK, cancel.StatusCode);
+        }
+
+        using var read = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(rejected.Id));
+
+        var canceled = await AssertOkNoStoreAsync(read);
+        Assert.Equal("Canceled", canceled.GetProperty("status").GetString());
+        Assert.Equal(JsonValueKind.Null, canceled.GetProperty("notApprovedOn").ValueKind);
+        Assert.Equal(JsonValueKind.Null, canceled.GetProperty("customerComment").ValueKind);
+    }
+
+    [Fact]
+    public async Task A_revised_then_Approved_Estimate_shows_the_approval_and_no_old_comment_on_both_reads()
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var rejected = await RejectedEstimateAsync(client, provider);
+        using (var revise = await ReviseAsync(client, provider, rejected.Id, 1, EstimateItem("Valve", 40m, "Material", true, 2)))
+        {
+            Assert.Equal(HttpStatusCode.OK, revise.StatusCode);
+        }
+
+        using (var approve = await client.PostAsJsonAsync($"{PublicEstimateUrl(rejected.Token)}/approve", new { version = 2 }))
+        {
+            Assert.Equal(HttpStatusCode.OK, approve.StatusCode);
+        }
+
+        using var read = await SendAsync(client, provider, HttpMethod.Get, EstimateUrl(rejected.Id));
+        using var page = await client.GetAsync(PublicEstimateUrl(rejected.Token));
+
+        var approved = await AssertOkNoStoreAsync(read);
+        Assert.Equal("Approved", approved.GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.OK, page.StatusCode);
+        foreach (var answer in new[] { approved, await ReadJsonAsync(page) })
+        {
+            Assert.NotNull(answer.GetProperty("approvedOn").GetString());
+            Assert.Equal(JsonValueKind.Null, answer.GetProperty("notApprovedOn").ValueKind);
+            Assert.Equal(JsonValueKind.Null, answer.GetProperty("customerComment").ValueKind);
+        }
     }
 
     private static string ReviseUrl(Guid estimateId) => $"{EstimateUrl(estimateId)}/revise";
@@ -401,6 +500,14 @@ public sealed partial class JobsControllerTests
         using var response = await client.GetAsync($"{PublicEstimateUrl(token)}/version");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await ReadJsonAsync(response)).GetProperty("version").GetInt32();
+    }
+
+    // The status as given with no answer day, as a revise (Draft) or an approval (Approved) leaves it; the comment stays in the row.
+    private static async Task SetStatusWithoutAnswerDayAsync(ApiFactory factory, Guid estimateId, string status)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await dbContext.Database.ExecuteSqlAsync($"UPDATE Estimates SET Status = {status}, NotApprovedOn = NULL WHERE Id = {estimateId}");
     }
 
     private static async Task<int> CountEstimateEventsAsync(ApiFactory factory, Guid estimateId)

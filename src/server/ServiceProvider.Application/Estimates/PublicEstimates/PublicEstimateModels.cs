@@ -13,7 +13,7 @@ public sealed record PublicEstimateRecord(EstimateStatus Status, DateTimeOffset?
 /// The Estimate as the Customer sees it (Design Note 4.7-T1, section 2): no status, Notes, Provider email, Expenses, Profit or ids.
 /// <c>CustomerName</c>, <c>CustomerPhone</c> and <c>Address</c> are the copies kept on the Estimate; the Job title and the company
 /// block are read live. <c>TaxName</c>, <c>TaxRate</c> and <c>Tax</c> are null with no Taxable item. <c>ApprovedOn</c>,
-/// or <c>NotApprovedOn</c> with <c>CustomerComment</c>, is the Customer's stored answer (Stories 4.8 and 4.9); null on a Draft.
+/// or <c>NotApprovedOn</c> with <c>CustomerComment</c>, is the Customer's stored answer (Stories 4.8 and 4.9); null on a Draft; the comment only while <c>NotApprovedOn</c> is set, so none on a revised one (Design Note 4.11-T1).
 /// </summary>
 public sealed record PublicEstimateView(
     string Number,
