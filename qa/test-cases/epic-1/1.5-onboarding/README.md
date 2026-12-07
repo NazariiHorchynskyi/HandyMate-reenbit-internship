@@ -7,7 +7,7 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 - **One new account per case.** "Set up your business" opens only right after sign-up, so each case signs up with its own email: `qa+ob1@[domain]` to `qa+ob7@[domain]`, password `Plumber2026`.
 - **Time zone (TC-1.5-06):** it is taken from the phone at sign-up. Only US time zones are supported; a phone outside the US (for example in Kyiv) gets Eastern Time with a banner, which is expected.
 - **After Continue or Skip the app opens the Jobs tab.** AC3 and AC4 say Home; Home comes with story 3.6, and until then Jobs is the first tab.
-- **Texts from the app:** the phone error is "Enter 10 digits." (the design note of #27 still has an older text).
+- **Texts from the app:** the phone error is "Enter a valid US phone number." (it was "Enter 10 digits." until the fix of [BUG-001](../../../bugs/epic-1/1.5-onboarding/BUG-001.md); the design note of #27 still has an older text).
 - **Not tested:** AC5 "ready to send": it only matters when Estimates and Invoices are shared (Epics 4 and 5).
 
 | ID | Title | Covers | Priority |

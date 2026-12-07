@@ -17,6 +17,7 @@ const ESTIMATE: EstimateSummaryResponse = {
   createdOn: '2026-12-01',
   // The stored Total with tax, $275.00 + $7.43, so the row shows the Total and not a Subtotal (4.3-T2).
   total: 282.43,
+  version: 0,
 };
 
 @Component({
@@ -94,7 +95,7 @@ describe('EstimatePart', () => {
     expect(controls('Add estimate')).toHaveLength(0);
   });
 
-  it('with an Estimate shows one row: the number, the Created date, the Total and Draft, and no Add estimate', async () => {
+  it('with an Estimate shows one row: the number, the Created date, the Total and Pending, and no Add estimate', async () => {
     await show(ESTIMATE);
 
     expect(heading()).toBe('Estimate');
@@ -102,7 +103,7 @@ describe('EstimatePart', () => {
     expect(whole).toContain('Estimate E-0001');
     expect(whole).toContain('Created 12/01/2026');
     expect(whole).toContain('$282.43');
-    expect(whole).toContain('Draft');
+    expect(whole).toContain('Pending');
     expect(whole).not.toContain('No estimate yet.');
     expect(controls('Add estimate')).toHaveLength(0);
   });

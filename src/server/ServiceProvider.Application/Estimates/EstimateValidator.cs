@@ -5,7 +5,7 @@ using ServiceProvider.Domain.Estimates;
 namespace ServiceProvider.Application.Estimates;
 
 /// <summary>
-/// The field errors of a new Estimate's Line items, found before anything is saved (Design Note 4.1-T1, section 2, and
+/// The field errors of a new or edited Estimate's Line items, found before anything is saved (Design Note 4.1-T1, section 2, and
 /// 4.2-T1): no item is <c>estimate.items_required</c> and more than <see cref="EstimateRules.MaxItems"/> is
 /// <c>estimate.too_many_items</c>, both on <c>items</c> and alone; otherwise every bad field of every item is reported at
 /// once, each on <c>items[i].field</c>.

@@ -4,7 +4,11 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRouteSnapshot, Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
-import { EstimateResponse, SwaggerException } from '../../../api/generated/api-client';
+import {
+  EstimateResponse,
+  EstimateStatus,
+  SwaggerException,
+} from '../../../api/generated/api-client';
 import { EstimateService } from '../estimate.service';
 import { ESTIMATES_ROUTES } from '../estimates.routes';
 import {
@@ -29,8 +33,18 @@ import {
  * Red by design until the build (4.1-T2, step 3).
  */
 
+const EDIT_URL = `/jobs/${JOB_ID}/estimates/e-1/edit`;
 const LOAD_ERROR = "Couldn't load. Check your signal and try again.";
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
+
+/** A button of the header by its visible word. */
+function headerAction(scope: ParentNode, word: string): HTMLElement | null {
+  return (
+    [...scope.querySelectorAll<HTMLElement>('app-screen-header button')].find(
+      (candidate) => text(candidate) === word,
+    ) ?? null
+  );
+}
 
 describe('EstimatePage', () => {
   let harness: RouterTestingHarness;
@@ -102,16 +116,27 @@ describe('EstimatePage', () => {
     expect(TestBed.inject(Router).url).toBe(`/jobs/${JOB_ID}`);
   });
 
-  it('shows the number, Draft, the Created date, the company, the Job title, the For card, the items and the totals', async () => {
+  it('shows each row as its unit price × its quantity, so the rows add up to the Subtotal', async () => {
+    await open();
+
+    const rows = [...root().querySelectorAll('app-estimate-line')].map((row) => text(row));
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toContain('$65.00 × 1');
+    expect(rows[1]).toContain('$120.00 × 1');
+    expect(rows[2]).toContain('$90.00 × 1');
+  });
+
+  it('shows the number, Pending, the Created date, the company, the Job title, the For card, the items and the totals', async () => {
     await open();
 
     const whole = text(root());
+    // The status chip is the first thing on the sheet, above the company block (the BA mockup, 4.4-T2).
     const order = [
+      'Pending',
       'Green Lawn Care',
       '(555) 014-2290',
       '77 Birch Road, Springfield, IL 62704',
       'Estimate E-0001',
-      'Draft',
       'Created 12/01/2026',
       JOB_TITLE,
       'For',
@@ -176,6 +201,42 @@ describe('EstimatePage', () => {
     expect(root().querySelectorAll('input, textarea, select, [role="textbox"]')).toHaveLength(0);
     expect(root().querySelectorAll('.empty-row')).toHaveLength(0);
   });
+
+  it('a Draft (Pending) has Edit on the right of the header, which opens the edit form as a new entry with the return target', async () => {
+    await open();
+    const router = TestBed.inject(Router);
+    const navigate = vi.spyOn(router, 'navigateByUrl');
+
+    await tap(headerAction(root(), 'Edit'), 'Edit');
+
+    expect(navigate).toHaveBeenCalledWith(EDIT_URL, {
+      state: { returnTarget: { label: 'Job', url: `/jobs/${JOB_ID}` } },
+    });
+  });
+
+  it('forwards a return target other than the Job unchanged to the edit form', async () => {
+    const target = { label: 'Estimates', url: '/estimates' };
+    await TestBed.inject(Router).navigateByUrl(`/jobs/${JOB_ID}/estimates/e-1`, {
+      state: { returnTarget: target },
+    });
+    await settle();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl');
+
+    await tap(headerAction(root(), 'Edit'), 'Edit');
+
+    expect(navigate).toHaveBeenCalledWith(EDIT_URL, { state: { returnTarget: target } });
+  });
+
+  it.each([EstimateStatus.Approved, EstimateStatus.NotApproved, EstimateStatus.Canceled])(
+    'a %s Estimate has no Edit',
+    async (status) => {
+      get.mockReturnValue(of({ ...savedEstimate(), status }));
+
+      await open();
+
+      expect(headerAction(root(), 'Edit')).toBeNull();
+    },
+  );
 
   it('when the Estimate cannot be read shows "Couldn\'t load…" with Try again, which reads it again', async () => {
     get.mockReturnValueOnce(throwError(() => new SwaggerException('x', 0, '', {}, null)));

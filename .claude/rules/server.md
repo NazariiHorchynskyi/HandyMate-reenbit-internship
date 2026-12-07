@@ -71,9 +71,10 @@ src/server/
 │   │   ├── CustomerPhone.cs, CustomerAddress.cs, CustomerAddressLabel.cs, CustomerAddressInput.cs  # Owned rows and their input
 │   │   └── CustomerRules.cs          # Customer card field rules (reuses the Company profile phone rule)
 │   ├── Estimates/
-│   │   ├── Estimate.cs               # The Estimate of one Job (IProviderOwned): number (E-0001), status, CreatedOn in the Provider's time zone, a copy of the Customer's name and first phone and of the Job address, the tax name and rate copied from the Provider's Tax settings (null with no Taxable item), the stored Subtotal, Tax and Total, Version, Line items
+│   │   ├── Estimate.cs               # The Estimate of one Job (IProviderOwned): number (E-0001), status, CreatedOn in the Provider's time zone, a copy of the Customer's name and first phone and of the Job address, the tax name and rate copied from the Provider's Tax settings (null with no Taxable item), the stored Subtotal, Tax and Total, Version, Line items; Update (a Draft's Line items replaced, tax and totals worked out again, Version raised) and GuardDraft (only a Draft can be edited or deleted); Create and Update share one private step for the checks and the money
 │   │   ├── EstimateLineItem.cs, EstimateLineItemInput.cs  # A Line item (name, unit price, type, tax status, quantity, Position) with its own id; no Provider of its own, reached only through its Estimate; the database CHECK CK_EstimateLineItems_Quantity allows a quantity from 1 to 999 only
 │   │   ├── EstimateStatus.cs         # Draft, Approved, NotApproved or Canceled; the database CHECK CK_Estimates_Status allows only these
+│   │   ├── EstimateRule.cs, EstimateRuleException.cs  # The Estimate rule an edit or a delete can break: not a Draft (NotDraft)
 │   │   └── EstimateRules.cs          # The number format and the Line item limits: MaxItems (20) and QuantityMax (999), a quantity from 1 to 999 (name and price keep the My Items rules); the money rules: subtotal, taxable sum, tax rounded half-up to the cent (`CalculateTax`) and `IsTaxRateMissing` (a Taxable item with a rate of 0)
 │   ├── Jobs/
 │   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate (Cancel and MoveToActive change its status);
@@ -122,9 +123,11 @@ src/server/
 │   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
 │   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
 │   ├── Estimates/
+│   │   ├── UpdateEstimate/, DeleteEstimate/  # Command + handler + result for editing and deleting a Draft; checks run in this order: not found, a stale version (changed elsewhere), not a Draft (estimate.not_draft on id), then for an edit the Line items and the tax rate; a delete that lost its save and finds the Estimate gone counts as deleted
+│   │   ├── EstimateChange.cs, EstimateRuleErrors.cs  # The Line item mapping and the save and read back shared by create and edit; a broken Estimate rule to its code on id
 │   │   ├── CreateEstimate/, GetEstimate/  # Command (or Query) + handler; create checks the Job (missing, Canceled, Completed, already has an Estimate, has an Invoice (job.invoiced)), then the Line items, takes the number and saves once; a lost save is already_exists or changed elsewhere, with no repeat
 │   │   ├── EstimateValidator.cs      # Line item field errors (items[i].field) before anything is saved; ValidateTaxRate gives estimate.tax_rate_required once the item fields are valid
-│   │   ├── IEstimateRepository.cs, IEstimateReader.cs  # Ports: add and save (EstimateSaveResult), read with the live company block
+│   │   ├── IEstimateRepository.cs, IEstimateReader.cs  # Ports: add, find (tracked, with Line items), remove and save (EstimateSaveResult), read with the live company block
 │   │   └── EstimateDetails.cs, EstimateSummary.cs, EstimateItemInput.cs, EstimateError.cs, EstimateErrorCodes.cs, EstimateItemErrorCodes.cs  # Read models, input and codes (too_many_items and the Line item codes are published in the Api)
 │   ├── Home/
 │   │   └── GetHome/                  # GetHomeQuery + handler (the Provider's local now from the clock and time zone), IHomeReader port, HomeData (today, business name, hasJobs, Visits), HomeVisit (id-only ToString)
@@ -167,7 +170,7 @@ src/server/
 │   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits, and a Draft Estimate with its Line items), read with the Visits by date, start time and the
 │   │   │                             #   entered order and the delete facts (CanBeDeleted and HasDraftDocuments from the Estimate's status), find (tracked, for changes), Customer check;
 │   │   │                             #   it also loads the Job's Estimate and adds the Estimate summary (number, status, stored total) to the Job read
-│   │   ├── EstimateRepository.cs     # Adds an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider version are told apart
+│   │   ├── EstimateRepository.cs     # Adds, finds (tracked, with Line items) and removes an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider or Estimate version are told apart
 │   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description and the company block live from the profile (logo link signed)
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   ├── NoJobInvoiceReader.cs     # IJobInvoiceReader until Epic 5: no Job has an Invoice yet
@@ -188,7 +191,7 @@ src/server/
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
 │   │                                 #   EstimatesController, HomeController, VisitsController (GET /api/visits?date=), StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
-│   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers, the Estimate limits from EstimateRules), OverSizeLimitFieldErrorAttribute (the field error of a body over its [RequestSizeLimit]: the logo upload)
+│   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers in bodies and int query parameters as plain integers, the Estimate limits from EstimateRules), OverSizeLimitFieldErrorAttribute (the field error of a body over its [RequestSizeLimit]: the logo upload)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims
 │   ├── Configuration/                # Settings classes: CORS, forwarded headers, rate limit for each endpoint
 │   ├── Extensions/                   # Setup moved out of DependencyInjection.cs: forwarded headers, JWT, rate limiting, health endpoints

@@ -28,6 +28,7 @@ import { firstValueFrom } from 'rxjs';
 import { ProviderProfileResponse, ProvidersClient } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { openingStateOf } from '../../../shared/history/opening-state';
 import { ReturnTarget, returnTargetOf } from '../../../shared/history/return-target';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { BannerVariant } from '../../../shared/ui/banner/app-banner';
@@ -101,7 +102,7 @@ function sameValues(a: TaxAndTimeZoneModel, b: TaxAndTimeZoneModel): boolean {
 }
 
 /**
- * P-23 Tax and time zone (Design Notes 1.8-T2 and 1.8-T3): the tax name and rate and the time zone, one Save.
+ * P-23 Tax & Time zone (Design Notes 1.8-T2 and 1.8-T3): the tax name and rate and the time zone, one Save.
  * The title and Back are in the shell's screen header (the route `title`).
  *
  * The profile is read with `GET /api/providers/{id}` in the shared screen states. The form starts from the kept draft
@@ -243,13 +244,7 @@ export class TaxAndTimeZonePage {
    * `openedFromHome`).
    */
   private returnTarget(): ReturnTarget | null {
-    const navigation = this.router.currentNavigation();
-    const fromNavigation = navigation?.extras.state;
-    const state =
-      navigation?.trigger === 'imperative' && this.router.navigated
-        ? fromNavigation
-        : (fromNavigation ?? this.location.getState());
-    return returnTargetOf(state);
+    return returnTargetOf(openingStateOf(this.router, this.location));
   }
 
   /** Loads again what failed: `/api/me` (then the profile follows), or the profile. */

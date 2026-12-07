@@ -15,6 +15,7 @@ import {
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, firstValueFrom, map } from 'rxjs';
+import { isNotFound } from '../../../api/api-errors';
 import {
   ERROR_MESSAGES,
   JOB_STATUS_SAVE_ERROR_MESSAGE,
@@ -28,14 +29,15 @@ import {
   ApiProblemDetailsCode,
   JobResponse,
   JobStatus,
-  SwaggerException,
   UpdateVisitRequest,
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
 import { APP_HISTORY } from '../../../shared/history/app-history';
+import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
+import { ReturnTarget, returnStateOf } from '../../../shared/history/return-target';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -218,17 +220,17 @@ export class JobPage {
   /** A status change or a delete is on its way (and stays so once the Job is deleted: the page is about to go). */
   protected readonly actionSaving = signal(false);
   /**
-   * A Job action, a request of the Visit sheet or a read of the Job (the status Reload or the sheet's) is on its
-   * way: **…**, the dialogs, Try again and Reload do nothing, so nothing is sent with the version of a Job that is
-   * about to change.
-   */
-  /**
    * The Job on screen is being read again (a Reload, or the read after Edit job or a refused action): it stays on
    * screen, dimmed under "Loading the latest…", and taps on it do nothing until the answer.
    */
   protected readonly reading = computed(
     () => this.job.status() === 'reloading' && this.job.hasValue(),
   );
+  /**
+   * A Job action, a request of the Visit sheet or a read of the Job (the status Reload or the sheet's) is on its
+   * way: **…**, the dialogs, Try again and Reload do nothing, so nothing is sent with the version of a Job that is
+   * about to change.
+   */
   protected readonly busy = computed(
     () => this.actionSaving() || this.saving() || this.job.isLoading(),
   );
@@ -359,12 +361,7 @@ export class JobPage {
    * navigation at all also read the state of the browser entry.
    */
   private openedFromHome(): boolean {
-    const navigation = this.router.currentNavigation();
-    const fromNavigation = navigation?.extras.state;
-    const state =
-      navigation?.trigger === 'imperative' && this.router.navigated
-        ? fromNavigation
-        : (fromNavigation ?? this.location.getState());
+    const state = openingStateOf(this.router, this.location);
     return isObject(state) && state['from'] === 'home';
   }
 
@@ -631,8 +628,8 @@ export class JobPage {
     }
     this.closeSheet(null);
     this.failure.set(null);
-    this.focusAfterRead = true;
-    this.job.reload();
+    // Only a read that started ends: a flag left on would move the focus after some later read.
+    this.focusAfterRead = this.job.reload();
   }
 
   /** **Add estimate**: the new Estimate form of this Job. */
@@ -644,7 +641,12 @@ export class JobPage {
   protected openEstimate(): void {
     const estimate = this.job.value()?.estimate;
     if (estimate) {
-      void this.router.navigate(['estimates', estimate.id], { relativeTo: this.route });
+      // The Estimate screen passes this on to its edit form, where Delete returns to.
+      const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
+      void this.router.navigate(['estimates', estimate.id], {
+        relativeTo: this.route,
+        state: returnStateOf(target),
+      });
     }
   }
 
@@ -851,17 +853,6 @@ function isConflict(error: unknown): boolean {
   const problem = error as { code?: unknown; status?: unknown } | undefined;
   return (
     problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere || problem?.status === 409
-  );
-}
-
-/** A `404` is the problem body `resource.not_found` (parsed by the generated client) or a bare `404`. */
-function isNotFound(error: unknown): boolean {
-  const cause = (error as { cause?: unknown } | undefined)?.cause ?? error;
-  if (cause instanceof SwaggerException) {
-    return cause.status === 404;
-  }
-  return (
-    (cause as { code?: unknown } | undefined)?.code === ApiProblemDetailsCode.Resource_not_found
   );
 }
 

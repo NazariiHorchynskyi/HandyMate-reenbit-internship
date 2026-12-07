@@ -1,6 +1,5 @@
 ﻿using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
-using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 
@@ -85,17 +84,17 @@ public sealed class CreateEstimateCommandHandler(
             job,
             customer,
             timeProvider.GetUtcNow(),
-            [.. command.Items!.Select(ToLineItem)]);
+            [.. command.Items!.Select(EstimateChange.ToLineItem)]);
         repository.Add(estimate);
 
         // The Estimate and the Provider's new number are saved together: a failed save does not use the number.
-        switch (await repository.SaveChangesAsync(cancellationToken))
+        var (save, saved) = await EstimateChange.SaveAndReadBackAsync(repository, reader, estimate.Id, cancellationToken);
+        switch (save)
         {
             case EstimateSaveResult.Saved:
                 // The answer is the saved Estimate read back, as for a Job.
-                var saved = await reader.GetAsync(estimate.Id, cancellationToken)
-                    ?? throw new InvalidOperationException("An Estimate that was just saved could not be read back.");
-                return CreateEstimateResult.Created(saved);
+                return CreateEstimateResult.Created(
+                    saved ?? throw new InvalidOperationException("An Estimate that was just saved could not be read back."));
             case EstimateSaveResult.AlreadyExists:
                 return CreateEstimateResult.AlreadyExists();
             case EstimateSaveResult.ChangedElsewhere:
@@ -112,12 +111,4 @@ public sealed class CreateEstimateCommandHandler(
     // A failed save forgot what was tracked, so this reads the Job as it is now.
     private async Task<bool> ExistsNowAsync(Guid jobId, CancellationToken cancellationToken) =>
         (await jobRepository.FindAsync(jobId, cancellationToken))?.Estimate is not null;
-
-    // The input was validated: every field is set.
-    private static EstimateLineItemInput ToLineItem(EstimateItemInput? item) => new(
-        item!.Name!,
-        item.UnitPrice!.Value,
-        item.Type!.Value,
-        item.Taxable!.Value ? TaxStatus.Taxable : TaxStatus.NotTaxable,
-        item.Quantity!.Value);
 }

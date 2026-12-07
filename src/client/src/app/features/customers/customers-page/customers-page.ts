@@ -69,6 +69,7 @@ export class CustomersPage {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
+  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
 
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];
 
@@ -122,6 +123,15 @@ export class CustomersPage {
 
   protected onInput(event: Event): void {
     this.urlSearch.type((event.target as HTMLInputElement).value);
+  }
+
+  /**
+   * Clear search (BUG-015): the field is emptied and every row shows at once, `?q=` leaves the URL after the usual
+   * delay, as on Jobs, and the focus goes back to the field.
+   */
+  protected clearSearch(): void {
+    this.urlSearch.type('');
+    this.searchField()?.nativeElement.focus();
   }
 
   /** A row is tapped: a text still waiting for the URL goes into the current entry now, so ← Back finds it. */

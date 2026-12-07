@@ -27,7 +27,7 @@ public sealed partial class JobsControllerTests
 
     private static readonly string[] EstimateItemPropertyNames = ["id", "name", "quantity", "taxable", "type", "unitPrice"];
 
-    private static readonly string[] EstimateSummaryPropertyNames = ["createdOn", "id", "number", "status", "total"];
+    private static readonly string[] EstimateSummaryPropertyNames = ["createdOn", "id", "number", "status", "total", "version"];
 
     [Fact]
     public async Task CreateEstimate_returns_201_with_the_Draft_its_Location_and_the_read_returns_the_same_Estimate()
@@ -132,6 +132,7 @@ public sealed partial class JobsControllerTests
         Assert.Equal(estimate.GetProperty("id").GetGuid(), summary.GetProperty("id").GetGuid());
         Assert.Equal("E-0001", summary.GetProperty("number").GetString());
         Assert.Equal("Draft", summary.GetProperty("status").GetString());
+        Assert.Equal(0, summary.GetProperty("version").GetInt32());
         Assert.Equal(estimate.GetProperty("createdOn").GetString(), summary.GetProperty("createdOn").GetString());
         Assert.Equal(177.93m, summary.GetProperty("total").GetDecimal());
         Assert.Equal(job.GetProperty("version").GetInt32(), read.GetProperty("version").GetInt32());

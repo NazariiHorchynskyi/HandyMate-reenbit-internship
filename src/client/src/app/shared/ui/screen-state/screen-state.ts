@@ -89,7 +89,7 @@ export class ScreenContent {
         }
       }
       @case ('empty') {
-        <div class="empty">
+        <div class="empty" [class.empty-plain]="!emptyIcon()">
           @if (emptyIcon(); as icon) {
             <span class="empty-icon"><app-icon [name]="icon" /></span>
           }
