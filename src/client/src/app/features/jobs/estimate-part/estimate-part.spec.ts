@@ -119,4 +119,17 @@ describe('EstimatePart', () => {
     expect(fixture.componentInstance.opens).toBe(1);
     expect(fixture.componentInstance.adds).toBe(0);
   });
+
+  it.each([
+    { status: EstimateStatus.Approved, word: 'Approved' },
+    { status: EstimateStatus.NotApproved, word: 'Rejected' },
+  ])(
+    'shows the chip $word for the status $status (Design Note 4.8-T2)',
+    async ({ status, word }) => {
+      await show({ ...ESTIMATE, status });
+
+      expect(text(root())).toContain(word);
+      expect(text(root())).not.toContain('Pending');
+    },
+  );
 });

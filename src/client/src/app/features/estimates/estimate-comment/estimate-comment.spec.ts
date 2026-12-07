@@ -25,4 +25,18 @@ describe('EstimateComment', () => {
       expect(root.querySelector('b')).toBeNull();
     },
   );
+
+  it('keeps the line breaks of the comment (white-space: pre-line, Design Note 4.8-T2 risk 10)', async () => {
+    const fixture = TestBed.createComponent(EstimateComment);
+    fixture.componentRef.setInput('customerName', 'Dana Pryor');
+    fixture.componentRef.setInput('comment', 'Skip the hedge.\nCall me first.');
+    document.body.appendChild(fixture.nativeElement as HTMLElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const comment = (fixture.nativeElement as HTMLElement).querySelector('.comment')!;
+    expect(getComputedStyle(comment).whiteSpace).toBe('pre-line');
+    expect(comment.textContent).toContain('Skip the hedge.\nCall me first.');
+    (fixture.nativeElement as HTMLElement).remove();
+  });
 });
