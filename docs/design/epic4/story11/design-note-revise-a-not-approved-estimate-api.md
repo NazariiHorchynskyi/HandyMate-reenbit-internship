@@ -4,13 +4,13 @@
 **Date:** 2026-12-07
 
 ## 1. What this touches
-A new endpoint `POST /api/estimates/{id}/revise` (body `{ items, version }`) lets the Provider change a NotApproved (Rejected) Estimate and send it to the Customer again. The Line items are replaced with the create and edit rules, the tax comes from the current Settings, the status goes back to Draft, `NotApprovedOn` is cleared, the link works for a new 7 days and the version goes up by 1. The comment stays stored; the Provider's `GET /api/estimates/{id}` and the public `GET` show it only while the status is NotApproved. Server only; the form is 4.11-T2. **Tests first:** commit (A) has this note, the stubs and the failing tests; commit (B) has the code, `openapi.json` and the regenerated client.
+A new endpoint `POST /api/estimates/{id}/revise` (body `{ items, version }`) lets the Provider change a NotApproved (Rejected) Estimate and send it to the Customer again. The Line items are replaced with the create and edit rules, the tax comes from the current Settings, the status goes back to Draft, `NotApprovedOn` is cleared, the link works for a new 7 days and the version goes up by 1. The comment stays stored; the Provider's `GET /api/estimates/{id}` and the public `GET` show it only while `NotApprovedOn` is set. Server only; the form is 4.11-T2. **Tests first:** commit (A) has this note, the stubs and the failing tests; commit (B) has the code, `openapi.json` and the regenerated client.
 
 - **Domain:**
   - `Estimate.Revise(provider, utcNow, items)`: NotApproved only, the same private `Prepare` and `ApplyItems` as `Create` and `Update`, then Draft, `NotApprovedOn` = null, `LinkExpiresAt` = `utcNow + EstimateRules.LinkLifetime`, `Version + 1`; the token, the comment, the number, `CreatedOn` and the Customer and Job copies stay;
   - a new rule `EstimateRule.NotRevisable` and a guard `GuardRevisable()`.
 - **Application:** `Estimates/ReviseEstimate/` (command, handler, result) on the pattern of `UpdateEstimate/`; `EstimateErrorCodes.NotRevisable` = `estimate.not_revisable`, mapped in `EstimateRuleErrors` to the field `id`.
-- **Infrastructure:** `EstimateReader` and `PublicEstimateReader` return `CustomerComment` only when the status is NotApproved.
+- **Infrastructure:** `EstimateReader` and `PublicEstimateReader` return `CustomerComment` only while `NotApprovedOn` is set.
 - **Api:** the `ReviseAsync` action on `EstimatesController`, `ReviseEstimateRequest`, `EstimateLimitsSchemaTransformer` covers its `items`, `estimate.not_revisable` in `ErrorCodes`.
 - **Client:** `openapi.json`, the generated client and one text in `error-messages.ts`.
 - **Docs:** the rule "`Estimate.GenerateLink` is the only writer of `linkExpiresAt`" changes (Revise also writes it): the server rules (`.claude/rules/server.md`), the 4.6-T1 note and the line in the 4.7-T1 note that says it.
@@ -110,7 +110,7 @@ A new endpoint `POST /api/estimates/{id}/revise` (body `{ items, version }`) let
    - `LinkToken` is kept: a NotApproved Estimate always has one (it was answered from the link). The number, `CreatedOn` and the Customer and Job copies don't change.
    - No event: `EstimateEvents` records the Customer's answers only, and its CHECK allows only those two types.
 3. **Comment: Option C-A, kept and shown only while NotApproved.**  
-   **Reason:** the card. The rule lives in the two read projections (`Status == NotApproved ? CustomerComment : null`), so the Provider's screen and the Customer's page agree. `Approve` and `Reactivate` still clear it, as built in 4.8-T1.
+   **Reason:** the card. The rule lives in the two read projections (`NotApprovedOn != null ? CustomerComment : null`), so the Provider's screen and the Customer's page agree. The human's decision of 2026-12-07 (review): the rule follows `NotApprovedOn`, not the status, so a rejected then Canceled Estimate still shows the comment (4.8-T1 decision 9) and a revised Draft does not. `Approve` and `Reactivate` still clear it, as built in 4.8-T1.
 4. **Error: Option D-A, `estimate.not_revisable` on `id`.**  
    **Reason:** one shape for the Estimate's state errors. Published in `ErrorCodes`, with the text "This estimate can't be revised any more." in `error-messages.ts`.
 5. **Request: Option E-A, `ReviseEstimateRequest`.**  
@@ -121,7 +121,7 @@ A new endpoint `POST /api/estimates/{id}/revise` (body `{ items, version }`) let
 ## 5. Risks and impact
 1. **The rule "GenerateLink is the only writer of `linkExpiresAt`" (4.6-T1) changes:** Revise writes it too. The rules and both notes say so; the 4.7-T1 check (a Draft needs a working link) needs no change, because Revise makes the link work.
 2. **The Customer's open page:** after Revise it must not show the old prices with buttons. The version goes up, the page's poll sees it and reloads (4.7); an Approve or Reject sent with the old version is `409 resource.changed_elsewhere` (4.8-T1), so the Customer never answers prices they didn't see.
-3. **The comment is still in the row after Revise:** a reader that forgets the status rule would show an old comment on a Draft. Only the two readers project it; both are pinned by tests.
+3. **The comment is still in the row after Revise:** a reader that forgets the rule would show an old comment on a Draft; by the human's decision of 2026-12-07 the rule is "only while `NotApprovedOn` is set", which Revise clears and Cancel keeps. Only the two readers project it; both are pinned by tests.
 4. **Existing behaviour after Revise:** the Estimate is a Draft again, so the edit (`PUT`), Delete, Generate link and Delete job (a Draft goes with its Job, with its `EstimateEvents` by cascade) work on it as on any Draft. That is the intent of "back to Draft"; the earlier events go with a deleted Estimate.
 5. **Races:** a Cancel or a second Revise from another device between the load and the save loses on `Version` → `409`, no repeat. The Customer can't answer a NotApproved Estimate, so no race with the answer.
 6. **Security:** the route is signed-in only; the isolation filter makes another Provider's Estimate a `404`; the body size limit is the edit's.

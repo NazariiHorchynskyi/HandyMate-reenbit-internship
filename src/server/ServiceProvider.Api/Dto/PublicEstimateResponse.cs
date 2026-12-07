@@ -18,8 +18,8 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Total">The subtotal plus the tax in USD.</param>
 /// <param name="Version">The edit version; the page polls the version route and reloads when it changes. A rename of the Job does not raise it.</param>
 /// <param name="ApprovedOn">The day the Customer approved the Estimate (Story 4.8); null until then.</param>
-/// <param name="NotApprovedOn">The day the Customer did not approve the Estimate (Story 4.9); null until then.</param>
-/// <param name="CustomerComment">The Customer's comment with a rejection (Story 4.9); null until then.</param>
+/// <param name="NotApprovedOn">The day the Customer did not approve the Estimate (Story 4.9); null until then, and again after the Provider revised it (Story 4.11).</param>
+/// <param name="CustomerComment">The Customer's comment with a rejection (Story 4.9); only while <c>notApprovedOn</c> is set, else null, so a revise hides it (Story 4.11).</param>
 public sealed record PublicEstimateResponse(
     string Number,
     string JobTitle,

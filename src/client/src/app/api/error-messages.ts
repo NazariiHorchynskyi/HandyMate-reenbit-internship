@@ -157,6 +157,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Estimate_tax_rate_required]: 'Set up your tax rate in Settings.',
   // An edit or a delete of an Estimate that is not a Draft, on id (Story 4.4, Design Note 4.4-T1); the client reads it again.
   [ApiProblemDetailsCode.Estimate_not_draft]: "This estimate can't be changed any more.",
+  // A revise of an Estimate that is not Not approved, on id (Story 4.11, Design Note 4.11-T1); the client reads it again.
+  [ApiProblemDetailsCode.Estimate_not_revisable]: "This estimate can't be revised any more.",
   // A second tap or a second device on the same Job; the form (4.1-T2) opens the Estimate that exists.
   [ApiProblemDetailsCode.Estimate_already_exists]: 'This job already has an estimate.',
   [ApiProblemDetailsCode.Estimate_link_expired]:
