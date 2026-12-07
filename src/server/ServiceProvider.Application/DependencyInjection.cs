@@ -27,6 +27,7 @@ using ServiceProvider.Application.Estimates.CreateEstimate;
 using ServiceProvider.Application.Estimates.DeleteEstimate;
 using ServiceProvider.Application.Estimates.GenerateEstimateLink;
 using ServiceProvider.Application.Estimates.GetEstimate;
+using ServiceProvider.Application.Estimates.ListEstimates;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Application.Estimates.UpdateEstimate;
 using ServiceProvider.Application.Home.GetHome;
@@ -101,6 +102,7 @@ public static class DependencyInjection
         services.AddScoped<MoveToActiveCommandHandler>();
         services.AddScoped<CreateEstimateCommandHandler>();
         services.AddScoped<GetEstimateQueryHandler>();
+        services.AddScoped<ListEstimatesQueryHandler>();
         services.AddScoped<UpdateEstimateCommandHandler>();
         services.AddScoped<DeleteEstimateCommandHandler>();
         services.AddScoped<GenerateEstimateLinkCommandHandler>();
