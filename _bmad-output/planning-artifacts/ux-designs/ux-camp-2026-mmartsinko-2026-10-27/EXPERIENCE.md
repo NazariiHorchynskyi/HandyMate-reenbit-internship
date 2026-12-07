@@ -137,7 +137,7 @@ The surface IDs were renumbered in this update. The mapping is in the UX memlog.
 
 ### Customer pages
 
-Open from a Customer link. One page per Version `[OPEN — OQ-48]`. No navigation. A link works for 7 days (MVP Scope v1.1 Revise and resend) `[OPEN — OQ-66]`, and it also opens inside messaging and email apps (MVP Scope v1.1 Non-functional requirements). Every page ends with the support footer (FR-65) `[OPEN — OQ-54]`. There are no Customer emails in the MVP (MVP Scope v1.1 Send an estimate).
+Open from a Customer link. One page per Version `[OPEN — OQ-48]`. No navigation. A link works for 7 days from Generate link; on an expired Pending Document, Generate link makes the same link work for another 7 days (MVP Scope v1.1 Revise and resend; BA decision, 7 Dec 2026), and it also opens inside messaging and email apps (MVP Scope v1.1 Non-functional requirements). Every page ends with the support footer (FR-65) `[OPEN — OQ-54]`. There are no Customer emails in the MVP (MVP Scope v1.1 Send an estimate).
 
 | ID | Surface | Purpose | PRD |
 |---|---|---|---|
@@ -395,7 +395,7 @@ Every state keeps the Provider's Document header and the support footer (FR-65) 
 | Rejected | "You rejected this estimate on 10/27/2026." No buttons; always shown (E4S 4.9; BA decision, 7 Dec 2026) | "You rejected this invoice on 11/22/2026." No buttons; always shown (client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026) |
 | Updated while open (FR-29) | "This estimate was just updated." "Refresh the page to see the latest version." with **Refresh** (E4S 4.7) | "This invoice was just updated." "Refresh the page to see the latest version." with **Refresh** (client meeting #4, 4 Dec 2026) |
 | Canceled (FR-35, FR-43) | "This estimate was canceled." while the Job is Canceled. No phone (E4S 4.7; BA decision, 7 Dec 2026) | "This invoice was canceled." while the Job is Canceled (BA decision, 7 Dec 2026) |
-| Link expired | A Pending document only: 7 days after **Generate link**, after the delete, or after the Job is moved back to Active until **Generate link**: "This link has expired." No phone. Save after **Revise** starts a new 7 days (E4S 4.7; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026) | Same (client meeting #4, 4 Dec 2026); what happens to an unpaid Invoice after 7 days `[OPEN — OQ-66]` |
+| Link expired | A Pending document only: 7 days after **Generate link**, after the delete, or after the Job is moved back to Active until **Generate link**: "This link has expired." No phone. Save after **Revise** starts a new 7 days (E4S 4.7; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026) | Same (client meeting #4, 4 Dec 2026); after 7 days Generate link makes the same link work for another 7 days (BA decision, 7 Dec 2026) |
 | Provider blocked (FR-63). Release 2 | The Document is read-only, with no buttons: "Contact Frank's Heating & Air directly." | Same; no payment possible |
 | Payout account restricted. Release 2 | — | The "Pay directly" box replaces **Pay** |
 | Payment failed at the gateway. Release 2 | — | Back on C-02: "The payment didn't go through. You weren't charged. Try again or use another card." |
@@ -491,7 +491,7 @@ Protagonists and stories mirror the PRD's user journeys (PRD §2.4). Screen IDs 
 6. He taps **Save**: the Estimate screen shows E-0001 the way Linda will see it, with **Generate link**; he taps it, then **Copy link**. He pastes the link into a text message to Linda.
 7. **Climax:** the Estimate is shared. It stays **Pending**, because there's no Sent status in the MVP (E4S 4.1; MVP Scope v1.1 Postponed Functionality). Frank puts the phone in his pocket.
 
-**Failure:** Linda doesn't open the link within 7 days, and it stops working (MVP Scope v1.1 Revise and resend). What she sees, and whether Frank can generate a new link, is open `[OPEN — OQ-66]`.
+**Failure:** Linda doesn't open the link within 7 days, and it stops working (MVP Scope v1.1 Revise and resend). She sees "This link has expired."; Frank taps **Generate link** on the Estimate, and the same link works for another 7 days (E4S 4.6; BA decision, 7 Dec 2026).
 
 ### Flow 2: Linda asks for a lower price (Linda, homeowner, on her laptop; Frank in his van; UJ-2)
 
@@ -533,7 +533,7 @@ The tap count for NFR-17 is open now that the Invoice is created automatically `
 
 **Cash:** Mr. Doyle pays Rosa $45.00 in cash instead. She opens the Invoice and taps **Paid in cash**, then **Yes, paid** in the pop-up. The Invoice becomes **Paid** with a "Paid in cash MM/DD/YYYY" row, and the Job **Completed** (MVP Scope v1.1 Invoice status, Job status; client meeting #4, 4 Dec 2026).
 
-**Delay:** a week later Mr. Doyle still hasn't paid, and the link has stopped working after 7 days (MVP Scope v1.1 Revise and resend). Whether Rosa can share a new link is open `[OPEN — OQ-66]`.
+**Delay:** a week later Mr. Doyle still hasn't paid, and the link has stopped working after 7 days (MVP Scope v1.1 Revise and resend). Mr. Doyle sees "This link has expired."; Rosa taps **Generate link** on the Invoice, and the same link works for another 7 days (BA decision, 7 Dec 2026).
 
 ### Flow 6: Friday evening, did Linda's Job make money? (Frank, on the sofa; UJ-6)
 
