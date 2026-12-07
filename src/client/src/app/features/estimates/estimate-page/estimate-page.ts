@@ -1,8 +1,36 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import { Location } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
-import { map } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom, map } from 'rxjs';
+import { isNotFound } from '../../../api/api-errors';
+import { JOB_STATUS_SAVE_ERROR_MESSAGE } from '../../../api/error-messages';
+import {
+  ApiFieldErrorCode,
+  ApiProblemDetails,
+  ApiProblemDetailsCode,
+  EstimateStatus,
+  SwaggerException,
+} from '../../../api/generated/api-client';
+import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
+import { estimateStatusLook } from '../../../shared/estimates/estimate-statuses';
+import { formatDate } from '../../../shared/formatting/formatting';
+import { openingStateOf } from '../../../shared/history/opening-state';
+import { returnStateOf } from '../../../shared/history/return-target';
+import { Banner } from '../../../shared/ui/banner/banner';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -11,7 +39,12 @@ import {
   screenStateOf,
 } from '../../../shared/ui/screen-state/screen-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { EstimateService } from '../estimate.service';
+import { EstimateComment } from '../estimate-comment/estimate-comment';
+import { EstimateFooter } from '../estimate-footer/estimate-footer';
+import { EstimateLinkField } from '../estimate-link-field/estimate-link-field';
 import {
   EstimateSheet,
   EstimateSheetCompany,
@@ -19,21 +52,52 @@ import {
   EstimateSheetHeading,
   EstimateStoredTotals,
 } from '../estimate-sheet/estimate-sheet';
-import { ESTIMATE_LOAD_ERROR_MESSAGE, jobUrlOf, routeParam } from '../estimate-views';
+import {
+  ESTIMATE_LOAD_ERROR_MESSAGE,
+  estimateEditUrlOf,
+  jobUrlOf,
+  originOf,
+  routeParam,
+} from '../estimate-views';
+
+/** The words of a toast, a banner and the stub of Revise (Design Note 4.6-T2 build, decisions 2, 3 and 6). */
+const LINK_COPIED_MESSAGE = 'Link copied.';
+const COMING_SOON_MESSAGE = 'Coming soon';
 
 /**
- * The saved Estimate at `/jobs/:jobId/estimates/:id` (Design Note 4.1-T2 build; layout `estimate_saved`): read-only,
- * "‹ Job" and "Estimate" centred, no bell, the tab bar with Jobs active, and the Estimate sheet with the number, the
- * status chip and the Created date, the company block read live, the copied Customer block, the Line items and the
- * totals the server stored. Opened after Save (in place of the form) and from the Job's Estimate row. "‹ Job" goes
- * back through the history, or opens the Job when the screen was opened directly.
+ * The saved Estimate at `/jobs/:jobId/estimates/:id` (Design Notes 4.1-T2 build and 4.6-T2 build; layouts
+ * `layouts/estimate-screen/`): read-only, the worded back of the return target ("‹ Job", or "‹ Estimates" on a row of
+ * its own) and "Estimate E-0001" centred, no bell. Under the header: the status chip, the Customer's quoted comment on
+ * a Rejected Estimate, the shared Estimate sheet (with "Approved on" under Total on an Approved one), then the footer
+ * in the sticky action bar above the tab bar.
+ *
+ * A Draft Estimate (shown as "Pending") has **Edit** on the right of the header (Design Note 4.4-T2): it opens
+ * `…/edit` as a new entry and passes on the return target this screen was opened with (else the Job), where Delete
+ * returns to. Approved, Rejected and Canceled have none.
+ *
+ * The footer: **Generate link** sends `POST /api/estimates/{id}/link` once and shows the answer (no second read); when
+ * the Estimate changed elsewhere or is gone it is read again, with no banner; any other failure shows "Couldn't
+ * save…" with **Try again**. **Copy link** writes the link to the clipboard: "Link copied." or, when the browser
+ * refuses, the link in a read-only field under the sheet until the screen is left. **Revise** says "Coming soon"
+ * until 4.11. The link is never logged.
  *
  * States: a skeleton after 300 ms, "Couldn't load. Check your signal and try again." with **Try again**, which reads
  * the Estimate again.
  */
 @Component({
   selector: 'app-estimate-page',
-  imports: [EstimateSheet, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
+  imports: [
+    Banner,
+    EstimateComment,
+    EstimateFooter,
+    EstimateLinkField,
+    EstimateSheet,
+    ScreenContent,
+    ScreenSkeleton,
+    ScreenState,
+    Skeleton,
+    StatusChip,
+  ],
   template: `
     <div class="page">
       <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="estimate.reload()">
@@ -42,6 +106,28 @@ import { ESTIMATE_LOAD_ERROR_MESSAGE, jobUrlOf, routeParam } from '../estimate-v
         </ng-template>
         <ng-template appScreenContent>
           @if (view(); as v) {
+            @if (failed() && v.status === draft && !v.link) {
+              <app-banner
+                #failureBanner
+                class="banner"
+                variant="danger"
+                announce="alert"
+                actionLabel="Try again"
+                [busy]="generating()"
+                (action)="generate()"
+                >{{ saveErrorText }}</app-banner
+              >
+            }
+            <div class="status">
+              <app-status-chip [word]="v.look.word" [family]="v.look.family" />
+            </div>
+            @if (v.comment; as comment) {
+              <app-estimate-comment
+                class="comment"
+                [customerName]="v.customer.name"
+                [comment]="comment"
+              />
+            }
             <app-estimate-sheet
               [company]="v.company"
               [heading]="v.heading"
@@ -49,11 +135,27 @@ import { ESTIMATE_LOAD_ERROR_MESSAGE, jobUrlOf, routeParam } from '../estimate-v
               [customer]="v.customer"
               [items]="v.items"
               [stored]="v.stored"
+              [approvedOn]="v.approvedOn"
             />
+            <!-- After a refused copy: under the sheet, so it scrolls with the page (QA fixes, R3). -->
+            @if (copyFailed() && v.status === draft && v.link; as link) {
+              <app-estimate-link-field class="link-field" [link]="link" />
+            }
           }
         </ng-template>
       </app-screen-state>
     </div>
+    @if (view(); as v) {
+      <app-estimate-footer
+        [status]="v.status"
+        [link]="v.link"
+        [worksUntil]="v.worksUntil"
+        [generating]="generating() || estimate.isLoading()"
+        (generateRequested)="generate()"
+        (copyRequested)="copyLink()"
+        (reviseRequested)="revise()"
+      />
+    }
   `,
   styleUrl: './estimate-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -62,8 +164,38 @@ export class EstimatePage {
   private readonly estimates = inject(EstimateService);
   private readonly route = inject(ActivatedRoute);
   private readonly header = inject(ScreenHeaderService);
+  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
+  private readonly clipboard = inject(ClipboardService);
+  /** In the shell only: without it (outside the shell, some tests) the browser's time zone is used. */
+  private readonly currentUser = inject(CurrentUserService, { optional: true });
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly jobId = routeParam(this.route.snapshot, 'jobId');
+  /** Where the Estimate was opened from (the Job's row or, later, the Estimates list). */
+  private readonly origin = originOf(openingStateOf(this.router, inject(Location)), this.jobId);
+
+  private readonly failureBanner = viewChild<Banner>('failureBanner');
+  private readonly footer = viewChild(EstimateFooter);
+  private readonly linkField = viewChild(EstimateLinkField);
+
+  protected readonly draft = EstimateStatus.Draft;
 
   protected readonly loadErrorText = ESTIMATE_LOAD_ERROR_MESSAGE;
+  protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
+
+  /** Generate link is on its way. */
+  private readonly generatingState = signal(false);
+  protected readonly generating = this.generatingState.asReadonly();
+  /** The last Generate link failed for a reason Try again can fix. */
+  private readonly failedState = signal(false);
+  protected readonly failed = this.failedState.asReadonly();
+  /**
+   * A Copy link was refused on this screen: the link shows in a read-only field under the sheet until the screen is
+   * left.
+   */
+  private readonly copyFailedState = signal(false);
+  protected readonly copyFailed = this.copyFailedState.asReadonly();
 
   private readonly id = toSignal(
     this.route.paramMap.pipe(map((params) => params.get('id') ?? '')),
@@ -77,7 +209,7 @@ export class EstimatePage {
 
   protected readonly state = computed<ScreenLoadState>(() => screenStateOf(this.estimate));
 
-  /** What the sheet shows, from the answer. */
+  /** What the screen shows, from the answer. */
   protected readonly view = computed(() => {
     const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;
     if (!estimate) {
@@ -91,7 +223,6 @@ export class EstimatePage {
     };
     const heading: EstimateSheetHeading = {
       number: estimate.number,
-      status: estimate.status,
       createdOn: estimate.createdOn,
     };
     const customer: EstimateSheetCustomer = {
@@ -107,22 +238,159 @@ export class EstimatePage {
       tax: estimate.tax ?? undefined,
       total: estimate.total,
     };
+    const link = estimate.link || null;
     return {
+      status: estimate.status,
+      look: estimateStatusLook(estimate.status),
+      comment:
+        estimate.status === EstimateStatus.NotApproved ? estimate.customerComment || null : null,
       company,
       heading,
       customer,
       title: estimate.jobDescription,
       items: estimate.items,
       stored,
+      approvedOn: estimate.status === EstimateStatus.Approved ? estimate.approvedOn || null : null,
+      link,
+      worksUntil: link
+        ? worksUntilOf(estimate.linkExpiresAt, this.currentUser?.timeZoneId() ?? undefined)
+        : null,
     };
   });
 
   constructor() {
     this.header.setBell(false);
+    const jobUrl = jobUrlOf(this.jobId);
     this.header.setBack({
-      label: 'Job',
-      url: jobUrlOf(routeParam(this.route.snapshot, 'jobId')),
+      label: this.origin.label,
+      url: this.origin.url,
+      // Any return target but the Job puts the worded back on a row of its own (layout `estimate_from_list`).
+      ...(this.origin.url === jobUrl ? {} : { stacked: true }),
     });
-    inject(DestroyRef).onDestroy(() => this.header.clear());
+    effect(() => {
+      const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;
+      this.header.set(
+        estimate ? `Estimate ${estimate.number}` : null,
+        estimate?.status === EstimateStatus.Draft
+          ? { label: 'Edit', run: () => this.edit(estimate.id) }
+          : null,
+      );
+    });
+    this.destroyRef.onDestroy(() => this.header.clear());
   }
+
+  /**
+   * **Generate link** and **Try again** of its banner: one request at a time; the answer replaces the screen's
+   * Estimate.
+   */
+  protected async generate(): Promise<void> {
+    const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;
+    if (!estimate || this.generatingState()) {
+      return;
+    }
+    this.generatingState.set(true);
+    try {
+      const answer = await firstValueFrom(this.estimates.generateLink(estimate.id));
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.failedState.set(false);
+      this.estimate.set(answer);
+      // The tapped button is replaced by Copy link: the focus goes there, not to the page.
+      afterNextRender(() => this.footer()?.focusCopy(), { injector: this.injector });
+    } catch (error) {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      if (readsAgain(error)) {
+        // The Estimate is not what the screen showed, or is gone: it is read again and shown as it is, no banner.
+        this.failedState.set(false);
+        this.estimate.reload();
+        return;
+      }
+      this.failedState.set(true);
+      afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });
+    } finally {
+      this.generatingState.set(false);
+    }
+  }
+
+  /** **Copy link**: the toast, or the link in a read-only field when the browser refuses. Nothing is sent. */
+  protected async copyLink(): Promise<void> {
+    const link = this.view()?.link;
+    if (!link) {
+      return;
+    }
+    // No `await` before this call: Safari refuses the clipboard once the tap's user gesture is lost.
+    const copied = await this.clipboard.copy(link);
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    if (copied) {
+      this.toast.show(LINK_COPIED_MESSAGE);
+    } else {
+      this.copyFailedState.set(true);
+      // The hint and the field appear under the sheet: the focus goes to the field, which selects the whole link, and
+      // both are scrolled into view.
+      afterNextRender(() => this.linkField()?.focus(), { injector: this.injector });
+    }
+  }
+
+  /** **Revise**: a stub until 4.11. */
+  protected revise(): void {
+    this.toast.show(COMING_SOON_MESSAGE, { icon: false });
+  }
+
+  /** **Edit** in the header: the edit form, with this screen's return target in the state. */
+  private edit(id: string): void {
+    void this.router.navigateByUrl(estimateEditUrlOf(this.jobId, id), {
+      state: returnStateOf(this.origin),
+    });
+  }
+}
+
+/**
+ * "MM/DD/YYYY" of `expiresAt` in `timeZone` (the Provider's), or in the browser's zone when there is none or the
+ * browser doesn't know it; `null` when there is no valid moment.
+ */
+function worksUntilOf(expiresAt: string | undefined, timeZone: string | undefined): string | null {
+  if (!expiresAt) {
+    return null;
+  }
+  const instant = new Date(expiresAt);
+  if (Number.isNaN(instant.getTime())) {
+    return null;
+  }
+  try {
+    return formatDate(instant, timeZone);
+  } catch {
+    return formatDate(instant);
+  }
+}
+
+/**
+ * A failure of Generate link that means the screen is out of date: `400 validation.failed` with `estimate.not_draft`,
+ * `409` (changed elsewhere) or `404` (gone). The screen reads the Estimate again.
+ */
+function readsAgain(error: unknown): boolean {
+  if (isNotFound(error)) {
+    return true;
+  }
+  const cause = (error as { cause?: unknown } | undefined)?.cause ?? error;
+  if (cause instanceof SwaggerException) {
+    return cause.status === 409;
+  }
+  const problem = cause as Partial<ApiProblemDetails> | undefined;
+  if (
+    problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ||
+    problem?.status === 409
+  ) {
+    return true;
+  }
+  return (
+    problem?.code === ApiProblemDetailsCode.Validation_failed &&
+    (Array.isArray(problem.errors) ? problem.errors : []).some(
+      (fieldError) => fieldError?.code === ApiFieldErrorCode.Estimate_not_draft,
+    )
+  );
 }

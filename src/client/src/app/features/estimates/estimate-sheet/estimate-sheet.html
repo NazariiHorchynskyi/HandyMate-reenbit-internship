@@ -27,7 +27,6 @@
   @if (number(); as n) {
     <div class="number-row">
       <h2 class="number">{{ n.text }}</h2>
-      <app-status-chip [word]="n.word" [family]="n.family" />
     </div>
     <p class="meta">{{ n.created }}</p>
   } @else {
@@ -96,5 +95,10 @@
   </section>
 
   @let t = totals();
-  <app-estimate-totals [subtotal]="t.subtotal" [taxLine]="t.taxLine" [total]="t.total" />
+  <app-estimate-totals
+    [subtotal]="t.subtotal"
+    [taxLine]="t.taxLine"
+    [total]="t.total"
+    [approvedOn]="approvedDate()"
+  />
 </article>
