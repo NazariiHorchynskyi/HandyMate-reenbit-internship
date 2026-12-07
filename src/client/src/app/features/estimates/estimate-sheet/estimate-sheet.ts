@@ -13,12 +13,11 @@ import {
 } from '@angular/core';
 import { ESTIMATE_ITEMS_MAX } from '../../../api/generated/api-limits';
 import { ERROR_MESSAGES } from '../../../api/error-messages';
-import { ApiProblemDetailsCode, EstimateStatus } from '../../../api/generated/api-client';
-import { estimateStatusLook } from '../../../shared/estimates/estimate-statuses';
+import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
 import { formatCurrency, formatDate } from '../../../shared/formatting/formatting';
 import { initialsOf } from '../../../shared/formatting/initials';
 import { formatPhone } from '../../../shared/formatting/phone';
-import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
+import { Icon } from '../../../shared/ui/icon/icon';
 import { EstimateTaxSettings, estimateTotals } from '../estimate-money';
 import { EstimateLine } from '../estimate-line/estimate-line';
 import { EstimateTaxLine, EstimateTotals } from '../estimate-totals/estimate-totals';
@@ -37,7 +36,6 @@ export interface EstimateSheetCompany {
 /** The number line of a saved Estimate; `null` on a new one ("Number and date after Save"). */
 export interface EstimateSheetHeading {
   readonly number: string;
-  readonly status: EstimateStatus;
   /** `YYYY-MM-DD`. */
   readonly createdOn: string;
 }
@@ -56,6 +54,11 @@ export interface EstimateSheetCustomer {
  */
 function phoneParts(phone: string): readonly string[] {
   return formatPhone(phone).split(' ');
+}
+
+/** The call link of a US phone of 10 digits: `tel:+1` and the digits. */
+function telLinkOf(phone: string): string {
+  return `tel:+1${phone.replace(/\D/g, '')}`;
 }
 
 /** The two grey rows that stand for no Line items. */
@@ -80,12 +83,13 @@ let nextId = 1;
  * The printed form of an Estimate (Design Note 4.1-T2 build, decision 3; layouts `estimate_new_empty`,
  * `estimate_new_with_items`, `estimate_saved`): one white sheet with the company block (the logo, or the initials on
  * light blue when there is none or its link no longer opens; the business name, each phone and the address), a
- * divider, the number line (`heading`: "Number and date after Save" when `null`, else "Estimate E-0001", the status
- * chip and "Created MM/DD/YYYY"), the Job title with a slot at its end (`[appEstimateTitleEnd]`, for Choose job later),
- * the For card (no input look), "Items", the Line items, and the totals: worked out live from `items` and
- * `taxSettings` by `estimateTotals` (the form), or the `stored` ones of a saved Estimate as they are (the Estimate
- * screen; Design Note 4.3-T2 build, decision 2). The new Estimate form, the Estimate screen and later the Customer's page
- * (4.5) share it.
+ * divider, the number line (`heading`: "Number and date after Save" when `null`, else "Estimate E-0001" and "Created
+ * MM/DD/YYYY"; no status chip: the Estimate screen shows it above the sheet, Design Note 4.6-T2 build, decision 1),
+ * the Job title with a slot at its end (`[appEstimateTitleEnd]`, for Choose job later), the For card (no input look),
+ * "Items", the Line items, and the totals (with "Approved on" under Total for `approvedOn`): worked out live from
+ * `items` and `taxSettings` by `estimateTotals` (the form), or the `stored` ones of a saved Estimate as they are (the
+ * Estimate screen; Design Note 4.3-T2 build, decision 2). The new Estimate form, the Estimate screen and later the
+ * Customer's page (4.7-T2, with `callablePhones`) share it.
  *
  * `items` are the Line items on the sheet (`EstimateLineItem`, each with a local id); the form binds them two-way (Design
  * Note 4.2-T3, decision B). Each row is an `EstimateLine`. When `editable`, the sheet changes the quantity of a row (by
@@ -97,7 +101,7 @@ let nextId = 1;
  */
 @Component({
   selector: 'app-estimate-sheet',
-  imports: [EstimateLine, EstimateTotals, StatusChip],
+  imports: [EstimateLine, EstimateTotals, Icon],
   templateUrl: './estimate-sheet.html',
   styleUrl: './estimate-sheet.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -115,6 +119,16 @@ export class EstimateSheet {
   readonly taxSettings = input<EstimateTaxSettings | null>(null);
   /** The totals a saved Estimate stored: shown as they are, in place of working them out. */
   readonly stored = input<EstimateStoredTotals | null>(null);
+  /**
+   * `YYYY-MM-DD` of an Approved Estimate: "Approved on MM/DD/YYYY" under Total (Design Note 4.6-T2 tests, decision 4;
+   * layout `estimate_approved`); `null` for none.
+   */
+  readonly approvedOn = input<string | null>(null);
+  /**
+   * The Customer's page (Design Note 4.7-T2, decision 2): each company phone is a call link (`tel:+1…`) with the phone
+   * icon and a 48 px target. Off by default: the Provider's screens show the phones as text.
+   */
+  readonly callablePhones = input(false);
   /** The page is reading My Items for the picker: **Choose items** is busy. */
   readonly choosing = input(false);
   /** **Choose items** was tapped (never at the row limit, never while `choosing`). */
@@ -143,7 +157,10 @@ export class EstimateSheet {
     this.logoBroken() ? undefined : this.company().logoUrl,
   );
   protected readonly initials = computed(() => initialsOf(this.company().businessName));
-  protected readonly phones = computed(() => this.company().phones.map(phoneParts));
+  /** Each company phone: its parts, and the call link `callablePhones` uses. */
+  protected readonly phones = computed(() =>
+    this.company().phones.map((phone) => ({ parts: phoneParts(phone), href: telLinkOf(phone) })),
+  );
   protected readonly customerPhone = computed(() => {
     const phone = this.customer().phone;
     return phone ? phoneParts(phone) : null;
@@ -154,13 +171,16 @@ export class EstimateSheet {
     if (!heading) {
       return null;
     }
-    const look = estimateStatusLook(heading.status);
     return {
       text: `Estimate ${heading.number}`,
-      word: look.word,
-      family: look.family,
       created: `Created ${formatDate(heading.createdOn)}`,
     };
+  });
+
+  /** "MM/DD/YYYY" of `approvedOn`, or `null`. */
+  protected readonly approvedDate = computed(() => {
+    const approvedOn = this.approvedOn();
+    return approvedOn ? formatDate(approvedOn) : null;
   });
 
   /** Subtotal, the tax line and Total as the totals block shows them. */

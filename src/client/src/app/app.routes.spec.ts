@@ -11,6 +11,7 @@ import { authInterceptor } from './auth/auth.interceptor';
 import { AuthService, WEB_LOCKS } from './auth/auth.service';
 import { REFRESH_TOKEN_KEY, SESSION_ENDED_KEY } from './auth/token-storage';
 import { SignInService } from './features/auth/sign-in/sign-in.service';
+import { TOKEN, publicEstimate } from './features/estimates/estimates.testing';
 import { PROVIDER_ROUTES, firstTabUrl } from './layout/provider-shell/provider-routes';
 
 const API = 'http://api.test';
@@ -504,6 +505,70 @@ describe('routes', () => {
 
       expect(TestBed.inject(Router).url).toBe('/reset-password');
       expect(heading(harness)).toBe('Forgot your password?');
+    });
+  });
+
+  describe('/e/:token, the Customer page (4.7-T2)', () => {
+    const ESTIMATE_URL = `${API}/api/public/estimates/${TOKEN}`;
+
+    /** Opens the Customer's link and answers its read; the request must carry no access token. */
+    async function openLink(harness: RouterTestingHarness): Promise<void> {
+      const navigation = harness.navigateByUrl(`/e/${TOKEN}`);
+      // The first open also loads the page's chunk: wait until its read is sent.
+      let requests = backend.match(ESTIMATE_URL);
+      for (let attempt = 0; attempt < 20 && requests.length === 0; attempt++) {
+        await settle();
+        requests = backend.match(ESTIMATE_URL);
+      }
+      expect(requests).toHaveLength(1);
+      const [request] = requests;
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      request.flush(json(publicEstimate()));
+      await navigation;
+      await settle();
+      harness.detectChanges();
+    }
+
+    /** The page is shown on its own: no screen header and no tab bar of the signed-in shell. */
+    function expectCustomerPage(harness: RouterTestingHarness): void {
+      const page = harness.routeNativeElement as HTMLElement;
+      expect(TestBed.inject(Router).url).toBe(`/e/${TOKEN}`);
+      expect(page.localName).toBe('app-customer-estimate-page');
+      expect(inApp(harness)).toBe(false);
+      expect(document.querySelector('app-screen-header, app-main-nav')).toBeNull();
+      expect(page.textContent).toContain('Estimate E-0001');
+      // The tab names the Estimate and the business (review fix of 4.7-T2).
+      expect(TestBed.inject(Title).getTitle()).toBe('Estimate E-0001 from Green Lawn Care');
+    }
+
+    it('opens without a session: no guard, no header or tab bar, no Authorization header', async () => {
+      const harness = await RouterTestingHarness.create();
+
+      await openLink(harness);
+
+      expectCustomerPage(harness);
+      backend.expectNone(`${API}/api/auth/refresh`);
+    });
+
+    it('opens with a session in storage, still with no Authorization header and no read of /api/me', async () => {
+      TestBed.inject(AuthService).setSession(session('a'));
+      const harness = await RouterTestingHarness.create();
+
+      await openLink(harness);
+
+      expectCustomerPage(harness);
+      backend.expectNone(`${API}/api/me`);
+    });
+
+    it('opens with an old refresh token in storage: no refresh and no sign-in', async () => {
+      localStorage.setItem(REFRESH_TOKEN_KEY, 'refresh-stale');
+      const harness = await RouterTestingHarness.create();
+
+      await openLink(harness);
+
+      expectCustomerPage(harness);
+      backend.expectNone(`${API}/api/auth/refresh`);
+      expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('refresh-stale');
     });
   });
 });
