@@ -1,0 +1,62 @@
+﻿using System.Text.Json.Serialization;
+
+using ServiceProvider.Application.Invoices;
+using ServiceProvider.Domain.Invoices;
+
+namespace ServiceProvider.Api.Dto;
+
+/// <summary>An Invoice, as <c>GET /api/invoices/{id}</c> returns it (Story 5.1): a copy of the approved Estimate, never worked out again.</summary>
+/// <param name="Id">The Invoice id.</param>
+/// <param name="JobId">The Job of the Invoice.</param>
+/// <param name="Number">The number in the Provider's Invoice sequence, e.g. <c>I-0001</c>.</param>
+/// <param name="Status"><c>Pending</c> for a new Invoice; later <c>Rejected</c>, <c>Paid</c> or <c>Canceled</c>.</param>
+/// <param name="CreatedOn">The day the Invoice was made (the approval day) in the Provider's time zone, e.g. <c>2026-12-07</c>.</param>
+/// <param name="CustomerName">The Customer's name, copied from the Estimate.</param>
+/// <param name="CustomerPhone">The Customer's phone as 10 digits, copied from the Estimate; null when none. The client formats it.</param>
+/// <param name="Address">The Job's address, copied from the Estimate; null when none.</param>
+/// <param name="Subtotal">The subtotal in USD, copied from the Estimate.</param>
+/// <param name="TaxName">The tax name, copied from the Estimate; null with no Taxable Line item or no name.</param>
+/// <param name="TaxRate">The tax rate in percent, copied from the Estimate, e.g. <c>8.875</c>; null with no Taxable Line item.</param>
+/// <param name="Tax">The tax in USD, copied from the Estimate; null with no Taxable Line item.</param>
+/// <param name="Total">The total in USD, copied from the Estimate.</param>
+/// <param name="Version">The edit-conflict version: 0 for a new Invoice.</param>
+/// <param name="Items">The Line items in the order they were entered in.</param>
+public sealed record InvoiceResponse(
+    Guid Id,
+    Guid JobId,
+    string Number,
+    [property: JsonConverter(typeof(JsonStringEnumConverter<InvoiceStatus>))] InvoiceStatus Status,
+    DateOnly CreatedOn,
+    string CustomerName,
+    string? CustomerPhone,
+    string? Address,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Subtotal,
+    string? TaxName,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal? TaxRate,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal? Tax,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Total,
+    [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
+    IReadOnlyList<InvoiceItemResponse> Items)
+{
+    public static InvoiceResponse From(InvoiceDetails invoice)
+    {
+        ArgumentNullException.ThrowIfNull(invoice);
+
+        return new InvoiceResponse(
+            invoice.Id,
+            invoice.JobId,
+            invoice.Number,
+            invoice.Status,
+            invoice.CreatedOn,
+            invoice.CustomerName,
+            invoice.CustomerPhone,
+            invoice.Address,
+            invoice.Subtotal,
+            invoice.TaxName,
+            invoice.TaxRate,
+            invoice.Tax,
+            invoice.Total,
+            invoice.Version,
+            [.. invoice.Items.Select(InvoiceItemResponse.From)]);
+    }
+}

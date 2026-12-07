@@ -2,6 +2,7 @@
 
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Domain.Jobs;
 
@@ -50,7 +51,8 @@ public static class JobRules
     /// </summary>
     /// <param name="status">The Job's status.</param>
     /// <param name="estimateStatus">The status of the Job's Estimate; null when it has none.</param>
-    public static bool CanBeDeleted(JobStatus status, EstimateStatus? estimateStatus) =>
+    /// <param name="invoiceStatus">The status of the Job's Invoice; null when it has none.</param>
+    public static bool CanBeDeleted(JobStatus status, EstimateStatus? estimateStatus, InvoiceStatus? invoiceStatus = null) =>
         !IsLocked(status) && (estimateStatus is null or EstimateStatus.Draft);
 
     /// <summary>Trims a description or a Visit purpose and puts it in Unicode form C; spaces inside are kept.</summary>

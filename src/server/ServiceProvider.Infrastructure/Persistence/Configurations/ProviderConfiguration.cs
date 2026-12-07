@@ -25,6 +25,8 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
         // The number of the last Estimate made (Story 4.1): 0 for every existing Provider. Raised only together with the
         // Version, in the same save as the Estimate that uses the number.
         builder.Property(p => p.LastEstimateNumber).HasDefaultValue(0).ValueGeneratedNever();
+        // TODO(5.1-T1, commit B): mapped with the AddInvoices migration; ignored until then so the model matches the snapshot.
+        builder.Ignore(p => p.LastInvoiceNumber);
         ConfigureTaxSettings(builder);
 
         // One user has exactly one Provider: FK to AspNetUsers plus a unique index on UserId.

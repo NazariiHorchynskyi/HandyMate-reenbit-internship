@@ -119,6 +119,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         // Identity's model first, so the configurations below can change it (e.g. the unique email index).
         base.OnModelCreating(builder);
 
+        // TODO(5.1-T1, commit B): InvoiceConfiguration and the AddInvoices migration map it; ignored until then.
+        builder.Ignore<Domain.Invoices.Invoice>();
+
         // Picks up every IEntityTypeConfiguration<T> in this assembly.
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
