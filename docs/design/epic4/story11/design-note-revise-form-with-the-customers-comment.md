@@ -102,6 +102,7 @@ The client side of Revise. On a Rejected (Not approved) Estimate the **Revise** 
 5. **Errors:** `estimate.not_revisable` is handled like `estimate.not_draft`: the form closes with `AppHistoryService.backTo(estimateUrl)` and the screen reloads. The text "This estimate can't be revised any more." is already in `error-messages.ts`.
 6. **Statuses:** the screens say "Rejected" and "Pending" (the BA's answer).
 7. **Tests:** every point of the card's "Tests", committed failing first; the form's own conditions are added to the existing form specs.
+8. **The route key and the comment text (found in the review):** the route `data` key is one constant, `REVISE_DATA_KEY` in `estimate-views.ts`, used by the route and the form page, so a mistyped key cannot quietly open the edit form with Delete. A Customer comment of only spaces is trimmed to nothing, so neither the form nor the Estimate screen shows an empty quote.
 
 ## 5. Risks and impact
 1. **A large form file:** `estimate-form-page.ts` is about 1,100 lines with many `if (this.editing)` branches. A third mode touches the opening, Save, Delete, the failures and the Back guard; each branch must be checked so edit and new don't change. The existing specs for both stay green.
