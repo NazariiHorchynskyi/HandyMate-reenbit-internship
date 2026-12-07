@@ -1481,6 +1481,180 @@ export class EmailConfirmationClient {
 @Injectable({
     providedIn: 'root'
 })
+export class EstimatesClient {
+    private http: HttpClient;
+    private baseUrl: string;
+    protected jsonParseReviver: ((key: string, value: any) => any) | undefined = undefined;
+
+    constructor(@Inject(HttpClient) http: HttpClient, @Optional() @Inject(API_BASE_URL) baseUrl?: string) {
+        this.http = http;
+        this.baseUrl = baseUrl ?? "";
+    }
+
+    /**
+     * Makes the Draft Estimate of a Job of the signed-in Provider from its Line items (Story 4.1).
+     * @return Created
+     */
+    createEstimate(jobId: string, body: CreateEstimateRequest): Observable<EstimateResponse> {
+        let url_ = this.baseUrl + "/api/jobs/{jobId}/estimates";
+        if (jobId === undefined || jobId === null)
+            throw new globalThis.Error("The parameter 'jobId' must be defined.");
+        url_ = url_.replace("{jobId}", encodeURIComponent("" + jobId));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processCreateEstimate(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processCreateEstimate(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<EstimateResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<EstimateResponse>;
+        }));
+    }
+
+    protected processCreateEstimate(response: HttpResponseBase): Observable<EstimateResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 201) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result201: any = null;
+            result201 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as EstimateResponse;
+            return _observableOf(result201);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Returns one Estimate with its Line items and the company block; only the signed-in Provider's own Estimates (Story 4.1).
+     * @return OK
+     */
+    getEstimate(id: string): Observable<EstimateResponse> {
+        let url_ = this.baseUrl + "/api/estimates/{id}";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGetEstimate(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGetEstimate(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<EstimateResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<EstimateResponse>;
+        }));
+    }
+
+    protected processGetEstimate(response: HttpResponseBase): Observable<EstimateResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as EstimateResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+}
+
+@Injectable({
+    providedIn: 'root'
+})
 export class HomeClient {
     private http: HttpClient;
     private baseUrl: string;
@@ -3531,6 +3705,29 @@ export interface CreateCustomerRequest {
     [key: string]: any;
 }
 
+/** One Line item of a new Estimate. Every field is required. */
+export interface CreateEstimateItemRequest {
+    /** The item name; trimmed, one line, up to 100 characters, any other characters allowed (the My Items rule). */
+    name: string | undefined;
+    /** The Unit price in USD as a JSON number, from 0 to 999999.99 with up to 2 decimal places (the My Items rule). */
+    unitPrice: number | undefined;
+    type: CatalogItemType | undefined;
+    /** `true` for a taxable item. Tax itself comes with a later story. */
+    taxable: boolean | undefined;
+    /** A whole number above 0, as a JSON number. */
+    quantity: number | undefined;
+
+    [key: string]: any;
+}
+
+/** Body of `POST /api/jobs/{jobId}/estimates`: the Line items of a new Draft Estimate. No Customer data, address, number, date or status is sent: the server copies the Customer and the Job address and numbers the Estimate. */
+export interface CreateEstimateRequest {
+    /** At least 1 Line item, in the order to show them (a missing or empty list is `estimate.items_required` on `items`); the upper limit comes with the item picker. */
+    items: CreateEstimateItemRequest[] | undefined;
+
+    [key: string]: any;
+}
+
 /** Body of `POST /api/jobs`: a new Job with its Visits. The Customer, the description and 1 to 5 Visits are required. */
 export interface CreateJobRequest {
     /** One of the signed-in Provider's Customers, archived ones included; any other id returns `job.customer_not_found` on this field. */
@@ -3653,6 +3850,88 @@ export interface DayVisitResponse {
     startTime: string;
     /** The local end time; earlier than the start time when the Visit ends the next day. */
     endTime: string;
+
+    [key: string]: any;
+}
+
+/** The company block of an Estimate, read live from the Provider's profile: a changed profile shows on an Estimate already made. */
+export interface EstimateCompanyResponse {
+    /** A link to the logo that works for 15 minutes; null when the Provider has no logo. */
+    logoUrl: string | undefined;
+    /** The business name; null when not set. */
+    businessName: string | undefined;
+    /** The phone numbers as 10 digits each, in the Provider's order. The client formats them. */
+    phones: string[];
+    /** The company address; null when none. */
+    address: string | undefined;
+
+    [key: string]: any;
+}
+
+/** One Line item of an Estimate. */
+export interface EstimateItemResponse {
+    /** The Line item id. */
+    id: string;
+    /** The item name, trimmed. */
+    name: string;
+    /** The Unit price in USD with 2 decimal places. The client formats it. */
+    unitPrice: number;
+    type: CatalogItemType;
+    /** `true` for a taxable item. */
+    taxable: boolean;
+    /** A whole number above 0. */
+    quantity: number;
+
+    [key: string]: any;
+}
+
+/** An Estimate, as `POST /api/jobs/{jobId}/estimates` and `GET /api/estimates/{id}` return it. */
+export interface EstimateResponse {
+    /** The Estimate id. */
+    id: string;
+    /** The Job the Estimate was made in. */
+    jobId: string;
+    /** The number in the Provider's sequence, e.g. `E-0001`. */
+    number: string;
+    status: EstimateStatus;
+    /** The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`. */
+    createdOn: string;
+    /** The Customer's name, copied when the Estimate was made. */
+    customerName: string;
+    /** The Customer's first phone as 10 digits, copied when the Estimate was made; null when the Customer had none. The client formats it. */
+    customerPhone: string | undefined;
+    /** The Job's address, copied when the Estimate was made; null when none. */
+    address: string | undefined;
+    /** The Job's description, read live. */
+    jobDescription: string;
+    /** The edit-conflict version: 0 for a new Estimate. */
+    version: number;
+    /** The Line items in the order they were entered in. */
+    items: EstimateItemResponse[];
+    company: EstimateCompanyResponse;
+
+    [key: string]: any;
+}
+
+/** The status of an Estimate (Story 4.1): a new one is Draft; Approved and NotApproved come with the Customer's answer (Epic 4); Canceled comes with its Job. */
+export enum EstimateStatus {
+    Draft = "Draft",
+    Approved = "Approved",
+    NotApproved = "NotApproved",
+    Canceled = "Canceled",
+}
+
+/** The Estimate of a Job, as `GET /api/jobs/{id}` shows it. */
+export interface EstimateSummaryResponse {
+    /** The Estimate id. */
+    id: string;
+    /** The number in the Provider's sequence, e.g. `E-0001`. */
+    number: string;
+    status: EstimateStatus;
+    /** The day the Estimate was made in the Provider's time zone, e.g. `2026-12-01`. */
+    createdOn: string;
+    /** The sum of unit price times quantity of the Line items in USD, without tax. */
+    subtotal: number;
 
     [key: string]: any;
 }
@@ -3784,12 +4063,13 @@ export interface JobResponse {
     visits: VisitResponse[];
     /** The edit-conflict version: 0 for a new Job. */
     version: number;
-    /** Whether the Job can be deleted now: only an Active Job can (Story 3.6). */
+    /** Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft can (Stories 3.6 and 4.1). */
     canBeDeleted: boolean;
-    /** Whether a delete also removes a Draft Estimate or Invoice; always false until Epics 4–5. */
+    /** Whether a delete also removes a Draft Estimate or Invoice; an Invoice comes with Epic 5. */
     hasDraftDocuments: boolean;
     /** Whether a delete also removes Expenses; always false until Epic 6. */
     hasExpenses: boolean;
+    estimate: EstimateSummaryResponse | undefined;
 
     [key: string]: any;
 }
@@ -4138,6 +4418,8 @@ export enum ApiFieldErrorCode {
     Job_already_canceled = "job.already_canceled",
     Job_not_canceled = "job.not_canceled",
     Job_locked = "job.locked",
+    Estimate_items_required = "estimate.items_required",
+    Estimate_already_exists = "estimate.already_exists",
     Job_cannot_be_deleted = "job.cannot_be_deleted",
 }
 
@@ -4216,6 +4498,8 @@ export enum ApiProblemDetailsCode {
     Job_already_canceled = "job.already_canceled",
     Job_not_canceled = "job.not_canceled",
     Job_locked = "job.locked",
+    Estimate_items_required = "estimate.items_required",
+    Estimate_already_exists = "estimate.already_exists",
     Job_cannot_be_deleted = "job.cannot_be_deleted",
 }
 

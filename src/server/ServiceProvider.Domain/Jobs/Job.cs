@@ -1,4 +1,5 @@
 ﻿using ServiceProvider.Domain.Customers;
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Domain.Jobs;
@@ -59,6 +60,16 @@ public sealed class Job : IProviderOwned
     /// means the next day (decision F).
     /// </summary>
     public IReadOnlyList<Visit> Visits => _visits;
+
+    /// <summary>
+    /// The Job's one Estimate (Story 4.1), or null. Set by <see cref="Estimates.Estimate.Create"/>; <see cref="Cancel"/> and
+    /// <see cref="MoveToActive"/> change its status in the same save, and an Estimate never raises <see cref="Version"/>.
+    /// It is loaded only when a caller asks for it.
+    /// </summary>
+    public Estimate? Estimate { get; private set; }
+
+    // Called only by Estimate.Create, which has checked that the Job is Active and has no Estimate.
+    internal void AttachEstimate(Estimate estimate) => Estimate = estimate;
 
     /// <summary>
     /// Creates an Active Job of <paramref name="providerId"/> with <see cref="Version"/> 0, created today in
@@ -257,6 +268,9 @@ public sealed class Job : IProviderOwned
         Status = JobStatus.Canceled;
         CanceledOn = today;
         Version++;
+
+        // Canceling a Job cancels its Estimate, saved with it (FR20); Job.Version is raised once, by the Job's own change.
+        Estimate?.Cancel();
     }
 
     /// <summary>
@@ -274,6 +288,9 @@ public sealed class Job : IProviderOwned
         Status = JobStatus.Active;
         CanceledOn = null;
         Version++;
+
+        // A Canceled Estimate comes back as a Draft with its Job (FR20).
+        Estimate?.Reactivate();
     }
 
     /// <summary>
@@ -303,7 +320,7 @@ public sealed class Job : IProviderOwned
     /// <summary>
     /// Whether the Job can be deleted now (<see cref="JobRules.CanBeDeleted"/>, the one delete guard; Story 3.6).
     /// </summary>
-    public bool CanBeDeleted => JobRules.CanBeDeleted(Status);
+    public bool CanBeDeleted => JobRules.CanBeDeleted(Status, Estimate?.Status);
 
     /// <summary>
     /// Changes the description and the address of an Active Job and raises <see cref="Version"/> by 1 (Story 3.6, Design Note

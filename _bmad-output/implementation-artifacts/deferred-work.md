@@ -304,3 +304,43 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-8-t2-home-screen.md`
   summary: "‹ Home" goes back through the history, so after Home → Job → another tab → browser Back to the Job, a tap on "‹ Home" opens that other tab instead of Home.
   evidence: bmad-review of 3.8-T2 (adversarial lens, finding 1): the Job's history entry keeps `{ from: 'home' }`, and `AppHistoryService.back` steps to the previous entry, whatever it is. Needs the previous in-app URL in `AppHistoryService` (shared shell code) or always navigating to `/home`; rare (browser Back onto a Job), so left for a decision.
+
+## Deferred from: review of spec-4-1-t1-estimate-create-and-read-endpoints.md (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t1-estimate-create-and-read-endpoints.md`
+  summary: Set an upper limit for a Line item's quantity (for example 9,999) together with the 20-item limit in Story 4.2, after asking the BA/QA intern.
+  evidence: Design note 4.1-T1 (questions for the BA/QA intern): `quantity` is only checked as above 0, so `int.MaxValue` is accepted and the subtotal reaches about 2 trillion, past the exact range of JavaScript numbers; the item count limit also comes in 4.2.
+
+## Deferred from: spec-4-1-t2-estimate-form.md (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: Publish the nine `estimate.item_*` codes in Story 4.2 (`estimate.item_name_required`, `_name_too_long`, `_name_invalid`, `_price_required`, `_price_out_of_range`, `_type_required`, `_taxable_required`, `_quantity_required`, `_quantity_out_of_range` on `items[i].*`): add them to the server's `ErrorCodes` with their texts in `error-messages.ts`, regenerate the client, and show each under its Line item row.
+  evidence: Design note 4.1-T2 build, decision 5, and design note 4.1-T1, section 5a, item 1: the codes are returned in `errors[].code` but are not in `ErrorCodes` or `ApiProblemDetailsCode`. The form of 4.1-T2 has no Line item rows to show them on, so an item error on create shows the general "Couldn't save…" banner; the server still refuses a bad item.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: Pin the Approved, Not approved and Canceled chips of `shared/estimates/estimate-statuses.ts` (word and family) in the first story that makes those statuses (4.6 approve or reject, 4.10 cancel with the Job).
+  evidence: Review of 4.1-T2 (verification gap): only Draft is asserted; mapping Not approved to Approved would pass every test today.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: Unverified (would be medium): `OverlayHistory.exit()` and the form's close wait for the next router event with no timeout; if a real browser's step back produced none, the form could hang. Add a timeout or `takeUntilDestroyed` if the manual Back checks or QA see it.
+  evidence: Review of 4.1-T2 (edge case and blind hunters). The router answers a same-URL popstate with NavigationSkipped and a Back with End, Cancel or Error, and the tests pass; only a browser check settles it. **Partly resolved** by the mentor's review of PR #369 (2026-12-02): `exit()` resolves after `OVERLAY_EXIT_FALLBACK_MS` (3 s) with no router answer. The form's `backToJob()` still waits for the router with no timeout; it follows a real navigation (`Location.back()` to another URL, or `navigateByUrl`), which the router always answers.
+
+## Deferred from: bmad-review of the 4.1-T2 build (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: Give the Estimate screen and the new Estimate form a not-found state for a `404` (the Job or the Estimate is gone, or the URL's `jobId` is not the Estimate's Job), as the Job screen has ("This job no longer exists."), instead of "Couldn't load… Try again"; settle it with Delete draft (4.11) or Delete job (3.6), whichever comes first.
+  evidence: Raised by all review layers of 4.1-T2. Today a `404` is reached only by a typed or stale URL (the app links only to existing ones) and the server keeps Providers apart, so it was rejected as low for this task.
+
+## Deferred from: bmad-review of the mentor's review fixes for PR #369 (4.1-T2, 2026-12-02)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: When `OverlayHistory.exit()` resolves by its 3 s fallback and the router then answers the step back late, that answer can still cancel the navigation that follows (the race `exit()` was built against). Settle it only if a router version is ever seen staying silent: for example, have `exit()` tell the caller it timed out, so the caller checks the URL before it navigates.
+  evidence: bmad-review (adversarial and edge case lenses). Today the router answers at once (`NavigationSkipped`), so the fallback never fires in the app; the tests reach it only by muting `Location.back()`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: When the form is sent away from a Job that takes no new Estimate and that navigation does not happen, it shows "Couldn't load. Check your signal and try again.", though the network was fine. Give it its own words, or a link to the Job, when the texts of Story 4.1 are next reviewed (the review fixes added no new texts).
+  evidence: bmad-review (adversarial lens). A navigation that resolves `false` happens only when another navigation takes over; Try again reads the Job again and repeats the check.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
+  summary: `OVERLAY_EXIT_FALLBACK_MS` (3 s) is a judgment call with no log: a router that goes silent after an Angular update would be hidden behind it. Add a log line when the app has client logging.
+  evidence: bmad-review (adversarial lens). The client has no logging or telemetry yet.

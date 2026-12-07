@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Jobs;
+﻿using ServiceProvider.Application.Estimates;
+using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Jobs;
 
@@ -13,9 +14,10 @@ namespace ServiceProvider.Application.Jobs;
 /// <param name="Description">The short description.</param>
 /// <param name="Visits">The Visits, sorted by date, then start time, then the order they were entered in.</param>
 /// <param name="Version">The edit-conflict version.</param>
-/// <param name="CanBeDeleted">Whether the Job can be deleted now (<see cref="JobRules.CanBeDeleted"/>, Story 3.6).</param>
-/// <param name="HasDraftDocuments">Whether the Job has a Draft Estimate or Invoice that a delete removes; false until Epics 4–5.</param>
+/// <param name="CanBeDeleted">Whether the Job can be deleted now (<see cref="JobRules.CanBeDeleted"/>, Story 3.6): Active, and its Estimate, if any, is a Draft.</param>
+/// <param name="HasDraftDocuments">Whether the Job has a Draft Estimate or Invoice that a delete removes; an Invoice comes with Epic 5.</param>
 /// <param name="HasExpenses">Whether the Job has Expenses that a delete removes; false until Epic 6.</param>
+/// <param name="Estimate">The Job's Estimate (Story 4.1) with its subtotal; null when it has none.</param>
 public sealed record JobDetails(
     Guid Id,
     JobStatus Status,
@@ -29,7 +31,8 @@ public sealed record JobDetails(
     int Version,
     bool CanBeDeleted,
     bool HasDraftDocuments,
-    bool HasExpenses);
+    bool HasExpenses,
+    EstimateSummary? Estimate);
 
 /// <summary>The Customer of a Job: contact details only, never the private notes.</summary>
 /// <param name="Id">The Customer id.</param>

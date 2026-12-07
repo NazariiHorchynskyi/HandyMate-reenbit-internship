@@ -201,5 +201,6 @@ public sealed class CreateJobCommandHandlerTests
         job.Version,
         CanBeDeleted: true,
         HasDraftDocuments: false,
-        HasExpenses: false);
+        HasExpenses: false,
+        Estimate: null);
 }

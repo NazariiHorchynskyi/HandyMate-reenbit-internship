@@ -1,0 +1,75 @@
+﻿using Microsoft.EntityFrameworkCore;
+
+using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Providers.GetProvider;
+
+namespace ServiceProvider.Infrastructure.Persistence;
+
+/// <summary>
+/// Reads an Estimate through <see cref="AppDbContext"/> (Story 4.1, Design Note 4.1-T1). The isolation query filter limits
+/// the read to the current Provider, so another Provider's Estimate is a miss. The company block is read live from the
+/// Provider's profile, with the logo link signed here (no storage call for a Provider without a logo).
+/// </summary>
+internal sealed class EstimateReader(AppDbContext dbContext, IFileStorage fileStorage) : IEstimateReader
+{
+    public async Task<EstimateDetails?> GetAsync(Guid estimateId, CancellationToken cancellationToken)
+    {
+        // One no-tracking query that joins the Job (through its own filter) for the live title. The Line items are sorted in
+        // SQL by Position.
+        var row = await (
+            from estimate in dbContext.Estimates.AsNoTracking()
+            join job in dbContext.Jobs.AsNoTracking() on estimate.JobId equals job.Id
+            where estimate.Id == estimateId
+            select new
+            {
+                estimate.Id,
+                estimate.JobId,
+                estimate.ProviderId,
+                estimate.Number,
+                estimate.Status,
+                estimate.CreatedOn,
+                estimate.CustomerName,
+                estimate.CustomerPhone,
+                estimate.Address,
+                JobDescription = job.Description,
+                estimate.Version,
+                Items = estimate.Items
+                    .OrderBy(item => item.Position)
+                    .Select(item => new EstimateItemDetails(
+                        item.Id,
+                        item.Name,
+                        item.UnitPrice,
+                        item.Type,
+                        item.TaxStatus == Domain.CatalogItems.TaxStatus.Taxable,
+                        item.Quantity))
+                    .ToList(),
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (row is null)
+        {
+            return null;
+        }
+
+        // The Estimate belongs to the current Provider, whose own row always exists.
+        var provider = await dbContext.Providers
+            .AsNoTracking()
+            .SingleAsync(each => each.Id == row.ProviderId, cancellationToken);
+        var profile = await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken);
+
+        return new EstimateDetails(
+            row.Id,
+            row.JobId,
+            row.Number,
+            row.Status,
+            row.CreatedOn,
+            row.CustomerName,
+            row.CustomerPhone,
+            row.Address,
+            row.JobDescription,
+            row.Version,
+            row.Items,
+            new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address));
+    }
+}

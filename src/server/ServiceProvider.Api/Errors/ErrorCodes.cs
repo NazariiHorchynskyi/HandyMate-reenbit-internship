@@ -3,6 +3,7 @@
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.CatalogItems;
 using ServiceProvider.Application.Customers;
+using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 
@@ -252,7 +253,16 @@ internal static class ErrorCodes
     /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>), or a Canceled Job is edited or deleted (on <c>id</c>, Story 3.6).</summary>
     public const string JobLocked = JobErrorCodes.JobLocked;
 
-    /// <summary>A Job the delete guard refuses (field error on <c>id</c>, Story 3.6); no Job reaches it before Epic 4.</summary>
+    // Estimate codes (Story 4.1) are produced by Application handlers; the strings are defined once, in EstimateErrorCodes. The
+    // codes of the Line item fields (EstimateItemErrorCodes) are published with the form (4.1-T2 and 4.2), which gives them texts.
+
+    /// <summary>A new Estimate without a Line item (field error on <c>items</c>).</summary>
+    public const string EstimateItemsRequired = EstimateErrorCodes.ItemsRequired;
+
+    /// <summary>The Job already has an Estimate, or a second tap tried to make one (409).</summary>
+    public const string EstimateAlreadyExists = EstimateErrorCodes.AlreadyExists;
+
+    /// <summary>A delete the guard refuses on an Active Job whose Estimate is not a Draft (field error on <c>id</c>, Story 3.6); a Canceled or Completed Job answers with its lock code first.</summary>
     public const string JobCannotBeDeleted = JobErrorCodes.CannotBeDeleted;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>

@@ -1,0 +1,80 @@
+﻿using ServiceProvider.Application.Jobs;
+using ServiceProvider.Domain.CatalogItems;
+using ServiceProvider.Domain.Estimates;
+
+namespace ServiceProvider.Application.Estimates;
+
+/// <summary>
+/// The field errors of a new Estimate's Line items, found before anything is saved (Design Note 4.1-T1, section 2): no item
+/// is <c>estimate.items_required</c> on <c>items</c>; otherwise every bad field of every item is reported at once, each on
+/// <c>items[i].field</c>.
+/// </summary>
+public static class EstimateValidator
+{
+    public const string JobIdField = "jobId";
+    public const string ItemsField = "items";
+    public const string NameField = "name";
+    public const string UnitPriceField = "unitPrice";
+    public const string TypeField = "type";
+    public const string TaxableField = "taxable";
+    public const string QuantityField = "quantity";
+
+    public static IReadOnlyList<EstimateError> Validate(IReadOnlyList<EstimateItemInput?>? items)
+    {
+        List<EstimateError> errors = [];
+
+        if (items is null || items.Count == 0)
+        {
+            errors.Add(new EstimateError(EstimateErrorCodes.ItemsRequired, ItemsField));
+            return errors;
+        }
+
+        for (var index = 0; index < items.Count; index++)
+        {
+            ValidateItem(items[index], $"{ItemsField}[{index}]", errors);
+        }
+
+        return errors;
+    }
+
+    private static void ValidateItem(EstimateItemInput? item, string prefix, List<EstimateError> errors)
+    {
+        if (OneLineTextValidator.Error(
+                item?.Name,
+                CatalogItemRules.NameMaxLength,
+                EstimateItemErrorCodes.NameRequired,
+                EstimateItemErrorCodes.NameInvalid,
+                EstimateItemErrorCodes.NameTooLong) is { } nameError)
+        {
+            errors.Add(new EstimateError(nameError, $"{prefix}.{NameField}"));
+        }
+
+        if (item?.UnitPrice is not { } unitPrice)
+        {
+            errors.Add(new EstimateError(EstimateItemErrorCodes.PriceRequired, $"{prefix}.{UnitPriceField}"));
+        }
+        else if (!CatalogItemRules.IsValidUnitPrice(unitPrice))
+        {
+            errors.Add(new EstimateError(EstimateItemErrorCodes.PriceOutOfRange, $"{prefix}.{UnitPriceField}"));
+        }
+
+        if (item?.Type is not { } type || !Enum.IsDefined(type))
+        {
+            errors.Add(new EstimateError(EstimateItemErrorCodes.TypeRequired, $"{prefix}.{TypeField}"));
+        }
+
+        if (item?.Taxable is null)
+        {
+            errors.Add(new EstimateError(EstimateItemErrorCodes.TaxableRequired, $"{prefix}.{TaxableField}"));
+        }
+
+        if (item?.Quantity is not { } quantity)
+        {
+            errors.Add(new EstimateError(EstimateItemErrorCodes.QuantityRequired, $"{prefix}.{QuantityField}"));
+        }
+        else if (!EstimateRules.IsValidQuantity(quantity))
+        {
+            errors.Add(new EstimateError(EstimateItemErrorCodes.QuantityOutOfRange, $"{prefix}.{QuantityField}"));
+        }
+    }
+}

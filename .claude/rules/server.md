@@ -70,9 +70,14 @@ src/server/
 │   │   ├── Customer.cs               # A Customer of one Provider (IProviderOwned): name, email, phones, Addresses, On-site contact, private notes, Version
 │   │   ├── CustomerPhone.cs, CustomerAddress.cs, CustomerAddressLabel.cs, CustomerAddressInput.cs  # Owned rows and their input
 │   │   └── CustomerRules.cs          # Customer card field rules (reuses the Company profile phone rule)
+│   ├── Estimates/
+│   │   ├── Estimate.cs               # The Estimate of one Job (IProviderOwned): number (E-0001), status, CreatedOn in the Provider's time zone, a copy of the Customer's name and first phone and of the Job address, Version, Line items
+│   │   ├── EstimateLineItem.cs, EstimateLineItemInput.cs  # A Line item (name, unit price, type, tax status, quantity, Position) with its own id; no Provider of its own, reached only through its Estimate
+│   │   ├── EstimateStatus.cs         # Draft, Approved, NotApproved or Canceled; the database CHECK CK_Estimates_Status allows only these
+│   │   └── EstimateRules.cs          # The number format and the quantity rule (name and price keep the My Items rules)
 │   ├── Jobs/
-│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits;
-│   │   │                             #   Update (description and address), CanBeDeleted and GuardDelete (Story 3.6)
+│   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate (Cancel and MoveToActive change its status);
+│   │   │                             #   Update (description and address), CanBeDeleted (the status and the Estimate's status) and GuardDelete (Story 3.6)
 │   │   ├── Visit.cs, VisitInput.cs   # A Visit (date, start and end time, purpose, Position = entered order, Version) with its own id; no Provider of its own, reached only through its Job
 │   │   ├── VisitRule.cs, VisitRuleException.cs  # The Job rules a Visit change can break: a Completed or Canceled Job (job.locked, first), too many Visits, the only Visit, a Visit that is over
 │   │   ├── JobStatus.cs              # Active, Completed (only Job.Complete, Epic 8) or Canceled; the database CHECK CK_Jobs_Status allows only these
@@ -82,7 +87,7 @@ src/server/
 │   │                                 #   IsVisitLocked: a Visit is over once its day and its end have passed); the address keeps the Customer Address rules;
 │   │                                 #   IsLocked (every status but Active: the one lock rule of every guard) and CanBeDeleted (the one delete guard)
 │   └── Providers/
-│       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version
+│       ├── Provider.cs               # The Provider (the account owner): Company profile, Tax settings, time zone, Version, the last Estimate number (TakeNextEstimateNumber raises it and Version)
 │       ├── ProviderPhone.cs, CompanyProfileRules.cs   # Phones and the Company profile field rules
 │       ├── TaxSettings.cs, TaxRules.cs  # Tax name and rate (EF complex type) and their rules; rate 0 means no tax
 │       ├── TimeZoneRules.cs          # The 11 US time zones a Provider can pick
@@ -116,6 +121,11 @@ src/server/
 │   │   ├── ListCustomers/            # ListCustomersQuery + handler, ICustomerListReader port, CustomerListItem (list row, no private data), CustomerList (rows + archived count)
 │   │   ├── CustomerValidator.cs      # Field errors before anything is loaded
 │   │   └── CustomerCardInput.cs, CustomerChangeResult.cs, CustomerChangeStatus.cs, CustomerError.cs, CustomerErrorCodes.cs, ICustomerRepository.cs
+│   ├── Estimates/
+│   │   ├── CreateEstimate/, GetEstimate/  # Command (or Query) + handler; create checks the Job (missing, Canceled, Completed, already has an Estimate), then the Line items, takes the number and saves once; a lost save is already_exists or changed elsewhere, with no repeat
+│   │   ├── EstimateValidator.cs      # Line item field errors (items[i].field) before anything is saved
+│   │   ├── IEstimateRepository.cs, IEstimateReader.cs  # Ports: add and save (EstimateSaveResult), read with the live company block
+│   │   └── EstimateDetails.cs, EstimateSummary.cs, EstimateItemInput.cs, EstimateError.cs, EstimateErrorCodes.cs, EstimateItemErrorCodes.cs  # Read models, input and codes; the Line item codes are not published in the Api yet
 │   ├── Home/
 │   │   └── GetHome/                  # GetHomeQuery + handler (the Provider's local now from the clock and time zone), IHomeReader port, HomeData (today, business name, hasJobs, Visits), HomeVisit (id-only ToString)
 │   ├── Jobs/
@@ -133,7 +143,7 @@ src/server/
 │   │   ├── OneLineTextValidator.cs   # The one-line text check shared by the description and the Visit purpose
 │   │   ├── VisitRuleErrors.cs        # Turns a broken Job rule (VisitRuleException) into its error code and field
 │   │   ├── VisitChangeResult.cs, VisitChangeStatus.cs, VisitDeleteResult.cs, VisitDeleteStatus.cs  # Outcomes of adding, updating and deleting a Visit
-│   │   └── JobInput.cs, JobDetails.cs, CreateJobResult.cs, JobError.cs, JobErrorCodes.cs, IJobRepository.cs
+│   │   └── JobInput.cs, JobDetails.cs (with the Estimate summary), CreateJobResult.cs, JobError.cs, JobErrorCodes.cs, IJobRepository.cs
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail
 │   ├── Persistence/IUnitOfWork.cs
 │   └── Status/                       # StatusService and its ports (app info, database status)
@@ -153,8 +163,11 @@ src/server/
 │   │   ├── HomeReader.cs             # Home: business name and hasJobs in one small query; the Visits of Active Jobs in the next 3 days that are not over, in one projection
 │   │   ├── VisitSql.cs               # The shared "Visit is not over" expression, used by JobListReader and HomeReader
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version
-│   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits), read with the Visits by date, start time and the
-│   │   │                             #   entered order and the delete facts, find (tracked, for changes), Customer check
+│   │   ├── JobRepository.cs          # Jobs with their Visits: add, remove (with the Visits, and a Draft Estimate with its Line items), read with the Visits by date, start time and the
+│   │   │                             #   entered order and the delete facts (CanBeDeleted and HasDraftDocuments from the Estimate's status), find (tracked, for changes), Customer check;
+│   │   │                             #   it also loads the Job's Estimate and adds the Estimate summary (number, status, subtotal) to the Job read
+│   │   ├── EstimateRepository.cs     # Adds an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider version are told apart
+│   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description and the company block live from the profile (logo link signed)
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
@@ -171,7 +184,7 @@ src/server/
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # AuthController, EmailConfirmationController, PasswordResetController, MeController,
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
-│   │                                 #   VisitsController (GET /api/visits?date=), HomeController, StatusController
+│   │                                 #   EstimatesController, HomeController, VisitsController (GET /api/visits?date=), StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token), JwtBearerOptionsSetup, UserClaims

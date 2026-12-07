@@ -73,7 +73,13 @@ describe('provider routes', () => {
     expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.label)).not.toContain('Add job');
     const screens = screensOf(PROVIDER_ROUTES);
 
-    expect(screens.map((route) => route.path)).toEqual(['home', 'jobs', 'customers', 'more']);
+    expect(screens.map((route) => route.path)).toEqual([
+      'home',
+      'jobs/:jobId/estimates',
+      'jobs',
+      'customers',
+      'more',
+    ]);
     expect(screens.every((route) => route.path !== undefined)).toBe(true);
   });
 

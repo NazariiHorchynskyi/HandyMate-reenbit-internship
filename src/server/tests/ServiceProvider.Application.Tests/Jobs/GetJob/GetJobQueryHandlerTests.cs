@@ -1,7 +1,9 @@
 ﻿using NSubstitute;
 
+using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Jobs.GetJob;
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Application.Tests.Jobs.GetJob;
@@ -29,7 +31,8 @@ public sealed class GetJobQueryHandlerTests
             0,
             CanBeDeleted: true,
             HasDraftDocuments: false,
-            HasExpenses: false);
+            HasExpenses: false,
+            Estimate: new EstimateSummary(Guid.NewGuid(), "E-0001", EstimateStatus.Draft, new DateOnly(2026, 12, 1), 150.50m));
         _repository.GetAsync(job.Id, Arg.Any<CancellationToken>()).Returns(job);
 
         Assert.Same(job, await _handler.HandleAsync(new GetJobQuery(job.Id), CancellationToken.None));

@@ -1,7 +1,21 @@
 import { Location } from '@angular/common';
-import { DestroyRef, inject } from '@angular/core';
-import type { NavigationBehaviorOptions } from '@angular/router';
+import { DestroyRef, Injector, PendingTasks, inject } from '@angular/core';
+import {
+  NavigationBehaviorOptions,
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationSkipped,
+  Router,
+} from '@angular/router';
+import { filter, of, take, timeout } from 'rxjs';
 import { OVERLAY_REPLACED_KEY, positionOf } from './history-position';
+
+/**
+ * How long `exit()` waits for the router to answer its step back. The router answers at once today (`NavigationSkipped`
+ * for an entry with the same URL); if a version of it ever stays silent, the page must not stay stuck leaving.
+ */
+export const OVERLAY_EXIT_FALLBACK_MS = 3000;
 
 export interface OverlayHistoryOptions {
   /** The key added to `history.state` on the entry of what is open over the page. */
@@ -37,10 +51,15 @@ export interface OverlayHistoryOptions {
  * - A history move to another URL while something is open (Back over several entries) only forgets the entry.
  * - `release()` forgets the entry with no history move: the caller replaces it, navigating with the extras it returns
  *   (`replaceUrl` and the `OVERLAY_REPLACED_KEY` mark, so the shell's history counts the screen as a new entry).
+ * - `exit()` goes back over the entry before the page leaves by a navigation of its own, and resolves once the router
+ *   has handled that step back, so the router's late answer to it never undoes the next navigation (the new
+ *   Estimate form, Design Note 4.1-T2 build, decision 4). The app is kept unstable until then. When the router stays
+ *   silent, it resolves after `OVERLAY_EXIT_FALLBACK_MS` anyway, so the page never stays stuck leaving.
  * - Leaving the page never writes history.
  */
 export class OverlayHistory {
   private readonly location = inject(Location);
+  private readonly injector = inject(Injector);
   private readonly options: OverlayHistoryOptions;
 
   /** The history entry of what is open over the page is the current one. */
@@ -90,6 +109,59 @@ export class OverlayHistory {
     this.entry = false;
     this.trailingEntry = false;
     return { replaceUrl: true, state: { [OVERLAY_REPLACED_KEY]: true } };
+  }
+
+  /**
+   * The page is about to leave by its own navigation (close, or open another screen with `replaceUrl`): when it holds
+   * an entry, it steps back over it and resolves after the router has handled that `popstate` (it does so in a task of
+   * its own), or after `OVERLAY_EXIT_FALLBACK_MS` when no answer comes; else it resolves at once.
+   */
+  exit(): Promise<void> {
+    if (!this.entry) {
+      return Promise.resolve();
+    }
+    this.entry = false;
+    this.trailingEntry = true;
+    const router = this.injector.get(Router);
+    const done = this.injector.get(PendingTasks).add();
+    return new Promise<void>((resolve) => {
+      router.events
+        .pipe(
+          filter(
+            (event) =>
+              event instanceof NavigationEnd ||
+              event instanceof NavigationCancel ||
+              event instanceof NavigationError ||
+              event instanceof NavigationSkipped,
+          ),
+          take(1),
+          timeout({
+            first: OVERLAY_EXIT_FALLBACK_MS,
+            with: () => {
+              this.onSilentExit();
+              return of(null);
+            },
+          }),
+        )
+        .subscribe(() => {
+          done();
+          resolve();
+        });
+      this.stepBack();
+    });
+  }
+
+  /**
+   * `exit()` got no router answer in time. The step back is no longer waited for, so the next `popstate` is the
+   * Provider's own. When history did not move at all (the overlay's entry is still the current one), the page still
+   * holds it: `enter()` adds no second one, and the next Back closes as from that entry.
+   */
+  private onSilentExit(): void {
+    this.ownMove = false;
+    if (this.isMarked(this.location.getState())) {
+      this.entry = true;
+      this.trailingEntry = false;
+    }
   }
 
   /** A history entry for what is open over the page: the same URL, the router's state kept, the marker added. */

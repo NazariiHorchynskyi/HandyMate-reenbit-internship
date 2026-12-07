@@ -86,7 +86,7 @@ public sealed class JobLockTests
         }
         else
         {
-            // Today every Job that is not locked can be deleted; Epics 4 and 5 add their documents to the guard.
+            // A Job that is not locked and has no Estimate can be deleted; JobRulesTests covers the Estimate (Story 4.1), and Epic 5 adds the Invoice.
             Assert.True(job.CanBeDeleted);
             job.GuardDelete();
         }

@@ -45,6 +45,7 @@ import {
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { EstimatePart } from '../estimate-part/estimate-part';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { JobCard } from '../job-card/job-card';
 import { JobCustomerPart } from '../job-customer-part/job-customer-part';
@@ -118,6 +119,9 @@ type Attempt =
  *
  * The Visits are `readOnly` for a Completed or Canceled Job.
  *
+ * The Estimate part comes after Visits (Design Note 4.1-T2 build, decision 6): **Add estimate** (Active Job only)
+ * opens `estimates/new` of this Job, the Estimate's row opens `estimates/{id}`, both as new history entries.
+ *
  * **Add visit** and a Visit card open the Visit sheet over the screen (Design Note 3.3-T3): `canDelete` with more
  * than one Visit, `locked` for a Job that is not Active, never `unsaved`, so a Visit that is over is view only. The
  * page sends each Save and Delete through `JobService` (`addVisit`, `updateVisit` with the Visit's `version`,
@@ -163,6 +167,7 @@ type Attempt =
   imports: [
     Banner,
     ConfirmDialog,
+    EstimatePart,
     JobCard,
     JobCustomerPart,
     JobForm,
@@ -195,6 +200,7 @@ export class JobPage {
   /** The Edit job sheet, once its `@defer` block has loaded it. */
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
+  protected readonly activeStatus = JobStatus.Active;
   protected readonly notFoundText = JOB_NOT_FOUND_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
   protected readonly conflictText = errorMessageFor(
@@ -625,6 +631,19 @@ export class JobPage {
     this.failure.set(null);
     // Only a read that started ends: a flag left on would move the focus after some later read.
     this.focusAfterRead = this.job.reload();
+  }
+
+  /** **Add estimate**: the new Estimate form of this Job. */
+  protected addEstimate(): void {
+    void this.router.navigate(['estimates', 'new'], { relativeTo: this.route });
+  }
+
+  /** The Estimate's row: its screen. */
+  protected openEstimate(): void {
+    const estimate = this.job.value()?.estimate;
+    if (estimate) {
+      void this.router.navigate(['estimates', estimate.id], { relativeTo: this.route });
+    }
   }
 
   /** **Back to job**, the scrim, Esc, ✕ or a swipe down. */

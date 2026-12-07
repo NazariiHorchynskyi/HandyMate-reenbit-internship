@@ -19,13 +19,16 @@ public interface IJobRepository
 
     /// <summary>
     /// The Job to change (tracked), with its Visits; null when it does not exist or belongs to another Provider. The
-    /// Visits are the Job's own, so a Visit id that is not among them is another Job's, or already deleted.
+    /// Visits are the Job's own, so a Visit id that is not among them is another Job's, or already deleted. It must also
+    /// load the Job's Estimate: <c>Job.Cancel</c> and <c>Job.MoveToActive</c> change the Estimate's status only when it is
+    /// loaded, so a Job loaded without it would change status and leave its Estimate as it was, with no error.
     /// </summary>
     Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Removes a Job found with <see cref="FindAsync"/>; the next <see cref="SaveChangesAsync"/> deletes it with its Visits in
-    /// one transaction. The Customer is not touched.
+    /// Removes a Job found with <see cref="FindAsync"/>; the next <see cref="SaveChangesAsync"/> deletes it with its Visits, and its Draft
+    /// Estimate with that Estimate's Line items, in one transaction. The Customer is not touched, and the Provider's last Estimate
+    /// number stays, so the number is never used again.
     /// </summary>
     void Remove(Job job);
 

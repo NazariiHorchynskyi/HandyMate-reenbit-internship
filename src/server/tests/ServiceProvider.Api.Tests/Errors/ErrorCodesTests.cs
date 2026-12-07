@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.CatalogItems;
+using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 
@@ -85,6 +86,28 @@ public sealed partial class ErrorCodesTests
         Assert.Contains(ErrorCodes.JobAlreadyCanceled, ErrorCodes.All);
         Assert.Contains(ErrorCodes.JobNotCanceled, ErrorCodes.All);
         Assert.Contains(ErrorCodes.JobLocked, ErrorCodes.All);
+    }
+
+    [Fact]
+    public void The_published_Estimate_codes_are_the_two_the_client_has_texts_for()
+    {
+        var estimateCodes = CodesOf(typeof(EstimateErrorCodes));
+
+        Assert.Equal(2, estimateCodes.Length);
+        Assert.All(estimateCodes, code => Assert.Contains(code, ErrorCodes.All));
+        Assert.Equal("estimate.items_required", ErrorCodes.EstimateItemsRequired);
+        Assert.Equal("estimate.already_exists", ErrorCodes.EstimateAlreadyExists);
+        Assert.Equal(EstimateErrorCodes.ItemsRequired, ErrorCodes.EstimateItemsRequired);
+        Assert.Equal(EstimateErrorCodes.AlreadyExists, ErrorCodes.EstimateAlreadyExists);
+    }
+
+    [Fact]
+    public void The_Estimate_item_field_codes_are_not_published_until_the_form_gives_them_texts()
+    {
+        var itemCodes = CodesOf(typeof(EstimateItemErrorCodes));
+
+        Assert.Equal(9, itemCodes.Length);
+        Assert.All(itemCodes, code => Assert.DoesNotContain(code, ErrorCodes.All));
     }
 
     [Fact]
