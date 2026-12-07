@@ -1,35 +1,17 @@
 // The parts the list pages share (Design Note 2.3-T3, decision C; moved here for the Jobs screen in 3.7-T2): the
-// Customers list, the Archived customers screen and the Jobs screen use its search field, and the two Customers lists
-// also its counter row, rows and skeleton. Each page `@use`s it, so its rules go into that page's styles.
+// Customers list, the Archived customers screen and the Jobs screen use its search field (from _search-field.scss since
+// BUG-015), and the two Customers lists also its counter row, rows and skeleton. Each page `@use`s it, so its rules go
+// into that page's styles.
 // Layouts: layouts/customers/customers_list_360.png, customers_list_archived_360.png.
 @use 'fields' as *;
+@use 'search-field';
 
 .label {
   @include field-label;
 }
 
-// The search field with the magnifier inside, on the left.
-.search {
-  position: relative;
-
-  app-icon {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: var(--spacing-4);
-    margin-block: auto;
-    pointer-events: none;
-  }
-}
-
-.search app-icon,
 .row app-icon {
   color: var(--color-ink-secondary);
-}
-
-.input {
-  @include field-input;
-
-  padding-inline-start: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3));
 }
 
 // The counter (or Refresh) on the left, a link on the right.

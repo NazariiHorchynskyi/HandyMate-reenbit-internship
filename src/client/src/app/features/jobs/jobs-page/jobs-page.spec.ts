@@ -340,22 +340,22 @@ describe('JobsPage', () => {
       await type('disposal');
 
       expect(descriptions()).toEqual([]);
-      expect(empty()).toEqual({
-        title: 'No jobs found for ‘disposal’.',
-        text: 'Check the spelling.',
-      });
+      expect(empty()).toEqual({ title: "No jobs found for 'disposal'.", text: undefined });
     });
 
-    it('says no Job is found, with the text in curly quotes, and a search icon', async () => {
-      await type('  zzz ');
+    it.each(['Active', 'Completed', 'Canceled'])(
+      'says no Job is found in one line on %s, with the text in straight quotes and no icon',
+      async (name) => {
+        tab(name).click();
+        await wait(0);
+        await type('  zzz ');
 
-      expect(empty()).toEqual({
-        title: 'No jobs found for ‘zzz’.',
-        text: 'Check the spelling.',
-      });
-      expect(root().querySelector('.empty-icon')).not.toBeNull();
-      expect(root().querySelector('[role="tablist"]')).not.toBeNull();
-    });
+        expect(selectedTab()).toBe(name);
+        expect(empty()).toEqual({ title: "No jobs found for 'zzz'.", text: undefined });
+        expect(root().querySelector('.empty-icon')).toBeNull();
+        expect(root().querySelector('[role="tablist"]')).not.toBeNull();
+      },
+    );
 
     it('clears with the button, which gives the focus back to the field', async () => {
       await type('zzz');
@@ -416,9 +416,9 @@ describe('JobsPage', () => {
 
   describe('empty tabs', () => {
     it.each([
-      ['/jobs', 'No active jobs.', 'Tap Add job to create one.'],
+      ['/jobs', 'No active jobs yet.', 'Tap Add job to create one.'],
       ['/jobs?tab=completed', 'No completed jobs yet.', 'Paid jobs show up here.'],
-      ['/jobs?tab=canceled', 'No canceled jobs.', undefined],
+      ['/jobs?tab=canceled', 'No canceled jobs yet.', undefined],
     ])('%s says "%s"', async (address, title, line) => {
       await open(address, answer([]));
 
@@ -434,7 +434,7 @@ describe('JobsPage', () => {
         answer(ITEMS.filter((item) => item.status === JobStatus.Active)),
       );
 
-      expect(empty().title).toBe('No canceled jobs.');
+      expect(empty().title).toBe('No canceled jobs yet.');
     });
   });
 

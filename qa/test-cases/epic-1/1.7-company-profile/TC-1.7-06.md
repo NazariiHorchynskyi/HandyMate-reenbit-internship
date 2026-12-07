@@ -27,6 +27,6 @@
 | Field | Value |
 |---|---|
 | **Environment** | Staging · build [ ] · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
-| **Status** | Failed at step 3: the logo disappears after **Save**. Steps 4–7 are blocked |
+| **Status** | Passed on the retest after the fix of BUG-002. The first run on 2026-11-23 failed at step 3: the logo disappeared after **Save**, and steps 4–7 were blocked |
 | **Bug ID** | [BUG-002](../../../bugs/epic-1/1.7-company-profile/BUG-002.md) (on GitHub: #191) |
-| **Tested by · Date** | QA-2 (iPhone) · QA-2 (Android) · 2026-11-23 |
+| **Tested by · Date** | QA-2 (iPhone) · QA-2 (Android) · 2026-11-23; retest 2026-11-24 |

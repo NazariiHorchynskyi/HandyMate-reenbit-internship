@@ -17,8 +17,8 @@ Sources: the deck "Next Week: Customers" (slides 5 and 6), the task list for Sto
 
 **The form** (sheet up to 90% of the screen, scrolling body, sticky footer **Cancel** / **Save**; centred 560 px dialog from 1024 px):
 1. **Name \*** and **Email \*** (required).
-2. **Phone**: up to 3 rows, **+ Add phone**, **Remove** on extra rows; numeric keypad; a pasted +1 is removed.
-3. **Address**: up to 3 blocks, **+ Add address**, **Remove** on extra blocks. Under each address, label pills in one row: **Home · Rental · Work · Other** (one always selected, the first on Home; selected is blue with a light fill, **Other** has a dashed outline and opens a "Label" field up to 20 characters).
+2. **Phone**: up to 3 rows, **Add phone**, **Remove** on extra rows; numeric keypad; a pasted +1 is removed.
+3. **Address**: up to 3 blocks, **Add address**, **Remove** on extra blocks. Under each address, label pills in one row: **Home · Rental · Work · Other** (one always selected, the first on Home; selected is blue with a light fill, **Other** has a dashed outline and opens a "Label" field up to 20 characters).
 4. **On-site contact** ("Whoever meets you there."): Name and Phone, optional.
 5. **Notes (only you see these)**, with a counter "912 / 1,000" from 900 characters.
 

@@ -33,6 +33,7 @@ import {
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
@@ -121,8 +122,9 @@ type Attempt =
  *
  * The Visits are `readOnly` for a Completed or Canceled Job.
  *
- * The Estimate part comes after Visits (Design Note 4.1-T2 build, decision 6): **Add estimate** (Active Job only)
- * opens `estimates/new` of this Job, the Estimate's row opens `estimates/{id}`, both as new history entries.
+ * The Estimate part comes after Visits (Design Note 4.1-T2 build, decision 6): **Add estimate** (only when
+ * `canAddEstimate`: an Active Job with no Estimate, Design Note 4.5-T1) opens `estimates/new` of this Job, the
+ * Estimate's row opens `estimates/{id}`, both as new history entries.
  *
  * **Add visit** and a Visit card open the Visit sheet over the screen (Design Note 3.3-T3): `canDelete` with more
  * than one Visit, `locked` for a Job that is not Active, never `unsaved`, so a Visit that is over is view only. The
@@ -202,7 +204,7 @@ export class JobPage {
   /** The Edit job sheet, once its `@defer` block has loaded it. */
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
-  protected readonly activeStatus = JobStatus.Active;
+  protected readonly canAddEstimate = canAddEstimate;
   protected readonly notFoundText = JOB_NOT_FOUND_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
   protected readonly conflictText = errorMessageFor(
@@ -218,17 +220,17 @@ export class JobPage {
   /** A status change or a delete is on its way (and stays so once the Job is deleted: the page is about to go). */
   protected readonly actionSaving = signal(false);
   /**
-   * A Job action, a request of the Visit sheet or a read of the Job (the status Reload or the sheet's) is on its
-   * way: **…**, the dialogs, Try again and Reload do nothing, so nothing is sent with the version of a Job that is
-   * about to change.
-   */
-  /**
    * The Job on screen is being read again (a Reload, or the read after Edit job or a refused action): it stays on
    * screen, dimmed under "Loading the latest…", and taps on it do nothing until the answer.
    */
   protected readonly reading = computed(
     () => this.job.status() === 'reloading' && this.job.hasValue(),
   );
+  /**
+   * A Job action, a request of the Visit sheet or a read of the Job (the status Reload or the sheet's) is on its
+   * way: **…**, the dialogs, Try again and Reload do nothing, so nothing is sent with the version of a Job that is
+   * about to change.
+   */
   protected readonly busy = computed(
     () => this.actionSaving() || this.saving() || this.job.isLoading(),
   );
@@ -626,8 +628,8 @@ export class JobPage {
     }
     this.closeSheet(null);
     this.failure.set(null);
-    this.focusAfterRead = true;
-    this.job.reload();
+    // Only a read that started ends: a flag left on would move the focus after some later read.
+    this.focusAfterRead = this.job.reload();
   }
 
   /** **Add estimate**: the new Estimate form of this Job. */

@@ -26,9 +26,9 @@ import { JobService } from '../job.service';
 
 /** The empty state of each tab when it has no Job at all (layouts/jobs-list/jobs_empty_*_360.png). */
 const EMPTY_TEXTS: Readonly<Record<JobTab, { title: string; text: string }>> = {
-  active: { title: 'No active jobs.', text: 'Tap Add job to create one.' },
+  active: { title: 'No active jobs yet.', text: 'Tap Add job to create one.' },
   completed: { title: 'No completed jobs yet.', text: 'Paid jobs show up here.' },
-  canceled: { title: 'No canceled jobs.', text: '' },
+  canceled: { title: 'No canceled jobs yet.', text: '' },
 };
 
 /**
@@ -80,11 +80,14 @@ export class JobsPage {
     screenStateOf(this.jobs, () => this.groups().length === 0),
   );
 
-  /** The empty state: no match for the search, else the tab's own words. */
-  protected readonly empty = computed<{ icon: IconName; title: string; text: string }>(() => {
+  /**
+   * The empty state: no match for the search, else the tab's own words. A search with no match is one line in straight
+   * quotes, with no icon (the search field has one) and no hint (EXPERIENCE.md, Search with no match).
+   */
+  protected readonly empty = computed<{ icon?: IconName; title: string; text: string }>(() => {
     const search = this.search();
     return search
-      ? { icon: 'search', title: `No jobs found for ‘${search}’.`, text: 'Check the spelling.' }
+      ? { title: `No jobs found for '${search}'.`, text: '' }
       : { icon: 'jobs', ...EMPTY_TEXTS[this.tab()] };
   });
 
