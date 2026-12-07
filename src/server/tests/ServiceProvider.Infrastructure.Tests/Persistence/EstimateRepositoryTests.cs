@@ -530,7 +530,7 @@ public sealed partial class EstimateRepositoryTests
         var job = (await new JobRepository(dbContext).FindAsync(jobId, CancellationToken.None))!;
         var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
         repository.Add(Estimate.Create(provider, job, customer, DateTimeOffset.UtcNow, items.Length == 0 ? [Valve] : items));
-        return new Prepared(dbContext, repository);
+        return new Prepared(dbContext, repository.SaveChangesAsync);
     }
 
     private static async Task<(EstimateSaveResult Result, Estimate Estimate)> CreateAsync(Guid providerId, Guid jobId, params EstimateLineItemInput[] items)
@@ -670,9 +670,10 @@ public sealed partial class EstimateRepositoryTests
 
     private sealed record Seed(Provider Provider, Guid CustomerId, Guid JobId, string LogoBlobName);
 
-    private sealed class Prepared(AppDbContext dbContext, EstimateRepository repository) : IAsyncDisposable
+    // A context with changes made and not saved yet, and the save of the repository that made them.
+    private sealed class Prepared(AppDbContext dbContext, Func<CancellationToken, Task<EstimateSaveResult>> save) : IAsyncDisposable
     {
-        public Task<EstimateSaveResult> SaveAsync() => repository.SaveChangesAsync(CancellationToken.None);
+        public Task<EstimateSaveResult> SaveAsync() => save(CancellationToken.None);
 
         public IReadOnlyList<object> TrackedEntries => [.. dbContext.ChangeTracker.Entries()];
 
