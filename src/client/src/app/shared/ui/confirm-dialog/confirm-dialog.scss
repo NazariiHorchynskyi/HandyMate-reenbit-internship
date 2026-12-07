@@ -51,6 +51,22 @@
   overflow-wrap: anywhere;
 }
 
+// The projected content (Design Note 4.8-T2): the same space above the buttons as under a sentence; nothing projected, no room.
+.content {
+  @include typography('body');
+
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+
+  &:empty {
+    display: none;
+  }
+
+  &:not(:empty) {
+    margin-block-end: var(--spacing-5);
+  }
+}
+
 // A closable dialog ("Set up tax rate"): the title and ✕ "Close" on one row, the ✕ a 24 px icon in a 48 px target
 // pulled into the panel's padding so the icon lines up with the button's edge.
 .title-row {
@@ -100,7 +116,9 @@
 
 // A dialog with a title only ("Delete this job?"): the same space above the buttons as under a sentence.
 .title + .buttons,
-.title-row + .buttons {
+.title-row + .buttons,
+.title + .content:empty + .buttons,
+.title-row + .content:empty + .buttons {
   margin-block-start: calc(var(--spacing-5) - var(--spacing-2));
 }
 

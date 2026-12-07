@@ -171,3 +171,65 @@ app-sticky-action-bar {
   width: auto;
   padding-inline: var(--spacing-5);
 }
+
+// "You rejected this estimate on MM/DD/YYYY.": the amber twin of the green line, with the left edge of the quoted comment.
+.answer.rejected {
+  border-inline-start: rem(4px) solid var(--color-warning);
+  background-color: var(--color-warning-tint);
+}
+
+// The Approve dialog's sentence (projected into the confirm dialog): the number never breaks, the Total is bold.
+.dialog-line {
+  margin: 0;
+}
+
+.dialog-total {
+  font-weight: 700;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+// The Reject sheet: the comment field, its hint and the no-signal line.
+.field {
+  min-width: 0;
+}
+
+.input {
+  @include field-input;
+}
+
+.comment {
+  min-height: rem(112px);
+  font-family: inherit;
+  resize: vertical;
+}
+
+// Right-aligned under the field, as in the layouts (this page only).
+.hint {
+  @include field-hint;
+
+  text-align: end;
+}
+
+// "Couldn't send…" with the alert icon: in the dialog between the Total and the buttons, in the sheet's footer above Try again.
+.send-failed {
+  @include typography('body');
+
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: flex-start;
+  margin: 0;
+  color: var(--color-danger);
+}
+
+.dialog-total + .send-failed {
+  margin-block-start: var(--spacing-3);
+}
+
+.sheet-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}

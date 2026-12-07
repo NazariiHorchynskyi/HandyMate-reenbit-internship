@@ -204,6 +204,12 @@ export const SAVE_NETWORK_ERROR_MESSAGE =
  */
 export const JOB_STATUS_SAVE_ERROR_MESSAGE = "Couldn't save. Check your signal and try again.";
 
+/**
+ * The Customer's page when an answer (Approve or Reject) cannot be sent: no signal, a timeout or a `5xx`. The dialog or
+ * the sheet stays with **Try again**, and the comment stays (Design Note 4.8-T2).
+ */
+export const ANSWER_SEND_ERROR_MESSAGE = "Couldn't send. Check your signal and try again.";
+
 export function errorMessageFor(code: string | undefined): string {
   const messages: Readonly<Record<string, string | undefined>> = ERROR_MESSAGES;
   return (code !== undefined ? messages[code] : undefined) ?? FALLBACK_ERROR_MESSAGE;

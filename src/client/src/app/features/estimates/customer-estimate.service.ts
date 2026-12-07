@@ -34,4 +34,21 @@ export class CustomerEstimateService {
       map((answer) => answer.version),
     );
   }
+
+  /**
+   * `POST /api/public/estimates/{token}/approve`: the Customer approves the version the page loaded. Answers with the
+   * Customer's view with `approvedOn`; `409 estimate.already_answered` carries the saved `answer`.
+   */
+  approve(token: string, version: number): Observable<PublicEstimateResponse> {
+    return this.estimates
+      .approvePublicEstimate(token, { version })
+      .pipe(timeout(CUSTOMER_REQUEST_TIMEOUT_MS));
+  }
+
+  /** `POST /api/public/estimates/{token}/reject`: as `approve`, with the Customer's comment (the page trims it). */
+  reject(token: string, version: number, comment: string): Observable<PublicEstimateResponse> {
+    return this.estimates
+      .rejectPublicEstimate(token, { version, comment })
+      .pipe(timeout(CUSTOMER_REQUEST_TIMEOUT_MS));
+  }
 }

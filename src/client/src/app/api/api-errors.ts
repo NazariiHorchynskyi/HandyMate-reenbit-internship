@@ -27,3 +27,33 @@ export function isGone(error: unknown): boolean {
   const problem = cause as { code?: unknown; status?: unknown } | undefined;
   return problem?.code === ApiProblemDetailsCode.Estimate_canceled || problem?.status === 410;
 }
+
+/** What a failed call carries: its `cause` when wrapped, else the error itself (the problem body or a `SwaggerException`). */
+export function problemOf(error: unknown): Record<string, unknown> | undefined {
+  const cause = (error as { cause?: unknown } | undefined)?.cause ?? error;
+  return typeof cause === 'object' && cause !== null
+    ? (cause as Record<string, unknown>)
+    : undefined;
+}
+
+/**
+ * A failed answer that means "this Estimate was answered already": the problem body `estimate.already_answered`, which
+ * carries the saved `answer`. The Customer's page shows that answer, not an error (4.8-T2).
+ */
+export function isAlreadyAnswered(error: unknown): boolean {
+  return problemOf(error)?.['code'] === ApiProblemDetailsCode.Estimate_already_answered;
+}
+
+/**
+ * A failed answer that means "the Estimate changed after the page read it": the problem body
+ * `resource.changed_elsewhere` (`409`). The Customer's page then shows "This estimate was just updated." (4.8-T2).
+ */
+export function isChangedElsewhere(error: unknown): boolean {
+  return problemOf(error)?.['code'] === ApiProblemDetailsCode.Resource_changed_elsewhere;
+}
+
+/** The HTTP status of a failed call: the problem body's or a `SwaggerException`'s `status` (0 for no connection), else `undefined`. */
+export function statusOf(error: unknown): number | undefined {
+  const status = problemOf(error)?.['status'];
+  return typeof status === 'number' ? status : undefined;
+}
