@@ -34,5 +34,5 @@ public sealed class EstimateAnswerEmailData
     /// <summary>The account email of the Provider who owns the Estimate (not the Company profile email).</summary>
     public required string To { get; init; }
 
-    public override string ToString() => base.ToString() ?? string.Empty;
+    public override string ToString() => $"{nameof(EstimateAnswerEmailData)} {{ {nameof(EventId)} = {EventId}, {nameof(EstimateId)} = {EstimateId} }}";
 }
