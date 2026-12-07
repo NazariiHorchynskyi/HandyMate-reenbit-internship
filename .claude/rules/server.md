@@ -130,6 +130,7 @@ src/server/
 │   │   ├── CreateEstimate/, GetEstimate/  # Command (or Query) + handler; create checks the Job (missing, Canceled, Completed, already has an Estimate), then the Line items, takes the number and saves once; a lost save is already_exists or changed elsewhere, with no repeat
 │   │   ├── EstimateValidator.cs      # Line item field errors (items[i].field) before anything is saved; ValidateTaxRate gives estimate.tax_rate_required once the item fields are valid
 │   │   ├── IEstimateLinkBuilder.cs   # Port: the full link of an Estimate's Customer page from its token
+│   │   ├── ListEstimates/            # ListEstimatesQuery + handler (the signed-in Provider required), IEstimateListReader port, EstimateListItem (list row: number, status, day made, stored total, Job id and live title, Customer name and address copies; id-only ToString, no Line items)
 │   │   ├── PublicEstimates/          # The Customer's link (Story 4.7): PublicEstimateQueryHandler (document and version; one place for the 404 estimate.link_expired and 410 estimate.canceled, order: token shape, find, Canceled, answered, Draft needs a working link), IPublicEstimateReader port (find by token), the Customer view and state models, PublicEstimateResult
 │   │   ├── IEstimateRepository.cs, IEstimateReader.cs  # Ports: add, find (tracked, with Line items), remove and save (EstimateSaveResult), read with the live company block (GetAsync(id, ct) decides the link by the clock, GetAsync(id, asOf, ct) at a given moment)
 │   │   └── EstimateDetails.cs, EstimateSummary.cs, EstimateItemInput.cs, EstimateError.cs, EstimateErrorCodes.cs, EstimateItemErrorCodes.cs  # Read models, input and codes (too_many_items and the Line item codes are published in the Api)
@@ -175,6 +176,7 @@ src/server/
 │   │   │                             #   it also loads the Job's Estimate and adds the Estimate summary (number, status, stored total) to the Job read
 │   │   ├── EstimateRepository.cs     # Adds, finds (tracked, with Line items) and removes an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider or Estimate version are told apart
 │   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description, the company block live from the profile (logo link signed) and the full Customer link while it works (by TimeProvider, or at the moment given)
+│   │   ├── EstimateListReader.cs     # The Estimates list in one no-tracking query: Estimates joined to Jobs (live title), newest day first, then number descending (text order; right while the number has 4 digits)
 │   │   ├── PublicEstimateReader.cs   # The only reader that ignores the Provider isolation filter (Estimates, Jobs, Providers): finds an Estimate by its link token (exact, case-sensitive) and projects the Customer view with the live Job title and company block
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
