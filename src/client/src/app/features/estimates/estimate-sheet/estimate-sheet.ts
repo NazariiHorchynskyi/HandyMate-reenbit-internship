@@ -118,6 +118,8 @@ export class EstimateSheet {
    * layout `estimate_approved`); `null` for none.
    */
   readonly approvedOn = input<string | null>(null);
+  /** A stub until the build of 4.7-T2. */
+  readonly callablePhones = input(false);
   /** The page is reading My Items for the picker: **Choose items** is busy. */
   readonly choosing = input(false);
   /** **Choose items** was tapped (never at the row limit, never while `choosing`). */

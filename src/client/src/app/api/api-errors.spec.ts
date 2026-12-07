@@ -1,5 +1,5 @@
 import { ApiProblemDetailsCode, SwaggerException } from './generated/api-client';
-import { isNotFound } from './api-errors';
+import { isGone, isNotFound } from './api-errors';
 
 describe('isNotFound', () => {
   const swagger = (status: number) => new SwaggerException('x', status, '', {}, null);
@@ -27,5 +27,35 @@ describe('isNotFound', () => {
     { error: null, why: 'null' },
   ])('is false for $why', ({ error }) => {
     expect(isNotFound(error)).toBe(false);
+  });
+});
+
+describe('isGone (4.7-T2)', () => {
+  const swagger = (status: number) => new SwaggerException('x', status, '', {}, null);
+
+  it.each([
+    {
+      error: { status: 410, code: ApiProblemDetailsCode.Estimate_canceled },
+      why: 'an estimate.canceled problem',
+    },
+    { error: { code: ApiProblemDetailsCode.Estimate_canceled }, why: 'the code alone' },
+    { error: { status: 410 }, why: 'a bare object with status 410' },
+    { error: swagger(410), why: 'a SwaggerException with status 410' },
+    { error: { cause: swagger(410) }, why: 'a 410 wrapped in cause' },
+  ])('is true for $why', ({ error }) => {
+    expect(isGone(error)).toBe(true);
+  });
+
+  it.each([
+    {
+      error: { status: 404, code: ApiProblemDetailsCode.Estimate_link_expired },
+      why: 'an expired link',
+    },
+    { error: swagger(404), why: 'a SwaggerException with status 404' },
+    { error: swagger(0), why: 'no answer' },
+    { error: undefined, why: 'nothing' },
+    { error: null, why: 'null' },
+  ])('is false for $why', ({ error }) => {
+    expect(isGone(error)).toBe(false);
   });
 });

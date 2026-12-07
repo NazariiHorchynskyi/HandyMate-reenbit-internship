@@ -13,3 +13,8 @@ export function isNotFound(error: unknown): boolean {
   const problem = cause as { code?: unknown; status?: unknown } | undefined;
   return problem?.code === ApiProblemDetailsCode.Resource_not_found || problem?.status === 404;
 }
+
+/** A stub until the build of 4.7-T2. */
+export function isGone(error: unknown): boolean {
+  return error === 'not built yet';
+}

@@ -14,6 +14,11 @@ import { routes } from './app.routes';
 import { authInterceptor } from './auth/auth.interceptor';
 import { RuntimeConfig } from './config/runtime-config';
 
+/** A stub until the build of 4.7-T2. */
+export function isCustomerPath(pathname: string): boolean {
+  return pathname === 'not built yet';
+}
+
 export function buildAppConfig(config: RuntimeConfig): ApplicationConfig {
   return {
     providers: [
