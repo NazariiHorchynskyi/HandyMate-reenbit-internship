@@ -3,10 +3,11 @@ name: HandyMate
 description: A sturdy, plain, high-contrast work tool for solo service providers, mostly used on a phone outdoors by people around 60. The Provider's own brand leads on everything a Customer sees.
 status: draft
 created: '2026-10-27'
-updated: '2026-12-01'
+updated: '2026-12-07'
 sources:
   - _bmad-output/planning-artifacts/stories/Epic4_Estimates_User_Stories_2026.11.30.md # Epic 4 user stories, approved 1 Dec 2026; cited as "E4S 4.n"
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 9, FR-1..FR-68, NFR-1..NFR-26; the copy at docs/discovery/27-10-26/prd.md is version 3
+  - _bmad-output/planning-artifacts/#4_Client Meeting Pres_2026.12.04.pdf # Invoices slides approved at the 4 Dec 2026 client meeting; cited as "client meeting #4, 4 Dec 2026"
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
   - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
   - docs/tnovik-module-4/DESIGN.md # module-4 team spec; reference for the screens and flows kept (see EXPERIENCE.md)
@@ -360,7 +361,7 @@ The palette has one action colour, four status colours and neutrals. Every text 
   - **Warning amber (`#8A5A00` on `#FFF4D6`)**: something needs you. Rejected Estimate (was Not approved; E4S). Possible duplicate payment, trial countdown and payment failed are Release 2 (MVP Scope v1.1 Postponed Functionality).
   - **Danger red (`#B42318` on `#FDECEA`)**: something's wrong. Loss, destructive buttons, field errors. Also **Canceled** (Job, Estimate and Invoice): this departs from "red means something's wrong", as decided (BA decision, 24 Nov 2026). Not delivered no longer applies (nothing is emailed to Customers), and Disputed is Release 2.
   - **Info blue (primary on its tint)**: in motion. Active (MVP Scope v1.1 Job status), light blue (BA decision, 24 Nov 2026). Sent is Release 2; Scheduled and In progress are no longer Job statuses.
-  - **Neutral (`#5B6472` on `#EEF0F3`)**: at rest. Pending Estimate, Draft Invoice. Canceled is red now (above). Created and Void are no longer statuses; Refunded and Partially refunded are Release 2; Expected was removed (MVP Scope v1.1 Job profit).
+  - **Neutral (`#5B6472` on `#EEF0F3`)**: at rest. Pending Estimate, Pending Invoice (client meeting #4, 4 Dec 2026). Canceled is red now (above). Created and Void are no longer statuses; Refunded and Partially refunded are Release 2; Expected was removed (MVP Scope v1.1 Job profit).
 - **Focus ring** is two-tone so it shows on every surface: a 3 px Ink (`#14171C`) ring outside a 2 px white (`#FFFFFF`) gap. The ink ring measures about 18:1 against white and 16:1 against Subtle. The white gap separates it from a blue button. This replaces the earlier amber ring, which failed 3:1.
 - **Scrim** under sheets and dialogs: Ink at 45% opacity.
 
@@ -489,7 +490,8 @@ A pill with a word, 16/600, in one of five families. It always shows the word; a
 | | Rejected (was Not approved; E4S) | `{components.chip-warning}` |
 | | Canceled | `{components.chip-danger}` (BA decision, 24 Nov 2026) |
 | | Sent: Release 2 (MVP Scope v1.1 Postponed Functionality) | `{components.chip-info}` |
-| Invoice | Draft | `{components.chip-neutral}` |
+| Invoice | Pending (was Draft; client meeting #4, 4 Dec 2026) | `{components.chip-neutral}` |
+| | Rejected (client meeting #4, 4 Dec 2026) | `{components.chip-warning}` |
 | | Paid | `{components.chip-success}` |
 | | Canceled (was Void; MVP Scope v1.1 Invoice status) | `{components.chip-danger}` (BA decision, 24 Nov 2026) |
 | | Sent: Release 2 (MVP Scope v1.1 Postponed Functionality) | `{components.chip-info}` |
@@ -525,7 +527,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
   This applies to Customers, Archived customers, Choose customer, My Items and Choose items. On Jobs only the magnifier and the cross follow it for now; its label and hint stay as they are.
 - **Toast:** a dark ink block with white 18 px text, at the bottom above the sticky action bar, `{rounded.md}`. Text only, never a button.
 - **Confirm dialog:** a centred white panel on a 35 % `{colors.scrim}`, radius 18 px. A bold 17 px title, one line of body text 13.5 px in `{colors.ink-secondary}`, then two buttons.
-  - *Destructive actions (delete, cancel):* the two buttons sit side by side, equal width, 46 px tall, radius 12 px: the keep button on the left, filled `{colors.primary}` with white bold text (for example "Keep item"), and the action on the right, white with a 2 px `{colors.danger}` border and bold `{colors.danger}` text (for example "Delete") (MI19 mockups).
+  - *Destructive actions (delete, cancel):* the two buttons are stacked, full width, 46 px tall, radius 12 px: the keep button on top, filled `{colors.primary}` with white bold text and in focus (for example "Keep item", "Keep invoice", "Keep estimate"), and the action below it, white with a 2 px `{colors.danger}` border and bold `{colors.danger}` text (for example "Delete") (MI19 mockups; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026). Was: side by side, keep button on the left.
   - *Other confirmations:* the action (primary) on top and "Not yet" (secondary) under it.
 - **Type badge:** a 34 px circle in `{colors.primary-tint}` with a bold 15 px letter in `{colors.primary}`: **S** for Service, **M** for Material. It sits on the left of My Items and Item picker rows; on a highlighted or selected row the circle turns white (MI19 mockups).
 - **Row menu (three-dot button):** three vertical dots in `{colors.ink-secondary}` on the right of a My Items row, a 48 px target with an accessible name. While its menu is open, the dots sit on a 34 px `{colors.primary-tint}` circle and the row gets a 2 px `{colors.primary}` border. The menu is a white bottom sheet, radius 22 px, with a grab handle, the item name as a bold 18 px title and full-width 52 px buttons, radius 12 px: **Edit** filled `{colors.primary}`, **Delete item** white with a 2 px `{colors.danger}` border and `{colors.danger}` text (MI19 mockups).
@@ -534,7 +536,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 - **Helper text:** grey 12.5 px text in `{colors.ink-secondary}` directly under the field card (MI19 mockups).
 - **Delete item button (Edit item form):** full width, 52 px, white with a 2 px `{colors.danger}` border and `{colors.danger}` text, above the sticky Save bar (MI19 mockups).
 - **Generate link / Copy link control** (Estimate and Invoice): the Provider generates the Customer link and copies it to share outside the app (MVP Scope v1.1 Send an estimate, Send an invoice). Its look and the link-copied message aren't in the sources `[OPEN — OQ-62]`.
-- **Mark as paid in cash** (Invoice): the action that marks an Invoice Paid (MVP Scope v1.1 Invoice status). Its look isn't in the sources `[OPEN — OQ-62]`; its behaviour details are open `[OPEN — OQ-51]`.
+- **Paid in cash** (Invoice): a full-width secondary (outlined) button under Total on every Pending Invoice, also after **Generate link**; it opens the pop-up "Paid in cash?" with **Yes, paid** (primary) and **Cancel**. A Paid Invoice shows a "Paid in cash MM/DD/YYYY" or "Paid MM/DD/YYYY" row under Total, in green (MVP Scope v1.1 Invoice status; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026).
 - **Send confirmation sheet:** **out of the MVP**: Documents aren't emailed (MVP Scope v1.1 Send an estimate, Send an invoice). Was: a bottom sheet with:
   - the title "Send Estimate E-0001?" or "Send Invoice I-0001?";
   - the recipient's email in `{typography.body-strong}`;
@@ -551,13 +553,13 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
   3. **All** phone numbers as tappable links, and the address if set, in `{typography.meta}` (FR-4).
   4. A divider.
   5. The Document title and number in `{typography.title}`: "Estimate E-0001" or "Invoice I-0001".
-  6. "Issued 10/27/2026" in meta, plus "Due on receipt" on Invoices (FR-40).
+  6. "Created 10/27/2026" in meta, plus "Due on receipt" on Invoices: "Created 11/21/2026 · Due on receipt" (FR-40; E4S; client meeting #4, 4 Dec 2026).
   7. The Customer block: "For Linda Moore", then her address and phone, in body (MVP Scope v1.1 Estimate card, Invoice card).
 
   MVP Scope v1.1 lists the header as the provider name, phone number and address, and the Customer info as name, address and phone. Whether the Provider's logo and email stay in the header and whether the Customer's email is dropped are open `[OPEN — OQ-57]`.
 - **Line items on Customer pages:** each Line item shows its S / M mark and whether it's taxable (MVP Scope v1.1 Estimate card, Invoice card). The look isn't in the sources `[OPEN — OQ-62]`.
 - **Totals block:** a subtle grey panel. Subtotal and tax rows (with the tax name and %) in `{typography.amount}`, and the **Total** in `{typography.amount-large}`, right-aligned.
-- **Customer action buttons** (C-01, C-02): **Approve** and **Pay $150.00** are primary buttons, full width, with the amount in the label. **Reject** is a secondary button. After the first tap, the confirming button ("Yes, approve", "Send to Frank") replaces it in the same spot. **Pay $150.00** opens the Payment page with **Pay** and **Cancel** (MVP Scope v1.1 Customer pays the invoice).
+- **Customer action buttons** (C-01, C-02): **Approve** and **Pay $150.00** are primary buttons, full width, with the amount in the label. **Reject** is a secondary (outlined) button, next to Approve on C-01 and next to **Pay** on C-02 (client meeting #4, 4 Dec 2026). After the first tap, the confirming button ("Yes, approve", "Send to Frank") replaces it in the same spot. **Pay $150.00** opens the Payment page with **Pay** and **Cancel** (MVP Scope v1.1 Customer pays the invoice).
 - **Payment page** (C-03, simulated): a simple page with **Pay** and **Cancel** (MVP Scope v1.1 Customer pays the invoice). Its look and texts aren't in the sources `[OPEN — OQ-62]`.
 - **"Pay directly" box:** **out of the MVP**: every Invoice link has **Pay {total}**, which opens the Payment page (MVP Scope v1.1 Invoice (Customer's flow)). Was: on C-02, when online payment isn't offered, a subtle panel with "Pay Frank's Heating & Air directly", the phone number as a large tappable link in `{typography.amount}`, and a "Call" secondary button.
 - **Message-only Customer page** (C-04): the Document header with business details only (no prices), then one sentence in `{typography.title}` and one in body. No buttons except a tappable phone number. The support footer still shows.
