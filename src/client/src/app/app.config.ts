@@ -14,9 +14,12 @@ import { routes } from './app.routes';
 import { authInterceptor } from './auth/auth.interceptor';
 import { RuntimeConfig } from './config/runtime-config';
 
-/** A stub until the build of 4.7-T2. */
+/**
+ * The app was opened on a Customer's page (`/e/{token}`, an Estimate link): the service worker is not registered there,
+ * so the Customer's phone doesn't download and keep every app file for one page (Design Note 4.7-T2, decision 5).
+ */
 export function isCustomerPath(pathname: string): boolean {
-  return pathname === 'not built yet';
+  return pathname.startsWith('/e/');
 }
 
 export function buildAppConfig(config: RuntimeConfig): ApplicationConfig {
@@ -28,9 +31,9 @@ export function buildAppConfig(config: RuntimeConfig): ApplicationConfig {
       provideHttpClient(withInterceptors([authInterceptor])),
       { provide: API_BASE_URL, useValue: config.apiBaseUrl },
       // Keeps only the app's own files on the device (ngsw-config.json has no data groups). Off in ng serve and tests,
-      // so development works as before (Design Note 1.1-T12).
+      // so development works as before (Design Note 1.1-T12), and off when the app starts on a Customer's page (4.7-T2).
       provideServiceWorker('ngsw-worker.js', {
-        enabled: !isDevMode(),
+        enabled: !isDevMode() && !isCustomerPath(location.pathname),
         registrationStrategy: 'registerWhenStable:30000',
       }),
       // Starts watching for a new version at once, so one found on a signed-out screen is not missed; the signed-in

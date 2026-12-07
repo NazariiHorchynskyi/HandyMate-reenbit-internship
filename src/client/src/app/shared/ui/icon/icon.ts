@@ -26,7 +26,10 @@ export type IconName =
   | 'calendar'
   | 'clock'
   | 'link'
-  | 'copy';
+  | 'copy'
+  | 'check'
+  | 'timer'
+  | 'ban';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -92,6 +95,19 @@ export type IconName =
         @case ('link') {
           <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
           <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+        }
+        @case ('check') {
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        }
+        @case ('timer') {
+          <circle cx="12" cy="13.5" r="7.5" />
+          <path d="M12 10v3.5l2.5 1.5" />
+          <path d="M10 2.5h4" />
+          <path d="M12 2.5V6" />
+        }
+        @case ('ban') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="M5.6 5.6l12.8 12.8" />
         }
         @case ('copy') {
           <rect x="9" y="9" width="12" height="12" rx="2" />

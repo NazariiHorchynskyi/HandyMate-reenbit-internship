@@ -17,6 +17,7 @@ import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
 import { formatCurrency, formatDate } from '../../../shared/formatting/formatting';
 import { initialsOf } from '../../../shared/formatting/initials';
 import { formatPhone } from '../../../shared/formatting/phone';
+import { Icon } from '../../../shared/ui/icon/icon';
 import { EstimateTaxSettings, estimateTotals } from '../estimate-money';
 import { EstimateLine } from '../estimate-line/estimate-line';
 import { EstimateTaxLine, EstimateTotals } from '../estimate-totals/estimate-totals';
@@ -55,6 +56,11 @@ function phoneParts(phone: string): readonly string[] {
   return formatPhone(phone).split(' ');
 }
 
+/** The call link of a US phone of 10 digits: `tel:+1` and the digits. */
+function telLinkOf(phone: string): string {
+  return `tel:+1${phone.replace(/\D/g, '')}`;
+}
+
 /** The two grey rows that stand for no Line items. */
 const EMPTY_ROWS: readonly number[] = [0, 1];
 
@@ -83,7 +89,7 @@ let nextId = 1;
  * "Items", the Line items, and the totals (with "Approved on" under Total for `approvedOn`): worked out live from
  * `items` and `taxSettings` by `estimateTotals` (the form), or the `stored` ones of a saved Estimate as they are (the
  * Estimate screen; Design Note 4.3-T2 build, decision 2). The new Estimate form, the Estimate screen and later the
- * Customer's page (4.5) share it.
+ * Customer's page (4.7-T2, with `callablePhones`) share it.
  *
  * `items` are the Line items on the sheet (`EstimateLineItem`, each with a local id); the form binds them two-way (Design
  * Note 4.2-T3, decision B). Each row is an `EstimateLine`. When `editable`, the sheet changes the quantity of a row (by
@@ -95,7 +101,7 @@ let nextId = 1;
  */
 @Component({
   selector: 'app-estimate-sheet',
-  imports: [EstimateLine, EstimateTotals],
+  imports: [EstimateLine, EstimateTotals, Icon],
   templateUrl: './estimate-sheet.html',
   styleUrl: './estimate-sheet.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,7 +124,10 @@ export class EstimateSheet {
    * layout `estimate_approved`); `null` for none.
    */
   readonly approvedOn = input<string | null>(null);
-  /** A stub until the build of 4.7-T2. */
+  /**
+   * The Customer's page (Design Note 4.7-T2, decision 2): each company phone is a call link (`tel:+1…`) with the phone
+   * icon and a 48 px target. Off by default: the Provider's screens show the phones as text.
+   */
   readonly callablePhones = input(false);
   /** The page is reading My Items for the picker: **Choose items** is busy. */
   readonly choosing = input(false);
@@ -148,7 +157,10 @@ export class EstimateSheet {
     this.logoBroken() ? undefined : this.company().logoUrl,
   );
   protected readonly initials = computed(() => initialsOf(this.company().businessName));
-  protected readonly phones = computed(() => this.company().phones.map(phoneParts));
+  /** Each company phone: its parts, and the call link `callablePhones` uses. */
+  protected readonly phones = computed(() =>
+    this.company().phones.map((phone) => ({ parts: phoneParts(phone), href: telLinkOf(phone) })),
+  );
   protected readonly customerPhone = computed(() => {
     const phone = this.customer().phone;
     return phone ? phoneParts(phone) : null;

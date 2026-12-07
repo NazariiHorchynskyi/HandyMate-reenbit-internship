@@ -456,3 +456,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t2-estimate-screen.md`
   summary: The shared `Banner` sets the native `disabled` on its focused action while `busy`, so Try again drops the focus to the page during the request on every screen that uses it.
   evidence: Real (low; 4.6-T2 `bmad-review`, adversarial). Pre-existing in `shared/ui/banner/banner.ts`; the fix (aria-disabled with a tap guard) changes every banner, so it belongs to its own task. Where the focus goes when the banner appears is not part of this: it goes to the banner itself, as on every other screen, so its words are read, and Try again is the next Tab stop (the developer's decision after the 4.6-T2 QA check, A1; the handoff that said Try again takes the focus was wrong).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-7-t2-customer-estimate-page.md`
+  summary: No test pins that the service worker's `enabled` in `app.config.ts` depends on the start path; only `isCustomerPath` and `ngsw-config.json` are tested.
+  evidence: Real (low), from the 4.7-T2 verification-gap review. Reverting `enabled` to `!isDevMode()` passes every test; closing it means moving the expression into a pure exported function and testing it.

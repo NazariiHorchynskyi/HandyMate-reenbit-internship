@@ -514,8 +514,14 @@ describe('routes', () => {
     /** Opens the Customer's link and answers its read; the request must carry no access token. */
     async function openLink(harness: RouterTestingHarness): Promise<void> {
       const navigation = harness.navigateByUrl(`/e/${TOKEN}`);
-      await settle();
-      const request = backend.expectOne(ESTIMATE_URL);
+      // The first open also loads the page's chunk: wait until its read is sent.
+      let requests = backend.match(ESTIMATE_URL);
+      for (let attempt = 0; attempt < 20 && requests.length === 0; attempt++) {
+        await settle();
+        requests = backend.match(ESTIMATE_URL);
+      }
+      expect(requests).toHaveLength(1);
+      const [request] = requests;
       expect(request.request.headers.has('Authorization')).toBe(false);
       request.flush(json(publicEstimate()));
       await navigation;

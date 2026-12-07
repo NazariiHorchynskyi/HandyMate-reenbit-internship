@@ -543,6 +543,64 @@ describe('CustomerEstimatePage', () => {
       expect(text(root())).toContain(UPDATED);
     });
 
+    it.each([
+      { status: 404, error: NOT_FOUND, card: EXPIRED },
+      { status: 410, error: GONE, card: CANCELED },
+    ])('a Refresh that answers $status switches to "$card"', async ({ error, card }) => {
+      getPublicEstimateVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      getPublicEstimate.mockReturnValue(throwError(() => error));
+
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      expect(text(root())).toBe(card);
+      expect(root().querySelector('app-estimate-sheet')).toBeNull();
+    });
+
+    it('keeps "This estimate was canceled." when a check ends the page while Refresh is reading', async () => {
+      getPublicEstimateVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      const answer = new Subject<PublicEstimateResponse>();
+      getPublicEstimate.mockReturnValue(answer);
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      getPublicEstimateVersion.mockReturnValue(throwError(() => GONE));
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(text(root())).toBe(CANCELED);
+
+      answer.next(publicEstimate({ version: 4 }));
+      answer.complete();
+      await settle();
+
+      expect(text(root())).toBe(CANCELED);
+      expect(answerButtons()).toEqual([]);
+    });
+
+    it('moves the focus from Approve to the title of the card when a check answers 410', async () => {
+      await open();
+      controlsNamed(root(), 'Approve')[0].focus();
+      getPublicEstimateVersion.mockReturnValue(throwError(() => GONE));
+
+      await wait(VERSION_CHECK_INTERVAL_MS);
+
+      expect(document.activeElement && text(document.activeElement)).toBe(CANCELED);
+    });
+
+    it('keeps the focus on the page after a successful Refresh', async () => {
+      getPublicEstimateVersion.mockReturnValue(of({ version: 4 }));
+      await open();
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      getPublicEstimate.mockReturnValue(of(publicEstimate({ version: 4 })));
+
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      expect(text(root())).not.toContain(UPDATED);
+      expect(document.activeElement).toBe(root());
+      expect(document.activeElement).not.toBe(document.body);
+    });
+
     it('sends no check after the page is left', async () => {
       await open();
 

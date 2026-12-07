@@ -1,0 +1,167 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Layouts: layouts/customer-estimate/. A grey page with no header and no tab bar: one column (the banner or the answer
+// line, then the sheet), and the sticky bar with Reject and Approve last, on the bottom edge. The end states are one
+// card, centred in the screen.
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  outline: none;
+}
+
+// The phone column, centred and capped at the content width on a wider screen.
+.column {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-mobile));
+  margin-inline: auto;
+  padding: var(--spacing-3) var(--spacing-margin-mobile) var(--spacing-4);
+}
+
+// Loading: nothing for the first 300 ms (UX-DR37), then one block in the shape of the sheet.
+.loading {
+  animation: skeleton-appear 0s linear 300ms both;
+}
+
+@keyframes skeleton-appear {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
+.sheet-skeleton {
+  display: block;
+  height: 24rem;
+  border-radius: var(--rounded-lg);
+}
+
+// "This estimate was just updated." in bold on its own line, the next sentence under it, Refresh under both.
+.notice {
+  margin-block-end: var(--spacing-3);
+}
+
+.notice-title {
+  display: block;
+}
+
+// "You approved this estimate on MM/DD/YYYY.": a green block with a check, above the sheet.
+.answer {
+  @include typography('body-strong');
+
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: flex-start;
+  margin: 0 0 var(--spacing-3);
+  padding: var(--spacing-4);
+  border-radius: var(--rounded-md);
+  color: var(--color-ink-primary);
+  background-color: var(--color-success-tint);
+  overflow-wrap: anywhere;
+}
+
+.answer-icon {
+  margin-block-start: calc(
+    (var(--typography-body-font-size) * var(--typography-body-line-height) - var(--spacing-icon)) /
+      2
+  );
+  color: var(--color-success);
+}
+
+// Reject and Approve side by side; at large text each takes a whole row, Reject first (as the form footer).
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+
+  > button {
+    flex: 1 1 calc((14rem - var(--spacing-3)) / 2);
+  }
+}
+
+.primary {
+  @include button-primary;
+}
+
+.secondary {
+  @include button-secondary;
+}
+
+// On a wide screen the bar is a plain block: it keeps the column's width and padding.
+app-sticky-action-bar {
+  @include desktop-up {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: calc(var(--spacing-content-max) + 2 * var(--spacing-margin-mobile));
+    margin-inline: auto;
+    padding: 0 var(--spacing-margin-mobile) var(--spacing-5);
+  }
+}
+
+// The end states: one white card, centred in the screen.
+.end {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: var(--spacing-5);
+}
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  align-items: center;
+  padding: var(--spacing-5) var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.card-icon {
+  width: rem(32px);
+  height: rem(32px);
+  color: var(--color-ink-secondary);
+
+  &.danger {
+    color: var(--color-danger);
+  }
+}
+
+.card-words {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.card-title {
+  @include typography('body-strong');
+
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-ink-primary);
+}
+
+.card-text {
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+// An outlined button as wide as its words.
+.retry {
+  @include button-secondary;
+
+  width: auto;
+  padding-inline: var(--spacing-5);
+}
