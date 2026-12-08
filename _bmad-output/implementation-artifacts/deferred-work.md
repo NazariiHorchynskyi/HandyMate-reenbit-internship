@@ -529,3 +529,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-10-t1-email-to-the-provider.md`
   summary: An answer email whose last (3rd) try was claimed but never finished (a crash, a stop in the middle of a pass, or a database error in the claim or in that event's own mark: since the PR B review the other events of the pass still get their try) is never marked given up or logged, and a stop also uses up a try of every claimed event not reached yet; a sweep in the claim (a 3rd try whose lease ended → `EmailFailedAt` + the gave-up log) or a release of unreached claims on stop would close it.
   evidence: The crash case was accepted in Design Note 4.10-T1 decision 2; the stop case needs several events in one pass plus two earlier failures (4.10-T1 `bmad-build` review, finding 7).
+
+- source_spec: `docs/design/epic5/story1/design-note-invoice-part-of-the-job-screen.md`
+  summary: The stub Invoice screen at `/jobs/:jobId/invoices/:id` takes any `:id` and any `:jobId` and never checks that the Invoice belongs to that Job; Story 5.3's page loads the Invoice (`GET /api/invoices/{id}`, 404 for another Provider's id) and must check the Job in the URL against `invoice.jobId` (a mismatch is a not-found).
+  evidence: 5.1-T2 `bmad-build` review: the stub reads no data, so nothing is exposed today; the check belongs to the page that loads the data.
+
+- source_spec: `docs/design/epic5/story1/design-note-invoice-part-of-the-job-screen.md`
+  summary: The stub Invoice screen shows only its header, with an empty body; if the empty screen should say something until Story 5.3 (one line such as "Coming soon", as the Estimate's Revise did), add it then.
+  evidence: 5.1-T2 `bmad-build` review: the stub is expected until 5.3, and the BA question 1 in the note was answered "title and back only".
+
