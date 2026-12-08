@@ -21,6 +21,8 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Total">The total in USD, copied from the Estimate.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new Invoice.</param>
 /// <param name="Items">The Line items in the order they were entered in.</param>
+/// <param name="Link">The full link of the Customer's page, e.g. <c>https://app.example.com/i/{token}</c>, while it works; null when never generated or expired (Story 5.3).</param>
+/// <param name="LinkExpiresAt">When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time (Story 5.3).</param>
 public sealed record InvoiceResponse(
     Guid Id,
     Guid JobId,
@@ -36,7 +38,9 @@ public sealed record InvoiceResponse(
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal? Tax,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] decimal Total,
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
-    IReadOnlyList<InvoiceItemResponse> Items)
+    IReadOnlyList<InvoiceItemResponse> Items,
+    string? Link,
+    DateTimeOffset? LinkExpiresAt)
 {
     public static InvoiceResponse From(InvoiceDetails invoice)
     {
@@ -57,6 +61,8 @@ public sealed record InvoiceResponse(
             invoice.Tax,
             invoice.Total,
             invoice.Version,
-            [.. invoice.Items.Select(InvoiceItemResponse.From)]);
+            [.. invoice.Items.Select(InvoiceItemResponse.From)],
+            invoice.Link,
+            invoice.LinkExpiresAt);
     }
 }

@@ -65,6 +65,12 @@ public sealed class Invoice : IProviderOwned
     /// <summary>The edit-conflict version: 0 for a new Invoice.</summary>
     public int Version { get; private set; }
 
+    /// <summary>The secret part of the Invoice's link (<see cref="EstimateLinkToken"/>, shared with the Estimate); null until the first <see cref="GenerateLink"/>, then kept, so an Invoice has one link.</summary>
+    public string? LinkToken { get; private set; }
+
+    /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> (now + 7 days); null before the first one.</summary>
+    public DateTimeOffset? LinkExpiresAt { get; private set; }
+
     /// <summary>The Line items in the order they were entered in.</summary>
     public IReadOnlyList<InvoiceLineItem> Items => [.. _items.OrderBy(item => item.Position)];
 
@@ -128,4 +134,19 @@ public sealed class Invoice : IProviderOwned
         job.AttachInvoice(invoice);
         return invoice;
     }
+
+    /// <summary>
+    /// Gives a Pending Invoice its link (Story 5.3, Design Note 5.3-T1), as <see cref="Estimate.GenerateLink"/> does for a Draft:
+    /// with no token, a new one; with a token whose link doesn't work (expired, or no time after Move to Active), the same token.
+    /// Either way <see cref="LinkExpiresAt"/> becomes <paramref name="utcNow"/> + <see cref="EstimateRules.LinkLifetime"/>. While the
+    /// link works nothing changes. The number, the status, the Line items and <see cref="Version"/> never change.
+    /// </summary>
+    /// <param name="utcNow">The time of Generate link, with a zero offset.</param>
+    /// <returns>True when the token or its expiry changed; false when the link already worked.</returns>
+    /// <exception cref="InvoiceRuleException">The Invoice is not Pending (<see cref="GuardPending"/>); nothing changes.</exception>
+    public bool GenerateLink(DateTimeOffset utcNow) => throw new NotImplementedException();
+
+    /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>
+    /// <exception cref="InvoiceRuleException">The Invoice is not Pending (<see cref="InvoiceRule.NotPending"/>).</exception>
+    public void GuardPending() => throw new NotImplementedException();
 }

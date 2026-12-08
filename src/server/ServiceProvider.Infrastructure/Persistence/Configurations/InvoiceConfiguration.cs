@@ -109,5 +109,9 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
         });
 
         builder.Navigation(invoice => invoice.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // A stub until the code commit adds the columns and the AddInvoiceLink migration (Design Note 5.3-T1, tests first).
+        builder.Ignore(invoice => invoice.LinkToken);
+        builder.Ignore(invoice => invoice.LinkExpiresAt);
     }
 }

@@ -193,7 +193,7 @@ public sealed partial class EstimateRepositoryTests
     private static async Task<Application.Invoices.InvoiceDetails?> ReadInvoiceAsync(Guid providerId, Guid invoiceId)
     {
         await using var dbContext = await CreateContextAsync(providerId);
-        return await new InvoiceReader(dbContext).GetAsync(invoiceId, CancellationToken.None);
+        return await new InvoiceReader(dbContext, LinkBuilder, TimeProvider.System).GetAsync(invoiceId, CancellationToken.None);
     }
 
     private static async Task<int> CountInvoicesAsync(Guid providerId)

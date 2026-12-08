@@ -4,6 +4,7 @@ using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.CatalogItems;
 using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 
@@ -255,6 +256,9 @@ internal static class ErrorCodes
 
     /// <summary>A new Estimate on a Job that already has an Invoice (field error on <c>jobId</c>, Design Note 4.5-T1; from Epic 5).</summary>
     public const string JobInvoiced = JobErrorCodes.Invoiced;
+
+    /// <summary>Generate link of an Invoice that is not Pending: Rejected, Paid or Canceled (field error on <c>id</c>, Story 5.3).</summary>
+    public const string InvoiceNotPending = InvoiceErrorCodes.NotPending;
 
     // Estimate codes (Stories 4.1 and 4.2) are produced by Application handlers; the strings are defined once, in
     // EstimateErrorCodes and, for the Line item fields (each on items[i].field), in EstimateItemErrorCodes.

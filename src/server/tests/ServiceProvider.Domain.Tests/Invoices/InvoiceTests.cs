@@ -12,7 +12,7 @@ namespace ServiceProvider.Domain.Tests.Invoices;
 /// Provider's own Invoice number, the day in the Provider's time zone, one per Job, every check before the number is taken, and
 /// a Pending Invoice goes with its Job (decision 3).
 /// </summary>
-public sealed class InvoiceTests
+public sealed partial class InvoiceTests
 {
     private const string LosAngeles = "America/Los_Angeles";
 
