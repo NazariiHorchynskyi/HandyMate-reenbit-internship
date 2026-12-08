@@ -1,0 +1,103 @@
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { InvoiceStatus, InvoiceSummaryResponse } from '../../../api/generated/api-client';
+import { accessibleName, text } from '../jobs.testing';
+import { InvoicePart } from './invoice-part';
+
+/*
+ * The Invoice part of the Job screen (Design Note 5.1-T2; layouts `job_with_invoice`, `job_no_invoice`): the
+ * Invoice's row, or nothing. A host binds the input and counts the output.
+ */
+
+const INVOICE: InvoiceSummaryResponse = {
+  id: 'i-1',
+  number: 'I-0001',
+  status: InvoiceStatus.Pending,
+  createdOn: '2026-12-08',
+  total: 282.43,
+  version: 0,
+};
+
+@Component({
+  selector: 'app-invoice-part-host',
+  imports: [InvoicePart],
+  template: `<app-invoice-part [invoice]="invoice()" (opened)="opens = opens + 1" />`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Host {
+  readonly invoice = signal<InvoiceSummaryResponse | undefined | null>(undefined);
+  opens = 0;
+}
+
+describe('InvoicePart', () => {
+  let fixture: ComponentFixture<Host>;
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(Host);
+    document.body.appendChild(fixture.nativeElement as HTMLElement);
+  });
+
+  afterEach(() => (fixture.nativeElement as HTMLElement).remove());
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  async function show(invoice: InvoiceSummaryResponse | undefined | null): Promise<void> {
+    fixture.componentInstance.invoice.set(invoice);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  function rows(): HTMLElement[] {
+    return [...root().querySelectorAll<HTMLElement>('a, button')].filter((candidate) =>
+      accessibleName(candidate).startsWith('Invoice I-0001'),
+    );
+  }
+
+  it.each([undefined, null])('with %s draws nothing, not even the heading', async (invoice) => {
+    await show(invoice);
+
+    expect(root().querySelector('h2, h3, [role="heading"]')).toBeNull();
+    expect(text(root())).toBe('');
+  });
+
+  it('with an Invoice shows the heading, the number, the Created date, the total, the Pending chip and ›', async () => {
+    await show(INVOICE);
+
+    const heading = root().querySelector('h2, h3, [role="heading"]');
+    expect(heading && text(heading)).toBe('Invoice');
+    const whole = text(root());
+    expect(whole).toContain('Invoice I-0001');
+    expect(whole).toContain('Created 12/08/2026');
+    expect(whole).toContain('$282.43');
+    const chip = root().querySelector('app-status-chip');
+    expect(chip && text(chip)).toBe('Pending');
+    expect(chip?.classList).toContain('chip-neutral');
+    expect(root().querySelector('app-icon[name="chevron-right"]')).not.toBeNull();
+  });
+
+  it('the row is one button named by the number, date, total and status, and a tap emits opened', async () => {
+    await show(INVOICE);
+
+    expect(rows()).toHaveLength(1);
+    expect(accessibleName(rows()[0])).toBe('Invoice I-0001, Created 12/08/2026, $282.43, Pending');
+
+    rows()[0].click();
+
+    expect(fixture.componentInstance.opens).toBe(1);
+  });
+
+  it.each([
+    [InvoiceStatus.Rejected, 'Rejected', 'chip-warning'],
+    [InvoiceStatus.Paid, 'Paid', 'chip-success'],
+    [InvoiceStatus.Canceled, 'Canceled', 'chip-danger'],
+  ])('shows the chip for %s as %s in %s', async (status, word, family) => {
+    await show({ ...INVOICE, status });
+
+    const chip = root().querySelector('app-status-chip');
+    expect(chip && text(chip)).toBe(word);
+    expect(chip?.classList).toContain(family);
+  });
+});
