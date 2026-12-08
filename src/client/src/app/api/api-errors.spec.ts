@@ -1,5 +1,5 @@
 import { ApiProblemDetailsCode, SwaggerException } from './generated/api-client';
-import { isGone, isNotFound } from './api-errors';
+import { isAlreadyAnswered, isChangedElsewhere, isGone, isNotFound } from './api-errors';
 
 describe('isNotFound', () => {
   const swagger = (status: number) => new SwaggerException('x', status, '', {}, null);
@@ -57,5 +57,21 @@ describe('isGone (4.7-T2)', () => {
     { error: null, why: 'null' },
   ])('is false for $why', ({ error }) => {
     expect(isGone(error)).toBe(false);
+  });
+});
+
+describe('isAlreadyAnswered and isChangedElsewhere (4.8-T2)', () => {
+  it('recognise their problem codes, also in cause, and nothing else', () => {
+    const answered = { status: 409, code: ApiProblemDetailsCode.Estimate_already_answered };
+    const changed = { status: 409, code: ApiProblemDetailsCode.Resource_changed_elsewhere };
+
+    expect(isAlreadyAnswered(answered)).toBe(true);
+    expect(isAlreadyAnswered({ cause: answered })).toBe(true);
+    expect(isAlreadyAnswered(changed)).toBe(false);
+    expect(isAlreadyAnswered(undefined)).toBe(false);
+    expect(isChangedElsewhere(changed)).toBe(true);
+    expect(isChangedElsewhere({ cause: changed })).toBe(true);
+    expect(isChangedElsewhere(answered)).toBe(false);
+    expect(isChangedElsewhere(null)).toBe(false);
   });
 });

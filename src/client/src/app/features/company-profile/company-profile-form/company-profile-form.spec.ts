@@ -290,7 +290,7 @@ describe('CompanyProfileForm', () => {
       updateProvider.mockReturnValue(of(profile({ version: 5 })));
 
       await type(input('address'), '  12   Main St,\tFrank’s  ');
-      button('+ Add phone')!.click();
+      button('Add phone')!.click();
       await settle();
       await type(input('phone-2'), '+1 (737) 555-0100');
       await save();
@@ -374,7 +374,7 @@ describe('CompanyProfileForm', () => {
     });
 
     it('ignores an empty second phone row and checks a typed one', async () => {
-      button('+ Add phone')!.click();
+      button('Add phone')!.click();
       await settle();
       expect(document.activeElement).toBe(input('phone-2'));
 
@@ -386,7 +386,7 @@ describe('CompanyProfileForm', () => {
 
       // The empty row went away with the save: it was never a phone.
       expect(input('phone-2')).toBeNull();
-      button('+ Add phone')!.click();
+      button('Add phone')!.click();
       await settle();
       await type(input('phone-2'), '123');
       await save();
@@ -424,7 +424,7 @@ describe('CompanyProfileForm', () => {
     });
 
     it('puts a server text for the second phone under it', async () => {
-      button('+ Add phone')!.click();
+      button('Add phone')!.click();
       await settle();
       await type(input('phone-2'), '7375550100');
       updateProvider.mockReturnValue(
@@ -451,7 +451,7 @@ describe('CompanyProfileForm', () => {
       expect(input('phone-2').value).toBe('(737) 555-0100');
       expect(button('Remove')).toBeDefined();
       expect(button('Remove')!.getAttribute('aria-label')).toBe('Remove second phone');
-      expect(button('+ Add phone')).toBeUndefined();
+      expect(button('Add phone')).toBeUndefined();
     });
 
     it('Remove drops the row, brings back Add phone and is sent as one phone', async () => {
@@ -461,8 +461,8 @@ describe('CompanyProfileForm', () => {
       await settle();
 
       expect(input('phone-2')).toBeNull();
-      expect(button('+ Add phone')).toBeDefined();
-      expect(document.activeElement).toBe(button('+ Add phone'));
+      expect(button('Add phone')).toBeDefined();
+      expect(document.activeElement).toBe(button('Add phone'));
 
       await save();
       expect(updateProvider.mock.calls[0][1].phones).toEqual(['5125550147']);
@@ -1016,7 +1016,7 @@ describe('CompanyProfileForm', () => {
 
     it('is restored for the same version: the typed values, the second phone and the staged logo', async () => {
       create();
-      button('+ Add phone')!.click();
+      button('Add phone')!.click();
       await settle();
       await type(input('phone-2'), '7375550100');
       await type(input('business-name'), 'Typed');

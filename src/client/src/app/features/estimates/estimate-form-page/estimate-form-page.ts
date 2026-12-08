@@ -42,6 +42,7 @@ import { ESTIMATE_ITEMS_MAX } from '../../../api/generated/api-limits';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { ReturnTarget, returnStateOf } from '../../../shared/history/return-target';
@@ -60,7 +61,9 @@ import {
 } from '../../../shared/ui/screen-state/screen-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { EstimateService } from '../estimate.service';
+import { EstimateComment } from '../estimate-comment/estimate-comment';
 import { ESTIMATE_DRAFT_KEY, EstimateDraftService } from '../estimate-draft.service';
 import { EstimateTaxSettings } from '../estimate-money';
 import {
@@ -79,6 +82,7 @@ import {
   lineItemOf,
   newRowId,
   originOf,
+  REVISE_DATA_KEY,
   requestItemsOf,
   routeParam,
   sameItems,
@@ -90,10 +94,14 @@ import {
  */
 const OVERLAY_ENTRY_KEY = 'estimateFormChanges';
 
-/** The `400` codes on `jobId` that mean the Job takes no Estimate now: the form closes and the Job reads itself. */
+/**
+ * The `400` codes on `jobId` that mean the Job takes no Estimate now (Canceled, Completed, or it has an Invoice,
+ * Design Note 4.5-T1): the form closes and the Job reads itself.
+ */
 const LOCKED_CODES: readonly ApiFieldErrorCode[] = [
   ApiFieldErrorCode.Job_locked,
   ApiFieldErrorCode.Job_completed_locked,
+  ApiFieldErrorCode.Job_invoiced,
 ];
 
 /** Tax & Time zone, where Go to Settings of "Set up tax rate" goes. */
@@ -138,7 +146,8 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  *
  * Save sends `POST /api/jobs/{jobId}/estimates` once (`sending` stops a double tap); the answer opens the read-only
  * Estimate. Failures (Design Note 4.1-T2 build, decision 4):
- * - `400` with `job.locked` or `job.completed_locked` on `jobId`: no banner, back to the Job, which reads itself;
+ * - `400` with `job.locked`, `job.completed_locked` or `job.invoiced` (Design Note 4.5-T1) on `jobId`: no banner,
+ *   back to the Job, which reads itself; on `job.invoiced` the toast "This job already has an invoice." shows too;
  * - `409 estimate.already_exists`: no banner, the Job is read again and its Estimate opened; when that read fails or
  *   shows none, the save banner;
  * - `409 resource.changed_elsewhere` (the Provider's version: the profile, the tax or another new Estimate changed
@@ -166,19 +175,27 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * recorded history shows it there, else in place of the form. An Estimate that is not a Draft opens its screen in
  * place of the form.
  *
+ * Revise mode (Design Note 4.11-T2): the route `:id/revise` is this edit form on a Rejected (Not approved) Estimate,
+ * with the Customer's comment pinned above the sheet (`EstimateComment`), no Delete, and Save always active once the
+ * form is read and has a Line item, even with no changes (`dirty` still decides "Discard changes?"). Save sends
+ * `POST /api/estimates/{id}/revise` with the version as read and leaves like the edit's Save. `estimate.not_revisable`
+ * closes the form like `estimate.not_draft`; an Estimate that is not Not approved opens its screen in place of the form.
+ *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
  *
  * A Job that takes no new Estimate (a stale or direct URL) is sent away as soon as it is read, before the sheet
- * shows, the way Save leaves for the same cases (mentor's review of PR #369): a Canceled or Completed Job back to the
- * Job with no banner, a Job that has an Estimate to that Estimate in place of the form. When that navigation does
- * not happen, "Couldn't load…" shows, and Try again reads both again.
+ * shows, the way Save leaves for the same cases (mentor's review of PR #369). `canAddEstimate` is the only gate: a Job
+ * it refuses goes to its Estimate in place of the form when it is Active and has one, and back to the Job with no
+ * banner otherwise (Canceled, Completed, or from Epic 5 one with an Invoice). When that navigation does not happen,
+ * "Couldn't load…" shows, and Try again reads both again.
  */
 @Component({
   selector: 'app-estimate-form-page',
   imports: [
     Banner,
     ConfirmDialog,
+    EstimateComment,
     EstimateSheet,
     FormFooter,
     ItemPicker,
@@ -200,6 +217,7 @@ export class EstimateFormPage {
   private readonly drafts = inject(EstimateDraftService);
   private readonly location = inject(Location);
   private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
   private readonly pendingTasks = inject(PendingTasks);
   private readonly destroyRef = inject(DestroyRef);
   private readonly footer = viewChild(FormFooter);
@@ -219,6 +237,8 @@ export class EstimateFormPage {
   private readonly estimateId = this.route.snapshot.paramMap.get('id') ?? '';
   /** Edit mode: the route has an `id`. */
   protected readonly editing = this.estimateId !== '';
+  /** Revise mode (4.11-T2): the route `:id/revise`, the edit form of a Rejected Estimate. */
+  protected readonly revising = this.editing && this.route.snapshot.data[REVISE_DATA_KEY] === true;
   /** Where Delete returns to: the return target in the router state, else the Job of the URL. */
   private readonly origin = originOf(openingStateOf(inject(Router), inject(Location)), this.jobId);
 
@@ -318,6 +338,11 @@ export class EstimateFormPage {
           }),
   });
 
+  /** The status the Estimate must have for this form: a Draft to edit, Not approved to revise. */
+  private readonly requiredStatus = this.revising
+    ? EstimateStatus.NotApproved
+    : EstimateStatus.Draft;
+
   /**
    * Where the form goes instead of showing: when the Job as read takes no new Estimate, or the Estimate as read is not
    * a Draft (its screen, in place of the form).
@@ -328,9 +353,7 @@ export class EstimateFormPage {
     }
     const { job, estimate } = this.data.value();
     if (estimate) {
-      return estimate.status === EstimateStatus.Draft
-        ? null
-        : { kind: 'estimate', id: estimate.id };
+      return estimate.status === this.requiredStatus ? null : { kind: 'estimate', id: estimate.id };
     }
     return job ? awayTargetOf(job) : null;
   });
@@ -386,6 +409,7 @@ export class EstimateFormPage {
     return {
       company,
       customer,
+      comment: this.revising ? estimate?.customerComment?.trim() || undefined : undefined,
       heading,
       title: estimate?.jobDescription ?? job?.description ?? '',
       taxSettings,
@@ -398,10 +422,15 @@ export class EstimateFormPage {
   );
   protected readonly busy = computed(() => this.saving() || this.reloading() || this.deleting());
   /** **Delete** shows on the edit form once the Estimate is read. */
-  protected readonly canDelete = computed(() => this.editing && this.state() === 'content');
-  /** Save is inactive with no rows, as on the new form (an edit that removed every row is for Delete). */
+  protected readonly canDelete = computed(
+    () => this.editing && !this.revising && this.state() === 'content',
+  );
+  /**
+   * Save is inactive with no rows, as on the new form (an edit that removed every row is for Delete). Revise ignores
+   * `dirty`: it can be saved with no changes, and `dirty` still decides "Discard changes?".
+   */
   protected readonly canSave = computed(
-    () => this.state() === 'content' && this.dirty() && this.items().length > 0,
+    () => this.state() === 'content' && (this.revising || this.dirty()) && this.items().length > 0,
   );
 
   /**
@@ -702,9 +731,11 @@ export class EstimateFormPage {
       const rows = requestItemsOf(this.items());
       savedId = (
         await firstValueFrom(
-          this.editing && estimate
-            ? this.estimates.update(this.estimateId, estimate.version, rows)
-            : this.estimates.create(this.jobId, rows),
+          this.revising && estimate
+            ? this.estimates.revise(this.estimateId, estimate.version, rows)
+            : this.editing && estimate
+              ? this.estimates.update(this.estimateId, estimate.version, rows)
+              : this.estimates.create(this.jobId, rows),
         )
       ).id;
     } catch (failure: unknown) {
@@ -821,7 +852,7 @@ export class EstimateFormPage {
     if (this.destroyRef.destroyed) {
       return;
     }
-    if (fresh.estimate.status !== EstimateStatus.Draft) {
+    if (fresh.estimate.status !== this.requiredStatus) {
       this.leaving = true;
       await this.leave(() => this.backToEstimate());
       return;
@@ -836,7 +867,7 @@ export class EstimateFormPage {
 
   private async onSaveFailed(failure: unknown): Promise<void> {
     const problem = failure as Partial<ApiProblemDetails> | undefined;
-    if (this.editing && isNotDraft(problem)) {
+    if (this.editing && (isNotDraft(problem) || isNotRevisable(problem))) {
       this.failure.set(null);
       this.leaving = true;
       await this.leave(() => this.backToEstimate());
@@ -852,6 +883,11 @@ export class EstimateFormPage {
       this.failure.set(null);
       this.leaving = true;
       await this.leave(() => this.backToJob());
+      // Only once the form has left (`leave` resets `leaving` when it stays): the toast lives in the shell, which
+      // outlives this page, so it shows on the Job, never over a form that is still open.
+      if (this.leaving && hasJobIdCode(problem, ApiFieldErrorCode.Job_invoiced)) {
+        this.toast.show(ERROR_MESSAGES[ApiProblemDetailsCode.Job_invoiced], { icon: false });
+      }
       return;
     }
     if (isTaxRateRequired(problem)) {
@@ -876,7 +912,14 @@ export class EstimateFormPage {
 
   /** **Delete** above the footer: "Delete this estimate?" opens, with its Back entry. */
   protected askDelete(): void {
-    if (!this.editing || this.deleteOpen() || this.busy() || this.sending || this.leaving) {
+    if (
+      !this.editing ||
+      this.revising ||
+      this.deleteOpen() ||
+      this.busy() ||
+      this.sending ||
+      this.leaving
+    ) {
       return;
     }
     this.deleteOpen.set(true);
@@ -1054,12 +1097,17 @@ export class EstimateFormPage {
   }
 }
 
-/** A Canceled or Completed Job goes back to itself; a Job with an Estimate opens it; an Active one takes the form. */
+/**
+ * `canAddEstimate` is the only gate (Design Note 4.5-T1): a Job it allows takes the form. Otherwise an Active Job with
+ * an Estimate opens that Estimate, and every other Job goes back to itself.
+ */
 function awayTargetOf(job: JobResponse): AwayTarget | null {
-  if (job.status === JobStatus.Canceled || job.status === JobStatus.Completed) {
-    return { kind: 'job' };
+  if (canAddEstimate(job)) {
+    return null;
   }
-  return job.estimate ? { kind: 'estimate', id: job.estimate.id } : null;
+  return job.status === JobStatus.Active && job.estimate
+    ? { kind: 'estimate', id: job.estimate.id }
+    : { kind: 'job' };
 }
 
 /**
@@ -1083,12 +1131,20 @@ function refusalOf(problem: Partial<ApiProblemDetails> | undefined): string | un
     );
 }
 
-/** A `400 validation.failed` with `job.locked` or `job.completed_locked` on `jobId`. */
+/** A `400 validation.failed` with one of `LOCKED_CODES` on `jobId`. */
 function isLocked(problem: Partial<ApiProblemDetails> | undefined): boolean {
+  return LOCKED_CODES.some((code) => hasJobIdCode(problem, code));
+}
+
+/** A `400 validation.failed` with `code` on `jobId`. */
+function hasJobIdCode(
+  problem: Partial<ApiProblemDetails> | undefined,
+  code: ApiFieldErrorCode,
+): boolean {
   return (
     problem?.code === ApiProblemDetailsCode.Validation_failed &&
     (Array.isArray(problem.errors) ? problem.errors : []).some(
-      (fieldError) => fieldError?.field === 'jobId' && LOCKED_CODES.includes(fieldError.code),
+      (fieldError) => fieldError?.field === 'jobId' && fieldError.code === code,
     )
   );
 }
@@ -1100,6 +1156,17 @@ function isNotDraft(problem: Partial<ApiProblemDetails> | undefined): boolean {
     (Array.isArray(problem.errors) ? problem.errors : []).some(
       (fieldError) =>
         fieldError?.field === 'id' && fieldError.code === ApiFieldErrorCode.Estimate_not_draft,
+    )
+  );
+}
+
+/** A `400 validation.failed` with `estimate.not_revisable` on `id`: the Estimate is not Not approved any more. */
+function isNotRevisable(problem: Partial<ApiProblemDetails> | undefined): boolean {
+  return (
+    problem?.code === ApiProblemDetailsCode.Validation_failed &&
+    (Array.isArray(problem.errors) ? problem.errors : []).some(
+      (fieldError) =>
+        fieldError?.field === 'id' && fieldError.code === ApiFieldErrorCode.Estimate_not_revisable,
     )
   );
 }

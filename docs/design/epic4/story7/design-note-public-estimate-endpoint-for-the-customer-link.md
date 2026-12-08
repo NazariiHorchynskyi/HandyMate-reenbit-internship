@@ -19,7 +19,7 @@ Two anonymous endpoints the Customer's page reads: `GET /api/public/estimates/{t
   - the codes `estimate.link_expired` (404) and `estimate.canceled` (410) with their problem bodies;
   - a wrapper around the log providers that replaces the token in log text with `{redacted}` (see decision 6); no deployment or configuration change.
 - **Client:** `openapi.json` and the generated client are regenerated. The page itself is 4.7-T2.
-- **No migration:** 4.6-T1 is merged. `LinkToken` (22 characters, binary collation `Latin1_General_BIN2`, unique index) and `LinkExpiresAt` already exist on the Estimate. `Cancel` and `Reactivate` clear `LinkExpiresAt` and keep the token, and `Estimate.GenerateLink` is the only writer of the expiry.
+- **No migration:** 4.6-T1 is merged. `LinkToken` (22 characters, binary collation `Latin1_General_BIN2`, unique index) and `LinkExpiresAt` already exist on the Estimate. `Cancel` and `Reactivate` clear `LinkExpiresAt` and keep the token, and `Estimate.GenerateLink` is the only writer of the expiry (since 4.11-T1, `Estimate.Revise` writes it too: a revised Draft's link works for a new 7 days, so the check "a Draft needs a working link" holds).
 
 ## 2. Data flow
 **Read** (`GET /api/public/estimates/{token}`; the version route is the same up to step 6):

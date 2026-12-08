@@ -40,6 +40,13 @@
       </ng-template>
       <ng-template appScreenContent>
         @if (view(); as v) {
+          @if (v.comment; as comment) {
+            <app-estimate-comment
+              class="comment"
+              [customerName]="v.customer.name"
+              [comment]="comment"
+            />
+          }
           <app-estimate-sheet
             [company]="v.company"
             [heading]="v.heading"
@@ -47,8 +54,8 @@
             [customer]="v.customer"
             [editable]="true"
             [items]="items()"
-            [taxSettings]="v.taxSettings"
             [choosing]="choosing()"
+            [taxSettings]="v.taxSettings"
             (itemsChange)="onItemsChange($event)"
             (chooseRequested)="chooseItems()"
           >

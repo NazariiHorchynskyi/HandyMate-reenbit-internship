@@ -18,6 +18,7 @@ using ServiceProvider.Application.Customers.GetCustomer;
 using ServiceProvider.Application.Customers.ListCustomers;
 using ServiceProvider.Application.Email;
 using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Estimates.AnswerEmails;
 using ServiceProvider.Application.Estimates.PublicEstimates;
 using ServiceProvider.Application.Home.GetHome;
 using ServiceProvider.Application.Invoices;
@@ -74,6 +75,7 @@ public static class DependencyInjection
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICatalogItemRepository, CatalogItemRepository>();
         services.AddScoped<IJobRepository, JobRepository>();
+        services.AddScoped<IJobInvoiceReader, NoJobInvoiceReader>();
         services.AddScoped<IEstimateRepository, EstimateRepository>();
         services.AddScoped<IEstimateReader, EstimateReader>();
         services.AddScoped<IPublicEstimateReader, PublicEstimateReader>();
@@ -196,11 +198,21 @@ public static class DependencyInjection
         services.AddSingleton<PasswordResetEmailQueue>();
         services.AddSingleton<IPasswordResetEmailQueue>(provider => provider.GetRequiredService<PasswordResetEmailQueue>());
 
+        // The email to the Provider when the Customer answers (Design Note 4.10-T1): the answer events are the outbox, a worker
+        // polls them. EstimateAnswerEmail:PollInterval (default 10 seconds); EstimateAnswerEmail:Enabled turns it off in tests.
+        services.AddOptions<EstimateAnswerEmailOptions>()
+            .Bind(configuration.GetSection(EstimateAnswerEmailOptions.SectionName))
+            .Validate(options => options.PollInterval > TimeSpan.Zero,
+                $"{EstimateAnswerEmailOptions.SectionName}__{nameof(EstimateAnswerEmailOptions.PollInterval)} must be greater than zero.")
+            .ValidateOnStart();
+        services.AddScoped<IEstimateAnswerEmailOutbox, EstimateAnswerEmailOutbox>();
+
         // Not during build-time openapi.json generation: it starts the host without email settings (see above), and the
-        // worker needs the sender. Nothing is queued there.
+        // workers need the sender. Nothing is queued there, and no database to poll.
         if (!IsBuildTimeDocumentGeneration)
         {
             services.AddHostedService<PasswordResetEmailWorker>();
+            services.AddHostedService<EstimateAnswerEmailWorker>();
         }
 
         services.AddSingleton<IEmailSender>(provider =>

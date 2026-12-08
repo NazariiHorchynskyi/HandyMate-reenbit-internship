@@ -3,7 +3,7 @@
 namespace ServiceProvider.Application.Estimates;
 
 /// <summary>
-/// Turns an Estimate rule an edit or a delete broke (<see cref="EstimateRuleException"/>) into its error code on
+/// Turns an Estimate rule an edit, a delete or a revise (Design Note 4.11-T1) broke (<see cref="EstimateRuleException"/>) into its error code on
 /// <see cref="IdField"/> (Story 4.4, Design Note 4.4-T1): the Estimate's state, which the client can't fix in the form.
 /// </summary>
 internal static class EstimateRuleErrors
@@ -14,6 +14,7 @@ internal static class EstimateRuleErrors
     public static EstimateError From(EstimateRule rule) => rule switch
     {
         EstimateRule.NotDraft => new EstimateError(EstimateErrorCodes.NotDraft, IdField),
+        EstimateRule.NotRevisable => new EstimateError(EstimateErrorCodes.NotRevisable, IdField),
         _ => throw new InvalidOperationException($"Unknown {nameof(EstimateRule)}: {rule}."),
     };
 }

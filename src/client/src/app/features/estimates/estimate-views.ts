@@ -106,6 +106,17 @@ export function estimateEditUrlOf(jobId: string, id: string): string {
   return `/jobs/${jobId}/estimates/${id}/edit`;
 }
 
+/**
+ * The route `data` key that turns the edit form into the revise form (`:id/revise`). One constant for the route and the
+ * page: a mistyped key would quietly open the edit form, with Delete.
+ */
+export const REVISE_DATA_KEY = 'revise';
+
+/** The revise form of the Rejected Estimate `id` of the Job `jobId`. */
+export function estimateReviseUrlOf(jobId: string, id: string): string {
+  return `/jobs/${jobId}/estimates/${id}/revise`;
+}
+
 /** The read-only screen of the Estimate `id` of the Job `jobId`. */
 export function estimateUrlOf(jobId: string, id: string): string {
   return `/jobs/${jobId}/estimates/${id}`;

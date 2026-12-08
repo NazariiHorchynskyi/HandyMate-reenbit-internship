@@ -445,7 +445,7 @@ public sealed partial class JobsControllerTests
         Assert.Equal(ErrorCodes.Unauthorized, problem.RootElement.GetProperty("code").GetString());
     }
 
-    private static object Visit(string date, string startTime, string endTime, string purpose) =>
+    internal static object Visit(string date, string startTime, string endTime, string purpose) =>
         new { date, startTime, endTime, purpose };
 
     private static JobBody ValidJob(Guid customerId) =>
@@ -457,7 +457,7 @@ public sealed partial class JobsControllerTests
     /// a Visit before today (decision E2), so valid dates use an offset of 1 or more: a day that is still in the future if
     /// midnight passes during the test.
     /// </summary>
-    private static string Day(int offset, TimeProvider? clock = null) =>
+    internal static string Day(int offset, TimeProvider? clock = null) =>
         DateOnly.ParseExact(TodayIn(TimeZoneId, clock ?? TimeProvider.System), "yyyy-MM-dd", CultureInfo.InvariantCulture)
             .AddDays(offset)
             .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -494,7 +494,7 @@ public sealed partial class JobsControllerTests
             .SingleAsync();
     }
 
-    private static async Task<HttpResponseMessage> SendAsync(
+    internal static async Task<HttpResponseMessage> SendAsync(
         HttpClient client,
         SignedUpProvider provider,
         HttpMethod method,
@@ -509,7 +509,7 @@ public sealed partial class JobsControllerTests
         return await client.SendAsync(request);
     }
 
-    private static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response)
+    internal static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response)
     {
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return json.RootElement.Clone();
@@ -524,7 +524,7 @@ public sealed partial class JobsControllerTests
     }
 
     /// <summary>Checks a 400 <c>validation.failed</c> answer with <c>no-store</c> and returns its field errors.</summary>
-    private static async Task<(string Field, string Code)[]> AssertValidationFailedAsync(HttpResponseMessage response)
+    internal static async Task<(string Field, string Code)[]> AssertValidationFailedAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(ApiProblems.ContentType, response.Content.Headers.ContentType?.MediaType);
@@ -538,7 +538,7 @@ public sealed partial class JobsControllerTests
         ];
     }
 
-    private static async Task<string> AssertNotFoundProblemAsync(HttpResponseMessage response)
+    internal static async Task<string> AssertNotFoundProblemAsync(HttpResponseMessage response)
     {
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         Assert.Equal(ApiProblems.ContentType, response.Content.Headers.ContentType?.MediaType);
@@ -561,7 +561,7 @@ public sealed partial class JobsControllerTests
         });
 
     /// <summary>Signs a new Provider up through the API in <see cref="TimeZoneId"/>; the Provider id is read from its access token.</summary>
-    private static async Task<SignedUpProvider> SignUpAsync(HttpClient client)
+    internal static async Task<SignedUpProvider> SignUpAsync(HttpClient client)
     {
         var email = $"jobs.{Guid.NewGuid():N}@example.com";
         using var response = await client.PostAsJsonAsync(SignUpUrl, new { email, password = Password, timeZoneId = TimeZoneId });
@@ -575,7 +575,7 @@ public sealed partial class JobsControllerTests
     /// <summary>A create body that a test can change with <c>with</c>; sent with camelCase names.</summary>
     private sealed record JobBody(Guid CustomerId, string? Address, string Description, object[] Visits);
 
-    private sealed record SignedUpProvider(Guid Id, string AccessToken);
+    internal sealed record SignedUpProvider(Guid Id, string AccessToken);
 
     private sealed record Tokens(string AccessToken, string RefreshToken);
 }

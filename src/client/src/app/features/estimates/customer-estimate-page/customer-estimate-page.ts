@@ -14,15 +14,31 @@ import {
 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { isGone, isNotFound } from '../../../api/api-errors';
-import { errorMessageFor } from '../../../api/error-messages';
-import { ApiProblemDetailsCode, PublicEstimateResponse } from '../../../api/generated/api-client';
-import { formatDate } from '../../../shared/formatting/formatting';
+import { FormField, form } from '@angular/forms/signals';
+import { Observable, TimeoutError, firstValueFrom } from 'rxjs';
+import {
+  isAlreadyAnswered,
+  isChangedElsewhere,
+  isGone,
+  isNotFound,
+  problemOf,
+  statusOf,
+} from '../../../api/api-errors';
+import { ANSWER_SEND_ERROR_MESSAGE, errorMessageFor } from '../../../api/error-messages';
+import {
+  ApiEstimateAnswer,
+  ApiProblemDetailsCode,
+  PublicEstimateResponse,
+} from '../../../api/generated/api-client';
+import { formatCurrency, formatDate } from '../../../shared/formatting/formatting';
 import { Banner } from '../../../shared/ui/banner/banner';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
+import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { Icon, IconName } from '../../../shared/ui/icon/icon';
 import { LOAD_ERROR_TEXT, LOAD_ERROR_TITLE } from '../../../shared/ui/load-error/load-error';
+import { Sheet } from '../../../shared/ui/sheet/sheet';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { CustomerEstimateService } from '../customer-estimate.service';
 import {
@@ -42,6 +58,9 @@ export const VERSION_CHECK_INTERVAL_MS = 60_000;
  * so a tab left open does not ask all day; the next activity checks at once and starts it again.
  */
 export const IDLE_STOP_MS = 60 * 60_000;
+
+/** The longest comment a rejection may have, after trimming (the server's `estimate.comment_too_long`). */
+export const REJECT_COMMENT_MAX_LENGTH = 1000;
 
 /** What the page shows: the read is running, the Estimate, or one of the three end states. */
 export type CustomerEstimateState =
@@ -96,7 +115,15 @@ const ERROR_CARD: EndCard = {
  * public, with no header, no tab bar and no sign-in. It reads the Estimate by the token and draws it with the shared
  * `EstimateSheet` (each company phone a call link; never "Approved on" under Total). On top: "This estimate was just
  * updated." with **Refresh** after a change, and "You approved this estimate on MM/DD/YYYY." once approved. With no
- * answer yet, the sticky bar has **Reject** and **Approve** (stubs until 4.8 and 4.9); after any answer it has none.
+ * answer yet, the sticky bar has **Reject** and **Approve** (Design Note 4.8-T2); after any answer it has none.
+ *
+ * **Approve** opens the confirm dialog ("Approve this estimate?", **Yes, approve**, **Not yet**); **Reject** opens a
+ * compact sheet with a comment (**Send** inactive while it is empty). Both send the version the page loaded (the
+ * comment trimmed, at most 1,000 characters) and show the answer from the `200` body: the green line "You approved
+ * this estimate on …" or the amber "You rejected this estimate on …", with no buttons. A second tap while sending does
+ * nothing. `409 resource.changed_elsewhere` closes the overlay and shows the "just updated" banner,
+ * `409 estimate.already_answered` shows the saved answer, `404` and `410` their cards, and no signal keeps the overlay
+ * with "Couldn't send…" and **Try again**; the comment is kept.
  *
  * End states, each one centred card and nothing else: `404` "This link has expired." (unknown, deleted or expired alike),
  * `410` "This estimate was canceled.", and for no answer, `429` or `5xx` "Couldn't load." with **Try again**, which
@@ -113,7 +140,18 @@ const ERROR_CARD: EndCard = {
  */
 @Component({
   selector: 'app-customer-estimate-page',
-  imports: [Banner, EstimateSheet, Icon, Skeleton, StickyActionBar],
+  imports: [
+    Banner,
+    ConfirmDialog,
+    EstimateSheet,
+    FieldError,
+    FormField,
+    Icon,
+    Sheet,
+    Skeleton,
+    Spinner,
+    StickyActionBar,
+  ],
   templateUrl: './customer-estimate-page.html',
   styleUrl: './customer-estimate-page.scss',
   host: {
@@ -136,6 +174,8 @@ export class CustomerEstimatePage {
   private readonly token = inject(ActivatedRoute).snapshot.paramMap.get('token') ?? '';
 
   private readonly cardTitle = viewChild<ElementRef<HTMLElement>>('cardTitle');
+  private readonly approveButton = viewChild<ElementRef<HTMLButtonElement>>('approveButton');
+  private readonly rejectButton = viewChild<ElementRef<HTMLButtonElement>>('rejectButton');
 
   private readonly stateValue = signal<CustomerEstimateState>({ kind: 'loading' });
   protected readonly state = this.stateValue.asReadonly();
@@ -147,6 +187,38 @@ export class CustomerEstimatePage {
   /** **Refresh** is reading the Estimate. */
   private readonly refreshingState = signal(false);
   protected readonly refreshing = this.refreshingState.asReadonly();
+
+  /** The Approve dialog is open. */
+  private readonly confirmingState = signal(false);
+  protected readonly confirming = this.confirmingState.asReadonly();
+
+  /** The Reject sheet is open. */
+  private readonly rejectingState = signal(false);
+  protected readonly rejecting = this.rejectingState.asReadonly();
+
+  /** An answer is on its way: no second one starts. */
+  private readonly sendingState = signal(false);
+  protected readonly sending = this.sendingState.asReadonly();
+
+  /** The last send found no signal: the dialog or sheet says so and offers **Try again**. */
+  private readonly sendFailedState = signal(false);
+  protected readonly sendFailed = this.sendFailedState.asReadonly();
+
+  /** The error under the comment field, if any. */
+  private readonly commentErrorState = signal<string | null>(null);
+  protected readonly commentError = this.commentErrorState.asReadonly();
+
+  protected readonly sendFailedText = ANSWER_SEND_ERROR_MESSAGE;
+  protected readonly commentErrorId = 'reject-comment-error';
+  protected readonly commentHintId = 'reject-comment-hint';
+  protected readonly commentHint = `Required · up to ${REJECT_COMMENT_MAX_LENGTH.toLocaleString('en-US')} characters`;
+
+  /** The comment as typed. It lives on the page, so closing and opening the sheet again keeps it. */
+  private readonly commentModel = signal({ comment: '' });
+  protected readonly commentForm = form(this.commentModel);
+
+  /** **Send** is inactive while the comment is empty or has only spaces. */
+  protected readonly canSend = computed(() => this.commentModel().comment.trim().length > 0);
 
   /** A version check is on its way: no other starts until it answers. */
   private readonly checking = signal(false);
@@ -220,7 +292,13 @@ export class CustomerEstimatePage {
       approvedLine: estimate.approvedOn
         ? `You approved this estimate on ${formatDate(estimate.approvedOn)}.`
         : null,
-      // The Not approved line is 4.8-T2: until then an answered Estimate only loses its buttons.
+      // The amber twin of the green line (Design Note 4.8-T2): the API says NotApproved, the page says rejected.
+      rejectedLine: estimate.notApprovedOn
+        ? `You rejected this estimate on ${formatDate(estimate.notApprovedOn)}.`
+        : null,
+      number: estimate.number,
+      business: estimate.company.businessName ?? null,
+      total: formatCurrency(estimate.total),
       answerable: !estimate.approvedOn && !estimate.notApprovedOn,
     };
   });
@@ -332,14 +410,225 @@ export class CustomerEstimatePage {
     }
   }
 
-  /** **Approve**: a stub until 4.8. */
+  /** **Approve**: opens the confirm dialog; nothing is sent yet. */
   protected approve(): void {
-    // Approve is sent in 4.8 ("Yes, approve" in the same spot).
+    this.sendFailedState.set(false);
+    this.confirmingState.set(true);
   }
 
-  /** **Reject**: a stub until 4.9. */
+  /** **Not yet**, Esc or the scrim: the dialog closes and nothing is sent. */
+  protected cancelApprove(): void {
+    if (this.sendingState()) {
+      return;
+    }
+    this.confirmingState.set(false);
+    this.sendFailedState.set(false);
+    this.returnFocusTo(this.approveButton());
+  }
+
+  /** **Yes, approve** (and **Try again**): sends the version the page loaded. */
+  protected async confirmApprove(): Promise<void> {
+    const state = this.stateValue();
+    if (state.kind !== 'document') {
+      return;
+    }
+    await this.send(() => this.estimates.approve(this.token, state.estimate.version));
+  }
+
+  /** **Reject**: opens the sheet; the comment typed before is still there. */
   protected reject(): void {
-    // Reject opens "What would you like changed?" in 4.9.
+    this.sendFailedState.set(false);
+    this.commentErrorState.set(null);
+    this.rejectingState.set(true);
+  }
+
+  /** ✕, Esc, the scrim or a swipe: the sheet closes and nothing is sent; the comment stays. */
+  protected closeReject(): void {
+    if (this.sendingState()) {
+      return;
+    }
+    this.rejectingState.set(false);
+    this.sendFailedState.set(false);
+    this.commentErrorState.set(null);
+    this.returnFocusTo(this.rejectButton());
+  }
+
+  /** Typing takes the error away: the next **Send** checks again. */
+  protected commentEdited(): void {
+    this.commentErrorState.set(null);
+  }
+
+  /** **Send** (and **Try again**): over 1,000 characters after trimming the error shows and nothing is sent. */
+  protected async sendReject(): Promise<void> {
+    const state = this.stateValue();
+    const comment = this.commentModel().comment.trim();
+    if (state.kind !== 'document' || this.sendingState() || comment.length === 0) {
+      return;
+    }
+    if (comment.length > REJECT_COMMENT_MAX_LENGTH) {
+      this.commentErrorState.set(errorMessageFor(ApiProblemDetailsCode.Estimate_comment_too_long));
+      return;
+    }
+    await this.send(() => this.estimates.reject(this.token, state.estimate.version, comment));
+  }
+
+  /**
+   * Sends one answer, one at a time. `200`: the body is shown. `409 estimate.already_answered`: the saved answer is
+   * shown. `409 resource.changed_elsewhere`: the banner. `404` and `410`: their cards. `400` on the comment: the
+   * message under the field. Anything else (no signal, timeout, `5xx`): the dialog or sheet stays with Try again.
+   */
+  private async send(call: () => Observable<PublicEstimateResponse>): Promise<void> {
+    if (this.sendingState()) {
+      return;
+    }
+    this.sendingState.set(true);
+    this.sendFailedState.set(false);
+    this.commentErrorState.set(null);
+    try {
+      const estimate = await firstValueFrom(call());
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      this.closeAnswering();
+      this.show(estimate);
+    } catch (error) {
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      await this.failed(error);
+    } finally {
+      this.sendingState.set(false);
+    }
+  }
+
+  /**
+   * What a failed answer means. `409 already_answered`: the Estimate is read again and shows its saved answer (else the
+   * problem body's `answer`). `409 changed_elsewhere`: the banner. `404`/`410`: their cards. A `comment` field error:
+   * its message. A timeout: one quiet read, in case the answer was saved. Another 4xx but 408/429: the overlay closes and
+   * the Estimate is read again. Everything else (no signal, 429, 5xx): Try again.
+   */
+  private async failed(error: unknown): Promise<void> {
+    const state = this.stateValue();
+    if (state.kind !== 'document') {
+      return;
+    }
+    const status = statusOf(error);
+    if (isAlreadyAnswered(error)) {
+      const fresh = await this.readAnswered();
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      const answer = problemOf(error)?.['answer'] as ApiEstimateAnswer | undefined;
+      if (fresh) {
+        this.show(fresh);
+        this.keepFocusAfterRender();
+        return;
+      }
+      if (answer) {
+        this.show({
+          ...state.estimate,
+          approvedOn: answer.approvedOn,
+          notApprovedOn: answer.notApprovedOn,
+          customerComment: answer.customerComment,
+        });
+        this.keepFocusAfterRender();
+        return;
+      }
+    } else if (isChangedElsewhere(error)) {
+      const button = this.rejectingState() ? this.rejectButton() : this.approveButton();
+      this.closeAnswering();
+      this.latestVersion.update((latest) => Math.max(latest, state.estimate.version + 1));
+      this.updatedState.set(true);
+      this.returnFocusTo(button);
+      return;
+    } else if (isNotFound(error) || isGone(error)) {
+      this.closeAnswering();
+      this.end(error);
+      return;
+    } else if (error instanceof TimeoutError) {
+      const fresh = await this.readAnswered();
+      if (this.destroyRef.destroyed) {
+        return;
+      }
+      if (fresh) {
+        this.show(fresh);
+        this.keepFocusAfterRender();
+        return;
+      }
+    } else {
+      const message = this.commentFieldError(error);
+      if (message !== null) {
+        this.commentErrorState.set(message);
+        return;
+      }
+      if (
+        status !== undefined &&
+        status >= 400 &&
+        status < 500 &&
+        status !== 408 &&
+        status !== 429
+      ) {
+        this.closeAnswering();
+        await this.refresh();
+        return;
+      }
+    }
+    this.sendFailedState.set(true);
+  }
+
+  /** Reads the Estimate once, quietly; it counts only when it carries an answer. */
+  private async readAnswered(): Promise<PublicEstimateResponse | null> {
+    try {
+      const estimate = await firstValueFrom(this.estimates.get(this.token));
+      return estimate.approvedOn || estimate.notApprovedOn ? estimate : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private keepFocusAfterRender(): void {
+    afterNextRender(() => this.keepFocus(), { injector: this.injector });
+  }
+
+  /** The message of a `400` on `comment` (`estimate.comment_required` or `estimate.comment_too_long`), else `null`. */
+  private commentFieldError(error: unknown): string | null {
+    const errors = problemOf(error)?.['errors'] as { field?: string; code?: string }[] | undefined;
+    const found = errors?.find?.(
+      (item) =>
+        item.field === 'comment' &&
+        (item.code === ApiProblemDetailsCode.Estimate_comment_required ||
+          item.code === ApiProblemDetailsCode.Estimate_comment_too_long),
+    );
+    return found ? errorMessageFor(found.code) : null;
+  }
+
+  /** Closes the dialog and the sheet after an answer (the typed comment stays on the page, unsent). */
+  private closeAnswering(): void {
+    this.confirmingState.set(false);
+    this.rejectingState.set(false);
+    this.sendFailedState.set(false);
+    this.commentErrorState.set(null);
+    afterNextRender(() => this.keepFocus(), { injector: this.injector });
+  }
+
+  /** No dialog, sheet or send state survives a re-shown document or an end card. */
+  private resetAnswering(): void {
+    this.confirmingState.set(false);
+    this.rejectingState.set(false);
+    this.sendFailedState.set(false);
+    this.commentErrorState.set(null);
+  }
+
+  /** The focus goes back to the button that opened the dialog or sheet, once it has closed. */
+  private returnFocusTo(button: ElementRef<HTMLButtonElement> | undefined): void {
+    afterNextRender(
+      () => {
+        if (button?.nativeElement.isConnected) {
+          button.nativeElement.focus();
+        }
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Reads the Estimate and shows it, or the end state its failure means. */
@@ -361,6 +650,7 @@ export class CustomerEstimatePage {
 
   /** The Estimate on screen; the banner stays while a check has seen a newer version than this one. */
   private show(estimate: PublicEstimateResponse): void {
+    this.resetAnswering();
     this.updatedState.set(this.latestVersion() > estimate.version);
     this.stateValue.set({ kind: 'document', estimate });
     const business = estimate.company.businessName;
@@ -371,6 +661,7 @@ export class CustomerEstimatePage {
 
   /** `404` → "This link has expired.", `410` → "This estimate was canceled.", anything else → "Couldn't load.". */
   private end(error: unknown): void {
+    this.resetAnswering();
     this.updatedState.set(false);
     this.stateValue.set(
       isGone(error)

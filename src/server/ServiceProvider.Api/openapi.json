@@ -1472,7 +1472,7 @@
           "Estimates"
         ],
         "summary": "Makes the Draft Estimate of a Job of the signed-in Provider from its Line items (Story 4.1).",
-        "description": "The answer is `201` with the Estimate (`status` `Draft`, `version` 0, the next number of the Provider such as `E-0001`, `createdOn` today in the Provider's time zone, the Customer's name and first phone and the Job's address copied, the items in the order sent, the `company` block read live from the profile, and the stored money: `subtotal` (the sum of unit price times quantity), `taxName`, `taxRate` and `tax` (the Provider's Tax settings copied at this moment, the tax rounded half-up to the cent and counted on the Taxable items only) and `total` = subtotal plus tax; with no Taxable item `taxName`, `taxRate` and `tax` are null and `total` equals `subtotal`) and its address in `Location`. A Job has at most one Estimate. The checks run in this order: a missing or another Provider's Job is `404 resource.not_found`; a Canceled Job is `400 validation.failed` with `job.locked` on `jobId`; a Completed Job is `job.completed_locked` on `jobId`; a Job that already has an Estimate, or a second tap on the same Job, is `409 estimate.already_exists`; no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (`estimate.item_*` codes: quantity 1 to 999, unit price 0 to 999999.99 with at most 2 decimals, name trimmed on one line up to 100 characters), and nothing is saved; last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 (not set up, or 0%) is `estimate.tax_rate_required` on `items` (\"Set up your tax rate in Settings.\"), and nothing is saved and no number is used; with no Taxable item and a rate of 0 the Estimate is saved. A save that lost to another change of the Provider (a profile edit, or another Estimate made at the same moment) is `409 resource.changed_elsewhere` and is not repeated, so the client reads again; a double tap is still `estimate.already_exists`; the number is not used by a save that failed. Making an Estimate does not change the Job's `version`.",
+        "description": "The answer is `201` with the Estimate (`status` `Draft`, `version` 0, the next number of the Provider such as `E-0001`, `createdOn` today in the Provider's time zone, the Customer's name and first phone and the Job's address copied, the items in the order sent, the `company` block read live from the profile, and the stored money: `subtotal` (the sum of unit price times quantity), `taxName`, `taxRate` and `tax` (the Provider's Tax settings copied at this moment, the tax rounded half-up to the cent and counted on the Taxable items only) and `total` = subtotal plus tax; with no Taxable item `taxName`, `taxRate` and `tax` are null and `total` equals `subtotal`) and its address in `Location`. A Job has at most one Estimate. The checks run in this order: a missing or another Provider's Job is `404 resource.not_found`; a Canceled Job is `400 validation.failed` with `job.locked` on `jobId`; a Completed Job is `job.completed_locked` on `jobId`; a Job that already has an Estimate, or a second tap on the same Job, is `409 estimate.already_exists`; a Job that has an Invoice (from Epic 5; no Job has an Invoice yet) is `400 validation.failed` with `job.invoiced` on `jobId`, and nothing is saved and no number is used; no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (`estimate.item_*` codes: quantity 1 to 999, unit price 0 to 999999.99 with at most 2 decimals, name trimmed on one line up to 100 characters), and nothing is saved; last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 (not set up, or 0%) is `estimate.tax_rate_required` on `items` (\"Set up your tax rate in Settings.\"), and nothing is saved and no number is used; with no Taxable item and a rate of 0 the Estimate is saved. A save that lost to another change of the Provider (a profile edit, or another Estimate made at the same moment) is `409 resource.changed_elsewhere` and is not repeated, so the client reads again; a double tap is still `estimate.already_exists`; the number is not used by a save that failed. Making an Estimate does not change the Job's `version`.",
         "operationId": "CreateEstimate",
         "parameters": [
           {
@@ -1852,7 +1852,7 @@
           "Estimates"
         ],
         "summary": "Gives a Draft Estimate of the signed-in Provider its link for the Customer (Story 4.6).",
-        "description": "No body and no `version`: the link always shows the latest version of the Estimate. The answer is `200` with the Estimate, the same body as `GET`, with `link` (`{Client:BaseUrl}/e/{token}`, a random 22-character token) and `linkExpiresAt` (7 × 24 hours after the Generate link that made or renewed it). The first Generate makes the token; while the link works a repeated Generate changes nothing and returns the same link and time; once it has expired, or after the Job was moved back to Active, the same token works for a new 7 days. The number, the status, the Line items and the `version` never change, and nothing is sent to the Customer. An Estimate that is not a Draft (Approved, Not approved, Canceled) is `400 validation.failed` with `estimate.not_draft` on `id`, and nothing is stored. Two Generates at the same moment keep one token and both answer it; a save that lost to another change, with no working link after it, is `409 resource.changed_elsewhere`, so the client reads again. An Estimate that does not exist or belongs to another Provider returns the same `404 resource.not_found`.",
+        "description": "No body and no `version`: the link always shows the latest version of the Estimate. The answer is `200` with the Estimate, the same body as `GET`, with `link` (`{Client:BaseUrl}/e/{token}`, a random 22-character token) and `linkExpiresAt` (7 × 24 hours after the Generate link that made or renewed it, or after a revise). The first Generate makes the token; while the link works a repeated Generate changes nothing and returns the same link and time; once it has expired, or after the Job was moved back to Active, the same token works for a new 7 days. The number, the status, the Line items and the `version` never change, and nothing is sent to the Customer. An Estimate that is not a Draft (Approved, Not approved, Canceled) is `400 validation.failed` with `estimate.not_draft` on `id`, and nothing is stored. Two Generates at the same moment keep one token and both answer it; a save that lost to another change, with no working link after it, is `409 resource.changed_elsewhere`, so the client reads again. An Estimate that does not exist or belongs to another Provider returns the same `404 resource.not_found`.",
         "operationId": "GenerateEstimateLink",
         "parameters": [
           {
@@ -1865,6 +1865,119 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/estimates/{id}/revise": {
+      "post": {
+        "tags": [
+          "Estimates"
+        ],
+        "summary": "Revises a Not approved Estimate of the signed-in Provider: replaces its Line items and makes it a Draft with a working link again (Story 4.11).",
+        "description": "Send the full list of `items` and the `version` last read. The Customer did not approve the Estimate; the Provider changes it and sends it again. The answer is `200` with the Estimate read back (the same body as the read): `status` `Draft`, the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), `subtotal`, `tax` and `total` worked out as for a new Estimate, `notApprovedOn` and `customerComment` null, the same `link` working again with `linkExpiresAt` 7 × 24 hours from now (even when the old link still worked), and `version` raised by 1, so the Customer's open page reloads; the number, `createdOn`, the Customer's name and phone, the address and the Job do not change. The same items as stored are allowed and send the same price again. The checks run in this order: a missing or another Provider's Estimate is `404 resource.not_found`; a `version` that is not the Estimate's is `409 resource.changed_elsewhere`; an Estimate that is not Not approved (a Draft, Approved or Canceled) is `400 validation.failed` with `estimate.not_revisable` on `id` (the Estimate's state: the client reads it again); no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (the rules of a new Estimate); last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 is `estimate.tax_rate_required` on `items`. Nothing is saved on an error. A body without `version`, or with it as text, is `400 validation.failed` without field errors. A save that lost a race with another change of the Estimate is `409 resource.changed_elsewhere` and is not repeated. Nothing is sent to the Customer.",
+        "operationId": "ReviseEstimate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseEstimateRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseEstimateRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviseEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -4504,9 +4617,11 @@
               "job.already_canceled",
               "job.not_canceled",
               "job.locked",
+              "job.invoiced",
               "estimate.items_required",
               "estimate.too_many_items",
               "estimate.not_draft",
+              "estimate.not_revisable",
               "estimate.tax_rate_required",
               "estimate.already_exists",
               "estimate.link_expired",
@@ -4629,9 +4744,11 @@
               "job.already_canceled",
               "job.not_canceled",
               "job.locked",
+              "job.invoiced",
               "estimate.items_required",
               "estimate.too_many_items",
               "estimate.not_draft",
+              "estimate.not_revisable",
               "estimate.tax_rate_required",
               "estimate.already_exists",
               "estimate.link_expired",
@@ -5525,7 +5642,7 @@
           },
           "linkExpiresAt": {
             "type": "string",
-            "description": "When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time.",
+            "description": "When the link stops working: 7 × 24 hours after the Generate link that made or renewed it, or after the revise of a Not approved Estimate (Story 4.11); still returned after it passed; null when there is no link time.",
             "format": "date-time",
             "nullable": true
           },
@@ -5537,13 +5654,13 @@
           },
           "notApprovedOn": {
             "type": "string",
-            "description": "The day the Customer rejected the Estimate, in the Provider's time zone (Story 4.9); null until then.",
+            "description": "The day the Customer rejected the Estimate, in the Provider's time zone (Story 4.9); null until then, and again after a revise (Story 4.11).",
             "format": "date",
             "nullable": true
           },
           "customerComment": {
             "type": "string",
-            "description": "The Customer's comment with a rejection (Story 4.9); null until then.",
+            "description": "The Customer's comment with a rejection (Story 4.9); only while `notApprovedOn` is set (also on a Canceled Estimate), else null, so a revise hides it (Story 4.11).",
             "nullable": true
           }
         },
@@ -6265,13 +6382,13 @@
           },
           "notApprovedOn": {
             "type": "string",
-            "description": "The day the Customer did not approve the Estimate (Story 4.9); null until then.",
+            "description": "The day the Customer did not approve the Estimate (Story 4.9); null until then, and again after the Provider revised it (Story 4.11).",
             "format": "date",
             "nullable": true
           },
           "customerComment": {
             "type": "string",
-            "description": "The Customer's comment with a rejection (Story 4.9); null until then.",
+            "description": "The Customer's comment with a rejection (Story 4.9); only while `notApprovedOn` is set, else null, so a revise hides it (Story 4.11).",
             "nullable": true
           }
         },
@@ -6384,6 +6501,31 @@
           }
         },
         "description": "Body of `POST /api/auth/reset-password`."
+      },
+      "ReviseEstimateRequest": {
+        "required": [
+          "items",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateEstimateItemRequest"
+            },
+            "description": "1 to 20 Line items, in the order to show them; the same rules as a new Estimate.",
+            "nullable": true
+          },
+          "version": {
+            "type": "integer",
+            "description": "Required: the `version` of the Estimate as last read; one that is not the Estimate's returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors).",
+            "format": "int32"
+          }
+        },
+        "description": "Body of `POST /api/estimates/{id}/revise`: the full list of Line items of a Not approved Estimate; it replaces the old ones and the Estimate becomes a Draft again."
       },
       "SignInRequest": {
         "required": [
