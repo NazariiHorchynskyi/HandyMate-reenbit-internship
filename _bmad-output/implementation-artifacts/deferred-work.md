@@ -553,3 +553,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
   summary: `EstimateRepository.FindCustomerAsync` (`dbContext.Customers.SingleOrDefaultAsync(customer => customer.Id == customerId)`, used by Estimate create) loads the Customer's two owned collections, Phones and Addresses, in one query, so it returns Phones x Addresses rows, and EF logs `MultipleCollectionIncludeWarning` for it. The fix is one line: add `.AsSplitQuery()` before `SingleOrDefaultAsync`.
   evidence: Seen with a temporary EF diagnostics probe during the mentor's review of PR #490 (5.1-T1); older code (4.1-T1), not changed by this PR. The rows stay few (a Customer has a handful of phones and addresses), so it is low priority; `JobRepository.FindAsync` and `PublicEstimateRepository.FindInvoiceSourceAsync` got the same fix in that review.
+
+- source_spec: `docs/design/epic5/story1/design-note-invoice-part-of-the-job-screen.md`
+  summary: The stub Invoice screen at `/jobs/:jobId/invoices/:id` takes any `:id` and any `:jobId` and never checks that the Invoice belongs to that Job; Story 5.3's page loads the Invoice (`GET /api/invoices/{id}`, 404 for another Provider's id) and must check the Job in the URL against `invoice.jobId` (a mismatch is a not-found).
+  evidence: 5.1-T2 `bmad-build` review: the stub reads no data, so nothing is exposed today; the check belongs to the page that loads the data.
+
+- source_spec: `docs/design/epic5/story1/design-note-invoice-part-of-the-job-screen.md`
+  summary: The stub Invoice screen shows only its header, with an empty body; if the empty screen should say something until Story 5.3 (one line such as "Coming soon", as the Estimate's Revise did), add it then.
+  evidence: 5.1-T2 `bmad-build` review: the stub is expected until 5.3, and the BA question 1 in the note was answered "title and back only".
+

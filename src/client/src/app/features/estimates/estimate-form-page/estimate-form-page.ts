@@ -45,7 +45,8 @@ import { ScreenHeaderService } from '../../../layout/provider-shell/screen-heade
 import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
-import { ReturnTarget, returnStateOf } from '../../../shared/history/return-target';
+import { ReturnTarget, returnStateOf, originOf } from '../../../shared/history/return-target';
+import { routeParam } from '../../../shared/history/route-param';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { ItemPicker } from '../../../shared/items/item-picker/item-picker';
 import { ItemPickerResult, PickerItem } from '../../../shared/items/item-picker/item-picker-result';
@@ -86,10 +87,8 @@ import {
   lineItemOf,
   listOriginOf,
   newRowId,
-  originOf,
   REVISE_DATA_KEY,
   requestItemsOf,
-  routeParam,
   sameItems,
 } from '../estimate-views';
 import { JobChoice, jobChoiceFromJob } from '../job-choice';

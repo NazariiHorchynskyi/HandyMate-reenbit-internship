@@ -76,6 +76,12 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
     loadChildren: () =>
       import('../../features/estimates/estimates.routes').then((m) => m.ESTIMATES_ROUTES),
   },
+  // The Invoice screens of a Job (Design Note 5.1-T2, decision 3), as the Estimate screens above.
+  {
+    path: 'jobs/:jobId/invoices',
+    loadChildren: () =>
+      import('../../features/invoices/invoices.routes').then((m) => m.INVOICES_ROUTES),
+  },
   {
     path: 'jobs',
     data: { tab: { label: 'Jobs', icon: 'jobs', order: 2 } },
