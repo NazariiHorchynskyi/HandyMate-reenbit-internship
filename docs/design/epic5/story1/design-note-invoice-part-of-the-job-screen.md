@@ -38,7 +38,7 @@ An Invoice does not change on this screen: after an approval the Provider sees i
   - Nothing of 4.1-T2 changes; the Estimate part and its tests stay as they are.
   - The Invoice part has no "empty" state in this story, so it is smaller than the Estimate part.
 - **Cons:**
-  - The row's markup and about 100 lines of SCSS are copied.
+  - The row's markup is copied; its SCSS is shared through a mixin (see the decision below), so only the markup is.
 
 #### Option B: one shared row component (`document-row`) used by both parts
 - **Pros:**
@@ -92,11 +92,12 @@ An Invoice does not change on this screen: after an approval the Provider sees i
 
 ## 4. Chosen approach and why
 1. **Component: Option A, a new `InvoicePart`.**  
-   **Reason:** the card says so, and the Estimate part stays untouched. The copied styles are marked in a comment, and a shared row is a follow-up once 5.3 and 5.6 show whether a third copy appears.
+   **Reason:** the card says so, and the Estimate part keeps its component and its tests. **Changed in the build (developer decision, after the review):** the row's SCSS is not copied but moved into one mixin, `styles/_document-row.scss` (`document-row`), included by both `estimate-part.scss` and `invoice-part.scss`, so a change is made once. The markup is still two copies; a shared row component is a follow-up once 5.3 and 5.6 show whether a third copy appears.
 2. **Status: Option A, the registry `shared/invoices/invoice-statuses.ts`** (`INVOICE_STATUSES`, `invoiceStatusLook`): Pending → "Pending" neutral, Rejected → "Rejected" warning, Paid → "Paid" success, Canceled → "Canceled" danger.  
    **Reason:** the same pattern as Estimates, and the other Invoice screens need it. The words and families follow the Estimate chips; the layout shows the Pending chip grey, as on the Estimate row.
-3. **Route: Option C-of-the-card, i.e. Option A here:** `/jobs/:jobId/invoices/:id`, a new `features/invoices/invoices.routes.ts` with a stub `InvoicePage` showing only the title "Invoice" and its header, mounted in `provider-routes.ts` next to `jobs/:jobId/estimates`.  
-   **Reason:** the same shape as the Estimate; 5.3-T2 replaces the page without moving the route. The stub makes no API call.
+3. **Route: Option C-of-the-card, i.e. Option A here:** `/jobs/:jobId/invoices/:id`, a new `features/invoices/invoices.routes.ts` with a stub `InvoicePage` showing only the header (the title "Invoice", "‹ Job" from the return target, no bell; the header is given back on leaving), mounted in `provider-routes.ts` next to `jobs/:jobId/estimates`.  
+   **Reason:** the same shape as the Estimate; 5.3-T2 replaces the page without moving the route. The stub makes no API call. It takes any `:id` and `:jobId` without a check (the 5.3 page must check the Job; recorded in `deferred-work.md`, with the empty body).
+   - **Shared code (added in the build):** the stub must not import from the Estimates feature, so `originOf` moved to `shared/history/return-target.ts`, `routeParam` to `shared/history/route-param.ts` and `jobUrlOf` to `shared/jobs/job-url.ts` (the Estimate pages use them from there; `estimate-views.ts` re-exports `jobUrlOf`). The header spec helpers `headerBack`, `headerTitle` and the new `headerBell` are in `layout/provider-shell/screen-header/screen-header.testing.ts` (`estimates.testing.ts` re-exports the first two).
 4. **The part:** `features/jobs/invoice-part/` (`.ts`, `.html`, `.scss`, `.spec.ts`), `input()` `invoice` (`InvoiceSummaryResponse | undefined | null`) and `output()` `opened`; one row button with the number and "Created …" on the left, the total over the chip on the right, then ›; under 16 rem the two sides stack, as in the Estimate row. The heading "Invoice" is the same grey label as "Estimate".  
    **Reason:** the layouts, and the Estimate row it copies.
 5. **Job screen:** `<app-invoice-part>` after `<app-estimate-part>`, inside `@if (j.invoice)`; `openInvoice()` mirrors `openEstimate()`. Nothing else on the screen changes: the **…** menu, Visits and the Estimate part are as they are.  
@@ -110,24 +111,32 @@ An Invoice does not change on this screen: after an approval the Provider sees i
    - Row tap: navigates to `/jobs/:jobId/invoices/:id`; the stub page opens.
    - Both rows: the Estimate row still opens its screen.
    - The accessible name of the row; the status registry's four statuses and the unknown-status throw.
+   - `invoice-page.spec.ts`: the Invoice screen has the title, "‹ Job" (or the return target it was opened with) and no bell, and gives the header back on leaving (the bell returns, the next screen's title shows).
+   - `provider-routes.spec.ts`: the real `PROVIDER_ROUTES` entry `jobs/:jobId/invoices` lazy-loads `INVOICES_ROUTES`.
    - 360 px and 200% text: the row's sides stack and nothing is cut off (checked in the browser, as for the Estimate part).
-8. **Docs after the build:** `.claude/rules/client.md` (the Tech Stack is unchanged; the Project Structure gets `invoice-part/`, `shared/invoices/` and `features/invoices/`, and the list of `shared/` exceptions), and the "Project Structure" of `CLAUDE.md` only if a top-level folder changes (none does).
+8. **Docs after the build:** `.claude/rules/client.md` (the Tech Stack is unchanged; the Project Structure gets `invoice-part/`, `shared/invoices/`, `features/invoices/`, `_document-row`, `route-param.ts`, `job-url.ts` and `screen-header.testing.ts`, and the list of `shared/` exceptions), and the "Project Structure" of `CLAUDE.md` only if a top-level folder changes (none does).
 
 ## 5. Risks and impact
-1. **5.1-T1 is not merged yet.** The `invoice` field and `api-client.ts` come from PRs #489 and #490. This task is built on `feature/5.1` after they are merged (or on #490's branch); `npm run api:generate` must give no diff against it, and the fixtures already carry `invoice: undefined`.
+1. **Base branch:** the `invoice` field and `api-client.ts` come from 5.1-T1 (PRs #489 and #490, now merged). While this task was built it stood on #490's branch; before the PR is opened it is rebased onto `feature/5.1`, so the PR holds only this task's commits. After the rebase `npm run api:generate` must give no diff, and the fixtures already carry `invoice: undefined`.
 2. **`null` against `undefined`:** the generated type says `undefined`, the server sends `null`. The part and `@if (j.invoice)` treat both the same; a test pins `null`.
-3. **Existing Estimate part:** not changed, so its spec and the Job screen's other specs must stay green. `canAddEstimate` still ignores `job.invoice`: on a Job with an Invoice **Add estimate** can show only if the Job has no Estimate, which an Invoice made by approval never has, so there is no wrong button now. The first Invoice without an Estimate comes with 5.2 and the follow-up must land there.
+3. **Existing Estimate part:** its component, markup and spec are not changed (only its SCSS moves, see 7), so its spec and the Job screen's other specs must stay green. `canAddEstimate` still ignores `job.invoice`: on a Job with an Invoice **Add estimate** can show only if the Job has no Estimate, which an Invoice made by approval never has, so there is no wrong button now. The first Invoice without an Estimate comes with 5.2 and the follow-up must land there.
 4. **A stub on a real route:** `/jobs/:jobId/invoices/:id` opens a page with only a title until 5.3. Nothing links to it except the row; no data is read, so there is no isolation question yet (the real page will call `GET /api/invoices/{id}`, which returns 404 for another Provider's id).
 5. **Stale screen:** a Job opened before the Customer approves shows no Invoice until it is read again; the existing "Loading the latest…" read on return covers most cases. Not new.
-6. **Large text and 360 px:** a long number or total can overflow; the stacking rule and `overflow-wrap` are copied from the Estimate row and checked in the 200% layout and test.
-7. **Duplicated styles:** two copies of the row's SCSS can drift apart; both point to their layouts in a comment.
+6. **Large text and 360 px:** a long number or total can overflow; the stacking rule and `overflow-wrap` are the Estimate row's, shared through the mixin, and checked in the 200% layout and test.
+7. **Estimate row restyled through a mixin:** the Estimate part's SCSS moves into `_document-row.scss`, so a slip in the move could change the Estimate row. The rules are moved as they are; the Estimate part's specs stay green, the compiled CSS of the Estimate part is identical before and after (compared with `sass`), and the row is checked in the browser at 360 px and 200% text. The markup of the two rows is still duplicated.
 8. **Job in Canceled or Completed state:** the part shows the Invoice with its own status (the server sends Canceled or Paid when the later stories set them); the registry covers all four, so nothing throws.
+9. **Not approved Estimate on a Job with an Invoice:** after approve, Cancel job and Move to Active, a Customer can reject the Draft again; the Estimate is Not approved, **Revise** is refused by the server (`estimate.invoiced`, 5.1-T1) and the Provider has no way out in the app. The client already shows the server's message for that code, and this task changes nothing about it.
+   - **Mitigation:** known and recorded in `deferred-work.md` as a question for the BA (5.1-T1); the Invoice part itself shows the Invoice as it is.
+10. **Moved shared code:** `originOf`, `routeParam` and `jobUrlOf` moved from `estimate-views.ts` to `shared/`, so the two Estimate pages changed their imports (no behaviour change).
+   - **Mitigation:** their specs stay green; the Invoice screen does not import from the Estimates feature.
+11. **Unknown Invoice status:** `invoiceStatusLook` throws for a status the registry does not have, which would break the Job screen (the Estimate registry behaves the same).
+   - **Mitigation:** the server enum has the same four values, and a new status must be added to the registry with its story; a test pins the throw.
 
 ## 6. Technologies
 - Angular – 22.2.4 (standalone components, `OnPush`, signal `input()` and `output()`, `@if`), TypeScript – 6.0.3.
 - Angular Router – 22.2.4 (a lazy `loadChildren` route).
 - NSwag – 14.7.1: `npm run api:generate` after 5.1-T1 is merged (`InvoiceSummaryResponse`, `InvoiceStatus`).
-- SCSS with the design tokens (`var(--…)`, `rem()`), the shared `StatusChip`, `Icon` and `formatDate`/`formatCurrency`.
+- SCSS with the design tokens and a shared mixin (`_document-row.scss`) (`var(--…)`, `rem()`), the shared `StatusChip`, `Icon` and `formatDate`/`formatCurrency`.
 - Vitest – 5.0.5, jsdom – 30.1.3.
 - No new packages.
 
@@ -135,7 +144,7 @@ An Invoice does not change on this screen: after an approval the Provider sees i
 - **Requirements:** the stub page: only the title "Invoice", or also "‹ Job" in the header and a short line ("Coming soon", as the Estimate's Revise did)? Built as the title and the back only, until 5.3.
 - **Acceptance criteria:** the example date: the card says 11/21/2026 and the Story 5.1 mockups say 12/08/2026. The layouts use 12/08/2026.
 - **Testing:** is a Job that has an Invoice and no Estimate (5.2) in the layouts of this task? Not drawn here: it needs "No estimate yet." under it, which 5.2 settles.
-- **Future considerations:** "No invoice yet." with **Add invoice** (5.2) will use the same `InvoicePart` slot; a shared row for both document parts if a third copy appears.
+- **Future considerations:** "No invoice yet." with **Add invoice** (5.2) will use the same `InvoicePart` slot; a shared row component (the markup; the SCSS is already shared) for both document parts if a third copy appears.
 
 ## 8. Estimate
 1 hour.
