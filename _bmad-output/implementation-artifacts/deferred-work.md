@@ -544,7 +544,7 @@
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
   summary: After approved, Cancel job, Move to Active, an edit of the Draft and a second approval (or a delete of that Draft and a new Estimate approved), the kept Pending Invoice still has the first approval's Line items, totals and day; and a Reject after Cancel and Move to Active leaves that Invoice Pending. Decide whether the Invoice follows the Estimate (5.5 or 5.8) and ask the BA.
-  evidence: Decision 1 keeps the existing Invoice and no code refreshes it (`AnswerEstimateCommandHandler` adds an Invoice only when `job.Invoice is null`); 5.1-T1 `bmad-build` review, blind and edge-case layers.
+  evidence: Decision 1 keeps the existing Invoice and no code refreshes it (`AnswerEstimateCommandHandler` adds an Invoice only when `job.Invoice is null`); 5.1-T1 `bmad-build` review, blind and edge-case layers. The rejected dead end was named in the mentor's review of PR #490.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
   summary: `npm audit --audit-level=high` in `src/client` fails with 1 critical (cross-spawn) and 9 moderate advisories in transitive packages; update them in a dependency task.
