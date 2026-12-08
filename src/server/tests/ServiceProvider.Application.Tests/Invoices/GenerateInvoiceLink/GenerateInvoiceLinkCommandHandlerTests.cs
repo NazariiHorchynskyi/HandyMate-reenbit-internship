@@ -1,5 +1,6 @@
 ﻿using NSubstitute;
 
+using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 using ServiceProvider.Domain.CatalogItems;
@@ -199,6 +200,7 @@ public sealed class GenerateInvoiceLinkCommandHandlerTests
         "Read back",
         null,
         null,
+        "Fix kitchen sink",
         80m,
         null,
         null,
@@ -206,6 +208,7 @@ public sealed class GenerateInvoiceLinkCommandHandlerTests
         80m,
         0,
         [],
+        new EstimateCompany(null, null, [], null),
         link,
         link is null ? null : UtcNow.AddDays(7));
 

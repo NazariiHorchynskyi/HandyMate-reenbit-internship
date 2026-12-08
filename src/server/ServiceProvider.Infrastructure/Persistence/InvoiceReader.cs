@@ -1,53 +1,67 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
+using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
+using ServiceProvider.Application.Providers;
+using ServiceProvider.Application.Providers.GetProvider;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
-/// <summary>Reads an Invoice with its Line items by Position through the isolation filter (Story 5.1, Design Note 5.1-T1), and its full Customer link while it works (Design Note 5.3-T1).</summary>
-internal sealed class InvoiceReader(AppDbContext dbContext, IInvoiceLinkBuilder linkBuilder, TimeProvider timeProvider) : IInvoiceReader
+/// <summary>
+/// Reads an Invoice with its Line items by Position through the isolation filter (Story 5.1, Design Note 5.1-T1), and its full
+/// Customer link while it works (Design Note 5.3-T1). As the Estimate read (<see cref="EstimateReader"/>), the Job title is read
+/// live through the Job's own filter and the company block live from the Provider's profile, with the logo link signed here (no
+/// storage call for a Provider without a logo).
+/// </summary>
+internal sealed class InvoiceReader(
+    AppDbContext dbContext,
+    IFileStorage fileStorage,
+    IInvoiceLinkBuilder linkBuilder,
+    TimeProvider timeProvider) : IInvoiceReader
 {
     public Task<InvoiceDetails?> GetAsync(Guid invoiceId, CancellationToken cancellationToken) =>
         GetAsync(invoiceId, timeProvider.GetUtcNow(), cancellationToken);
 
-    // One no-tracking query; another Provider's Invoice is a miss, as a missing one. The Line items are sorted in SQL by Position.
+    // One no-tracking query that joins the Job for the live title; another Provider's Invoice is a miss, as a missing one. The
+    // Line items are sorted in SQL by Position.
     public async Task<InvoiceDetails?> GetAsync(Guid invoiceId, DateTimeOffset asOf, CancellationToken cancellationToken)
     {
-        var row = await dbContext.Invoices
-            .AsNoTracking()
-            .Where(invoice => invoice.Id == invoiceId)
-            .Select(invoice => new
+        var row = await (
+            from invoice in dbContext.Invoices.AsNoTracking()
+            join job in dbContext.Jobs.AsNoTracking() on invoice.JobId equals job.Id
+            where invoice.Id == invoiceId
+            select new
             {
+                invoice.Id,
+                invoice.JobId,
+                invoice.ProviderId,
+                invoice.Number,
+                invoice.Status,
+                invoice.CreatedOn,
+                invoice.CustomerName,
+                invoice.CustomerPhone,
+                invoice.Address,
+                JobDescription = job.Description,
+                invoice.Subtotal,
+                invoice.TaxName,
+                invoice.TaxRate,
+                invoice.Tax,
+                invoice.Total,
+                invoice.Version,
                 invoice.LinkToken,
-                Details = new InvoiceDetails(
-                    invoice.Id,
-                    invoice.JobId,
-                    invoice.Number,
-                    invoice.Status,
-                    invoice.CreatedOn,
-                    invoice.CustomerName,
-                    invoice.CustomerPhone,
-                    invoice.Address,
-                    invoice.Subtotal,
-                    invoice.TaxName,
-                    invoice.TaxRate,
-                    invoice.Tax,
-                    invoice.Total,
-                    invoice.Version,
-                    invoice.Items
-                        .OrderBy(item => item.Position)
-                        .Select(item => new InvoiceItemDetails(
-                            item.Id,
-                            item.Name,
-                            item.UnitPrice,
-                            item.Type,
-                            item.TaxStatus == TaxStatus.Taxable,
-                            item.Quantity))
-                        .ToList(),
-                    null,
-                    invoice.LinkExpiresAt),
+                invoice.LinkExpiresAt,
+                Items = invoice.Items
+                    .OrderBy(item => item.Position)
+                    .Select(item => new InvoiceItemDetails(
+                        item.Id,
+                        item.Name,
+                        item.UnitPrice,
+                        item.Type,
+                        item.TaxStatus == TaxStatus.Taxable,
+                        item.Quantity))
+                    .ToList(),
             })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -56,11 +70,36 @@ internal sealed class InvoiceReader(AppDbContext dbContext, IInvoiceLinkBuilder 
             return null;
         }
 
+        // The Invoice belongs to the current Provider, whose own row always exists.
+        var provider = await dbContext.Providers
+            .AsNoTracking()
+            .SingleAsync(each => each.Id == row.ProviderId, cancellationToken);
+        var profile = await ProviderProfile.FromAsync(provider, fileStorage, cancellationToken);
+
         // The full link only while it works at asOf (Design Note 5.3-T1); the time is returned as stored, also after it passed.
-        var link = row.LinkToken is not null && EstimateRules.IsLinkWorking(row.Details.LinkExpiresAt, asOf)
+        var link = row.LinkToken is not null && EstimateRules.IsLinkWorking(row.LinkExpiresAt, asOf)
             ? linkBuilder.InvoicePageLink(row.LinkToken).AbsoluteUri
             : null;
 
-        return row.Details with { Link = link };
+        return new InvoiceDetails(
+            row.Id,
+            row.JobId,
+            row.Number,
+            row.Status,
+            row.CreatedOn,
+            row.CustomerName,
+            row.CustomerPhone,
+            row.Address,
+            row.JobDescription,
+            row.Subtotal,
+            row.TaxName,
+            row.TaxRate,
+            row.Tax,
+            row.Total,
+            row.Version,
+            row.Items,
+            new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
+            link,
+            row.LinkExpiresAt);
     }
 }

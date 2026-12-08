@@ -4748,7 +4748,7 @@ export interface DayVisitResponse {
     [key: string]: any;
 }
 
-/** The company block of an Estimate, read live from the Provider's profile: a changed profile shows on an Estimate already made. */
+/** The company block of an Estimate or an Invoice, read live from the Provider's profile: a changed profile shows on an Estimate or an Invoice already made. */
 export interface EstimateCompanyResponse {
     /** A link to the logo that works for 15 minutes; null when the Provider has no logo. */
     logoUrl: string | undefined;
@@ -4932,6 +4932,8 @@ export interface InvoiceResponse {
     customerPhone: string | undefined;
     /** The Job's address, copied from the Estimate; null when none. */
     address: string | undefined;
+    /** The Job's description (the Job title), read live (Story 5.3). */
+    jobDescription: string;
     /** The subtotal in USD, copied from the Estimate. */
     subtotal: number;
     /** The tax name, copied from the Estimate; null with no Taxable Line item or no name. */
@@ -4946,6 +4948,7 @@ export interface InvoiceResponse {
     version: number;
     /** The Line items in the order they were entered in. */
     items: InvoiceItemResponse[];
+    company: EstimateCompanyResponse;
     /** The full link of the Customer's page, e.g. `https://app.example.com/i/{token}`, while it works; null when never generated or expired (Story 5.3). */
     link: string | undefined;
     /** When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time (Story 5.3). */

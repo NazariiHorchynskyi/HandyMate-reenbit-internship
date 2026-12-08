@@ -5,6 +5,7 @@ using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
@@ -41,7 +42,7 @@ public sealed partial class EstimateRepositoryTests
         var (seed, invoiceId) = await ApprovedInvoiceAsync();
         var (_, token, expiresAt) = await GenerateInvoiceLinkAsync(seed.Provider.Id, invoiceId, DateTimeOffset.UtcNow);
         await using var dbContext = await CreateContextAsync(seed.Provider.Id);
-        var reader = new InvoiceReader(dbContext, LinkBuilder, new FixedTimeProvider(expiresAt!.Value));
+        var reader = new InvoiceReader(dbContext, new FakeFileStorage(), LinkBuilder, new FixedTimeProvider(expiresAt!.Value));
 
         var beforeExpiry = (await reader.GetAsync(invoiceId, expiresAt.Value.AddTicks(-1), CancellationToken.None))!;
         var byTheClock = (await reader.GetAsync(invoiceId, CancellationToken.None))!;
@@ -157,6 +158,6 @@ public sealed partial class EstimateRepositoryTests
     private static async Task<InvoiceDetails?> ReadInvoiceAtAsync(Guid providerId, Guid invoiceId, DateTimeOffset asOf)
     {
         await using var dbContext = await CreateContextAsync(providerId);
-        return await new InvoiceReader(dbContext, LinkBuilder, TimeProvider.System).GetAsync(invoiceId, asOf, CancellationToken.None);
+        return await new InvoiceReader(dbContext, new FakeFileStorage(), LinkBuilder, TimeProvider.System).GetAsync(invoiceId, asOf, CancellationToken.None);
     }
 }

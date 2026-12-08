@@ -5652,7 +5652,7 @@
             "nullable": true
           }
         },
-        "description": "The company block of an Estimate, read live from the Provider's profile: a changed profile shows on an Estimate already made."
+        "description": "The company block of an Estimate or an Invoice, read live from the Provider's profile: a changed profile shows on an Estimate or an Invoice already made."
       },
       "EstimateItemResponse": {
         "required": [
@@ -6040,6 +6040,7 @@
           "customerName",
           "customerPhone",
           "address",
+          "jobDescription",
           "subtotal",
           "taxName",
           "taxRate",
@@ -6047,6 +6048,7 @@
           "total",
           "version",
           "items",
+          "company",
           "link",
           "linkExpiresAt"
         ],
@@ -6088,6 +6090,10 @@
             "description": "The Job's address, copied from the Estimate; null when none.",
             "nullable": true
           },
+          "jobDescription": {
+            "type": "string",
+            "description": "The Job's description (the Job title), read live (Story 5.3)."
+          },
           "subtotal": {
             "type": "number",
             "description": "The subtotal in USD, copied from the Estimate.",
@@ -6126,6 +6132,9 @@
               "$ref": "#/components/schemas/InvoiceItemResponse"
             },
             "description": "The Line items in the order they were entered in."
+          },
+          "company": {
+            "$ref": "#/components/schemas/EstimateCompanyResponse"
           },
           "link": {
             "type": "string",

@@ -1,5 +1,6 @@
 ﻿using NSubstitute;
 
+using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.GetInvoice;
 using ServiceProvider.Domain.CatalogItems;
@@ -26,13 +27,15 @@ public sealed class GetInvoiceQueryHandlerTests
             "Test Customer",
             "5552345678",
             "12 Main St",
+            "Fix kitchen sink",
             90m,
             "Sales tax",
             8.875m,
             7.99m,
             97.99m,
             0,
-            [new InvoiceItemDetails(Guid.NewGuid(), "Valve", 45m, CatalogItemType.Material, true, 2)]);
+            [new InvoiceItemDetails(Guid.NewGuid(), "Valve", 45m, CatalogItemType.Material, true, 2)],
+            new EstimateCompany(null, "Acme Plumbing", ["5551112222"], null));
         _reader.GetAsync(invoice.Id, Arg.Any<CancellationToken>()).Returns(invoice);
 
         Assert.Same(invoice, await _handler.HandleAsync(new GetInvoiceQuery(invoice.Id), CancellationToken.None));
