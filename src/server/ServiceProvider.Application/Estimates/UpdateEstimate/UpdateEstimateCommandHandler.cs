@@ -6,7 +6,7 @@ namespace ServiceProvider.Application.Estimates.UpdateEstimate;
 /// <summary>
 /// Replaces the Line items of a Draft Estimate of the signed-in Provider (Story 4.4, Design Note 4.4-T1, section 2). The
 /// checks run in this order: not found, a stale version (changed elsewhere), not a Draft (<c>estimate.not_draft</c> on
-/// <c>id</c>), no Line items, too many, every Line item field, then a Taxable Line item with a tax rate of 0
+/// <c>id</c>), a Job with an Invoice (<c>estimate.invoiced</c> on <c>id</c>, Design Note 5.1-T1), no Line items, too many, every Line item field, then a Taxable Line item with a tax rate of 0
 /// (<c>estimate.tax_rate_required</c>). The tax and the money come from the Provider's current Settings.
 /// </summary>
 public sealed class UpdateEstimateCommandHandler(
@@ -39,6 +39,9 @@ public sealed class UpdateEstimateCommandHandler(
         try
         {
             estimate.GuardDraft();
+
+            // After the status, so an Approved Estimate stays estimate.not_draft (Design Note 5.1-T1).
+            Estimate.GuardNotInvoiced(await repository.JobHasInvoiceAsync(estimate.JobId, cancellationToken));
         }
         catch (EstimateRuleException exception)
         {

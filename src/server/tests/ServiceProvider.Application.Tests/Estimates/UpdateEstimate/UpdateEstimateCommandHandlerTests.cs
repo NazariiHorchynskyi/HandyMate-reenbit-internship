@@ -121,6 +121,32 @@ public sealed class UpdateEstimateCommandHandlerTests
     }
 
     [Fact]
+    public async Task A_Draft_whose_Job_has_an_Invoice_is_invoiced_on_id_before_the_items_are_checked()
+    {
+        _repository.JobHasInvoiceAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _handler.HandleAsync(new UpdateEstimateCommand(Guid.NewGuid(), [], 0), CancellationToken.None);
+
+        Assert.Equal(UpdateEstimateStatus.Invalid, result.Status);
+        Assert.Equal([new EstimateError(EstimateErrorCodes.Invoiced, "id")], result.Errors);
+        await _repository.Received(1).JobHasInvoiceAsync(_estimate.JobId, Arg.Any<CancellationToken>());
+        Assert.Equal(0, _estimate.Version);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task An_Estimate_that_is_not_a_Draft_stays_not_draft_when_its_Job_has_an_Invoice()
+    {
+        _canceled = true;
+        _repository.JobHasInvoiceAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _handler.HandleAsync(new UpdateEstimateCommand(Guid.NewGuid(), [], 1), CancellationToken.None);
+
+        Assert.Equal([new EstimateError(EstimateErrorCodes.NotDraft, "id")], result.Errors);
+        await _repository.DidNotReceiveWithAnyArgs().JobHasInvoiceAsync(default, default);
+    }
+
+    [Fact]
     public async Task No_items_and_too_many_items_are_reported_alone_on_items()
     {
         var none = await _handler.HandleAsync(new UpdateEstimateCommand(Guid.NewGuid(), [], 0), CancellationToken.None);

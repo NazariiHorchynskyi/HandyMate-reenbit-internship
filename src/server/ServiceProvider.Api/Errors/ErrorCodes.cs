@@ -271,6 +271,9 @@ internal static class ErrorCodes
     /// <summary>A revise of an Estimate that is not Not approved: a Draft, Approved or Canceled (field error on <c>id</c>, Story 4.11).</summary>
     public const string EstimateNotRevisable = EstimateErrorCodes.NotRevisable;
 
+    /// <summary>An edit, a delete or a revise of an Estimate whose Job has an Invoice (field error on <c>id</c>, Story 5.1); checked after the status.</summary>
+    public const string EstimateInvoiced = EstimateErrorCodes.Invoiced;
+
     /// <summary>A Taxable Line item and a tax rate of 0, not set up or 0% (field error on <c>items</c>; the Provider sets the rate in Settings).</summary>
     public const string EstimateTaxRateRequired = EstimateErrorCodes.TaxRateRequired;
 
