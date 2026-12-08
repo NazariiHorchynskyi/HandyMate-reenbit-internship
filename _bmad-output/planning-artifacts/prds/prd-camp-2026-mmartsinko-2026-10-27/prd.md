@@ -522,7 +522,7 @@ A Provider can create an Invoice directly in a Job, skipping the Estimate: **Add
 - The Invoice form opens with the Customer and the Job description taken from the Job; on Save the Invoice is **Pending**, with its number and created date (client meeting #4, 4 Dec 2026, slide 1).
 - A Provider can also add an Invoice from the Invoices tab in More: **Add invoice** opens the form with a **Job \*** field; Choose job lists only Active Jobs with no Estimate and no Invoice, as for Estimates (FR-36) (client meeting #4, 4 Dec 2026, slide 1).
 - An Invoice is started only in a Job or from the Invoices tab, not from a Customer card (BA decision, 7 Dec 2026).
-- Once the Job has an Invoice added this way, its **Add estimate** is inactive (client meeting #4, 4 Dec 2026, slide 1).
+- Once the Job has an Invoice added this way, its Estimate part shows "No estimate." and **Add estimate** isn't shown, as for Estimates (client meeting #4, 4 Dec 2026, slide 1; BA decision, 8 Dec 2026).
 - The Customer's name, address and phone are taken from the Job and can't be edited on the Invoice. Line items, tax and totals work as on the Estimate (FR-27) (MVP Scope v1.1 Invoice management and actions).
 - An Invoice can't be added directly while the Estimate is Pending or Rejected, and an Estimate can't be added once the Job has an Invoice (agreed on 30 Nov 2026; E4S 4.5; closes OQ-60).
 

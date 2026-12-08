@@ -2086,9 +2086,10 @@ As a Provider, I want to invoice directly in the Job, skipping the Estimate, so 
 - Given a Job with no Estimate and no Invoice, then its Invoice part shows "No invoice yet." and **Add invoice** (D4 slide 1; Story 3.4).
 - Given the Provider taps **Add invoice**, then the Invoice form opens (Story 5.8) with the Customer and the Job description taken from the Job; "Number and date after Save · Due on receipt" is shown until Save (D4 slide 1; D4 11:07, 12:32).
 - Given the Provider saves it, then the Invoice is **Pending**, gets the next number and the created date, and shows in the Job's Invoice part (D4 slide 1).
-- Given the Job has an Invoice added this way, then its Estimate part is not active: **Add estimate** is greyed out and no Estimate can be added (D4 slide 1; agreed on 30 Nov 2026; E4S 4.5).
-- Given an Estimate that is Pending or Rejected, then no Invoice can be added directly to its Job (agreed on 30 Nov 2026; E4S 4.5).
-- Given a Job that already has an Invoice, then a second Invoice can't be added (FR18).
+- Given the Job has an Invoice added this way, then its Estimate part shows "No estimate.", **Add estimate** isn't shown and no Estimate can be added, as for Estimates in Story 4.5 (D4 slide 1; agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
+- Given an Estimate that is Pending or Rejected, then no Invoice can be added directly to its Job: the Invoice part shows "No invoice yet." and **Add invoice** isn't shown; the Invoice is created when the Estimate is approved (Story 5.1) (agreed on 30 Nov 2026; BA decision, 8 Dec 2026; E4S 4.5).
+- Given the Provider has the Invoice form open and meanwhile the Job gets an Estimate (for example on another device), when they tap **Save**, then the Invoice isn't saved, the form closes and the Job shows the toast "This job already has an estimate." with no icon, as "This job already has an invoice." in Story 4.5 (BA decision, 8 Dec 2026).
+- Given a Job that already has an Invoice, then a second Invoice can't be added: **Add invoice** isn't shown (FR18).
 - Given where an Invoice can be started, then it is only in a Job or from the Invoices tab (Story 5.7); not from a Customer card (D4 slide 1; BA decision, 7 Dec 2026).
 
 ### Story 5.3: Before and After Photos on an Invoice — Out of the MVP (MVP Scope v1.1)
