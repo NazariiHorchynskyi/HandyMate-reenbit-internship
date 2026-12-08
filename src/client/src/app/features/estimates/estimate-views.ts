@@ -2,7 +2,6 @@ import { CatalogItemType, CreateEstimateItemRequest } from '../../api/generated/
 import { ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
 import { ESTIMATES_LIST_URL } from '../../shared/estimates/estimate-urls';
 import { ReturnTarget, returnTargetOf } from '../../shared/history/return-target';
-import { jobUrlOf } from '../../shared/jobs/job-url';
 import { ItemRowData } from '../../shared/items/item-row-data';
 
 /** "Couldn't load…" of a failed read on the Estimate screens, with Try again (the Job screen's wording). */
@@ -94,8 +93,6 @@ export const JOB_TAKEN_MESSAGE = "That job can't take an estimate any more. Choo
 export function listOriginOf(state: unknown): ReturnTarget {
   return returnTargetOf(state) ?? { label: 'Estimates', url: ESTIMATES_LIST_URL };
 }
-
-export { jobUrlOf };
 
 /** The edit form of the Estimate `id` of the Job `jobId`. */
 export function estimateEditUrlOf(jobId: string, id: string): string {

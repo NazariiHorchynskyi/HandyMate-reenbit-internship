@@ -47,6 +47,7 @@ import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { ReturnTarget, returnStateOf, originOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
+import { jobUrlOf } from '../../../shared/jobs/job-url';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { ItemPicker } from '../../../shared/items/item-picker/item-picker';
 import { ItemPickerResult, PickerItem } from '../../../shared/items/item-picker/item-picker-result';
@@ -82,7 +83,6 @@ import {
   EstimateLineItem,
   JOB_TAKEN_MESSAGE,
   estimateUrlOf,
-  jobUrlOf,
   isRowOf,
   lineItemOf,
   listOriginOf,
