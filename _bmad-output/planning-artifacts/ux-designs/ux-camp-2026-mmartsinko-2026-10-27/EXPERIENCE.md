@@ -343,7 +343,7 @@ The Job screen has no sticky action bar. Its actions sit in two places (BA decis
 
 **Completed** is never set by hand: an Active Job becomes Completed when its Invoice is Paid (by the link or a cash payment), moves to the Completed tab, and the payment date is recorded (FR-20, FR-21; MVP Scope v1.1 Job status; BA decision, 24 Nov 2026). Canceling a Job or moving it back to Active leaves its Visits and Expenses as they were. Copy Estimate is out of the MVP (MVP Scope v1.1: not in the scope).
 
-There's no Sent status in the MVP (Release 2, MVP Scope v1.1 Postponed Functionality). The Invoice is created on approval (FR-37), and an Estimate is canceled only with its Job (MVP Scope v1.1 Estimate status). **Add invoice** is shown when the Job has no Invoice and its Estimate isn't Pending or Rejected; **Add estimate** isn't shown once the Job has an Invoice (agreed on 30 Nov 2026; E4S 4.5; closes OQ-60).
+There's no Sent status in the MVP (Release 2, MVP Scope v1.1 Postponed Functionality). The Invoice is created on approval (FR-37), and an Estimate is canceled only with its Job (MVP Scope v1.1 Estimate status). **Add invoice** is greyed out while the Estimate is Pending or Rejected, and **Add estimate** is greyed out once the Job has an Invoice (agreed on 30 Nov 2026; E4S 4.5; closes OQ-60); a tap on a greyed-out button shows an information toast that explains why: "The invoice is created when the customer approves the estimate.", "Revise the estimate first. The invoice is created when the customer approves it." or "This job already has an invoice, so an estimate can't be added." (BA decision, 8 Dec 2026; was: Add estimate isn't shown).
 
 ### Document view: actions by status (P-14)
 

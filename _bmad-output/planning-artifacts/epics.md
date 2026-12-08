@@ -1914,7 +1914,7 @@ As a Provider, I want each Job to have one Estimate, so that the Job, its Estima
 - Given a Job with no Estimate and no Invoice, then the Estimate part of the Job shows "No estimate yet." and **Add estimate** (Story 4.1).
 - Given a Job that has an Estimate, then the Estimate part shows one row: "Estimate E-0001", "Created MM/DD/YYYY", the total with tax, the status label and › on the right; **Add estimate** isn't shown.
 - Given the Estimate row on the Job, when the Provider taps it, then the Estimate screen opens with "‹ Job".
-- Given a Job that already has an Invoice, then **Add estimate** isn't shown: an Estimate can't be added after the Invoice.
+- Given a Job that already has an Invoice, then **Add estimate** is greyed out: an Estimate can't be added after the Invoice; a tap shows the toast "This job already has an invoice, so an estimate can't be added." (D4 slide 1; Story 5.2; BA decision, 8 Dec 2026; was: "isn't shown").
 - Given the Job's Pending Estimate is deleted, then the Job shows "No estimate yet." and **Add estimate** again.
 
 ### Story 4.6: Estimate screen and the link
@@ -2086,8 +2086,9 @@ As a Provider, I want to invoice directly in the Job, skipping the Estimate, so 
 - Given a Job with no Estimate and no Invoice, then its Invoice part shows "No invoice yet." and **Add invoice** (D4 slide 1; Story 3.4).
 - Given the Provider taps **Add invoice**, then the Invoice form opens (Story 5.8) with the Customer and the Job description taken from the Job; "Number and date after Save · Due on receipt" is shown until Save (D4 slide 1; D4 11:07, 12:32).
 - Given the Provider saves it, then the Invoice is **Pending**, gets the next number and the created date, and shows in the Job's Invoice part (D4 slide 1).
-- Given the Job has an Invoice added this way, then its Estimate part is not active: **Add estimate** is greyed out and no Estimate can be added (D4 slide 1; agreed on 30 Nov 2026; E4S 4.5).
-- Given an Estimate that is Pending or Rejected, then no Invoice can be added directly to its Job (agreed on 30 Nov 2026; E4S 4.5).
+- Given the Job has an Invoice added this way, then its Estimate part is not active: **Add estimate** is greyed out and no Estimate can be added (D4 slide 1; agreed on 30 Nov 2026; E4S 4.5); a tap on it shows the toast "This job already has an invoice, so an estimate can't be added." (BA decision, 8 Dec 2026).
+- Given an Estimate that is Pending or Rejected, then no Invoice can be added directly to its Job: the Invoice part shows "No invoice yet." and a greyed-out **Add invoice**; a tap shows a toast: for a Pending Estimate "The invoice is created when the customer approves the estimate.", for a Rejected Estimate "Revise the estimate first. The invoice is created when the customer approves it." (agreed on 30 Nov 2026; E4S 4.5; BA decision, 8 Dec 2026).
+- Given these toasts, then they are information toasts: white, with a blue "i" icon on the left, and they disappear by themselves after 6 seconds (BA decision, 8 Dec 2026).
 - Given a Job that already has an Invoice, then a second Invoice can't be added (FR18).
 - Given where an Invoice can be started, then it is only in a Job or from the Invoices tab (Story 5.7); not from a Customer card (D4 slide 1; BA decision, 7 Dec 2026).
 
