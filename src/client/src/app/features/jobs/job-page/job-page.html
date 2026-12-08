@@ -93,6 +93,9 @@
               (add)="addEstimate()"
               (opened)="openEstimate()"
             />
+            @if (j.invoice) {
+              <app-invoice-part class="block" [invoice]="j.invoice" (opened)="openInvoice()" />
+            }
           </div>
           @if (sheetOpen()) {
             <app-visit-sheet

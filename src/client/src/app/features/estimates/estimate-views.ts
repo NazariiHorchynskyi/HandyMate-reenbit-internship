@@ -1,7 +1,5 @@
-import { ActivatedRouteSnapshot } from '@angular/router';
 import { CatalogItemType, CreateEstimateItemRequest } from '../../api/generated/api-client';
 import { ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
-import { ReturnTarget, returnTargetOf } from '../../shared/history/return-target';
 import { ItemRowData } from '../../shared/items/item-row-data';
 
 /** "Couldn't load…" of a failed read on the Estimate screens, with Try again (the Job screen's wording). */
@@ -78,27 +76,6 @@ export function sameItems(a: readonly EstimateLineItem[], b: readonly EstimateLi
       );
     })
   );
-}
-
-/** The return target the screen was opened with, else the Job of the URL as "Job" (Design Note 4.4-T2, decision 3). */
-export function originOf(state: unknown, jobId: string): ReturnTarget {
-  return returnTargetOf(state) ?? { label: 'Job', url: jobUrlOf(jobId) };
-}
-
-/** The route parameter `name` of `route` or of a route above it (`jobId` is on `jobs/:jobId/estimates`). */
-export function routeParam(route: ActivatedRouteSnapshot, name: string): string {
-  for (let at: ActivatedRouteSnapshot | null = route; at; at = at.parent) {
-    const value = at.paramMap.get(name);
-    if (value) {
-      return value;
-    }
-  }
-  return '';
-}
-
-/** The Job screen of `jobId`: where "‹ Job" goes. */
-export function jobUrlOf(jobId: string): string {
-  return `/jobs/${jobId}`;
 }
 
 /** The edit form of the Estimate `id` of the Job `jobId`. */

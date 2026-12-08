@@ -49,6 +49,7 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { EstimatePart } from '../estimate-part/estimate-part';
+import { InvoicePart } from '../invoice-part/invoice-part';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { JobCard } from '../job-card/job-card';
 import { JobCustomerPart } from '../job-customer-part/job-customer-part';
@@ -172,6 +173,7 @@ type Attempt =
     Banner,
     ConfirmDialog,
     EstimatePart,
+    InvoicePart,
     JobCard,
     JobCustomerPart,
     JobForm,
@@ -641,13 +643,28 @@ export class JobPage {
   protected openEstimate(): void {
     const estimate = this.job.value()?.estimate;
     if (estimate) {
-      // The Estimate screen passes this on to its edit form, where Delete returns to.
-      const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
-      void this.router.navigate(['estimates', estimate.id], {
-        relativeTo: this.route,
-        state: returnStateOf(target),
-      });
+      this.openDocument('estimates', estimate.id);
     }
+  }
+
+  /** The Invoice's row: its screen, which returns here. */
+  protected openInvoice(): void {
+    const invoice = this.job.value()?.invoice;
+    if (invoice) {
+      this.openDocument('invoices', invoice.id);
+    }
+  }
+
+  /**
+   * The screen of a document of this Job (`estimates/{id}` or `invoices/{id}`), as a new history entry. It passes on
+   * the return target "‹ Job" (this URL), which the Estimate screen hands on to its edit form, where Delete returns to.
+   */
+  private openDocument(segment: 'estimates' | 'invoices', id: string): void {
+    const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
+    void this.router.navigate([segment, id], {
+      relativeTo: this.route,
+      state: returnStateOf(target),
+    });
   }
 
   /** **Back to job**, the scrim, Esc, ✕ or a swipe down. */
