@@ -1,0 +1,36 @@
+<!doctype html><html class=""><meta charset=utf-8><style>
+:root{--ink:#14171c;--ink2:#4a5361;--prim:#1f5fbf;--ptint:#e8f0fc;--border:#c3c9d2;--sub:#f4f5f7;--ok:#1e7a3c;--oktint:#e6f4ea;--warn:#8a5a00;--wtint:#fff4d6;--ntint:#eef0f3;--nchip:#5b6472}
+*{box-sizing:border-box}
+html{background:#fff}
+body{margin:0;width:360px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.125rem;line-height:1.5;color:var(--ink);background:#fff}
+html.big{font-size:200%}
+header{display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1.0rem;min-height:4.0rem;border-bottom:1px solid var(--border);background:#fff}
+header .back{color:var(--prim);font-weight:600;font-size:1.0rem;width:5.0rem}header .ttl{font-weight:700;font-size:1.125rem}header .act{color:var(--prim);font-weight:600;font-size:1.0rem;width:5.0rem;text-align:right}
+main{background:var(--sub);padding:0.75rem;display:flex;flex-direction:column;gap:0.75rem}
+.chip{align-self:flex-start;font-size:0.875rem;font-weight:600;padding:0 0.625rem;border-radius:99px;line-height:1.5rem}
+.chip.pen{background:var(--ntint);color:var(--nchip)}
+.quote{background:var(--wtint);border-inline-start:4px solid var(--warn);border-radius:0.625rem;padding:0.75rem 1.0rem}
+.quote p{margin:0}.quote .a{font-size:1.0rem;font-weight:600;line-height:1.4}
+.sheet{background:#fff;border:1px solid var(--border);border-radius:1.0rem;padding:1.0rem}
+.logo{width:3.0rem;height:3.0rem;border-radius:0.625rem;background:var(--ptint);color:var(--prim);font-weight:700;display:flex;align-items:center;justify-content:center}
+.co{font-weight:700;font-size:1.375rem;line-height:1.3;margin-top:0.5rem}.meta{font-size:1.0rem;color:var(--ink2);line-height:1.4;margin:0}.meta.a{color:var(--prim);font-weight:600;margin:0.375rem 0}
+hr{border:0;border-top:1px solid var(--border);margin:1.0rem 0}
+.title{font-weight:700;font-size:1.375rem;line-height:1.3}.desc{font-weight:700;font-size:1.0rem;margin:0.75rem 0}
+.for{background:var(--sub);border-radius:0.625rem;padding:0.75rem 1.0rem;margin-top:0.75rem;font-size:1.0rem}.for .l{color:var(--ink2)}.for b{font-weight:600}
+.items-l{font-size:1.0rem;color:var(--ink2);margin:1.0rem 0 0.5rem}
+.item{border:1px solid var(--border);border-radius:0.625rem;padding:0.75rem;display:flex;gap:0.75rem;align-items:center;margin-bottom:0.5rem;background:#fff}
+.av{flex:none;width:2.25rem;height:2.25rem;border-radius:99px;background:var(--ptint);color:var(--prim);font-weight:700;font-size:1.0rem;display:flex;align-items:center;justify-content:center}
+.item .t{flex:1;font-weight:600;line-height:1.35}.item .p{font-weight:400;font-size:1.0rem;color:var(--ink2)}
+.tag{font-size:0.875rem;font-weight:600;padding:0 0.625rem;border-radius:99px;line-height:1.5rem;background:var(--ntint);color:var(--nchip);white-space:nowrap;display:inline-block}.tag.tx{background:var(--oktint);color:var(--ok)}
+.edit{flex-direction:column;align-items:stretch}.edit .rm{margin-left:auto;font-size:1.375rem;color:var(--ink2);line-height:1}
+.step{display:flex;align-items:center;border:2px solid var(--prim);border-radius:0.625rem;height:3.0rem;width:120px;justify-content:space-between;padding:0 0.75rem;font-weight:600;color:var(--prim);align-self:flex-end}.step b{color:var(--ink)}.step i{font-style:normal;font-size:1.5rem}
+.rowc{display:flex;gap:0.75rem;align-items:flex-start;width:100%}.rowc .t{flex:1}
+.btn{min-height:3.5rem;border-radius:0.625rem;font-weight:600;display:flex;align-items:center;justify-content:center;border:2px solid var(--prim);background:var(--prim);color:#fff;width:100%;text-align:center;line-height:1.2}.btn.o{background:#fff;color:var(--prim)}.btn.add{margin-top:4px}
+.tot{background:var(--sub);border-radius:0.625rem;padding:0.75rem 1.0rem;margin-top:0.75rem}.tot .r{display:flex;justify-content:space-between;gap:0.5rem}.tot .r.g{border-top:1px solid var(--border);margin-top:0.5rem;padding-top:0.5rem;align-items:baseline}.tot .g b{font-size:2.0rem;line-height:1.2}.tot .g span{font-weight:600;font-size:1.0rem}
+.bar{background:#fff;border-top:1px solid var(--border);padding:0.75rem 1.0rem;display:flex;gap:0.75rem;flex-direction:column}.bar .row{display:flex;gap:0.75rem}
+.note{text-align:center;font-size:1.0rem;color:var(--ink2);line-height:1.4}
+.tabs{display:flex;justify-content:space-around;height:4.0rem;border-top:1px solid var(--border);background:#fff;font-size:0.875rem;color:var(--ink2);align-items:center}.tabs .on{color:var(--prim);font-weight:600}.tabs .add{background:var(--prim);color:#fff;border-radius:99px;padding:0.75rem 1.0rem;font-weight:600;margin-top:-16px}
+.banner{background:var(--ptint);border-radius:0.625rem;padding:0.75rem 1.0rem;display:flex;gap:0.75rem}.banner b{font-weight:600}.banner a{color:var(--prim);font-weight:600;display:block;margin-top:0.5rem}
+
+.item .t,.rowc .t{min-width:0;overflow-wrap:anywhere}.rm{flex:none}.tag{white-space:normal}.step{width:auto;gap:0.75rem}.tot .r{flex-wrap:wrap}.btn{padding:0 0.5rem}
+</style><body class=""><main><div class="banner"><span>ⓘ</span><div><b>This estimate was just updated.</b><br>Refresh the page to see the latest version.<a>Refresh</a></div></div><div class="sheet"><div class="logo">FH</div><div class="co">Frank’s Heating &amp; Air</div><p class="meta a">☎ (555) 010-2000</p><p class="meta">220 Main St, Austin, TX 78702</p><hr><div class="title">Estimate E-0001</div><p class="meta">Created 11/20/2026</p><div class="desc">Replace the kitchen faucet</div><div class="for"><div class="l">For</div><b>Linda Brown</b><div>14 Oak St, Austin, TX 78701</div><div>(555) 201-3344</div></div><div class="items-l">Items</div><div class="item"><div class="av">M</div><div class="t">Kitchen faucet<div class="p">$90.00 × 1</div></div><span class="tag tx">Taxable</span></div><div class="item"><div class="av">S</div><div class="t">Faucet installation<div class="p">$90.00 × 1</div></div><span class="tag">Not taxable</span></div><div class="tot"><div class="r"><span>Subtotal</span><span>$180.00</span></div><div class="r"><span>Sales tax (8.25%)</span><span>$7.43</span></div><div class="r g"><span>Total</span><b>$187.43</b></div></div></div></main><div class="bar"><div class="row"><div class="btn o">Reject</div><div class="btn">Approve</div></div></div><script>document.title=Math.ceil(document.body.getBoundingClientRect().height)</script></body>

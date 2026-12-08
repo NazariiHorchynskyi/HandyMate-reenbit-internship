@@ -117,15 +117,15 @@ src/client/
         │   │                         #   Visits: "No estimate yet." with Add estimate on an Active Job, or the Estimate's row; `add`, `opened`)
         │   ├── estimates/            # Estimates of a Job (Story 4.1), at /jobs/:jobId/estimates: estimate-form-page/ (the new Estimate form (Choose items opens the Item picker, reading My Items on each tap),
         │   │                         #   `new`, route `data.fullScreen`: "‹ Job" through `HeaderBack.run`, Cancel and Save, "Discard changes?", the
-        │   │                         #   save and conflict banners), estimate-page/ (the Estimate screen, `:id`: the status chip, the comment, the sheet, the footer;
+        │   │                         #   save and conflict banners; the same page is also the edit form at `:id/edit` and, from 4.11-T2, the revise form at `:id/revise` (route `data` key `REVISE_DATA_KEY`): a Rejected Estimate with the Customer's comment pinned on top, no Delete, Save active with no changes, `estimate.not_revisable` closes it), estimate-page/ (the Estimate screen, `:id`: the status chip, the comment, the sheet, the footer;
         │   │                         #   Generate link, Copy link), estimate-footer/ (the sticky bar by status and link: Generate link, "works until" and Copy link,
-        │   │                         #   Revise), estimate-link-field/ (after a refused copy: the hint and the read-only box with the link, right after the sheet,
+        │   │                         #   Revise, which opens `:id/revise`), estimate-link-field/ (after a refused copy: the hint and the read-only box with the link, right after the sheet,
         │   │                         #   as tall as the link), estimate-comment/ ("Dana asked:" and the quoted comment), estimate-sheet/ (the printed form
         │   │                         #   shared by both and the Customer's page, no status chip; `items` model; `callablePhones`: the company phones as tel: links), estimate-line/ (a Line item row: read-only on the saved Estimate, editable on the form with the − / + stepper and ✕; `EstimateLineItem` in estimate-views.ts),
         │   │                         #   estimate-totals/ (Subtotal, the tax line "Sales tax (8.25%)" only when there is tax, Total, "Approved on"), estimate-money.ts
         │   │                         #   (estimateTotals: whole cents, half-up as the server; formatRate), estimate-draft.service.ts (the form's
-        │   │                         #   Line items kept over the trip to Tax & Time zone; provided by the shell), estimate.service.ts (create, get, update, delete, generateLink, the Job, the profile),
-        │   │                         #   estimate-views.ts, estimates.routes.ts, estimates.testing.ts (spec helpers);
+        │   │                         #   Line items kept over the trip to Tax & Time zone; provided by the shell), estimate.service.ts (create, get, update, revise, delete, generateLink, the Job, the profile),
+        │   │                         #   estimate-views.ts (also `REVISE_DATA_KEY`, shared by the route and the form page), estimates.routes.ts, estimates.testing.ts (spec helpers);
         │   │                         #   the Customer's page of an Estimate link (4.7-T2): customer-estimate.routes.ts (`/e/:token`, public; tab title "Estimate E-0001 from {business}"),
         │   │                         #   customer-estimate-page/ (the sheet with call links, "You approved this estimate on …", "You rejected this estimate on …" or Reject and Approve (Approve: the confirm dialog
         │   │                         #   with the number and Total in its content slot; Reject: a compact sheet with the comment, at most 1,000 characters after trimming; the answer is shown from the `200` body), the "just updated" banner from a 60-second version check while visible (stopped while the banner is up and after 60 idle minutes), the expired, canceled and
