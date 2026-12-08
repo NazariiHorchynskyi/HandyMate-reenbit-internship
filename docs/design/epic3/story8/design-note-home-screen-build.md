@@ -153,3 +153,30 @@ Your call; comparison from earlier build tasks: Choose customer build (3.2) abou
 - **Manual check:** not done in this session (no browser tools); the developer checks at 360 × 800 and 200% text against `layouts/home/`.
 - **PR size:** about +1,700 lines with this note, over 1,200, so two stacked PRs: (1) this note and the shell commit, about +600 / −130 (with +260 of tests); (2) the Home page commit, about +1,080 / −30 (with +220 of tests; the page and card styles are about 270).
 - **Actual:** about 1 h 10 min (2026-11-30, about 18:40–19:50), including the three stops and both reviews, without the manual check; the estimate was 2 h.
+
+## 10. BUG-011 (#385)
+**The bug** (QA, 2 Dec 2026): Add job is not in the middle of the bottom bar. With decision 8 each item was as wide as its words, spread with `space-around`, so the short Home and Jobs stood closer together than Customers and More, and Add job was 32 px left of the middle at every width (on 390 px: 138 px from the left edge, 170 px from the right). DESIGN.md › Tab bar and Story 3.1 AC1 say Add job is in the middle of the bar. At 200% text the bar also made the page 480 px wide (QA report 4.1-T2, O1): each item kept at least the 48 px tap target in `rem`, 96 px at a 32 px font.
+
+**What changes in decision 8** (`main-nav.scss`, the bar only; the rail from 1024 px is unchanged):
+- Five fixed columns: `repeat(2, minmax(0, 1fr)) fit-content(calc(100% - 17rem)) minmax(0, 1.25fr) minmax(0, 0.75fr)`. The left half (Home, Jobs) and the right half (Customers, More) are 2fr each with no minimum, so they are always equal and Add job is always in the middle.
+- **Not four equal tab columns:** those would need about 414 px to keep "Customers" (83 px with its padding) whole; it broke mid-word at 320, 360 and 390 px when measured. The developer chose equal halves instead (2 Dec): Home and Jobs equal, Customers 1.25fr and More 0.75fr.
+- Add job takes its one-line width until each half would be under 8.5rem (what "Customers" needs at 1.25fr); at 320 px its label wraps between its words ("Add / job"), never inside one. Its `min-width: min(100%, 84px)` is gone: it made the pill 48 px wide at large text and cut its label.
+- The bar clips what is wider than it (`overflow-x: clip`), so a large-text icon never widens the page.
+
+**Measured** in Chrome (device emulation, the local stack), on Jobs, Home and More (the same on all three). Left and right gap are from each screen edge to Add job; "page" is the page's scroll width.
+
+| Width × text | Left gap | Right gap | Labels | Page |
+| --- | --- | --- | --- | --- |
+| 320 × normal | 133 | 133 | one line and whole; "Add / job" on two lines | 320 |
+| 360 × normal | 139.1 | 139.1 | one line, whole | 360 |
+| 390 × normal | 154.1 | 154.1 | one line, whole | 390 |
+| 430 × normal | 174.1 | 174.1 | one line, whole | 430 |
+| 320 × 200% | 106 | 106 | tab labels break mid-word (known bug); "Add / job" whole | 320 |
+| 360 × 200% | 126 | 126 | the same | 360 |
+| 390 × 200% | 141 | 141 | the same | 390 |
+| 430 × 200% | 161 | 161 | the same | 430 |
+| 1024 × normal and 200% | the rail, unchanged | | | no wider than the window |
+
+Before the fix (Jobs): 390 × normal 138 / 170; 320–430 × 200% the page was 480 px wide. Every tap target at normal text is at least 48 px wide (More 50 px at 320, Add job 54 × 53 px at 320) and 63 px high. At 200% the bar is still too short for its wrapped labels and the More icon is cut by a few pixels at 320 px: the known `main-nav` large-text bug, not this one.
+
+**Tests:** `npm run check` passes (146 files, 2,770 tests) with no test changed; jsdom can't measure layout, so the table above is the check.

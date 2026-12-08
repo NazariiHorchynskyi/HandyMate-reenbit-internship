@@ -6,8 +6,9 @@
         @for (row of section.rows; track row.path) {
           <li class="item">
             <a class="row" [routerLink]="row.path">
-              <span>{{ row.label }}</span>
-              <app-icon name="chevron-right" />
+              <app-icon class="row-icon" [name]="row.icon" />
+              <span class="label">{{ row.label }}</span>
+              <app-icon class="chevron" name="chevron-right" />
             </a>
           </li>
         }

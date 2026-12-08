@@ -49,11 +49,11 @@ export function cutPastedCountryCode(event: ClipboardEvent): void {
 
 /**
  * The phone numbers of a form, one row each (Design Note 2.1-T3): a labelled `type="tel"` input with the phone
- * keypad, **Remove** on every row but the first, and **+ Add phone** while there are fewer than `max` rows.
+ * keypad, **Remove** on every row but the first, and **Add phone** while there are fewer than `max` rows.
  *
  * It knows nothing about the form's model: the parent gives the rows as `FieldTree<string>[]` and changes its own
  * model on `add` and `remove(index)`. The texts under each row come from the parent (`errors`), which decides when
- * they show. A pasted leading `+1` is cut. Focus goes to the new row after **+ Add phone** and to **+ Add phone**
+ * they show. A pasted leading `+1` is cut. Focus goes to the new row after **Add phone** and to **Add phone**
  * after **Remove**.
  *
  * The ids are `{idPrefix}-1`, `{idPrefix}-2`, … for the inputs and `{idPrefix}-1-error`, … for the texts.
@@ -109,7 +109,7 @@ export function cutPastedCountryCode(event: ClipboardEvent): void {
         [disabled]="disabled()"
         (click)="addRow()"
       >
-        + Add phone
+        Add phone
       </button>
     }
   `,
@@ -121,7 +121,7 @@ export class PhoneList {
   readonly fields = input.required<readonly FieldTree<string>[]>();
   /** The texts to show under each row (same order as `fields`); a missing entry is no text. */
   readonly errors = input<readonly (readonly string[])[]>([]);
-  /** The most rows there can be: **+ Add phone** goes away at this number. */
+  /** The most rows there can be: **Add phone** goes away at this number. */
   readonly max = input.required<number>();
   /** The first row is required: its label gets a `*` hidden from screen readers. */
   readonly requiredFirst = input(false);
@@ -131,10 +131,10 @@ export class PhoneList {
   readonly idPrefix = input.required<string>();
   /** The browser's autofill hint. The default is the user's own number; a form of other people's numbers says `off`. */
   readonly autocomplete = input('tel-national');
-  /** Disables **Remove** and **+ Add phone**, for a form that is saving. */
+  /** Disables **Remove** and **Add phone**, for a form that is saving. */
   readonly disabled = input(false);
 
-  /** **+ Add phone** was tapped: the parent adds an empty row to its model. */
+  /** **Add phone** was tapped: the parent adds an empty row to its model. */
   readonly add = output<void>();
   /** **Remove** was tapped on the row with this index: the parent drops it from its model. */
   readonly remove = output<number>();

@@ -175,7 +175,7 @@ describe('EstimateFormPage: tax and totals', () => {
     await settle();
   }
 
-  /** Puts Line items on the form through the Estimate sheet, as the 4.1-T2 tests do. */
+  /** Puts Line items on the form through the Estimate sheet, each with a local row id as the sheet holds them. */
   async function giveItems(items: readonly CreateEstimateItemRequest[]): Promise<void> {
     const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet));
     expect(sheet, 'the Estimate sheet on the form').not.toBeNull();

@@ -107,33 +107,33 @@ describe('PhoneList', () => {
     expect(host().model().phones).toEqual(['(555) 234-5678']);
   });
 
-  it('adds rows up to max and removes all but the first, moving the focus; Remove and + Add phone are disabled while the form is saving', async () => {
+  it('adds rows up to max and removes all but the first, moving the focus; Remove and Add phone are disabled while the form is saving', async () => {
     expect(buttons('Remove')).toHaveLength(0);
 
-    buttons('+ Add phone')[0].click();
+    buttons('Add phone')[0].click();
     await settle();
     expect(host().added()).toBe(1);
     expect(inputs()).toHaveLength(2);
     expect(document.activeElement).toBe(inputs()[1]);
 
-    buttons('+ Add phone')[0].click();
+    buttons('Add phone')[0].click();
     await settle();
     expect(buttons('Remove').map((b) => b.getAttribute('aria-label'))).toEqual([
       'Remove second phone',
       'Remove third phone',
     ]);
     expect(inputs()).toHaveLength(3);
-    expect(buttons('+ Add phone')).toHaveLength(0);
+    expect(buttons('Add phone')).toHaveLength(0);
 
     buttons('Remove')[0].click();
     await settle();
     expect(host().removed()).toEqual([1]);
     expect(inputs()).toHaveLength(2);
-    expect(document.activeElement).toBe(buttons('+ Add phone')[0]);
+    expect(document.activeElement).toBe(buttons('Add phone')[0]);
 
     host().disabled.set(true);
     await settle();
-    expect(buttons('+ Add phone')[0].disabled).toBe(true);
+    expect(buttons('Add phone')[0].disabled).toBe(true);
     expect(buttons('Remove')[0].disabled).toBe(true);
   });
 

@@ -19,6 +19,10 @@ inputDocuments:
   - '_bmad-output/planning-artifacts/stories/My Items_Stories_2026.11.19.md' # Stories 2.4–2.5 approved by the client 2026-11-19 (PDF My Items_2026.11.19.pdf); cited as "MI19 2.x §n"; its section "Note for Estimates and Invoices" is cited as "MI19 Note"
   - '_bmad-output/planning-artifacts/MVP Scope_2026.11.20.md' # MVP Scope v1.1, agreed with the client on 20 Nov 2026; cited as "MVP Scope v1.1 <feature row or section>"
   - '_bmad-output/planning-artifacts/Meeting with client_MVP_2026.11.21.md' # 20 Nov 2026 client meeting transcript; cited as "M20 mm:ss"
+  - '_bmad-output/planning-artifacts/stories/Navigation_User_Story_2026.12.01.md' # Story 1.6 Navigation, 1 Dec 2026
+  - '_bmad-output/planning-artifacts/stories/Epic4_Estimates_User_Stories_2026.11.30.md' # Epic 4 user stories, approved 1 Dec 2026; cited as "E4S 4.n"
+  - '_bmad-output/planning-artifacts/#4_Client Meeting Pres_2026.12.04.pdf' # Invoices presentation approved at the client meeting of 4 Dec 2026; slides; cited as "D4 slide n"
+  - '_bmad-output/planning-artifacts/#4_Client Meeting Notes_2026.12.04.md' # transcript of the client meeting of 4 Dec 2026; cited as "D4 mm:ss"
 notes:
   - 'No architecture document exists. Agreed with the user on 10/28/2026 to proceed without it; stories that need a technical decision are tagged [NEEDS-ARCH].'
   - 'Inline [OQ-n] tags come from PRD §11 and mark requirements built on unconfirmed client answers.'
@@ -28,8 +32,11 @@ notes:
   - 'Updated 2026-11-06 per the 26 Oct 2026 call (T 27:03, T 48:16, T 57:49, T 51:40): cash and check recording removed (FR51, FR52; Stories 5.5 and 5.6 removed, Payments log moved to Story 8.8, Epic 5 Stories renumbered), OQ-1 and OQ-28 withdrawn, OQ-42 added.'
   - 'Updated 2026-11-13 per the client meeting of 12 Nov 2026 (#3_Decisions_meeting_2026.11.12.md, slides #3_Client Meeting Pres_2026.11.12.pdf, transcript #3_Client Meeting Notes_2026.11.12.md) and Updated error messages_2026.11.13.md: Confirm password on sign-up and reset, sign-in and reset messages, account-not-found rule, sign-out and after-reset behaviour, logo up to 1 MB, Customer field rules with On-site contact, duplicate phone warning, Customer list rules, archive instead of delete, dark theme request (OQ-43), Story 1.2 AC2 and AC3 texts.'
   - 'Updated 2026-11-19 per the client-approved My Items stories (stories/My Items_Stories_2026.11.19.md, PDF My Items_2026.11.19.pdf): My prices renamed My Items; Type (Service / Material) with an S / M badge; three-dot menu; multi-select Item picker; destructive confirm dialog with side-by-side buttons; search from the first character app-wide (FR12, FR16, FR17, UX-DR8, UX-DR15, UX-DR20, UX-DR45, UX-DR46; Stories 2.2, 2.4, 2.5). Product name HandyMate agreed with the client on 2026-11-18.'
-  - 'Updated 2026-11-23 per the client meeting of 20 Nov 2026 (Meeting with client_MVP_2026.11.21.md) and MVP Scope v1.1 (MVP Scope_2026.11.20.md): Home tab and Add job in the navigation (no Calendar tab); Jobs created only with Add job; Visits (date, time, purpose) moved into Epic 3 as Story 3.5 (was 7.1; Story 3.3 since 24 Nov 2026); Home with upcoming Visits (new Story 3.6; Story 3.8 since 24 Nov 2026); Job statuses Active / Completed / Canceled; Job list grouped by visit date with search; one screen for all Estimates and Invoices (Story 4.11; Story 5.7 merged into it); Estimates and Invoices created inside the Job and shared by a generated and copied link instead of email, no Sent status, up to 20 Line items, links work 7 days; Line items look like My Items rows (MI19 Note); Draft Invoice created automatically on approval; simulated Payment page and cash marking (new Story 8.9); Expenses with title and amount only; Profit = Invoiced before tax − Expenses, no Expected profit; sign-out of all other devices immediately after a password change or reset. Release 2: Subscription, Trial and Read-only mode, Admin, real card payments, Payout account, refunds and duplicates, month calendar, dark theme, Customer history, changing the account email, the Sent status. Out of the MVP: Photos, sending by email, Needs you cards, copying Documents, Estimate vs Invoice comparison, Pay directly box, Payments log, weekly and monthly Profit overview. US spelling "Canceled" everywhere. `[OPEN — OQ-n]` marks a detail still open in PRD §11 (OQ-44 to OQ-68).'
+  - 'Updated 2026-11-23 per the client meeting of 20 Nov 2026 (Meeting with client_MVP_2026.11.21.md) and MVP Scope v1.1 (MVP Scope_2026.11.20.md): Home tab and Add job in the navigation (no Calendar tab); Jobs created only with Add job; Visits (date, time, purpose) moved into Epic 3 as Story 3.5 (was 7.1; Story 3.3 since 24 Nov 2026); Home with upcoming Visits (new Story 3.6; Story 3.8 since 24 Nov 2026); Job statuses Active / Completed / Canceled; Job list grouped by visit date with search; one screen for all Estimates and Invoices (Story 4.11; Story 5.6 merged into it); Estimates and Invoices created inside the Job and shared by a generated and copied link instead of email, no Sent status, up to 20 Line items, links work 7 days; Line items look like My Items rows (MI19 Note); Draft Invoice created automatically on approval; simulated Payment page and cash marking (new Story 8.9); Expenses with title and amount only; Profit = Invoiced before tax − Expenses, no Expected profit; sign-out of all other devices immediately after a password change or reset. Release 2: Subscription, Trial and Read-only mode, Admin, real card payments, Payout account, refunds and duplicates, month calendar, dark theme, Customer history, changing the account email, the Sent status. Out of the MVP: Photos, sending by email, Needs you cards, copying Documents, Estimate vs Invoice comparison, Pay directly box, Payments log, weekly and monthly Profit overview. US spelling "Canceled" everywhere. `[OPEN — OQ-n]` marks a detail still open in PRD §11 (OQ-44 to OQ-68).'
   - 'Updated 2026-11-24 per the Jobs stories of 24 Nov 2026 (Stories 1–7), the client decisions of 24 Nov 2026 (the Customer''s phone isn''t required; a Job has up to 5 Visits; the Estimates and Invoices button is removed from the Jobs screen) and the BA decision of 24 Nov 2026 on capital letters (sentence case for UI texts on the Provider''s screens; Active, Completed and Canceled always capitalised; the 6 Nov rule on capitalising Job, Estimate and Invoice revoked): Epic 3 rebuilt as Stories 3.1–3.8 (3.1 Add job & New Job form, 3.2 Choose or add a Customer, 3.3 Visits, 3.4 The Job screen, 3.5 Job statuses, 3.6 Edit or delete a Job, 3.7 Jobs list, 3.8 Home, was 3.6); Epics 4–6 aligned with the Job screen; OQ-44, OQ-52, OQ-53, OQ-69, OQ-70 and OQ-71 closed, OQ-49, OQ-62 and OQ-67 partly answered, OQ-72 to OQ-79 added; later the same day OQ-72 to OQ-78 were closed and OQ-80 was added and closed (BA decisions, 24 Nov 2026), OQ-79 stays open. Updated 2026-11-25 per the BA decisions of 25 Nov 2026: New job is a bottom sheet and Add visit / Edit visit replace its content; the no-match button "Add '{text}' as a new customer" without "+" on both Customer lists and only it fills the Name; duplicate phone from Choose customer: Choose {name} / Save anyway; a Visit may run past midnight ("(next day)"); text over a limit shows "This is too long. Please shorten it." on Save; the Job screen's data model and empty states are built with Epic 3; a Canceled Job's Profit uses the canceled Invoice. Cited as "(client decision, 24 Nov 2026)" and "(BA decision, 24 Nov 2026)".'
+  - 'Updated 2026-12-01 per the Epic 4 user stories approved on 1 Dec 2026 (stories/Epic4_Estimates_User_Stories_2026.11.30.md, PDFs stories/Story4.N_Mockups_2026.12.01.pdf): Epic 4 replaced word for word by Stories 4.1–4.14 (Estimate form, Line items, Tax and totals, Edit and delete, One per Job, Estimate screen and link, Customer page, Approve, Reject, Email, Revise, Canceled with the Job, Estimates list, Add from the list); the Estimate status Draft is now Pending and Not approved is Rejected; FR26–FR36, FR40, FR45, UX-DR14, 17, 20, 38, 41–43, 48 and references in Epics 3 and 5 updated; FR33 not needed; old Story 4.8 out of the MVP; Story 5.6 is the Invoices tab.'
+  - 'Updated 2026-12-01 per Story 1.6 (stories/Navigation_User_Story_2026.12.01.md): Story 1.6 replaced word for word; no notification bell; "‹ <previous screen>" in the header; More has Work (Estimates & Invoices, My Items) and Settings; FR68, UX-DR7, UX-DR8 and Story 3.7 updated.'
+  - 'Updated 2026-12-07 per the Invoices presentation approved at the client meeting of 4 Dec 2026 (#4_Client Meeting Pres_2026.12.04.pdf, transcript #4_Client Meeting Notes_2026.12.04.md) and the BA decisions of 7 Dec 2026: Epic 5 rewritten (Stories 5.1, 5.2, 5.4, 5.5, 5.6 rewritten; 5.7–5.12 added; 5.3 unchanged, out of the MVP; the former Story 5.6 Compare the Estimate and the Invoice removed, BA decision, 7 Dec 2026, and Stories 5.7–5.13 renumbered 5.6–5.12); Invoice statuses Pending, Rejected, Paid, Canceled (no Draft); "Created" instead of "Issued"; three ways to create an Invoice; Customer reject and Revise; delete only a Pending Invoice; Paid in cash (Story 8.9) with a pop-up, also for checks; the Payment page kept; link states for Estimates and Invoices (Stories 4.7, 4.11, 4.12, 5.10); stacked delete pop-up (UX-DR15, Story 4.4 Keep estimate); "An invoice was issued for this estimate" and Open invoice removed; FR20, FR25, FR37, FR40–FR43, FR45, FR48, FR51, FR56, UX-DR11, UX-DR15, UX-DR28, UX-DR29, UX-DR40, UX-DR41, UX-DR43, Epic 3 and Epic 8 wording updated; OQ-48 and OQ-51 closed.'
 ---
 
 # camp-2026-mmartsinko - Epic Breakdown
@@ -141,7 +148,7 @@ FR18: A Provider creates a Job only with **Add job** in the navigation (MVP Scop
 
 FR19: Removed (v9). Estimates and Invoices are created inside a Job; there's no automatic Job and no "Add to the open job?" prompt (MVP Scope v1.1 Job actions, Invoice management and actions; M20 6:12). One Estimate and one Invoice per Job (MVP Scope v1.1 Job card). The ID stays reserved.
 
-FR20: A Job is **Active** when created. It becomes **Completed** automatically when its Invoice is Paid (FR21), and the Provider can set it to **Canceled** by hand. Canceling a Job cancels its Estimate and Invoice (MVP Scope v1.1 Job status, Estimate status, Invoice status; M20 5:43). There is no manual Completed; the payment date is recorded; a Completed Job can't be edited, deleted or canceled; a Canceled Job can be moved back to Active without a confirmation, and its Estimate and Invoice become Draft, so the earlier approval no longer counts; the cancel date is recorded (BA decision, 24 Nov 2026).
+FR20: A Job is **Active** when created. It becomes **Completed** automatically when its Invoice is Paid (FR21), and the Provider can set it to **Canceled** by hand. Canceling a Job cancels its Estimate and Invoice (MVP Scope v1.1 Job status, Estimate status, Invoice status; M20 5:43). There is no manual Completed; the payment date is recorded; a Completed Job can't be edited, deleted or canceled; a Canceled Job can be moved back to Active without a confirmation, and its Estimate and Invoice become Pending, so the earlier approval no longer counts; their links show "This link has expired." until the Provider taps Generate link, then the same link works 7 days again; the cancel date is recorded (BA decision, 24 Nov 2026; D4 slide 11; BA decision, 7 Dec 2026).
 
 FR21: When a Job's Invoice becomes Paid, through the link or marked as paid in cash, the Job changes to Completed automatically (T 1:58:34; MVP Scope v1.1 Job status, Customer pays the invoice).
 - Open: whether the app also asks "Is the job completed?" (OQ-33).
@@ -153,23 +160,19 @@ FR22: A Provider can add, edit and delete Visits on a Job; a Job can have severa
 - Visits live only inside a Job (M20 20:03; MVP Scope v1.1 Job card). Open: add a Visit to the phone's calendar (OQ-34).
 - Out of scope: calendar invites for the Customer (T 1:05:43), repeating Visits `[OQ-10]`.
 
-FR23: **The comparison is out of the MVP** (not in MVP Scope v1.1). The Job screen shows the Customer, the Visits, the Estimate and the Invoice (T 1:57:01), the Expenses, and Profit (FR58). Comparison rules `[ASSUMPTION — layout]`:
-- Estimate and Invoice side by side;
-- each Invoice Line item copied from the Estimate keeps a link to its source line;
-- lines marked Added, Removed or Changed (quantity or price), with the difference in total;
-- with only one Document, it's shown alone.
+FR23: The Job screen shows the Customer, the Visits, the Estimate and the Invoice (T 1:57:01), the Expenses, and Profit (FR58). Comparing the Estimate and the Invoice is removed (BA decision, 7 Dec 2026).
 
 FR24: A Provider sees Jobs in three tabs, **Active**, **Completed** and **Canceled** (M20 5:24–5:40; MVP Scope v1.1 Job list view). Each row shows the Job description, the Customer, the address (hidden when the Job has none), the visit date and the purpose of that Visit on its own line; about 5 Jobs fit on one phone screen (a layout target) and the rest are seen by scrolling. There are no filters or other sorting (MVP Scope v1.1 Job list view; M20 1:57). A Job always has at least one Visit; the Active tab groups Jobs by their next Visit into Today, Tomorrow, Later this week, Next week and Upcoming (after next week), the week starting on Monday; Jobs whose Visits have all passed and that aren't paid go under a Not paid band by their last Visit date, most recent first; the Completed tab is sorted by payment date and the Canceled tab by cancel date, newest first; search matches part of the Job description or of the Customer's name or phone, only in the open tab (BA decision, 24 Nov 2026).
 - The status of the linked Estimate and Invoice isn't shown on the Job row: Release 2 (MVP Scope v1.1 Postponed Functionality).
 
-FR25: A Provider can delete a Job only if its Estimate and Invoice, if any, are Drafts (MVP Scope v1.1 Job actions; M20 1:57, 5:43). This deletes its Visits, draft Documents and Expenses, after a confirmation. Whether a Draft whose link was generated still counts `[OPEN — OQ-50]`.
+FR25: A Provider can delete a Job only if its Estimate and Invoice, if any, are Pending (BA decision, 7 Dec 2026; was: Drafts; MVP Scope v1.1 Job actions; M20 1:57, 5:43). This deletes its Visits, draft Documents and Expenses, after a confirmation. Whether a Draft whose link was generated still counts `[OPEN — OQ-50]`.
 
 **4.6 Estimates** (T 44:08, T 1:32:28, T 1:35:20; UJ-1, UJ-2)
 
-FR26: A Provider creates an Estimate inside a Job (M20 6:12; MVP Scope v1.1 Estimate management and actions). The Customer's name, address and phone are taken from the Job and can't be edited on the Estimate (MVP Scope v1.1 Estimate management and actions; M20 6:12).
+FR26: A Provider creates an Estimate inside a Job, or from the Estimates tab of Estimates & Invoices by choosing an Active Job with no Estimate and no Invoice (E4S 4.1, 4.14; M20 6:12; MVP Scope v1.1 Estimate management and actions). The Customer's name, address and phone are taken from the Job and can't be edited on the Estimate. The Estimate form is a full screen laid out like the page the Customer will see, saved only with Save as **Pending**; there is no Preview and no autosave (E4S 4.1; BA decision, 30 Nov 2026).
 - **Out of the MVP** (not in MVP Scope v1.1): creating from a Customer card (FR14 removed) and copying an earlier Estimate. Was: by copying any earlier Estimate; if the Customer of the copied Estimate is archived, the copy's Customer field is empty (M12 D6). A copy brings the Line items and tax, but not the status, comments or Customer links `[ASSUMPTION]`.
 
-FR27: Each Line item is picked from the Catalog or typed in, with quantity and unit price editable on the Document. Tax name and rate are pre-filled from Tax settings (FR3) and changeable on this Document only (T 43:06, T 43:17; TAX-4); Estimates and Invoices work the same (TAX-3). The Document shows subtotal, tax (with its name) and total in USD:
+FR27: Line items are picked from the Catalog, several at once, with **Choose items**, or added with **Add new item** (FR17); the quantity is changed with − / +, and the name, unit price and tax status come from the item and aren't edited on the Document (E4S 4.2; BA decision, 30 Nov 2026). The tax name and rate come only from Tax settings (FR3) and can't be changed on the Document; the rate is fixed on the Estimate at Save (E4S 4.3; BA decision, 30 Nov 2026; was: changeable on this Document only, TAX-4). Estimates and Invoices work the same (TAX-3). The Document shows subtotal, tax (with its name) and total in USD:
 - each Line item is marked taxable or not taxable (TAX-2);
 - tax is calculated on the taxable Line items only and added on top (TAX-1);
 - Open: whether a new Line item is taxable by default (OQ-39);
@@ -178,65 +181,65 @@ FR27: Each Line item is picked from the Catalog or typed in, with quantity and u
 - up to 20 Line items per Estimate or Invoice (MVP Scope v1.1 Estimate management and actions; M20 6:32);
 - each Line item shows its S / M Type mark and its taxable mark, also on the Customer's view (MVP Scope v1.1 Estimate card). In the editor, each Line item looks like a row in My Items: the round Type badge on the left, the Item name in bold with the price below it, and the tax status chip on the right (MI19 Note);
 - a Line item added by hand can be saved to My Items; "Save to My Items" is ticked by default (MVP Scope v1.1 Estimate management and actions; M20 6:32; FR17);
-- a **Preview** action shows the Document as the Customer will see it (MVP Scope v1.1 Estimate management and actions);
-- the Document can't be saved without a tax rate, and a notification prompts the Provider to fill in the tax form (MVP Scope v1.1 Estimate management and actions, Invoice management and actions). Whether 0% is valid, which form and the prompt text `[OPEN — OQ-47]`.
+- there is no separate Preview: the Estimate form and screen look like the page the Customer will see (E4S 4.1, 4.6; was: a Preview action);
+- a Document with a Taxable Line item can't be saved while the tax rate in Settings isn't set up or is 0%: on **Save** the pop-up "Set up tax rate" with **Go to Settings** shows; with no Taxable item, 0% is fine and there's no tax line (E4S 4.3; BA decision, 30 Nov 2026; closes OQ-47).
 - Out of scope: discounts (T 1:33:00; M20 6:32), deposits (T 48:16; M20 6:32), several price options (T 1:31:18; MVP Scope v1.1 Estimate management and actions), Photos on Estimates (T 44:08).
 
 FR28: A Provider can generate the Estimate's Customer link and copy it, then share it outside the app in any way, for example by text message, a messenger or email (MVP Scope v1.1 Send an estimate; M20 7:13).
 - Sending by email from the app is out of the MVP (MVP Scope v1.1 Send an estimate).
 - There's no "Sent" status in the MVP: the app can't confirm the link was sent (Release 2, MVP Scope v1.1 Postponed Functionality).
-- A link works for 7 days (MVP Scope v1.1 Revise and resend, Non-functional requirements). What an expired link shows and whether a new link can be generated `[OPEN — OQ-66]`.
+- A link works for 7 days (MVP Scope v1.1 Revise and resend, Non-functional requirements); then it shows "This link has expired.", and the Provider taps **Generate link** again on the same Estimate: the same link works for another 7 days, with the same number and status (E4S 4.6, 4.7; BA decision, 7 Dec 2026; closes OQ-66 for Estimates).
+- One link per Estimate always shows the latest version; an open page asks to refresh. **Copy link** shows the toast "Link copied." (E4S 4.6).
 - An Estimate has no work date; the date is agreed outside the app and lives only on the Visit (T 1:01:54; TN Q-44).
 - Open: notes field (OQ-35).
 - Was (PRD v8): send to the Customer's email in one tap; Sent when the email service accepts it; bounce marks the Version Not delivered; Resend. These are out of the MVP with email sending.
 
-FR29: Every send of a Document stores an unchanged Version (Line items, tax, totals, Company profile, Customer name, email and Address). The Customer link points to that Version. When a newer Version is sent, older links show "This document was updated. Check your email for the latest version", with no prices and no action buttons `[ASSUMPTION]`. Without a Send action, what creates a Version and what an older link shows `[OPEN — OQ-48]`.
+FR29: One Customer link per Estimate always shows the latest version, also after edits and Revise; a page that is open shows "This estimate was just updated." with **Refresh**. The Customer's answer is recorded with the version and the date (E4S 4.6, 4.7; BA decision, 26 Nov 2026; closes OQ-48 for Estimates; was: every send stores a Version and older links show "This document was updated").
 - The Provider can view earlier Versions read-only `[ASSUMPTION]`.
 - Each Customer response records the Version, date and time, IP address, browser and any comment `[ASSUMPTION]` (addendum: electronic acceptance).
 
 FR30: Through the Customer link, the Customer sees the Version (Company profile, Line items, tax and total) on any phone or computer, with no account or login (T 1:43:24). The Customer block shows the Customer's name, address and phone (MVP Scope v1.1 Estimate card); whether the Customer's email stays `[OPEN — OQ-57]`. The link also opens inside messaging and email apps (MVP Scope v1.1 Non-functional requirements).
 
-FR31: On the Customer link, the Customer can tap Approve, or Reject with a comment explaining what's wrong (T 21:33, T 1:35:20; MVP Scope v1.1 Estimate approval; M20 7:13). Each needs a second confirmation tap. The date and time of the answer are recorded (MVP Scope v1.1 Estimate approval). No signature or name entry (T 21:33).
+FR31: On the Customer link, the Customer can tap Approve, or Reject with a comment explaining what's wrong (T 21:33, T 1:35:20; MVP Scope v1.1 Estimate approval; M20 7:13). Each needs a second step: Approve asks "Approve this estimate?" with **Yes, approve** and **Not yet**; Reject opens a sheet where the comment is required (E4S 4.8, 4.9). The date and time of the answer are recorded (MVP Scope v1.1 Estimate approval). No signature or name entry (T 21:33).
 - The rejection comment is required, plain text, up to 1,000 characters `[ASSUMPTION: the client said "we ask the customer to fill in the field"]`.
 - After a response, the link shows the result and no buttons.
 - No counter-offer field: the Customer can't propose a price or a Visit date (BR-19; T 1:33:00, T 1:01:54; TN Q-22, Q-36, Q-39, Q-44).
 
 FR32: When a Customer approves or rejects, the Provider gets an email (FR56) with the Customer, the result, the total and any comment (MVP Scope v1.1 Email notifications). An approval prompts them to schedule the work (T 1:01:54).
 
-FR33: Before the Customer responds, a Provider can withdraw a Sent Estimate. It returns to Draft and its link shows "This estimate was withdrawn" `[ASSUMPTION]`. Without a Sent status, whether Withdraw is still needed `[OPEN — OQ-48]`.
+FR33: Not needed (1 Dec 2026): there's no Sent status, and a Pending Estimate is edited directly (E4S 4.4). The ID stays reserved. Was: withdraw a Sent Estimate back to Draft.
 
-FR34: A Provider can edit a Rejected Estimate, with the Customer's comment shown, and share a new link with the Customer, who answers again (T 1:33:00; M20 7:13; MVP Scope v1.1 Revise and resend). The status after a revision `[OPEN — OQ-49]`.
+FR34: A Provider revises a Rejected Estimate with **Revise**: the form opens with the Customer's latest comment pinned on top; Save makes it **Pending** again with the same number, created date and link (the 7 days aren't extended); Cancel keeps it Rejected (E4S 4.11; M20 7:13; MVP Scope v1.1 Revise and resend; closes OQ-49).
 
-FR35: An Estimate becomes **Canceled** automatically when its Job is canceled (MVP Scope v1.1 Estimate status; M20 7:13). Its link shows "This estimate was canceled" `[ASSUMPTION]`.
+FR35: An Estimate becomes **Canceled**, whatever its status, Approved too, when its Job is canceled; there's no separate action to cancel it. Its link shows "This estimate was canceled." When the Job is moved back to Active, the Estimate is **Pending** again and an earlier approval no longer counts (E4S 4.12; MVP Scope v1.1 Estimate status; M20 7:13).
 
-FR36: A Provider can open a separate screen listing all Estimates and Invoices, shown separately and sorted by issue date (MVP Scope v1.1 Job list view; M20 1:57). Its button is removed from the Jobs screen (client decision, 24 Nov 2026); where the screen is reached from is open (most likely More; to be discussed) `[OPEN — OQ-79]`. Only a Draft Estimate can be deleted (MVP Scope v1.1 Delete an estimate; M20 7:13).
+FR36: More → **Estimates & Invoices** opens one screen with two tabs, Estimates and Invoices (E4S 4.13; closes OQ-79). The Estimates tab lists all the Provider's Estimates as cards grouped by the created date, newest first, with a status label; search by the Customer's name or the Job title; a line with how many there are (or how many are found), with no total; **Add estimate** at the bottom (E4S 4.14). Only a Pending Estimate can be deleted, from its form (E4S 4.4).
 - Copying an Estimate is out of the MVP (not in MVP Scope v1.1).
 - Note: extra work found after approval must not continue without approval (T 24:37). How it's approved is OQ-2; editing an Approved Estimate `[OPEN — OQ-45]`.
 
 **4.7 Invoices** (T 44:08, T 58:30, T 1:27:33; UJ-4, UJ-5)
 
-FR37: When the Customer approves the Estimate, the app creates a Draft Invoice on the Job automatically, with the same Line items and tax; they stay editable (MVP Scope v1.1 Estimate status, Invoice management and actions; M20 7:13).
-- Once an Invoice exists, the Estimate's link shows "An invoice was issued for this estimate", with no buttons `[ASSUMPTION]`.
+FR37: When the Customer approves the Estimate, the app creates a **Pending** Invoice on the Job automatically, with the same Line items and tax; it can be edited, and the Estimate can't be edited any more (D4 slides 1, 6; MVP Scope v1.1 Estimate status, Invoice management and actions; M20 7:13). An Invoice can also be added in a Job without an Estimate, after which no Estimate can be added, or from the Invoices tab by choosing an Active Job with no Estimate and no Invoice; not from a Customer card (D4 slide 1; BA decision, 7 Dec 2026).
 
 FR38: A Provider can create an Invoice directly in a Job, skipping the Estimate (MVP Scope v1.1 Invoice management and actions; M20 7:13). The Customer's name, address and phone are taken from the Job and can't be edited; Line items, tax and totals work as on the Estimate (FR27) (MVP Scope v1.1 Invoice management and actions).
-- Whether an Invoice can be created directly while the Estimate is Draft or Not approved, and what happens if the Estimate is approved later `[OPEN — OQ-60]`. Was: an Invoice can't be created on a Job whose Estimate is Sent.
+- An Invoice can't be added directly while the Estimate is Pending or Rejected, and an Estimate can't be added once the Job has an Invoice (agreed on 30 Nov 2026; E4S 4.5; closes OQ-60). Was: an Invoice can't be created on a Job whose Estimate is Sent.
 
 FR39: **Out of the MVP** (MVP Scope v1.1 Invoice card: "Add photos – Out of scope"). A Provider can attach Photos to an Invoice from the camera or gallery, labelled Before or After (T 32:13, T 1:39:53).
 - Up to 10 Photos per Invoice `[ASSUMPTION]`.
 - The Customer sees the Photos on the Invoice's Customer link.
 
-FR40: Every Document gets a sequential number per Provider, E-0001 for Estimates and I-0001 for Invoices, and an issue date. Invoices say "Due on receipt" `[ASSUMPTION — OQ-22]`.
+FR40: Every Document gets a sequential number per Provider, E-0001 for Estimates and I-0001 for Invoices; the number of a deleted Pending Estimate or Pending Invoice is never used again. An Estimate and an Invoice show "Created MM/DD/YYYY", the date it was first saved, in the Provider's time zone (E4S 4.1; D4 slides 5, 6). Invoices say "Due on receipt" (D4 slide 6; OQ-22 closed on 8 Dec 2026).
 
-FR41: A Provider can generate the Invoice's Customer link, copy it and share it outside the app; sending by email is out of the MVP (MVP Scope v1.1 Send an invoice; M20 7:13). The link shows **Pay {total}**, for example "Pay $150.00", which opens the Payment page (FR47) (MVP Scope v1.1 Invoice (Customer's flow)). A link works for 7 days (MVP Scope v1.1 Non-functional requirements); an unpaid Invoice after 7 days `[OPEN — OQ-66]`.
+FR41: A Provider can generate the Invoice's Customer link, copy it and share it outside the app; sending by email is out of the MVP (MVP Scope v1.1 Send an invoice; M20 7:13). The link shows **Pay {total}**, for example "Pay $150.00", which opens the Payment page (FR47) (MVP Scope v1.1 Invoice (Customer's flow)). **Generate link** turns into **Copy link**, with "Link copied." and "The link works until MM/DD/YYYY." (D4 slide 6). A link works for 7 days from Generate link (MVP Scope v1.1 Non-functional requirements); Paid and Rejected answers are always shown, with no 7-day limit (Story 5.10; BA decision, 7 Dec 2026); after 7 days a Pending Invoice shows **Generate link** again, and a tap makes the same link work for another 7 days, with the same number and status (BA decision, 7 Dec 2026; closes OQ-66).
 - **Out of the MVP:** the "Pay {business name} directly" box (not in MVP Scope v1.1). **Release 2:** the Payout account, Pay online through the gateway and the gateway's minimum charge (MVP Scope v1.1 Postponed Functionality). Was: if the Payout account is connected and active, the link offers Pay online; if not, the link says "Pay {business name} directly" with the Provider's phone `[ASSUMPTION — OQ-8]`; no Payment gateway step for the Provider (TN Q-54); Resend and bounce handling as in FR28; online payment only above the gateway's minimum charge (BR-13).
 
-FR42: **Not in the MVP as written:** there's no Sent status (Release 2, MVP Scope v1.1 Postponed Functionality). Editing a Draft Invoice after its link was shared `[OPEN — OQ-48]`. Was: a Provider can tap Edit on a Sent Invoice: it returns to Draft, any open online checkout is canceled, the old link shows "This invoice was updated", and the corrected Invoice is sent as a new Version `[ASSUMPTION]`.
+FR42: A Pending Invoice can be edited, also after its link was shared; it keeps its number and link, and the link shows the new version. The Customer can reject a Pending Invoice with a required comment; it becomes **Rejected**, and the Provider changes it with **Revise**: Save makes it Pending again with the same number and link and starts a new 7 days (D4 slides 2, 8, 9; BA decision, 7 Dec 2026; closes OQ-48). There's no Sent status (Release 2, MVP Scope v1.1 Postponed Functionality). Was: a Provider can tap Edit on a Sent Invoice: it returns to Draft, any open online checkout is canceled, the old link shows "This invoice was updated", and the corrected Invoice is sent as a new Version `[ASSUMPTION]`.
 
-FR43: An Invoice becomes **Canceled** automatically when its Job is canceled; there's no separate Void action in the MVP (MVP Scope v1.1 Invoice status; M20 7:13).
+FR43: An Invoice becomes **Canceled** automatically when its Job is canceled; there's no separate Void action in the MVP (MVP Scope v1.1 Invoice status; M20 7:13). When the Job is moved back to Active, the Invoice becomes **Pending** (D4 slide 11).
 
 FR44: Tax on Invoices works as on Estimates (FR27) (T 43:06, T 43:17; TN Q-27).
 
-FR45: Invoices are shown on the same screen as Estimates (FR36). Only a Draft Invoice can be deleted (MVP Scope v1.1 Job list view; FR46). Copying an Invoice is out of the MVP (not in MVP Scope v1.1).
+FR45: Invoices are shown on the Invoices tab of the same screen as Estimates (FR36); the tab is described in Epic 5 (Story 5.6). Only a **Pending** Invoice can be deleted, only in its form, after the pop-up "Delete this invoice?" with **Keep invoice** and **Delete**; a Rejected or Paid Invoice can't be deleted; after deleting, **Add invoice** creates a new Invoice with a new number (D4 slides 4, 5; was: only a Draft Invoice, MVP Scope v1.1 Job list view; FR46). Copying an Invoice is out of the MVP.
 
 FR46: A Paid Invoice can't be edited, canceled or deleted (MVP Scope v1.1 Invoice management and actions; M20 7:13, 9:17). Refunds are Release 2 (MVP Scope v1.1 Postponed Functionality).
 
@@ -245,14 +248,14 @@ FR46: A Paid Invoice can't be edited, canceled or deleted (MVP Scope v1.1 Invoic
 FR47: **Pay {total}** on the Invoice link opens a simple Payment page with **Pay** and **Cancel**. **Pay** marks the Invoice Paid, completes the Job and emails the Provider. **Cancel** returns to the Invoice and changes nothing. The date and time of the payment are recorded (MVP Scope v1.1 Customer pays the invoice).
 - **Release 2** (MVP Scope v1.1 Postponed Functionality: real card payments): from the Invoice's link, the Customer can pay the full amount on the Payment gateway's hosted page by card, with no account; card wallets where the gateway supports them `[ASSUMPTION — OQ-27: no bank transfer and no partial payments in v1]`; each Invoice Version has at most one open checkout session; it can be opened from several tabs without a second charge.
 
-FR48: When the Customer taps Pay on the Payment page, or the Provider marks a cash payment, the Invoice becomes Paid (MVP Scope v1.1 Invoice status), and its link shows "Paid on {date}" with no payment option `[ASSUMPTION]`.
+FR48: When the Customer taps Pay on the Payment page, or the Provider taps **Paid in cash**, the Invoice becomes Paid (MVP Scope v1.1 Invoice status); its link shows "✓ Paid MM/DD/YYYY." with no buttons, and the Provider's Invoice screen shows a "Paid MM/DD/YYYY" or "Paid in cash MM/DD/YYYY" row (D4 slides 7, 10).
 
 FR49: **Release 2** (MVP Scope v1.1 Postponed Functionality: real card payments). After an online payment, the Customer gets a receipt from the Payment gateway (T 1:17:54).
 
 FR50: **Release 2** (MVP Scope v1.1 Postponed Functionality: real card payments). A Provider can connect their own Payout account at the Payment gateway from settings, at any time. The gateway runs its own identity checks `[ASSUMPTION — OQ-8]`.
 - If the gateway later restricts the account, links stop offering Pay online and the Provider gets a Notification.
 
-FR51: Restored (v9). A Provider can mark an Invoice as paid in cash. It becomes Paid and the Job becomes Completed (MVP Scope v1.1 System users and use cases, Invoice status, Job status). Whether cash also covers check, undo, the payment date, a confirmation and how the method is shown `[OPEN — OQ-51]`. (Removed on 6 Nov 2026 per T 27:03, T 48:16, T 57:49; brought back by MVP Scope v1.1.)
+FR51: Restored (v9). A Provider can mark an Invoice as paid in cash. It becomes Paid and the Job becomes Completed (MVP Scope v1.1 System users and use cases, Invoice status, Job status). **Paid in cash** is an outlined button under Total on every Pending Invoice, also after Generate link; a pop-up "Paid in cash?" with "Invoice I-0001 for Total $187.43", **Yes, paid** and **Cancel**; the payment date is the date of the tap; it also covers checks; it can't be undone: a Paid Invoice is locked (D4 slide 10; BA decision, 7 Dec 2026; closes OQ-51). (Removed on 6 Nov 2026 per T 27:03, T 48:16, T 57:49; brought back by MVP Scope v1.1.)
 
 FR52: Removed (6 Nov 2026) together with FR51 (T 27:03, T 48:16, T 57:49). Whether a cash mark can be undone `[OPEN — OQ-51]`.
 
@@ -265,7 +268,7 @@ FR55: **Out of the MVP** (Payments log; not in MVP Scope v1.1). A Provider can s
 
 **4.9 Notifications** (T 1:01:54; UJ-1, UJ-2, UJ-4)
 
-FR56: The Provider gets an **email** when an Estimate is approved or rejected (with the comment) and when an Invoice is paid (MVP Scope v1.1 Email notifications; M20 13:37, 15:25–15:58).
+FR56: The Provider gets an **email** when an Estimate is approved or rejected (with the comment) and when an Invoice is paid or rejected (with the comment) (MVP Scope v1.1 Email notifications; M20 13:37, 15:25–15:58; D4 slides 7, 8).
 - **In-app** notifications for the same events, in the app's notification list with an unread badge, are a Could. The team confirms in 2–3 weeks, once the basic notification system is built (MVP Scope v1.1 In-app notifications; M20 14:04–15:22) `[OPEN — OQ-59]`.
 - The other triggers are Release 2 or no longer apply, because there's no emailing to Customers: a refund, dispute or possible duplicate payment is reported; an email to a Customer bounces; the Payout account is restricted; a Subscription renewal fails.
 - Push notifications are also sent, only when the app is on the phone's home screen and notifications are allowed `[ASSUMPTION]` (TN A-12). Whether push is in the MVP `[OPEN — OQ-61]`.
@@ -322,10 +325,10 @@ FR67: **Could.** Home shows the sum of Invoices marked Paid this month, simulate
 
 FR68: Large labelled tabs at the bottom on a phone, and a side bar on a computer (MVP Scope v1.1 App navigation; M20 1:57):
 - Home, Jobs, **Add job** in the middle, Customers, More;
-- More holds My Items and Settings;
+- More has two groups: Work (Estimates & Invoices, My Items) and Settings (Company profile, Tax & time zone, Account);
 - a Job can be created only from Add job;
 - tabs appear as their screens are delivered;
-- the bell isn't implemented until in-app notifications are confirmed (`[OPEN — OQ-59]`).
+- there is no notification bell, no hamburger menu, no side drawer and no Calendar tab (Story 1.6, 1 Dec 2026).
 
 ### NonFunctional Requirements
 
@@ -337,7 +340,7 @@ NFR5: Language — English (US) only. (T 1:26:50)
 NFR6: Market, currency, formats — nationwide US (T 13:20). USD only; amounts $1,234.56; dates MM/DD/YYYY; 12-hour times. Each Provider has a time zone (FR3). Event times stored in UTC and shown in the Provider's time zone, on Customer links too. (USD derived from the client's answer, T 13:20, T 28:52; formats a team decision; OQ-17)
 NFR7: Security (accounts) — HTTPS only; passwords stored as salted hashes `[ASSUMPTION]`. Access token 1 hour, refreshed without the Provider noticing; refresh token 7 days, so after 7 days without activity the Provider signs in again (M30 D4). The refresh token is renewed with the access token, and earlier refresh tokens are revoked (M05 00:04:28–00:05:00).
 NFR8: Security (isolation) — every request is checked against the signed-in Provider; a Provider can never read or change another Provider's data. Proven by an automated test. (MVP Scope v1.1 Non-functional requirements)
-NFR9: Security (Customer links) — tokens random, ≥ 128 bits; each link opens one Version only; Approve, Reject and Pay need a POST after an on-page confirmation, never just opening the link; link endpoints rate-limited; Customer comments stored and shown as escaped plain text. A link works for 7 days. `[ASSUMPTION]`; expiry MVP Scope v1.1 Non-functional requirements; expired link `[OPEN — OQ-66]`
+NFR9: Security (Customer links) — tokens random, ≥ 128 bits; each link opens one Version only; Approve, Reject and Pay need a POST after an on-page confirmation, never just opening the link; link endpoints rate-limited; Customer comments stored and shown as escaped plain text. A link works for 7 days. `[ASSUMPTION]`; expiry MVP Scope v1.1 Non-functional requirements; expired link: "This link has expired.", and Generate link makes the same link work for another 7 days (BA decision, 7 Dec 2026)
 NFR10: **Release 2** with real card payments; the MVP's simulated Payment page takes no card data and no money (MVP Scope v1.1 Getting paid (simulated)). Security (payments) — card data never touches our servers; payment only on the gateway's hosted page; gateway events verified with the gateway's signature and processed only once. `[ASSUMPTION]`; addendum
 NFR11: Privacy — Private notes, Expenses and Profit never exposed through any Customer link or email. (T 1:16:40 for Profit; Private notes `[ASSUMPTION]`)
 NFR12: **Out of the MVP** with Photos (FR39). Privacy (Photos) — stored privately, served only through short-lived signed URLs issued after the Customer link or session is checked; EXIF and location stripped on the server; a Photo stops loading when its Version is superseded, voided or blocked. `[ASSUMPTION]`
@@ -371,12 +374,12 @@ NFR26: Error messages — no message reveals system details; the one exception i
 - **Starter template: none specified.** Epic 1 Story 1 must set up the project skeleton (repo, front end, back end, database, hosting, CI) on a stack still to be chosen by the team [NEEDS-ARCH].
 - **Delivery order (MVP Scope v1.1):** Account and Customers done; then My Items, Jobs (with Visits and Home), Estimates, Invoices, simulated payment and cash, Expenses and Profit, email notifications. Subscription, Admin, card payments and Calendar are Release 2 (MVP Scope v1.1 Postponed Functionality); the Release 2 order `[OPEN — OQ-65]`. Was (PRD §8.1, suggested): (1) walking skeleton for UJ-1, UJ-2 with the Trial treated as always on; (2) the thesis: Visits, Calendar, Profit overview; (3) getting paid online (UJ-4, UJ-5); (4) running the business: Subscription, Read-only mode, Admin, support contact.
 - **Status machines (PRD §6.2, v9)** must be enforced server-side (MVP Scope v1.1 Estimate status, Invoice status, Job status; M20 5:43, 7:13):
-  - Estimate: Draft → Approved (the Customer approves); Draft → Not approved (the Customer rejects); any → Canceled (the Job is canceled); Approved creates a Draft Invoice. The status word is "Not approved" (BA decision, 24 Nov 2026); the status after a revision `[OPEN — OQ-49]`; Canceled → Draft when the Job is moved back to Active (BA decision, 24 Nov 2026); "Approved estimate becomes Draft after it was edited by provider (TBD)" against "An Approved Estimate can't be edited" `[OPEN — OQ-45]`. Sent is Release 2.
-  - Invoice: Draft → Paid (the Customer pays on the Payment page, or the Provider marks cash); Draft → Canceled (the Job is canceled); Canceled → Draft (the Job is moved back to Active, BA decision, 24 Nov 2026); Paid can't be edited or canceled. No Sent, no Void; the flags Refunded, Partially refunded, Disputed and Possible duplicate payment are Release 2; no Overdue.
+  - Estimate: Pending → Approved (the Customer approves); Pending → Rejected (the Customer rejects); Rejected → Pending (Revise and Save); any → Canceled (the Job is canceled); Approved creates a Pending Invoice; Canceled → Pending when the Job is moved back to Active (E4S 4.8, 4.9, 4.11, 4.12; was: Draft and Not approved); "Approved estimate becomes Draft after it was edited by provider (TBD)" against "An Approved Estimate can't be edited" `[OPEN — OQ-45]`. Sent is Release 2.
+  - Invoice: created **Pending** (D4 slides 1, 6); Pending → Paid (the Customer pays on the Payment page, or the Provider taps Paid in cash); Pending → Rejected (the Customer rejects); Rejected → Pending (Revise and Save); Pending or Rejected → Canceled (the Job is canceled); Canceled → Pending (the Job is moved back to Active); a Pending Invoice can be deleted; Paid can't be edited, deleted or canceled (D4 slides 4–11; was: Draft, Paid, Canceled). No Sent, no Void; the flags Refunded, Partially refunded, Disputed and Possible duplicate payment are Release 2; no Overdue.
   - Job: Active on creation; → Completed by the system when the Invoice is Paid, with the payment date; Active → Canceled by the Provider, with the cancel date; Canceled → Active by the Provider. No manual Completed; a Completed Job can't be edited, deleted or canceled (BA decision, 24 Nov 2026).
   - Subscription (Trialing, Active, Past due, Expired): Release 2.
-- **Permissions (PRD §6.3):** Customer acts only via a link, including paying on the simulated Payment page; the Provider marks an Invoice paid in cash; the system sets Paid after the Payment page. Release 2: Provider actions blocked in Read-only mode; refund/dispute flags from gateway events; Admin can block, unblock and find but never see Profit, Expenses or Private notes.
-- **Data model constraints:** exactly one Provider per account; exactly one Estimate and one Invoice per Job (MVP Scope v1.1 Job card); Invoice Line items keep a link to their source Estimate line (FR23; the comparison is out of the MVP); Versions are immutable snapshots; per-Provider sequential numbering E-0001 / I-0001; single-user model with no teams (NFR22, addendum). [OQ-4]
+- **Permissions (PRD §6.3):** Customer acts only via a link, including paying on the simulated Payment page and rejecting an Invoice; the Provider marks an Invoice paid in cash; the system sets Paid after the Payment page. Release 2: Provider actions blocked in Read-only mode; refund/dispute flags from gateway events; Admin can block, unblock and find but never see Profit, Expenses or Private notes.
+- **Data model constraints:** exactly one Provider per account; exactly one Estimate and one Invoice per Job (MVP Scope v1.1 Job card); Versions are immutable snapshots; per-Provider sequential numbering E-0001 / I-0001; single-user model with no teams (NFR22, addendum). [OQ-4]
 - **Payment gateway (addendum, BR-20):** Release 2 (Stripe to be studied if time allows, M20 21:47, 22:08; MVP Scope v1.1 Postponed Functionality). The MVP's Payment page is simulated and can be replaced by Stripe later without changing the rest (MVP Scope v1.1 Customer pays the invoice). third-party, not PayPal; connected-accounts model (e.g. Stripe Connect) so each Provider has their own Payout account with gateway KYC and money never passes through the product; hosted checkout keeps PCI scope minimal; one checkout session per Invoice Version, reused; verify webhook signatures and process each event once. Provider pays gateway fees (BR-5); our fee per Payment is $0 (BR-4); no fee pass-through in v1 [OQ-25]. [NEEDS-ARCH]
 - **Subscription billing:** Release 2 (MVP Scope v1.1 Postponed Functionality). It can run on the same gateway's subscription features; one plan, price and period unknown (BR-3) [OQ-6]. [NEEDS-ARCH]
 - **Transactional email service** with a verified sending domain (SPF, DKIM, DMARC) for system emails to the Provider only (confirmation, reset, notifications) (MVP Scope v1.1 Non-functional requirements: Email delivery). [NEEDS-ARCH]
@@ -399,29 +402,29 @@ UX-DR5: Two-tone focus indicator on every focusable element (2 px white gap + 3 
 **Components (DESIGN.md › Components, EXPERIENCE.md › Component Patterns)**
 
 UX-DR6: Buttons — primary (blue, 56 px, full width on phone, ≤ 1 per screen), secondary (2 px blue border), text button (48 px), danger (red border, only in confirm dialogs), disabled (sunken fill + a one-line reason below it in meta), blocked (normal look + lock icon; tap opens "Subscribe to continue"; Release 2 with Read-only mode). Buttons are at least 48 px (MVP Scope v1.1 Non-functional requirements). Every button has a pressed state: it changes colour while tapped (M05 00:18:44); no button or link has a "+" sign or a plus icon in its label, including the Add actions (BA decision, 30 Nov 2026).
-UX-DR7: Navigation — bottom tab bar (< 1024 px) and a side bar (≥ 1024 px) with five labelled items: Home, Jobs, Add job (in the middle; label "Add job", BA decision, 24 Nov 2026), Customers, More; a Job can be created only from Add job; there is no Calendar tab (MVP Scope v1.1 App navigation; M20 1:57). Tabs appear as their screens are delivered. The Add job item is a blue pill button in the middle of the bar (BA decision, 24 Nov 2026). The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with title (+ Back below a tab) and the Notifications bell, which isn't implemented until in-app notifications are confirmed (MVP Scope v1.1 App navigation) `[OPEN — OQ-59]`. No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
-UX-DR8: More menu (P-17) — My Items and Settings (MVP Scope v1.1 App navigation): rows Company profile, My Items, Tax and time zone, Account under Settings (MI19 2.4 §2). The Lists group (Estimates, Invoices, Profit & payments) is gone: Estimates and Invoices are on one screen (FR36), no longer reached from the Jobs screen (client decision, 24 Nov 2026), and where it is reached from is open (most likely More; to be discussed) `[OPEN — OQ-79]`; the Profit overview and Payments log are out of the MVP. Get paid by card and Subscription are Release 2.
+UX-DR7: Navigation — bottom tab bar (< 1024 px) and a side bar (≥ 1024 px) with five labelled items: Home, Jobs, Add job (in the middle; label "Add job", BA decision, 24 Nov 2026), Customers, More; a Job can be created only from Add job; there is no Calendar tab (MVP Scope v1.1 App navigation; M20 1:57). Tabs appear as their screens are delivered. The Add job item is a blue pill button in the middle of the bar (BA decision, 24 Nov 2026). The active tab and the active sub-tab are highlighted (M05 00:19:04). Header with the title; one level down, "‹ <previous screen>" on the left, for example "‹ Home", "‹ Jobs", "‹ More" or "‹ Estimates"; no notification bell (Story 1.6, 1 Dec 2026). No hamburger or drawer (M05 D1). Every surface at most two taps from a tab.
+UX-DR8: More menu (P-17) — two groups: **Work** (Estimates & Invoices, My Items) and **Settings** (Company profile, Tax & time zone, Account); each row shows a blue line icon, its name and › on the right, with no hint under the name; a row opens its screen with "‹ More" (Story 1.6, 1 Dec 2026). Estimates & Invoices is one screen with two tabs, Estimates and Invoices, statuses as labels on the cards (Story 4.13). The Lists group is gone; the Profit overview and Payments log are out of the MVP. Get paid by card and Subscription are Release 2.
 UX-DR9: Sticky action bar — pinned bottom bar with at most one primary and one secondary; other actions behind a "More actions" bottom sheet whose items depend on status.
 UX-DR10: List row and Job row layouts (64 px min; name in body-strong, meta line, chevron on the right). The Job row shows the Job description, the Customer, the address, the visit date and, on its own line, the purpose of that Visit, with no Estimate or Invoice status and no three-dot button; Completed rows show a green "Paid MM/DD/YYYY" and Canceled rows a red "Canceled MM/DD/YYYY" instead of the visit (Story 3.7; BA decision, 24 Nov 2026) (FR24; MVP Scope v1.1 Job list view, Postponed Functionality). The Payments log row (refunds in ink with "−" and the word "Refund", never red) is out of the MVP.
-UX-DR11: Status chip — word + one of five colour families, per the mapping table: Estimate Draft / Approved / Not approved / Canceled; Invoice Draft / Paid / Canceled; Job Active / Completed / Canceled (MVP Scope v1.1 Estimate status, Invoice status, Job status). The status word is "Not approved" (BA decision, 24 Nov 2026); Active is light blue (Info family), Completed green, Canceled red (BA decision, 24 Nov 2026); the colour for Not approved `[OPEN — OQ-62]`. The Version marker "Not delivered" is removed (no emailing); the Paid-Invoice flags are Release 2; the "Expected" label is removed (FR58). Payment method shown as meta text, not a chip; how the cash method is shown `[OPEN — OQ-51]`.
+UX-DR11: Status chip — word + one of five colour families, per the mapping table: Estimate Pending (grey) / Approved (green) / Rejected (amber) / Canceled (red) (E4S); Invoice Pending (grey) / Rejected (amber) / Paid (green) / Canceled (red) (D4 slides 6–11); Job Active / Completed / Canceled (MVP Scope v1.1 Estimate status, Invoice status, Job status). Active is light blue (Info family), Completed green, Canceled red (BA decision, 24 Nov 2026); The Version marker "Not delivered" is removed (no emailing); the Paid-Invoice flags are Release 2; the "Expected" label is removed (FR58). Payment method shown as meta text, not a chip; how the cash method is shown `[OPEN — OQ-51]`.
 UX-DR12: **Out of the MVP** (not in MVP Scope v1.1). Attention card ("Needs you") on Jobs home — one per actionable FR56 event, newest first, 4 px left edge in the event's family colour, one sentence and one text button (Schedule the work / Revise / Fix email / Open / Fix). Disappears once acted on or opened; section hidden when empty.
 UX-DR13: Banners — info, warning, danger, neutral variants; one sentence + at most one button; not dismissible while the problem lasts (email not verified, couldn't save, older Version). A Canceled Job has no banner: its red Canceled chip shows the status (BA decision, 24 Nov 2026). Trial countdown, payment failed, Payout restricted and Read-only are Release 2.
-UX-DR14: Toast — dark ink block, 18 px white text, above the action bar, 6 s, never carries an action, announced politely to screen readers.
-UX-DR15: Confirm dialog — title + one sentence + two verb buttons; used only for irreversible or Customer-visible actions. For destructive actions (delete, cancel) the two buttons sit side by side: the keep button on the left (filled blue, for example "Keep item") and the action on the right (white, red text and red border, for example "Delete") (MI19 2.4 §5, mockups). Other confirmations: action on top, "Not yet" below.
+UX-DR14: Toast — dark ink block, 18 px white text, above the action bar, 6 s, never carries an action, announced politely to screen readers. The Estimate toasts "Saved to My Items." and "Link copied." are shown in the mockups as a white card with a soft shadow, a green check icon and bold text (E4S 4.2, 4.6); the app-wide toast isn't changed yet.
+UX-DR15: Confirm dialog — title + one sentence + two verb buttons; used only for irreversible or Customer-visible actions. For destructive actions (delete, cancel) the two buttons are stacked, full width: the keep button on top (filled blue, in focus, for example "Keep item", "Keep estimate", "Keep invoice") and the action below it (white, red text and red border, for example "Delete") (D4 slide 4; BA decision, 7 Dec 2026; was: side by side, MI19 2.4 §5). Other confirmations: action on top, "Not yet" below.
 UX-DR16: Removed from the MVP: Documents aren't emailed. Replaced by **Generate link** and **Copy link** on the Document (MVP Scope v1.1 Send an estimate, Send an invoice); the control and the "link copied" message `[OPEN — OQ-62]`. Was: Send confirmation sheet on every Send and Resend: "Send estimate E-0001?" / "Send again?", recipient email in body-strong, Total in amount-large, Send + Not yet.
-UX-DR17: Bottom sheet — add and edit forms are bottom sheets and lists are full screens (the team rule; BA decision, 25 Nov 2026; was: for forms of ≤ 4 fields), including the Customer form and the Estimate and Invoice editors; how the editors look on a computer (the live preview beside the form) is designed with Epics 4–5; New job is a bottom sheet; never stacked: Add visit and Edit visit opened from New job replace the content of the same sheet, as the Item picker does, and after Save the New job form comes back with everything kept (BA decision, 25 Nov 2026); becomes a centred dialog on desktop; sheets and dialogs trap and return focus.
+UX-DR17: Bottom sheet — add and edit forms are bottom sheets and lists are full screens (the team rule; BA decision, 25 Nov 2026; was: for forms of ≤ 4 fields), including the Customer form and the Invoice editor; the Estimate form (P-11) is a full screen, and its pickers (Item picker, Add new item, Choose job) are bottom sheets over it (E4S 4.1); how the Invoice editor looks on a computer is designed with Epic 5; New job is a bottom sheet; never stacked: Add visit and Edit visit opened from New job replace the content of the same sheet, as the Item picker does, and after Save the New job form comes back with everything kept (BA decision, 25 Nov 2026); becomes a centred dialog on desktop; sheets and dialogs trap and return focus.
 UX-DR18: Customer picker — the Choose customer screen, a full-screen list with search (BA decision, 25 Nov 2026); used on Add job (MVP Scope v1.1 Job card; M20 1:57); **New customer** pinned at the bottom opens the existing Customer form (P-10), and the new Customer is saved to Customers at once and chosen on the Job (Story 3.2; BA decision, 24 Nov 2026). When the search finds no one: "No one called 'Lin'." and the button "Add 'Lin' as a new customer", without a "+"; only this button fills in the Name with the search text, and **New customer** always opens an empty form; a phone that already belongs to another Customer shows a warning with **Choose {name}** and **Save anyway** (BA decision, 25 Nov 2026). When all the Provider's Customers are archived: "All your customers are archived.", as on P-09. After **Save** in the Customer form, P-28 opens with the new Customer chosen and no "Saved." message (BA decision, 25 Nov 2026). There is no "added by hand" Customer and no "Save to Customers" option. Was: first row "New customer" opens P-10 and returns with that Customer picked; prefilled when started from a Customer card or Job.
 UX-DR19: Removed (FR19 removed; MVP Scope v1.1 Job actions). Was: "Add to open job?" sheet — Add to this job / Start a new job; silent new Job titled "{Customer name} – {date}" when no match.
-UX-DR20: Item row and item picker — row with name, −/+ quantity stepper, unit price with decimal keypad and "$" prefix, amount; tap to edit, Remove inside the row editor, no swipe-to-delete. Picker: search + My Items list; rows look like My Items rows with a round selection mark instead of the three-dot button; a tap selects or unselects, several items at once; the bottom button is "Add N items" while anything is selected, otherwise "Add new item", which opens an empty form with "Save to My Items" ticked by default (MI19 2.5 §2–§5). At most 20 Line items per Document (MVP Scope v1.1 Estimate management and actions). In Estimates and Invoices each Line item looks like a My Items row: the round Type badge (S or M) on the left, the Item name in bold with the price below it, the tax status chip (Taxable or Not taxable) on the right; when the Provider changes a Line item, a grey hint under its price reads "Changes in this estimate are not transferred to My Items." or "Changes in this invoice are not transferred to My Items." (MI19 Note).
+UX-DR20: Item row and item picker (E4S 4.2) — on the Estimate form each Line item looks like a My Items row: the round S / M badge, the name in bold with the unit price under it and the tax label (Taxable green, Not taxable white with a grey outline) under the price; a − / + stepper on the right (− inactive at 1) and a ✕ in the top-right corner above the stepper that removes the row; no row editor, no swipe, no price edit. **Choose items** opens the Item picker as a bottom sheet titled "Choose items": search, a full-width **Add new item** button under it (always shown), My Items A–Z with a square checkbox on each row (a ticked row is light blue with a blue border); **Cancel** and **Save** at the bottom, Save inactive until an item is ticked; ticked items are added in the order tapped. Add new item opens the My Items form as a bottom sheet with **Save to My Items** ticked, on its own light blue card with a bold label, ticked or not; after saving with it ticked, the toast "Saved to My Items.". At most 20 Line items: then Choose items is inactive with "An estimate can have up to 20 items.", and the picker shows "You can add N more items." (MVP Scope v1.1 Estimate management and actions).
 UX-DR21: Tax control — one line "Sales tax 8.25% · Change"; sheet with the tax name and rate (0–100%, M05 slide 9) for this Document only, pre-filled from P-23; each Line item row has a taxable / not taxable switch (TAX-2, TAX-4). The Document can't be saved without a tax rate, with a prompt to fill in the tax form (MVP Scope v1.1 Estimate management and actions) `[OPEN — OQ-47]`.
 UX-DR22: Totals block — subtle panel with subtotal, tax (name and %), Total in amount-large, recalculated live.
 UX-DR23: **Out of the MVP** (MVP Scope v1.1 Invoice card). Photo slots — Before and After 120 px dashed slots, "Add more" 3-column grid with "n of 10" counter, Take photo (camera capture) and Choose from phone; progress ring; "Didn't upload" + Try again; Replace/Remove when filled; uploads continue while editing; "Photo no longer available" placeholder.
 UX-DR24: Status timeline and Version view on P-14 — events with dates and rejection comments; each "Version n sent" opens that Version read-only with a neutral banner "Version 1 · sent … · read only" and no actions. Without a Sent status, the timeline wording `[OPEN — OQ-48]`.
 UX-DR25: Quoted comment — amber block "Linda asked:" + plain-text comment, pinned in the Estimate editor when revising and on P-14.
-UX-DR26: **Out of the MVP** (not in MVP Scope v1.1). Estimate vs Invoice comparison (FR23) — phone: stacked rows "Estimate $90.00 → Invoice $120.00", chips Added/Removed (struck through)/Changed, unchanged lines collapsed into "n items unchanged", final difference row; desktop: two columns.
+UX-DR26: Removed (BA decision, 7 Dec 2026): the Estimate vs Invoice comparison.
 UX-DR27: Profit figure — rows Invoiced (before tax) and Expenses (MVP Scope v1.1 Job profit); result line: green "Profit" or red "Loss −$x" with word and minus; below it a lock icon and "Only you see the profit."; with no Invoice, no result and the hint "Add an invoice and your expenses to see the profit of this job." or "Add an invoice to see the profit of this job." (Story 3.4; BA decision, 24 Nov 2026). Was: "Costs so far" with no result line, Completed-with-no-Invoice as Loss. No "Expected profit" and no Expected chip: there's no profit forecast (MVP Scope v1.1 Job profit).
-UX-DR28: Document header for Customer pages and Provider preview — logo (≤ 56 px) or 48 px initials monogram, business name, all phones as tap-to-call links, address, email if set (M05 D3), divider, Document title and number, "Issued …" (+ "Due on receipt" on Invoices), Customer block with the Customer's name, address and phone (MVP Scope v1.1 Estimate card, Invoice card). The Customer's email, and the Provider logo and email in the header `[OPEN — OQ-57]`.
-UX-DR29: Customer action buttons — Approve and "Pay $150.00" as primary with amount; Reject as secondary. "Yes, approve" and "Send to Frank" replace the first tap in place; "Pay $150.00" opens the Payment page with Pay and Cancel (MVP Scope v1.1 Customer pays the invoice).
+UX-DR28: Document header for Customer pages and Provider preview — logo (≤ 56 px) or 48 px initials monogram, business name, all phones as tap-to-call links, address, email if set (M05 D3), divider, Document title and number, "Created …" (+ "Due on receipt" on Invoices; D4 slides 6, 7), Customer block with the Customer's name, address and phone (MVP Scope v1.1 Estimate card, Invoice card). The Customer's email, and the Provider logo and email in the header `[OPEN — OQ-57]`.
+UX-DR29: Customer action buttons — Approve and "Pay $150.00" as primary with amount; Reject as secondary. "Yes, approve" and "Send to Frank" replace the first tap in place; "Pay $150.00" opens the Payment page with Pay and Cancel (MVP Scope v1.1 Customer pays the invoice); on the Invoice page **Reject** (outlined) sits next to **Pay** (D4 slides 6–8).
 UX-DR30: **Out of the MVP** (not in MVP Scope v1.1; every Invoice link has "Pay $150.00"). "Pay directly" box — subtle panel "Pay {business} directly", large tappable phone, Call secondary button.
 UX-DR31: Support footer — "Problem with this document? Contact support@{product domain}." on every Customer page and email; the only place the product appears. There are no Customer emails in the MVP and the Admin tool is Release 2 `[OPEN — OQ-54]`.
 UX-DR32: **Release 2** (month calendar postponed, MVP Scope v1.1 Postponed Functionality). Calendar month and day — 7-column grid, cells ≥ 48 px, 8 px blue dot on busy days, today outlined, selected day tinted; Visit cards with time window in body-strong; past (Completed/Canceled Job) cards on subtle fill with ink-secondary text.
@@ -433,20 +436,20 @@ UX-DR36: Overlap warning — inline warning banner under the Visit time fields w
 **States and behaviour (EXPERIENCE.md › State Patterns)**
 
 UX-DR37: Loading — nothing for the first 300 ms, then a content-shaped skeleton (no shimmer with reduced motion); working buttons show a spinner and stay disabled (prevents double send or pay).
-UX-DR38: Save failure, autosave and concurrency — failed save keeps input with the danger banner and Try again; Document drafts autosave every few seconds and on leave with "Saved"/"Saving…" in the header; "changed on another device" banner with Reload; expired session returns to P-01 with "Please sign in again. Your drafts are saved." and back to the same screen.
-UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs with no active Jobs "No active jobs." / "Tap Add job to create one."; Home is now the first screen, and its first-run and empty texts are in Story 3.8). Every tab and sub-tab has its own empty state, e.g. Active, Completed and Canceled on Jobs (M05 00:15:36; M20 5:24–5:40; texts in Story 3.7).
-UX-DR40: Job detail actions by state — the Job screen has no sticky action bar: **Add estimate**, **Add invoice** and **Add expense** are inside their parts, and the **…** menu holds **Edit**, **Delete job** (only when the Estimate and Invoice are Drafts or missing), **Cancel job** and **Back to job** for an Active Job, **Move to Active** and **Back to job** for a Canceled Job, and nothing for a Completed Job, which has no **…** (Stories 3.4–3.6; BA decision, 24 Nov 2026; MVP Scope v1.1 Job actions, Job status, Invoice status). Was: sticky bar primary/secondary per the EXPERIENCE.md table, with Cancel job and Mark as paid in cash added. The rows for an Approved Estimate that is edited, a shared Draft and an Invoice created directly `[OPEN — OQ-45, OQ-48, OQ-60]`.
-UX-DR41: Document view actions by status — Estimate and Invoice primary/secondary/More actions per the EXPERIENCE.md tables: Preview, Generate link / Copy link, Mark as paid in cash (Invoice), Delete draft (MVP Scope v1.1 Estimate management and actions, Invoice management and actions, Invoice status, Delete an estimate). Not delivered, Paid online and refund/dispute/duplicate banners are removed (no emailing; Release 2).
-UX-DR42: Link states — email not verified and business name or phone missing (disabled + link to P-21) `[OPEN — OQ-56]`; link generated; link copied `[OPEN — OQ-62]`. Removed: Sending…, accepted toast, refused "Couldn't send: {reason}", bounce card, the "Send anyway / Set up card payments" note and the below-gateway-minimum line (no emailing; Release 2).
-UX-DR43: Customer page states for C-01/C-02/C-04 — normal, loading, reject comment box (counter from 900), after action, rejected, superseded, canceled, Invoice issued, Payment page Cancel returns to the Invoice with nothing changed (MVP Scope v1.1 Customer pays the invoice), expired link `[OPEN — OQ-66]`, link not found; all keep the Provider header and support footer (`[OPEN — OQ-54]`). Withdrawn `[OPEN — OQ-48]`. Removed: Provider blocked and Payout restricted (Release 2), payment failed, Photo unavailable (Photos out of the MVP).
+UX-DR38: Save failure, autosave and concurrency — failed save keeps input with the danger banner and Try again; the Estimate form doesn't autosave: Save saves it, and Cancel or Back after a change asks the unsaved changes question as in My Items (E4S 4.1); Invoice drafts autosave every few seconds and on leave with "Saved"/"Saving…" in the header until Epic 5 aligns them; "changed on another device" banner with Reload; expired session returns to P-01 with "Please sign in again. Your drafts are saved." and back to the same screen.
+UX-DR39: Empty, loading, error and success states for every Provider surface P-01 to P-26 exactly as listed in the EXPERIENCE.md state table (e.g. Jobs with no active Jobs "No active jobs yet." / "Tap Add job to create one."; Home is now the first screen, and its first-run and empty texts are in Story 3.8). Every tab and sub-tab has its own empty state, e.g. Active, Completed and Canceled on Jobs (M05 00:15:36; M20 5:24–5:40; texts in Story 3.7).
+UX-DR40: Job detail actions by state — the Job screen has no sticky action bar: **Add estimate**, **Add invoice** and **Add expense** are inside their parts, and the **…** menu holds **Edit**, **Delete job** (only when the Estimate is Pending and the Invoice is Pending, or they are missing), **Cancel job** and **Back to job** for an Active Job, **Move to Active** and **Back to job** for a Canceled Job, and nothing for a Completed Job, which has no **…** (Stories 3.4–3.6; BA decision, 24 Nov 2026; MVP Scope v1.1 Job actions, Job status, Invoice status). Was: sticky bar primary/secondary per the EXPERIENCE.md table, with Cancel job and Mark as paid in cash added. An Approved Estimate can't be edited, a Pending Estimate with a link is edited directly, and no Invoice is added directly while the Estimate is Pending or Rejected (E4S 4.4, 4.5, 4.8; closes OQ-45, OQ-48 and OQ-60 for Estimates).
+UX-DR41: Estimate screen actions by status (E4S 4.6) — the screen looks like the Customer's page with the status label on top and the Job title under the number; Pending: **Edit** in the header and **Generate link**, then "The link works until MM/DD/YYYY." and **Copy link**; Approved: no buttons, an "Approved on" row under Total; Rejected: the Customer's comment on top and **Revise**; Canceled: no buttons. No Preview. Invoice screen (D4 slides 2, 6–11): Pending: **Edit** in the header, **Paid in cash** under Total and **Generate link**, then "The link works until MM/DD/YYYY." and **Copy link**; Rejected: the Customer's comment on top and **Revise**; Paid: a "Paid MM/DD/YYYY" or "Paid in cash MM/DD/YYYY" row, no buttons; Canceled: no buttons (Stories 5.4, 5.11, 5.12, 8.9).
+UX-DR42: Link states (E4S 4.6) — Generate link; the link works 7 days ("The link works until MM/DD/YYYY."); Copy link with the toast "Link copied."; after 7 days Generate link again. Removed: Sending…, accepted toast, refused "Couldn't send", bounce card, the "Send anyway / Set up card payments" note and the below-gateway-minimum line (no emailing; Release 2).
+UX-DR43: Customer page states for the Estimate page (E4S 4.7–4.9) — normal with **Reject** and **Approve**; loading; the Approve pop-up ("Approve this estimate?", the number, business name and total, **Yes, approve** / **Not yet**); the Reject sheet ("What would you like changed?", required, up to 1,000 characters, **Send**); "You approved this estimate on MM/DD/YYYY." and "You rejected this estimate on MM/DD/YYYY." with no buttons; "This estimate was just updated." with **Refresh**; "This link has expired." (a Pending Estimate after 7 days from Generate link, a deleted Pending Estimate, or a Job moved back to Active until Generate link); answers are always shown, with no 7-day limit; "This estimate was canceled." while the Job is Canceled; "Couldn't load." with **Try again**. No phone on the expired and canceled pages (BA decision, 7 Dec 2026). Invoice page (Story 5.10): normal with **Reject** and **Pay {total}**; the Reject sheet as for the Estimate; "✓ Paid MM/DD/YYYY." and "You rejected this invoice on MM/DD/YYYY." with no buttons; "This invoice was just updated. Refresh the page to see the latest version." with **Refresh**; "This link has expired."; "This invoice was canceled." while the Job is Canceled (D4 slides 4–9, 11).
 UX-DR44: **Release 2** (MVP Scope v1.1 Postponed Functionality). Trial, Subscription and Read-only presentation — nothing on days 1–10; info banner from day 11; P-25 states for Active, Active-canceled ("Keep my subscription"), Past due warning banner on every screen, Expired neutral banner with blocked buttons, "Welcome back" toast on return.
 UX-DR45: Microcopy and UI words — the voice and tone rules and the Glossary → on-screen word mapping (Item, My Items, link, Home, Add job, "Notes (only you see these)", etc.; Get paid by card is Release 2); Customer pages speak in the Provider business's voice.
 
 **Interaction, accessibility and responsive**
 
-UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers (for a Visit, only today or a later date; past days inactive (BA decision, 24 Nov 2026)); Visit start and end time with the phone's time picker (BA decision, 24 Nov 2026; was: quick picks Morning 8–12, Afternoon 12–4, All day 8–5, Custom); the pickers look the way the phone is set up, and the fields always show MM/DD/YYYY and the 12-hour time (BA decision, 25 Nov 2026); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back, bell and the three-dot button on My Items rows, with accessible names; MI19 2.4 §2.1), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
+UX-DR46: Interaction primitives — tap is the only required gesture; pull-to-refresh only as an extra with a visible refresh; decimal keypad with "$" for amounts, phone keypad for phones; native date pickers (for a Visit, only today or a later date; past days inactive (BA decision, 24 Nov 2026)); Visit start and end time with the phone's time picker (BA decision, 24 Nov 2026; was: quick picks Morning 8–12, Afternoon 12–4, All day 8–5, Custom); the pickers look the way the phone is set up, and the fields always show MM/DD/YYYY and the 12-hour time (BA decision, 25 Nov 2026); phone numbers tap to call and Addresses open maps; Back never loses typed data. Banned: hamburger, icon-only buttons (except Back and the three-dot button on My Items rows, with accessible names; MI19 2.4 §2.1), swipe-only actions, carousels, charts in Profit & payments, nagging badges, pop-ups on open, auto tours.
 UX-DR47: Accessibility floor — 18 px body, works at 200% zoom and large text without truncation or horizontal scroll; 48 × 48 px targets with 8 px gaps; visible labels above every field; required fields marked with an asterisk (*), no "(optional)" labels (M05 D4); every password field has a show/hide toggle (M05 D6); errors in words + icon + colour with focus on the first error; text over a field's length limit isn't cut off while typing: on **Save**, "This is too long. Please shorten it." shows under the field and nothing is saved, for every field with a limit, the same rule as everywhere in the app since bug #197 (BA decision, 25 Nov 2026); semantic HTML; logical focus order; motion ≤ 200 ms and none with reduced motion; no time limits.
-UX-DR48: Responsive layouts — phone 360–599 single column; tablet 600–1023 same, centred max 640; desktop ≥ 1024 nav rail, P-11/P-12 are bottom sheets (centred dialogs on a computer) and whether the live Customer preview stays beside the form is designed with Epics 4–5 (BA decision, 25 Nov 2026; was: P-11/P-12 form + live Customer preview), sheets; the Job screen layout on desktop is left to the developers (BA decision, 24 Nov 2026), sheets as centred dialogs; Customer pages single column max 640 at any width and working inside messaging and email apps (MVP Scope v1.1 Non-functional requirements).
+UX-DR48: Responsive layouts — phone 360–599 single column; tablet 600–1023 same, centred max 640; desktop ≥ 1024 nav rail, P-11 is the same single column in the middle (E4S), P-12 is a bottom sheet (a centred dialog on a computer) and whether the live Customer preview stays beside it is designed with Epic 5 (was: P-11/P-12 form + live Customer preview), sheets; the Job screen layout on desktop is left to the developers (BA decision, 24 Nov 2026), sheets as centred dialogs; Customer pages single column max 640 at any width and working inside messaging and email apps (MVP Scope v1.1 Non-functional requirements).
 UX-DR49: Customer page above-the-fold rule — on a 360 px phone, Document header, Total and the main button are visible together without scrolling for up to 3 Line items; longer Documents keep the main button in the sticky bar.
 UX-DR50: PWA hint (only if a PWA ships) — "Add to Home Screen" shown once after the first sent Estimate; push offered only after install. Without a Sent status, the trigger and whether push is in the MVP `[OPEN — OQ-61]`.
 
@@ -474,21 +477,21 @@ FR19: Removed
 FR20: Epic 3 - Job status: Active, Canceled by hand, moved back to Active (Story 3.5)
 FR21: Epic 8 - Job completes when the Invoice is Paid (Payment page or cash)
 FR22: Epic 3 - Visits on a Job (Story 3.3, was 7.1)
-FR23: Epic 3 - Job screen (Story 3.4); comparison out of the MVP (Story 5.6)
+FR23: Epic 3 - Job screen (Story 3.4)
 FR24: Epic 3 - Job list with tabs, groups and search (Story 3.7)
 FR25: Epic 3 - Delete a Job (Story 3.6)
-FR26: Epic 4 - Create an Estimate inside a Job
-FR27: Epic 4 - Line items, tax and totals
-FR28: Epic 4 - Generate and copy an Estimate link
-FR29: Epic 4 - Versions and response records
-FR30: Epic 4 - Customer views an Estimate
-FR31: Epic 4 - Customer approves or rejects
-FR32: Epic 4 - Provider told about the response by email
-FR33: Epic 4 - Withdraw `[OPEN — OQ-48]`
-FR34: Epic 4 - Revise a Rejected Estimate and share a new link
-FR35: Epic 4 - Estimate canceled with its Job (Job cancel in Epic 3)
-FR36: Epic 4 - Estimates and Invoices screen; where it is reached from (most likely More; to be discussed) `[OPEN — OQ-79]`
-FR37: Epic 5 - Draft Invoice created automatically on approval
+FR26: Epic 4 - Estimate form from a Job or from the Estimates list (Stories 4.1, 4.14)
+FR27: Epic 4 - Line items, tax and totals (Stories 4.2, 4.3)
+FR28: Epic 4 - Generate and copy an Estimate link (Story 4.6)
+FR29: Epic 4 - One link with the latest version (Stories 4.6, 4.7)
+FR30: Epic 4 - Customer views an Estimate (Story 4.7)
+FR31: Epic 4 - Customer approves or rejects (Stories 4.8, 4.9)
+FR32: Epic 4 - Provider told about the response by email (Story 4.10)
+FR33: Not needed (no Sent status; 1 Dec 2026)
+FR34: Epic 4 - Revise a Rejected Estimate (Story 4.11)
+FR35: Epic 4 - Estimate canceled with its Job (Story 4.12; Job cancel in Epic 3)
+FR36: Epic 4 - Estimates tab of Estimates & Invoices in More (Stories 4.13, 4.14)
+FR37: Epic 5 - Pending Invoice created automatically on approval
 FR38: Epic 5 - Invoice created directly in a Job
 FR39: Out of the MVP
 FR40: Epic 4 - Estimate numbers E-0001; Epic 5 - Invoice numbers I-0001 and "Due on receipt"
@@ -496,7 +499,7 @@ FR41: Epic 5 - Generate and copy an Invoice link; Pay button
 FR42: `[OPEN — OQ-48]`
 FR43: Epic 3/5 - Invoice canceled with the Job
 FR44: Epic 5 - Tax on Invoices
-FR45: Epic 4 - Invoices on the Estimates and Invoices screen (Story 4.11; Story 5.7 merged)
+FR45: Epic 5 - Invoices tab of Estimates & Invoices (Story 5.6)
 FR46: Epic 5 - Paid Invoices are locked
 FR47: Epic 8 - Simulated Payment page
 FR48: Epic 8 - Paid status
@@ -529,7 +532,7 @@ FR68: Epic 1 - Navigation (Story 1.6)
 - Epic 5: UX-DR41–DR43 (Invoice states)
 - Epic 6: UX-DR27
 - Epic 8: DR29 (Pay button), DR43 (Payment page states)
-- Out of the MVP: UX-DR12, DR16 (removed), DR19 (removed), DR23, DR26, DR30
+- Out of the MVP: UX-DR12, DR16 (removed), DR19 (removed), DR23, DR30; DR26 removed
 - Could: UX-DR34 (in-app notifications)
 - Release 2: UX-DR6 (blocked button), DR32 (Epic 7), DR35, DR44 (Epic 9); Epic 10 Admin surfaces A-01 to A-03 in DESIGN.md's visual language
 - Optional, if a PWA ships: UX-DR50 (Epic 1 or a later polish story) `[OPEN — OQ-61]`
@@ -559,11 +562,11 @@ A Provider can create a Job with Add job, choose or add its Customer, schedule o
 **FRs covered:** FR18, FR20, FR22, FR23 (Job detail screen), FR24, FR25, FR66, FR67 (Could)
 
 ### Epic 4: Estimates the Customer approves from a link
-A Provider can build a priced Estimate inside a Job, share it by a generated and copied link, and get the Customer's approval or rejection with a comment from a no-login link; then revise it and share a new link, with the Provider notified by email (MVP Scope v1.1 Estimates; M20 6:12–7:13).
-**FRs covered:** FR26, FR27, FR28, FR29, FR30, FR31, FR32, FR33 (`[OPEN — OQ-48]`), FR34, FR35, FR36, FR40 (Estimate numbers), FR45 (Invoices on the same screen), FR56 (email on approve/reject), FR65
+A Provider builds an Estimate for a Job or from the Estimates list, shares it with one link and gets the Customer's approval or rejection with a comment, with no sign-in for the Customer; then revises it with the same link, with the Provider notified by email (MVP Scope v1.1 Estimates; M20 6:12–7:13; E4S, 1 Dec 2026).
+**FRs covered:** FR26, FR27, FR28, FR29, FR30, FR31, FR32, FR34, FR35, FR36, FR40 (Estimate numbers), FR56 (email on approve/reject), FR65
 
 ### Epic 5: Invoices
-A Provider gets a Draft Invoice automatically when the Estimate is approved, or creates one directly in the Job, and shares it by link; a Paid Invoice is locked (MVP Scope v1.1 Invoices; M20 7:13).
+A Provider gets a Pending Invoice automatically when the Estimate is approved, adds one in a Job without an Estimate or from the Invoices tab, and shares it by link; the Customer pays or rejects it; a Paid Invoice is locked (D4; MVP Scope v1.1 Invoices; M20 7:13).
 **FRs covered:** FR37, FR38, FR40 (Invoice numbers), FR41, FR43, FR44, FR46
 
 ### Epic 6: Expenses and Profit
@@ -781,47 +784,46 @@ So that I can get to my first Estimate in minutes.
 
 ### Story 1.6: App shell: navigation, header and More menu
 
-As a Provider,
-I want clear labelled tabs and one menu for My Items and settings,
-So that I can always find my way without hidden menus.
+
+As a Provider, I want one clear menu at the bottom of every screen, so that I can always get to my jobs, customers and settings and create a job in one tap.
+
 
 **Acceptance Criteria:**
 
-**Given** I am signed in on a screen narrower than 1024 px
-**When** any Provider screen is shown
-**Then** a 64 px bottom tab bar shows labelled items, each an icon plus a word: Home, Jobs, **Add job** in the middle (label "Add job", BA decision, 24 Nov 2026), Customers, More; the active one is blue (FR68; UX-DR7; MVP Scope v1.1 App navigation; M20 1:57; labelled tabs accepted by the client, M05 D1)
-**And** there is no Calendar tab: the month calendar is Release 2 and upcoming Visits are shown on Home (MVP Scope v1.1 Postponed Functionality; M20 20:03)
-**And** a Job can be created only from **Add job** (FR18, FR68; MVP Scope v1.1 App navigation, Job actions)
-**And** tabs appear as their screens are delivered (MVP Scope v1.1 App navigation)
-**And** the Add job item is a blue pill button in the middle of the bar (Story 3.1; BA decision, 24 Nov 2026)
+**Bottom bar**
 
-**Given** a screen 1024 px or wider
-**When** any Provider screen is shown
-**Then** the same items show in a side bar, and sheets become centred dialogs (UX-DR7, UX-DR48; MVP Scope v1.1 App navigation)
+- Given the Provider is signed in, then every main screen shows a bar fixed at the bottom with five labelled items, each an icon plus a word: **Home**, **Jobs**, **Add job**, **Customers**, **More**; the open one is blue and the others are gray.
+- Given the bottom bar, when the Provider taps an item, then it changes colour while it is tapped.
+- Given the bottom bar, when the Provider taps **Home**, then Home opens (Story 3.8).
+- Given the bottom bar, when the Provider taps **Jobs**, then the Jobs list opens on the Active tab (Story 3.7).
+- Given the bottom bar, when the Provider taps **Add job**, the blue pill button in the middle, then the New job form opens (Story 3.1).
+- Given any screen, then it has no "create job" button of its own; a job is created only with **Add job**.
+- Given the bottom bar, when the Provider taps **Customers**, then the list of all customers opens.
+- Given a screen that scrolls, then the bar stays in place and is never covered by content.
+- Given a screen that isn't delivered yet, then its item in the bar or its row on More isn't shown.
 
-**Given** any Provider screen
-**When** the header renders
-**Then** it shows the screen title on the left (with ← Back below a tab level) and nothing else except the Notifications bell on the right (UX-DR7; M05 D1)
-**And** the bell isn't implemented until in-app notifications are confirmed (MVP Scope v1.1 App navigation) `[OPEN — OQ-59]`
-**And** there is no hamburger menu or drawer (EXPERIENCE.md IA; M05 D1)
+**More**
 
-**Given** I tap **More**
-**When** P-17 opens
-**Then** it lists My Items and the Settings rows Company profile, Tax and time zone, Account; rows appear as their screens are delivered (FR68; UX-DR8; MVP Scope v1.1 App navigation; MI19 2.4 §2)
+- Given the bottom bar, when the Provider taps **More**, then the More screen opens with two groups: **Work** (Estimates & Invoices, My Items) and **Settings** (Company profile, Tax & time zone, Account).
+- Given the More screen, then each row shows a blue line icon, its name and › on the right, with no hint under the name.
+- Given the More screen, when the Provider taps a row, then its screen opens with "‹ More" on the left.
+- Given the More screen, when the Provider taps **Estimates & Invoices**, then the screen opens with "‹ More", the title "Estimates & Invoices" and two tabs at the top, **Estimates** and **Invoices**; it opens on Estimates (Story 4.13). Statuses are shown as labels on the cards, not as tabs.
 
-**Given** I use the browser Back button or the header ←
-**When** I go back
-**Then** I return to the previous screen without losing typed data (UX-DR46)
+**Header**
 
-**Given** the shell
-**When** it is checked with the keyboard
-**Then** focus is visible on every control with the two-tone ring, follows reading order, and the bell slot has an accessible name (UX-DR5, UX-DR47)
+- Given a main screen, then the header shows its title; Home shows today's date instead, for example "Tue, Dec 1" (Story 3.8).
+- Given a screen one level down, then the header shows "‹ &lt;previous screen&gt;" on the left, for example "‹ Home", "‹ Jobs", "‹ More" or "‹ Estimates"; a tap on it returns there.
+- Given any screen, then there is no notification bell, no hamburger menu, no side drawer and no Calendar tab.
+- Given the Provider has typed something on a screen and moved on, when they use the phone's or browser's Back, then the previous screen opens with what they typed still there.
 
-**Given** every Provider surface built in this and later epics
-**When** it is implemented
-**Then** its empty, loading, error and success states match the EXPERIENCE.md Provider surfaces table (UX-DR39)
-**And** every tab and sub-tab has its own empty state, e.g. Active, Completed and Canceled on Jobs (UX-DR39; M05 00:15:36; M20 5:24–5:40)
-**And** the active tab and the active sub-tab are highlighted, and every button changes colour while tapped (UX-DR6, UX-DR7; M05 00:18:44, 00:19:04)
+**Screen states**
+
+- Given any tab or sub-tab, then it has its own empty, loading and error states, for example Active, Completed and Canceled on Jobs; the open tab and sub-tab are highlighted.
+
+**Ease of use**
+
+- Given the bar and the More screen, then every item and row is at least 48 px high, so it is easy to tap.
+- Given the keyboard, then focus is visible on every item and follows reading order.
 
 ### Story 1.7: Edit the Company profile
 
@@ -1523,7 +1525,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has an Estimate
 **When** the Estimate part renders
-**Then** it shows "Estimate E-0001", "Issued MM/DD/YYYY", the total and the status chip (Draft, Approved, Not approved or Canceled), and › on the right; a tap opens the Estimate (Epic 4) (FR40; UX-DR11; BA decision, 24 Nov 2026)
+**Then** it shows "Estimate E-0001", "Created MM/DD/YYYY", the total and the status chip (Pending, Approved, Rejected or Canceled), and › on the right; a tap opens the Estimate (Epic 4) (FR40; UX-DR11; BA decision, 24 Nov 2026)
 
 **Given** the Job has no Invoice
 **When** the Invoice part renders
@@ -1531,7 +1533,7 @@ So that I always know where each piece of work stands and what it made.
 
 **Given** the Job has an Invoice
 **When** the Invoice part renders
-**Then** it shows "Invoice I-0001", "Issued MM/DD/YYYY", the total and the status chip (Draft, Paid or Canceled), and › on the right; a tap opens the Invoice (Epic 5) (FR40; UX-DR11; BA decision, 24 Nov 2026)
+**Then** it shows "Invoice I-0001", "Created MM/DD/YYYY", the total and the status chip (Pending, Rejected, Paid or Canceled), and › on the right; a tap opens the Invoice (Epic 5) (FR40; UX-DR11; BA decision, 24 Nov 2026)
 
 **Given** the Job has no Expenses
 **When** the Expenses part renders
@@ -1599,7 +1601,7 @@ So that my list reflects where each Job really is.
 **Given** an Active Job
 **When** I tap **…**
 **Then** the menu shows **Cancel job** (white, red text and border) (FR20; MVP Scope v1.1 Job status; BA decision, 24 Nov 2026)
-**And** when the Job can still be deleted (no Estimate and no Invoice, or only Drafts, Story 3.6), the menu shows both **Delete job** and **Cancel job**, and I choose (FR25; MVP Scope v1.1 Job actions)
+**And** when the Job can still be deleted (no Estimate and no Invoice, or only a Pending Estimate and/or a Pending Invoice, Story 3.6), the menu shows both **Delete job** and **Cancel job**, and I choose (FR25; MVP Scope v1.1 Job actions)
 
 **Given** I tap **Cancel job**
 **When** the dialog is shown
@@ -1617,7 +1619,7 @@ So that my list reflects where each Job really is.
 
 **Given** a Canceled Job
 **When** I tap **Move to Active**
-**Then** at once, without a confirmation, the Job becomes **Active**, and its Estimate and Invoice become **Draft**: the Customer's earlier approval no longer counts, and I send the link again (BA decision, 24 Nov 2026)
+**Then** at once, without a confirmation, the Job becomes **Active**, its Estimate becomes **Pending** and its Invoice **Pending**: the Customer's earlier approval no longer counts; the links show "This link has expired." until I tap **Generate link**, then the same link works 7 days again (D4 slide 11; BA decision, 7 Dec 2026) (BA decision, 24 Nov 2026)
 **And** it returns to the Active tab, in the group of its next Visit, or under **Not paid** if all its Visits have passed (Story 3.7)
 **And** the cancel date is cleared; if the Job is canceled again, the new date is recorded (BA decision, 25 Nov 2026)
 
@@ -1685,13 +1687,13 @@ So that my Jobs stay accurate.
 **When** I tap ✕ or **Cancel**
 **Then** "Discard changes?" is shown with **Keep editing** and **Discard**; without changes, the sheet closes at once (UX-DR15; MI19 2.4 §6; BA decision, 24 Nov 2026)
 
-**Given** an Active Job with no Estimate and no Invoice, or only a Draft Estimate and/or a Draft Invoice
+**Given** an Active Job with no Estimate and no Invoice, or only a Pending Estimate and/or a Pending Invoice
 **When** I open the menu
 **Then** **Delete job** is shown, next to **Cancel job**; I choose (FR25; MVP Scope v1.1 Job actions; M20 1:57, 5:43)
 **And** this guard is the same single check used by Story 2.3, extended per Job
-**And** whether a Draft whose link was generated still allows deleting `[OPEN — OQ-50]`
+**And** a Job whose Estimate is Pending can be deleted even if a link was generated; the link then shows "This link has expired." (E4S 4.12; closes OQ-50 for this case)
 
-**Given** the Job has an Estimate or an Invoice that isn't Draft, for example Approved, Not approved or Paid
+**Given** the Job has an Estimate that isn't Pending or an Invoice that isn't Draft, for example Approved, Rejected or Paid
 **When** I open the menu
 **Then** **Delete job** is hidden and the Job can't be deleted (FR25; MVP Scope v1.1 Job actions)
 
@@ -1726,9 +1728,9 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 **Given** I tap **Jobs** in the bottom bar
 **When** P-03 opens
-**Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field; there is no New Job button; the Notifications bell is in the header, as on every Provider screen (Story 1.6) `[OPEN — OQ-59]` (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
+**Then** it has the title "Jobs", the tabs **Active**, **Completed** and **Canceled** (an underline under the selected one) and a search field; there is no New Job button; there is no notification bell (Story 1.6) (FR24; MVP Scope v1.1 Job list view; M20 5:24–5:40; BA decision, 24 Nov 2026)
 **And** the **Active** tab is selected (BA decision, 24 Nov 2026)
-**And** there is no button to the screen with all Estimates and Invoices; where that screen is reached from (most likely More; to be discussed) `[OPEN — OQ-79]` (client decision, 24 Nov 2026)
+**And** there is no button to the screen with all Estimates and Invoices (client decision, 24 Nov 2026); it is in More → **Estimates & Invoices** (E4S 4.13; closes OQ-79)
 **And** Home, not the Jobs list, is the first screen after opening the app (Story 3.8; MVP Scope v1.1 Main page)
 
 **Given** a row in the Active tab
@@ -1770,11 +1772,11 @@ So that I see what's on my plate this week and which Jobs are still not paid.
 
 **Given** a tab has no Jobs
 **When** it is selected
-**Then** it shows its own empty state (UX-DR39): no Active Jobs: "No active jobs." and "Tap Add job to create one."; no Completed Jobs: "No completed jobs yet." and "Paid jobs show up here."; no Canceled Jobs: "No canceled jobs." (BA decision, 24 Nov 2026)
+**Then** it shows its own empty state (UX-DR39): no Active Jobs: "No active jobs yet." and "Tap Add job to create one."; no Completed Jobs: "No completed jobs yet." and "Paid jobs show up here."; no Canceled Jobs: "No canceled jobs yet." (BA decision, 24 Nov 2026; "yet": BA decision, 1 Dec 2026)
 
 **Given** the search finds nothing, for example "gutter"
 **When** the list is empty
-**Then** "No jobs found for 'gutter'." and "Check the spelling." are shown (BA decision, 24 Nov 2026)
+**Then** "No jobs found for 'gutter'." is shown, with no second line (BA decision, 24 Nov 2026; no "Check the spelling.": BA decision, 1 Dec 2026)
 
 **Given** a 4G connection
 **When** I open the Jobs list
@@ -1811,6 +1813,7 @@ As a Provider, I want the app to open on my visits for today and the next two da
 - Given there are no visits in the next 3 days, then the heading has no count.
 - Given a visit card, then it shows on the left the day ("Today", "Tomorrow" or "Wed, Nov 25") and the time ("8:00 AM–12:00 PM"), and on the right the visit purpose, "customer name · address" and the job name; a thin vertical line separates the two sides, and the card has no arrow; the purpose and "customer name · address" are shown in full and wrap onto more lines, and the job name takes one line, a longer one cut with "…".
 - Given a visit whose end time is earlier than its start time, then it ends the next day, and the card shows the time with no next-day mark, for example "10:00 PM–1:00 AM" (BA decision, 30 Nov 2026).
+- Given a visit that started yesterday and is still going on after midnight, then the card shows "Overnight" on the left instead of the day, with its time, for example "10:00 PM–1:00 AM", and it is first in the list (BA decision, 1 Dec 2026).
 - Given a visit on Home, when the Provider taps it, then the Job screen of that visit opens (Story 3.4) with "‹ Home" on the left, which returns to Home.
 - Given Home, when the Provider taps See all jobs under the list, then the Jobs list opens on the Active tab (Story 3.7). The button is light blue, as wide as the cards, with space above it, so a visit is never opened by mistake.
 - Given the Provider has jobs but no visits **of Active jobs** in the next 3 days, then Home shows "No visits in the next 3 days." and "Tap Add job below to plan one.", with See all jobs under them.
@@ -1824,486 +1827,269 @@ As a Provider, I want the app to open on my visits for today and the next two da
 
 ## Epic 4: Estimates the Customer approves from a link
 
-A Provider can build a priced Estimate inside a Job, share it by a generated and copied link, and get the Customer's approval or rejection with a comment from a no-login link; then revise it and share a new link, with the Provider notified by email (MVP Scope v1.1 Estimates; M20 6:12–7:13).
+A Provider builds an Estimate for a Job, shares it with a link and gets the Customer's approval or rejection with a comment, with no sign-in for the Customer (MVP Scope v1.1 Estimates; M20 6:12–7:13). The stories below are the Epic 4 user stories approved on 1 Dec 2026 (E4S), word for word; their mockups are in stories/Story4.N_Mockups_2026.12.01.pdf.
 
-### Story 4.1: Estimate editor inside a Job: Customer and items
+### Story 4.1: Estimate form from a Job
 
-As a Provider,
-I want to start an Estimate inside the Job and add items from My Items or by typing,
-So that I can price a Job on my phone in a couple of minutes.
+As a Provider, I want to create an Estimate right from the Job, so that I can price the work on my phone in a couple of minutes.
 
 **Acceptance Criteria:**
 
-**Given** the Estimate part of a Job (P-07) with no Estimate, showing "No estimate yet." (Story 3.4)
-**When** I tap **Add estimate**
-**Then** P-11 Estimate editor opens on that Job (FR26; MVP Scope v1.1 Estimate management and actions; M20 6:12; EXPERIENCE.md P-11)
-**And** an Estimate can be started only inside a Job: not from a Customer card or a list (FR14 removed, FR19 removed; MVP Scope v1.1 Job actions)
+- Given the Estimate part of a Job with no Estimate, showing "No estimate yet." (Story 3.4), when the Provider taps **Add estimate**, then the Estimate form opens on a full screen with "‹ Job" on the left and "New estimate" as the title.
+- Given the form, then it is a full screen, never a bottom sheet; pickers inside it (Item picker, Add new item, Choose job) open as bottom sheets over it.
+- Given the form, then it is laid out like the page the Customer will see, top to bottom: the company block from Company profile: logo or initials, business name, phone and address; "Estimate" with the number, the Job title under it in bold, and the created date; the **For** card with the Customer's name, address and phone; the items, then **Choose items** (Story 4.2); the totals: Subtotal, the tax line and Total (Story 4.3); **Cancel** and **Save** side by side, fixed at the bottom.
+- Given a new Estimate that isn't saved yet, then "Number and date after Save" is shown instead of the number and date.
+- Given a new Estimate with no items, then the form looks like a blank printed form: two empty grey rows ("Item", "$0.00 × 0"), totals $0.00, **Choose items** filled blue, and **Save** inactive.
+- Given the form opened from a Job, then the Customer's name, address and phone come from the Job and can't be changed on the Estimate; there is no Customer picker.
+- Given the form has at least one Line item, then **Save** is active; when the Provider taps it, then the Estimate is saved as **Pending**.
+- Given a new Estimate is saved for the first time, then it gets the next number of this Provider, E-0001, E-0002 and so on, and the created date in the Provider's time zone.
+- Given a Pending Estimate was deleted, then its number is never used again, so gaps in the numbers are fine.
+- Given a new Estimate opened from a Job is saved, then the Estimate screen opens (Story 4.6) with "‹ Job", the Pending label and **Generate link**; the Customer gets nothing until the Provider shares the link.
+- Given the Provider has changed something, when they tap **Cancel** or "‹ Job", then the same unsaved changes question as in My Items is shown (Story 2.4, section 6); with no changes the form just closes.
+- Given saving fails, then what the Provider entered stays on the screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**.
 
-**Given** the editor opens
-**When** it shows the Customer
-**Then** the Customer's name, address and phone are taken from the Job automatically and can't be edited on the Estimate; there is no Customer picker (FR26; MVP Scope v1.1 Estimate management and actions; M20 6:12)
+### Story 4.2: Line items on an Estimate
 
-**Given** an empty item list
-**When** I tap the large **Add item** button
-**Then** the Item picker from Story 2.5 opens, and the chosen or new item becomes a Line item with its name and unit price (FR27, FR17; T 41:04; MVP Scope v1.1 Estimate management and actions; M20 6:32)
-**And** a new item typed by hand has "Save to My Items" ticked by default (FR17, FR27; MVP Scope v1.1 Estimate management and actions; M20 6:32)
-**And** in the Add new item form opened from the Estimate, grey helper texts are shown under the fields, the same as in My Items: "The name of your service or material." under Item name and "The price your customer pays." under Unit price (MI19 Note; MI19 2.5 §4)
-
-**Given** Line items on the Estimate
-**When** they render
-**Then** each Line item looks like a row in My Items: on the left the round Type badge, **S** for Service or **M** for Material; the Item name in bold with the price below it; on the right the tax status chip, Taxable or Not taxable (FR27; MI19 Note; MVP Scope v1.1 Estimate card)
-**And** an Estimate can have up to 20 Line items (FR27; MVP Scope v1.1 Estimate management and actions; M20 6:32)
-
-**Given** a Line item row
-**When** I edit it
-**Then** quantity uses a −/+ stepper that can also be typed, unit price uses the decimal keypad with "$", and the amount updates live; Remove is inside the row editor, never a swipe (UX-DR20; FR27)
-**And** a grey hint is shown under its price: "Changes in this estimate are not transferred to My Items." (MI19 Note; FR16, FR17)
-**And** quantity ≤ 0 or unit price < $0 is refused in words under the field (FR27, BR-13 `[ASSUMPTION]`)
-
-**Given** the new Estimate
-**When** it is first saved
-**Then** it gets the next sequential per-Provider number E-0001, E-0002… and an issue date, generated automatically (FR40; MVP Scope v1.1 Estimate card)
-**And** it is a Draft (§6.2 Estimate; MVP Scope v1.1 Estimate status)
-
-**Given** I am editing
-**When** a few seconds pass or I leave the screen
-**Then** the draft saves automatically and the header shows "Saving…" then "Saved" (UX-DR38 `[ASSUMPTION]`)
-
-**Given** a Draft Estimate
-**When** I tap **Preview**
-**Then** I see the Estimate as the Customer will see it (FR27; MVP Scope v1.1 Estimate management and actions; M20 7:13)
-
-**Given** a phone screen
-**When** the editor renders
-**Then** it is a single column; on ≥ 1024 px the form is on the left and a live Customer preview on the right (UX-DR48; EXPERIENCE.md Inspiration, Invoice Simple T 0:04)
-**And** there are no Photos, discounts, deposits or extra price options on the Estimate: one price option only (FR27 out of scope; T 44:08, T 1:33:00, T 48:16, T 1:31:18; MVP Scope v1.1 Estimate management and actions; M20 6:32)
-
-**Given** saving fails or the record changed on another device since I opened it
-**When** I save
-**Then** what I typed stays on screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**, or saving is refused with "This was changed on another device. Reload to see the latest." and **Reload** (NFR16, T 1:06:34; NFR21 `[ASSUMPTION]`; UX-DR38)
-
-**Given** another Provider's Estimate id
-**When** it is requested
-**Then** it returns not-found (NFR8; MVP Scope v1.1 Non-functional requirements)
-
-**Given** a 4G connection
-**When** I open the Estimate editor
-**Then** it is usable within 3 s at p75 (NFR13 `[ASSUMPTION]`; `[OPEN — OQ-64]`)
-
-### Story 4.2: One Estimate per Job
-
-As a Provider,
-I want each Job to hold one Estimate,
-So that the Job, its Estimate and its Invoice always stay together.
+As a Provider, I want to add items from My Items or new ones and change their quantity, so that the Estimate lists exactly the work and parts for this Job.
 
 **Acceptance Criteria:**
 
-**Given** a Job
-**When** it already has an Estimate
-**Then** I can't add a second Estimate: a Job has one Estimate and one Invoice (FR18, FR19; MVP Scope v1.1 Job card; M20 7:13)
-**And** there's no automatic Job and no "Add to the open job?" sheet: the Estimate is always created inside its Job (FR19 removed, UX-DR19 removed; MVP Scope v1.1 Job actions)
-
-**Given** P-07 Job detail
-**When** the Job has an Estimate
-**Then** the Estimate part shows "Estimate E-0001", "Issued MM/DD/YYYY", the total and the status chip, and › on the right; a tap opens P-14 (FR23; Story 3.4; EXPERIENCE.md Estimate vs Invoice, one Document)
-**And** the Job screen has no sticky bar: with no Estimate, **Add estimate** is inside the Estimate part (Story 3.4; UX-DR40; BA decision, 24 Nov 2026)
-**And** the Job row on the Jobs list doesn't show the Estimate status or amount (FR24; MVP Scope v1.1 Job list view, Postponed Functionality)
+- Given the form, when the Provider taps **Choose items**, then the Item picker opens as a bottom sheet over the form with the title "Choose items" (Story 2.5).
+- Given the Item picker, then it shows the search field, right under it a full-width **Add new item** button, always shown and easy to tap, then My Items A–Z, each row with a square checkbox; **Cancel** and **Save** are at the bottom.
+- Given the Item picker, when the Provider taps a row, then its checkbox is ticked and the row turns light blue with a blue border; another tap unticks it. Selected items stay selected after a new search.
+- Given nothing is ticked, then **Save** is inactive; it becomes active as soon as at least one item is ticked.
+- Given items are ticked, when the Provider taps **Save**, then the picker closes and the items are added to the form.
+- Given the Item picker, when the Provider taps **Cancel** or ✕, then the picker closes and nothing is added.
+- Given items are added from the picker, then each becomes a separate Line item, in the order they were tapped; the same item can be added again as one more Line item.
+- Given the Item picker, when the Provider taps **Add new item**, then the Add new item form opens as a bottom sheet, the same form as in My Items, with **Save to My Items** ticked.
+- Given the Add new item form, then **Save to My Items** sits on its own light blue card with a bold label, whether it is ticked or not, so it doesn't blend in with the fields; a tap anywhere on the card ticks or unticks it.
+- Given a new item is saved, then the Item picker comes back with the items ticked before still ticked and the new item ticked too, and the Provider taps **Save** to add them to the form; if Save to My Items is ticked, the new item is also saved to My Items; two items in My Items may have the same name with different prices.
+- Given Save to My Items was ticked, when the new item is saved, then a toast "Saved to My Items." shows above the buttons for 6 seconds: a white card with a soft shadow, a green check icon and the text in bold, with no button; it is announced politely to screen readers.
+- Given a Line item, then its row looks like a row in My Items: the round Type badge (**S** or **M**) on the left; the Item name in bold with the unit price under it; under the price the tax label, **Taxable** in green or **Not taxable** in white with a grey outline.
+- Given a Line item, then on the right it has a − / + quantity stepper, and a ✕ in the top-right corner, above the stepper, so it isn't tapped by mistake when changing the quantity.
+- Given a Line item, when the Provider taps + or −, then the quantity changes by 1 and the totals update at once; the quantity can't go below 1.
+- Given a Line item, when the Provider taps ✕, then the row is removed and the totals update; nothing is saved until **Save**, so **Cancel** brings it back.
+- Given a Line item, then its name, unit price and tax status come from the item and aren't edited in the row; for another price the Provider adds a new item with Save to My Items unticked.
+- Given Line items, then changing or removing them never changes My Items, and changes in My Items never change saved Line items.
+- Given the Estimate has 20 Line items, then **Choose items** is inactive and "An estimate can have up to 20 items." is shown under it.
+- Given the Item picker, when a selection would take the Estimate over 20 Line items, then the extra item isn't selected and the sheet shows "You can add N more items."
+- Given the Item picker, when the ticked items together with the Line items already on the Estimate reach 20, then **Add new item** is inactive.
 
 ### Story 4.3: Tax and totals on an Estimate
 
-As a Provider,
-I want tax pre-filled from my settings and the totals calculated for me,
-So that my numbers are right without doing maths on site.
+As a Provider, I want the tax and totals worked out for me from my Settings, so that the Customer sees a correct price without me doing the maths.
 
 **Acceptance Criteria:**
 
-**Given** a new Estimate
-**When** it opens
-**Then** the tax control shows one line such as "Sales tax 8.25% · Change", pre-filled from P-23 (FR27, FR3; T 43:06, T 43:17; TN Q-27; tax on Estimates TAX-3; UX-DR21; MVP Scope v1.1 Estimate management and actions)
+- Given the form, then the tax line shows the tax name and rate from Settings, for example "Sales tax (8.25%)", and can't be changed on the Estimate; the name and rate are changed only in More → Tax & time zone.
+- Given Line items, then Subtotal is the sum of quantity × unit price of all Line items.
+- Given Line items, then the tax is the rate × the sum of the **Taxable** Line items only, rounded half-up to the cent.
+- Given Line items, then Total = Subtotal + tax; all three update as soon as an item is added, removed or its quantity changes.
+- Given no Line item is Taxable, then the Estimate has no tax line, on the form and on the Customer's page.
+- Given the Estimate has a Taxable Line item and the tax rate in Settings isn't set up or is 0%, when the Provider taps **Save**, then the Estimate isn't saved and a pop-up shows "Set up tax rate", "This estimate has taxable items, but your tax rate isn't set up yet." and one button, **Go to Settings**.
+- Given the pop-up, when the Provider taps **Go to Settings**, then Tax & time zone opens with "‹ Estimate" on the left; after saving the rate, "‹ Estimate" returns to the form with everything entered still there.
+- Given a rate of 0% in Settings, then Estimates with no Taxable items save as usual.
+- Given an Estimate is saved, then its tax rate is fixed on it; a later change in Settings changes a Pending Estimate only after the next Edit and Save, and never changes an Approved Estimate.
 
-**Given** I tap **Change**
-**When** the sheet opens
-**Then** I can change the tax name and rate (0–100%, up to 3 decimal places) for this Document only (FR27; TAX-4; BR-13; M05 slide 9)
+### Story 4.4: Edit and delete a Pending Estimate
 
-**Given** a Line item
-**When** I add or edit it
-**Then** it has a taxable / not taxable mark I can switch (FR27, TAX-2)
-**And** Open: whether a new Line item starts as taxable or not taxable (OQ-39). The answer is needed before this story starts; if the Provider chooses the default, the setting goes into Story 1.8
-
-**Given** tax at 10%, "Labor, 2 hours" $80.00 not taxable and "Filter" $20.00 taxable
-**When** the totals block renders
-**Then** it shows Subtotal $100.00, Sales tax (10% on $20.00) $2.00, Total $102.00, recalculated live as I type (FR27; TAX-1, TAX-2; UX-DR22)
-
-**Given** tax at 8.25% and two taxable items $90.00 + $90.00
-**When** the totals block renders
-**Then** it shows Subtotal $180.00, Sales tax (8.25%) $14.85, Total $194.85 (FR27; UX-DR22)
-
-**Given** any tax amount with a fraction of a cent
-**When** it is calculated
-**Then** it is rounded half-up to the cent, with unit tests for documents with all, some and no taxable items (FR27, BR-13 `[ASSUMPTION]`)
-
-**Given** an Estimate with no tax rate
-**When** I try to save it
-**Then** it isn't saved, and a notification prompts me to fill in the tax form (FR27; UX-DR21; MVP Scope v1.1 Estimate management and actions)
-**And** whether 0% is a valid rate, whether "tax form" means Tax settings (P-23) or this Document's tax sheet, and the prompt text `[OPEN — OQ-47]`
-
-### Story 4.4: Generate and copy the Estimate link
-
-As a Provider,
-I want to generate a link to my Estimate and copy it,
-So that I can send it to my customer in any app I already use, like a text.
+As a Provider, I want to change or delete a Pending Estimate, so that I can fix mistakes before the Customer answers.
 
 **Acceptance Criteria:**
 
-**Given** a Draft Estimate
-**When** I tap **Generate link**
-**Then** a Customer link to this Estimate is generated and I can copy it (FR28; UX-DR16, UX-DR41; MVP Scope v1.1 Send an estimate; M20 7:13)
-**And** I share the copied link outside the app in any way, for example WhatsApp, Messenger or email (FR28; M20 7:13; MVP Scope v1.1 Send an estimate)
-**And** the Generate link and Copy link control and the "link copied" message `[OPEN — OQ-62]`
+- Given a Pending Estimate, then the Estimate screen shows **Edit** on the right of the header; when the Provider taps it, then the same form opens (Story 4.1) with the saved items and with the title "Estimate E-0001".
+- Given the form of a saved Pending Estimate, then it has **Delete**, a full-width button with a red outline, above Cancel and Save.
+- Given a saved Pending Estimate is changed and saved, then it keeps its number, its created date and its link; the link shows the new version (Story 4.7).
+- Given a Pending Estimate, when the Provider taps **Delete**, then a pop-up asks "Delete this estimate?" with **Keep estimate** first (filled blue, in focus) and **Delete** below it (white, red text and red border) (UX-DR15; BA decision, 7 Dec 2026; was: **Delete** and **Cancel**).
+- Given the pop-up, when the Provider taps **Delete**, then the Estimate is deleted and the Provider returns to where they opened it from: the Job, which shows "No estimate yet." again, or the Estimates list.
+- Given a deleted Pending Estimate that had a link, when the Customer opens the link, then they see "This link has expired." (Story 4.7).
+- Given an Estimate that is Approved, Rejected or Canceled, then it has no **Edit** and no **Delete**; a Rejected one is changed only with **Revise** (Story 4.11).
 
-**Given** the link
-**When** it is generated
-**Then** it opens one version of one document and carries no Private notes (FR13, NFR9, NFR11; MVP Scope v1.1 Non-functional requirements)
-**And** it works for 7 days (FR28, NFR9; MVP Scope v1.1 Revise and resend, Non-functional requirements); what an expired link shows and whether I can generate a new link for the same Estimate `[OPEN — OQ-66]`
-**And** what stores a Version and whether the Draft can still be edited after its link is generated `[OPEN — OQ-48]`
+### Story 4.5: One Estimate per Job
 
-**Given** the app
-**When** I share an Estimate
-**Then** the app sends no email to the Customer, shows no send sheet, and the Estimate doesn't become Sent: there's no Sent status in the MVP (FR28; NFR20; MVP Scope v1.1 Send an estimate, Postponed Functionality)
-
-**Given** my email isn't verified, or my business name or phone is missing
-**When** I view the Draft
-**Then** what is blocked, for example **Generate link**, and the messages `[OPEN — OQ-56]` (was: Send disabled with "Confirm your email to send documents." or "Add your phone number to send" linking to the right screen; FR1, FR2 `[ASSUMPTION]`; UX-DR42)
-
-**Given** the Generate link button is working
-**When** I tap it again
-**Then** nothing happens: the button shows a spinner and stays disabled (UX-DR37)
-
-**Given** P-14 Document view for a Draft Estimate
-**When** it renders
-**Then** the actions follow the EXPERIENCE.md table as updated for MVP Scope v1.1: **Preview**, **Generate link** / **Copy link**, Edit and **Delete draft** (UX-DR41; MVP Scope v1.1 Estimate management and actions, Delete an estimate)
-**And** no work date is asked for or shown on the Estimate (FR28; T 1:01:54; TN Q-44)
-**And** the delete guards from Stories 2.3 and 3.6 now count this Estimate once it is linked and shared `[OPEN — OQ-50]`
-
-**Given** an account whose email isn't verified
-**When** it tries to send any Document through the API
-**Then** the server refuses it; no other sending limits apply in v1 (NFR25; FR1 `[ASSUMPTION]`; further limits `[OQ-37]`) `[OPEN — OQ-56]`
-
-**Given** the developers ship a PWA
-**When** I share my first Estimate
-**Then** an "Add to Home Screen" hint shows once, never on first open, and push is offered only after installing (UX-DR50 `[ASSUMPTION]`; NFR2, T 1:41:20); the trigger without a Sent status and whether push is in the MVP `[OPEN — OQ-61]`
-
-**Out of the MVP (MVP Scope v1.1 Send an estimate: "Sending to email - Out of scope"; the "Sent" status is Release 2, MVP Scope v1.1 Postponed Functionality) — kept from the earlier version:**
-
-**Given** a Draft Estimate whose Customer has an email, my email is verified, and my business name and phone are set
-**When** I tap **Send to {Customer}**
-**Then** the send confirmation sheet shows "Send estimate E-0001?", the recipient email in body-strong and the Total in amount-large, with **Send** and **Not yet** (FR28; UX-DR16, from module-4 UX-5)
-
-**Given** I tap **Send**
-**When** the email service accepts the message
-**Then** an unchanged Version is stored (Line items, tax, totals, Company profile, Customer name, email and Address), the status becomes **Sent**, P-14 opens with the Sent chip and a timeline entry, and the toast reads "Estimate E-0001 sent to linda@example.com, $180.00." (FR28, FR29 `[ASSUMPTION]`; UX-DR42; Estimate emailing `[ASSUMPTION — OQ-3]`, T 1:27:33)
-**And** the email is handed to the email service within 1 minute, from a verified domain, with my business name as the sender name (NFR20 `[ASSUMPTION]`)
-**And** the email's link opens that Version and carries no Private notes (FR13, NFR11)
-
-**Given** the email service refuses the message
-**When** I tap Send
-**Then** I see "Couldn't send: {reason}." and the Estimate stays Draft (FR28; UX-DR42)
-
-### Story 4.5: Customer opens the Estimate link
-
-As a Customer,
-I want to open the Estimate from the link on any device without logging in,
-So that I can read it as easily as a text message.
+As a Provider, I want each Job to have one Estimate, so that the Job, its Estimate and its Invoice always stay together.
 
 **Acceptance Criteria:**
 
-**Given** a shared Estimate
-**When** its link token is generated
-**Then** it is random with at least 128 bits and opens exactly one Version (NFR9 `[ASSUMPTION]`)
-**And** link endpoints are rate-limited (NFR9)
-**And** the link works for 7 days (NFR9; MVP Scope v1.1 Non-functional requirements, Revise and resend) `[OPEN — OQ-66]`
+- Given a Job with no Estimate and no Invoice, then the Estimate part of the Job shows "No estimate yet." and **Add estimate** (Story 4.1).
+- Given a Job that has an Estimate, then the Estimate part shows one row: "Estimate E-0001", "Created MM/DD/YYYY", the total with tax, the status label and › on the right; **Add estimate** isn't shown.
+- Given the Estimate row on the Job, when the Provider taps it, then the Estimate screen opens with "‹ Job".
+- Given a Job that already has an Invoice, then **Add estimate** isn't shown: an Estimate can't be added after the Invoice.
+- Given the Job's Pending Estimate is deleted, then the Job shows "No estimate yet." and **Add estimate** again.
 
-**Given** I open the link on a phone, a computer, or inside a messaging or email app
-**When** C-01 loads
-**Then** I see, without an account or login, the Document header (business name, all phones as tap-to-call links, address if set, "Estimate E-0001", "Issued 10/27/2026", "For Linda Moore" with her address and phone), the Line items, each with its S / M mark and its taxable mark, the subtotal, the tax name and rate, and the Total (FR30, FR4, FR27; T 1:43:24; UX-DR28; NFR3; MVP Scope v1.1 Estimate card, Non-functional requirements)
-**And** whether the header keeps the logo or monogram and the email, and whether the Customer block keeps the Customer's email `[OPEN — OQ-57]`
-**And** it loads within 2 s on 4G at p75 (NFR13 `[ASSUMPTION]`; `[OPEN — OQ-64]`)
-**And** it shows no Private notes, Expenses or Profit (FR13, NFR11; MVP Scope v1.1 Non-functional requirements, Job profit)
-**And** it uses the Provider business's voice and never shows our product logo (EXPERIENCE.md Voice and Tone; DESIGN.md Brand & Style `[ASSUMPTION]`)
+### Story 4.6: Estimate screen and the link
 
-**Given** any Customer page
-**When** it renders
-**Then** the last line is "Problem with this document? Contact support@{product domain}." (FR65 `[ASSUMPTION — OQ-11, OQ-19]` (TN A-23); UX-DR31, open as UX-2); whether the footer stays while the Admin tool is Release 2 `[OPEN — OQ-54]`
-
-**Given** a 360 px phone and an Estimate with up to 3 Line items
-**When** C-01 loads
-**Then** the header, the Total and the main button are visible without scrolling; longer Estimates keep the main button in the sticky bar (UX-DR49 `[ASSUMPTION]`)
-
-**Given** a link that doesn't exist
-**When** it is opened
-**Then** I see "This link isn't valid. Please check the email or contact the business that sent it." (UX-DR43)
-
-### Story 4.6: Customer approves or rejects the Estimate
-
-As a Customer,
-I want to approve the Estimate, or reject it and say what I'd like changed,
-So that I can reply in one tap without a phone call.
+As a Provider, I want to see my Estimate the way the Customer will see it and get a link to send, so that I can share it by text or email in one tap.
 
 **Acceptance Criteria:**
 
-**Given** C-01 for an Estimate waiting for my answer
-**When** I tap **Approve**
-**Then** **Yes, approve** replaces it in the same spot, and only that second tap approves (FR31; T 21:33; UX-DR29; MVP Scope v1.1 Estimate approval; M20 7:13)
-**And** approval is a form submission (POST), never a result of just opening the link, so link scanners can't approve (NFR9 `[ASSUMPTION]`; MVP Scope v1.1 Non-functional requirements)
-**And** there is no signature or name entry (FR31, T 21:33)
+- Given an Estimate, then its screen shows the status label on top and then the same page the Customer sees: the company block, "Estimate E-0001", the Job title in bold, "Created MM/DD/YYYY", the For card, the items with S/M and the tax label, Subtotal, tax and Total. There is no separate Preview.
+- Given the Estimate screen, then the header shows "‹ Job" or "‹ Estimates", depending on where it was opened, and "Estimate E-0001" as the title.
+- Given a Pending Estimate with no link yet, then **Generate link** is at the bottom.
+- Given **Generate link**, when the Provider taps it, then a link is created that works for 7 days; the bottom then shows "The link works until MM/DD/YYYY." and **Copy link**.
+- Given **Copy link**, when the Provider taps it, then the link is copied and the same toast "Link copied." shows above the buttons for 6 seconds; the Provider sends the link themselves by text, email or a messenger. The app doesn't send anything to the Customer.
+- Given an Estimate has a link, then it is one link for this Estimate: it always shows the latest version, also after changes and after Revise.
+- Given 7 days have passed since **Generate link**, then the link stops working and the Pending Estimate shows **Generate link** again; a tap makes the same link work for another 7 days, and the number and status stay the same (BA decision, 7 Dec 2026; was: "the new link works for another 7 days").
+- Given an Approved Estimate, then the screen has no buttons and shows an "Approved on MM/DD/YYYY" row under Total.
+- Given a Rejected Estimate, then the screen shows the Customer's comment on top, for example "Linda asked: “Can you do $150?”", and **Revise** at the bottom (Story 4.11).
+- Given a Canceled Estimate, then the screen has no buttons.
 
-**Given** I tap **Reject**
-**When** the comment box "What would you like changed?" appears
-**Then** a comment is required, plain text, up to 1,000 characters with a counter from 900, and **Send to Frank** confirms (FR31 `[ASSUMPTION: the client said "we ask the customer to fill in the field"]`; T 1:35:20; MVP Scope v1.1 Estimate approval; UX-DR43)
-**And** the comment is stored and shown as escaped plain text (NFR9)
+### Story 4.7: Customer opens the Estimate link
 
-**Given** I approved or rejected
-**When** the page reloads or I open the link again
-**Then** it shows "You approved this estimate on 10/27/2026. Frank's Heating & Air will contact you to schedule." or "You asked for changes on 10/27/2026. Frank's Heating & Air will send an updated estimate.", with no buttons (FR31; UX-DR43)
-
-**Given** a response
-**When** it is stored
-**Then** the Estimate becomes Approved, or Not approved after a rejection, and the response record holds the Version, the date and time of the answer, IP address, browser and any comment (FR29 `[ASSUMPTION]`, FR31; §6.2 Estimate; MVP Scope v1.1 Estimate status, Estimate approval; addendum "Electronic acceptance")
-**And** the status word is "Not approved" (BA decision, 24 Nov 2026)
-**And** an approval creates a Draft Invoice on the Job automatically (Story 5.1) (FR37; MVP Scope v1.1 Estimate status)
-
-**Given** C-01
-**When** it renders
-**Then** there is no field to propose a price or a date (FR31, BR-19; T 1:33:00, T 1:01:54; TN Q-22, Q-36, Q-39, Q-44)
-
-**Given** an Approved Estimate
-**When** I, the Provider, open it
-**Then** P-14 shows "Approved"; whether it can be edited and goes back to Draft ("Approved estimate becomes Draft after it was edited by provider (TBD)", MVP Scope v1.1 Estimate status) or can't be edited (§6.2 Estimate), and what happens to the Draft Invoice and the Customer's old link `[OPEN — OQ-45]`
-
-### Story 4.7: Email to the Provider when the Customer answers
-
-As a Provider,
-I want to get an email when a customer approves or rejects,
-So that I can act right away, like scheduling the work.
+As a Customer, I want to open the Estimate from the link I got, so that I can see the price without creating an account.
 
 **Acceptance Criteria:**
 
-**Given** a Customer approves or rejects
-**When** the response is stored
-**Then** an email is sent to me with the Customer, the result, the total and any comment (FR32, FR56; T 1:01:54; MVP Scope v1.1 Email notifications; M20 13:37, 15:58)
-**And** it comes from the product's own verified domain (NFR20; MVP Scope v1.1 Non-functional requirements)
+- Given a working link, when the Customer opens it, then the Estimate page opens with no sign-in and no account.
+- Given the Estimate page, then it shows, top to bottom: the company block: logo or initials, business name, the phone as a link that starts a call, and the address; "Estimate E-0001", the Job title in bold and "Created MM/DD/YYYY"; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line (only when something is taxable) and Total.
+- Given a Pending Estimate, then **Reject** (outlined) and **Approve** (filled blue) are at the bottom (Stories 4.8, 4.9).
+- Given an Estimate the Customer already answered, then the page shows the answer and no buttons (Stories 4.8, 4.9).
+- Given the Provider changed the Estimate while the page is open, then a banner shows "This estimate was just updated." and "Refresh the page to see the latest version." with **Refresh**; a tap shows the latest version.
+- Given a Pending Estimate, then its link works 7 days from **Generate link**; after that, or if the Pending Estimate was deleted, the page shows only "This link has expired." (BA decision, 7 Dec 2026; was: "Given the link is older than 7 days").
+- Given an Approved or Rejected Estimate, then the answer, "✓ You approved this estimate on MM/DD/YYYY." or "You rejected this estimate on MM/DD/YYYY.", is always shown, with no 7-day limit, and with no buttons (BA decision, 7 Dec 2026).
+- Given the Estimate is Canceled, then the page shows only "This estimate was canceled." while the Job is Canceled.
+- Given the Job is moved back to Active, then the page shows "This link has expired." until the Provider taps **Generate link** (Story 4.12) (BA decision, 7 Dec 2026).
+- Given the page can't load, then it shows "Couldn't load.", "Check your signal and try again." and **Try again**.
 
-**Given** in-app notifications are a Could, and the team confirms them in 2–3 weeks (MVP Scope v1.1 In-app notifications; M20 14:04–15:22) `[OPEN — OQ-59]`
-**When** they are confirmed
-**Then** a Notification is created for the same events, the bell shows a count badge ("9+" above nine) with the accessible name "Notifications, {n} unread", and tapping the bell opens P-04, where Notifications are listed newest first; unread rows are bold; each row is one sentence with the name, number and amount, plus date and time; tapping opens the Document or Job (FR56; UX-DR7, UX-DR34, UX-DR47)
-**And** with none: "No notifications yet. We'll tell you when a customer replies or pays." (EXPERIENCE.md P-04 empty)
-**And** until then the bell isn't implemented, as in Story 1.6 (MVP Scope v1.1 App navigation) `[OPEN — OQ-59]`
+### Story 4.8: Customer approves the Estimate
 
-**Given** an actionable event
-**When** I open the Jobs home
-**Then** **Out of the MVP** (not in MVP Scope v1.1): a "Needs you" section above the list shows one attention card per event, newest first: approved → green edge, "Linda approved estimate E-0001, $150.00. Schedule the work." with **Schedule the work** opening the Job; rejected → amber edge, "Linda asked for changes: 'Can you do $150?'" with **Revise** opening P-11 (UX-DR12 `[ASSUMPTION]`)
-**And** a card disappears once its action is done or the item is opened; the section is hidden when empty; P-04 keeps everything (UX-DR12 `[ASSUMPTION]`)
-
-**Given** push notifications
-**When** the app is installed to the home screen and I allowed notifications
-**Then** the same events are pushed as well; email stays the guaranteed channel (FR56 `[ASSUMPTION]` (TN A-12); NFR2); whether push is in the MVP `[OPEN — OQ-61]`
-
-### Story 4.8: Bounced emails and Resend — Out of the MVP (MVP Scope v1.1)
-
-Out of the MVP: the app sends no Documents by email, so there are no bounces and no Resend (MVP Scope v1.1 Send an estimate, Send an invoice: "Sending to email - Out of scope"). The text is kept.
-
-As a Provider,
-I want to know when an Estimate email didn't arrive and fix it,
-So that a typo in an email address doesn't cost me the Job.
+As a Customer, I want to approve the Estimate in two taps, so that the work can go ahead.
 
 **Acceptance Criteria:**
 
-**Given** a sent Estimate email bounces
-**When** the email service reports it
-**Then** the Version is marked **Not delivered** (danger chip next to the status), a Notification and email go to me, and a red "Needs you" card reads "Your estimate to Linda wasn't delivered. Check her email address." with **Fix email** opening the Customer card (FR28, FR56; UX-DR11, UX-DR12, UX-DR42)
+- Given a Pending Estimate on the Estimate page, when the Customer taps **Approve**, then a pop-up asks "Approve this estimate?" with the number, the business name and the total, and **Yes, approve** and **Not yet**.
+- Given the pop-up, when the Customer taps **Not yet**, then nothing changes.
+- Given the pop-up, when the Customer taps **Yes, approve**, then the Estimate becomes **Approved** and the page shows "✓ You approved this estimate on MM/DD/YYYY." with no buttons.
+- Given the Estimate is Approved, then the Provider's Estimate screen shows the Approved label and the "Approved on MM/DD/YYYY" row, with no buttons, and the Job's Estimate row shows the Approved label.
+- Given the Estimate is Approved, then a **Pending** Invoice with the same items and tax is created on the Job automatically (Story 5.1).
+- Given the Estimate is Approved, then the Provider gets an email (Story 4.10).
+- Given an Approved Estimate, then it can't be edited or deleted; extra work found later is added to the Invoice, which can be edited.
 
-**Given** a Sent + Not delivered Estimate on P-14
-**When** it renders
-**Then** the actions are **Fix email** / **Resend** / More: Withdraw to edit, Copy, Cancel estimate (UX-DR41)
+### Story 4.9: Customer rejects the Estimate
 
-**Given** I tap **Resend**
-**When** the "Send again?" sheet shows the Customer's current email and I tap Send
-**Then** the same Customer link is emailed again to the current email, without a new Version (FR28; UX-DR16 `[ASSUMPTION — module-4 UX-5]`)
-
-### Story 4.9: Revise a Rejected Estimate and share a new link
-
-As a Provider,
-I want to change a rejected Estimate with the customer's comment in front of me and share a new link,
-So that I can answer a price objection quickly.
+As a Customer, I want to reject the Estimate and say what to change, so that the Provider can send me a better one.
 
 **Acceptance Criteria:**
 
-**Given** a Rejected (Not approved) Estimate
-**When** I tap **Revise** on P-14, opened from the Estimate part of the Job screen (Story 3.4)
-**Then** P-11 opens with the quoted comment pinned at the top: "Linda asked: 'Can you do $150?'" (FR34, T 1:33:00; UX-DR25)
+- Given a Pending Estimate on the Estimate page, when the Customer taps **Reject**, then a bottom sheet opens with "What would you like changed?", ✕, a text field, "Required · up to 1,000 characters" and **Send**.
+- Given the sheet, then **Send** is active only when the field has text; no more than 1,000 characters can be typed.
+- Given the sheet, when the Customer taps ✕, then the sheet closes and nothing changes.
+- Given the sheet, when the Customer taps **Send**, then the Estimate becomes **Rejected** and the page shows "You rejected this estimate on MM/DD/YYYY." with no buttons.
+- Given the Estimate is Rejected, then the Provider's Estimate screen shows the Rejected label, the comment on top, for example "Linda asked: “Can you do $150?”", and **Revise**; the Job's Estimate row shows the Rejected label.
+- Given the Estimate is Rejected, then the Provider gets an email with the comment (Story 4.10).
 
-**Given** I change items
-**When** I generate and copy a new link, and share it outside the app
-**Then** the Customer opens the updated Estimate from the new link and answers again (FR34; MVP Scope v1.1 Revise and resend; M20 7:13)
-**And** the new link works for 7 days (MVP Scope v1.1 Revise and resend)
-**And** the status after the revision `[OPEN — OQ-49]`
-**And** whether a new Version is stored and what the older link shows (was: "This estimate was updated. Check your email for the latest version." with no prices and no buttons, FR29 `[ASSUMPTION]`; UX-DR43) `[OPEN — OQ-48]`
+### Story 4.10: Email to the Provider when the Customer answers
 
-**Given** P-14
-**When** I look at the status timeline
-**Then** it lists events with dates and the rejection comments (UX-DR24); the wording without a Sent status, and opening an earlier Version read only `[OPEN — OQ-48]` (was: "Sent 10/27/2026, 4:12 PM · Rejected 10/27/2026, 6:40 PM: 'Can you do $150?' · Version 2 sent…", and tapping "Version n sent" opens that Version read only with the neutral banner "Version 1 · sent 10/27/2026, 4:12 PM · read only"; FR29 `[ASSUMPTION]`)
-
-### Story 4.10: Estimate canceled with its Job; withdraw
-
-As a Provider,
-I want the Estimate to be canceled when I cancel the Job,
-So that the customer never acts on something out of date.
+As a Provider, I want an email when the Customer approves or rejects, so that I know at once without opening the app.
 
 **Acceptance Criteria:**
 
-**Given** a Job with an Estimate
-**When** I cancel the Job (Story 3.5)
-**Then** the Estimate becomes **Canceled** automatically; there's no separate Cancel estimate action (FR35; MVP Scope v1.1 Estimate status; M20 7:13)
-**And** the confirm is the Job cancel dialog "Cancel this job?" / "Its estimate and invoice will be canceled too." with **Keep job** and **Cancel job** (Story 3.5; UX-DR15; BA decision, 24 Nov 2026)
-**And** if the Job is moved back to Active, the Estimate becomes Draft, and the Customer's earlier approval no longer counts (Story 3.5; BA decision, 24 Nov 2026)
-**And** its link shows "This estimate was canceled. Questions? Call Frank's Heating & Air: (555) 010-2000." (FR35 `[ASSUMPTION]`; UX-DR43)
+- Given the Customer approves, then the Provider gets an email at their account email with the subject "Linda Brown approved estimate E-0001" and, in the text, the Job title, the total with tax and the date.
+- Given the Customer rejects, then the email has the subject "Linda Brown rejected estimate E-0001" and, in the text, the Job title, the total, the date and the Customer's comment.
+- Given an email, then it has no button; the Provider opens the app themselves.
+- Given an email isn't delivered, then nothing else happens in the MVP (bounced emails are Release 2).
 
-**Given** a Canceled Estimate on P-14
-**When** it renders
-**Then** it can't be edited or deleted; Copy is out of the MVP (FR35, FR36; MVP Scope v1.1 Delete an estimate)
+### Story 4.11: Revise a Rejected Estimate
 
-**Given** a shared Estimate with no response
-**When** I want to take it back to edit it
-**Then** whether **Withdraw to edit** is still needed without a Sent status `[OPEN — OQ-48]` (was: it returns to Draft and its link shows "This estimate was withdrawn. Frank's Heating & Air may send a new one."; FR33 `[ASSUMPTION]`; UX-DR43)
-
-**Given** extra work is found after approval
-**When** the Provider needs re-approval
-**Then** how it is approved is OQ-2; editing an Approved Estimate `[OPEN — OQ-45]`; copying the Approved Estimate is out of the MVP (FR36 note, T 24:37)
-
-**Release 2 (MVP Scope v1.1 Postponed Functionality: "Sent" status) — kept from the earlier version:** `[OPEN — OQ-48]`
-
-**Given** a Sent Estimate with no response
-**When** I tap **Withdraw to edit**
-**Then** it returns to Draft and its link shows "This estimate was withdrawn. Frank's Heating & Air may send a new one." (FR33 `[ASSUMPTION]`; UX-DR43)
-
-**Out of the MVP (MVP Scope v1.1 Estimate status: "Canceled – when Job is moved manually to Canceled tab") — kept from the earlier version:**
-
-**Given** a Draft, Sent, Rejected or Approved Estimate
-**When** I tap Cancel estimate and confirm "Cancel this estimate? Linda's link will say it was canceled."
-**Then** it becomes Canceled and its link shows "This estimate was canceled. Questions? Call Frank's Heating & Air: (555) 010-2000." (FR35 `[ASSUMPTION — OQ-9]`; UX-DR15, UX-DR43)
-**And** the Job can now get a new Estimate (Glossary "Job" `[ASSUMPTION — OQ-4]`)
-
-### Story 4.11: Estimates and Invoices screen and deleting drafts
-
-Includes former Story 5.7 (Invoices list), merged here (MVP Scope v1.1 Job list view: one additional screen for all Estimates and Invoices).
-
-As a Provider,
-I want to see all my Estimates and Invoices on one screen,
-So that I can find any document without opening each Job.
+As a Provider, I want to change a Rejected Estimate and share it again, so that the Customer can approve the new price.
 
 **Acceptance Criteria:**
 
-**Given** the Estimates and Invoices screen, no longer reached from the Jobs screen (client decision, 24 Nov 2026); where it is reached from (most likely More; to be discussed) `[OPEN — OQ-79]`
-**When** I open it
-**Then** it lists all my Estimates and all my Invoices, shown separately (Estimates / Invoices), each sorted by issue date (FR36, FR45; MVP Scope v1.1 Job list view; M20 1:57)
-**And** rows show number, Customer, total, date and status chip, newest first (FR36, FR45, T 44:08; UX-DR10; EXPERIENCE.md P-18)
-**And** with none: "No estimates yet." (EXPERIENCE.md P-18) or "No invoices yet." (former Story 5.7)
-**And** the More menu has no Lists group: Estimates and Invoices aren't in More (UX-DR8; MVP Scope v1.1 App navigation)
+- Given a Rejected Estimate, when the Provider taps **Revise**, then the form opens (Story 4.1) with the Customer's comment pinned on top, for example "Linda asked: “Can you do $150?”".
+- Given the form opened with Revise, when the Provider taps **Save**, then the Estimate becomes **Pending** again, with the same number, the same created date and the same link.
+- Given the form opened with Revise, when the Provider taps **Cancel**, then the Estimate stays **Rejected**.
+- Given a revised Pending Estimate, then its link shows the new version with **Approve** and **Reject** again; a page that is open asks to refresh (Story 4.7).
+- Given the form opened with Revise, when the Provider taps **Save**, then a new 7 days start; there's no need to tap **Generate link** again (BA decision, 7 Dec 2026; was: "the link's 7 days aren't extended; only Generate link starts a new 7 days").
+- Given the Customer rejects again, then only the latest comment is shown, on the Estimate screen and pinned in Revise.
 
-**Given** a Draft Estimate or a Draft Invoice
-**When** I tap **Delete draft** and confirm
-**Then** it is deleted; Approved, Not approved and Canceled Estimates, and Paid and Canceled Invoices, can't be deleted (FR36, FR45, FR46; MVP Scope v1.1 Delete an estimate, Invoice management and actions; UX-DR15)
-**And** the delete guards from Stories 2.3 and 3.6 now count sent Invoices and Payments (former Story 5.7) `[OPEN — OQ-50]`
+### Story 4.12: Estimate canceled with its Job
 
-**Given** any Estimate or Invoice, including a Canceled one
-**When** I tap **Copy**
-**Then** **Out of the MVP** (not in MVP Scope v1.1): a new Draft is created with the Line items and tax but no status, comments or Customer links (FR26, FR45 `[ASSUMPTION]`)
-**And** it goes onto a new Job, unless I started it inside a Job that has no Estimate or a Canceled one; the toast says where, for example "Copied to a new job for Linda." (FR26 `[ASSUMPTION]`; EXPERIENCE.md Document view)
-**And** if the Customer of the copied Estimate is archived, the Customer field of the copy is empty (FR26; M12 D6)
+As a Provider, I want the Estimate to be canceled when I cancel the Job, so that the Customer never acts on something out of date.
+
+**Acceptance Criteria:**
+
+- Given an Active Job whose Estimate isn't Pending, when the Provider taps **…**, then the menu shows the Job title on top, **Edit**, **Cancel job** and **Back to job**; **Delete job** isn't shown (Stories 3.5, 3.6).
+- Given a Job with an Estimate, when the Provider cancels the Job and confirms "Cancel this job?" / "Its estimate and invoice will be canceled too." (Story 3.5), then the Estimate becomes **Canceled**, whatever its status, Approved too; its Invoice becomes Canceled too (Epic 5).
+- Given there is no separate action to cancel an Estimate, then an Estimate is canceled only with its Job.
+- Given a Canceled Estimate, then it has no Edit, no Delete and no link buttons; its link shows "This estimate was canceled." (Story 4.7).
+- Given a Canceled Job is moved back to Active, then the Estimate becomes **Pending** again; an earlier approval no longer counts, and the Customer has to approve again.
+- Given the Job is moved back to Active, then the Estimate's link shows "This link has expired." until the Provider taps **Generate link**; then the same link works 7 days again, and the number stays the same (BA decision, 7 Dec 2026).
+- Given a Job becomes Completed, then its Estimate's status doesn't change.
+- Given a Job whose Estimate is Pending is deleted with **Delete job** (Story 3.6), then the Estimate is deleted with it; if a link was generated for it, the link shows "This link has expired." (Story 4.7).
+
+### Story 4.13: Estimates list in Estimates & Invoices
+
+As a Provider, I want to see all my Estimates in one list, so that I can find any of them without opening each Job.
+
+**Acceptance Criteria:**
+
+- Given More, when the Provider taps **Estimates & Invoices** (Story 1.6), then the screen opens with "‹ More", the title "Estimates & Invoices" and two tabs at the top, **Estimates** and **Invoices**; it opens on Estimates. The Invoices tab is described in Epic 5.
+- Given the Estimates tab, then it lists all the Provider's Estimates of every status, each as its own card, grouped by the created date, newest first.
+- Given the groups, then each has a heading: "Today", "Yesterday", then the weekday and date, for example "Wed, Nov 25".
+- Given an Estimate card, then it shows the Job title in bold, which wraps; the total with tax at the top right; the Customer's name; the address, hidden when the Job has none; the number and created date, for example "E-0047 · 11/30/2026"; the status label; and › on the right.
+- Given a card, when the Provider taps it, then the Estimate screen opens with "‹ Estimates" (Story 4.6); it looks the same and has the same actions as when opened from the Job.
+- Given the tab, then a "Search estimates" field with a magnifier and the hint "Customer or job" is above the list, and under it a line with how many Estimates there are, for example "6 estimates", with no total.
+- Given the Provider types in the search, then the list shows the Estimates whose Customer's name or Job title contains the words typed, in any order and in any case; the number isn't searched; there are no filters.
+- Given a search, then the line shows how many are found, for example "1 estimate found".
+- Given the search finds nothing, then the line shows "0 estimates found" and the list shows "No estimates found for 'gazebo'." (straight quotes: BA decision, 2 Dec 2026)
+- Given the Provider has no Estimates, then the tab shows "No estimates yet." and "Tap Add estimate to create one."
+- Given the tab, then **Add estimate** is pinned at the bottom (Story 4.14).
+
+### Story 4.14: Add an Estimate from the Estimates list
+
+As a Provider, I want to add an Estimate from the Estimates list and choose its Job there, so that I don't have to find the Job first.
+
+**Acceptance Criteria:**
+
+- Given the Estimates tab, when the Provider taps **Add estimate**, then the Estimate form (Story 4.1) opens with "‹ Estimates" and a **Job \*** field on top showing "Choose job ›"; the For card says "For: Customer's data appears after Job is chosen."
+- Given the Job field, when the Provider taps it, then **Choose job** opens as a bottom sheet over the form, with a "Search jobs" field and the jobs as cards.
+- Given Choose job, then it lists only the Provider's **Active** jobs that have **no Estimate and no Invoice**, by created date, newest first.
+- Given a job card, then it shows the Job title in bold, the Customer's name, the address, and "Next visit MM/DD/YYYY · purpose" when the Job has a visit.
+- Given the Provider types in the search, then the list shows jobs whose title, Customer's name or address contains the words typed.
+- Given the search finds nothing, then the sheet shows "No jobs found for 'gutter'." and "Jobs that already have an estimate or an invoice aren't shown." (BA decision, 2 Dec 2026)
+- Given Choose job, when the Provider taps a job, then the sheet closes, the Job field shows only the Job title, the Job title appears under "Estimate" in bold, and the For card fills with that Job's Customer: name, address and phone.
+- Given a job is chosen, when the Provider taps the Job field again, then Choose job opens and another job can be chosen; the items stay.
+- Given the form opened from the list, then **Save** is active only when a Job is chosen and there is at least one Line item.
+- Given the Estimate is saved, then the Estimates list opens with the new Estimate on top; the Estimate belongs to the chosen Job, shows on that Job's screen, and the Job no longer appears in Choose job.
+- Given there is no Active job without an Estimate and an Invoice, when the Provider taps **Add estimate**, then the form doesn't open and a message shows "No jobs without an estimate or an invoice." and "Create a new job first." with one **OK** button.
+
+**Not in the MVP** (were in this epic before 1 Dec 2026): bounced emails and Resend (was Story 4.8: nothing is emailed to the Customer); Withdraw to edit (there's no Sent status, and a Pending Estimate is edited directly); copying an Estimate.
 
 ## Epic 5: Invoices
 
-A Provider gets a Draft Invoice automatically when the Estimate is approved, or creates one directly in the Job, and shares it by link; a Paid Invoice is locked (MVP Scope v1.1 Invoices; M20 7:13).
+A Provider gets an Invoice in one of three ways: automatically when the Customer approves the Estimate, with **Add invoice** in a Job without an Estimate, or from the Invoices tab of Estimates & Invoices. The Invoice is **Pending** at once and is shared by link; the Customer pays or rejects it from the link, or the Provider marks it paid in cash; a Paid Invoice is locked (D4 slides 1–11; D4 10:05–24:03; MVP Scope v1.1 Invoices). Invoice statuses: **Pending**, **Rejected**, **Paid**, **Canceled** (D4 slides 6–11).
 
-### Story 5.1: Draft Invoice created automatically when the Estimate is approved
+### Story 5.1: Invoice created automatically when the Estimate is approved
 
-As a Provider,
-I want the Invoice to be ready as soon as the customer approves the Estimate,
-So that I can bill from the driveway without retyping anything.
+As a Provider, I want the Invoice to be ready as soon as the Customer approves the Estimate, so that I can bill without retyping anything.
 
 **Acceptance Criteria:**
 
-**Given** a Job whose Estimate the Customer approves
-**When** the approval is stored
-**Then** the app creates a Draft Invoice on the same Job automatically, with the Estimate's Line items and tax copied in; I don't type anything, and the Line items stay editable in P-12 Invoice editor (FR37; MVP Scope v1.1 Estimate status, Invoice management and actions; M20 7:13)
-**And** there's no **Create invoice** tap (FR37; MVP Scope v1.1 Estimate status)
-**And** **Out of the MVP** (FR23 comparison, not in MVP Scope v1.1), kept from the earlier version: each copied Line item keeps a link to its source Estimate line (FR23 `[ASSUMPTION — layout]`)
-**And** if an Invoice was already created directly in the Job `[OPEN — OQ-60]`
+- Given the Customer approves the Estimate, then the app creates an Invoice on the same Job automatically, with the Estimate's items and tax; there is no Create invoice tap (D4 slides 1, 6; D4 10:48–11:00, 14:50; FR37).
+- Given the new Invoice, then it is **Pending** at once and gets the next number of this Provider, I-0001, I-0002 and so on, and the created date; it shows "Created MM/DD/YYYY · Due on receipt" (D4 slide 6; FR40).
+- Given the Invoice exists, then the Estimate can't be edited any more (D4 slide 6).
+- Given the Job screen, then the Invoice part shows "Invoice I-0001", "Created MM/DD/YYYY", the total and the Pending label, and › on the right; a tap opens the Invoice screen (Story 5.4) (D4 slide 6; Story 3.4).
+- Given a Job, then it has one Estimate and one Invoice; the Invoice's Customer name, address and phone come from the Job and can't be edited on the Invoice (D4 slide 6; FR18, FR38).
+- Given Line items on the Invoice, then they look and work as on the Estimate (Story 4.2): changing or removing them never changes My Items, and changes in My Items never change saved Line items; there is no hint about it on the screen (D4 slide 3; BA decision, 7 Dec 2026).
+- Given the tax and totals, then they work exactly as on Estimates (Story 4.3) (FR27, FR44).
+- Given the Invoice, then it has no Photos: they are out of the MVP (FR39; MVP Scope v1.1 Invoice card).
+- Given saving fails, then what the Provider entered stays on the screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**; if the record changed on another device, saving is refused with "This was changed on another device. Reload to see the latest." and **Reload** (NFR16; NFR21 `[ASSUMPTION]`; UX-DR38).
+- Given another Provider's Invoice id, when it is requested, then it returns not-found (NFR8).
+- Given a 4G connection, when the Provider opens the Invoice form, then it is usable within 3 s at p75 (NFR13 `[ASSUMPTION]`; `[OPEN — OQ-64]`).
 
-**Given** the new Invoice
-**When** it is created
-**Then** it gets the next per-Provider number I-0001, I-0002… and an issue date, generated automatically, and shows "Due on receipt" (FR40 `[ASSUMPTION — OQ-22]`; MVP Scope v1.1 Invoice card)
-**And** it is a Draft (MVP Scope v1.1 Invoice status)
+### Story 5.2: Add an invoice in a Job without an Estimate
 
-**Given** P-12
-**When** it shows the Customer
-**Then** the Customer's name, address and phone are taken from the Job and can't be edited (FR38; MVP Scope v1.1 Invoice management and actions)
-
-**Given** Line items on the Invoice
-**When** they render or I change them
-**Then** each Line item looks like a row in My Items: on the left the round Type badge, **S** for Service or **M** for Material; the Item name in bold with the price below it; on the right the tax status chip, Taxable or Not taxable (FR27; MI19 Note; MVP Scope v1.1 Invoice card)
-**And** when I change a Line item, a grey hint is shown under its price: "Changes in this invoice are not transferred to My Items." (MI19 Note)
-**And** items come from My Items or are typed by hand with "Save to My Items" ticked by default, and the Add new item form shows the helper texts "The name of your service or material." and "The price your customer pays." (FR17; MI19 Note; MVP Scope v1.1 Invoice management and actions)
-**And** an Invoice can have up to 20 Line items (FR27; MVP Scope v1.1 Invoice management and actions)
-
-**Given** the Invoice
-**When** tax and totals are shown
-**Then** they work exactly as on Estimates, reusing Story 4.3: the tax is pre-filled from settings and changeable, the Invoice can't be saved without a tax rate, and subtotal, tax and total are calculated automatically (FR44, FR27; T 43:06, T 43:17; TN Q-27; MVP Scope v1.1 Invoice management and actions) `[OPEN — OQ-47]`
-
-**Given** an Invoice now exists for the Estimate
-**When** the Customer opens the Estimate's link
-**Then** it shows "An invoice was issued for this estimate", with no buttons (FR37 `[ASSUMPTION]`; UX-DR43)
-**And** P-14 for that Estimate shows **Open invoice** as primary (UX-DR41)
-
-**Given** P-12 on phone or desktop
-**When** it renders
-**Then** it follows the same editor, item, autosave, **Preview** and live-preview rules as P-11 (UX-DR20, UX-DR22, UX-DR38, UX-DR48; EXPERIENCE.md P-12, from module-4 S-09; MVP Scope v1.1 Invoice management and actions)
-**And** it has no Photos: they are out of the MVP (FR39; MVP Scope v1.1 Invoice card)
-
-**Given** saving fails or the record changed on another device since I opened it
-**When** I save
-**Then** what I typed stays on screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**, or saving is refused with "This was changed on another device. Reload to see the latest." and **Reload** (NFR16, T 1:06:34; NFR21 `[ASSUMPTION]`; UX-DR38)
-
-**Given** another Provider's Invoice id
-**When** it is requested
-**Then** it returns not-found (NFR8; MVP Scope v1.1 Non-functional requirements)
-
-**Given** a 4G connection
-**When** I open the Invoice editor
-**Then** it is usable within 3 s at p75 (NFR13 `[ASSUMPTION]`; `[OPEN — OQ-64]`)
-
-### Story 5.2: Create an Invoice directly in a Job
-
-As a Provider,
-I want to invoice directly in the Job, skipping the Estimate,
-So that quick and repeat Jobs don't need an Estimate first.
+As a Provider, I want to invoice directly in the Job, skipping the Estimate, so that quick and repeat Jobs don't need an Estimate first.
 
 **Acceptance Criteria:**
 
-**Given** a Job with no Invoice, whose Invoice part shows "No invoice yet." (Story 3.4)
-**When** I tap **Add invoice** in its Invoice part on P-07
-**Then** P-12 opens on that Job with the Customer's name, address and phone taken from the Job, not editable (FR38; MVP Scope v1.1 Invoice management and actions; M20 7:13)
-**And** an Invoice can be started only inside a Job: not from a Customer card or a list, and there's no "Add to the open job?" sheet (FR14, FR19 removed; UX-DR19 removed; MVP Scope v1.1 Job actions)
-**And** whether this is allowed while the Job's Estimate is Draft or Not approved `[OPEN — OQ-60]`
-
-**Given** a Job
-**When** it already has an Invoice
-**Then** I can't add a second Invoice: a Job has one Estimate and one Invoice (FR18; MVP Scope v1.1 Job card; M20 7:13)
-
-**Given** P-07
-**When** the Job has an Invoice
-**Then** the Invoice part shows "Invoice I-0001", "Issued MM/DD/YYYY", the total and the status chip, and › on the right; a tap opens the Invoice; the Job screen has no sticky bar (FR23; Story 3.4; UX-DR40; BA decision, 24 Nov 2026)
-**And** the Job row on the Jobs list doesn't show the Invoice status or amount (FR24; MVP Scope v1.1 Job list view, Postponed Functionality)
+- Given a Job with no Estimate and no Invoice, then its Invoice part shows "No invoice yet." and **Add invoice** (D4 slide 1; Story 3.4).
+- Given the Provider taps **Add invoice**, then the Invoice form opens (Story 5.8) with the Customer and the Job description taken from the Job; "Number and date after Save · Due on receipt" is shown until Save (D4 slide 1; D4 11:07, 12:32).
+- Given the Provider saves it, then the Invoice is **Pending**, gets the next number and the created date, and shows in the Job's Invoice part (D4 slide 1).
+- Given the Job has an Invoice added this way, then its Estimate part is not active: **Add estimate** is greyed out and no Estimate can be added (D4 slide 1; agreed on 30 Nov 2026; E4S 4.5).
+- Given an Estimate that is Pending or Rejected, then no Invoice can be added directly to its Job (agreed on 30 Nov 2026; E4S 4.5).
+- Given a Job that already has an Invoice, then a second Invoice can't be added (FR18).
+- Given where an Invoice can be started, then it is only in a Job or from the Invoices tab (Story 5.7); not from a Customer card (D4 slide 1; BA decision, 7 Dec 2026).
 
 ### Story 5.3: Before and After Photos on an Invoice — Out of the MVP (MVP Scope v1.1)
 
@@ -2336,103 +2122,148 @@ So that the customer sees the work I did.
 **When** I tap it
 **Then** I can **Replace** or **Remove** the Photo (UX-DR23)
 
-### Story 5.4: Generate and copy the Invoice link; Pay button
+### Story 5.4: Invoice screen, Generate link and Copy link
 
-As a Provider,
-I want to generate a link to the Invoice and copy it,
-So that my customer can open it in any app and pay from it.
+As a Provider, I want to see the Invoice as the Customer will see it and share its link, so that the Customer can pay from any app.
 
 **Acceptance Criteria:**
 
-**Given** a Draft Invoice
-**When** I tap **Generate link**
-**Then** a Customer link to this Invoice is generated and I can copy it and share it outside the app, as for Estimates in Story 4.4 (FR41; MVP Scope v1.1 Send an invoice; M20 7:13)
-**And** the app sends no email to the Customer and the Invoice doesn't become Sent: there's no Sent status in the MVP (FR41, FR42; MVP Scope v1.1 Send an invoice, Postponed Functionality)
-**And** the link works for 7 days; an unpaid Invoice after 7 days `[OPEN — OQ-66]`
-**And** the 3-tap rule from an Approved Estimate, now that the Invoice is created automatically `[OPEN — OQ-63]` (was: Create invoice → Send invoice → Send is exactly 3 taps, not counting Photos; NFR17 `[ASSUMPTION]`; EXPERIENCE.md Flow 4)
+- Given a Pending Invoice, then the Invoice screen shows, top to bottom: "‹ Job" (or "‹ Invoices" from the list), the title "Invoice I-0001" and **Edit** on the right of the header; the Pending label; the company block: logo or initials, business name, phone and address; "Invoice I-0001", the Job title in bold and "Created MM/DD/YYYY · Due on receipt"; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line and Total; **Paid in cash** (outlined, full width) under Total (Story 8.9); **Generate link** (filled blue) at the bottom (D4 slides 2, 6, 10).
+- Given the Provider taps **Generate link**, then **Copy link** replaces it; a tap copies the link and shows the toast "Link copied." and the line "The link works until MM/DD/YYYY." (D4 slide 6).
+- Given the link, then it works for 7 days from **Generate link**; the Provider shares it in any app: text, email or messenger; the app sends nothing to the Customer and there is no Sent status (D4 slide 6; FR41, FR42).
+- Given the link is generated, then **Paid in cash** stays under Total: it is on every Pending Invoice, with or without a link (BA decision, 7 Dec 2026).
+- Given the link, then the link rules of Story 4.7 apply: no sign-in and no account, a token, opening inside messaging and email apps, no Private notes, Expenses or Profit (NFR3, NFR9, NFR11, FR65); what the page shows by status is in Story 5.10.
+- Given 7 days have passed since **Generate link**, then the link stops working and the Pending Invoice shows **Generate link** again; a tap makes the same link work for another 7 days, and the number and status stay the same, as for Estimates (Story 4.6) (BA decision, 7 Dec 2026; closes OQ-66).
 
-**Given** the Customer opens the Invoice link (C-02)
-**When** it loads
-**Then** it shows the Document header with "Due on receipt", the Customer's name, address and phone, the Line items, each with its S / M mark and its taxable mark, the subtotal, the tax name and rate, and the Total (FR41, FR30; UX-DR28; MVP Scope v1.1 Invoice card) `[OPEN — OQ-57]`
-**And** the primary button **Pay $150.00** opens the Payment page (Story 8.2) (FR41, FR47; UX-DR29; MVP Scope v1.1 Invoice (Customer's flow))
-**And** the link rules from Story 4.5 apply: token, rate limit, no login, opening inside messaging and email apps, 2 s load, support footer, no Private notes, Expenses or Profit (NFR3, NFR9, NFR13, FR65, NFR11)
+**Out of the MVP (not in MVP Scope v1.1) — kept from the earlier version:**
 
-**Given** the "Pay directly" box and the first-send note
-**When** the Invoice link is built
-**Then** **Out of the MVP** (not in MVP Scope v1.1; every Invoice link has "Pay $150.00"): the box "Pay Frank's Heating & Air directly" with the phone as a large tap-to-call link and a **Call** button (FR41 `[ASSUMPTION — OQ-8]`; UX-DR30), and the once-per-Provider note "Linda will see your phone number to pay you directly. Want card payments? Set up in 2 minutes." with **Send anyway** (UX-DR42 `[ASSUMPTION]`)
-**And** Photos on C-02, bounces and Resend are out of the MVP (FR39; MVP Scope v1.1 Invoice card, Send an invoice)
+- The "Pay directly" box ("Pay Frank's Heating & Air directly" with the phone as a large tap-to-call link and a **Call** button) and the once-per-Provider note "Linda will see your phone number to pay you directly. Want card payments? Set up in 2 minutes." with **Send anyway** (FR41 `[ASSUMPTION — OQ-8]`; UX-DR30, UX-DR42).
+- Photos on C-02, bounces and Resend (FR39; MVP Scope v1.1 Invoice card, Send an invoice).
+- Sending by email: **Send invoice to {Customer}** and **Send** store a Version, the status becomes Sent, and the toast reads "Invoice I-0001 sent to linda@example.com, $150.00."; from an Approved Estimate, Create invoice → Send invoice → Send is exactly 3 taps (FR41; NFR17 `[ASSUMPTION]`; `[OPEN — OQ-63]`); bounces, the "Fix email" card and Resend as in the former Story 4.8 (FR41, FR28, FR56).
 
-**Out of the MVP (MVP Scope v1.1 Send an invoice: "Sending to email - Out of scope"; the "Sent" status is Release 2, MVP Scope v1.1 Postponed Functionality) — kept from the earlier version:**
+### Story 5.5: Paid Invoice locked; Invoice canceled with its Job and back to Active
 
-**Given** a Draft Invoice whose Customer has an email
-**When** I tap **Send invoice to {Customer}** and then **Send** on the sheet
-**Then** a Version is stored, the status becomes Sent, and the toast reads "Invoice I-0001 sent to linda@example.com, $150.00." (FR41; T 57:49, T 1:27:33; UX-DR16)
-**And** from an Approved Estimate, Create invoice → Send invoice → Send is exactly 3 taps, not counting Photos (NFR17 `[ASSUMPTION]`; EXPERIENCE.md Flow 4) `[OPEN — OQ-63]`
-
-**Given** a bounce or a Resend
-**When** it happens on an Invoice
-**Then** Not delivered, the Notification, the "Fix email" card and Resend work as in Story 4.8 (FR41, FR28, FR56)
-
-### Story 5.5: Paid Invoice locked; Invoice canceled with its Job
-
-As a Provider,
-I want a paid Invoice to stay as it was paid, and the Invoice to be canceled when the Job is,
-So that the customer always sees the right bill.
+As a Provider, I want a paid Invoice to stay as it was paid, and the Invoice to follow the Job when I cancel it or bring it back, so that the Customer always sees the right bill.
 
 **Acceptance Criteria:**
 
-**Given** a Paid Invoice
-**When** I look at its actions
-**Then** it can't be edited, canceled or deleted (FR46; MVP Scope v1.1 Invoice management and actions; M20 7:13, 9:17)
-
-**Given** a Job with an Invoice that isn't Paid
-**When** I cancel the Job (Story 3.5)
-**Then** the Invoice becomes **Canceled** automatically, and its link shows "This invoice was canceled. …" (FR43; MVP Scope v1.1 Invoice status; UX-DR43 `[ASSUMPTION]`)
-**And** there's no separate Void action (FR43; MVP Scope v1.1 Invoice status)
-**And** a Job whose Invoice is Paid is Completed and can't be canceled (Story 3.5; BA decision, 24 Nov 2026)
-**And** if the Job is moved back to Active, a Canceled Invoice becomes Draft (Story 3.5; BA decision, 24 Nov 2026)
-
-**Given** a Draft Invoice whose link was shared
-**When** I want to correct it
-**Then** whether it can be edited, whether a new link or Version is created, and what the old link shows `[OPEN — OQ-48]` (was: More actions → Edit on a Sent Invoice returns it to Draft, the old link shows "This invoice was updated. Check your email for the latest version.", and sending it again stores a new Version; FR42 `[ASSUMPTION]`, FR29; UX-DR41, UX-DR43)
+- Given a Paid Invoice, then it can't be edited, canceled or deleted, and its screen has no buttons (D4 slides 7, 10; FR46).
+- Given a Job with an Invoice that isn't Paid, when the Provider cancels the Job (Story 3.5), then the Invoice becomes **Canceled** automatically; there is no separate Void action (FR43; MVP Scope v1.1 Invoice status).
+- Given a Job whose Invoice is Paid, then the Job is Completed and can't be canceled (Story 3.5).
+- Given a Canceled Job, when the Provider taps **…** and then **Move to Active**, then, with no pop-up, the Job becomes **Active** and its Estimate and Invoice become **Pending**; the Estimate's earlier approval no longer counts (D4 slide 11; D4 23:09–23:45; Story 3.5).
+- Given the Job is back to Active, then the Invoice's link shows "This link has expired." until the Provider taps **Generate link**; then the **same link** works again for 7 days, and the number stays the same (D4 slide 11).
 
 **Out of the MVP (MVP Scope v1.1 Invoice status: "Canceled – automatically when job is manually moved to Canceled") — kept from the earlier version:**
 
-**Given** a Draft or Sent Invoice
-**When** I tap Void and confirm
-**Then** it becomes Void, its link shows "This invoice was canceled. …", and the Job can get a new Invoice (FR43 `[ASSUMPTION]`; UX-DR43)
+- Given a Draft or Sent Invoice, when the Provider taps Void and confirms, then it becomes Void, its link shows "This invoice was canceled. …", and the Job can get a new Invoice (FR43 `[ASSUMPTION]`; UX-DR43).
+- Given a Paid or Void Invoice, then Void isn't offered on Paid; a Void Invoice offers only Copy (FR43, FR46; UX-DR41).
 
-**Given** a Paid or Void Invoice
-**When** I look at its actions
-**Then** Void isn't offered on Paid; a Void Invoice offers only Copy (FR43, FR46; UX-DR41)
+### Story 5.6: Invoices list in Estimates & Invoices
 
-### Story 5.6: Compare the Estimate and the Invoice on the Job — Out of the MVP (MVP Scope v1.1)
-
-Out of the MVP: the comparison is not in MVP Scope v1.1. The text is kept.
-
-As a Provider,
-I want to see what changed between my Estimate and my Invoice,
-So that I know exactly why the final bill differs.
+As a Provider, I want to see all my Invoices in one list, so that I can find any of them without opening each Job.
 
 **Acceptance Criteria:**
 
-**Given** a Job with both an Estimate and an Invoice on a phone
-**When** P-07 renders
-**Then** a stacked list shows each Line item with "Estimate $90.00 → Invoice $120.00" (old value in ink-secondary) and a chip: **Added**, **Removed** (name struck through) or **Changed** (quantity or price) (FR23, T 1:57:01 `[ASSUMPTION — layout]`; UX-DR26)
-**And** unchanged lines collapse into "3 items unchanged", which expands on tap
-**And** the last row is the difference: "Invoice is $30.00 more than the estimate"
+- Given Estimates & Invoices (Story 4.13), when the Provider taps the **Invoices** tab, then it lists all the Provider's Invoices of every status, each as its own card (D4 slide 1).
+- Given the tab, then the cards are grouped by the created date, newest first, with the headings "Today", "Yesterday", then the weekday and date, for example "Wed, Nov 25", as on the Estimates tab (Story 4.13; BA decision, 7 Dec 2026).
+- Given an Invoice card, then it shows the Job title in bold, which wraps; the total with tax at the top right; the Customer's name; the address, hidden when the Job has none; the number and created date, for example "I-0003 · 11/23/2026"; the status label; and › on the right (D4 slide 1).
+- Given a card, when the Provider taps it, then the Invoice screen opens with "‹ Invoices" (Story 5.4); it looks the same and has the same actions as when opened from the Job.
+- Given the tab, then a "Search invoices" field with a magnifier and the hint "Customer or job" is above the list, and under it a line with how many Invoices there are, for example "3 invoices", with no total (D4 slide 1).
+- Given a search, then it works as on the Estimates tab (Story 4.13): the Customer's name or Job title, any order and case, "1 invoice found", "0 invoices found" and "No invoices found for 'gazebo'." (D4 17:23–18:03).
+- Given the Provider has no Invoices, then the tab shows "No invoices yet." and "Tap Add invoice to create one." (as Story 4.13).
+- Given the tab, then **Add invoice** is pinned at the bottom (Story 5.7) (D4 slide 1).
+- Copying an Invoice is out of the MVP.
 
-**Given** the same Job on ≥ 1024 px
-**When** P-07 renders
-**Then** Estimate and Invoice are side by side with the chips between them (FR23; UX-DR26, UX-DR48)
+### Story 5.7: Add an invoice from the Invoices list
 
-**Given** only one Document exists
-**When** P-07 renders
-**Then** that Document's items and Total show alone (FR23)
+As a Provider, I want to add an Invoice from the Invoices list and choose its Job there, so that I don't have to find the Job first.
 
-### Story 5.7: Invoices list, copy and delete drafts — merged into Story 4.11
+**Acceptance Criteria:**
 
-Merged into Story 4.11 (one screen for all Estimates and Invoices, MVP Scope v1.1 Job list view). Copying an Invoice is out of the MVP.
+- Given the Invoices tab, when the Provider taps **Add invoice**, then the form "New invoice" opens with "‹ Invoices" and a **Job \*** field on top showing "Choose job ›"; "Number and date after Save · Due on receipt"; the For card says "For: Customer's data appears after Job is chosen."; two empty grey rows, totals $0.00, **Choose items** filled blue and **Save** inactive (D4 slide 1).
+- Given the Job field, when the Provider taps it, then **Choose job** opens and lists only the Provider's **Active** jobs that have **no Estimate and no Invoice** (D4 17:23–17:44).
+- Given a job is chosen, then the Customer's name, address and phone and the Job description are filled in, and the other fields are ready to be filled (D4 17:44–18:03).
+- Given Choose job, its search, "no match" message, changing the job and the message when there is no job to choose, then they work as in Story 4.14, with "invoice" instead of "estimate" (D4 17:23–18:03 "the same flow as we have for the estimates").
+- Given the Invoice is saved, then it is **Pending**, belongs to the chosen Job, shows on that Job's screen, and that Job's **Add estimate** becomes inactive (D4 slide 1).
+
+### Story 5.8: Edit a Pending Invoice, choose and add items
+
+As a Provider, I want to change a Pending Invoice and its items, so that the bill matches the work done.
+
+**Acceptance Criteria:**
+
+- Given a Pending Invoice, when the Provider taps **Edit** in the header, then the Invoice form opens with the saved items; each line has − / + for the quantity and × to remove it; **Choose items** opens the Item picker; **Delete**, a full-width button with a red outline, is under the totals (Story 5.9); **Cancel** and **Save** are at the bottom (D4 slide 2).
+- Given the Item picker, then it is a bottom sheet "Choose items" with "Search items", **Add new item** and My Items A–Z; a tap selects an item and a tap again unselects it; several items can be selected at once; **Save** adds each one as a new line (D4 slide 2; as Story 4.2).
+- Given a Line item, then only the quantity changes; the name, price and tax come from My Items (D4 slide 2; FR27).
+- Given an Invoice, then it has up to 20 Line items; nothing is saved until **Save** (D4 slide 2).
+- Given the Item picker, when the Provider taps **Add new item**, then the same form as in My Items opens with **Save to My Items** ticked; the same name with another price is fine; for another price on this Invoice only, the Provider unticks Save to My Items; when it is ticked, the toast "Saved to My Items." shows (D4 slide 3; as Story 4.2).
+- Given Line items, then changing or removing them never changes My Items (D4 slide 3; Story 4.2).
+- Given the form, then **Save** is active when it has at least one Line item, as Story 4.1.
+- Given the Provider has changed something, when they tap **Cancel**, then the same unsaved changes question as in My Items is shown (Story 4.1).
+- Given the Invoice is saved, then it stays **Pending**, with the new total, the same number and the same link; the link shows the new version (D4 slides 2, 3, 9).
+
+### Story 5.9: Delete a Pending Invoice and add it again
+
+As a Provider, I want to delete a Pending Invoice and make a new one, so that I can start the bill again.
+
+**Acceptance Criteria:**
+
+- Given a Pending Invoice, then **Delete** is only in its form (Story 5.8); a Rejected or Paid Invoice can't be deleted (D4 slide 4).
+- Given the Provider taps **Delete**, then a pop-up asks "Delete this invoice?" with **Keep invoice** first (filled blue, in focus) and **Delete** below it (white, red text and red border) (D4 slide 4; UX-DR15).
+- Given the pop-up, when the Provider taps **Keep invoice**, then nothing changes.
+- Given the pop-up, when the Provider taps **Delete**, then the Invoice is deleted and the Provider returns to where they opened it from: the Job, which shows "No invoice yet." again, or the Invoices list (D4 slides 4, 5).
+- Given a deleted Invoice that had a link, when the Customer opens the link, then they see "This link has expired." (D4 slide 4).
+- Given the Job's Estimate is Approved and its Invoice was deleted, then the Invoice part shows "No invoice yet." and **Add invoice** again; a tap creates a new **Pending** Invoice at once with the approved Estimate's items and tax, with nothing to type again (D4 slide 5; D4 13:37–15:36).
+- Given the new Invoice, then it gets a new number, for example I-0002; the number of a deleted Invoice is never used again (D4 slide 5; FR40).
+- Given the Estimate, then it stays locked: it is approved. Then the Invoice works as usual: Edit, Generate link or Paid in cash (D4 slide 5).
+
+### Story 5.10: Customer opens the Invoice link and pays
+
+As a Customer, I want to open the Invoice from the link and pay it, so that I don't need to arrange another meeting to pay.
+
+**Acceptance Criteria:**
+
+- Given a working link, when the Customer opens it, then the Invoice page opens with no sign-in and no account (D4 slide 6).
+- Given the Invoice page, then it shows, top to bottom: the company block: logo or initials, business name, the phone as a link that starts a call, and the address; "Invoice I-0001", the Job title in bold and "Created MM/DD/YYYY · Due on receipt"; the For card with the Customer's name, address and phone; the items, each with its S or M badge, name, "unit price × quantity" and the Taxable or Not taxable label; Subtotal, the tax line and Total (D4 slides 6, 7).
+- Given a Pending Invoice, then **Reject** (outlined) and **Pay $187.43** (filled blue, with the total) are at the bottom (D4 slides 6, 7).
+- Given the Customer taps **Pay $187.43**, then the simulated Payment page opens (Story 8.2); after **Pay** there, the Invoice becomes **Paid** and the page shows "✓ Paid MM/DD/YYYY." with no buttons (D4 slide 7; D4 19:25–19:49; BA decision, 7 Dec 2026).
+- Given the Invoice is Paid, then the Provider's Invoice screen shows the Paid label and a "Paid MM/DD/YYYY" row under Total, with no buttons; the Job becomes **Completed**; the Provider gets an email (Story 8.3) (D4 slide 7).
+- Given the link states (BA decision, 7 Dec 2026, the same as Estimates, Story 4.7):
+  - Pending: the link works 7 days from **Generate link**; after that, or if the Invoice was deleted, the page shows only "This link has expired.";
+  - Paid: the answer is always shown, with no 7-day limit: "✓ Paid MM/DD/YYYY.", with no buttons;
+  - Rejected: the answer is always shown: "You rejected this invoice on MM/DD/YYYY.", with no buttons;
+  - Canceled: the page shows "This invoice was canceled." while the Job is Canceled;
+  - after Revise: Pending again, with the same number and link, and Save starts a new 7 days (Story 5.12);
+  - the Job back to Active: "This link has expired." until the Provider taps **Generate link**; then the same link works 7 days again, with the same number (Story 5.5).
+- Given the Provider changed the Invoice while the page is open, then a banner shows "This invoice was just updated. Refresh the page to see the latest version." with **Refresh**; a tap shows the latest version (D4 slide 9).
+- Given the page can't load, then it shows "Couldn't load.", "Check your signal and try again." and **Try again** (as Story 4.7).
+
+### Story 5.11: Customer rejects the Invoice
+
+As a Customer, I want to reject the Invoice and say what to change, so that the Provider can correct it.
+
+**Acceptance Criteria:**
+
+- Given a Pending Invoice on the Invoice page, when the Customer taps **Reject**, then a bottom sheet opens with "What would you like changed?", ✕, a text field, "Required · up to 1,000 characters" and **Send**; it works as in Story 4.9 (D4 slide 8).
+- Given the sheet, when the Customer taps **Send**, then the Invoice becomes **Rejected** and the page shows "You rejected this invoice on MM/DD/YYYY." with no buttons (D4 slide 8; D4 18:58–20:45).
+- Given a Rejected Invoice, then the Provider's Invoice screen shows the comment on top, for example "Linda asked: "Can you do $170?"", the Rejected label and only **Revise** (D4 slide 8).
+- Given the Invoice is Rejected, then the Provider gets an email with the comment, as in Story 4.10 (D4 slide 8; FR56).
+- Given the Job's Invoice part, then it shows the Rejected label.
+
+### Story 5.12: Revise a Rejected Invoice
+
+As a Provider, I want to change a Rejected Invoice and have the Customer see it at the same link, so that the Customer can pay the corrected bill.
+
+**Acceptance Criteria:**
+
+- Given a Rejected Invoice, when the Provider taps **Revise**, then the Invoice form opens (Story 5.8) with the Customer's comment pinned on top (D4 slide 9; D4 21:25 "all the same process as we described before for the estimates").
+- Given the form opened with Revise, then **Save** is active when it has at least one Line item, as Story 4.1, also with no changes (BA decision, 7 Dec 2026).
+- Given the form opened with Revise, when the Provider taps **Save**, then the Invoice is **Pending** again, with the same number and the **same link**; Save starts a new 7 days, so there is nothing to send again and the screen shows **Copy link** (D4 slide 9; D4 21:30–21:48).
+- Given the form opened with Revise, when the Provider taps **Cancel**, then the Invoice stays **Rejected**.
+- Given the Customer's page is open, then it shows "This invoice was just updated. Refresh the page to see the latest version." with **Refresh**; after a tap, the latest version with **Reject** and **Pay** (D4 slide 9; D4 21:58–22:19).
+- Given one link, then it always shows the latest version (D4 slide 9).
+- Given the Customer rejects again, then only the latest comment is shown, on the Invoice screen and pinned in Revise (as Story 4.11).
+- Given a Rejected Invoice the Customer then pays in cash, then the Provider taps **Revise** and **Save**, and the Pending Invoice can be marked with **Paid in cash** (Story 8.9) (BA decision, 7 Dec 2026).
 
 ## Epic 6: Expenses and Profit
 
@@ -2687,7 +2518,7 @@ So that I don't have to arrange another meeting to pay.
 
 **Acceptance Criteria:**
 
-**Given** C-02 for an Invoice that isn't Paid
+**Given** C-02 for a Pending Invoice
 **When** I tap **Pay $150.00**
 **Then** a simple Payment page opens with **Pay** and **Cancel** (FR47; UX-DR29; MVP Scope v1.1 Customer pays the invoice, Invoice (Customer's flow))
 **And** the page's texts and look `[OPEN — OQ-62]`
@@ -2704,7 +2535,7 @@ So that I don't have to arrange another meeting to pay.
 
 **Given** a Paid Invoice
 **When** I open its link again
-**Then** it shows "Paid on 11/05/2026" with no payment option (FR48 `[ASSUMPTION]`; UX-DR43)
+**Then** it shows "✓ Paid 11/05/2026." with no buttons, always, with no 7-day limit (FR48; UX-DR43; D4 slide 7; BA decision, 7 Dec 2026)
 
 **Given** the simulated payment
 **When** it is built
@@ -2746,9 +2577,9 @@ So that my records update without me doing anything.
 
 **Acceptance Criteria:**
 
-**Given** the Customer taps **Pay** on the Payment page (Story 8.2), or I mark the Invoice as paid in cash (Story 8.9)
+**Given** the Customer taps **Pay** on the Payment page (Story 8.2), or I tap **Paid in cash** (Story 8.9)
 **When** the payment is recorded
-**Then** the Invoice becomes Paid and its link shows "Paid on {date}" with no payment option (FR48 `[ASSUMPTION]`; MVP Scope v1.1 Invoice status)
+**Then** the Invoice becomes Paid; its link shows "✓ Paid MM/DD/YYYY." with no buttons, and my Invoice screen shows a "Paid MM/DD/YYYY" row under Total, or "Paid in cash MM/DD/YYYY" (FR48; MVP Scope v1.1 Invoice status; D4 slides 7, 10)
 **And** the Job changes to Completed automatically, moves to the Completed tab with the payment date, and can no longer be edited, deleted or canceled (FR21, T 1:58:34; MVP Scope v1.1 Job status; Story 3.5)
 **And** the Paid Invoice can't be edited, canceled or deleted (FR46; Story 5.5)
 
@@ -2759,7 +2590,7 @@ So that my records update without me doing anything.
 
 **Given** a Paid Invoice on P-14
 **When** it renders
-**Then** it shows that it is Paid and offers no Edit, Cancel or Delete (FR46; UX-DR41)
+**Then** it shows the Paid label and has no buttons: no Edit, Cancel or Delete (FR46; UX-DR41; D4 slides 7, 10)
 
 **Release 2 (MVP Scope v1.1 Postponed Functionality: real card payments).** The criteria below are kept from the earlier version for Release 2; the Payments log and the Profit overview are out of the MVP, and the "Needs you" card is out of the MVP.
 
@@ -2877,21 +2708,18 @@ So that I can see who paid what and how.
 
 ### Story 8.9: Mark an Invoice as paid in cash
 
-As a Provider,
-I want to mark an Invoice as paid when the customer pays me in cash,
-So that the Job is completed and its Profit is right.
+As a Provider, I want to mark an Invoice as paid when the Customer pays me in cash or by check, so that the Job is completed and its Profit is right.
 
 **Acceptance Criteria:**
 
-**Given** an Invoice that isn't Paid or Canceled
-**When** I mark it as paid in cash
-**Then** the Invoice becomes Paid and the Job becomes Completed (FR51, FR48, FR21; MVP Scope v1.1 System users and use cases, Invoice status, Job status)
-**And** the Paid Invoice is locked as in Story 5.5 (FR46)
-**And** the Paid invoices total on Home counts it (Story 3.8, Could) (FR67; MVP Scope v1.1 Paid invoices total)
-
-**Given** the cash mark
-**When** it is designed
-**Then** whether cash also covers check, whether the mark can be undone, whether the payment date is entered or taken from the tap, whether there is a confirmation, and how the method is shown `[OPEN — OQ-51]`; the Mark as paid in cash action's look `[OPEN — OQ-62]`
+- Given a Pending Invoice, with or without a link, then **Paid in cash**, an outlined full-width button, is under Total (D4 slides 6, 10; BA decision, 7 Dec 2026).
+- Given the Provider taps **Paid in cash**, then a pop-up asks "Paid in cash?" with "Invoice I-0001 for Total $187.43", **Yes, paid** and **Cancel** (D4 slide 10).
+- Given the pop-up, when the Provider taps **Cancel**, then nothing changes.
+- Given the pop-up, when the Provider taps **Yes, paid**, then the Invoice becomes **Paid**, with a "Paid in cash MM/DD/YYYY" row under Total, the date of the tap, and no buttons; the Job becomes **Completed** (D4 slide 10; D4 22:23–23:04; FR51, FR48, FR21).
+- Given a Paid Invoice, then it is locked as in Story 5.5 and the mark can't be undone (D4 slide 10).
+- Given the Customer pays by check, then the Provider uses the same **Paid in cash**; there is no separate check action (BA decision, 7 Dec 2026).
+- Given a Rejected Invoice the Customer then pays, then the Provider taps **Revise** and **Save** first (Story 5.12) (BA decision, 7 Dec 2026).
+- Given the Paid invoices total on Home, then it counts the Invoice (Story 3.8, Could) (FR67; MVP Scope v1.1 Paid invoices total).
 
 ## Epic 9: Trial, Subscription and Read-only mode — Release 2
 
