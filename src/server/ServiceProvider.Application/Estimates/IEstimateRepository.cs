@@ -17,6 +17,9 @@ public interface IEstimateRepository
     /// <summary>Marks the Estimate for deletion; the next save deletes it with its Line items.</summary>
     void Remove(Estimate estimate);
 
+    /// <summary>Whether the Job has an Invoice, through the isolation filter (Design Note 5.1-T1): the Estimate is locked while it does.</summary>
+    Task<bool> JobHasInvoiceAsync(Guid jobId, CancellationToken cancellationToken);
+
     /// <summary>The Job's Customer, tracked, through the isolation filter; archived Customers count.</summary>
     Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken);
 

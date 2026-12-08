@@ -15,6 +15,7 @@ internal static class EstimateRuleErrors
     {
         EstimateRule.NotDraft => new EstimateError(EstimateErrorCodes.NotDraft, IdField),
         EstimateRule.NotRevisable => new EstimateError(EstimateErrorCodes.NotRevisable, IdField),
+        EstimateRule.Invoiced => new EstimateError(EstimateErrorCodes.Invoiced, IdField),
         _ => throw new InvalidOperationException($"Unknown {nameof(EstimateRule)}: {rule}."),
     };
 }
