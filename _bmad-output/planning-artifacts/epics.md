@@ -2067,7 +2067,7 @@ As a Provider, I want the Invoice to be ready as soon as the Customer approves t
 
 - Given the Customer approves the Estimate, then the app creates an Invoice on the same Job automatically, with the Estimate's items and tax; there is no Create invoice tap (D4 slides 1, 6; D4 10:48–11:00, 14:50; FR37).
 - Given the new Invoice, then it is **Pending** at once and gets the next number of this Provider, I-0001, I-0002 and so on, and the created date; it shows "Created MM/DD/YYYY · Due on receipt" (D4 slide 6; FR40).
-- Given the Invoice exists, then the Estimate can't be edited any more (D4 slide 6).
+- Given the Invoice exists, then the Estimate can't be edited any more (D4 slide 6); if the Job already has an Invoice when the Customer approves the Estimate again, no new Invoice is created (Story 5.5; BA decision, 8 Dec 2026).
 - Given the Job screen, then the Invoice part shows "Invoice I-0001", "Created MM/DD/YYYY", the total and the Pending label, and › on the right; a tap opens the Invoice screen (Story 5.4) (D4 slide 6; Story 3.4).
 - Given a Job, then it has one Estimate and one Invoice; the Invoice's Customer name, address and phone come from the Job and can't be edited on the Invoice (D4 slide 6; FR18, FR38).
 - Given Line items on the Invoice, then they look and work as on the Estimate (Story 4.2): changing or removing them never changes My Items, and changes in My Items never change saved Line items; there is no hint about it on the screen (D4 slide 3; BA decision, 7 Dec 2026).
@@ -2153,6 +2153,8 @@ As a Provider, I want a paid Invoice to stay as it was paid, and the Invoice to 
 - Given a Job whose Invoice is Paid, then the Job is Completed and can't be canceled (Story 3.5).
 - Given a Canceled Job, when the Provider taps **…** and then **Move to Active**, then, with no pop-up, the Job becomes **Active** and its Estimate and Invoice become **Pending**; the Estimate's earlier approval no longer counts (D4 slide 11; D4 23:09–23:45; Story 3.5).
 - Given the Job is back to Active, then the Invoice's link shows "This link has expired." until the Provider taps **Generate link**; then the **same link** works again for 7 days, and the number stays the same (D4 slide 11).
+- Given the Job is back to Active and already has an Invoice, then the Estimate no longer changes the Invoice: when the Customer approves the Estimate again, no new Invoice is created; when they reject it, the Invoice stays Pending; the Invoice can be paid whatever the Estimate's status (BA decision, 8 Dec 2026).
+- Given the Job has an Invoice and its Estimate is Pending or Rejected, then the Estimate screen has no **Edit** or **Revise** and shows under the header the grey line "To change this estimate, delete the invoice first."; after the Invoice is deleted (Story 5.9), **Edit** or **Revise** is back (BA decision, 8 Dec 2026).
 
 **Out of the MVP (MVP Scope v1.1 Invoice status: "Canceled – automatically when job is manually moved to Canceled") — kept from the earlier version:**
 
