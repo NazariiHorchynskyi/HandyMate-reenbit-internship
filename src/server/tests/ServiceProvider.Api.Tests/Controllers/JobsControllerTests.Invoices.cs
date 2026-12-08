@@ -19,6 +19,8 @@ namespace ServiceProvider.Api.Tests.Controllers;
 public sealed partial class JobsControllerTests
 {
     private const string InvoicesUrl = "/api/invoices";
+    private static readonly string[] CustomerPhone = ["(555) 234-5678"];
+    private static readonly string[] NewCustomerPhone = ["(555) 987-6543"];
 
     public static TheoryData<string> NoInvoiceAnswers => new() { "reject", "already answered", "stale version", "canceled", "expired link" };
 
@@ -28,7 +30,14 @@ public sealed partial class JobsControllerTests
         using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
         using var client = factory.CreateClient();
         var provider = await SignUpWithTaxAsync(client);
-        var (jobId, estimateId, token) = await LinkedEstimateAsync(client, provider, TwoItemsBody());
+        var customerId = await CreateCustomerAsync(client, provider, new
+        {
+            name = "Test Customer",
+            email = "customer@example.com",
+            phones = CustomerPhone,
+            addresses = new object[] { new { text = "12 Main St", label = "Home" } },
+        });
+        var (jobId, estimateId, token) = await LinkedEstimateAsync(client, provider, TwoItemsBody(), customerId, "12 Main St");
         Assert.Equal(JsonValueKind.Null, (await GetJobAsync(client, provider, jobId)).GetProperty("invoice").ValueKind);
 
         using (var approved = await AnswerFromLinkAsync(client, token, ApproveRoute, version: 0))
@@ -53,9 +62,25 @@ public sealed partial class JobsControllerTests
         }
 
         Assert.Equal(ItemsOf(estimate), ItemsOf(invoice));
+        Assert.Equal(
+            ("Test Customer", "5552345678", "12 Main St", "Sales tax", 2),
+            (invoice.GetProperty("customerName").GetString(), invoice.GetProperty("customerPhone").GetString(), invoice.GetProperty("address").GetString(), invoice.GetProperty("taxName").GetString(), invoice.GetProperty("items").GetArrayLength()));
 
+        // Later changes to Settings, My Items and the Customer: the Invoice keeps every copied value.
         await SetUpTaxAsync(client, provider, 9.5m);
         await ChangeMyItemPriceAsync(client, provider);
+        using (var customer = await SendAsync(client, provider, HttpMethod.Put, $"{CustomersUrl}/{customerId}", new
+        {
+            name = "Renamed Customer",
+            email = "customer@example.com",
+            phones = NewCustomerPhone,
+            addresses = new object[] { new { text = "99 Oak Ave", label = "Home" } },
+            version = 0,
+        }))
+        {
+            Assert.Equal(HttpStatusCode.OK, customer.StatusCode);
+        }
+
         Assert.Equal(invoice.ToString(), (await GetOkAsync(client, provider, invoiceUrl)).ToString());
 
         var stranger = await SignUpAsync(client);
@@ -245,10 +270,22 @@ public sealed partial class JobsControllerTests
         items = new[] { EstimateItem("Valve", 45m, "Material", true, 2), EstimateItem("Labor", 80.5m, "Service", false, 1) },
     };
 
-    // A new Job of the Provider with an Estimate made from the body and its link; returns the ids and the link's token.
-    private static async Task<(Guid JobId, Guid EstimateId, string Token)> LinkedEstimateAsync(HttpClient client, SignedUpProvider provider, object body)
+    // A new Job of the Provider (for the Customer and at the address given, or of a new Customer with no address) with an
+    // Estimate made from the body and its link; returns the ids and the link's token.
+    private static async Task<(Guid JobId, Guid EstimateId, string Token)> LinkedEstimateAsync(
+        HttpClient client, SignedUpProvider provider, object body, Guid? customerId = null, string? address = null)
     {
-        var jobId = (await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"))).GetProperty("id").GetGuid();
+        var visit = Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak");
+        Guid jobId;
+        if (customerId is null)
+        {
+            jobId = (await CreateJobWithVisitsAsync(client, provider, visit)).GetProperty("id").GetGuid();
+        }
+        else
+        {
+            jobId = await CreateJobAsync(client, provider, new { customerId, address, description = "Fix kitchen sink", visits = new[] { visit } });
+        }
+
         Guid estimateId;
         using (var created = await SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), body))
         {

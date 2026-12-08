@@ -78,7 +78,15 @@ public sealed class InvoiceTests
 
         var thrown = Record.Exception(() => Invoice.CreateFromEstimate(owner, job, estimate, LateEveningInLosAngeles));
 
-        Assert.True(thrown is ArgumentException or InvalidOperationException, thrown?.GetType().Name);
+        // The exact type and rule, so a throw for another reason (a stub, a null, a missing date) fails the test.
+        var expected = refusal switch
+        {
+            "not approved" => (typeof(InvalidOperationException), "An Invoice is made only from an Approved Estimate."),
+            "has an invoice" => (typeof(InvalidOperationException), "The Job already has an Invoice."),
+            _ => (typeof(ArgumentException), "The Job and the Estimate must be the Provider's own, and the Estimate the Job's. (Parameter 'job')"),
+        };
+        Assert.NotNull(thrown);
+        Assert.Equal(expected, (thrown.GetType(), thrown.Message));
         Assert.Equal(before, (owner.LastInvoiceNumber, owner.Version, job.Invoice));
     }
 
