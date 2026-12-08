@@ -1,6 +1,5 @@
 import { CatalogItemType, CreateEstimateItemRequest } from '../../api/generated/api-client';
 import { ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
-import { jobUrlOf } from '../../shared/jobs/job-url';
 import { ItemRowData } from '../../shared/items/item-row-data';
 
 /** "Couldn't load…" of a failed read on the Estimate screens, with Try again (the Job screen's wording). */
@@ -78,8 +77,6 @@ export function sameItems(a: readonly EstimateLineItem[], b: readonly EstimateLi
     })
   );
 }
-
-export { jobUrlOf };
 
 /** The edit form of the Estimate `id` of the Job `jobId`. */
 export function estimateEditUrlOf(jobId: string, id: string): string {

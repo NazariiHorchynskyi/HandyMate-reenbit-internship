@@ -538,3 +538,7 @@
   summary: The stub Invoice screen shows only its header, with an empty body; if the empty screen should say something until Story 5.3 (one line such as "Coming soon", as the Estimate's Revise did), add it then.
   evidence: 5.1-T2 `bmad-build` review: the stub is expected until 5.3, and the BA question 1 in the note was answered "title and back only".
 
+- source_spec: `docs/design/epic5/story1/design-note-invoice-part-of-the-job-screen.md`
+  summary: The status registries (`invoiceStatusLook`, `estimateStatusLook` and `jobStatusLook`) throw "Unknown ... status" for a value they do not know, and they run inside a `computed` of the Job screen, so one unknown status makes the whole Job screen fail to render, not only the row. The installed app can serve an older cached client (service worker) to a newer server that added a status. Replace the throw with a fallback (a neutral chip with the raw word, perhaps with a log) in all three registries, and change their tests that pin the throw; do it as one task, or with the first story that adds a status.
+  evidence: 5.1-T2 review of the Invoice part (PR #491): the Invoice registry copies the Estimate one on purpose, and the server sends exactly four Invoice statuses today, so nothing fails now.
+
