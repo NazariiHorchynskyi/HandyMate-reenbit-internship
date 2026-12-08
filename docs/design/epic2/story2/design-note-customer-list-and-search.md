@@ -13,7 +13,7 @@ Sources: the deck "Next Week: Customers" (slide 7), Story 2.2 in `epics.md`, EXP
 ## 2. Data flow
 **The tab:** search field ("Name or phone"), counter ("9 customers", "2 customers found") with **Archived (n)**, the rows, sticky **New customer**. A row (64 px) shows the name and the first phone, else the first Address, and opens the card. Sorted A–Z.
 
-**Search** filters as you type: part of the name (ignoring case and accents), or digits anywhere in any phone; a matching second phone is shown in the row. **No match:** "No one called 'Greg'." with **+ Add 'Greg' as a new customer** (opens the form with Name filled in). Back from the card keeps the search and the scroll.
+**Search** filters as you type: part of the name (ignoring case and accents), or digits anywhere in any phone; a matching second phone is shown in the row. **No match:** "No one called 'Greg'." with **Add 'Greg' as a new customer** (opens the form with Name filled in). Back from the card keeps the search and the scroll.
 
 **States:** empty "No customers yet. Add your first customer." (no search); skeleton after 300 ms; error banner "Couldn't load. Check your signal and try again." with **Try again** and **Refresh**. **Archived customers** (2.3-T2): own search and **Restore** on each row; archived customers never appear in the main list.
 

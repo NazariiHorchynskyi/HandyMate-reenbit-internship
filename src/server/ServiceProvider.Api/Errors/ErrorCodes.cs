@@ -253,6 +253,9 @@ internal static class ErrorCodes
     /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>), or a Canceled Job is edited or deleted (on <c>id</c>, Story 3.6).</summary>
     public const string JobLocked = JobErrorCodes.JobLocked;
 
+    /// <summary>A new Estimate on a Job that already has an Invoice (field error on <c>jobId</c>, Design Note 4.5-T1; from Epic 5).</summary>
+    public const string JobInvoiced = JobErrorCodes.Invoiced;
+
     // Estimate codes (Stories 4.1 and 4.2) are produced by Application handlers; the strings are defined once, in
     // EstimateErrorCodes and, for the Line item fields (each on items[i].field), in EstimateItemErrorCodes.
 
@@ -264,6 +267,9 @@ internal static class ErrorCodes
 
     /// <summary>An edit or a delete of an Estimate that is not a Draft (field error on <c>id</c>, Story 4.4).</summary>
     public const string EstimateNotDraft = EstimateErrorCodes.NotDraft;
+
+    /// <summary>A revise of an Estimate that is not Not approved: a Draft, Approved or Canceled (field error on <c>id</c>, Story 4.11).</summary>
+    public const string EstimateNotRevisable = EstimateErrorCodes.NotRevisable;
 
     /// <summary>A Taxable Line item and a tax rate of 0, not set up or 0% (field error on <c>items</c>; the Provider sets the rate in Settings).</summary>
     public const string EstimateTaxRateRequired = EstimateErrorCodes.TaxRateRequired;

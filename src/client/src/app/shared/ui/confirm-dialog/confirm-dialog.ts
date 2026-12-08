@@ -3,11 +3,13 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  afterEveryRender,
   afterNextRender,
   computed,
   inject,
   input,
   output,
+  signal,
   viewChild,
 } from '@angular/core';
 import { Icon } from '../icon/icon';
@@ -32,6 +34,9 @@ let nextId = 1;
  *   and stops its own Esc and Tab, so Esc never reaches the sheet and Tab never leaves the dialog.
  * - `busy`: a spinner on the action, `aria-busy`, and nothing can be tapped or closed. The buttons stay focusable
  *   (`aria-disabled`), so the focus never falls out of the dialog.
+ * - **Content slot** (Design Note 4.8-T2): anything projected sits between the sentence and the buttons (the Approve
+ *   dialog's number and bold Total). Optional: with nothing projected it is empty and takes no room, so other dialogs
+ *   are as before.
  * - `closable` ("Set up tax rate", Design Note 4.3-T2 build, decision 3): one main button and ✕ "Close" on the title's
  *   row in place of the keep button; the focus goes to the main button (it takes Keep it's place above), and ✕ emits
  *   `cancelled` as Esc and the scrim do. Off by default, so other dialogs are as before.
@@ -48,7 +53,7 @@ let nextId = 1;
       aria-modal="true"
       tabindex="-1"
       [attr.aria-labelledby]="titleId"
-      [attr.aria-describedby]="text() ? textId : null"
+      [attr.aria-describedby]="describedBy()"
     >
       @if (closable()) {
         <div class="title-row">
@@ -69,6 +74,7 @@ let nextId = 1;
       @if (text(); as sentence) {
         <p class="text" [id]="textId">{{ sentence }}</p>
       }
+      <div #content class="content" [id]="contentId"><ng-content /></div>
       <div class="buttons">
         @for (kind of order(); track kind) {
           @if (kind === 'action') {
@@ -146,9 +152,19 @@ export class ConfirmDialog {
 
   protected readonly titleId = `app-confirm-dialog-title-${nextId}`;
   protected readonly textId = `app-confirm-dialog-text-${nextId++}`;
+  protected readonly contentId = `app-confirm-dialog-content-${nextId - 1}`;
+
+  /** Something is projected into the content slot (read after every render, so content that comes later counts too). */
+  private readonly hasContent = signal(false);
+  /** The sentence and the projected content describe the dialog; with neither there is no description. */
+  protected readonly describedBy = computed(() => {
+    const ids = [this.text() ? this.textId : null, this.hasContent() ? this.contentId : null];
+    return ids.filter(Boolean).join(' ') || null;
+  });
 
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
   private readonly keepButton = viewChild<ElementRef<HTMLButtonElement>>('keepButton');
+  private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
   private readonly actionButton = viewChild<ElementRef<HTMLButtonElement>>('actionButton');
   /** The element that had the focus at the first render, before the dialog took it. */
   private opener: Element | null = null;
@@ -159,6 +175,12 @@ export class ConfirmDialog {
   private readonly madeInert: HTMLElement[] = [];
 
   constructor() {
+    // An element or some text in the slot; the empty anchor an `@if` leaves behind does not count.
+    afterEveryRender(() => {
+      const slot = this.content().nativeElement;
+      this.hasContent.set(slot.childElementCount > 0 || (slot.textContent ?? '').trim() !== '');
+    });
+
     afterNextRender(() => {
       this.opener = document.activeElement;
       this.rendered = true;

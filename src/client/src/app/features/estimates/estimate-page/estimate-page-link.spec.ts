@@ -15,6 +15,7 @@ import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
+import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { ToastOutlet } from '../../../shared/ui/toast/toast-outlet';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { EstimateDraftService } from '../estimate-draft.service';
@@ -25,6 +26,7 @@ import {
   JOB_TITLE,
   ME,
   OtherScreen,
+  companyProfile,
   controlsNamed,
   headerBack,
   headerTitle,
@@ -105,7 +107,14 @@ describe('EstimatePage with the link', () => {
             ],
           },
         ]),
-        { provide: EstimateService, useValue: { get, generateLink } },
+        {
+          provide: EstimateService,
+          useValue: { get, generateLink, profile: vi.fn(() => of(companyProfile())) },
+        },
+        {
+          provide: CatalogItemService,
+          useValue: { list: vi.fn(() => of([])), create: vi.fn(), update: vi.fn(), get: vi.fn() },
+        },
         { provide: ClipboardService, useValue: { copy } },
         {
           provide: CurrentUserService,
@@ -399,17 +408,24 @@ describe('EstimatePage with the link', () => {
       expect(headerAction('Edit')).toBeNull();
     });
 
-    it('Revise is a stub until 4.11: it shows "Coming soon", stays on the screen and sends nothing', async () => {
+    it('Revise opens the revise form as a new entry, with the return target, and sends nothing', async () => {
       await open(
         estimate({ status: EstimateStatus.NotApproved, customerComment: 'Can you do $250?' }),
+        { returnTarget: { label: 'Estimates', url: '/estimates' } },
       );
+      const router = TestBed.inject(Router);
+      const navigate = vi.spyOn(router, 'navigateByUrl');
+      const toast = vi.spyOn(ToastService.prototype, 'show');
 
       await tap('Revise');
 
-      expect(toastText()).toBe('Coming soon');
-      expect(TestBed.inject(Router).url).toBe(ESTIMATE_URL);
+      expect(router.url).toBe(`${ESTIMATE_URL}/revise`);
+      expect(navigate).toHaveBeenCalledWith(`${ESTIMATE_URL}/revise`, {
+        state: { returnTarget: { label: 'Estimates', url: '/estimates' } },
+      });
+      expect(toast).not.toHaveBeenCalled();
       expect(generateLink).not.toHaveBeenCalled();
-      expect(get).toHaveBeenCalledOnce();
+      toast.mockRestore();
     });
 
     it('Canceled shows the red chip "Canceled" above the sheet, no footer button and no Edit', async () => {

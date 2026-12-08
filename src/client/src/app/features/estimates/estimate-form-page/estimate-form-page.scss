@@ -29,6 +29,12 @@
   margin-block-end: var(--spacing-4);
 }
 
+// The Customer's quoted comment of the revise form, pinned above the sheet.
+.comment {
+  display: block;
+  margin-block-end: var(--spacing-3);
+}
+
 // Loading: one block in the shape of the sheet.
 .sheet-skeleton {
   display: block;

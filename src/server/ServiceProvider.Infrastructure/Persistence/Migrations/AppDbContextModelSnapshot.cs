@@ -314,6 +314,20 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<int>("EmailAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTimeOffset?>("EmailDueAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EmailFailedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EmailSentAt")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<Guid>("EstimateId")
                         .HasColumnType("uniqueidentifier");
 
@@ -337,6 +351,10 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                     b.HasIndex("EstimateId");
 
                     b.HasIndex("ProviderId");
+
+                    b.HasIndex("EmailDueAt", "OccurredAt")
+                        .HasDatabaseName("IX_EstimateEvents_EmailDue")
+                        .HasFilter("[EmailSentAt] IS NULL AND [EmailFailedAt] IS NULL");
 
                     b.ToTable("EstimateEvents", null, t =>
                         {

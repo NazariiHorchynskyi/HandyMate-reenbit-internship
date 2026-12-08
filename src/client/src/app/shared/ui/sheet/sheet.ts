@@ -104,6 +104,7 @@ export type SheetCloseReason = 'escape' | 'close' | 'scrim' | 'swipe';
   styleUrl: './sheet.scss',
   host: {
     '[class.compact]': 'compact()',
+    '[class.title-at-start]': 'compact() && titleAtStart()',
     '(keydown)': 'onKeydown($event)',
     '(document:focusin)': 'onFocusIn($event)',
   },
@@ -116,6 +117,11 @@ export class Sheet {
   readonly dirty = input(false);
   /** The item menu's look and swipe (see above); off, the sheet is the 90% high one with no gesture. */
   readonly compact = input(false);
+  /**
+   * With `compact`: the title on the left, not centred (Design Note 4.8-T2, "What would you like changed?"). Off by
+   * default, so the item menu keeps its centred title.
+   */
+  readonly titleAtStart = input(false);
 
   /** Esc, ✕, a swipe or (without `dirty`) the scrim: the parent decides whether to close. */
   readonly closeRequested = output<SheetCloseReason>();

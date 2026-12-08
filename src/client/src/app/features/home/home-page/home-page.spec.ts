@@ -120,7 +120,7 @@ function offline(): unknown {
   return new SwaggerException('x', 0, '', {}, null);
 }
 
-/** Stands in for `ProviderShell`: the real header over the routed screen. */
+/** Stands in for `ProviderShell`: the real header over the routed screen, and the shell's history service. */
 @Component({
   selector: 'app-host',
   imports: [RouterOutlet, ScreenHeader],

@@ -268,12 +268,12 @@ export class CompanyProfileForm {
     });
   }
 
-  /** **+ Add phone**: the list focuses the new row. */
+  /** **Add phone**: the list focuses the new row. */
   protected addSecondPhone(): void {
     this.secondPhoneShown.set(true);
   }
 
-  /** **Remove** on the second row: the list brings the focus to **+ Add phone**. */
+  /** **Remove** on the second row: the list brings the focus to **Add phone**. */
   protected removeSecondPhone(): void {
     this.form.phone2().value.set('');
     this.secondPhoneShown.set(false);

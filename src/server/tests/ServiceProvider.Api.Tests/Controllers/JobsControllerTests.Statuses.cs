@@ -479,7 +479,7 @@ public sealed partial class JobsControllerTests
     /// Makes the Job Canceled through the API, or Completed in the database, and returns it as the API reads it. A
     /// Completed Job is made with <see cref="Job.Complete"/>, because no endpoint completes a Job before Epic 8.
     /// </summary>
-    private static async Task<JsonElement> LockJobAsync(HttpClient client, SignedUpProvider provider, JsonElement created, string status)
+    internal static async Task<JsonElement> LockJobAsync(HttpClient client, SignedUpProvider provider, JsonElement created, string status)
     {
         var jobId = created.GetProperty("id").GetGuid();
         if (status == "Canceled")

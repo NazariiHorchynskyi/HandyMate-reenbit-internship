@@ -166,6 +166,17 @@ describe('EstimateService', () => {
     expect(await answer).toEqual(ESTIMATE);
   });
 
+  it('revise sends POST /api/estimates/{id}/revise with the items and the version and answers with the Estimate (4.11-T2)', async () => {
+    const answer = firstValueFrom(service.revise('e-1', 4, ITEMS));
+
+    const request = backend.expectOne(`${API}/api/estimates/e-1/revise`);
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body as string)).toEqual({ items: ITEMS, version: 4 });
+    request.flush(blob(ESTIMATE), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(ESTIMATE);
+  });
+
   it('generateLink sends POST /api/estimates/{id}/link with no body and answers with the Estimate and its link (4.6-T2)', async () => {
     const linked = {
       ...ESTIMATE,

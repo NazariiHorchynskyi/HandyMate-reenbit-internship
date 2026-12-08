@@ -157,6 +157,21 @@
     inset-inline-end: var(--spacing-2);
   }
 
+  // titleAtStart: the title on the left, with room for ✕ at the end.
+  &.title-at-start {
+    .header {
+      justify-content: flex-start;
+      padding-inline: var(--spacing-4) var(--spacing-7);
+    }
+
+    // The larger title of the layouts (22 px, bold), not the centred menu title.
+    .title {
+      @include typography('title');
+
+      text-align: start;
+    }
+  }
+
   // From 1024 px a centred dialog: no handle, no swipe.
   @include desktop-up {
     .handle {

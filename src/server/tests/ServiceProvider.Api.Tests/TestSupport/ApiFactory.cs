@@ -77,6 +77,9 @@ internal sealed class ApiFactory(
         {
             ["Email:FromAddress"] = "noreply@example.com",
             ["Email:SenderName"] = "Service Provider",
+            // Off: the Api tests share one database, and another test's worker would send this test's answer emails
+            // (Design Note 4.10-T1). The test of that email turns it on.
+            ["EstimateAnswerEmail:Enabled"] = "false",
         };
 
         if (string.Equals(environment, "Development", StringComparison.Ordinal))
