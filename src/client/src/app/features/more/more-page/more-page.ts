@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Icon } from '../../../shared/ui/icon/icon';
+import { Icon, IconName } from '../../../shared/ui/icon/icon';
 
 export interface MoreRow {
   readonly label: string;
   readonly path: string;
+  /** The blue line icon on the left of the row. */
+  readonly icon: IconName;
 }
 
 export interface MoreSection {
@@ -12,24 +14,21 @@ export interface MoreSection {
   readonly rows: readonly MoreRow[];
 }
 
-/**
- * "Work" (Estimates & Invoices, 4.13; My Items, 2.4), then "Settings" (Company profile, 1.7; Tax and time zone, 1.8;
- * Account), UX-DR8.
- */
+/** The rows of More in two groups, Work and Settings (Story 1.6, Design Note 1.6-T2). */
 export const MORE_SECTIONS: readonly MoreSection[] = [
   {
     heading: 'Work',
     rows: [
-      { label: 'Estimates & Invoices', path: '/more/estimates-and-invoices' },
-      { label: 'My Items', path: '/more/my-items' },
+      { label: 'Estimates & Invoices', path: '/more/estimates-and-invoices', icon: 'file-text' },
+      { label: 'My Items', path: '/more/my-items', icon: 'tag' },
     ],
   },
   {
     heading: 'Settings',
     rows: [
-      { label: 'Company profile', path: '/more/company-profile' },
-      { label: 'Tax and time zone', path: '/more/tax-and-time-zone' },
-      { label: 'Account', path: '/more/account' },
+      { label: 'Company profile', path: '/more/company-profile', icon: 'id-card' },
+      { label: 'Tax & Time zone', path: '/more/tax-and-time-zone', icon: 'percent' },
+      { label: 'Account', path: '/more/account', icon: 'user' },
     ],
   },
 ];

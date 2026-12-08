@@ -29,6 +29,6 @@
 | Field | Value |
 |---|---|
 | **Environment** | Staging · build [ ] · iPhone 15, iOS 26.6.2, Safari · Nothing Phone (4a), Android 17, Chrome (both phones) |
-| **Status** | Failed on the iPhone with the region Ukraine at step 3: the keypad has only a comma, and the field ignores it, so steps 3–6 and 9 can't be done. To run again with the region United States |
+| **Status** | Passed on the retest after the fix of BUG-003. The first run on 2026-11-23 failed on the iPhone with the region Ukraine at step 3: the keypad had only a comma, and the field ignored it. Since the fix, a comma is taken as the decimal point |
 | **Bug ID** | [BUG-003](../../../bugs/epic-1/1.8-tax-and-time-zone/BUG-003.md) (on GitHub: #195) |
-| **Tested by · Date** | QA-2 (iPhone) · QA-2 (Android) · 2026-11-23 |
+| **Tested by · Date** | QA-2 (iPhone) · QA-2 (Android) · 2026-11-23; retest 2026-11-24 |

@@ -25,10 +25,10 @@ export const MORE_ROUTES: Routes = [
     title: 'My Items',
     loadChildren: () => import('../my-items/my-items.routes').then((m) => m.MY_ITEMS_ROUTES),
   },
-  // P-23 Tax and time zone (Story 1.8): below the More tab, like Account.
+  // P-23 Tax & Time zone (Story 1.8): below the More tab, like Account.
   {
     path: 'tax-and-time-zone',
-    title: 'Tax and time zone',
+    title: 'Tax & Time zone',
     loadChildren: () =>
       import('../tax-and-time-zone/tax-and-time-zone.routes').then(
         (m) => m.TAX_AND_TIME_ZONE_ROUTES,

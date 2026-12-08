@@ -1,6 +1,5 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
-@use 'functions' as *;
 
 :host {
   display: block;
@@ -9,18 +8,22 @@
 .nav {
   box-sizing: border-box;
   display: grid;
-  grid-auto-flow: column;
-  // Each item as wide as its words, spread over the bar, so "Customers" and Add job fit at normal text
-  // (Design Note 3.8-T2 build, decision 8); they still shrink, and their labels wrap, when the bar is too narrow (large
-  // text, 320 px), but never below the 48 px tap target (5 × 48 px fits 320 px). The rail below is a column and keeps
-  // its own sizing.
-  grid-auto-columns: minmax(var(--spacing-tap-target), auto);
-  justify-content: space-around;
+  // Add job in the middle (DESIGN.md Tab bar, Story 3.1 AC1; Design Note 3.8-T2 build, BUG-011): the left half (Home,
+  // Jobs) and the right half (Customers, More) are always equally wide, 2fr each, with no minimum, so Add job is the
+  // same distance from both screen edges. Home and Jobs share theirs equally; Customers, the longest label, gets 1.25fr
+  // and More 0.75fr, so "Customers" stays whole from 320 px at normal text. Add job takes its one-line width until each
+  // half would be under 8.5rem (the 83 px "Customers" needs at 1.25fr); below that (320 px) its label wraps between
+  // its words. The order of the items is fixed in `provider-routes.ts`. The rail below is a column with its own sizing.
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr)) fit-content(calc(100% - 17rem)) minmax(0, 1.25fr)
+    minmax(0, 0.75fr);
   // The tabs keep their 64 px; the bar grows by the home indicator area below them, in its own background.
   height: calc(var(--spacing-tab-bar-height) + var(--safe-area-bottom));
   padding-block-end: var(--safe-area-bottom);
   border-block-start: 1px solid var(--color-border-default);
   background-color: var(--color-surface-base);
+  // At large text an icon may be wider than its column: it is cut at the bar's edge, never widening the page.
+  overflow-x: clip;
 
   @include desktop-up {
     display: flex;
@@ -31,6 +34,7 @@
     // 4 px at the sides, so "Customers" (the longest label) fits the 96 px rail on one line.
     padding: var(--spacing-2) var(--spacing-1);
     border-block-start: 0;
+    overflow-x: visible;
     border-inline-end: 1px solid var(--color-border-default);
   }
 }
@@ -82,7 +86,8 @@
 }
 
 // Add job: a blue pill with only its label, like every other button, the one item that is a button (it opens a sheet, no screen).
-// On the bar it sits in its own column, as wide as its words; on the rail it fills the width, like a tab.
+// On the bar it sits in the middle column, as wide as its words (its own minimum, so the label is never cut); on the
+// rail it fills the width, like a tab.
 .action {
   @include typography('meta');
 
@@ -94,7 +99,6 @@
   gap: 2px;
   align-self: center;
   justify-self: center;
-  min-width: min(100%, rem(84px));
   max-width: 100%;
   min-height: var(--spacing-tap-target);
   margin: 0;
@@ -123,6 +127,11 @@
     outline-offset: calc(var(--focus-ring-width) * -1);
     box-shadow: inset 0 0 0 calc(var(--focus-ring-width) + var(--focus-ring-offset-width))
       var(--focus-ring-offset-color);
+  }
+
+  // "Add job" wraps only between its words, never inside one.
+  .label {
+    overflow-wrap: normal;
   }
 
   @include desktop-up {

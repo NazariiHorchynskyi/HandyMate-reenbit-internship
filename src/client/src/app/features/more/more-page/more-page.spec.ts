@@ -50,33 +50,52 @@ describe('MorePage', () => {
       expect(page().querySelector('h1')).toBeNull();
     });
 
-    // Changed in 4.13-T2 (Design Note 4.13-T2, section 4.4 decision 2; UX-DR8): Work, then Settings.
-    it('shows Work (Estimates & Invoices, My Items), then Settings (Company profile, Tax and time zone, Account), each a link', () => {
-      const sections = [...page().querySelectorAll('section')].map((section) => [
-        section.querySelector('h2')?.textContent,
-        [...section.querySelectorAll('ul a')].map((row) => [
-          row.textContent?.trim(),
-          row.getAttribute('href'),
-        ]),
-      ]);
-      expect(sections).toEqual([
-        [
-          'Work',
-          [
-            ['Estimates & Invoices', '/more/estimates-and-invoices'],
-            ['My Items', '/more/my-items'],
-          ],
-        ],
-        [
-          'Settings',
-          [
-            ['Company profile', '/more/company-profile'],
-            ['Tax and time zone', '/more/tax-and-time-zone'],
-            ['Account', '/more/account'],
-          ],
-        ],
+    it('shows the groups Work, then Settings', () => {
+      expect([...page().querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual([
+        'Work',
+        'Settings',
       ]);
       expect(page().querySelector('.empty')).toBeNull();
+    });
+
+    // Changed in 4.13-T2 (Design Note 4.13-T2, section 4.4 decision 2; UX-DR8): Estimates & Invoices first in Work.
+    it('shows Estimates & Invoices, then My Items under Work, and Company profile, Tax & Time zone, then Account under Settings, each a link', () => {
+      const sections = [...page().querySelectorAll('section')];
+      const labels = sections.map((section) =>
+        [...section.querySelectorAll('ul a')].map((row) => row.textContent?.trim()),
+      );
+      const hrefs = sections.map((section) =>
+        [...section.querySelectorAll('ul a')].map((row) => row.getAttribute('href')),
+      );
+
+      expect(labels).toEqual([
+        ['Estimates & Invoices', 'My Items'],
+        ['Company profile', 'Tax & Time zone', 'Account'],
+      ]);
+      expect(hrefs).toEqual([
+        ['/more/estimates-and-invoices', '/more/my-items'],
+        ['/more/company-profile', '/more/tax-and-time-zone', '/more/account'],
+      ]);
+    });
+
+    it('gives each row an icon on the left and › on the right, both hidden from screen readers, and no hint', () => {
+      const rows = [...page().querySelectorAll<HTMLAnchorElement>('ul a')];
+      expect(rows.length).toBe(5);
+      for (const row of rows) {
+        const icons = [...row.querySelectorAll('app-icon')];
+        expect(icons.length).toBe(2);
+        expect(row.firstElementChild?.tagName.toLowerCase()).toBe('app-icon');
+        expect(row.lastElementChild?.tagName.toLowerCase()).toBe('app-icon');
+        icons.forEach((icon) => expect(icon.getAttribute('aria-hidden')).toBe('true'));
+      }
+      // The name is the only text of a row: no hint under it.
+      expect(rows.map((row) => row.textContent?.trim())).toEqual([
+        'Estimates & Invoices',
+        'My Items',
+        'Company profile',
+        'Tax & Time zone',
+        'Account',
+      ]);
     });
 
     // Added in 4.13-T2 (Design Note 4.13-T2, section 4.2).
@@ -96,12 +115,12 @@ describe('MorePage', () => {
       expect(shell.querySelector('app-estimates-and-invoices-page')).not.toBeNull();
     });
 
-    it('opens Tax and time zone when its row is tapped', async () => {
+    it('opens Tax & Time zone when its row is tapped', async () => {
       page().querySelector<HTMLAnchorElement>('a[href="/more/tax-and-time-zone"]')!.click();
       await harness.fixture.whenStable();
 
       expect(TestBed.inject(Router).url).toBe('/more/tax-and-time-zone');
-      expect(TestBed.inject(Title).getTitle()).toBe('Tax and time zone');
+      expect(TestBed.inject(Title).getTitle()).toBe('Tax & Time zone');
     });
 
     it('has no Sign out button: it is on the Account screen', () => {
@@ -159,8 +178,8 @@ describe('MorePage', () => {
       {
         heading: 'Settings',
         rows: [
-          { label: 'Company profile', path: '/more/company-profile' },
-          { label: 'Account', path: '/more/account' },
+          { label: 'Company profile', path: '/more/company-profile', icon: 'id-card' },
+          { label: 'Account', path: '/more/account', icon: 'user' },
         ],
       },
     ];

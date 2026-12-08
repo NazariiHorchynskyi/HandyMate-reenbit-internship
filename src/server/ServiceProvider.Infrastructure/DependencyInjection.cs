@@ -74,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICatalogItemRepository, CatalogItemRepository>();
         services.AddScoped<IJobRepository, JobRepository>();
+        services.AddScoped<IJobInvoiceReader, NoJobInvoiceReader>();
         services.AddScoped<IEstimateRepository, EstimateRepository>();
         services.AddScoped<IEstimateReader, EstimateReader>();
         services.AddScoped<IEstimateListReader, EstimateListReader>();
