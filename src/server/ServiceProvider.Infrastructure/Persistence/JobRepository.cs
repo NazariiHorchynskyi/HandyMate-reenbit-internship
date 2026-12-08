@@ -18,7 +18,9 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
 
     // The owned Visits are deleted with their Job by the next save; the Customer is not touched (the key takes no action).
     // A Draft Estimate goes with its Job, with its Line items (Story 4.1 with 3.6); the foreign key is Restrict, so it is
-    // removed on purpose. The guard (Job.GuardDelete) has already refused an Estimate the Customer has answered.
+    // removed on purpose; its EstimateEvents go by the database's ON DELETE CASCADE (Design Note 4.12-T1). The guard
+    // (Job.GuardDelete) has already refused an Estimate the Customer has answered. The delete side of the Job's documents:
+    // Epic 5 adds the Draft Invoice here, as Job.CarryStatusToDocuments is the status side.
     public void Remove(Job job)
     {
         if (job.Estimate is { } estimate)

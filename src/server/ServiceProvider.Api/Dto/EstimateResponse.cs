@@ -24,9 +24,10 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Items">The Line items in the order they were entered in; their ids are new after every edit.</param>
 /// <param name="Company">The company block, read live from the Provider's profile.</param>
 /// <param name="Link">The full link of the Customer's page, e.g. <c>https://app.example.com/e/{token}</c>, while it works, also on an Estimate that is no longer a Draft; null when never generated, expired, or after the Job was moved back to Active.</param>
-/// <param name="LinkExpiresAt">When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time.</param>
+/// <param name="LinkExpiresAt">When the link stops working: 7 × 24 hours after the Generate link that made or renewed it, or after the revise of a Not approved Estimate (Story 4.11); still returned after it passed; null when there is no link time.</param>
 /// <param name="ApprovedOn">The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null until then.</param>
-/// <param name="CustomerComment">The Customer's comment with a rejection (Story 4.9); null until then.</param>
+/// <param name="NotApprovedOn">The day the Customer rejected the Estimate, in the Provider's time zone (Story 4.9); null until then, and again after a revise (Story 4.11).</param>
+/// <param name="CustomerComment">The Customer's comment with a rejection (Story 4.9); only while <c>notApprovedOn</c> is set (also on a Canceled Estimate), else null, so a revise hides it (Story 4.11).</param>
 public sealed record EstimateResponse(
     Guid Id,
     Guid JobId,
@@ -48,6 +49,7 @@ public sealed record EstimateResponse(
     string? Link,
     DateTimeOffset? LinkExpiresAt,
     DateOnly? ApprovedOn,
+    DateOnly? NotApprovedOn,
     string? CustomerComment)
 {
     public static EstimateResponse From(EstimateDetails estimate)
@@ -75,6 +77,7 @@ public sealed record EstimateResponse(
             estimate.Link,
             estimate.LinkExpiresAt,
             estimate.ApprovedOn,
+            estimate.NotApprovedOn,
             estimate.CustomerComment);
     }
 }

@@ -134,4 +134,17 @@ public sealed class EstimateRulesTests
     {
         Assert.False(EstimateRules.IsLinkWorking(null, DateTimeOffset.UnixEpoch));
     }
+
+    // Design Note 4.8-T1: the comment of a rejection is trimmed at both ends, keeps its inner line breaks, and is null when blank.
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData(" \t\r\n ", null)]
+    [InlineData("  Can you do $150?\n ", "Can you do $150?")]
+    [InlineData("Line one\r\nLine two", "Line one\r\nLine two")]
+    [InlineData("<b>Hi</b>", "<b>Hi</b>")]
+    public void CleanComment_trims_keeps_inner_line_breaks_and_gives_null_when_blank(string? comment, string? expected)
+    {
+        Assert.Equal(expected, EstimateRules.CleanComment(comment));
+    }
 }

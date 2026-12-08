@@ -38,6 +38,18 @@ export class EstimateService {
     return this.estimates.updateEstimate(id, { items: [...items], version });
   }
 
+  /**
+   * `POST /api/estimates/{id}/revise` of a Not approved Estimate (4.11-T1) with the Line items and the `version` as
+   * read: the Estimate, Pending again with a new link (`200`).
+   */
+  revise(
+    id: string,
+    version: number,
+    items: readonly CreateEstimateItemRequest[],
+  ): Observable<EstimateResponse> {
+    return this.estimates.reviseEstimate(id, { items: [...items], version });
+  }
+
   /** `DELETE /api/estimates/{id}?version=N` of a Draft Estimate (`204`). */
   delete(id: string, version: number): Observable<void> {
     return this.estimates.deleteEstimate(id, version);

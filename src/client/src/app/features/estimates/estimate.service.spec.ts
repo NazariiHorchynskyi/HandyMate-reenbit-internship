@@ -59,6 +59,7 @@ const ESTIMATE: EstimateResponse = {
   link: undefined,
   linkExpiresAt: undefined,
   approvedOn: undefined,
+  notApprovedOn: undefined,
   customerComment: undefined,
   items: ITEMS.map(
     (item, index) => ({ ...item, id: `i-${index}` }) as EstimateResponse['items'][0],
@@ -158,6 +159,17 @@ describe('EstimateService', () => {
 
     const request = backend.expectOne(`${API}/api/estimates/e-1`);
     expect(request.request.method).toBe('PUT');
+    expect(JSON.parse(request.request.body as string)).toEqual({ items: ITEMS, version: 4 });
+    request.flush(blob(ESTIMATE), { status: 200, statusText: 'OK' });
+
+    expect(await answer).toEqual(ESTIMATE);
+  });
+
+  it('revise sends POST /api/estimates/{id}/revise with the items and the version and answers with the Estimate (4.11-T2)', async () => {
+    const answer = firstValueFrom(service.revise('e-1', 4, ITEMS));
+
+    const request = backend.expectOne(`${API}/api/estimates/e-1/revise`);
+    expect(request.request.method).toBe('POST');
     expect(JSON.parse(request.request.body as string)).toEqual({ items: ITEMS, version: 4 });
     request.flush(blob(ESTIMATE), { status: 200, statusText: 'OK' });
 

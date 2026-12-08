@@ -108,6 +108,9 @@ public sealed partial class ErrorCodesTests
         Assert.Equal("estimate.not_draft", EstimateErrorCodes.NotDraft);
         Assert.Contains("estimate.not_draft", ErrorCodes.All);
         Assert.Equal(EstimateErrorCodes.NotDraft, ErrorCodes.EstimateNotDraft);
+        Assert.Equal("estimate.not_revisable", EstimateErrorCodes.NotRevisable);
+        Assert.Contains("estimate.not_revisable", ErrorCodes.All);
+        Assert.Equal(EstimateErrorCodes.NotRevisable, ErrorCodes.EstimateNotRevisable);
     }
 
     [Fact]

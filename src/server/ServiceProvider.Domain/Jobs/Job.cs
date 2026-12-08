@@ -243,7 +243,8 @@ public sealed class Job : IProviderOwned
 
     /// <summary>
     /// Cancels an Active Job: <see cref="Status"/> becomes Canceled, <see cref="CanceledOn"/> is <paramref name="today"/> and
-    /// <see cref="Version"/> rises by 1. The Visits are not touched.
+    /// <see cref="Version"/> rises by 1; its Estimate, in any status, becomes Canceled (<see cref="Estimate.Cancel"/>). The Visits
+    /// are not touched.
     /// </summary>
     /// <param name="today">Today in the Provider's time zone (<see cref="JobRules.TodayIn"/>), worked out by the caller.</param>
     /// <exception cref="JobStatusRuleException">
@@ -268,14 +269,12 @@ public sealed class Job : IProviderOwned
         Status = JobStatus.Canceled;
         CanceledOn = today;
         Version++;
-
-        // Canceling a Job cancels its Estimate, saved with it (FR20); Job.Version is raised once, by the Job's own change.
-        Estimate?.Cancel();
+        CarryStatusToDocuments();
     }
 
     /// <summary>
-    /// Moves a Canceled Job back to Active: <see cref="CanceledOn"/> is cleared and <see cref="Version"/> rises by 1. The
-    /// Visits are not touched.
+    /// Moves a Canceled Job back to Active: <see cref="CanceledOn"/> is cleared and <see cref="Version"/> rises by 1; its
+    /// Estimate comes back as a Draft without the Customer's answer (<see cref="Estimate.Reactivate"/>). The Visits are not touched.
     /// </summary>
     /// <exception cref="JobStatusRuleException"><see cref="JobStatusRule.NotCanceled"/> for an Active or a Completed Job.</exception>
     public void MoveToActive()
@@ -288,14 +287,13 @@ public sealed class Job : IProviderOwned
         Status = JobStatus.Active;
         CanceledOn = null;
         Version++;
-
-        // A Canceled Estimate comes back as a Draft with its Job (FR20).
-        Estimate?.Reactivate();
+        CarryStatusToDocuments();
     }
 
     /// <summary>
     /// Completes an Active Job once it is paid (Epic 8 calls it directly): <see cref="Status"/> becomes Completed,
-    /// <see cref="PaidOn"/> is <paramref name="paidOn"/> and <see cref="Version"/> rises by 1. The Visits are not touched.
+    /// <see cref="PaidOn"/> is <paramref name="paidOn"/> and <see cref="Version"/> rises by 1. The Visits and the Estimate are
+    /// not touched.
     /// </summary>
     /// <param name="paidOn">The day the payment was made; any real date.</param>
     /// <exception cref="JobStatusRuleException"><see cref="JobStatusRule.NotActive"/> for a Canceled or a Completed Job.</exception>
@@ -315,6 +313,7 @@ public sealed class Job : IProviderOwned
         Status = JobStatus.Completed;
         PaidOn = paidOn;
         Version++;
+        CarryStatusToDocuments();
     }
 
     /// <summary>
@@ -368,6 +367,30 @@ public sealed class Job : IProviderOwned
         if (!CanBeDeleted)
         {
             throw new JobRuleException(JobRule.CannotBeDeleted);
+        }
+    }
+
+    // The one cascade of a status change to the Job's documents (Story 4.12, Design Note 4.12-T1; FR20), run last by Cancel,
+    // MoveToActive and Complete, so a refused change never reaches it; the documents are saved with the Job in one save. The
+    // Estimate raises its own Version, never Job.Version. Epic 5 adds the Invoice here; the delete side is JobRepository.Remove.
+    private void CarryStatusToDocuments()
+    {
+        switch (Status)
+        {
+            case JobStatus.Canceled:
+                // Canceled whatever the Customer answered; the link stops at once.
+                Estimate?.Cancel();
+                break;
+            case JobStatus.Active:
+                // Today only MoveToActive gets here. Reactivate changes only a Canceled Estimate: a Draft again, the answer
+                // cleared, the link stopped until Generate link.
+                Estimate?.Reactivate();
+                break;
+            case JobStatus.Completed:
+                // Completing a paid Job leaves its Estimate as it is.
+                break;
+            default:
+                throw new InvalidOperationException($"No document rule for the Job status {Status}.");
         }
     }
 

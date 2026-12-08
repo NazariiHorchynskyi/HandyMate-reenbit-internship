@@ -490,3 +490,54 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
   summary: At 200% text the Estimate screen opened from the Estimates tab shows its worded back as "‹ Estim…": the shared screen header (worded back from 4.6-T2) truncates the label instead of wrapping it.
   evidence: Real (low; 4.13-T2 manual check, 360 px at 200% text). Not this task's code; fix in `layout/provider-shell/screen-header` so a stacked worded back wraps or fits, as `estimates_large_text` draws "‹ More".
+
+## Deferred from: 4.8-T1 build (approve and reject from the link, 2026-12-06)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: The client's auth interceptor still sends the Provider's access token (and refreshes it on 401) on `/api/public` calls; take `/api/public` out of it when 4.8-T2 builds the Customer's page.
+  evidence: Decided at the 4.8-T1 design stop: the server now ignores a token under `/api/public` (`HttpCurrentProvider`), so sending it only leaks it to a route that does not need it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: `FK_EstimateEvents_Providers_ProviderId` is Restrict (SQL Server refuses a second cascade path); an account deletion added later must delete a Provider's events (or rely on the cascade through Estimates in the same statement) and be tested.
+  evidence: Real only once a Provider can be deleted; today no production code deletes a Provider (4.8-T1 verification-gap and blind reviews).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: The answer does not look at the Job's status, and `Job.Complete` does not stop the Estimate's link, so a Draft with a working link on a Completed Job could still be answered. Decide in Epic 5 when Complete is wired: stop the link on Complete, or refuse the answer.
+  evidence: Real once a Job can be completed; today no production code calls `Job.Complete` (4.8-T1 `bmad-review`, adversarial lens).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: On Reject, a stale version is `409 resource.changed_elsewhere` (reload); the 4.8-T2 page must keep the typed comment across that reload.
+  evidence: Real for 4.8-T2; the server checks the version before the comment by design (4.8-T1 `bmad-review`).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: Question for the BA: does an approval need evidence beyond the time and day (for example IP or browser), for a Customer who later says they never approved?
+  evidence: Open product question from the 4.8-T1 `bmad-review`; the event row is the place to add it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
+  summary: After Cancel, Move to Active and Generate link the same token can answer again, so one Estimate can have several answer events; the first reader of the events (4.10 or 5.1) must take the latest, or an event must mark the cycle.
+  evidence: Real by design (Reactivate clears the answer, the token is kept); nothing reads the events yet (4.8-T1 `bmad-review`).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-12-t1-estimate-follows-its-job.md`
+  summary: Every build rewrites `src/server/ServiceProvider.Api/openapi.json` with LF line endings while the working copy is CRLF, so the file shows as modified with no content change; add a `.gitattributes` rule (`eol=lf`) or normalise the generator's line endings.
+  evidence: `git diff --ignore-cr-at-eol` is empty while `git status` lists the file after `dotnet build` (4.12-T1 `bmad-review`, adversarial lens).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-12-t1-estimate-follows-its-job.md`
+  summary: After 4.10-T1 (the answer email outbox) and 4.12-T1 are merged, add a test that an answer followed by Cancel job, Move to Active and Delete job before the worker runs deletes the unsent event and the worker goes on without an error.
+  evidence: Delete job removes `EstimateEvents` by `ON DELETE CASCADE` (4.12-T1), and the outbox lives on those rows on another branch; 4.10-T1 handles "a claimed event that is gone" only for a claimed one (4.12-T1 `bmad-review`, adversarial lens).
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t1-revise-a-not-approved-estimate.md`
+  summary: Revise doesn't check the Job's status; once Epic 8 adds Job.Complete, a Completed Job's Not approved Estimate could be revised into a Draft the Customer can approve.
+  evidence: Unverified (medium): Job.Complete has no caller outside tests today, so no Job can be Completed; settle it when Epic 8 wires Complete (refuse Revise with job.completed_locked, as create does).
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t1-revise-a-not-approved-estimate.md`
+  summary: Deleting a revised Draft, or its Job, cascades away its EstimateEvents with the Customer's rejection comment.
+  evidence: The cascade and "a Draft can be deleted" are 4.8-T1 and 4.4-T1 rules, already reachable after Move to Active; Revise adds one more path to them (4.11-T1 note, risk 4). Decide with 4.10 (email) or 5.1 whether answered Estimates keep their events.
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t1-revise-a-not-approved-estimate.md`
+  summary: Nothing records that a revise happened or what the rejected version was; the Story 4.11 status timeline (UX-DR24) may need a "Revised" entry.
+  evidence: Revise writes no event by design (4.11-T1 note, decision 2); the BA question is in section 7 of the note. A new event type needs a migration of CK_EstimateEvents_Type.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t2-revise-form-with-the-customers-comment.md`
+  summary: Add the Customer's-page test that, after a Revise, the open page shows "This estimate was just updated." and, after Refresh, the answer line is gone and Reject and Approve are back.
+  evidence: The design note (risk 5) expects it as a test only, but the spec made it conditional and it was not written; the 4.7-T2 version check and the 4.11-T1 comment rule are covered separately.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-10-t1-email-to-the-provider.md`
+  summary: An answer email whose last (3rd) try was claimed but never finished (a crash, a stop in the middle of a pass, or a database error in the claim or in that event's own mark: since the PR B review the other events of the pass still get their try) is never marked given up or logged, and a stop also uses up a try of every claimed event not reached yet; a sweep in the claim (a 3rd try whose lease ended → `EmailFailedAt` + the gave-up log) or a release of unreached claims on stop would close it.
+  evidence: The crash case was accepted in Design Note 4.10-T1 decision 2; the stop case needs several events in one pass plus two earlier failures (4.10-T1 `bmad-build` review, finding 7).

@@ -208,8 +208,15 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<DateOnly?>("ApprovedOn")
+                        .HasColumnType("date");
+
                     b.Property<DateOnly>("CreatedOn")
                         .HasColumnType("date");
+
+                    b.Property<string>("CustomerComment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("CustomerName")
                         .IsRequired()
@@ -233,6 +240,9 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         .IsUnicode(false)
                         .HasColumnType("varchar(22)")
                         .UseCollation("Latin1_General_BIN2");
+
+                    b.Property<DateOnly?>("NotApprovedOn")
+                        .HasColumnType("date");
 
                     b.Property<string>("Number")
                         .IsRequired()
@@ -292,6 +302,63 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                     b.ToTable("Estimates", null, t =>
                         {
                             t.HasCheckConstraint("CK_Estimates_Status", "[Status] IN (N'Draft', N'Approved', N'NotApproved', N'Canceled')");
+                        });
+                });
+
+            modelBuilder.Entity("ServiceProvider.Domain.Estimates.EstimateEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("EmailAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateTimeOffset?>("EmailDueAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EmailFailedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EmailSentAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("EstimateId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateOnly>("On")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("ProviderId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EstimateId");
+
+                    b.HasIndex("ProviderId");
+
+                    b.HasIndex("EmailDueAt", "OccurredAt")
+                        .HasDatabaseName("IX_EstimateEvents_EmailDue")
+                        .HasFilter("[EmailSentAt] IS NULL AND [EmailFailedAt] IS NULL");
+
+                    b.ToTable("EstimateEvents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EstimateEvents_Type", "[Type] IN (N'EstimateApproved', N'EstimateNotApproved')");
                         });
                 });
 
@@ -689,6 +756,22 @@ namespace ServiceProvider.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("ServiceProvider.Domain.Estimates.EstimateEvent", b =>
+                {
+                    b.HasOne("ServiceProvider.Domain.Estimates.Estimate", null)
+                        .WithMany()
+                        .HasForeignKey("EstimateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_EstimateEvents_Estimates_EstimateId");
+
+                    b.HasOne("ServiceProvider.Domain.Providers.Provider", null)
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ServiceProvider.Domain.Jobs.Job", b =>

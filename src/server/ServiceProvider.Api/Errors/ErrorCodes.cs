@@ -268,6 +268,9 @@ internal static class ErrorCodes
     /// <summary>An edit or a delete of an Estimate that is not a Draft (field error on <c>id</c>, Story 4.4).</summary>
     public const string EstimateNotDraft = EstimateErrorCodes.NotDraft;
 
+    /// <summary>A revise of an Estimate that is not Not approved: a Draft, Approved or Canceled (field error on <c>id</c>, Story 4.11).</summary>
+    public const string EstimateNotRevisable = EstimateErrorCodes.NotRevisable;
+
     /// <summary>A Taxable Line item and a tax rate of 0, not set up or 0% (field error on <c>items</c>; the Provider sets the rate in Settings).</summary>
     public const string EstimateTaxRateRequired = EstimateErrorCodes.TaxRateRequired;
 
@@ -279,6 +282,15 @@ internal static class ErrorCodes
 
     /// <summary>The Customer's link opens a Canceled Estimate (410, Story 4.7).</summary>
     public const string EstimateCanceled = EstimateErrorCodes.Canceled;
+
+    /// <summary>The Customer's link answers an Estimate that is already Approved or Not approved (409 with the saved answer in <c>answer</c>, Story 4.8).</summary>
+    public const string EstimateAlreadyAnswered = EstimateErrorCodes.AlreadyAnswered;
+
+    /// <summary>A rejection with an empty comment or one of spaces only (field error on <c>comment</c>, Story 4.9).</summary>
+    public const string EstimateCommentRequired = EstimateErrorCodes.CommentRequired;
+
+    /// <summary>A rejection with a comment over 1,000 characters after trimming (field error on <c>comment</c>, Story 4.9).</summary>
+    public const string EstimateCommentTooLong = EstimateErrorCodes.CommentTooLong;
 
     /// <summary>A delete the guard refuses on an Active Job whose Estimate is not a Draft (field error on <c>id</c>, Story 3.6); a Canceled or Completed Job answers with its lock code first.</summary>
     public const string JobCannotBeDeleted = JobErrorCodes.CannotBeDeleted;

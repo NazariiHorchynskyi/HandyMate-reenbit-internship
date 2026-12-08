@@ -49,6 +49,11 @@ internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage 
                 estimate.Tax,
                 estimate.Total,
                 estimate.Version,
+                estimate.ApprovedOn,
+                estimate.NotApprovedOn,
+                // The comment stays stored after a revise; it is shown only while NotApprovedOn is set, which a revise clears and a
+                // Cancel keeps (Design Note 4.11-T1, the human's decision of 2026-12-07).
+                CustomerComment = estimate.NotApprovedOn != null ? estimate.CustomerComment : null,
                 Provider = provider,
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -74,11 +79,9 @@ internal sealed class PublicEstimateReader(AppDbContext dbContext, IFileStorage 
             row.Tax,
             row.Total,
             row.Version,
-
-            // Stored by Stories 4.8 and 4.9; null until then.
-            ApprovedOn: null,
-            NotApprovedOn: null,
-            CustomerComment: null);
+            row.ApprovedOn,
+            row.NotApprovedOn,
+            row.CustomerComment);
 
         return new PublicEstimateRecord(row.Status, row.LinkExpiresAt, view);
     }

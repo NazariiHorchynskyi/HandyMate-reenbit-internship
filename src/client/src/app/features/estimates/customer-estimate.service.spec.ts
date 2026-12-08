@@ -56,6 +56,82 @@ describe('CustomerEstimateService', () => {
     expect(await answer).toBe(4);
   });
 
+  it('approve sends POST /api/public/estimates/{token}/approve with the version and answers with the Estimate', async () => {
+    const answer = firstValueFrom(service.approve(TOKEN, 3));
+
+    const request = backend.expectOne(`${ESTIMATE_URL}/approve`);
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body)).toEqual({ version: 3 });
+    request.flush(blob(publicEstimate({ approvedOn: '2026-12-02' })), {
+      status: 200,
+      statusText: 'OK',
+    });
+
+    expect((await answer).approvedOn).toBe('2026-12-02');
+  });
+
+  it('reject sends POST /api/public/estimates/{token}/reject with the version and the comment', async () => {
+    const answer = firstValueFrom(service.reject(TOKEN, 3, 'Skip the hedge.'));
+
+    const request = backend.expectOne(`${ESTIMATE_URL}/reject`);
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body)).toEqual({ version: 3, comment: 'Skip the hedge.' });
+    request.flush(blob(publicEstimate({ notApprovedOn: '2026-12-02' })), {
+      status: 200,
+      statusText: 'OK',
+    });
+
+    expect((await answer).notApprovedOn).toBe('2026-12-02');
+  });
+
+  it('an answer fails with the problem body of a 409 as it is, and with a TimeoutError after 15 seconds', async () => {
+    const answered = {
+      type: 'about:blank',
+      title: 'x',
+      status: 409,
+      code: ApiProblemDetailsCode.Estimate_already_answered,
+      answer: { approvedOn: '2026-12-02' },
+    };
+    const first = firstValueFrom(service.approve(TOKEN, 3));
+    backend
+      .expectOne(`${ESTIMATE_URL}/approve`)
+      .flush(blob(answered), { status: 409, statusText: 'Conflict' });
+    await expect(first).rejects.toMatchObject(answered);
+
+    vi.useFakeTimers();
+    try {
+      const slow = Promise.allSettled([
+        firstValueFrom(service.approve(TOKEN, 3)),
+        firstValueFrom(service.reject(TOKEN, 3, 'x')),
+      ]);
+      backend.expectOne(`${ESTIMATE_URL}/approve`);
+      backend.expectOne(`${ESTIMATE_URL}/reject`);
+      await vi.advanceTimersByTimeAsync(CUSTOMER_REQUEST_TIMEOUT_MS);
+      const [approve, reject] = await slow;
+      expect(approve).toMatchObject({ status: 'rejected', reason: { name: 'TimeoutError' } });
+      expect(reject).toMatchObject({ status: 'rejected', reason: { name: 'TimeoutError' } });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reject fails with the 400 problem body and its comment field error as it is', async () => {
+    const invalid = {
+      type: 'about:blank',
+      title: 'x',
+      status: 400,
+      code: ApiProblemDetailsCode.Validation_failed,
+      errors: [{ field: 'comment', code: ApiProblemDetailsCode.Estimate_comment_too_long }],
+    };
+    const answer = firstValueFrom(service.reject(TOKEN, 3, 'x'));
+
+    backend
+      .expectOne(`${ESTIMATE_URL}/reject`)
+      .flush(blob(invalid), { status: 400, statusText: 'Bad Request' });
+
+    await expect(answer).rejects.toMatchObject(invalid);
+  });
+
   it('fails with a TimeoutError when a read gets no answer for 15 seconds (review fix)', async () => {
     vi.useFakeTimers();
     try {

@@ -49,6 +49,11 @@ internal sealed class EstimateReader(
                 estimate.Version,
                 estimate.LinkToken,
                 estimate.LinkExpiresAt,
+                estimate.ApprovedOn,
+                estimate.NotApprovedOn,
+                // The comment stays stored after a revise; it is shown only while NotApprovedOn is set, which a revise clears and a
+                // Cancel keeps (Design Note 4.11-T1, the human's decision of 2026-12-07).
+                CustomerComment = estimate.NotApprovedOn != null ? estimate.CustomerComment : null,
                 Items = estimate.Items
                     .OrderBy(item => item.Position)
                     .Select(item => new EstimateItemDetails(
@@ -98,8 +103,8 @@ internal sealed class EstimateReader(
             new EstimateCompany(profile.LogoUrl, profile.BusinessName, profile.Phones, profile.Address),
             link,
             row.LinkExpiresAt,
-            // Stored by Stories 4.8 and 4.9.
-            ApprovedOn: null,
-            CustomerComment: null);
+            row.ApprovedOn,
+            row.NotApprovedOn,
+            row.CustomerComment);
     }
 }

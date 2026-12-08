@@ -66,11 +66,20 @@ public sealed class Estimate : IProviderOwned
     /// <summary>The edit-conflict version: 0 for a new Estimate, raised by 1 on each status change and by each <see cref="Update"/>.</summary>
     public int Version { get; private set; }
 
-    /// <summary>The secret part of the Estimate's link (<see cref="EstimateLinkToken"/>); null until the first <see cref="GenerateLink"/>. Kept by <see cref="Update"/>, <see cref="Cancel"/> and <see cref="Reactivate"/>, so an Estimate has one link.</summary>
+    /// <summary>The secret part of the Estimate's link (<see cref="EstimateLinkToken"/>); null until the first <see cref="GenerateLink"/>. Kept by <see cref="Update"/>, <see cref="Revise"/>, <see cref="Cancel"/> and <see cref="Reactivate"/>, so an Estimate has one link.</summary>
     public string? LinkToken { get; private set; }
 
-    /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); null before the first <see cref="GenerateLink"/> and after <see cref="Cancel"/> and <see cref="Reactivate"/>.</summary>
+    /// <summary>When the link stops working (<see cref="EstimateRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> and <see cref="Revise"/> (now + 7 days); null before the first <see cref="GenerateLink"/> and after <see cref="Cancel"/> and <see cref="Reactivate"/>.</summary>
     public DateTimeOffset? LinkExpiresAt { get; private set; }
+
+    /// <summary>The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null otherwise.</summary>
+    public DateOnly? ApprovedOn { get; private set; }
+
+    /// <summary>The day the Customer did not approve (rejected) the Estimate, in the Provider's time zone (Story 4.9); null otherwise.</summary>
+    public DateOnly? NotApprovedOn { get; private set; }
+
+    /// <summary>The Customer's comment with a rejection, trimmed, as plain text (Story 4.9); cleared by <see cref="Approve"/> and <see cref="Reactivate"/>, kept by <see cref="Cancel"/> and <see cref="Revise"/> (the reads show it only while <see cref="NotApprovedOn"/> is set).</summary>
+    public string? CustomerComment { get; private set; }
 
     /// <summary>The Line items in the order they were entered in.</summary>
     public IReadOnlyList<EstimateLineItem> Items => [.. _items.OrderBy(item => item.Position)];
@@ -177,6 +186,52 @@ public sealed class Estimate : IProviderOwned
     }
 
     /// <summary>
+    /// Revises a Not approved Estimate (Story 4.11, Design Note 4.11-T1): replaces its Line items as <see cref="Update"/> does
+    /// (new ids, the order sent, the Provider's current tax name and rate, the money worked out again), makes it a Draft, clears
+    /// <see cref="NotApprovedOn"/> (a Not approved Estimate has no <see cref="ApprovedOn"/>), sets <see cref="LinkExpiresAt"/> to <paramref name="utcNow"/> +
+    /// <see cref="EstimateRules.LinkLifetime"/> (a new 7 days even while the old link works) and raises <see cref="Version"/> by 1.
+    /// <see cref="LinkToken"/>, <see cref="CustomerComment"/> (shown only while Not approved, replaced by the next rejection), the
+    /// number, the day and the Customer and Job copies stay. Every check runs before anything changes, so a refused Revise changes
+    /// nothing. No event: the events record the Customer's answers only.
+    /// </summary>
+    /// <param name="provider">The signed-in Provider, who owns the Estimate; its Tax settings are the current ones.</param>
+    /// <param name="utcNow">The time of the revise, with a zero offset; it makes the new Line item ids and the link time.</param>
+    /// <param name="items">The same rules as <see cref="Create"/>.</param>
+    /// <exception cref="EstimateRuleException">The Estimate is not Not approved (<see cref="GuardRevisable"/>); checked first.</exception>
+    /// <exception cref="ArgumentException">A value breaks a rule, a Line item is Taxable and the tax rate is 0, or the Provider is not the owner.</exception>
+    public void Revise(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(items);
+
+        GuardRevisable();
+
+        if (provider.Id != ProviderId)
+        {
+            throw new ArgumentException("The Estimate must be the Provider's own.", nameof(provider));
+        }
+
+        var state = Prepare(provider, items);
+        var linkExpiresAt = utcNow + EstimateRules.LinkLifetime;
+
+        ApplyItems(state, utcNow);
+        Status = EstimateStatus.Draft;
+        NotApprovedOn = null;
+        LinkExpiresAt = linkExpiresAt;
+        Version++;
+    }
+
+    /// <summary>Throws <see cref="EstimateRuleException"/> with <see cref="EstimateRule.NotRevisable"/> when the status is not <see cref="EstimateStatus.NotApproved"/>: only an Estimate the Customer did not approve can be revised.</summary>
+    /// <exception cref="EstimateRuleException">The Estimate is a Draft, Approved or Canceled.</exception>
+    public void GuardRevisable()
+    {
+        if (Status != EstimateStatus.NotApproved)
+        {
+            throw new EstimateRuleException(EstimateRule.NotRevisable);
+        }
+    }
+
+    /// <summary>
     /// Gives a Draft its link (Story 4.6, Design Note 4.6-T1): with no token, a new one; with a token whose link doesn't work
     /// (expired, or cleared by <see cref="Reactivate"/>), the same token. Either way <see cref="LinkExpiresAt"/> becomes
     /// <paramref name="utcNow"/> + <see cref="EstimateRules.LinkLifetime"/>. While the link works nothing changes. The number,
@@ -200,9 +255,65 @@ public sealed class Estimate : IProviderOwned
         return true;
     }
 
+    /// <summary>
+    /// The Customer approves a Draft from the link (Story 4.8, Design Note 4.8-T1): Approved, <see cref="ApprovedOn"/> = today in
+    /// the Provider's time zone, <see cref="Version"/> raised by 1. The link fields don't change.
+    /// </summary>
+    /// <param name="utcNow">The time of the answer, with a zero offset.</param>
+    /// <param name="timeZoneId">The Provider's time zone (the day of the answer).</param>
+    /// <returns>The <see cref="EstimateEventType.EstimateApproved"/> event to save with the Estimate.</returns>
+    /// <exception cref="EstimateRuleException">Canceled (<see cref="EstimateRule.NotDraft"/>) or already answered (<see cref="EstimateRule.AlreadyAnswered"/>); nothing changes.</exception>
+    public EstimateEvent Approve(DateTimeOffset utcNow, string timeZoneId)
+    {
+        GuardAnswerable();
+
+        var today = JobRules.TodayIn(utcNow, timeZoneId);
+
+        Status = EstimateStatus.Approved;
+        ApprovedOn = today;
+        NotApprovedOn = null;
+        CustomerComment = null;
+        Version++;
+        return EstimateEvent.For(this, EstimateEventType.EstimateApproved, utcNow, today, null);
+    }
+
+    /// <summary>
+    /// The Customer rejects a Draft from the link with a comment (Story 4.9, Design Note 4.8-T1): NotApproved,
+    /// <see cref="NotApprovedOn"/> = today in the Provider's time zone, <see cref="CustomerComment"/> trimmed
+    /// (<see cref="EstimateRules.CleanComment"/>), <see cref="Version"/> raised by 1. The link fields don't change.
+    /// </summary>
+    /// <param name="comment">The comment as typed: required, up to <see cref="EstimateRules.CommentMaxLength"/> characters after trimming.</param>
+    /// <param name="utcNow">The time of the answer, with a zero offset.</param>
+    /// <param name="timeZoneId">The Provider's time zone (the day of the answer).</param>
+    /// <returns>The <see cref="EstimateEventType.EstimateNotApproved"/> event, with the comment, to save with the Estimate.</returns>
+    /// <exception cref="EstimateRuleException">Canceled (<see cref="EstimateRule.NotDraft"/>) or already answered (<see cref="EstimateRule.AlreadyAnswered"/>); checked first; nothing changes.</exception>
+    /// <exception cref="ArgumentException">The comment is blank or too long; nothing changes.</exception>
+    public EstimateEvent Reject(string? comment, DateTimeOffset utcNow, string timeZoneId)
+    {
+        GuardAnswerable();
+
+        var clean = EstimateRules.CleanComment(comment)
+            ?? throw new ArgumentException("A comment is required.", nameof(comment));
+
+        if (clean.Length > EstimateRules.CommentMaxLength)
+        {
+            throw new ArgumentException($"A comment must be at most {EstimateRules.CommentMaxLength} characters.", nameof(comment));
+        }
+
+        var today = JobRules.TodayIn(utcNow, timeZoneId);
+
+        Status = EstimateStatus.NotApproved;
+        ApprovedOn = null;
+        NotApprovedOn = today;
+        CustomerComment = clean;
+        Version++;
+        return EstimateEvent.For(this, EstimateEventType.EstimateNotApproved, utcNow, today, clean);
+    }
+
     /// <summary>Sets the Estimate to Canceled with its Job (<see cref="Job.Cancel"/>), stops its link and raises <see cref="Version"/> by 1; one that is Canceled already is left as it is.</summary>
     /// <remarks>
-    /// Any other status goes to Canceled, Approved and NotApproved included: the Customer's answer is not kept. This is the rule
+    /// Any other status goes to Canceled, Approved and NotApproved included. The answer fields stay while Canceled and are cleared
+    /// by <see cref="Reactivate"/>, so the Customer's answer does not count after Move to Active. This is the rule
     /// of FR20 (BA decision, 24 Nov 2026): canceling a Job cancels its Estimate, and moving the Job back to Active makes the
     /// Estimate a Draft, so the earlier approval no longer counts (see <see cref="Reactivate"/>). The link stops working at once:
     /// <see cref="LinkExpiresAt"/> is cleared and <see cref="LinkToken"/> kept, as by <see cref="Reactivate"/>, so the Customer page
@@ -237,10 +348,25 @@ public sealed class Estimate : IProviderOwned
 
         Status = EstimateStatus.Draft;
         LinkExpiresAt = null;
+        // A Draft never carries an answer (Design Note 4.8-T1, decision 9); the events stay.
+        ApprovedOn = null;
+        NotApprovedOn = null;
+        CustomerComment = null;
         Version++;
     }
 
-    // The checks and the values shared by Create and Update; nothing is changed here, so a refusal leaves everything as it was.
+    // Only a Draft can be answered: a Canceled one is not a Draft, an answered one says so (Design Note 4.8-T1).
+    private void GuardAnswerable()
+    {
+        if (Status is EstimateStatus.Approved or EstimateStatus.NotApproved)
+        {
+            throw new EstimateRuleException(EstimateRule.AlreadyAnswered);
+        }
+
+        GuardDraft();
+    }
+
+    // The checks and the values shared by Create, Update and Revise; nothing is changed here, so a refusal leaves everything as it was.
     private static EstimateState Prepare(Provider provider, IReadOnlyList<EstimateLineItemInput> items)
     {
         if (items.Count == 0)
