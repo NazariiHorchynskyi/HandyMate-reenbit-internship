@@ -55,6 +55,7 @@ describe('VisitSheet with provideVisitNow', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: CurrentUserService, useValue: { timeZoneId: signal(timeZoneId) } },
+        // The overlap warning (3.3-T4) asks for the day's Visits: none here.
         { provide: JobService, useValue: { visitsOn: () => of([]) } },
       ],
     });

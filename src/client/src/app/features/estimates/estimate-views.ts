@@ -1,6 +1,7 @@
 import { ActivatedRouteSnapshot } from '@angular/router';
 import { CatalogItemType, CreateEstimateItemRequest } from '../../api/generated/api-client';
 import { ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
+import { ReturnTarget, returnTargetOf } from '../../shared/history/return-target';
 import { ItemRowData } from '../../shared/items/item-row-data';
 
 /** "Couldn't load…" of a failed read on the Estimate screens, with Try again (the Job screen's wording). */
@@ -59,6 +60,31 @@ export function requestItemsOf(items: readonly EstimateLineItem[]): CreateEstima
   }));
 }
 
+/** "Couldn't delete…" of a failed Delete of an Estimate, with Try again (Design Note 4.4-T2, decision 7; the Job's and My Items' failure banners say "Couldn't save…" instead). */
+export const ESTIMATE_DELETE_ERROR_MESSAGE = "Couldn't delete. Check your signal and try again.";
+
+/** The rows have the same Line items in the same order (name, price, kind, tax status and quantity; local ids don't count). */
+export function sameItems(a: readonly EstimateLineItem[], b: readonly EstimateLineItem[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((row, index) => {
+      const other = b[index];
+      return (
+        row.name === other.name &&
+        row.unitPrice === other.unitPrice &&
+        row.type === other.type &&
+        row.taxable === other.taxable &&
+        row.quantity === other.quantity
+      );
+    })
+  );
+}
+
+/** The return target the screen was opened with, else the Job of the URL as "Job" (Design Note 4.4-T2, decision 3). */
+export function originOf(state: unknown, jobId: string): ReturnTarget {
+  return returnTargetOf(state) ?? { label: 'Job', url: jobUrlOf(jobId) };
+}
+
 /** The route parameter `name` of `route` or of a route above it (`jobId` is on `jobs/:jobId/estimates`). */
 export function routeParam(route: ActivatedRouteSnapshot, name: string): string {
   for (let at: ActivatedRouteSnapshot | null = route; at; at = at.parent) {
@@ -73,6 +99,11 @@ export function routeParam(route: ActivatedRouteSnapshot, name: string): string 
 /** The Job screen of `jobId`: where "‹ Job" goes. */
 export function jobUrlOf(jobId: string): string {
   return `/jobs/${jobId}`;
+}
+
+/** The edit form of the Estimate `id` of the Job `jobId`. */
+export function estimateEditUrlOf(jobId: string, id: string): string {
+  return `/jobs/${jobId}/estimates/${id}/edit`;
 }
 
 /** The read-only screen of the Estimate `id` of the Job `jobId`. */

@@ -47,6 +47,33 @@ h3 {
   max-width: 100%;
 }
 
+// The Customer's page (`callablePhones`): each company phone is a blue call link with the phone icon, its tap target
+// 48 px tall (layouts/customer-estimate/customer_estimate_360). The link keeps the phone's parts whole.
+.phone-link {
+  @include typography('label');
+
+  display: inline-flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  max-width: 100%;
+  min-height: var(--spacing-tap-target);
+  color: var(--color-primary);
+  text-decoration: none;
+
+  &:active {
+    color: var(--color-primary-pressed);
+  }
+}
+
+.phone-icon {
+  width: rem(20px);
+  height: rem(20px);
+}
+
+.phone-text {
+  min-width: 0;
+}
+
 // A 48 px initials tile on light blue, or the logo up to 56 px tall.
 .logo {
   box-sizing: border-box;
@@ -99,13 +126,12 @@ h3 {
   border-block-start: 1px solid var(--color-border-default);
 }
 
-// "Estimate E-0001" and the chip on one line; the chip goes under the number when the text is large.
+// "Estimate E-0001" on its own line, "Created …" under it.
 .number-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-2);
   align-items: center;
-  justify-content: space-between;
 }
 
 .number {

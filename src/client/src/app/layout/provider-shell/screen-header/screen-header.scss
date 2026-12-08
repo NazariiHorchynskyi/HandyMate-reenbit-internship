@@ -76,6 +76,13 @@
   overflow-wrap: anywhere;
 }
 
+// A word of the title: it moves whole to the next line when it fits there, and only a word alone wider than the line
+// breaks inside (as the phones on the Estimate sheet).
+.word {
+  display: inline-block;
+  max-width: 100%;
+}
+
 // A worded back ("‹ Home", "‹ Jobs"): a blue chevron and word in a 48 px target, pulled into the page margin like ←.
 .worded-back {
   @include text-action;

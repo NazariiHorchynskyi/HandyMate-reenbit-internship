@@ -24,7 +24,15 @@ export type IconName =
   | 'more-vertical'
   | 'tag'
   | 'calendar'
-  | 'clock';
+  | 'clock'
+  | 'link'
+  | 'copy'
+  | 'check'
+  | 'timer'
+  | 'ban'
+  | 'id-card'
+  | 'percent'
+  | 'user';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -86,6 +94,43 @@ export type IconName =
         @case ('clock') {
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3 2" />
+        }
+        @case ('link') {
+          <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+          <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+        }
+        @case ('check') {
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        }
+        @case ('timer') {
+          <circle cx="12" cy="13.5" r="7.5" />
+          <path d="M12 10v3.5l2.5 1.5" />
+          <path d="M10 2.5h4" />
+          <path d="M12 2.5V6" />
+        }
+        @case ('ban') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="M5.6 5.6l12.8 12.8" />
+        }
+        @case ('copy') {
+          <rect x="9" y="9" width="12" height="12" rx="2" />
+          <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+        }
+        @case ('id-card') {
+          <rect x="2.5" y="4.5" width="19" height="15" rx="2" />
+          <circle cx="8.5" cy="10" r="2" />
+          <path d="M5.5 16a3 3 0 0 1 6 0" />
+          <path d="M14 10h4.5" />
+          <path d="M14 14h4.5" />
+        }
+        @case ('percent') {
+          <path d="M19 5 5 19" />
+          <circle cx="6.5" cy="6.5" r="2.5" />
+          <circle cx="17.5" cy="17.5" r="2.5" />
+        }
+        @case ('user') {
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
         }
         @case ('chevron-right') {
           <path d="M9 6l6 6-6 6" />

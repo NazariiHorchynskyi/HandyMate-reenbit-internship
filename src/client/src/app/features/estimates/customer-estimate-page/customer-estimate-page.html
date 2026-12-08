@@ -1,0 +1,147 @@
+@switch (state().kind) {
+  @case ('loading') {
+    <p class="visually-hidden" role="status">Loading the estimate…</p>
+    <div class="column loading" aria-hidden="true">
+      <app-skeleton class="sheet-skeleton" />
+    </div>
+  }
+  @case ('document') {
+    @if (view(); as v) {
+      <div class="column">
+        @if (updated()) {
+          <app-banner
+            class="notice"
+            variant="info"
+            actionLabel="Refresh"
+            [busy]="refreshing()"
+            (action)="refresh()"
+          >
+            <strong class="notice-title">This estimate was just updated.</strong>
+            Refresh the page to see the latest version.
+          </app-banner>
+        }
+        @if (v.approvedLine; as line) {
+          <p class="answer" role="status">
+            <app-icon class="answer-icon" name="check" />
+            <span>{{ line }}</span>
+          </p>
+        }
+        @if (v.rejectedLine; as line) {
+          <p class="answer rejected" role="status">
+            <span>{{ line }}</span>
+          </p>
+        }
+        <app-estimate-sheet
+          [company]="v.company"
+          [heading]="v.heading"
+          [title]="v.title"
+          [customer]="v.customer"
+          [items]="v.items"
+          [stored]="v.stored"
+          [callablePhones]="true"
+        />
+      </div>
+      @if (v.answerable) {
+        <app-sticky-action-bar>
+          <div class="buttons">
+            <button #rejectButton class="secondary" type="button" (click)="reject()">Reject</button>
+            <button #approveButton class="primary" type="button" (click)="approve()">
+              Approve
+            </button>
+          </div>
+        </app-sticky-action-bar>
+      }
+      @if (confirming()) {
+        <app-confirm-dialog
+          heading="Approve this estimate?"
+          keepLabel="Not yet"
+          [actionLabel]="sendFailed() ? 'Try again' : 'Yes, approve'"
+          [busy]="sending()"
+          (confirmed)="confirmApprove()"
+          (cancelled)="cancelApprove()"
+        >
+          <p class="dialog-line">
+            Estimate <span class="nowrap">{{ v.number }}</span>
+            @if (v.business) {
+              from {{ v.business }}
+            }
+          </p>
+          <p class="dialog-line dialog-total">Total {{ v.total }}</p>
+          @if (sendFailed()) {
+            <p class="send-failed" role="alert">
+              <app-icon name="alert" />
+              <span>{{ sendFailedText }}</span>
+            </p>
+          }
+        </app-confirm-dialog>
+      }
+      @if (rejecting()) {
+        <app-sheet
+          heading="What would you like changed?"
+          [compact]="true"
+          [titleAtStart]="true"
+          (closeRequested)="closeReject()"
+        >
+          <div class="field">
+            <label class="visually-hidden" for="reject-comment">What would you like changed?</label>
+            <textarea
+              id="reject-comment"
+              class="input comment"
+              rows="4"
+              data-sheet-initial-focus
+              [formField]="commentForm.comment"
+              [attr.aria-invalid]="commentError() ? 'true' : null"
+              [attr.aria-describedby]="
+                commentError() ? commentHintId + ' ' + commentErrorId : commentHintId
+              "
+              (input)="commentEdited()"
+            ></textarea>
+            @if (commentError(); as message) {
+              <app-field-error [errorId]="commentErrorId" [messages]="[message]" />
+            }
+            <p class="hint" [id]="commentHintId">{{ commentHint }}</p>
+          </div>
+          <div appSheetFooter class="sheet-footer">
+            @if (sendFailed()) {
+              <p class="send-failed" role="alert">
+                <app-icon name="alert" />
+                <span>{{ sendFailedText }}</span>
+              </p>
+            }
+            <button
+              class="primary"
+              type="button"
+              [disabled]="!canSend()"
+              [attr.aria-disabled]="sending() ? 'true' : null"
+              [attr.aria-busy]="sending() ? 'true' : null"
+              (click)="sendReject()"
+            >
+              @if (sending()) {
+                <app-spinner />
+              }
+              {{ sendFailed() ? 'Try again' : 'Send' }}
+            </button>
+          </div>
+        </app-sheet>
+      }
+    }
+  }
+  @default {
+    @if (endCard(); as card) {
+      <div class="column end">
+        <section class="card">
+          <app-icon class="card-icon" [class.danger]="card.danger" [name]="card.icon" />
+          <div class="card-words" [attr.role]="card.retry ? 'alert' : 'status'">
+            <h1 #cardTitle class="card-title" tabindex="-1">{{ card.title }}</h1>
+            @if (card.text) {
+              <p class="card-text">{{ card.text }}</p>
+            }
+          </div>
+          @if (card.retry) {
+            <button class="retry" type="button" (click)="tryAgain()">Try again</button>
+          }
+        </section>
+      </div>
+    }
+  }
+}

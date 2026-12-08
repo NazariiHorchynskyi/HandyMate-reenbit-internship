@@ -35,7 +35,7 @@
    - else no meta line.
 5. **The counter** (left of the counter row, `role="status"` so a screen reader hears it): with no search "9 customers" / "1 customer" / "0 customers"; while searching "2 customers found" / "1 customer found" / "0 customers found".
 6. **The URL.** The filter follows each key at once. The text goes into the URL as `?q=` (`replaceUrl`, so no history entry per letter) 300 ms after the last key; an empty search removes `q`. Tapping a row first writes a pending `q`, so ← Back from the card (history back) returns to `/customers?q=Greg`. The page is built again, loads the list again and shows the same filtered rows. The Customers tab in the tab bar opens `/customers` with no search.
-7. **No match** (`customers_list_no_findings_360.png`): **"No one called 'Greg'."** and the secondary button **+ Add 'Greg' as a new customer**, with the text as typed (trimmed). The button opens the New customer sheet with `initialName` = "Greg". The pre-filled form counts as unchanged, so Cancel closes it without the Discard question. Save opens the new card, as **New customer** does.
+7. **No match** (`customers_list_no_findings_360.png`): **"No one called 'Greg'."** and the secondary button **Add 'Greg' as a new customer**, with the text as typed (trimmed). The button opens the New customer sheet with `initialName` = "Greg". The pre-filled form counts as unchanged, so Cancel closes it without the Discard question. Save opens the new card, as **New customer** does.
 8. **New customer** in the sticky action bar opens the empty sheet, in every state.
 
 ## 3. Alternatives
@@ -116,7 +116,7 @@
 
 | Topic | Issue #121 (and the AC of Story 2.2) | Agreed design, built |
 | --- | --- | --- |
-| No match | One sentence: "No one called 'Lin'. Add 'Lin' as a new customer?" | The heading "No one called 'Greg'." and the button "+ Add 'Greg' as a new customer" (a clear 48 px target) |
+| No match | One sentence: "No one called 'Lin'. Add 'Lin' as a new customer?" | The heading "No one called 'Greg'." and the button "Add 'Greg' as a new customer" (a clear 48 px target) |
 | Empty state | "No customers yet. Add your first customer." | The `customers` icon, the title "No customers yet" and the text "Add your first customer." |
 | Refresh control | "A visible refresh control" | **Refresh** in the counter row in the error state, next to the banner's **Try again**; none on a loaded list (question in section 7) |
 | Back from the card | Not mentioned | The design keeps the search and the scroll; the search is kept, the scroll is cut (decision 2) |

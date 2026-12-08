@@ -27,6 +27,8 @@
 | Field | Value |
 |---|---|
 | **Environment** | Staging · build `1.0.0` on 2026-11-26 · Samsung Galaxy A31, Android 12, Chrome, Incognito tab · iPhone 12 Pro, iOS 27.0.1, Safari, region Ukraine |
-| **Status** | Failed |
+| **Status** | Passed (after the fix of BUG-006; was Failed on the iPhone on 2026-11-26) |
 | **Bug ID** | [BUG-006](../../../bugs/epic-2/2.4-my-items/BUG-006.md) |
-| **Tested by · Date** | QA-1 (Android) · 2026-11-26 |
+| **Tested by · Date** | QA-1 (Android) · 2026-11-26; rerun on the iPhone 2026-11-29 (step 7, in the retest of BUG-006) and 2026-12-01 (steps 1–6) |
+
+**Rerun:** iPhone 12 Pro, Safari, region Ukraine, with `,` typed for the decimal point. 2026-12-01 (iOS 27.2.1), steps 1–6: `1234,5` shows `1,234` then `1,234.5`; leaving the field gives `1,234.50`; a third decimal `7` is ignored with no error; `999999`, `,`, `9`, `9` gives `999,999.99`; `1000000` stops at `100,000` with no error; `0` saves as `Free estimate iPhone`, **$0.00**. Step 7 was covered on 2026-11-29 in the retest of BUG-006 (`1234,5` saves as $1,234.50). Passed.

@@ -196,6 +196,12 @@
   summary: The shared Customer form still builds the Customers tab route `/customers/{id}` for **Open existing customer**, so `shared/customers/` knows a feature's URL.
   evidence: Pre-existing (moved as is in 3.2-T2c, low). Settle by passing the link in from the Customers screens when the form gets another host that needs the link.
 
+## Deferred from: code review of spec-3-1-t2c-add-job-button-and-new-job-form.md (2026-11-25)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2c-add-job-button-and-new-job-form.md`
+  summary: A `400` that mixes errors of the four parts with a Visit's own error (`visits[0].date`) shows only the parts' texts, and a Visit's error is a banner that does not name which Visit it means.
+  evidence: Real (low now, medium once Visits are typed in Story 3.3): `toJobError` returns `fields` and drops the other text; the banner text ("Choose today or a later date.") does not say which of up to 5 Visits. Settle in 3.3 by mapping `visits[n]` to its card.
+
 ## Deferred from: Visit endpoints (3.3-T1a, 3.3-T1b)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t1a-visit-endpoints-tests.md`
@@ -244,17 +250,46 @@
   summary: Add `Cancel_with_the_default_date_throws_an_ArgumentException_and_changes_nothing` to `JobStatusTests`, as the `Complete` one; and reword the 3.5-T1a test summaries that still say the tests fail "until 3.5-T1b" or that the actions answer `501` (`JobStatusTests`, `JobLockedVisitTests`, `CancelJobCommandHandlerTests`, `MoveToActiveCommandHandlerTests`, `JobsControllerTests.Statuses`).
   evidence: From `bmad-code-review` of 3.5-T1b (Verification Gap): removing the `Cancel(default)` guard fails no test. The files are the 3.5-T1a tests (another developer's), which this task must not change; for their author.
 
-## Deferred from: code review of spec-3-1-t2c-add-job-button-and-new-job-form.md (2026-11-25)
+## Deferred from: overlapping Visits warning (3.3-T4)
 
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-1-t2c-add-job-button-and-new-job-form.md`
-  summary: A `400` that mixes errors of the four parts with a Visit's own error (`visits[0].date`) shows only the parts' texts, and a Visit's error is a banner that does not name which Visit it means.
-  evidence: Real (low now, medium once Visits are typed in Story 3.3): `toJobError` returns `fields` and drops the other text; the banner text ("Choose today or a later date.") does not say which of up to 5 Visits. Settle in 3.3 by mapping `visits[n]` to its card.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: Leave the Visits of Canceled Jobs out of `GET /api/visits?date=` (`VisitListReader`: `job.Status != JobStatus.Canceled`) and add its test (reader and API).
+  evidence: Decision B2 of `docs/design/epic3/story3/design-note-overlapping-visits-warning.md`. `JobStatus.Canceled` comes with Story 3.5 (`feature/3.5-job-statuses`) and does not exist on this branch, so every status counts for now. Whichever of 3.3-T4 and 3.5 merges second adds the filter and the test; until then a Canceled Job's Visit would still warn (harmless, but wrong).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: The Job screen (3.3-T3) must pass the edited Visit's id as `visitId` to `app-visit-sheet`, or every Edit visit there warns about itself.
+  evidence: `GET /api/visits?date=` returns the saved Visit being edited too, and the sheet leaves out only the Visit whose id equals `visitId` (review finding B3).
+  closed: Done when Stories 3.6 and 3.7 were brought together (2026-12-01), after the bug was found in a manual check: `job-page.html` passes `editedVisitId()` as `visitId`. Tested in `job-page-visits.spec.ts` ("Overlap warning": no warning about the edited Visit itself, still one about another Visit at the same time).
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
+  summary: The server keeps sub-second Visit times sent by a hand-made API call, and the client's `formatTime` throws on them (the Visit card and the overlap warning).
+  evidence: Neither `VisitValidator` nor `JobRules` truncates `TimeOnly` to the minute, and `TIME_PATTERN` in `shared/formatting/time.ts` accepts only `HH:mm` or `HH:mm:ss`; the app itself always sends `HH:mm:ss` (review findings E1, E2).
+
+## Deferred from: code review of spec-3-6-t1-edit-and-delete-job-endpoints.md (2026-11-30)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t1-edit-and-delete-job-endpoints.md`
+  summary: Epics 4–6 must replace the constant `false` of `hasDraftDocuments` and `hasExpenses` in `JobRepository.GetAsync` and extend `JobRules.CanBeDeleted` with the documents' statuses, and add their rows to the Job delete.
+  evidence: Real (high once documents or Expenses exist): the 3.6-T2 delete dialog names what a delete also removes from these two flags; left as they are, a delete removes Drafts or Expenses without the Provider being told. Marked with a TODO in `JobRepository.GetAsync` (bmad-review of 3.6-T1, adversarial finding 5).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: The `shared/history/` entry in `.claude/rules/client.md` should list the Job page (Visit sheet and Edit job) among the `OverlayHistory` users.
+  evidence: Review row 24; the entry names only My Items and the provider shell's sheet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: The dependency rule in `.claude/rules/client.md` should allow (or the code should avoid) features injecting shell services from `layout/provider-shell/` (`ScreenHeaderService`, now `AppHistoryService` in `job-page.ts`).
+  evidence: Review row 25; the rule lists only `shared/`, `auth/`, `api/` and `config/` as targets, while the Job page already used `ScreenHeaderService`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
+  summary: Archiving a Customer opened from the Customers list leaves the list twice in history; `customer-page.ts` `onArchived` could use `AppHistoryService.backTo('/customers')`.
+  evidence: Review row 26; `onArchived` calls `navigateByUrl('/customers', { replaceUrl: true })` (pre-existing, not caused by 3.6-T2).
 
 ## Deferred from: review of spec-3-7-t1-jobs-list-endpoint.md (2026-11-29)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t1-jobs-list-endpoint.md`
   summary: `GET /api/jobs` returns every Job a Provider ever made, with no paging; add paging or a server filter by tab (or a date window for Completed and Canceled) once a Provider's list grows to a few thousand Jobs.
   evidence: The card asks for no paging (design note risk 4). At about 1,000 Jobs the answer is about 300 KB, fine on 4G; it grows by roughly 1,000 to 1,500 Jobs a year per Provider.
+
+## Deferred from: bringing Stories 3.6 and 3.7 together (centred load error, 2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t3-centred-load-error-on-every-screen.md`
+  summary: Remove the banner look of `ScreenState` (`errorLook="banner"`, `errorText`, `errorHint`, `DEFAULT_ERROR_TEXT`, `.error-hint`) or make `centered` the default, and retire `layouts/state_error_360.png`.
+  evidence: After the merge every screen that can fail to load passes `errorLook="centered"`, and the Item picker never reaches `error`, so no screen uses the banner look. A new screen that forgets the input would still get the old red banner with "Check your connection." (design note 3.7-T3, section 9).
 
 ## Deferred from: spec-3-8-t1-home-endpoint.md (2026-11-30)
 
@@ -315,41 +350,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-1-t2-estimate-form.md`
   summary: `OVERLAY_EXIT_FALLBACK_MS` (3 s) is a judgment call with no log: a router that goes silent after an Angular update would be hidden behind it. Add a log line when the app has client logging.
   evidence: bmad-review (adversarial lens). The client has no logging or telemetry yet.
-
-## Deferred from: overlapping Visits warning (3.3-T4)
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
-  summary: Leave the Visits of Canceled Jobs out of `GET /api/visits?date=` (`VisitListReader`: `job.Status != JobStatus.Canceled`) and add its test (reader and API).
-  evidence: Decision B2 of `docs/design/epic3/story3/design-note-overlapping-visits-warning.md`. `JobStatus.Canceled` comes with Story 3.5 (`feature/3.5-job-statuses`) and does not exist on this branch, so every status counts for now. Whichever of 3.3-T4 and 3.5 merges second adds the filter and the test; until then a Canceled Job's Visit would still warn (harmless, but wrong).
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
-  summary: The Job screen (3.3-T3) must pass the edited Visit's id as `visitId` to `app-visit-sheet`, or every Edit visit there warns about itself.
-  evidence: `GET /api/visits?date=` returns the saved Visit being edited too, and the sheet leaves out only the Visit whose id equals `visitId` (review finding B3).
-  closed: Done when Stories 3.6 and 3.7 were brought together (2026-12-01), after the bug was found in a manual check: `job-page.html` passes `editedVisitId()` as `visitId`. Tested in `job-page-visits.spec.ts` ("Overlap warning": no warning about the edited Visit itself, still one about another Visit at the same time).
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-3-t4-overlapping-visits-warning.md`
-  summary: The server keeps sub-second Visit times sent by a hand-made API call, and the client's `formatTime` throws on them (the Visit card and the overlap warning).
-  evidence: Neither `VisitValidator` nor `JobRules` truncates `TimeOnly` to the minute, and `TIME_PATTERN` in `shared/formatting/time.ts` accepts only `HH:mm` or `HH:mm:ss`; the app itself always sends `HH:mm:ss` (review findings E1, E2).
-
-## Deferred from: code review of spec-3-6-t1-edit-and-delete-job-endpoints.md (2026-11-30)
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t1-edit-and-delete-job-endpoints.md`
-  summary: Epics 4–6 must replace the constant `false` of `hasDraftDocuments` and `hasExpenses` in `JobRepository.GetAsync` and extend `JobRules.CanBeDeleted` with the documents' statuses, and add their rows to the Job delete.
-  evidence: Real (high once documents or Expenses exist): the 3.6-T2 delete dialog names what a delete also removes from these two flags; left as they are, a delete removes Drafts or Expenses without the Provider being told. Marked with a TODO in `JobRepository.GetAsync` (bmad-review of 3.6-T1, adversarial finding 5).
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
-  summary: The `shared/history/` entry in `.claude/rules/client.md` should list the Job page (Visit sheet and Edit job) among the `OverlayHistory` users.
-  evidence: Review row 24; the entry names only My Items and the provider shell's sheet.
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
-  summary: The dependency rule in `.claude/rules/client.md` should allow (or the code should avoid) features injecting shell services from `layout/provider-shell/` (`ScreenHeaderService`, now `AppHistoryService` in `job-page.ts`).
-  evidence: Review row 25; the rule lists only `shared/`, `auth/`, `api/` and `config/` as targets, while the Job page already used `ScreenHeaderService`.
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-6-t2-edit-and-delete-job-screen.md`
-  summary: Archiving a Customer opened from the Customers list leaves the list twice in history; `customer-page.ts` `onArchived` could use `AppHistoryService.backTo('/customers')`.
-  evidence: Review row 26; `onArchived` calls `navigateByUrl('/customers', { replaceUrl: true })` (pre-existing, not caused by 3.6-T2).
-
-## Deferred from: bringing Stories 3.6 and 3.7 together (centred load error, 2026-12-01)
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-3-7-t3-centred-load-error-on-every-screen.md`
-  summary: Remove the banner look of `ScreenState` (`errorLook="banner"`, `errorText`, `errorHint`, `DEFAULT_ERROR_TEXT`, `.error-hint`) or make `centered` the default, and retire `layouts/state_error_360.png`.
-  evidence: After the merge every screen that can fail to load passes `errorLook="centered"`, and the Item picker never reaches `error`, so no screen uses the banner look. A new screen that forgets the input would still get the old red banner with "Check your connection." (design note 3.7-T3, section 9).
 
 ## Deferred from: spec-4-2-t2-item-picker-choose-items.md (2026-12-01)
 
@@ -428,6 +428,16 @@
   summary: Move the "state of the navigation, else of the history entry" read, now in `JobPage.openedFromHome`, `EstimateFormPage.draftMark` and `TaxAndTimeZonePage.returnTarget`, into one `shared/history/` helper.
   evidence: Real (low), from `bmad-review` (adversarial lens) and the build review; three copies of one rule can drift.
 
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-5-t1-one-estimate-per-job.md`
+  summary: When Epic 5 adds Invoices, add `&& !job.invoice` to the client's `canAddEstimate` (`shared/estimates/estimate-rules.ts`) and replace `NoJobInvoiceReader` with a real `IJobInvoiceReader` query through the isolation filter.
+  evidence: Until then the server never refuses an Estimate for an Invoice. Once the reader is real, the client would offer **Add estimate** on a Job with an Invoice, and Save would be refused with `job.invoiced`, sending the form back to the Job with the toast "This job already has an invoice." (Design Note 4.5-T1, risks 2 and 6).
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-5-t1-one-estimate-per-job.md`
+  summary: Close in Epic 5 the gap between the `job.invoiced` check and the Estimate save: the create handler checks `HasInvoiceAsync` before saving, with no constraint behind it. For example, make Invoice creation take the Provider's number the way `Estimate.Create` does (`TakeNextEstimateNumber` raises `Provider.Version`), so concurrent creates conflict and the loser is `resource.changed_elsewhere`, or check again inside the save.
+  evidence: An Invoice created between the check and the Estimate save would leave a Job with both. This can't happen before Epic 5, and the unique index guards only one Estimate per Job, not the Invoice. Documented on `IJobInvoiceReader`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-4-t2-edit-and-delete-on-the-estimate-screen-and-form.md`
+  summary: Decide whether Edit and Delete of a Draft Estimate must be hidden when its Job is Canceled or Completed (the new form already leaves for such a Job).
+  evidence: Unverified (would be medium); `estimate-form-page.ts` checks only the Estimate's status. Settle it by checking whether the server lets a Canceled or Completed Job keep a Draft Estimate that can be edited (4.4-T1 checks only `estimate.not_draft`).
+
 ## Deferred from: 4.6-T1 build (estimate link API, 2026-12-04)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t1-estimate-link-api.md`
@@ -438,6 +448,24 @@
   summary: A link sent to the wrong person can't be stopped or replaced: the token is kept for good (the BA's decision of 4 Dec 2026), so the only way is to wait for the 7 days. Question for the BA: is a "New link" (a new token) needed?
   evidence: Real, by design (4.6-T1 blind review). The Design Note notes that a hash column or a new token can be added later without breaking links already sent. Today Cancel then Move to Active stops the link early, but the next Generate brings the same token back (4.6-T1 `bmad-review`).
 
+## Deferred from: 4.6-T2 build (estimate screen with Generate link and Copy link, 2026-12-05)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t2-estimate-screen.md`
+  summary: A link that expires while the Estimate screen stays open still shows Copy link and "The link works until …" with a past date; the screen reads again only when it is opened again.
+  evidence: Real (low; the date tells when, Design Note 4.6-T2 build, risk 4; edge-case review). Fix later by reading again on return to the foreground (as Home does) or treating `linkExpiresAt <= now` as no link.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t2-estimate-screen.md`
+  summary: The read-only link field grows with the link through `field-sizing: content`, which Safari doesn't support yet; there it stays two rows and scrolls at 200% text.
+  evidence: Real (low; blind review). Check on an iPhone at large text; if it matters, size the field from the link length.
+  closed: Done in the 4.6-T2 QA fixes (`design-note-estimate-screen-build.md`, section 9): the field (now `estimate-link-field`, under the sheet) has `rows="1"`, and where `field-sizing` is unknown the component sets its height from the link's `scrollHeight` whenever its width changes, so it fits its link in every browser: one row when the link fits, more only when it wraps. Checked in Chrome with `field-sizing` and with it switched off; not yet on a real iPhone.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-6-t2-estimate-screen.md`
+  summary: The shared `Banner` sets the native `disabled` on its focused action while `busy`, so Try again drops the focus to the page during the request on every screen that uses it.
+  evidence: Real (low; 4.6-T2 `bmad-review`, adversarial). Pre-existing in `shared/ui/banner/banner.ts`; the fix (aria-disabled with a tap guard) changes every banner, so it belongs to its own task. Where the focus goes when the banner appears is not part of this: it goes to the banner itself, as on every other screen, so its words are read, and Try again is the next Tab stop (the developer's decision after the 4.6-T2 QA check, A1; the handoff that said Try again takes the focus was wrong).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-7-t2-customer-estimate-page.md`
+  summary: No test pins that the service worker's `enabled` in `app.config.ts` depends on the start path; only `isCustomerPath` and `ngsw-config.json` are tested.
+  evidence: Real (low), from the 4.7-T2 verification-gap review. Reverting `enabled` to `!isDevMode()` passes every test; closing it means moving the expression into a pure exported function and testing it.
 ## Deferred from: 4.8-T1 build (approve and reject from the link, 2026-12-06)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`

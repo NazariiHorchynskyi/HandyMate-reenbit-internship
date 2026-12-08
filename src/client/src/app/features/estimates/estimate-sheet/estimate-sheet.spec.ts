@@ -247,12 +247,74 @@ describe('EstimateSheet', () => {
       expect(fixture.componentInstance.chosen).toBe(0);
     });
 
-    it('the read-only sheet has no stepper, ✕ or Choose items, but the chip is under the price', async () => {
+    it('the read-only sheet has no stepper, ✕ or Choose items, and each row shows its quantity', async () => {
       await show(LINE_ITEMS);
 
+      const rows = [...root().querySelectorAll('app-estimate-line')].map((row) => text(row));
+      expect(rows[0]).toMatch(/× \d+/);
+      // A saved row has blue badges; amber S is for the editable row of the form only.
+      expect(root().querySelector('.badge.service')).toBeNull();
       expect(controlsNamed(root(), 'Choose items')).toHaveLength(0);
       expect(controlsNamed(root(), 'Remove Hedge trimming')).toHaveLength(0);
       expect(controlsNamed(root(), 'Increase quantity of Hedge trimming')).toHaveLength(0);
     });
+  });
+});
+
+@Component({
+  selector: 'app-estimate-sheet-phones-host',
+  imports: [EstimateSheet],
+  template: `
+    <app-estimate-sheet
+      [company]="company"
+      title="Spring cleanup"
+      [customer]="{ name: 'Maple Grove Townhomes', phone: '5550134472' }"
+      [callablePhones]="callable()"
+    />
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class PhonesHost {
+  readonly company: EstimateSheetCompany = { ...COMPANY, phones: ['5550142290', '5550147731'] };
+  readonly callable = signal(false);
+}
+
+/*
+ * `callablePhones` (Design Note 4.7-T2, decision 2): off by default, so the Provider's screens keep plain phones; on
+ * the Customer's page each company phone is a `tel:` link. The Customer's own phone stays text.
+ */
+describe('EstimateSheet callablePhones (4.7-T2)', () => {
+  let fixture: ComponentFixture<PhonesHost>;
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(PhonesHost);
+  });
+
+  async function render(callable: boolean): Promise<HTMLElement> {
+    fixture.componentInstance.callable.set(callable);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('draws the phones as text by default', async () => {
+    const host = await render(false);
+
+    expect(host.querySelectorAll('a')).toHaveLength(0);
+    expect(text(host)).toContain('(555) 014-2290');
+    expect(text(host)).toContain('(555) 014-7731');
+  });
+
+  it('draws each company phone as a tel: link with the phone as its name', async () => {
+    const host = await render(true);
+
+    const links = [...host.querySelectorAll<HTMLAnchorElement>('a')];
+    expect(links.map((link) => [link.getAttribute('href'), accessibleName(link)])).toEqual([
+      ['tel:+15550142290', '(555) 014-2290'],
+      ['tel:+15550147731', '(555) 014-7731'],
+    ]);
+    // The Customer's phone in the For card is not a link.
+    expect(text(host)).toContain('(555) 013-4472');
   });
 });

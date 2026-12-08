@@ -25,6 +25,11 @@
       [value]="text()"
       (input)="onInput($event)"
     />
+    @if (text()) {
+      <button class="clear" type="button" aria-label="Clear search" (click)="clearSearch()">
+        <app-icon name="close" />
+      </button>
+    }
   </div>
 
   @if (state() === 'content' || state() === 'empty') {

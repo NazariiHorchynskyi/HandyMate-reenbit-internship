@@ -19,9 +19,11 @@ import {
   SwaggerException,
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
+import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { OVERLAY_EXIT_FALLBACK_MS } from '../../../shared/history/overlay-history';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { CatalogItem } from '../../../shared/items/catalog-item';
@@ -181,6 +183,12 @@ describe('EstimateFormPage', () => {
 
   function url(): string {
     return TestBed.inject(Router).url;
+  }
+
+  /** The toast of the host, which stands in for the shell and outlives the form. */
+  function toast(): string | undefined {
+    const host = harness.fixture.debugElement.query(By.directive(EstimatesHost));
+    return host.injector.get(ToastService).toast()?.message;
   }
 
   async function settle(): Promise<void> {
@@ -389,7 +397,7 @@ describe('EstimateFormPage', () => {
     expect(create).toHaveBeenCalledOnce();
   });
 
-  it('after Save opens the read-only Estimate with "‹ Job", "Estimate E-0001", Draft and the Created date, sending nothing more', async () => {
+  it('after Save opens the read-only Estimate with "‹ Job", "Estimate E-0001", Pending and the Created date, sending nothing more', async () => {
     create.mockReturnValue(of(savedEstimate()));
     await openForm();
     await giveItems();
@@ -397,11 +405,12 @@ describe('EstimateFormPage', () => {
     await tap(save(), 'Save');
 
     expect(url()).toBe(`/jobs/${JOB_ID}/estimates/e-1`);
-    expect(headerTitle(root())).toBe('Estimate');
+    // Changed in 4.6-T2 (Design Note 4.6-T2 tests, section 4.5): the Estimate screen's title is "Estimate E-0001".
+    expect(headerTitle(root())).toBe('Estimate E-0001');
     expect(headerBack(root(), 'Job')).not.toBeNull();
     const whole = text(root());
     expect(whole).toContain('Estimate E-0001');
-    expect(whole).toContain(EstimateStatus.Draft);
+    expect(whole).toContain('Pending');
     expect(whole).toContain('Created 12/01/2026');
     expect(whole).not.toContain('Sent');
     for (const name of ['Cancel', 'Save', 'Choose items']) {
@@ -524,6 +533,50 @@ describe('EstimateFormPage', () => {
       expect(url(), code).toBe(JOB_URL);
       expect(text(root()), code).not.toContain("Couldn't save");
       expect(jobScreenGet.mock.calls.length, code).toBeGreaterThan(readsBefore);
+      expect(toast(), code).toBeUndefined();
+    }
+  });
+
+  // Design Note 4.5-T1: a Job with an Invoice takes no Estimate; the form leaves as it does for job.locked and says why.
+  it('on job.invoiced on jobId closes the form with no banner, the Job is read again and the toast says "This job already has an invoice."', async () => {
+    create.mockReturnValue(throwError(() => lockedBy(ApiFieldErrorCode.Job_invoiced)));
+    await openForm();
+    await giveItems();
+    const readsBefore = jobScreenGet.mock.calls.length;
+
+    save().click();
+    await settle();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain("Couldn't save");
+    expect(jobScreenGet.mock.calls.length).toBeGreaterThan(readsBefore);
+    expect(toast()).toBe('This job already has an invoice.');
+  });
+
+  it('on job.invoiced shows no toast while the way back to the Job does not happen, and the form stays', async () => {
+    create.mockReturnValue(throwError(() => lockedBy(ApiFieldErrorCode.Job_invoiced)));
+    await openForm();
+    await giveItems();
+    const router = TestBed.inject(Router);
+    // The step back is skipped (the same URL again), as a navigation that does not end.
+    const back = vi
+      .spyOn(
+        harness.fixture.debugElement
+          .query(By.directive(EstimatesHost))
+          .injector.get(AppHistoryService),
+        'back',
+      )
+      .mockImplementation(() => void router.navigateByUrl(router.url));
+
+    try {
+      save().click();
+      await settle();
+
+      expect(back).toHaveBeenCalledOnce();
+      expect(url()).toBe(FORM_URL);
+      expect(toast()).toBeUndefined();
+    } finally {
+      back.mockRestore();
     }
   });
 
@@ -1235,6 +1288,26 @@ describe('EstimateFormPage', () => {
       await tap(save(), 'Save');
 
       expect(text(root())).toContain(SAVE_ERROR);
+    });
+
+    it('a Save refused with the tax rate code (Story 4.3) opens "Set up tax rate", not a refusal or the save banner', async () => {
+      create.mockReturnValue(
+        throwError(() => ({
+          type: 't',
+          title: 'x',
+          status: 400,
+          code: ApiProblemDetailsCode.Validation_failed,
+          errors: [{ field: 'items', code: 'estimate.tax_rate_required' }],
+        })),
+      );
+      await openForm();
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      const whole = text(root());
+      expect(whole).toContain('Set up tax rate');
+      expect(whole).not.toContain(SAVE_ERROR);
     });
 
     it('a Save refused with a code of another story shows the save banner, not a refusal', async () => {
