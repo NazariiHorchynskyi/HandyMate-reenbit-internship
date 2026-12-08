@@ -49,6 +49,7 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { EstimatePart } from '../estimate-part/estimate-part';
+import { InvoicePart } from '../invoice-part/invoice-part';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { JobCard } from '../job-card/job-card';
 import { JobCustomerPart } from '../job-customer-part/job-customer-part';
@@ -172,6 +173,7 @@ type Attempt =
     Banner,
     ConfirmDialog,
     EstimatePart,
+    InvoicePart,
     JobCard,
     JobCustomerPart,
     JobForm,
@@ -644,6 +646,18 @@ export class JobPage {
       // The Estimate screen passes this on to its edit form, where Delete returns to.
       const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
       void this.router.navigate(['estimates', estimate.id], {
+        relativeTo: this.route,
+        state: returnStateOf(target),
+      });
+    }
+  }
+
+  /** The Invoice's row: its screen, which returns here. */
+  protected openInvoice(): void {
+    const invoice = this.job.value()?.invoice;
+    if (invoice) {
+      const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
+      void this.router.navigate(['invoices', invoice.id], {
         relativeTo: this.route,
         state: returnStateOf(target),
       });
