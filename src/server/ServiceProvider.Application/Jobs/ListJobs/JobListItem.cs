@@ -18,6 +18,7 @@ namespace ServiceProvider.Application.Jobs.ListJobs;
 /// <param name="LastVisit">The latest Visit (by date, start time and the entered order), only when every Visit is over; otherwise null.</param>
 /// <param name="PaidOn">The day the Job was paid; set for a Completed Job.</param>
 /// <param name="CanceledOn">The day the Job was canceled; set for a Canceled Job.</param>
+/// <param name="HasEstimate">True when the Job has an Estimate in any status (Story 4.14).</param>
 public sealed record JobListItem(
     Guid Id,
     string Description,
@@ -28,7 +29,8 @@ public sealed record JobListItem(
     JobListVisit? NextVisit,
     JobListVisit? LastVisit,
     DateOnly? PaidOn,
-    DateOnly? CanceledOn)
+    DateOnly? CanceledOn,
+    bool HasEstimate)
 {
     // ToString() shows the id only: the rest is personal data, and an accidental log must not carry it.
     private bool PrintMembers(StringBuilder builder)

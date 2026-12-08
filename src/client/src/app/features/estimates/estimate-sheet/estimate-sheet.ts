@@ -112,6 +112,8 @@ export class EstimateSheet {
   /** The Job's description. */
   readonly title = input.required<string>();
   readonly customer = input.required<EstimateSheetCustomer>();
+  /** Shown in the For card in place of the Customer before a Job is chosen. Stub for the failing tests (Design Note 4.14-T1, step B): the build fills it in. */
+  readonly emptyCustomerText = input<string | null>(null);
   /** The new Estimate form: the empty rows and Choose items. */
   readonly editable = input(false);
   readonly items = model<readonly EstimateLineItem[]>([]);

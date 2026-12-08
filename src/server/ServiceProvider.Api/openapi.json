@@ -5988,7 +5988,8 @@
           "nextVisit",
           "lastVisit",
           "paidOn",
-          "canceledOn"
+          "canceledOn",
+          "hasEstimate"
         ],
         "type": "object",
         "properties": {
@@ -6057,6 +6058,10 @@
             "description": "The day the Provider canceled the Job; null unless `Canceled`.",
             "format": "date",
             "nullable": true
+          },
+          "hasEstimate": {
+            "type": "boolean",
+            "description": "True when the Job has an Estimate in any status."
           }
         },
         "description": "One row of the Jobs list."

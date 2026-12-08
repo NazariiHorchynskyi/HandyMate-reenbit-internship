@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { EMPTY, Observable } from 'rxjs';
 import {
   CreateEstimateItemRequest,
   EstimateResponse,
   EstimatesClient,
+  JobListResponse,
   JobResponse,
   JobsClient,
   ProviderProfileResponse,
@@ -21,7 +22,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class EstimateService {
   private readonly estimates = inject(EstimatesClient);
-  private readonly jobs = inject(JobsClient);
+  private readonly jobsClient = inject(JobsClient);
   private readonly providers = inject(ProvidersClient);
 
   /** `POST /api/jobs/{jobId}/estimates` with the Line items: the saved Draft Estimate (`201`). */
@@ -69,7 +70,12 @@ export class EstimateService {
 
   /** `GET /api/jobs/{id}`: the Job the form is opened from, with its `estimate` summary. */
   job(id: string): Observable<JobResponse> {
-    return this.jobs.getJob(id);
+    return this.jobsClient.getJob(id);
+  }
+
+  /** `GET /api/jobs`, for Choose job. Stub for the failing tests (Design Note 4.14-T1, step B): the build fills it in. */
+  jobs(): Observable<JobListResponse> {
+    return EMPTY;
   }
 
   /** `GET /api/providers/{id}`: the Company profile for the company block of a new Estimate. */

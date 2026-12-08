@@ -3,9 +3,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
+using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Jobs.ListJobs;
 using ServiceProvider.Application.Providers;
+using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
@@ -17,7 +20,7 @@ namespace ServiceProvider.Infrastructure.Tests.Persistence;
 /// <summary>
 /// <see cref="JobListReader"/> on the test SQL Server container (<see cref="SqlServerTestDatabase"/>), Design Note 3.7-T1:
 /// the next and the last Visit at a fixed local now, the row content, the order, the isolation between Providers and the
-/// shape of the one SQL query.
+/// shape of the one SQL query; and whether the Job has an Estimate (Design Note 4.14-T1).
 /// </summary>
 /// <remarks>
 /// Every test seeds Providers of its own, so tests share the database. The Jobs are created on <see cref="CreatedAt"/>,
@@ -237,16 +240,57 @@ public sealed class JobListReaderTests
     }
 
     [Fact]
+    public async Task HasEstimate_is_true_for_a_Job_with_an_Estimate_in_any_status_and_false_for_one_without()
+    {
+        var provider = await SeedProviderAsync();
+        var without = await SaveJobAsync(provider.Id);
+        var withDraft = await SaveJobAsync(provider.Id);
+        var withCanceled = await SaveJobAsync(provider.Id);
+        var withApproved = await SaveJobAsync(provider.Id);
+        var withNotApproved = await SaveJobAsync(provider.Id);
+        await SaveEstimateAsync(provider.Id, withDraft.Id);
+        await SaveEstimateAsync(provider.Id, withCanceled.Id);
+        await SaveEstimateAsync(provider.Id, withApproved.Id, estimate => estimate.Approve(DateTimeOffset.UtcNow, Chicago));
+        await SaveEstimateAsync(provider.Id, withNotApproved.Id, estimate => estimate.Reject("Too much", DateTimeOffset.UtcNow, Chicago));
+        await ChangeAsync(provider.Id, withCanceled.Id, job => job.Cancel(new DateOnly(2026, 11, 27)));
+
+        var rows = (await ListAsync(provider.Id, At(10, 0))).ToDictionary(row => row.Id);
+
+        Assert.False(rows[without.Id].HasEstimate);
+        Assert.True(rows[withDraft.Id].HasEstimate);
+        Assert.True(rows[withCanceled.Id].HasEstimate);
+        Assert.True(rows[withApproved.Id].HasEstimate);
+        Assert.True(rows[withNotApproved.Id].HasEstimate);
+    }
+
+    [Fact]
+    public async Task Another_Providers_Estimate_is_never_counted()
+    {
+        var providerA = await SeedProviderAsync();
+        var providerB = await SeedProviderAsync();
+        var jobOfA = await SaveJobAsync(providerA.Id);
+        var jobOfB = await SaveJobAsync(providerB.Id);
+        await SaveEstimateAsync(providerA.Id, jobOfA.Id);
+
+        var rowOfA = Assert.Single(await ListAsync(providerA.Id, At(10, 0)));
+        var rowOfB = Assert.Single(await ListAsync(providerB.Id, At(10, 0)));
+
+        Assert.Equal((jobOfA.Id, true), (rowOfA.Id, rowOfA.HasEstimate));
+        Assert.Equal((jobOfB.Id, false), (rowOfB.Id, rowOfB.HasEstimate));
+    }
+
+    [Fact]
     public async Task The_list_is_read_by_one_SQL_command_with_OUTER_APPLY_and_no_ROW_NUMBER()
     {
         var provider = await SeedProviderAsync();
-        await SaveJobAsync(
+        var job = await SaveJobAsync(
             provider.Id,
             visits:
             [
                 new VisitInput(Yesterday, new TimeOnly(8, 0), new TimeOnly(9, 0), "Yesterday"),
                 new VisitInput(Tomorrow, new TimeOnly(8, 0), new TimeOnly(9, 0), "Tomorrow"),
             ]);
+        await SaveEstimateAsync(provider.Id, job.Id);
 
         var commands = new List<string>();
         var options = new DbContextOptionsBuilder<AppDbContext>()
@@ -255,7 +299,7 @@ public sealed class JobListReaderTests
             .Options;
         await using var dbContext = new AppDbContext(options, new FixedCurrentProvider(provider.Id));
 
-        Assert.Single(await new JobListReader(dbContext).ListAsync(At(10, 0), CancellationToken.None));
+        Assert.True(Assert.Single(await new JobListReader(dbContext).ListAsync(At(10, 0), CancellationToken.None)).HasEstimate);
 
         var sql = Assert.Single(commands);
         Assert.Contains("OUTER APPLY", sql, StringComparison.Ordinal);
@@ -278,6 +322,28 @@ public sealed class JobListReaderTests
         var stored = (await repository.FindAsync(jobId, CancellationToken.None))!;
         change(stored);
         Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+    }
+
+    /// <summary>
+    /// An Estimate of the Job with one item that is not Taxable, so the Provider needs no tax rate; `answer` (the Customer's
+    /// Approve or Reject) is applied before the one save.
+    /// </summary>
+    private static async Task SaveEstimateAsync(Guid providerId, Guid jobId, Action<Estimate>? answer = null)
+    {
+        await using var dbContext = await CreateContextAsync(providerId);
+        var repository = new EstimateRepository(dbContext);
+        var provider = (await new ProviderRepository(dbContext).FindAsync(providerId, CancellationToken.None))!;
+        var job = (await new JobRepository(dbContext).FindAsync(jobId, CancellationToken.None))!;
+        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var estimate = Estimate.Create(
+            provider,
+            job,
+            customer,
+            DateTimeOffset.UtcNow,
+            [new EstimateLineItemInput("Labor", 80.5m, CatalogItemType.Service, TaxStatus.NotTaxable, 1)]);
+        answer?.Invoke(estimate);
+        repository.Add(estimate);
+        Assert.Equal(EstimateSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
     }
 
     /// <summary>A Customer and a Job of it, created at <paramref name="createdAt"/> (<see cref="CreatedAt"/> by default).</summary>

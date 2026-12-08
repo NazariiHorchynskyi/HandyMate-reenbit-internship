@@ -1102,7 +1102,7 @@ export class EstimateFormPage {
  * an Estimate opens that Estimate, and every other Job goes back to itself.
  */
 function awayTargetOf(job: JobResponse): AwayTarget | null {
-  if (canAddEstimate(job)) {
+  if (canAddEstimate(job.status, !!job.estimate)) {
     return null;
   }
   return job.status === JobStatus.Active && job.estimate

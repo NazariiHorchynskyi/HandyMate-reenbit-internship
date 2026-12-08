@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { EstimateLineItem } from './estimate-views';
+import { JobChoice } from './job-choice';
 
 /** The key of the draft mark in the new Estimate form's own history entry (`history.state`): the kept draft's id. */
 export const ESTIMATE_DRAFT_KEY = 'estimateDraft';
@@ -42,6 +43,21 @@ export class EstimateDraftService {
     const draft = this.draft;
     this.draft = null;
     return draft && draft.id === id && draft.jobId === jobId ? draft.items : null;
+  }
+
+  /** Keeps the Line items and the chosen Job of the form opened from the Estimates list. Stub for the failing tests (Design Note 4.14-T1, step B): the build fills it in. */
+  keepChosen(job: JobChoice | null, items: readonly EstimateLineItem[]): number {
+    void job;
+    void items;
+    return 0;
+  }
+
+  /** The kept draft of the form opened from the Estimates list. Stub for the failing tests (Design Note 4.14-T1, step B): the build fills it in. */
+  takeChosen(
+    id: unknown,
+  ): { readonly items: readonly EstimateLineItem[]; readonly job: JobChoice | null } | null {
+    void id;
+    return null;
   }
 
   drop(): void {
