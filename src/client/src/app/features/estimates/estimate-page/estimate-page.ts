@@ -32,6 +32,7 @@ import { formatDate } from '../../../shared/formatting/formatting';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { returnStateOf, originOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
+import { jobUrlOf } from '../../../shared/jobs/job-url';
 import { Banner } from '../../../shared/ui/banner/banner';
 import {
   ScreenContent,
@@ -58,7 +59,6 @@ import {
   ESTIMATE_LOAD_ERROR_MESSAGE,
   estimateEditUrlOf,
   estimateReviseUrlOf,
-  jobUrlOf,
 } from '../estimate-views';
 
 /** The words of a toast and a banner (Design Note 4.6-T2 build, decisions 2 and 3). */

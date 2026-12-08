@@ -643,12 +643,7 @@ export class JobPage {
   protected openEstimate(): void {
     const estimate = this.job.value()?.estimate;
     if (estimate) {
-      // The Estimate screen passes this on to its edit form, where Delete returns to.
-      const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
-      void this.router.navigate(['estimates', estimate.id], {
-        relativeTo: this.route,
-        state: returnStateOf(target),
-      });
+      this.openDocument('estimates', estimate.id);
     }
   }
 
@@ -656,12 +651,20 @@ export class JobPage {
   protected openInvoice(): void {
     const invoice = this.job.value()?.invoice;
     if (invoice) {
-      const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
-      void this.router.navigate(['invoices', invoice.id], {
-        relativeTo: this.route,
-        state: returnStateOf(target),
-      });
+      this.openDocument('invoices', invoice.id);
     }
+  }
+
+  /**
+   * The screen of a document of this Job (`estimates/{id}` or `invoices/{id}`), as a new history entry. It passes on
+   * the return target "‹ Job" (this URL), which the Estimate screen hands on to its edit form, where Delete returns to.
+   */
+  private openDocument(segment: 'estimates' | 'invoices', id: string): void {
+    const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
+    void this.router.navigate([segment, id], {
+      relativeTo: this.route,
+      state: returnStateOf(target),
+    });
   }
 
   /** **Back to job**, the scrim, Esc, ✕ or a swipe down. */

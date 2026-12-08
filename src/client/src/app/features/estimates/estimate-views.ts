@@ -111,8 +111,6 @@ export function routeParam(route: ActivatedRouteSnapshot, name: string): string 
   return '';
 }
 
-export { jobUrlOf };
-
 /** The edit form of the Estimate `id` of the Job `jobId`. */
 export function estimateEditUrlOf(jobId: string, id: string): string {
   return `/jobs/${jobId}/estimates/${id}/edit`;
