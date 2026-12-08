@@ -14,6 +14,7 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     canceledOn: undefined,
     paidOn: undefined,
     estimate: undefined,
+    invoice: undefined,
     customer: {
       id: 'c-1',
       name: 'Maple Grove Townhomes',

@@ -6,6 +6,7 @@ using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
@@ -63,6 +64,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     /// <summary>The append-only record of the Customer's answers (Story 4.8): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/> entity.</summary>
     public DbSet<EstimateEvent> EstimateEvents => Set<EstimateEvent>();
 
+    /// <summary>
+    /// Invoices with their Line items (Story 5.1): Provider-owned, so filtered and guarded like every <see cref="IProviderOwned"/>
+    /// entity. The Line items are owned by their Invoice and have no set of their own.
+    /// </summary>
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+
     /// <summary>Refresh tokens as SHA-256 hashes (Story 1.3).</summary>
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
@@ -118,9 +125,6 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     {
         // Identity's model first, so the configurations below can change it (e.g. the unique email index).
         base.OnModelCreating(builder);
-
-        // TODO(5.1-T1, commit B): InvoiceConfiguration and the AddInvoices migration map it; ignored until then.
-        builder.Ignore<Domain.Invoices.Invoice>();
 
         // Picks up every IEntityTypeConfiguration<T> in this assembly.
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);

@@ -74,9 +74,9 @@ public sealed class Invoice : IProviderOwned
     /// the Provider's version too) and attaches it to the Job (<see cref="Job.Invoice"/>). Every check runs before the number is
     /// taken, so a refused Invoice does not use one.
     /// </summary>
-    /// <param name="provider">The Estimate's Provider; its time zone gives <see cref="CreatedOn"/>.</param>
+    /// <param name="provider">The Estimate's Provider, whose next Invoice number it takes.</param>
     /// <param name="job">The Estimate's Job, without an Invoice.</param>
-    /// <param name="estimate">An Approved Estimate of <paramref name="job"/>.</param>
+    /// <param name="estimate">An Approved Estimate of <paramref name="job"/>; its approval day is <see cref="CreatedOn"/>.</param>
     /// <param name="utcNow">The approval time, with a zero offset.</param>
     /// <exception cref="ArgumentException">The Job, the Estimate and the Provider don't belong together.</exception>
     /// <exception cref="InvalidOperationException">The Estimate is not Approved, or the Job already has an Invoice.</exception>
@@ -86,6 +86,46 @@ public sealed class Invoice : IProviderOwned
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(estimate);
 
-        throw new NotImplementedException($"5.1-T1 at {utcNow:O}");
+        if (job.ProviderId != provider.Id || estimate.ProviderId != provider.Id || estimate.JobId != job.Id)
+        {
+            throw new ArgumentException("The Job and the Estimate must be the Provider's own, and the Estimate the Job's.", nameof(job));
+        }
+
+        // The approval day, already in the Provider's time zone, so the Invoice and the answer always show the same day.
+        if (estimate is not { Status: EstimateStatus.Approved, ApprovedOn: { } approvedOn })
+        {
+            throw new InvalidOperationException("An Invoice is made only from an Approved Estimate.");
+        }
+
+        if (job.Invoice is not null)
+        {
+            throw new InvalidOperationException("The Job already has an Invoice.");
+        }
+
+        // Every check runs above, before the number is taken (Design Note 5.1-T1).
+        var invoice = new Invoice
+        {
+            // A version 7 GUID, made from the approval time.
+            Id = Guid.CreateVersion7(utcNow),
+            ProviderId = provider.Id,
+            JobId = job.Id,
+            Number = provider.TakeNextInvoiceNumber(),
+            Status = InvoiceStatus.Pending,
+            CreatedOn = approvedOn,
+            CustomerName = estimate.CustomerName,
+            CustomerPhone = estimate.CustomerPhone,
+            Address = estimate.Address,
+            TaxName = estimate.TaxName,
+            TaxRate = estimate.TaxRate,
+            Subtotal = estimate.Subtotal,
+            Tax = estimate.Tax,
+            Total = estimate.Total,
+            Version = 0,
+        };
+        invoice._items.AddRange(estimate.Items.Select(item =>
+            // A version 7 GUID, made from the approval time.
+            InvoiceLineItem.CopyOf(Guid.CreateVersion7(utcNow), invoice.Id, item)));
+        job.AttachInvoice(invoice);
+        return invoice;
     }
 }

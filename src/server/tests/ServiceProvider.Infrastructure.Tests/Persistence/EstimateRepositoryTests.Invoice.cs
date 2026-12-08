@@ -1,10 +1,13 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Estimates.PublicEstimates;
+using ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Persistence;
+using ServiceProvider.Tests.Shared;
 
 namespace ServiceProvider.Infrastructure.Tests.Persistence;
 
@@ -61,6 +64,49 @@ public sealed partial class EstimateRepositoryTests
         Assert.Equal((0, 0), ((await LoadProviderAsync(seed.Provider.Id)).LastInvoiceNumber, await CountInvoicesAsync(seed.Provider.Id)));
     }
 
+    // The handler's retry on SQL Server (review of PR #490): a Provider save between the handler's load and its save loses the
+    // first save on the Provider's version only; the next attempt loads again and saves one answer, one event and one Invoice.
+    [Fact]
+    public async Task The_Customers_approval_is_saved_when_only_the_Provider_was_saved_between_its_load_and_its_save()
+    {
+        var (seed, estimate, token) = await LinkedDraftAsync();
+        await using var dbContext = await CreateContextAsync(currentProviderId: null);
+        var repository = new SaveInBetween(
+            new PublicEstimateRepository(dbContext),
+            () => ChangeTaxAsync(seed.Provider.Id, TaxSettings.Create("Sales tax", 9m)));
+
+        var result = await AnswerThroughHandlerAsync(dbContext, repository, token, estimate.Version);
+
+        Assert.Equal(AnswerEstimateOutcome.Answered, result.Outcome);
+        Assert.Equal(2, repository.Saves);
+        Assert.Equal(EstimateStatus.Approved, (await ReadAsync(seed.Provider.Id, estimate.Id))!.Status);
+        Assert.Equal("EstimateApproved", Assert.Single(await EventsAsync(estimate.Id)).Type);
+        Assert.Equal((1, 1), ((await LoadProviderAsync(seed.Provider.Id)).LastInvoiceNumber, await CountInvoicesAsync(seed.Provider.Id)));
+        Assert.Equal(9m, (await LoadProviderAsync(seed.Provider.Id)).TaxSettings.Rate);
+    }
+
+    // The Estimate itself changed between the handler's load and its save: the next attempt fails the version check, so the
+    // Customer hears "changed elsewhere" and nothing is stored.
+    [Fact]
+    public async Task The_Customers_approval_is_changed_elsewhere_and_stores_nothing_when_the_Estimate_changed_between_its_load_and_its_save()
+    {
+        var (seed, estimate, token) = await LinkedDraftAsync();
+        await using var dbContext = await CreateContextAsync(currentProviderId: null);
+        var repository = new SaveInBetween(new PublicEstimateRepository(dbContext), async () =>
+        {
+            await using var edit = await CreateContextAsync(seed.Provider.Id);
+            await edit.Estimates.Where(row => row.Id == estimate.Id).ExecuteUpdateAsync(row => row.SetProperty(each => each.Version, each => each.Version + 1));
+        });
+
+        var result = await AnswerThroughHandlerAsync(dbContext, repository, token, estimate.Version);
+
+        Assert.Equal(AnswerEstimateOutcome.ChangedElsewhere, result.Outcome);
+        Assert.Equal(1, repository.Saves);
+        Assert.Equal(EstimateStatus.Draft, (await ReadAsync(seed.Provider.Id, estimate.Id))!.Status);
+        Assert.Empty(await EventsAsync(estimate.Id));
+        Assert.Equal((0, 0), ((await LoadProviderAsync(seed.Provider.Id)).LastInvoiceNumber, await CountInvoicesAsync(seed.Provider.Id)));
+    }
+
     [Fact]
     public async Task A_second_Invoice_for_the_Job_saved_meanwhile_makes_the_approval_lose_without_an_error_and_stores_nothing()
     {
@@ -78,6 +124,51 @@ public sealed partial class EstimateRepositoryTests
 
         Assert.Equal((EstimateStatus.Draft, 0), ((await ReadAsync(seed.Provider.Id, estimate.Id))!.Status, (await EventsAsync(estimate.Id)).Count));
         Assert.Equal((0, 1), ((await LoadProviderAsync(seed.Provider.Id)).LastInvoiceNumber, await CountInvoicesAsync(seed.Provider.Id)));
+    }
+
+    [Fact]
+    public async Task A_repeated_Invoice_number_makes_the_approval_lose_without_an_error_and_stores_nothing()
+    {
+        var (seed, _, firstToken) = await LinkedDraftAsync();
+        await using (var first = await PrepareApprovalAsync(firstToken))
+        {
+            Assert.Equal(EstimateSaveResult.Saved, await first.SaveAsync());
+        }
+
+        var secondJobId = await SaveJobAsync(seed.Provider.Id, seed.CustomerId);
+        var (_, second) = await CreateAsync(seed.Provider.Id, secondJobId, Valve);
+        var (_, secondToken, _) = await GenerateAsync(seed.Provider.Id, second.Id, DateTimeOffset.UtcNow);
+        await using (var reset = await CreateContextAsync(currentProviderId: null))
+        {
+            // Only the unique number index is left to refuse the second I-0001.
+            await reset.Database.ExecuteSqlAsync($"UPDATE Providers SET LastInvoiceNumber = 0 WHERE Id = {seed.Provider.Id}");
+        }
+
+        await using var repeated = await PrepareApprovalAsync(secondToken);
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await repeated.SaveAsync());
+
+        Assert.Empty(repeated.TrackedEntries);
+        Assert.Equal((EstimateStatus.Draft, 0), ((await ReadAsync(seed.Provider.Id, second.Id))!.Status, (await EventsAsync(second.Id)).Count));
+        Assert.Equal((0, 1), ((await LoadProviderAsync(seed.Provider.Id)).LastInvoiceNumber, await CountInvoicesAsync(seed.Provider.Id)));
+    }
+
+    [Fact]
+    public async Task An_approval_whose_Job_is_deleted_between_the_load_and_the_save_loses_without_an_error_and_stores_no_Invoice()
+    {
+        var (seed, estimate, token) = await LinkedDraftAsync();
+        await using var approval = await PrepareApprovalAsync(token);
+        await using (var provider = await CreateContextAsync(seed.Provider.Id))
+        {
+            await provider.Estimates.Where(row => row.Id == estimate.Id).ExecuteDeleteAsync();
+            await provider.Jobs.Where(row => row.Id == seed.JobId).ExecuteDeleteAsync();
+        }
+
+        Assert.Equal(EstimateSaveResult.ChangedElsewhere, await approval.SaveAsync());
+
+        Assert.Empty(approval.TrackedEntries);
+        Assert.Empty(await EventsAsync(estimate.Id));
+        Assert.Equal((0, 0), ((await LoadProviderAsync(seed.Provider.Id)).LastInvoiceNumber, await CountInvoicesAsync(seed.Provider.Id)));
     }
 
     [Fact]
@@ -109,6 +200,29 @@ public sealed partial class EstimateRepositoryTests
         Assert.Empty(await EventsAsync(estimate.Id));
     }
 
+    [Fact]
+    public async Task A_Job_whose_only_document_is_a_Pending_Invoice_can_be_deleted_and_warns_that_it_goes_too()
+    {
+        var (seed, estimate, token) = await LinkedDraftAsync();
+        await using (var approval = await PrepareApprovalAsync(token))
+        {
+            Assert.Equal(EstimateSaveResult.Saved, await approval.SaveAsync());
+        }
+
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 6)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.MoveToActive());
+        await using (var dbContext = await CreateContextAsync(seed.Provider.Id))
+        {
+            // The Draft again is deleted on its own (Story 4.1), so only the Invoice is left.
+            await dbContext.Estimates.Where(row => row.Id == estimate.Id).ExecuteDeleteAsync();
+        }
+
+        var read = (await ReadJobAsync(seed.Provider.Id, seed.JobId))!;
+
+        Assert.Null(read.Estimate);
+        Assert.Equal((InvoiceStatus.Pending, true, true), (read.Invoice!.Status, read.CanBeDeleted, read.HasDraftDocuments));
+    }
+
     // Finds the Estimate by its token with nobody signed in, loads the Invoice source, approves and adds the event and the
     // Invoice, as the handler does, without saving.
     private static async Task<Prepared> PrepareApprovalAsync(string token)
@@ -120,6 +234,13 @@ public sealed partial class EstimateRepositoryTests
         repository.AddEvent(target.Estimate.Approve(ApprovedAt, target.TimeZoneId));
         repository.AddInvoice(Invoice.CreateFromEstimate(source.Provider, source.Job, target.Estimate, ApprovedAt));
         return new Prepared(dbContext, repository.SaveChangesAsync);
+    }
+
+    // The Customer's approval through the handler, as the Api runs it, on one context with nobody signed in.
+    private static Task<AnswerEstimateResult> AnswerThroughHandlerAsync(AppDbContext dbContext, IPublicEstimateRepository repository, string token, int version)
+    {
+        var handler = new AnswerEstimateCommandHandler(repository, new PublicEstimateReader(dbContext, new FakeFileStorage()), TimeProvider.System);
+        return handler.HandleAsync(new AnswerEstimateCommand(token, EstimateAnswer.Approve, version), CancellationToken.None);
     }
 
     private static async Task<Application.Invoices.InvoiceDetails?> ReadInvoiceAsync(Guid providerId, Guid invoiceId)
@@ -142,5 +263,30 @@ public sealed partial class EstimateRepositoryTests
         return await dbContext.Database
             .SqlQuery<int>($"SELECT COUNT(*) AS [Value] FROM InvoiceLineItems WHERE InvoiceId = {invoiceId}")
             .SingleAsync();
+    }
+
+    // The public repository, with another save run once just before the handler's first save: the race of the review of PR #490
+    // without a hook in the production code.
+    private sealed class SaveInBetween(IPublicEstimateRepository inner, Func<Task> inBetween) : IPublicEstimateRepository
+    {
+        public int Saves { get; private set; }
+
+        public Task<PublicEstimateTarget?> FindByTokenAsync(string token, CancellationToken cancellationToken) => inner.FindByTokenAsync(token, cancellationToken);
+
+        public void AddEvent(EstimateEvent estimateEvent) => inner.AddEvent(estimateEvent);
+
+        public Task<InvoiceSource?> FindInvoiceSourceAsync(Estimate estimate, CancellationToken cancellationToken) => inner.FindInvoiceSourceAsync(estimate, cancellationToken);
+
+        public void AddInvoice(Invoice invoice) => inner.AddInvoice(invoice);
+
+        public async Task<EstimateSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            if (++Saves == 1)
+            {
+                await inBetween();
+            }
+
+            return await inner.SaveChangesAsync(cancellationToken);
+        }
     }
 }

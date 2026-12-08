@@ -89,6 +89,7 @@ const JOB: JobResponse = {
   visits: [],
   version: 0,
   estimate: undefined,
+  invoice: undefined,
   canBeDeleted: true,
   hasDraftDocuments: false,
   hasExpenses: false,
