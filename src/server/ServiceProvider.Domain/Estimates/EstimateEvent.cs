@@ -3,8 +3,9 @@
 namespace ServiceProvider.Domain.Estimates;
 
 /// <summary>
-/// An append-only record of the Customer's answer to an Estimate (Design Note 4.8-T1, decision 2), written in the same save as the
-/// answer. Nothing reads it yet: the email (Story 4.10) and the Draft Invoice (Story 5.1) may later. Made only by
+/// The record of the Customer's answer to an Estimate (Design Note 4.8-T1, decision 2), written in the same save as the answer.
+/// The answer's own fields never change; its email delivery state lives in shadow columns that only
+/// <c>EstimateAnswerEmailOutbox</c> updates (Design Note 4.10-T1). The Draft Invoice (Story 5.1) may read it later. Made only by
 /// <see cref="Estimate.Approve"/> and <see cref="Estimate.Reject"/>.
 /// </summary>
 public sealed class EstimateEvent : IProviderOwned

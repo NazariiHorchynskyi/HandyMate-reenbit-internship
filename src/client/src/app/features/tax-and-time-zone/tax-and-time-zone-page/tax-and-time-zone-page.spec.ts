@@ -180,12 +180,12 @@ describe('TaxAndTimeZonePage', () => {
   }
 
   describe('opening', () => {
-    it('has the title "Tax and time zone" in the header and the browser tab, with Back', async () => {
+    it('has the title "Tax & Time zone" in the header and the browser tab, with Back', async () => {
       await open();
 
-      expect(TestBed.inject(Title).getTitle()).toBe('Tax and time zone');
+      expect(TestBed.inject(Title).getTitle()).toBe('Tax & Time zone');
       expect(root().querySelector('app-screen-header h1')?.textContent?.trim()).toBe(
-        'Tax and time zone',
+        'Tax & Time zone',
       );
       expect(root().querySelector('app-screen-header [aria-label="Back"]')).not.toBeNull();
       // No header of its own: one h1 on the screen.

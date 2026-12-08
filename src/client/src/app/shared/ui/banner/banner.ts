@@ -73,7 +73,6 @@ const VARIANT_ICONS: Record<BannerVariant, IconName> = {
   styleUrl: './banner.scss',
   host: {
     '[class]': "'banner-' + variant()",
-    '[class.banner-actions-centered]': 'centerActions()',
     '[attr.role]': 'announce()',
     tabindex: '-1',
   },
@@ -97,12 +96,6 @@ export class Banner {
    * `null` for no role, for a banner inside a live region of its own (one live region, read once).
    */
   readonly announce = input<BannerAnnounce | null>('status');
-
-  /**
-   * Opt in: the sentence takes the whole line and the actions are centred under it (the duplicate phone banner of
-   * the Customer form). Off by default, so every other banner keeps its layout.
-   */
-  readonly centerActions = input(false);
 
   /** The words of the optional second action, shown after the first. No label, no second action. */
   readonly secondActionLabel = input<string>();

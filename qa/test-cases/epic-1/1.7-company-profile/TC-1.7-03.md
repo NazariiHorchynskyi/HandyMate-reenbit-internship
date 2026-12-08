@@ -19,7 +19,7 @@
 | 3 | Tap **Remove** on **Second phone**, tap **Save** | "Saved."; the preview shows one phone; **+ Add phone** is back |
 | 4 | Look at **Phone** | It has no **Remove** |
 | 5 | Clear **Phone**, tap **Save** | "Add your phone number" under the field; no "Saved." |
-| 6 | Enter `512555014`, tap **Save** | "Enter 10 digits." under the field; no "Saved." |
+| 6 | Enter `512555014`, tap **Save** | "Enter a valid US phone number." under the field; no "Saved." |
 
 **Test run**
 

@@ -115,6 +115,10 @@ export class EstimateSheet {
   /** The new Estimate form: the empty rows and Choose items. */
   readonly editable = input(false);
   readonly items = model<readonly EstimateLineItem[]>([]);
+  /** The page is reading My Items for the picker: **Choose items** is busy. */
+  readonly choosing = input(false);
+  /** **Choose items** was tapped (never at the row limit, never while `choosing`). */
+  readonly chooseRequested = output<void>();
   /** The tax settings the totals are worked out with (the profile's on the form); `null` for none. */
   readonly taxSettings = input<EstimateTaxSettings | null>(null);
   /** The totals a saved Estimate stored: shown as they are, in place of working them out. */
@@ -129,10 +133,6 @@ export class EstimateSheet {
    * icon and a 48 px target. Off by default: the Provider's screens show the phones as text.
    */
   readonly callablePhones = input(false);
-  /** The page is reading My Items for the picker: **Choose items** is busy. */
-  readonly choosing = input(false);
-  /** **Choose items** was tapped (never at the row limit, never while `choosing`). */
-  readonly chooseRequested = output<void>();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);

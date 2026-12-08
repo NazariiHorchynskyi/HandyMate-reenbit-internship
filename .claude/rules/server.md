@@ -74,7 +74,7 @@ src/server/
 │   │   ├── Estimate.cs               # The Estimate of one Job (IProviderOwned): number (E-0001), status, CreatedOn in the Provider's time zone, a copy of the Customer's name and first phone and of the Job address, the tax name and rate copied from the Provider's Tax settings (null with no Taxable item), the stored Subtotal, Tax and Total, Version, Line items; Update (a Draft's Line items replaced, tax and totals worked out again, Version raised), GuardDraft (only a Draft can be edited or deleted) and GenerateLink (a Draft's link: the token is made once and kept, the time is now + 7 days, nothing changes while it works; Version stays; Cancel and Reactivate clear the time and keep the token, so a Canceled Estimate's link stops at once); Create, Update and Revise share one private step for the checks and the money;
 │   │   │                             #   Approve and Reject (the Customer's answer: a Draft only, the day in the Provider's time zone, the comment trimmed, Version raised, an EstimateEvent returned; the link is kept); Cancel keeps the answer, Reactivate clears it;
 │   │   │                             #   Revise and GuardRevisable (Story 4.11: a NotApproved Estimate only; its Line items replaced as by Update, back to Draft, NotApprovedOn cleared (a NotApproved one has no ApprovedOn), LinkExpiresAt = now + 7 days even while the old link works (so GenerateLink is no longer the only writer of the link time), Version raised once; the token, the comment, the number and the copies stay; no event)
-│   │   ├── EstimateEvent.cs, EstimateEventType.cs  # The append-only record of an answer (IProviderOwned): EstimateApproved or EstimateNotApproved, time, day, comment; the database CHECK CK_EstimateEvents_Type allows only these; nothing reads it yet
+│   │   ├── EstimateEvent.cs, EstimateEventType.cs  # The record of an answer (IProviderOwned): EstimateApproved or EstimateNotApproved, time, day, comment (never changed); the database CHECK CK_EstimateEvents_Type allows only these; read by the email of Story 4.10 (its delivery state lives in shadow columns)
 │   │   ├── EstimateLineItem.cs, EstimateLineItemInput.cs  # A Line item (name, unit price, type, tax status, quantity, Position) with its own id; no Provider of its own, reached only through its Estimate; the database CHECK CK_EstimateLineItems_Quantity allows a quantity from 1 to 999 only
 │   │   ├── EstimateStatus.cs         # Draft, Approved, NotApproved or Canceled; the database CHECK CK_Estimates_Status allows only these
 │   │   ├── EstimateLinkToken.cs      # The token of an Estimate's link: 16 random bytes, Base64Url, 22 characters [A-Za-z0-9_-]; IsWellFormed checks the shape
@@ -131,12 +131,14 @@ src/server/
 │   │   ├── ReviseEstimate/           # Command + handler + result for revising a NotApproved Estimate (Story 4.11): not found, a stale version (changed elsewhere), not NotApproved (estimate.not_revisable on id), the Line items, the tax rate with the current Settings, then Revise; the clock is read once and that moment also decides the link in the read back; a lost save is changed elsewhere, with no repeat
 │   │   ├── EstimateChange.cs, EstimateRuleErrors.cs  # The Line item mapping and the save and read back shared by create, edit, Generate link and revise; a broken Estimate rule to its code on id
 │   │   ├── GenerateEstimateLink/     # Command + handler + result: not found, not a Draft (estimate.not_draft on id), then GenerateLink; the clock is read once and that moment also decides the link in every read of the answer; saves only when it changed; a lost save is the working link read back (a double tap), not found, or changed elsewhere
-│   │   ├── CreateEstimate/, GetEstimate/  # Command (or Query) + handler; create checks the Job (missing, Canceled, Completed, already has an Estimate), then the Line items, takes the number and saves once; a lost save is already_exists or changed elsewhere, with no repeat
+│   │   ├── CreateEstimate/, GetEstimate/  # Command (or Query) + handler; create checks the Job (missing, Canceled, Completed, already has an Estimate, has an Invoice (job.invoiced)), then the Line items, takes the number and saves once; a lost save is already_exists or changed elsewhere, with no repeat
 │   │   ├── EstimateValidator.cs      # Line item field errors (items[i].field) before anything is saved; ValidateTaxRate gives estimate.tax_rate_required once the item fields are valid
 │   │   ├── IEstimateLinkBuilder.cs   # Port: the full link of an Estimate's Customer page from its token
 │   │   ├── PublicEstimates/          # The Customer's link (Story 4.7): PublicEstimateQueryHandler (document and version; one place for the 404 estimate.link_expired and 410 estimate.canceled, order: token shape, find, Canceled, answered, Draft needs a working link), IPublicEstimateReader port (find by token), the Customer view and state models, PublicEstimateResult;
 │   │   │                             #   IPublicEstimateRepository port (find by token, tracked, with the Provider's time zone; add the event; save);
 │   │   │                             #   AnswerEstimate/ (Story 4.8): one handler for Approve and Reject (the read's checks, then a stale version, then the comment; one save with the event; a lost save is already answered or changed elsewhere), EstimateCommentValidator, the result with the saved answer
+│   │   ├── AnswerEmails/             # The email to the Provider when the Customer answers (Story 4.10): IEstimateAnswerEmailOutbox port (claim, read, mark sent / retry / failed), EstimateAnswerEmailData (id-only ToString),
+│   │   │                             #   EstimateAnswerEmailPolicy (3 tries, waits 30 s and 2 min, 2-minute lease, 20-second send timeout, 5 a pass), SendEstimateAnswerEmailsHandler (one pass; logs ids only)
 │   │   ├── IEstimateRepository.cs, IEstimateReader.cs  # Ports: add, find (tracked, with Line items), remove and save (EstimateSaveResult), read with the live company block (GetAsync(id, ct) decides the link by the clock, GetAsync(id, asOf, ct) at a given moment)
 │   │   └── EstimateDetails.cs, EstimateSummary.cs, EstimateItemInput.cs, EstimateError.cs, EstimateErrorCodes.cs, EstimateItemErrorCodes.cs  # Read models, input and codes (too_many_items and the Line item codes are published in the Api)
 │   ├── Home/
@@ -146,6 +148,7 @@ src/server/
 │   │   │                             # Command (or Query) + handler for each use case; create, edit and the status changes read the saved Job back
 │   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit), JobList (today + rows)
 │   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
+│   │   ├── IJobInvoiceReader.cs      # Port: whether a Job has an Invoice (NoJobInvoiceReader in Infrastructure answers false until Epic 5)
 │   │   ├── JobStatusRuleErrors.cs, JobRuleErrors.cs  # A broken status rule, or a broken edit or delete rule (public), to its code on id
 │   │   ├── JobChange.cs              # The shared save and read back of an edit or a status change (a Job deleted meanwhile is not found)
 │   │   ├── JobChangeResult.cs, JobChangeStatus.cs  # Outcomes of editing a Job, canceling it or moving it to Active (an error on id is the Job's state)
@@ -156,8 +159,8 @@ src/server/
 │   │   ├── OneLineTextValidator.cs   # The one-line text check shared by the description and the Visit purpose
 │   │   ├── VisitRuleErrors.cs        # Turns a broken Job rule (VisitRuleException) into its error code and field
 │   │   ├── VisitChangeResult.cs, VisitChangeStatus.cs, VisitDeleteResult.cs, VisitDeleteStatus.cs  # Outcomes of adding, updating and deleting a Visit
-│   │   └── JobInput.cs, JobDetails.cs (with the Estimate summary), CreateJobResult.cs, JobError.cs, JobErrorCodes.cs, IJobRepository.cs
-│   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail
+│   │   └── JobInput.cs, JobDetails.cs (with the Estimate summary), CreateJobResult.cs, JobError.cs, JobErrorCodes.cs (with job.invoiced), IJobRepository.cs
+│   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail, EstimateAnswerEmail (approved / rejected, no link)
 │   ├── Persistence/IUnitOfWork.cs
 │   └── Status/                       # StatusService and its ports (app info, database status)
 │
@@ -181,14 +184,18 @@ src/server/
 │   │   │                             #   it also loads the Job's Estimate and adds the Estimate summary (number, status, stored total) to the Job read
 │   │   ├── EstimateRepository.cs     # Adds, finds (tracked, with Line items) and removes an Estimate and saves it with the Provider's new number in one save; a second Estimate for a Job, a repeated number and a lost Provider or Estimate version are told apart
 │   │   ├── EstimateReader.cs         # Reads an Estimate with its Line items by Position, the Job description, the company block live from the profile (logo link signed) and the full Customer link while it works (by TimeProvider, or at the moment given); the Customer's comment only while NotApprovedOn is set (it stays stored after a revise, which clears NotApprovedOn; a Canceled one keeps showing it)
-│   │   ├── PublicEstimateReader.cs   # The only reader that ignores the Provider isolation filter (Estimates, Jobs, Providers): finds an Estimate by its link token (exact, case-sensitive) and projects the Customer view with the live Job title and company block; the Customer's comment only while NotApprovedOn is set
+│   │   ├── PublicEstimateReader.cs   # A reader that ignores the Provider isolation filter (Estimates, Jobs, Providers; the callers are pinned by an architecture test): finds an Estimate by its link token (exact, case-sensitive) and projects the Customer view with the live Job title and company block; the Customer's comment only while NotApprovedOn is set
 │   │   ├── PublicEstimateRepository.cs  # The one writer without a signed-in Provider: finds the Estimate by its token (tracked, ignoring the filter), then AppDbContext.ActAsProvider (its only caller, pinned by an architecture test) so the save guard checks the answer and its event
+│   │   ├── EstimateAnswerEmailOutbox.cs  # The answer events as an email outbox: one-statement claim (UPDLOCK, READPAST, lease), one read ignoring the filter with every join on the event's ProviderId (to the account email),
+│   │   │                             #   marks that set only the four Email* shadow columns by id and try; no tracked writes
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
+│   │   ├── NoJobInvoiceReader.cs     # IJobInvoiceReader until Epic 5: no Job has an Invoice yet
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
 │   ├── Auth/                         # JwtTokenService, RefreshTokenStore, JwtSettings (+ validator)
 │   ├── Email/                        # AcsEmailSender (Azure), SmtpEmailSender (Mailpit), options, InMemoryResendThrottle,
-│   │                                 #   PasswordResetEmailQueue + PasswordResetEmailWorker (background sending)
+│   │                                 #   PasswordResetEmailQueue + PasswordResetEmailWorker (background sending),
+│   │                                 #   EstimateAnswerEmailWorker + EstimateAnswerEmailOptions (a pass every PollInterval, default 10 s; Enabled)
 │   ├── Storage/                      # BlobFileStorage (IFileStorage on Azure Blob Storage / Azurite), StorageOptions (+ validator)
 │   ├── DataProtection/               # Data Protection keys in SQL, wrapped with Key Vault on staging
 │   ├── Client/                       # ClientLinkBuilder: links into the Angular app for emails and the Estimate's Customer page (/e/{token}, IEstimateLinkBuilder)
@@ -218,7 +225,8 @@ src/server/
     ├── ServiceProvider.Application.Tests/
     ├── ServiceProvider.Infrastructure.Tests/
     ├── ServiceProvider.Api.Tests/    # Integration tests through WebApplicationFactory; TestSupport/ has ApiFactory and fakes
-    └── ServiceProvider.ArchitectureTests/  # Layer dependency rules
+    └── ServiceProvider.ArchitectureTests/  # Layer dependency rules; the only caller of ActAsProvider; the only callers of IgnoreQueryFilters
+                                      #   (AccountService, PublicEstimateReader, PublicEstimateRepository, EstimateAnswerEmailOutbox)
 ```
 
 Each test project mirrors the project it tests: a test class lives at the same relative path and namespace as the class under test, named `<Class>Tests`.
