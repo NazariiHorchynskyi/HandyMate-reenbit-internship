@@ -12,7 +12,7 @@
 - **The Estimates & Invoices header** (4.13-T2): it becomes the same as on the other More screens (My Items, Company profile, Account): the icon-only ‹ Back and the title on one row, with the bell. The worded, stacked "‹ More" and the hidden bell go. The developer asked for it (8 Dec).
 - **The Estimate form** (`features/estimates/estimate-form-page/`): a second way in, with no `jobId` in the URL. It gets the Job field, the empty For card text, "‹ Estimates", a Save rule that needs a Job, and the way back to the list after Save. Opened from the Job, the form stays as it is.
 - **New in `features/estimates/`:** `choose-job/` (the sheet), `choose-job-card/` (one Job), and `job-choice.ts` (pure: the filter, the order and the word search).
-- **Shared:** none changed. The no-Job message is the shared `ConfirmDialog` in its existing `closable` look (4.3-T2): one **OK** and ✕ "Close". The failed read uses the shared `Banner` in its `danger` look.
+- **Shared:** one new component, `shared/ui/search-field/` (`app-search-field`): the label (or one only screen readers read), the magnifier and Clear search, a plain grey cross with no disc (the look of BUG-015). Choose job, the Estimates tab and the other six searches (Customers, Archived customers, Jobs, Choose customer, My Items and the Item picker) all use it, so the field is written once. With it, the Item picker gets Clear search too. The no-Job message is the shared `ConfirmDialog` in its existing `closable` look (4.3-T2): one **OK** and ✕ "Close". The failed read uses the shared `Banner` in its `danger` look.
 
 **Not in scope:** the Invoices tab and Invoices (Epic 5), Add job from this flow, the Job's own Add estimate (4.1, unchanged).
 

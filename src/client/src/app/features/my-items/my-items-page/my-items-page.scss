@@ -1,12 +1,11 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
 @use 'functions' as *;
-@use 'search-field';
 @use 'tab-page' as *;
 
 // Layouts: layouts/my-items/my_items_*_360.png (Design Notes 2.4-T4a and 2.4-T4c). The row is the shared
-// `app-item-row`; this file has the page, the ⋮ column and the skeleton. The search field, with its Clear search cross,
-// is _search-field.scss.
+// `app-item-row`; this file has the page, the ⋮ column and the skeleton. The search field is the shared
+// `app-search-field`.
 
 .page {
   @include tab-page-column;
@@ -18,10 +17,6 @@
 // The failed delete (item_delete_error_360): the danger banner at the top, above Search.
 .failure {
   margin-block-end: var(--spacing-4);
-}
-
-.label {
-  @include field-label;
 }
 
 app-screen-state {

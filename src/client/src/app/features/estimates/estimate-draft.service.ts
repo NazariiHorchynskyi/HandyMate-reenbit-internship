@@ -9,8 +9,17 @@ export const ESTIMATE_DRAFT_KEY = 'estimateDraft';
 export interface EstimateDraft {
   /** Tells this draft from any other: the form's history entry carries it as its draft mark. */
   readonly id: number;
+  /** The Job of the form's URL; empty for the form opened from the Estimates list. */
   readonly jobId: string;
   readonly items: readonly EstimateLineItem[];
+  /** The form opened from the Estimates list (Design Note 4.14-T1): the Job chosen there, or `null`. */
+  readonly chosen?: { readonly job: JobChoice | null };
+}
+
+/** What the form opened from the Estimates list gets back: its Line items and the chosen Job. */
+export interface ChosenDraft {
+  readonly items: readonly EstimateLineItem[];
+  readonly job: JobChoice | null;
 }
 
 /**
@@ -19,6 +28,10 @@ export interface EstimateDraft {
  * form when it opens again on an entry with that mark for the same Job. Any other open of the form (a new Estimate has
  * a new entry, with no mark), Save, Cancel, Discard and "‹ Job" drop it, so an old draft never reaches a new
  * Estimate; left on Tax & Time zone by another way, it stays until one of those or Sign out.
+ *
+ * The form opened from the Estimates list (Design Note 4.14-T1) has no Job in its URL: it keeps the chosen Job with
+ * the Line items (`keepChosen`) and finds its draft by the mark alone (`takeChosen`). The two kinds never meet: a Job's
+ * form never takes a list draft, and the list form never takes a Job's draft.
  *
  * Provided by `ProviderShell` (and so destroyed with it on Sign out), like the Company profile and the Tax & Time zone
  * drafts.
@@ -36,28 +49,33 @@ export class EstimateDraftService {
   }
 
   /**
+   * Keeps the Line items and the chosen Job of the form opened from the Estimates list, in place of any draft kept
+   * before; returns the draft's id.
+   */
+  keepChosen(job: JobChoice | null, items: readonly EstimateLineItem[]): number {
+    const id = this.nextId++;
+    this.draft = { id, jobId: '', items: [...items], chosen: { job } };
+    return id;
+  }
+
+  /**
    * The Line items of the kept draft when it is the one marked `id` and of the Job `jobId`, else `null`. Either way
    * nothing is kept afterwards.
    */
   take(jobId: string, id: unknown): readonly EstimateLineItem[] | null {
     const draft = this.draft;
     this.draft = null;
-    return draft && draft.id === id && draft.jobId === jobId ? draft.items : null;
+    return draft && !draft.chosen && draft.id === id && draft.jobId === jobId ? draft.items : null;
   }
 
-  /** Keeps the Line items and the chosen Job of the form opened from the Estimates list. Stub for the failing tests (Design Note 4.14-T1, step B): the build fills it in. */
-  keepChosen(job: JobChoice | null, items: readonly EstimateLineItem[]): number {
-    void job;
-    void items;
-    return 0;
-  }
-
-  /** The kept draft of the form opened from the Estimates list. Stub for the failing tests (Design Note 4.14-T1, step B): the build fills it in. */
-  takeChosen(
-    id: unknown,
-  ): { readonly items: readonly EstimateLineItem[]; readonly job: JobChoice | null } | null {
-    void id;
-    return null;
+  /**
+   * The Line items and the chosen Job of the kept draft of the form opened from the Estimates list when it is the one
+   * marked `id`, else `null`. Either way nothing is kept afterwards.
+   */
+  takeChosen(id: unknown): ChosenDraft | null {
+    const draft = this.draft;
+    this.draft = null;
+    return draft?.chosen && draft.id === id ? { items: draft.items, job: draft.chosen.job } : null;
   }
 
   drop(): void {

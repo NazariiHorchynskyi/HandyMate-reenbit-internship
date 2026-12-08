@@ -39,6 +39,30 @@
         <app-skeleton class="sheet-skeleton" />
       </ng-template>
       <ng-template appScreenContent>
+        @if (fromList) {
+          <!-- The Job field (from the Estimates list): opens Choose job; it shows the chosen Job's title. -->
+          <div class="job-field">
+            <span class="job-label" [id]="jobFieldLabelId"
+              >Job <span aria-hidden="true">*</span>
+              @if (!chosenJob()) {
+                <span class="visually-hidden">, required</span>
+              }
+            </span>
+            <button
+              class="job-button"
+              type="button"
+              aria-haspopup="dialog"
+              [attr.aria-labelledby]="jobFieldLabelId + ' ' + jobFieldValueId"
+              [class.placeholder]="!chosenJob()"
+              (click)="openChooseJob()"
+            >
+              <span class="job-value" [id]="jobFieldValueId">{{
+                chosenJob()?.description ?? 'Choose job'
+              }}</span>
+              <app-icon class="job-chevron" name="chevron-right" />
+            </button>
+          </div>
+        }
         @if (view(); as v) {
           @if (v.comment; as comment) {
             <app-estimate-comment
@@ -52,6 +76,7 @@
             [heading]="v.heading"
             [title]="v.title"
             [customer]="v.customer"
+            [emptyCustomerText]="v.emptyCustomerText"
             [editable]="true"
             [items]="items()"
             [choosing]="choosing()"
@@ -116,6 +141,9 @@
     />
   }
 </form>
+@if (choosingJob()) {
+  <app-choose-job (chosen)="onJobChosen($event)" (closed)="closeChooseJob()" />
+}
 @if (pickerItems(); as list) {
   <app-item-picker
     [items]="list"

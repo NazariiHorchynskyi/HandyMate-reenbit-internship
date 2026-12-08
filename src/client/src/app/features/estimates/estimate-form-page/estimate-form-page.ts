@@ -52,6 +52,7 @@ import { ItemPickerResult, PickerItem } from '../../../shared/items/item-picker/
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
+import { Icon } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -62,6 +63,7 @@ import {
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { ChooseJob } from '../choose-job/choose-job';
 import { EstimateService } from '../estimate.service';
 import { EstimateComment } from '../estimate-comment/estimate-comment';
 import { ESTIMATE_DRAFT_KEY, EstimateDraftService } from '../estimate-draft.service';
@@ -73,13 +75,16 @@ import {
   EstimateSheetHeading,
 } from '../estimate-sheet/estimate-sheet';
 import {
+  CUSTOMER_AFTER_JOB_TEXT,
   ESTIMATE_DELETE_ERROR_MESSAGE,
   ESTIMATE_LOAD_ERROR_MESSAGE,
   EstimateLineItem,
+  JOB_TAKEN_MESSAGE,
   estimateUrlOf,
   jobUrlOf,
   isRowOf,
   lineItemOf,
+  listOriginOf,
   newRowId,
   originOf,
   REVISE_DATA_KEY,
@@ -87,6 +92,7 @@ import {
   routeParam,
   sameItems,
 } from '../estimate-views';
+import { JobChoice, jobChoiceFromJob } from '../job-choice';
 
 /**
  * The key the page adds to `history.state` on its Back entry, held while the form has Line items or the picker is
@@ -181,6 +187,20 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * `POST /api/estimates/{id}/revise` with the version as read and leaves like the edit's Save. `estimate.not_revisable`
  * closes the form like `estimate.not_draft`; an Estimate that is not Not approved opens its screen in place of the form.
  *
+ * From the Estimates list (Design Note 4.14-T1; route `/more/estimates-and-invoices/new-estimate` with
+ * `data.fromList`): no Job in the URL, so only the profile is read. "‹ Estimates" (the return target, else the list),
+ * the **Job \*** field above the sheet ("Choose job ›", then the chosen title) opens `ChooseJob` with its Back entry, as
+ * the Item picker; the For card says "Customer's data appears after Job is chosen." until a Job is chosen, then shows
+ * the name, address and first phone from the Jobs list item. Choosing again replaces the Job and keeps the Line items.
+ * A chosen Job counts as a change ("Discard changes?"), and Save needs a Job and a Line item. Save sends
+ * `POST /api/jobs/{chosenJobId}/estimates` and goes back to the list (`backTo` the return target; when that does not
+ * happen, the form starts again empty, as the Estimate is saved). A
+ * `409 estimate.already_exists`, or a `400` with `job.locked`, `job.completed_locked` or `job.invoiced` on `jobId`,
+ * means the Job was taken or changed meanwhile: the Job is cleared, Choose job opens again (a fresh read) and the toast
+ * "That job can't take an estimate any more. Choose another job." shows; the Line items stay. The trip to Tax & Time
+ * zone keeps the chosen Job with the Line items, and the Job is read again on return (`GET /api/jobs/{id}`), so the
+ * title and the For card are current. Every other failure works as from the Job.
+ *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
  *
@@ -194,10 +214,12 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
   selector: 'app-estimate-form-page',
   imports: [
     Banner,
+    ChooseJob,
     ConfirmDialog,
     EstimateComment,
     EstimateSheet,
     FormFooter,
+    Icon,
     ItemPicker,
     ScreenContent,
     ScreenSkeleton,
@@ -222,6 +244,7 @@ export class EstimateFormPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly footer = viewChild(FormFooter);
   private readonly picker = viewChild(ItemPicker);
+  private readonly jobPicker = viewChild(ChooseJob);
   private readonly catalogItems = inject(CatalogItemService);
 
   protected readonly loadErrorText = ESTIMATE_LOAD_ERROR_MESSAGE;
@@ -231,18 +254,38 @@ export class EstimateFormPage {
   protected readonly taxPromptText = TAX_PROMPT;
 
   private readonly route = inject(ActivatedRoute);
-  /** The Job of the URL; the page is not reused for another Job. */
-  private readonly jobId = routeParam(this.route.snapshot, 'jobId');
+  /**
+   * Opened from the Estimates list (route `data.fromList`, Design Note 4.14-T1): no Job in the URL, the Job field and
+   * Choose job, "‹ Estimates", and back to the list after Save.
+   */
+  protected readonly fromList = this.route.snapshot.data['fromList'] === true;
+  /** The Job of the URL; empty when opened from the Estimates list. The page is not reused for another Job. */
+  private readonly routeJobId = routeParam(this.route.snapshot, 'jobId');
+  /** The Job chosen with Choose job (from the Estimates list only); `null` before one is chosen. */
+  protected readonly chosenJob = signal<JobChoice | null>(null);
+  /** Choose job is open over the form. */
+  protected readonly choosingJob = signal(false);
+  /** The Job the new Estimate is for: the URL's, or the chosen one from the Estimates list. */
+  private readonly jobId = computed(() =>
+    this.fromList ? (this.chosenJob()?.id ?? '') : this.routeJobId,
+  );
   /** The Estimate of the URL (edit mode); empty on the new Estimate form. */
   private readonly estimateId = this.route.snapshot.paramMap.get('id') ?? '';
   /** Edit mode: the route has an `id`. */
   protected readonly editing = this.estimateId !== '';
   /** Revise mode (4.11-T2): the route `:id/revise`, the edit form of a Rejected Estimate. */
   protected readonly revising = this.editing && this.route.snapshot.data[REVISE_DATA_KEY] === true;
-  /** Where Delete returns to: the return target in the router state, else the Job of the URL. */
-  private readonly origin = originOf(openingStateOf(inject(Router), inject(Location)), this.jobId);
+  /**
+   * Where Delete returns to: the return target in the router state, else the Job of the URL. From the Estimates list:
+   * where "‹ Estimates", Cancel and Save return to, the list by default.
+   */
+  private readonly origin = this.fromList
+    ? listOriginOf(openingStateOf(inject(Router), inject(Location)))
+    : originOf(openingStateOf(inject(Router), inject(Location)), this.routeJobId);
 
   protected readonly deleteErrorText = ESTIMATE_DELETE_ERROR_MESSAGE;
+  protected readonly jobFieldLabelId = 'estimate-job-field-label';
+  protected readonly jobFieldValueId = 'estimate-job-field-value';
 
   /** The Estimate as read (edit mode). */
   private readonly estimate = computed(() =>
@@ -324,7 +367,7 @@ export class EstimateFormPage {
   protected readonly data = rxResource({
     params: () => {
       const providerId = this.providerId();
-      return providerId ? { jobId: this.jobId, providerId } : undefined;
+      return providerId ? { jobId: this.routeJobId, providerId } : undefined;
     },
     stream: ({ params }): Observable<FormData> =>
       this.editing
@@ -332,10 +375,12 @@ export class EstimateFormPage {
             estimate: this.estimates.get(this.estimateId),
             profile: this.estimates.profile(params.providerId),
           })
-        : forkJoin({
-            job: this.estimates.job(params.jobId),
-            profile: this.estimates.profile(params.providerId),
-          }),
+        : this.fromList
+          ? forkJoin({ profile: this.estimates.profile(params.providerId) })
+          : forkJoin({
+              job: this.estimates.job(params.jobId),
+              profile: this.estimates.profile(params.providerId),
+            }),
   });
 
   /** The status the Estimate must have for this form: a Draft to edit, Not approved to revise. */
@@ -381,6 +426,7 @@ export class EstimateFormPage {
       return null;
     }
     const { job, estimate, profile } = data;
+    const chosen = this.chosenJob();
     const company: EstimateSheetCompany = {
       logoUrl: profile.logoUrl ?? undefined,
       businessName: profile.businessName ?? undefined,
@@ -393,11 +439,17 @@ export class EstimateFormPage {
           address: estimate.address ?? undefined,
           phone: estimate.customerPhone ?? undefined,
         }
-      : {
-          name: job?.customer.name ?? '',
-          address: job?.address ?? undefined,
-          phone: job?.customer.phone ?? undefined,
-        };
+      : this.fromList
+        ? {
+            name: chosen?.customerName ?? '',
+            address: chosen?.address,
+            phone: chosen?.firstPhone,
+          }
+        : {
+            name: job?.customer.name ?? '',
+            address: job?.address ?? undefined,
+            phone: job?.customer.phone ?? undefined,
+          };
     // The saved number and Created date, no chip (layout `estimate_edit_form`).
     const heading: EstimateSheetHeading | null = estimate
       ? { number: estimate.number, createdOn: estimate.createdOn }
@@ -411,14 +463,19 @@ export class EstimateFormPage {
       customer,
       comment: this.revising ? estimate?.customerComment?.trim() || undefined : undefined,
       heading,
-      title: estimate?.jobDescription ?? job?.description ?? '',
+      title:
+        estimate?.jobDescription ?? (this.fromList ? chosen?.description : job?.description) ?? '',
+      // From the Estimates list before a Job is chosen, the For card says where the Customer comes from.
+      emptyCustomerText: this.fromList && !chosen ? CUSTOMER_AFTER_JOB_TEXT : null,
       taxSettings,
     };
   });
 
-  /** New: the form has Line items. Edit: the rows differ from the saved ones. */
+  /** New: the form has Line items (or, from the Estimates list, a chosen Job). Edit: the rows differ from the saved ones. */
   protected readonly dirty = computed(() =>
-    this.editing ? !sameItems(this.items(), this.savedItems()) : this.items().length > 0,
+    this.editing
+      ? !sameItems(this.items(), this.savedItems())
+      : this.items().length > 0 || this.chosenJob() !== null,
   );
   protected readonly busy = computed(() => this.saving() || this.reloading() || this.deleting());
   /** **Delete** shows on the edit form once the Estimate is read. */
@@ -426,11 +483,16 @@ export class EstimateFormPage {
     () => this.editing && !this.revising && this.state() === 'content',
   );
   /**
-   * Save is inactive with no rows, as on the new form (an edit that removed every row is for Delete). Revise ignores
-   * `dirty`: it can be saved with no changes, and `dirty` still decides "Discard changes?".
+   * Save is inactive with no rows, as on the new form (an edit that removed every row is for Delete), and from the
+   * Estimates list with no Job chosen. Revise ignores `dirty`: it can be saved with no changes, and `dirty` still
+   * decides "Discard changes?".
    */
   protected readonly canSave = computed(
-    () => this.state() === 'content' && (this.revising || this.dirty()) && this.items().length > 0,
+    () =>
+      this.state() === 'content' &&
+      (this.revising || this.dirty()) &&
+      this.items().length > 0 &&
+      (!this.fromList || this.chosenJob() !== null),
   );
 
   /**
@@ -439,7 +501,8 @@ export class EstimateFormPage {
    */
   private readonly history = new OverlayHistory({
     key: OVERLAY_ENTRY_KEY,
-    isOpen: () => this.dirty() || this.pickerItems() !== null || this.deleteOpen(),
+    isOpen: () =>
+      this.dirty() || this.pickerItems() !== null || this.deleteOpen() || this.choosingJob(),
     // Back over "Delete this estimate?" or "Set up tax rate" closes it, as Esc does; else it asks "Discard changes?".
     onBack: () => {
       if (this.deleteOpen()) {
@@ -454,11 +517,11 @@ export class EstimateFormPage {
 
   constructor() {
     this.header.setBell(false);
-    this.header.setBack({
-      label: 'Job',
-      url: jobUrlOf(this.jobId),
-      run: () => this.requestClose(),
-    });
+    this.header.setBack(
+      this.fromList
+        ? { label: this.origin.label, url: this.origin.url, run: () => this.requestClose() }
+        : { label: 'Job', url: jobUrlOf(this.routeJobId), run: () => this.requestClose() },
+    );
     this.destroyRef.onDestroy(() => this.header.clear());
     // The edit form's title is the saved number (layout `estimate_edit_form`); until it is read the route's shows.
     effect(() => {
@@ -492,10 +555,22 @@ export class EstimateFormPage {
    * the form has ended, so the Back entry is added after the router has written its own.
    */
   private restoreDraft(): void {
-    const items = this.drafts.take(this.jobId, this.draftMark());
-    if (!items || items.length === 0) {
+    let items: readonly EstimateLineItem[] | null;
+    if (this.fromList) {
+      // From the Estimates list the draft is found by the mark alone, and brings the chosen Job back too.
+      const draft = this.drafts.takeChosen(this.draftMark());
+      this.chosenJob.set(draft?.job ?? null);
+      if (draft?.job) {
+        void this.refreshChosenJob(draft.job.id);
+      }
+      items = draft?.items ?? null;
+    } else {
+      items = this.drafts.take(this.routeJobId, this.draftMark());
+    }
+    if ((!items || items.length === 0) && !this.chosenJob()) {
       return;
     }
+    items ??= [];
     this.items.set(items);
     const hold = () => {
       if (!this.destroyRef.destroyed && !this.leaving && this.items() === items) {
@@ -529,7 +604,7 @@ export class EstimateFormPage {
    * entry is added when the restored rows differ from the saved ones.
    */
   private restoreEditDraft(): void {
-    const items = this.drafts.take(this.jobId, this.draftMark());
+    const items = this.drafts.take(this.routeJobId, this.draftMark());
     this.restoredItems = items && items.length > 0 ? items : null;
     effect(() => {
       if (this.estimate() && this.dirty()) {
@@ -566,7 +641,7 @@ export class EstimateFormPage {
   }
 
   private syncHistory(): void {
-    if (this.dirty() || this.pickerItems() !== null || this.deleteOpen()) {
+    if (this.dirty() || this.pickerItems() !== null || this.deleteOpen() || this.choosingJob()) {
       this.history.enter();
     } else {
       this.history.leave();
@@ -582,6 +657,7 @@ export class EstimateFormPage {
     if (
       this.choosing() ||
       this.pickerItems() !== null ||
+      this.choosingJob() ||
       this.leaving ||
       this.sending ||
       this.roomLeft() <= 0
@@ -639,6 +715,16 @@ export class EstimateFormPage {
    * form); else close the form, or ask "Discard changes?" first when there are Line items.
    */
   private requestClose(): void {
+    // `choosingJob` is the truth, not the view child, as for the picker below.
+    if (this.choosingJob()) {
+      const sheet = this.jobPicker();
+      if (sheet) {
+        sheet.requestClose();
+      } else {
+        this.closeChooseJob();
+      }
+      return;
+    }
     // `pickerItems` is the truth, not the view child: that one updates with the next change detection.
     if (this.pickerItems() !== null) {
       const picker = this.picker();
@@ -659,7 +745,62 @@ export class EstimateFormPage {
     }
     this.leaving = true;
     this.drafts.drop();
-    void this.leave(() => (this.editing ? this.backToEstimate() : this.backToJob()));
+    void this.leave(() =>
+      this.editing ? this.backToEstimate() : this.fromList ? this.backToOrigin() : this.backToJob(),
+    );
+  }
+
+  /**
+   * The Job field (from the Estimates list): Choose job opens over the form with its Back entry; it reads the Jobs
+   * itself. Nothing while the form is leaving or saving, or while something else is open over it.
+   */
+  protected openChooseJob(): void {
+    if (
+      !this.fromList ||
+      this.choosingJob() ||
+      this.pickerItems() !== null ||
+      this.choosing() ||
+      this.leaving ||
+      this.sending
+    ) {
+      return;
+    }
+    this.showChooseJob();
+  }
+
+  private showChooseJob(): void {
+    this.choosingJob.set(true);
+    this.history.enter();
+  }
+
+  /**
+   * Back from Tax & Time zone with a chosen Job: the Job is read again, so the title and the For card show what Save
+   * will copy, as the form from a Job reads its Job when it opens (Choose job's list item may be old by now). A failed
+   * read keeps what was shown: Save checks the Job anyway.
+   */
+  private async refreshChosenJob(id: string): Promise<void> {
+    try {
+      const job = await firstValueFrom(this.estimates.job(id));
+      if (!this.destroyRef.destroyed && this.chosenJob()?.id === id) {
+        this.chosenJob.set(jobChoiceFromJob(job));
+      }
+    } catch {
+      // Kept as it was.
+    }
+  }
+
+  /** A Job was chosen: it replaces any Job chosen before; the Line items stay. */
+  protected onJobChosen(job: JobChoice): void {
+    this.choosingJob.set(false);
+    this.chosenJob.set(job);
+    // The entry stays: a chosen Job counts as a change.
+    this.history.leave();
+  }
+
+  /** ✕, Esc, the scrim or Back of Choose job: the form stays as it was. */
+  protected closeChooseJob(): void {
+    this.choosingJob.set(false);
+    this.history.leave();
   }
 
   /** ✕, Esc or the scrim of "Set up tax rate": the form stays as it was. */
@@ -680,7 +821,9 @@ export class EstimateFormPage {
     this.taxPrompt.set(false);
     void this.leave(async () => {
       const path = this.location.path(true);
-      const id = this.drafts.keep(this.jobId, this.items());
+      const id = this.fromList
+        ? this.drafts.keepChosen(this.chosenJob(), this.items())
+        : this.drafts.keep(this.routeJobId, this.items());
       const state = this.location.getState();
       this.location.replaceState(path, '', {
         ...(isObject(state) ? state : {}),
@@ -735,7 +878,7 @@ export class EstimateFormPage {
             ? this.estimates.revise(this.estimateId, estimate.version, rows)
             : this.editing && estimate
               ? this.estimates.update(this.estimateId, estimate.version, rows)
-              : this.estimates.create(this.jobId, rows),
+              : this.estimates.create(this.jobId(), rows),
         )
       ).id;
     } catch (failure: unknown) {
@@ -750,6 +893,18 @@ export class EstimateFormPage {
       if (this.editing) {
         this.leaving = true;
         await this.leave(() => this.backToEstimate());
+      } else if (this.fromList) {
+        // Back to the list, which reads the Estimates again, so the new one is on top. When that does not happen, the
+        // form starts again empty: the Estimate is saved, so a second Save for the same Job could only be refused.
+        this.leaving = true;
+        await this.leave(async () => {
+          const went = await this.backToOrigin();
+          if (!went && !this.destroyRef.destroyed) {
+            this.chosenJob.set(null);
+            this.items.set([]);
+          }
+          return went;
+        });
       } else {
         await this.openEstimate(savedId);
       }
@@ -781,9 +936,18 @@ export class EstimateFormPage {
         await this.reloadEstimate(providerId);
         return;
       }
+      if (this.fromList) {
+        // No Job of the URL to read: the profile alone; the chosen Job is checked by Save.
+        const profile = await firstValueFrom(this.estimates.profile(providerId));
+        if (!this.destroyRef.destroyed) {
+          this.data.set({ profile });
+          this.failure.set(null);
+        }
+        return;
+      }
       const fresh = await firstValueFrom(
         forkJoin({
-          job: this.estimates.job(this.jobId),
+          job: this.estimates.job(this.routeJobId),
           // The Job alone decides whether the form is left: a failed profile read does not block that.
           profile: this.estimates.profile(providerId).pipe(catchError(() => of(null))),
         }),
@@ -877,6 +1041,20 @@ export class EstimateFormPage {
       // Deleted elsewhere: "Try again" could never work.
       this.failure.set(null);
       await this.leaveGone();
+      return;
+    }
+    if (
+      this.fromList &&
+      (isLocked(problem) ||
+        problem?.code === ApiProblemDetailsCode.Estimate_already_exists ||
+        isNotFound(failure))
+    ) {
+      // The chosen Job was taken, changed or deleted meanwhile: it is cleared and Choose job opens again with a fresh
+      // read, so it is gone; the Line items stay. (A deleted Job's 404 would make "Try again" fail for ever.)
+      this.failure.set(null);
+      this.chosenJob.set(null);
+      this.toast.show(JOB_TAKEN_MESSAGE, { icon: false });
+      this.showChooseJob();
       return;
     }
     if (!this.editing && isLocked(problem)) {
@@ -998,7 +1176,7 @@ export class EstimateFormPage {
   /** `estimate.already_exists`: the Job is read again and its Estimate opened; else the save banner. */
   private async openExisting(): Promise<void> {
     try {
-      const job = await firstValueFrom(this.estimates.job(this.jobId));
+      const job = await firstValueFrom(this.estimates.job(this.routeJobId));
       if (this.destroyRef.destroyed) {
         return;
       }
@@ -1043,7 +1221,7 @@ export class EstimateFormPage {
   private async openEstimate(id: string): Promise<void> {
     this.leaving = true;
     await this.leave(() =>
-      this.router.navigateByUrl(estimateUrlOf(this.jobId, id), { replaceUrl: true }),
+      this.router.navigateByUrl(estimateUrlOf(this.routeJobId, id), { replaceUrl: true }),
     );
   }
 
@@ -1084,8 +1262,13 @@ export class EstimateFormPage {
         ),
       ),
     );
-    this.appHistory.back(jobUrlOf(this.jobId));
+    this.appHistory.back(jobUrlOf(this.routeJobId));
     return (await ended) instanceof NavigationEnd;
+  }
+
+  /** From the Estimates list: back to the origin's entry (the list), or the origin in place of the form. */
+  private backToOrigin(): Promise<boolean> {
+    return this.appHistory.backTo(this.origin.url);
   }
 
   /**
@@ -1093,7 +1276,7 @@ export class EstimateFormPage {
    * opened directly; the Estimate screen reads again. Resolves `true` when the navigation ended.
    */
   private backToEstimate(): Promise<boolean> {
-    return this.appHistory.backTo(estimateUrlOf(this.jobId, this.estimateId));
+    return this.appHistory.backTo(estimateUrlOf(this.routeJobId, this.estimateId));
   }
 }
 

@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { EMPTY, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 import {
   CreateEstimateItemRequest,
   EstimateResponse,
@@ -73,9 +73,12 @@ export class EstimateService {
     return this.jobsClient.getJob(id);
   }
 
-  /** `GET /api/jobs`, for Choose job. Stub for the failing tests (Design Note 4.14-T1, step B): the build fills it in. */
+  /**
+   * `GET /api/jobs`: every Job of the Provider with `hasEstimate`, for Choose job on the new Estimate form opened from
+   * the Estimates list (Design Note 4.14-T1); read on each opening of the sheet.
+   */
   jobs(): Observable<JobListResponse> {
-    return EMPTY;
+    return this.jobsClient.listJobs();
   }
 
   /** `GET /api/providers/{id}`: the Company profile for the company block of a new Estimate. */

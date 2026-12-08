@@ -23,6 +23,44 @@
   padding-block-start: var(--spacing-4);
 }
 
+// The Job field (from the Estimates list, layouts/estimate-from-list/new_estimate_*): "Job *" over a white field
+// button with the chosen title (or the grey "Choose job") and ›, 56 px, above the sheet.
+.job-field {
+  display: flex;
+  flex-direction: column;
+  margin-block-end: var(--spacing-4);
+}
+
+.job-label {
+  @include field-label;
+}
+
+.job-button {
+  @include field-input;
+
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  justify-content: space-between;
+  text-align: start;
+  cursor: pointer;
+
+  &.placeholder .job-value {
+    color: var(--color-ink-secondary);
+  }
+}
+
+.job-value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.job-chevron {
+  flex: none;
+  color: var(--color-ink-secondary);
+}
+
 // The save banner at the top of the scrolling area, above the sheet.
 .banner {
   display: flex;

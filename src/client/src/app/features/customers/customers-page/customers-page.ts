@@ -26,6 +26,7 @@ import {
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { SEARCH_URL_DELAY_MS, injectUrlSearch } from '../../../shared/url-search/url-search';
+import { SearchField } from '../../../shared/ui/search-field/search-field';
 
 // The timing moved to the shared helper (3.7-T2); the Customers tests and callers still import it from here.
 export { SEARCH_URL_DELAY_MS };
@@ -57,6 +58,7 @@ export { SEARCH_URL_DELAY_MS };
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
+    SearchField,
     Skeleton,
     StickyActionBar,
   ],
@@ -69,7 +71,6 @@ export class CustomersPage {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
-  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
 
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];
 
@@ -121,18 +122,14 @@ export class CustomersPage {
   /** The Name the open form starts with: the search text for "Add 'Greg'", empty for New customer. */
   protected readonly formName = signal('');
 
-  protected onInput(event: Event): void {
-    this.urlSearch.type((event.target as HTMLInputElement).value);
+  protected onSearch(value: string): void {
+    this.urlSearch.type(value);
   }
 
   /**
    * Clear search (BUG-015): the field is emptied and every row shows at once, `?q=` leaves the URL after the usual
    * delay, as on Jobs, and the focus goes back to the field.
    */
-  protected clearSearch(): void {
-    this.urlSearch.type('');
-    this.searchField()?.nativeElement.focus();
-  }
 
   /** A row is tapped: a text still waiting for the URL goes into the current entry now, so ← Back finds it. */
   protected writePendingSearch(): void {

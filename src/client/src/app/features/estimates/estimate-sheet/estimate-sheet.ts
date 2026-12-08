@@ -85,7 +85,8 @@ let nextId = 1;
  * light blue when there is none or its link no longer opens; the business name, each phone and the address), a
  * divider, the number line (`heading`: "Number and date after Save" when `null`, else "Estimate E-0001" and "Created
  * MM/DD/YYYY"; no status chip: the Estimate screen shows it above the sheet, Design Note 4.6-T2 build, decision 1),
- * the Job title with a slot at its end (`[appEstimateTitleEnd]`, for Choose job later), the For card (no input look),
+ * the Job title (none for an empty title), the For card (no
+ * input look; `emptyCustomerText` in place of the Customer before a Job is chosen),
  * "Items", the Line items, and the totals (with "Approved on" under Total for `approvedOn`): worked out live from
  * `items` and `taxSettings` by `estimateTotals` (the form), or the `stored` ones of a saved Estimate as they are (the
  * Estimate screen; Design Note 4.3-T2 build, decision 2). The new Estimate form, the Estimate screen and later the
@@ -112,7 +113,10 @@ export class EstimateSheet {
   /** The Job's description. */
   readonly title = input.required<string>();
   readonly customer = input.required<EstimateSheetCustomer>();
-  /** Shown in the For card in place of the Customer before a Job is chosen. Stub for the failing tests (Design Note 4.14-T1, step B): the build fills it in. */
+  /**
+   * Shown in the For card in place of the Customer, on a dashed card (Design Note 4.14-T1: the form opened from the
+   * Estimates list before a Job is chosen); `null` (the default) shows the Customer.
+   */
   readonly emptyCustomerText = input<string | null>(null);
   /** The new Estimate form: the empty rows and Choose items. */
   readonly editable = input(false);

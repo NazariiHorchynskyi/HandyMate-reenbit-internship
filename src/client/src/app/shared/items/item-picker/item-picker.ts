@@ -8,7 +8,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Icon } from '../../ui/icon/icon';
 import { ScreenContent, ScreenLoadState, ScreenState } from '../../ui/screen-state/screen-state';
 import { Sheet } from '../../ui/sheet/sheet';
 import { ToastService } from '../../ui/toast/toast.service';
@@ -17,6 +16,7 @@ import { ItemForm } from '../item-form/item-form';
 import { ItemRow } from '../item-row/item-row';
 import { compareItemNames, searchItems } from '../item-search';
 import { ItemPickerResult, PickerItem } from './item-picker-result';
+import { SearchField } from '../../../shared/ui/search-field/search-field';
 
 /**
  * The Item picker sheet "Choose items" (Design Notes 2.5-T1b and 4.2-T2 build, section 4.1; layouts
@@ -46,7 +46,7 @@ import { ItemPickerResult, PickerItem } from './item-picker-result';
  */
 @Component({
   selector: 'app-item-picker',
-  imports: [Icon, ItemForm, ItemRow, ScreenContent, ScreenState, Sheet],
+  imports: [ItemForm, ItemRow, ScreenContent, ScreenState, SearchField, Sheet],
   templateUrl: './item-picker.html',
   styleUrl: './item-picker.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -117,8 +117,8 @@ export class ItemPicker {
   /** The ticks reached the room left: no more ticks and no new item. */
   protected readonly full = computed(() => this.count() >= this.room());
 
-  protected onInput(event: Event): void {
-    this.text.set((event.target as HTMLInputElement).value);
+  protected onSearch(value: string): void {
+    this.text.set(value);
   }
 
   /** A tap on a row: unticks it, or ticks it (at the end of the order) while there is room left. */

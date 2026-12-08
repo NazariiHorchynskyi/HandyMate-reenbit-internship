@@ -3,9 +3,9 @@
 @use 'tab-page' as *;
 @use 'list-page';
 
-// Layouts: layouts/estimates-list/*_360.png (Design Note 4.13-T2). The search label, field and counter row come from
-// _list-page.scss; the tabs and the cards have their own components. The ✕, the group headings and the skeleton are
-// those of the Jobs tab (jobs-page.scss).
+// Layouts: layouts/estimates-list/*_360.png (Design Note 4.13-T2). The search field is the shared `app-search-field`, the
+// counter row comes from _list-page.scss; the tabs and the cards have their own components. The group headings and the
+// skeleton are those of the Jobs tab (jobs-page.scss).
 
 :host {
   display: block;
@@ -27,43 +27,12 @@
   padding-block-start: var(--spacing-4);
 }
 
-// Room for the clear button on the right.
-.input {
-  padding-inline-end: var(--spacing-7);
-
-  // The clear button is ours; the browser's own would be a second one.
-  &::-webkit-search-cancel-button {
-    appearance: none;
-  }
-}
-
-// ✕ in a grey disc, in a 48 px target on the right of the field.
-.clear {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  display: grid;
-  place-items: center;
-  width: var(--spacing-tap-target);
-  margin: auto 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--rounded-md);
-  background: none;
-  cursor: pointer;
-
-  // The shared `.search app-icon` rule pins the magnifier to the left; the ✕ stays in the button.
-  app-icon {
-    position: static;
-    inset: auto;
-    margin: 0;
-    width: var(--spacing-5);
-    height: var(--spacing-5);
-    padding: var(--spacing-1);
-    border-radius: var(--rounded-full);
-    color: var(--color-ink-on-primary);
-    background-color: var(--color-ink-secondary);
-  }
+// The failed read of the Jobs on Add estimate, above the search.
+.jobs-banner {
+  display: flex;
+  margin-block-end: var(--spacing-4);
+  // Scrolled to below the sticky header and tabs.
+  scroll-margin-block-start: calc(2 * var(--spacing-tap-target) + var(--spacing-6));
 }
 
 // A day: its heading, then the cards.
