@@ -3,9 +3,11 @@ name: HandyMate
 description: A sturdy, plain, high-contrast work tool for solo service providers, mostly used on a phone outdoors by people around 60. The Provider's own brand leads on everything a Customer sees.
 status: draft
 created: '2026-10-27'
-updated: '2026-11-24'
+updated: '2026-12-07'
 sources:
+  - _bmad-output/planning-artifacts/stories/Epic4_Estimates_User_Stories_2026.11.30.md # Epic 4 user stories, approved 1 Dec 2026; cited as "E4S 4.n"
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/prd.md # version 9, FR-1..FR-68, NFR-1..NFR-26; the copy at docs/discovery/27-10-26/prd.md is version 3
+  - _bmad-output/planning-artifacts/#4_Client Meeting Pres_2026.12.04.pdf # Invoices slides approved at the 4 Dec 2026 client meeting; cited as "client meeting #4, 4 Dec 2026"
   - _bmad-output/planning-artifacts/prds/prd-camp-2026-mmartsinko-2026-10-27/addendum.md
   - _bmad-output/planning-artifacts/briefs/brief-camp-2026-mmartsinko-2026-10-27/brief.md
   - docs/tnovik-module-4/DESIGN.md # module-4 team spec; reference for the screens and flows kept (see EXPERIENCE.md)
@@ -276,11 +278,6 @@ components:
     rounded: '{rounded.md}'
     rowTypography: '{typography.amount}'
     totalTypography: '{typography.amount-large}'
-  comparison-row: # out of the MVP (MVP Scope v1.1: not in the scope)
-    minHeight: '{spacing.row-min-height}'
-    dividerColor: '{colors.border-default}'
-    valueTypography: '{typography.amount}'
-    oldValueColor: '{colors.ink-secondary}'
   profit-figure:
     rowTypography: '{typography.amount}'
     resultTypography: '{typography.amount-large}'
@@ -356,10 +353,10 @@ The palette has one action colour, four status colours and neutrals. Every text 
   - **Sunken (`#E9ECF0`)** for disabled buttons, the segmented-control track and skeletons (and unavailable Photos, out of the MVP).
 - **Status families.** Every status is shown as a chip with its word (see Components › Status chip). Each family has one meaning:
   - **Success green (`#1E7A3C`)**: good news or done. Approved, Paid, Completed, positive Profit.
-  - **Warning amber (`#8A5A00` on `#FFF4D6`)**: something needs you. Not approved (MVP Scope v1.1); its colour `[OPEN — OQ-62]`. Possible duplicate payment, trial countdown and payment failed are Release 2 (MVP Scope v1.1 Postponed Functionality).
+  - **Warning amber (`#8A5A00` on `#FFF4D6`)**: something needs you. Rejected Estimate (was Not approved; E4S). Possible duplicate payment, trial countdown and payment failed are Release 2 (MVP Scope v1.1 Postponed Functionality).
   - **Danger red (`#B42318` on `#FDECEA`)**: something's wrong. Loss, destructive buttons, field errors. Also **Canceled** (Job, Estimate and Invoice): this departs from "red means something's wrong", as decided (BA decision, 24 Nov 2026). Not delivered no longer applies (nothing is emailed to Customers), and Disputed is Release 2.
   - **Info blue (primary on its tint)**: in motion. Active (MVP Scope v1.1 Job status), light blue (BA decision, 24 Nov 2026). Sent is Release 2; Scheduled and In progress are no longer Job statuses.
-  - **Neutral (`#5B6472` on `#EEF0F3`)**: at rest. Draft. Canceled is red now (above). Created and Void are no longer statuses; Refunded and Partially refunded are Release 2; Expected was removed (MVP Scope v1.1 Job profit).
+  - **Neutral (`#5B6472` on `#EEF0F3`)**: at rest. Pending Estimate, Pending Invoice (client meeting #4, 4 Dec 2026). Canceled is red now (above). Created and Void are no longer statuses; Refunded and Partially refunded are Release 2; Expected was removed (MVP Scope v1.1 Job profit).
 - **Focus ring** is two-tone so it shows on every surface: a 3 px Ink (`#14171C`) ring outside a 2 px white (`#FFFFFF`) gap. The ink ring measures about 18:1 against white and 16:1 against Subtle. The white gap separates it from a blue button. This replaces the earlier amber ring, which failed 3:1.
 - **Scrim** under sheets and dialogs: Ink at 45% opacity.
 
@@ -383,7 +380,7 @@ The palette has one action colour, four status colours and neutrals. Every text 
 | Meta | `{typography.meta}` | Dates, secondary lines, tab labels, the support footer |
 | Button | `{typography.button}` | All buttons |
 | Amount large | `{typography.amount-large}` | The Total on Documents; the Job's Profit ("This week you made $920.20" is out of the MVP) |
-| Amount | `{typography.amount}` | Amounts in rows and totals (the comparison and the Payments log are out of the MVP) |
+| Amount | `{typography.amount}` | Amounts in rows and totals (the Payments log is out of the MVP) |
 
 **Rules:**
 - **Nothing below 16 px.**
@@ -406,9 +403,8 @@ The palette has one action colour, four status colours and neutrals. Every text 
   - Single column on phone.
   - Content is capped at 640 px (`{spacing.content-max}`) on tablets and on Customer pages.
   - On desktop, these get two columns (see EXPERIENCE.md Responsive & Platform):
-    - the Estimate editor and the Invoice editor: form plus live preview;
-    - the Estimate vs Invoice comparison (out of the MVP).
-- **Thumb zone:** the main action always sits in the **sticky action bar** at the bottom, above the tab bar. On the Job screen the actions sit inside their parts instead, and there's no sticky bar (BA decision, 24 Nov 2026). Only Back (left) and, on the right, the Notifications bell, the **…** button on the Job screen or ✕ on forms and sheets (BA decision, 24 Nov 2026) sit in the top corners. The bell and its count badge aren't implemented until in-app notifications are confirmed (MVP Scope v1.1 App navigation) `[OPEN — OQ-59]`.
+    - the Invoice editor: form plus live preview (the Estimate form stays one column in the middle: E4S 4.1);
+- **Thumb zone:** the main action always sits in the **sticky action bar** at the bottom, above the tab bar. On the Job screen the actions sit inside their parts instead, and there's no sticky bar (BA decision, 24 Nov 2026). Only Back (left) and, on the right, the **…** button on the Job screen or ✕ on forms and sheets (BA decision, 24 Nov 2026) sit in the top corners; there is no notification bell (Story 1.6).
 - **Tap targets:** at least 48 × 48 px (`{spacing.tap-target}`), with at least 8 px between neighbours (MVP Scope v1.1 Non-functional requirements: buttons at least 48 px).
 - **Density:** list rows are at least 64 px tall (`{spacing.row-min-height}`), and the app shows **fewer things, larger**. If something doesn't fit, it moves to the next screen. Text never shrinks to fit.
 - **Customer pages:** on a 360 px phone, the Document header, the Total and the main button (Approve or Pay) are visible together without scrolling for a Document with up to 3 Line items. Longer Documents keep the main button in the sticky action bar `[ASSUMPTION]`.
@@ -450,8 +446,8 @@ Visual specs only. Behaviour, including where each component appears and when, i
 
 - **Tab bar** (phone and tablet): 64 px, white, top border. **Five items: Home, Jobs, Add job (in the middle), Customers, More** (MVP Scope v1.1 App navigation; M20 1:57). Each is a 24 px icon above a 16 px label. The active tab is blue, both icon and label; inactive tabs use ink-secondary. **Add job** is a blue pill button in the middle of the bar, labelled "Add job" (BA decision, 24 Nov 2026).
 - **Nav rail** (desktop): the same five items in a side bar, stacked in a 96 px left rail, icon above label. The active item is blue on a blue tint.
-- **Header:** the screen title on the left (`{typography.headline}` on Home, `{typography.title}` elsewhere). On the right, the Notifications bell (24 px icon in a 48 px target) with a **count badge**: white number on blue, at least 24 px wide, at the bell's top-right. "9+" above nine. The bell and its count badge aren't implemented until in-app notifications are confirmed (MVP Scope v1.1 App navigation) `[OPEN — OQ-59]`.
-- **More menu:** a plain list of `list-row`s with an icon, a word and a chevron: My Items and **Settings** (Company profile, Tax and time zone, Account) (MVP Scope v1.1 App navigation). Get paid by card and Subscription are Release 2. The **Lists** group (Estimates, Invoices, Profit & payments) is gone: Estimates and Invoices are on one screen (MVP Scope v1.1 Job list view), no longer reached from the Jobs list (client decision, 24 Nov 2026); where it's reached from is open (most likely More; to be discussed) `[OPEN — OQ-79]`. Profit & payments is out of the MVP.
+- **Header:** the screen title on the left (`{typography.headline}` on Home, `{typography.title}` elsewhere); one level down "‹ <previous screen>" on the left. No notification bell, no hamburger menu and no side drawer (Story 1.6, 1 Dec 2026; was: a Notifications bell with a count badge, OQ-59).
+- **More menu:** two groups of `list-row`s, **Work** (Estimates & Invoices, My Items) and **Settings** (Company profile, Tax & time zone, Account); each row a blue line icon, its name and a chevron, with no hint under the name (Story 1.6). Get paid by card and Subscription are Release 2. The **Lists** group is gone; Estimates & Invoices is one screen with two tabs (Story 4.13). Profit & payments is out of the MVP.
 - **Jobs tabs:** Active / Completed / Canceled (M20 5:24–5:40), with an underline under the selected tab (BA decision, 24 Nov 2026).
 - **Segmented control:** a sunken track with a white selected segment, 48 px tall. No MVP use now that the Jobs tabs are underlined (This week / This month and Profit / Payments on Profit & payments are out of the MVP).
 
@@ -471,9 +467,9 @@ Visual specs only. Behaviour, including where each component appears and when, i
 
 - **Visit card:** two layouts (BA decision, 30 Nov 2026; was: one card for Home, Job detail and the New Job form, BA decision, 25 Nov 2026).
   - **Job detail and the New Job form:** the date and the time window in `{typography.body-strong}` on the first line, for example "11/30/2026, 9:00 AM–10:00 AM": always the date, never "Today" or "Tomorrow", also for today's Visit; the purpose in `{colors.ink-secondary}` below it, wrapping onto more lines and never cut off; › at the far right. A Visit whose end time is earlier than its start time ends on the next day and has no mark, for example "12/01/2026, 10:00 PM–1:00 AM" (BA decision, 30 Nov 2026).
-  - **Home** (the list of Visits for the next 3 days): on the left, the day in `{colors.primary}` ("Today", "Tomorrow", or the weekday and date, for example "Fri, Nov 27"), the start time in `{typography.body-strong}` below it, for example "8:00 AM", and the end time in `{typography.meta}` below that, for example "–12:00 PM"; a thin vertical line; › at the far right. The right side shows three lines: the purpose in `{typography.body-strong}`, then the Customer's name and the address, for example "Linda Brown · 14 Oak St, Austin", in `{typography.meta}`, then the Job description in `{colors.primary}` bold. The purpose and the "Customer · address" line are shown in full and wrap; the Job description takes one line and a longer one ends with "…" (BA decision, 25 Nov 2026). A Visit that ends the next day has no mark (BA decision, 30 Nov 2026).
+  - **Home** (the list of Visits for the next 3 days): on the left, the day in `{colors.primary}` ("Today", "Tomorrow", or the weekday and date, for example "Fri, Nov 27"), the start time in `{typography.body-strong}` below it, for example "8:00 AM", and the end time in `{typography.meta}` below that, for example "–12:00 PM"; a thin vertical line; › at the far right. The right side shows three lines: the purpose in `{typography.body-strong}`, then the Customer's name and the address, for example "Linda Brown · 14 Oak St, Austin", in `{typography.meta}`, then the Job description in `{colors.primary}` bold. The purpose and the "Customer · address" line are shown in full and wrap; the Job description takes one line and a longer one ends with "…" (BA decision, 25 Nov 2026). A Visit that ends the next day has no mark (BA decision, 30 Nov 2026). A Visit that started the day before and is still going on after midnight shows "Overnight" on the left instead of the day, with its time, for example "10:00 PM–1:00 AM", and is first in the list (BA decision, 1 Dec 2026).
   - Earlier: a `card` showing the time window in `{typography.body-strong}`, then Customer, Address, Visit type and Job title in `{typography.meta}`, and the Job status chip on the right. The past style, `{components.visit-card-past}` for Visits of Completed and Canceled Jobs (a subtle fill and ink-secondary text, with the chip still showing its word), came with the day view (FR-61) and is Release 2.
-- **Line item row** (Estimate and Invoice editors): looks like a My Items row, so the Provider sees the same thing everywhere: the round Type badge on the left, **S** for Service or **M** for Material; the item name in bold with the price below it; and the tax status chip, Taxable or Not taxable, on the right (MI19 Note). When the Provider changes a Line item, a grey helper text under its price reads "Changes in this estimate are not transferred to My Items." (in an Invoice: "Changes in this invoice are not transferred to My Items.") (MI19 Note). Where the quantity and the line amount sit is open `[OPEN — OQ-62]`.
+- **Line item row** (Estimate and Invoice editors): looks like a My Items row, so the Provider sees the same thing everywhere: the round Type badge on the left, **S** for Service or **M** for Material; the item name in bold with the price below it; and the tax status chip, Taxable or Not taxable, on the right (MI19 Note). In the Estimate form the tax chip sits under the price, and each row has a − / + stepper (− inactive at 1) and a ✕ in its top-right corner above the stepper; the name, price and tax status aren't edited in the row (E4S 4.2). In an Invoice, when the Provider changes a Line item, a grey helper text under its price reads "Changes in this invoice are not transferred to My Items." (MI19 Note). Where the quantity and the line amount sit is open `[OPEN — OQ-62]`.
 - **Overlap warning** (Visit sheet): an inline `banner-warning` under the time fields, one line, for example "You have another visit 10:00 AM–12:00 PM that day." It's shown when another Visit that day (on any Job) overlaps the chosen time; saving is still allowed (BA decision, 24 Nov 2026).
 - **Payments log row:** **out of the MVP** (MVP Scope v1.1: not in the scope; fees and refunds are Release 2). Was: line 1 is the Customer and Invoice number; line 2 is the date, the method (Card) and "Fee $4.65" when there is one. The amount sits on the right in `{typography.amount}`. Refunds show **−$45.00** in ink, with the word "Refund" in line 2. They are never red.
 
@@ -483,12 +479,13 @@ A pill with a word, 16/600, in one of five families. It always shows the word; a
 
 | Object | Word on screen | Family |
 |---|---|---|
-| Estimate | Draft | `{components.chip-neutral}` |
+| Estimate | Pending (was Draft; E4S) | `{components.chip-neutral}` |
 | | Approved | `{components.chip-success}` |
-| | Not approved (MVP Scope v1.1) | `{components.chip-warning}` `[OPEN — OQ-62]` |
+| | Rejected (was Not approved; E4S) | `{components.chip-warning}` |
 | | Canceled | `{components.chip-danger}` (BA decision, 24 Nov 2026) |
 | | Sent: Release 2 (MVP Scope v1.1 Postponed Functionality) | `{components.chip-info}` |
-| Invoice | Draft | `{components.chip-neutral}` |
+| Invoice | Pending (was Draft; client meeting #4, 4 Dec 2026) | `{components.chip-neutral}` |
+| | Rejected (client meeting #4, 4 Dec 2026) | `{components.chip-warning}` |
 | | Paid | `{components.chip-success}` |
 | | Canceled (was Void; MVP Scope v1.1 Invoice status) | `{components.chip-danger}` (BA decision, 24 Nov 2026) |
 | | Sent: Release 2 (MVP Scope v1.1 Postponed Functionality) | `{components.chip-info}` |
@@ -506,14 +503,25 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 
 ### Feedback
 
-- **Banner:** a full-width tinted block at the top of the content, with a 24 px icon, one sentence and one button. It isn't dismissible while the problem lasts. Variants:
+- **Banner:** a full-width tinted block at the top of the content, with a 24 px icon, one sentence and one or two actions. It isn't dismissible while the problem lasts. Variants:
   - `banner-info`: email-not-verified. (Trial countdown, "4 days left in your trial", is Release 2.)
   - `banner-warning`: payment failed and Payout account restricted, both Release 2 (MVP Scope v1.1 Postponed Functionality).
   - `banner-danger`: couldn't save.
   - `banner-neutral`: an older Version `[OPEN — OQ-48]`. (Read-only mode is Release 2.) A canceled Job has no banner: the red Canceled chip shows the status (BA decision, 24 Nov 2026).
+- **Banner actions** (BA decision, 2 Dec 2026): each action is a blue text link with no border and no fill, on the left under the sentence, lined up with the text, not with the icon. With two actions, they go one under the other, for example "Open existing customer" and "Save anyway" in the duplicate phone warning.
+- **Search field** (BA decision, 2 Dec 2026): every search field looks the same:
+  - a label above it, "Search …", for example "Search customers", "Search items";
+  - a grey hint in the empty field that says what can be searched, for example "Name or phone", "Item name";
+  - a magnifier on the left, always shown;
+  - a clear button (a cross) on the right, shown only when the field has text;
+  - the magnifier and the cross are the same size (20 px), colour and line width; the cross has no circle and no fill, it sits on the white field;
+  - a tap on the cross empties the field and shows the full list again; the cursor stays in the field;
+  - the cross has a tap area of at least 48 px.
+
+  This applies to Customers, Archived customers, Choose customer, My Items and Choose items. On Jobs only the magnifier and the cross follow it for now; its label and hint stay as they are.
 - **Toast:** a dark ink block with white 18 px text, at the bottom above the sticky action bar, `{rounded.md}`. Text only, never a button.
 - **Confirm dialog:** a centred white panel on a 35 % `{colors.scrim}`, radius 18 px. A bold 17 px title, one line of body text 13.5 px in `{colors.ink-secondary}`, then two buttons.
-  - *Destructive actions (delete, cancel):* the two buttons sit side by side, equal width, 46 px tall, radius 12 px: the keep button on the left, filled `{colors.primary}` with white bold text (for example "Keep item"), and the action on the right, white with a 2 px `{colors.danger}` border and bold `{colors.danger}` text (for example "Delete") (MI19 mockups).
+  - *Destructive actions (delete, cancel):* the two buttons are stacked, full width, 46 px tall, radius 12 px: the keep button on top, filled `{colors.primary}` with white bold text and in focus (for example "Keep item", "Keep invoice", "Keep estimate"), and the action below it, white with a 2 px `{colors.danger}` border and bold `{colors.danger}` text (for example "Delete") (MI19 mockups; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026). Was: side by side, keep button on the left.
   - *Other confirmations:* the action (primary) on top and "Not yet" (secondary) under it.
 - **Type badge:** a 34 px circle in `{colors.primary-tint}` with a bold 15 px letter in `{colors.primary}`: **S** for Service, **M** for Material. It sits on the left of My Items and Item picker rows; on a highlighted or selected row the circle turns white (MI19 mockups).
 - **Row menu (three-dot button):** three vertical dots in `{colors.ink-secondary}` on the right of a My Items row, a 48 px target with an accessible name. While its menu is open, the dots sit on a 34 px `{colors.primary-tint}` circle and the row gets a 2 px `{colors.primary}` border. The menu is a white bottom sheet, radius 22 px, with a grab handle, the item name as a bold 18 px title and full-width 52 px buttons, radius 12 px: **Edit** filled `{colors.primary}`, **Delete item** white with a 2 px `{colors.danger}` border and `{colors.danger}` text (MI19 mockups).
@@ -522,7 +530,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 - **Helper text:** grey 12.5 px text in `{colors.ink-secondary}` directly under the field card (MI19 mockups).
 - **Delete item button (Edit item form):** full width, 52 px, white with a 2 px `{colors.danger}` border and `{colors.danger}` text, above the sticky Save bar (MI19 mockups).
 - **Generate link / Copy link control** (Estimate and Invoice): the Provider generates the Customer link and copies it to share outside the app (MVP Scope v1.1 Send an estimate, Send an invoice). Its look and the link-copied message aren't in the sources `[OPEN — OQ-62]`.
-- **Mark as paid in cash** (Invoice): the action that marks an Invoice Paid (MVP Scope v1.1 Invoice status). Its look isn't in the sources `[OPEN — OQ-62]`; its behaviour details are open `[OPEN — OQ-51]`.
+- **Paid in cash** (Invoice): a full-width secondary (outlined) button under Total on every Pending Invoice, also after **Generate link**; it opens the pop-up "Paid in cash?" with **Yes, paid** (primary) and **Cancel**. A Paid Invoice shows a "Paid in cash MM/DD/YYYY" or "Paid MM/DD/YYYY" row under Total, in green (MVP Scope v1.1 Invoice status; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026).
 - **Send confirmation sheet:** **out of the MVP**: Documents aren't emailed (MVP Scope v1.1 Send an estimate, Send an invoice). Was: a bottom sheet with:
   - the title "Send Estimate E-0001?" or "Send Invoice I-0001?";
   - the recipient's email in `{typography.body-strong}`;
@@ -533,27 +541,24 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 
 ### Documents and money
 
-- **Document header** (Customer pages and the Provider preview), in this order:
+- **Document header** (Customer pages, the Estimate form and the Estimate screen, which look like the Customer's page: E4S 4.1, 4.6), in this order:
   1. The Provider's logo (max 56 px tall), or a 48 px initials monogram in `{colors.primary-tint}` with `{colors.primary}` letters.
   2. The business name in `{typography.title}`.
   3. **All** phone numbers as tappable links, and the address if set, in `{typography.meta}` (FR-4).
   4. A divider.
   5. The Document title and number in `{typography.title}`: "Estimate E-0001" or "Invoice I-0001".
-  6. "Issued 10/27/2026" in meta, plus "Due on receipt" on Invoices (FR-40).
+  6. "Created 10/27/2026" in meta, plus "Due on receipt" on Invoices: "Created 11/21/2026 · Due on receipt" (FR-40; E4S; client meeting #4, 4 Dec 2026).
   7. The Customer block: "For Linda Moore", then her address and phone, in body (MVP Scope v1.1 Estimate card, Invoice card).
 
   MVP Scope v1.1 lists the header as the provider name, phone number and address, and the Customer info as name, address and phone. Whether the Provider's logo and email stay in the header and whether the Customer's email is dropped are open `[OPEN — OQ-57]`.
 - **Line items on Customer pages:** each Line item shows its S / M mark and whether it's taxable (MVP Scope v1.1 Estimate card, Invoice card). The look isn't in the sources `[OPEN — OQ-62]`.
 - **Totals block:** a subtle grey panel. Subtotal and tax rows (with the tax name and %) in `{typography.amount}`, and the **Total** in `{typography.amount-large}`, right-aligned.
-- **Customer action buttons** (C-01, C-02): **Approve** and **Pay $150.00** are primary buttons, full width, with the amount in the label. **Reject** is a secondary button. After the first tap, the confirming button ("Yes, approve", "Send to Frank") replaces it in the same spot. **Pay $150.00** opens the Payment page with **Pay** and **Cancel** (MVP Scope v1.1 Customer pays the invoice).
+- **Customer action buttons** (C-01, C-02): **Approve** and **Pay $150.00** are primary buttons, full width, with the amount in the label. **Reject** is a secondary (outlined) button, next to Approve on C-01 and next to **Pay** on C-02 (client meeting #4, 4 Dec 2026). After the first tap, the confirming button ("Yes, approve", "Send to Frank") replaces it in the same spot. **Pay $150.00** opens the Payment page with **Pay** and **Cancel** (MVP Scope v1.1 Customer pays the invoice).
 - **Payment page** (C-03, simulated): a simple page with **Pay** and **Cancel** (MVP Scope v1.1 Customer pays the invoice). Its look and texts aren't in the sources `[OPEN — OQ-62]`.
 - **"Pay directly" box:** **out of the MVP**: every Invoice link has **Pay {total}**, which opens the Payment page (MVP Scope v1.1 Invoice (Customer's flow)). Was: on C-02, when online payment isn't offered, a subtle panel with "Pay Frank's Heating & Air directly", the phone number as a large tappable link in `{typography.amount}`, and a "Call" secondary button.
 - **Message-only Customer page** (C-04): the Document header with business details only (no prices), then one sentence in `{typography.title}` and one in body. No buttons except a tappable phone number. The support footer still shows.
 - **Support footer** (every Customer page, FR-65; there are no Customer emails in the MVP) `[OPEN — OQ-54]`: one line in `{typography.meta}`, ink-secondary, above a top border: "Problem with this document? Contact support@{product domain}." It is the only place the product appears `[ASSUMPTION — UX-2]`.
 - **Quoted comment** (the Customer's rejection comment, pinned in the Estimate editor and Document view): an amber-tinted block with a 4 px amber left edge. "Linda asked:" in `{typography.label}`, then her words in body, shown as plain text.
-- **Estimate vs Invoice comparison** (Job detail, FR-23): **out of the MVP** (MVP Scope v1.1: not in the scope).
-  - **Phone:** a stacked list. Each row shows the Line item name, then "Estimate $90.00 → Invoice $120.00", with the old value in ink-secondary. A chip names the change: **Added** (`chip-info`), **Removed** (`chip-neutral`, name struck through) or **Changed** (`chip-warning`). Unchanged lines collapse into one row, "3 items unchanged", which expands on tap. The last row is the difference in `{typography.amount}`: "Invoice is $30.00 more than the estimate".
-  - **Desktop:** two columns, Estimate left and Invoice right, with the chips between them.
 - **Profit figure:** rows in `{typography.amount}`, then the result in `{typography.amount-large}`. The rows are "Invoiced (before tax)" with the Invoice total before tax, and "Expenses" with the Total of Expenses (MVP Scope v1.1 Job profit; BA decision, 24 Nov 2026). Under the result, a lock icon and "Only you see the profit." in `{typography.meta}`, the same lock pattern as "Notes · only you see these" on the Customer card (BA decision, 25 Nov 2026). ("Invoiced, after refunds" and "Payment fees" are Release 2.) The Profit is shown only after an Invoice is added, also on a Canceled Job (BA decision, 24 Nov 2026), where it's calculated as usual from the canceled Invoice's total before tax: Invoiced (the canceled Invoice) − Expenses (BA decision, 25 Nov 2026).
 
   | Case | What the Profit part shows |
@@ -577,7 +582,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
 | Do | Don't |
 |---|---|
 | One blue primary button per screen, in the sticky bar | Two filled buttons side by side, or floating action buttons |
-| A word next to every icon | Icon-only buttons, except Back, the bell, the three-dot button on My Items rows, the **…** button on the Job screen and ✕ on forms and sheets, which have accessible names (BA decision, 24 Nov 2026) |
+| A word next to every icon | Icon-only buttons, except Back, the three-dot button on My Items rows, the **…** button on the Job screen and ✕ on forms and sheets, which have accessible names (BA decision, 24 Nov 2026) |
 | Status = chip word + colour family from the table | Coloured dots, colour-only states, or new chip colours per status |
 | 18 px body, 16 px minimum, scaling with the phone's text size | Small grey hint text that carries information |
 | Dates as 11/06/2026, amounts as $1,234.56, negatives as −$45.00 | "Nov 6", "6/11", or red for refunds |

@@ -7,7 +7,7 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 - **Test accounts:** A `qa+1@[domain]` for most cases; a new account `qa+cp5@[domain]` for TC-1.7-05 (the email is pre-filled only on the first opening). Password `Plumber2026`.
 - **Texts from the app, not from the AC.** The app shows "Add your business name" and "Add your phone number"; AC2 and AC3 say "Add a business name." and "Add at least one phone number.". The cases expect the app's texts; the BA should align the AC.
 - **Logo size.** The app shrinks a big photo itself before it uploads it, so a camera photo over 1 MB is accepted (TC-1.7-06). The "too big" message practically can't be reached from the phone.
-- **Phone wording:** "Enter 10 digits." for a 10-digit number that isn't a real US number (for example `1111111111`) is reported as [BUG-001](../../../bugs/epic-1/1.5-onboarding/BUG-001.md).
+- **Phone wording:** a wrong phone shows "Enter a valid US phone number.". "Enter 10 digits." for a 10-digit number that isn't a real US number (for example `1111111111`) was [BUG-001](../../../bugs/epic-1/1.5-onboarding/BUG-001.md), fixed and closed.
 - **Not tested:** AC8 (sent Documents keep their details: needs Estimates and Invoices, Epics 4 and 5); AC11 (the loading skeleton shows only on a slow connection).
 
 | ID | Title | Covers | Priority |

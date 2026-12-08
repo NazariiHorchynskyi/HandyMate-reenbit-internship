@@ -129,7 +129,7 @@ src/server/
 │   │   ├── UpdateEstimate/, DeleteEstimate/  # Command + handler + result for editing and deleting a Draft; checks run in this order: not found, a stale version (changed elsewhere), not a Draft (estimate.not_draft on id), then for an edit the Line items and the tax rate; a delete that lost its save and finds the Estimate gone counts as deleted
 │   │   ├── EstimateChange.cs, EstimateRuleErrors.cs  # The Line item mapping and the save and read back shared by create and edit; a broken Estimate rule to its code on id
 │   │   ├── GenerateEstimateLink/     # Command + handler + result: not found, not a Draft (estimate.not_draft on id), then GenerateLink; the clock is read once and that moment also decides the link in every read of the answer; saves only when it changed; a lost save is the working link read back (a double tap), not found, or changed elsewhere
-│   │   ├── CreateEstimate/, GetEstimate/  # Command (or Query) + handler; create checks the Job (missing, Canceled, Completed, already has an Estimate), then the Line items, takes the number and saves once; a lost save is already_exists or changed elsewhere, with no repeat
+│   │   ├── CreateEstimate/, GetEstimate/  # Command (or Query) + handler; create checks the Job (missing, Canceled, Completed, already has an Estimate, has an Invoice (job.invoiced)), then the Line items, takes the number and saves once; a lost save is already_exists or changed elsewhere, with no repeat
 │   │   ├── EstimateValidator.cs      # Line item field errors (items[i].field) before anything is saved; ValidateTaxRate gives estimate.tax_rate_required once the item fields are valid
 │   │   ├── IEstimateLinkBuilder.cs   # Port: the full link of an Estimate's Customer page from its token
 │   │   ├── PublicEstimates/          # The Customer's link (Story 4.7): PublicEstimateQueryHandler (document and version; one place for the 404 estimate.link_expired and 410 estimate.canceled, order: token shape, find, Canceled, answered, Draft needs a working link), IPublicEstimateReader port (find by token), the Customer view and state models, PublicEstimateResult;
@@ -144,6 +144,7 @@ src/server/
 │   │   │                             # Command (or Query) + handler for each use case; create, edit and the status changes read the saved Job back
 │   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit), JobList (today + rows)
 │   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
+│   │   ├── IJobInvoiceReader.cs      # Port: whether a Job has an Invoice (NoJobInvoiceReader in Infrastructure answers false until Epic 5)
 │   │   ├── JobStatusRuleErrors.cs, JobRuleErrors.cs  # A broken status rule, or a broken edit or delete rule (public), to its code on id
 │   │   ├── JobChange.cs              # The shared save and read back of an edit or a status change (a Job deleted meanwhile is not found)
 │   │   ├── JobChangeResult.cs, JobChangeStatus.cs  # Outcomes of editing a Job, canceling it or moving it to Active (an error on id is the Job's state)
@@ -154,7 +155,7 @@ src/server/
 │   │   ├── OneLineTextValidator.cs   # The one-line text check shared by the description and the Visit purpose
 │   │   ├── VisitRuleErrors.cs        # Turns a broken Job rule (VisitRuleException) into its error code and field
 │   │   ├── VisitChangeResult.cs, VisitChangeStatus.cs, VisitDeleteResult.cs, VisitDeleteStatus.cs  # Outcomes of adding, updating and deleting a Visit
-│   │   └── JobInput.cs, JobDetails.cs (with the Estimate summary), CreateJobResult.cs, JobError.cs, JobErrorCodes.cs, IJobRepository.cs
+│   │   └── JobInput.cs, JobDetails.cs (with the Estimate summary), CreateJobResult.cs, JobError.cs, JobErrorCodes.cs (with job.invoiced), IJobRepository.cs
 │   ├── Email/                        # IEmailSender port, EmailMessage, ConfirmationEmail, PasswordResetEmail, PasswordChangedEmail
 │   ├── Persistence/IUnitOfWork.cs
 │   └── Status/                       # StatusService and its ports (app info, database status)
@@ -182,6 +183,7 @@ src/server/
 │   │   ├── PublicEstimateReader.cs   # The only reader that ignores the Provider isolation filter (Estimates, Jobs, Providers): finds an Estimate by its link token (exact, case-sensitive) and projects the Customer view with the live Job title and company block
 │   │   ├── PublicEstimateRepository.cs  # The one writer without a signed-in Provider: finds the Estimate by its token (tracked, ignoring the filter), then AppDbContext.ActAsProvider (its only caller, pinned by an architecture test) so the save guard checks the answer and its event
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
+│   │   ├── NoJobInvoiceReader.cs     # IJobInvoiceReader until Epic 5: no Job has an Invoice yet
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
 │   ├── Auth/                         # JwtTokenService, RefreshTokenStore, JwtSettings (+ validator)

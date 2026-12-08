@@ -69,7 +69,6 @@
             #duplicateMessage
             variant="warning"
             announce="alert"
-            [centerActions]="true"
             [actionLabel]="duplicateActionLabel()"
             [actionLink]="duplicateLink()"
             (action)="chooseExisting()"
@@ -178,7 +177,7 @@
             [disabled]="busy()"
             (click)="addAddress()"
           >
-            + Add address
+            Add address
           </button>
         }
       </div>
