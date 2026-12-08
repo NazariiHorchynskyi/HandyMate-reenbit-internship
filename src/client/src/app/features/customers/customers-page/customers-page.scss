@@ -42,7 +42,6 @@
   @include typography('button');
 
   display: inline-flex;
-  gap: var(--spacing-2);
   align-items: center;
   min-height: var(--spacing-tap-target);
   padding: var(--spacing-2) var(--spacing-4);

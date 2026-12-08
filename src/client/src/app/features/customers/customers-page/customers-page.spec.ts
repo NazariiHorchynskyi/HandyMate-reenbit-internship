@@ -221,6 +221,29 @@ describe('CustomersPage', () => {
     expect(query<HTMLInputElement>('#customer-name')!.value).toBe('');
   });
 
+  it('shows the Clear search button only with text; a tap empties the field, shows every customer and focuses the field (BUG-015)', async () => {
+    create(of({ items: ITEMS, archivedCount: 0 }));
+    await settle();
+    const clear = () => query<HTMLButtonElement>('button[aria-label="Clear search"]');
+    expect(clear()).toBeNull();
+
+    await search('lee');
+    expect(rowNames()).toEqual(['Mike Lee']);
+    expect(clear()).not.toBeNull();
+    expect(clear()?.type).toBe('button');
+
+    clear()!.click();
+    await settle();
+
+    const field = query<HTMLInputElement>('#customer-search')!;
+    expect(field.value).toBe('');
+    expect(rowNames()).toEqual(['Ana Ruiz', 'José Ortiz', 'Mike Lee']);
+    expect(counter()).toBe('3 customers');
+    expect(document.activeElement).toBe(field);
+    expect(clear()).toBeNull();
+    expect(listCustomers).toHaveBeenCalledTimes(1);
+  });
+
   it('with no customers shows the empty state and New customer', async () => {
     create(of({ items: [], archivedCount: 0 }));
     await settle();
@@ -493,6 +516,21 @@ describe('CustomersPage search in the URL', () => {
     await type('');
     await wait(SEARCH_URL_DELAY_MS);
     expect(url()).toBe('/customers');
+  });
+
+  it('Clear search takes ?q= out of the URL (BUG-015)', async () => {
+    await harness.navigateByUrl('/customers?q=lee');
+    await wait(0);
+    expect(rowNames()).toEqual(['Mike Lee']);
+
+    root().querySelector<HTMLButtonElement>('button[aria-label="Clear search"]')!.click();
+    await wait(0);
+    expect(field().value).toBe('');
+    expect(rowNames()).toHaveLength(3);
+
+    await wait(SEARCH_URL_DELAY_MS);
+    expect(url()).toBe('/customers');
+    expect(field().value).toBe('');
   });
 
   it('opens with the search of ?q=, and the tab bar link without q clears it', async () => {

@@ -47,7 +47,6 @@
   display: flex;
   gap: var(--spacing-3);
   align-items: center;
-  justify-content: space-between;
   min-height: var(--spacing-row-min-height);
   padding-inline: var(--spacing-margin-mobile);
   color: var(--color-ink-primary);
@@ -57,8 +56,20 @@
     background-color: var(--color-surface-sunken);
   }
 
-  app-icon {
+  // The blue line icon on the left (Story 1.6, mockup 1); › stays gray.
+  .row-icon {
+    color: var(--color-primary);
+  }
+
+  .chevron {
     color: var(--color-ink-secondary);
+  }
+
+  // The name takes the room between the icons and wraps when it is long, so › stays at the right end.
+  .label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: break-word;
   }
 }
 

@@ -97,7 +97,8 @@ public sealed class AddEstimateAnswerMigrationTests
             SELECT TABLE_NAME AS [Table], COLUMN_NAME AS Name, DATA_TYPE AS DataType, IS_NULLABLE AS IsNullable,
                    CAST(CHARACTER_MAXIMUM_LENGTH AS int) AS MaxLength
             FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_NAME = 'EstimateEvents'
+            -- The Email* columns of EstimateEvents come with AddEstimateEventEmail (4.10-T1) and are checked by its own test.
+            WHERE (TABLE_NAME = 'EstimateEvents' AND COLUMN_NAME NOT LIKE 'Email%')
                OR (TABLE_NAME = 'Estimates' AND COLUMN_NAME IN ('ApprovedOn', 'NotApprovedOn', 'CustomerComment'))
             ORDER BY CASE TABLE_NAME WHEN 'Estimates' THEN 0 ELSE 1 END, COLUMN_NAME
             """)

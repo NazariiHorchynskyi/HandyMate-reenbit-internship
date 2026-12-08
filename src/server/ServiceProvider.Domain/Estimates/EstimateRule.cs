@@ -11,4 +11,7 @@ public enum EstimateRule
 
     /// <summary>The Customer already answered the Estimate (Approved or Not approved), so it can't be answered again (Story 4.8, Design Note 4.8-T1).</summary>
     AlreadyAnswered,
+
+    /// <summary>The Estimate is not Not approved (a Draft, Approved or Canceled), so it can't be revised (Story 4.11, Design Note 4.11-T1).</summary>
+    NotRevisable,
 }

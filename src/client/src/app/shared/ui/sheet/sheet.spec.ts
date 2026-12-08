@@ -11,6 +11,7 @@ import { Sheet } from './sheet';
         heading="New thing"
         [dirty]="dirty()"
         [compact]="compact()"
+        [titleAtStart]="titleAtStart()"
         (closeRequested)="requests = requests + 1; reasons.push($event)"
       >
         <input id="first" aria-label="First" />
@@ -31,6 +32,7 @@ class Host {
   readonly dirty = signal(false);
   readonly withInitial = signal(false);
   readonly compact = signal(false);
+  readonly titleAtStart = signal(false);
   requests = 0;
   readonly reasons: string[] = [];
 }
@@ -211,6 +213,26 @@ describe('Sheet', () => {
       key(el('#first'), 'Escape');
       el('.close').click();
       expect(fixture.componentInstance.requests).toBe(2);
+    });
+  });
+
+  describe('titleAtStart (Design Note 4.8-T2)', () => {
+    it('marks a compact sheet for a left-aligned title, and leaves the centred title otherwise', async () => {
+      await openSheet((host) => {
+        host.compact.set(true);
+        host.titleAtStart.set(true);
+      });
+      expect(el('app-sheet').classList.contains('title-at-start')).toBe(true);
+      fixture.destroy();
+      document.body.innerHTML = '';
+
+      await openSheet((host) => host.compact.set(true));
+      expect(el('app-sheet').classList.contains('title-at-start')).toBe(false);
+      fixture.destroy();
+      document.body.innerHTML = '';
+
+      await openSheet((host) => host.titleAtStart.set(true));
+      expect(el('app-sheet').classList.contains('title-at-start')).toBe(false);
     });
   });
 

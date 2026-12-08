@@ -138,7 +138,7 @@ To resolve the conflicts of the pull request from `feature/3.6-delete-edit-job` 
 **Reload in the Visit sheet** was the last place where a failed read showed "Couldn't load. Check your signal and try again." as a banner, inside the sheet, with **Try again** (3.3-T3). It now works like Edit job and like a `404` on a Visit Save:
 - the sheet closes, the banner of an earlier failed status change goes, and the Job is read again with `job.reload()`;
 - a failed read is the centred load error, and a `404` is "This job no longer exists.";
-- the typed values are dropped at once, as they already were in Edit job (developer decision, 1 Dec 2026).
+- the typed values are dropped at once, as they already were in Edit job (developer decision, 1 Dec 2026). This is also the case when the read then fails with no signal: the Provider sees the centred load error and types the Visit again after Try again. For a `409` the typed values were stale anyway; the old flow kept them only until the read answered.
 
 This removes code that only served the old path: `JOB_LOAD_ERROR_MESSAGE` and the page's `reloading` signal in `job-page.ts`, and the `reloading` input, `busy` and the `'reload-again'` banner action of `VisitSheet`. The customer and item forms keep their own `'reload-again'`, because those reload a form, not a screen.
 

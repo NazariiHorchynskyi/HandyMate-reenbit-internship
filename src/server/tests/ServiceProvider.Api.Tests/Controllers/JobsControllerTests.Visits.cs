@@ -557,7 +557,7 @@ public sealed partial class JobsControllerTests
     private static Guid[] VisitIdsOf(JsonElement job) => [.. VisitsOf(job).Select(visit => visit.GetProperty("id").GetGuid())];
 
     /// <summary>Makes a Customer and a Job of the Provider with these Visits, and returns the created Job as the API answered.</summary>
-    private static async Task<JsonElement> CreateJobWithVisitsAsync(HttpClient client, SignedUpProvider provider, params object[] visits)
+    internal static async Task<JsonElement> CreateJobWithVisitsAsync(HttpClient client, SignedUpProvider provider, params object[] visits)
     {
         var customerId = await CreateCustomerAsync(client, provider);
         using var created = await SendAsync(client, provider, HttpMethod.Post, JobsUrl, new { customerId, description = "Fix kitchen sink", visits });

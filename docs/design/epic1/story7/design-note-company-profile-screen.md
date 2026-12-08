@@ -9,7 +9,7 @@ Client only. The endpoints, the contract and the codes exist (1.5-T1, 1.7-T1, 1.
 Reused: the shell header and ← Back, `<app-screen-state>`, `<app-banner>`, `<app-field-error>`, `<app-sticky-action-bar>`, `ToastService`, `CurrentUserService`, `ProvidersClient`, Signal Forms and the name and phone rules of the onboarding page.
 
 - **Navigation:** the row "Company profile" in More (above Account) and the route `/more/company-profile`.
-- **Screen:** Business name\*, Phone\* (one, or two with **+ Add phone**), Address, Company email and Logo, each in a card; **Save** in the sticky bar.
+- **Screen:** Business name\*, Phone\* (one, or two with **Add phone**), Address, Company email and Logo, each in a card; **Save** in the sticky bar.
 - **Saving:** field errors under the field; "Saved." toast (6 s) and the Documents header preview; danger banner with **Try again**; "changed on another device" banner with **Reload**.
 - **Toast must not cover text:** "Saved." never hides any text, field, button or the preview. The "Saved" board has it over the content, which is wrong; the screen reserves space for it (section 2).
 - **Logo:** upload, replace, remove (JPG or PNG, up to 1 MB), staged on the screen and sent with Save.
