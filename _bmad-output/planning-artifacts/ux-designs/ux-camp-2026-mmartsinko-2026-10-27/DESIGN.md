@@ -265,9 +265,9 @@ components:
     scrimColor: '{colors.scrim}'
     scrimOpacity: '0.45'
   toast:
-    backgroundColor: '{colors.surface-base}'
-    textColor: '{colors.ink-primary}'
-    typography: '{typography.body-strong}'
+    backgroundColor: '{colors.ink-primary}'
+    textColor: '{colors.ink-on-primary}'
+    typography: '{typography.body}'
     rounded: '{rounded.md}'
     padding: '{spacing.3} {spacing.4}'
   skeleton:
@@ -415,7 +415,7 @@ The app is flat. Structure comes from white cards on a subtle grey background an
 - the sticky action bar: `{components.sticky-action-bar.shadow}`;
 - bottom sheets: `{components.bottom-sheet.shadow}`, with the scrim;
 - dialogs: the scrim only;
-- toasts: a soft shadow; the white card floats above the content (BA decision, 8 Dec 2026; was: no shadow, a dark fill).
+- toasts: no shadow; their dark fill separates them.
 
 ## Shapes
 
@@ -519,7 +519,7 @@ The payment method isn't a chip. It's meta text after the Paid chip. The MVP met
   - the cross has a tap area of at least 48 px.
 
   This applies to Customers, Archived customers, Choose customer, My Items and Choose items. On Jobs only the magnifier and the cross follow it for now; its label and hint stay as they are.
-- **Toast:** a white card with a soft shadow and bold 18 px text, at the bottom above the sticky action bar, `{rounded.md}`; it disappears by itself after 6 seconds. A success toast has a 24 px green circle with a white tick on the left ("Saved.", "Link copied."); an information toast has a blue circle with a white "i" (a tap on a greyed-out **Add invoice** or **Add estimate**); a failure or a notice has no icon ("Couldn't open. Check your signal and try again.", "Coming soon"). Text only, never a button (BA decision, 8 Dec 2026; was: a dark ink block with white text).
+- **Toast:** a dark ink block with white 18 px text, at the bottom above the sticky action bar, `{rounded.md}`. Text only, never a button.
 - **Confirm dialog:** a centred white panel on a 35 % `{colors.scrim}`, radius 18 px. A bold 17 px title, one line of body text 13.5 px in `{colors.ink-secondary}`, then two buttons.
   - *Destructive actions (delete, cancel):* the two buttons are stacked, full width, 46 px tall, radius 12 px: the keep button on top, filled `{colors.primary}` with white bold text and in focus (for example "Keep item", "Keep invoice", "Keep estimate"), and the action below it, white with a 2 px `{colors.danger}` border and bold `{colors.danger}` text (for example "Delete") (MI19 mockups; client meeting #4, 4 Dec 2026; BA decision, 7 Dec 2026). Was: side by side, keep button on the left.
   - *Other confirmations:* the action (primary) on top and "Not yet" (secondary) under it.
