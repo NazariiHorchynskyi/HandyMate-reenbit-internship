@@ -21,6 +21,9 @@ p {
   @include typography('label');
 }
 
+// The server keeps the line breaks of the comment: they show as line breaks (Design Note 4.8-T2, risk 10).
 .comment {
   @include typography('body');
+
+  white-space: pre-line;
 }

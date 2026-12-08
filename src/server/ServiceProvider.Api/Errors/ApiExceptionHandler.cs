@@ -6,7 +6,9 @@ namespace ServiceProvider.Api.Errors;
 
 /// <summary>
 /// Turns any unhandled exception into a 500 problem response without leaking details; the exception is only logged. A body
-/// over the size limit of its endpoint is the one exception that is the client's: the bare 400 <c>validation.failed</c>.
+/// over the size limit of its endpoint is the one exception that is the client's: 400 <c>validation.failed</c>, with the field
+/// error of an endpoint marked <see cref="OverSizeLimitFieldErrorAttribute"/> (reject's <c>estimate.comment_too_long</c> on
+/// <c>comment</c>), bare on any other.
 /// </summary>
 internal sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> logger) : IExceptionHandler
 {
@@ -17,11 +19,13 @@ internal sealed partial class ApiExceptionHandler(ILogger<ApiExceptionHandler> l
         ApiProblemDetails problem;
 
         // A JSON body over the endpoint's [RequestSizeLimit] (or the server's default) fails while it is read, and the JSON
-        // formatter lets that through instead of adding a model error. It is answered as an unreadable body. A form over the
-        // limit (the logo upload) does not come here: InvalidModelStateResponseFactory answers it.
+        // formatter lets that through instead of adding a model error. It gets the same answer as InvalidModelStateResponseFactory
+        // gives a form over the limit (the logo upload, which does not come here): the endpoint's field error, or the bare one.
         if (exception is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge })
         {
-            problem = ApiProblems.ValidationFailed();
+            problem = DependencyInjection.OverSizeLimitFieldError(httpContext) is { } fieldError
+                ? ApiProblems.ValidationFailed([fieldError])
+                : ApiProblems.ValidationFailed();
         }
         else
         {

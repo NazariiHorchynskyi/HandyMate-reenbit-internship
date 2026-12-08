@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { NEVER, Observable, Subject, of, throwError } from 'rxjs';
+import { NEVER, Observable, Subject, TimeoutError, of, throwError } from 'rxjs';
 import {
   ApiProblemDetailsCode,
   PublicEstimateResponse,
@@ -19,6 +19,7 @@ import {
   TOKEN,
   controlsNamed,
   inOrder,
+  isInactive,
   publicEstimate,
   text,
 } from '../estimates.testing';
@@ -57,6 +58,17 @@ describe('CustomerEstimatePage', () => {
   let getPublicEstimateVersion: ReturnType<
     typeof vi.fn<(token: string) => Observable<PublicEstimateVersionResponse>>
   >;
+  let approvePublicEstimate: ReturnType<
+    typeof vi.fn<(token: string, body: { version: number }) => Observable<PublicEstimateResponse>>
+  >;
+  let rejectPublicEstimate: ReturnType<
+    typeof vi.fn<
+      (
+        token: string,
+        body: { version: number; comment: string },
+      ) => Observable<PublicEstimateResponse>
+    >
+  >;
   let visibility: DocumentVisibilityState;
 
   beforeEach(async () => {
@@ -69,6 +81,8 @@ describe('CustomerEstimatePage', () => {
     });
     getPublicEstimate = vi.fn(() => of(publicEstimate()));
     getPublicEstimateVersion = vi.fn(() => of({ version: 3 }));
+    approvePublicEstimate = vi.fn(() => of(publicEstimate({ approvedOn: '2026-12-02' })));
+    rejectPublicEstimate = vi.fn(() => of(publicEstimate({ notApprovedOn: '2026-12-02' })));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -77,7 +91,12 @@ describe('CustomerEstimatePage', () => {
         ]),
         {
           provide: PublicEstimatesClient,
-          useValue: { getPublicEstimate, getPublicEstimateVersion },
+          useValue: {
+            getPublicEstimate,
+            getPublicEstimateVersion,
+            approvePublicEstimate,
+            rejectPublicEstimate,
+          },
         },
       ],
     });
@@ -95,6 +114,8 @@ describe('CustomerEstimatePage', () => {
 
   async function settle(): Promise<void> {
     for (let i = 0; i < 3; i++) {
+      // A macrotask lets the chained reads of a failed answer finish (promises are not tracked by whenStable).
+      await new Promise<void>((resolve) => setTimeout(resolve));
       harness.detectChanges();
       await harness.fixture.whenStable();
     }
@@ -109,6 +130,13 @@ describe('CustomerEstimatePage', () => {
     expect(control, name).toBeTruthy();
     control!.click();
     await settle();
+  }
+
+  /** The scrim under `selector`, which must be there. */
+  function scrimOf(selector: string): HTMLElement {
+    const scrim = root().querySelector<HTMLElement>(selector);
+    expect(scrim, selector).not.toBeNull();
+    return scrim!;
   }
 
   /** Moves the faked clock on by `ms` and lets the checks it started answer. */
@@ -348,17 +376,16 @@ describe('CustomerEstimatePage', () => {
   });
 
   describe('the answer', () => {
-    it('with no answer yet, shows Reject and Approve, and a tap on them sends nothing (until 4.8 and 4.9)', async () => {
+    it('with no answer yet, shows Reject and Approve, and no dialog or sheet until one is tapped', async () => {
       await open();
 
       expect(controlsNamed(root(), 'Reject')).toHaveLength(1);
       expect(controlsNamed(root(), 'Approve')).toHaveLength(1);
       expect(text(root())).not.toContain('You approved');
-
-      await tap(controlsNamed(root(), 'Approve')[0], 'Approve');
-      await tap(controlsNamed(root(), 'Reject')[0], 'Reject');
-
-      expect(getPublicEstimate).toHaveBeenCalledOnce();
+      expect(text(root())).not.toContain('You rejected');
+      expect(root().querySelector('[role="alertdialog"], [role="dialog"]')).toBeNull();
+      expect(approvePublicEstimate).not.toHaveBeenCalled();
+      expect(rejectPublicEstimate).not.toHaveBeenCalled();
       expect(TestBed.inject(Router).url).toBe(`/e/${TOKEN}`);
     });
 
@@ -376,7 +403,7 @@ describe('CustomerEstimatePage', () => {
       expect(answerButtons()).toEqual([]);
     });
 
-    it('not approved: the sheet with no buttons and no approved line', async () => {
+    it('rejected: "You rejected this estimate on 12/02/2026." above the sheet, no buttons, no approved line and no comment', async () => {
       getPublicEstimate.mockReturnValue(
         of(publicEstimate({ notApprovedOn: '2026-12-02', customerComment: 'Skip the hedge.' })),
       );
@@ -384,9 +411,678 @@ describe('CustomerEstimatePage', () => {
       await open();
 
       const whole = text(root());
-      expect(whole).toContain('Estimate E-0001');
+      expect(
+        inOrder(whole, ['You rejected this estimate on 12/02/2026.', 'Green Lawn Care', 'Total']),
+        whole,
+      ).toBe(true);
       expect(whole).not.toContain('You approved');
+      expect(whole).not.toContain('Skip the hedge.');
       expect(answerButtons()).toEqual([]);
+    });
+  });
+
+  describe('Approve', () => {
+    function dialog(): HTMLElement | null {
+      return root().querySelector<HTMLElement>('[role="alertdialog"]');
+    }
+
+    async function openDialog(): Promise<HTMLElement> {
+      const approve = controlsNamed(root(), 'Approve')[0];
+      approve.focus();
+      await tap(approve, 'Approve');
+      return dialog()!;
+    }
+
+    it('opens the dialog with the number, the business and the Total, the focus on Not yet, and sends nothing', async () => {
+      await open();
+
+      const shown = await openDialog();
+
+      expect(shown).toBeTruthy();
+      const whole = text(shown);
+      expect(
+        inOrder(whole, [
+          'Approve this estimate?',
+          'Estimate E-0001 from Green Lawn Care',
+          'Total $282.43',
+          'Yes, approve',
+          'Not yet',
+        ]),
+        whole,
+      ).toBe(true);
+      expect(document.activeElement).toBe(controlsNamed(shown, 'Not yet')[0]);
+      expect(approvePublicEstimate).not.toHaveBeenCalled();
+    });
+
+    it('Not yet, Esc and the scrim close it, send nothing and give the focus back to Approve', async () => {
+      await open();
+
+      for (const close of [
+        async () => tap(controlsNamed(dialog()!, 'Not yet')[0], 'Not yet'),
+        async () => {
+          dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          await settle();
+        },
+        async () => tap(scrimOf('app-confirm-dialog .scrim'), 'scrim'),
+      ]) {
+        await openDialog();
+        await close();
+
+        expect(dialog()).toBeNull();
+        expect(document.activeElement).toBe(controlsNamed(root(), 'Approve')[0]);
+      }
+      expect(approvePublicEstimate).not.toHaveBeenCalled();
+    });
+
+    it('Not yet, Esc and the scrim while the answer is on its way leave the dialog open and send once', async () => {
+      const answer = new Subject<PublicEstimateResponse>();
+      approvePublicEstimate.mockReturnValue(answer);
+      await open();
+      const shown = await openDialog();
+      await tap(controlsNamed(shown, 'Yes, approve')[0], 'Yes, approve');
+
+      await tap(controlsNamed(dialog()!, 'Not yet')[0], 'Not yet');
+      dialog()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+      await tap(scrimOf('app-confirm-dialog .scrim'), 'scrim');
+
+      expect(dialog()).toBeTruthy();
+      expect(approvePublicEstimate).toHaveBeenCalledOnce();
+
+      answer.next(publicEstimate({ approvedOn: '2026-12-02', version: 4 }));
+      answer.complete();
+      await settle();
+
+      expect(dialog()).toBeNull();
+      expect(text(root())).toContain('You approved this estimate on 12/02/2026.');
+    });
+
+    it('after 409 changed elsewhere the focus is on Approve; after a successful answer it is on the page', async () => {
+      approvePublicEstimate.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await open();
+      await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+      expect(document.activeElement).toBe(controlsNamed(root(), 'Approve')[0]);
+
+      await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+      expect(text(root())).toContain('You approved this estimate on 12/02/2026.');
+      expect(document.activeElement).toBe(root());
+    });
+
+    it('409 already answered reads the Estimate again and shows that fresh document', async () => {
+      approvePublicEstimate.mockReturnValue(
+        throwError(() => ({
+          ...problem(409, ApiProblemDetailsCode.Estimate_already_answered),
+          answer: { approvedOn: '2026-12-01' },
+        })),
+      );
+      await open();
+      getPublicEstimate.mockReturnValue(
+        of(publicEstimate({ notApprovedOn: '2026-12-03', customerComment: 'No.', version: 5 })),
+      );
+
+      await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+      expect(getPublicEstimate).toHaveBeenCalledTimes(2);
+      expect(text(root())).toContain('You rejected this estimate on 12/03/2026.');
+      expect(answerButtons()).toEqual([]);
+    });
+
+    it.each([
+      { why: 'the read fails', read: () => throwError(() => bare(0)) },
+      { why: 'the read has no answer yet', read: () => of(publicEstimate()) },
+    ])(
+      '409 already answered, and $why: the answer of the problem body is shown',
+      async ({ read }) => {
+        approvePublicEstimate.mockReturnValue(
+          throwError(() => ({
+            ...problem(409, ApiProblemDetailsCode.Estimate_already_answered),
+            answer: { approvedOn: '2026-12-01' },
+          })),
+        );
+        await open();
+        getPublicEstimate.mockReturnValue(read());
+
+        await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+        expect(text(root())).toContain('You approved this estimate on 12/01/2026.');
+        expect(dialog()).toBeNull();
+      },
+    );
+
+    it('409 already answered with no answer anywhere is a failure to try again', async () => {
+      approvePublicEstimate.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Estimate_already_answered)),
+      );
+      await open();
+
+      await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+      expect(dialog()).toBeTruthy();
+      expect(text(dialog()!)).toContain("Couldn't send. Check your signal and try again.");
+      expect(controlsNamed(dialog()!, 'Try again')).toHaveLength(1);
+    });
+
+    it('a timeout reads the Estimate once: an answer there is shown, else the dialog stays with Try again', async () => {
+      approvePublicEstimate.mockReturnValue(throwError(() => new TimeoutError()));
+      await open();
+      getPublicEstimate.mockReturnValue(
+        of(publicEstimate({ approvedOn: '2026-12-02', version: 4 })),
+      );
+
+      await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+      expect(getPublicEstimate).toHaveBeenCalledTimes(2);
+      expect(dialog()).toBeNull();
+      expect(text(root())).toContain('You approved this estimate on 12/02/2026.');
+    });
+
+    it('a timeout whose re-read has no answer keeps the dialog with Try again, and no signal never re-reads', async () => {
+      await open();
+      for (const error of [new TimeoutError(), bare(0)]) {
+        approvePublicEstimate.mockReturnValueOnce(throwError(() => error));
+        const reads = getPublicEstimate.mock.calls.length;
+        await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+        expect(text(dialog()!)).toContain("Couldn't send. Check your signal and try again.");
+        expect(getPublicEstimate.mock.calls.length - reads).toBe(
+          error instanceof TimeoutError ? 1 : 0,
+        );
+        await tap(controlsNamed(dialog()!, 'Not yet')[0], 'Not yet');
+      }
+    });
+
+    it('another 4xx (a 400 on the version) closes the dialog and reads the Estimate again; a 429 keeps it with Try again', async () => {
+      approvePublicEstimate.mockReturnValueOnce(
+        throwError(() => problem(400, ApiProblemDetailsCode.Validation_failed)),
+      );
+      await open();
+
+      await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+      expect(dialog()).toBeNull();
+      expect(getPublicEstimate).toHaveBeenCalledTimes(2);
+      expect(text(root())).not.toContain("Couldn't send");
+      expect(controlsNamed(root(), 'Approve')).toHaveLength(1);
+
+      approvePublicEstimate.mockReturnValueOnce(throwError(() => bare(429)));
+      await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+      expect(text(dialog()!)).toContain("Couldn't send. Check your signal and try again.");
+      expect(getPublicEstimate).toHaveBeenCalledTimes(2);
+    });
+
+    it('an end card or a re-shown document leaves no dialog open', async () => {
+      await open();
+      await openDialog();
+      getPublicEstimateVersion.mockReturnValue(of({ version: 4 }));
+      await wait(VERSION_CHECK_INTERVAL_MS);
+      expect(text(root())).toContain(UPDATED);
+      expect(dialog()).toBeTruthy();
+
+      getPublicEstimate.mockReturnValue(of(publicEstimate({ version: 4 })));
+      controlsNamed(root(), 'Refresh')[0].click();
+      await settle();
+
+      expect(dialog()).toBeNull();
+
+      await openDialog();
+      getPublicEstimateVersion.mockReturnValue(throwError(() => NOT_FOUND));
+      await setVisibility('hidden');
+      await setVisibility('visible');
+
+      expect(text(root())).toBe(EXPIRED);
+      expect(dialog()).toBeNull();
+    });
+
+    it('Yes, approve sends the loaded version once even when tapped twice, then shows the green line and no buttons', async () => {
+      const answer = new Subject<PublicEstimateResponse>();
+      approvePublicEstimate.mockReturnValue(answer);
+      await open();
+      const shown = await openDialog();
+
+      const yes = controlsNamed(shown, 'Yes, approve')[0];
+      await tap(yes, 'Yes, approve');
+      await tap(yes, 'Yes, approve');
+
+      expect(approvePublicEstimate).toHaveBeenCalledOnce();
+      expect(approvePublicEstimate).toHaveBeenCalledWith(TOKEN, { version: 3 });
+      expect(yes.getAttribute('aria-busy')).toBe('true');
+
+      answer.next(publicEstimate({ approvedOn: '2026-12-02', version: 4 }));
+      answer.complete();
+      await settle();
+
+      expect(dialog()).toBeNull();
+      expect(text(root())).toContain('You approved this estimate on 12/02/2026.');
+      expect(answerButtons()).toEqual([]);
+      expect(getPublicEstimate).toHaveBeenCalledOnce();
+    });
+
+    it('409 changed elsewhere: the dialog closes and the banner "This estimate was just updated." with Refresh shows; Refresh reads the latest', async () => {
+      approvePublicEstimate.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await open();
+      await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+      expect(dialog()).toBeNull();
+      expect(text(root())).toContain(UPDATED);
+      expect(controlsNamed(root(), 'Approve')).toHaveLength(1);
+
+      getPublicEstimate.mockReturnValue(of(publicEstimate({ version: 4 })));
+      await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
+
+      expect(getPublicEstimate).toHaveBeenCalledTimes(2);
+      expect(text(root())).not.toContain(UPDATED);
+    });
+
+    it('409 already answered: shows the saved answer, as approved or rejected, with no buttons and no error', async () => {
+      for (const [answer, line] of [
+        [{ approvedOn: '2026-12-01' }, 'You approved this estimate on 12/01/2026.'],
+        [
+          { notApprovedOn: '2026-12-01', customerComment: 'No.' },
+          'You rejected this estimate on 12/01/2026.',
+        ],
+      ] as const) {
+        approvePublicEstimate.mockReturnValue(
+          throwError(() => ({
+            ...problem(409, ApiProblemDetailsCode.Estimate_already_answered),
+            answer,
+          })),
+        );
+        await harness.navigateByUrl('/other');
+        await open();
+        await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+        expect(dialog()).toBeNull();
+        expect(text(root())).toContain(line);
+        expect(text(root())).not.toContain('already answered');
+        expect(answerButtons()).toEqual([]);
+      }
+    });
+
+    it.each([
+      { why: '404', error: NOT_FOUND, card: EXPIRED },
+      { why: '410', error: GONE, card: CANCELED },
+    ])('$why: only the card "$card"', async ({ error, card }) => {
+      approvePublicEstimate.mockReturnValue(throwError(() => error));
+      await open();
+      await tap(controlsNamed(await openDialog(), 'Yes, approve')[0], 'Yes, approve');
+
+      expect(text(root())).toBe(card);
+    });
+
+    it.each([
+      { why: 'no signal', error: bare(0) },
+      { why: '500', error: problem(500, ApiProblemDetailsCode.Server_unexpected) },
+      { why: 'a timeout', error: new TimeoutError() },
+    ])(
+      '$why: the dialog stays with "Couldn\'t send…" and Try again in place of Yes, approve, which sends again',
+      async ({ error }) => {
+        approvePublicEstimate.mockReturnValueOnce(throwError(() => error));
+        await open();
+        const shown = await openDialog();
+
+        await tap(controlsNamed(shown, 'Yes, approve')[0], 'Yes, approve');
+
+        expect(dialog()).toBeTruthy();
+        expect(text(dialog()!)).toContain("Couldn't send. Check your signal and try again.");
+        expect(controlsNamed(dialog()!, 'Yes, approve')).toHaveLength(0);
+
+        await tap(controlsNamed(dialog()!, 'Try again')[0], 'Try again');
+
+        expect(approvePublicEstimate).toHaveBeenCalledTimes(2);
+        expect(dialog()).toBeNull();
+        expect(text(root())).toContain('You approved this estimate on 12/02/2026.');
+      },
+    );
+  });
+
+  describe('Reject', () => {
+    const LONG = 'x'.repeat(1001);
+
+    function sheet(): HTMLElement | null {
+      return root().querySelector<HTMLElement>('[role="dialog"]');
+    }
+
+    function field(): HTMLTextAreaElement {
+      return sheet()!.querySelector('textarea')!;
+    }
+
+    async function typeComment(value: string): Promise<void> {
+      field().value = value;
+      field().dispatchEvent(new Event('input', { bubbles: true }));
+      await settle();
+    }
+
+    async function openSheet(): Promise<HTMLElement> {
+      const reject = controlsNamed(root(), 'Reject')[0];
+      reject.focus();
+      await tap(reject, 'Reject');
+      return sheet()!;
+    }
+
+    function sendButton(): HTMLElement {
+      return controlsNamed(sheet()!, 'Send')[0];
+    }
+
+    it('opens "What would you like changed?" with a text area, the hint and Send, which is inactive while the comment is empty or only spaces', async () => {
+      await open();
+
+      const shown = await openSheet();
+
+      const whole = text(shown);
+      expect(whole).toContain('What would you like changed?');
+      expect(whole).toContain('Required · up to 1,000 characters');
+      expect(field()).toBeTruthy();
+      expect(controlsNamed(shown, 'Close')).toHaveLength(1);
+      expect(isInactive(sendButton())).toBe(true);
+
+      await typeComment('   ');
+      expect(isInactive(sendButton())).toBe(true);
+
+      await typeComment('Skip the hedge.');
+      expect(isInactive(sendButton())).toBe(false);
+      expect(rejectPublicEstimate).not.toHaveBeenCalled();
+    });
+
+    it('Send sends the loaded version and the trimmed comment once, then shows the amber line and no buttons', async () => {
+      const answer = new Subject<PublicEstimateResponse>();
+      rejectPublicEstimate.mockReturnValue(answer);
+      await open();
+      await openSheet();
+      await typeComment('  Skip the hedge.\nCall me first.  ');
+
+      await tap(sendButton(), 'Send');
+      await tap(sendButton(), 'Send');
+
+      expect(rejectPublicEstimate).toHaveBeenCalledOnce();
+      expect(rejectPublicEstimate).toHaveBeenCalledWith(TOKEN, {
+        version: 3,
+        comment: 'Skip the hedge.\nCall me first.',
+      });
+
+      answer.next(publicEstimate({ notApprovedOn: '2026-12-02', version: 4 }));
+      answer.complete();
+      await settle();
+
+      expect(sheet()).toBeNull();
+      expect(text(root())).toContain('You rejected this estimate on 12/02/2026.');
+      expect(answerButtons()).toEqual([]);
+    });
+
+    it('closing with ✕, Esc or the scrim while the answer is on its way leaves the sheet open and sends once', async () => {
+      const answer = new Subject<PublicEstimateResponse>();
+      rejectPublicEstimate.mockReturnValue(answer);
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+      await tap(sendButton(), 'Send');
+
+      await tap(controlsNamed(sheet()!, 'Close')[0], 'Close');
+      sheet()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await settle();
+      await tap(scrimOf('app-sheet .scrim'), 'scrim');
+
+      expect(sheet()).toBeTruthy();
+      expect(rejectPublicEstimate).toHaveBeenCalledOnce();
+
+      answer.next(publicEstimate({ notApprovedOn: '2026-12-02', version: 4 }));
+      answer.complete();
+      await settle();
+
+      expect(sheet()).toBeNull();
+      expect(text(root())).toContain('You rejected this estimate on 12/02/2026.');
+    });
+
+    it('after 409 changed elsewhere the focus is on Reject; after a successful answer it is on the page', async () => {
+      rejectPublicEstimate.mockReturnValueOnce(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+      await tap(sendButton(), 'Send');
+
+      expect(document.activeElement).toBe(controlsNamed(root(), 'Reject')[0]);
+
+      await openSheet();
+      await tap(sendButton(), 'Send');
+
+      expect(text(root())).toContain('You rejected this estimate on 12/02/2026.');
+      expect(document.activeElement).toBe(root());
+    });
+
+    it('shows the error above the hint and the no-signal line with its icon in the footer above Try again', async () => {
+      rejectPublicEstimate.mockReturnValueOnce(throwError(() => bare(0)));
+      await open();
+      await openSheet();
+      await typeComment(LONG);
+      await tap(sendButton(), 'Send');
+
+      expect(
+        inOrder(text(sheet()!), ['This is too long.', 'Required · up to 1,000 characters']),
+      ).toBe(true);
+
+      await typeComment('Skip the hedge.');
+      await tap(sendButton(), 'Send');
+
+      const footer = sheet()!.querySelector<HTMLElement>('.footer')!;
+      expect(inOrder(text(footer), ["Couldn't send.", 'Try again'])).toBe(true);
+      expect(footer.querySelector('[role="alert"] app-icon')).not.toBeNull();
+    });
+
+    it('409 already answered reads the Estimate again and shows that fresh document', async () => {
+      rejectPublicEstimate.mockReturnValue(
+        throwError(() => ({
+          ...problem(409, ApiProblemDetailsCode.Estimate_already_answered),
+          answer: { notApprovedOn: '2026-12-01', customerComment: 'x' },
+        })),
+      );
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+      getPublicEstimate.mockReturnValue(
+        of(publicEstimate({ approvedOn: '2026-12-03', version: 5 })),
+      );
+
+      await tap(sendButton(), 'Send');
+
+      expect(getPublicEstimate).toHaveBeenCalledTimes(2);
+      expect(sheet()).toBeNull();
+      expect(text(root())).toContain('You approved this estimate on 12/03/2026.');
+    });
+
+    it('a timeout with an answer on the re-read shows it; another 4xx closes the sheet and reads again; a 429 keeps it', async () => {
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+
+      rejectPublicEstimate.mockReturnValueOnce(
+        throwError(() => problem(400, ApiProblemDetailsCode.Validation_failed)),
+      );
+      await tap(sendButton(), 'Send');
+      expect(sheet()).toBeNull();
+      expect(getPublicEstimate).toHaveBeenCalledTimes(2);
+
+      await openSheet();
+      rejectPublicEstimate.mockReturnValueOnce(throwError(() => bare(429)));
+      await tap(sendButton(), 'Send');
+      expect(text(sheet()!)).toContain("Couldn't send. Check your signal and try again.");
+
+      rejectPublicEstimate.mockReturnValueOnce(throwError(() => new TimeoutError()));
+      getPublicEstimate.mockReturnValue(
+        of(publicEstimate({ notApprovedOn: '2026-12-02', customerComment: 'x', version: 4 })),
+      );
+      await tap(controlsNamed(sheet()!, 'Try again')[0], 'Try again');
+
+      expect(sheet()).toBeNull();
+      expect(text(root())).toContain('You rejected this estimate on 12/02/2026.');
+    });
+
+    it('an end card leaves no sheet open', async () => {
+      await open();
+      await openSheet();
+      getPublicEstimateVersion.mockReturnValue(throwError(() => GONE));
+
+      await setVisibility('hidden');
+      await setVisibility('visible');
+
+      expect(text(root())).toBe(CANCELED);
+      expect(sheet()).toBeNull();
+    });
+
+    it('sends markup as text and never renders it as HTML', async () => {
+      await open();
+      await openSheet();
+      await typeComment('<img src=x onerror=alert(1)><b>no</b>');
+
+      await tap(sendButton(), 'Send');
+
+      expect(rejectPublicEstimate).toHaveBeenCalledWith(TOKEN, {
+        version: 3,
+        comment: '<img src=x onerror=alert(1)><b>no</b>',
+      });
+      expect(root().querySelector('img, b')).toBeNull();
+    });
+
+    it('over 1,000 characters after trimming: "This is too long. Please shorten it." under the field and nothing is sent; 1,000 is sent', async () => {
+      await open();
+      await openSheet();
+
+      await typeComment(`  ${LONG}  `);
+      await tap(sendButton(), 'Send');
+
+      expect(text(sheet()!)).toContain('This is too long. Please shorten it.');
+      expect(field().getAttribute('aria-invalid')).toBe('true');
+      expect(rejectPublicEstimate).not.toHaveBeenCalled();
+
+      await typeComment(`  ${'x'.repeat(1000)}  `);
+      expect(text(sheet()!)).not.toContain('This is too long.');
+      await tap(sendButton(), 'Send');
+
+      expect(rejectPublicEstimate).toHaveBeenCalledOnce();
+    });
+
+    it('✕, Esc, and the scrim close it, send nothing, give the focus to Reject, and the text is back on reopen', async () => {
+      await open();
+
+      for (const close of [
+        async () => tap(controlsNamed(sheet()!, 'Close')[0], 'Close'),
+        async () => {
+          sheet()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          await settle();
+        },
+        async () => tap(scrimOf('app-sheet .scrim'), 'scrim'),
+      ]) {
+        await openSheet();
+        if (field().value === '') {
+          await typeComment('Skip the hedge.');
+        }
+        await close();
+
+        expect(sheet()).toBeNull();
+        expect(document.activeElement).toBe(controlsNamed(root(), 'Reject')[0]);
+
+        await openSheet();
+        expect(field().value).toBe('Skip the hedge.');
+        expect(document.activeElement).toBe(field());
+      }
+      expect(rejectPublicEstimate).not.toHaveBeenCalled();
+    });
+
+    it('409 changed elsewhere: the sheet closes and the banner shows, the comment kept', async () => {
+      rejectPublicEstimate.mockReturnValue(
+        throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
+      );
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+
+      await tap(sendButton(), 'Send');
+
+      expect(sheet()).toBeNull();
+      expect(text(root())).toContain(UPDATED);
+      expect(controlsNamed(root(), 'Refresh')).toHaveLength(1);
+      await openSheet();
+      expect(field().value).toBe('Skip the hedge.');
+    });
+
+    it('409 already answered: shows the saved answer with no buttons', async () => {
+      rejectPublicEstimate.mockReturnValue(
+        throwError(() => ({
+          ...problem(409, ApiProblemDetailsCode.Estimate_already_answered),
+          answer: { approvedOn: '2026-12-01' },
+        })),
+      );
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+
+      await tap(sendButton(), 'Send');
+
+      expect(sheet()).toBeNull();
+      expect(text(root())).toContain('You approved this estimate on 12/01/2026.');
+      expect(answerButtons()).toEqual([]);
+    });
+
+    it('410: only "This estimate was canceled."', async () => {
+      rejectPublicEstimate.mockReturnValue(throwError(() => GONE));
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+
+      await tap(sendButton(), 'Send');
+
+      expect(text(root())).toBe(CANCELED);
+    });
+
+    it.each([
+      ApiProblemDetailsCode.Estimate_comment_too_long,
+      ApiProblemDetailsCode.Estimate_comment_required,
+    ])('400 %s on comment: its message under the field, the sheet stays', async (code) => {
+      rejectPublicEstimate.mockReturnValue(
+        throwError(() => ({
+          ...problem(400, ApiProblemDetailsCode.Validation_failed),
+          errors: [{ field: 'comment', code }],
+        })),
+      );
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+
+      await tap(sendButton(), 'Send');
+
+      expect(sheet()).toBeTruthy();
+      expect(text(sheet()!)).toContain(
+        code === ApiProblemDetailsCode.Estimate_comment_too_long
+          ? 'This is too long. Please shorten it.'
+          : 'Please tell us what to change.',
+      );
+      expect(text(sheet()!)).not.toContain("Couldn't send");
+    });
+
+    it('no signal: the sheet stays with "Couldn\'t send…" and Try again in place of Send, the comment stays, and Try again sends again', async () => {
+      rejectPublicEstimate.mockReturnValueOnce(throwError(() => bare(0)));
+      await open();
+      await openSheet();
+      await typeComment('Skip the hedge.');
+
+      await tap(sendButton(), 'Send');
+
+      expect(text(sheet()!)).toContain("Couldn't send. Check your signal and try again.");
+      expect(controlsNamed(sheet()!, 'Send')).toHaveLength(0);
+      expect(field().value).toBe('Skip the hedge.');
+
+      await tap(controlsNamed(sheet()!, 'Try again')[0], 'Try again');
+
+      expect(rejectPublicEstimate).toHaveBeenCalledTimes(2);
+      expect(sheet()).toBeNull();
+      expect(text(root())).toContain('You rejected this estimate on 12/02/2026.');
     });
   });
 

@@ -59,6 +59,7 @@ const ESTIMATE: EstimateResponse = {
   link: undefined,
   linkExpiresAt: undefined,
   approvedOn: undefined,
+  notApprovedOn: undefined,
   customerComment: undefined,
   items: ITEMS.map(
     (item, index) => ({ ...item, id: `i-${index}` }) as EstimateResponse['items'][0],

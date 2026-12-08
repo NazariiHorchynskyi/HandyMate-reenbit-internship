@@ -96,6 +96,99 @@ class ClosableHost {
   cancelled = 0;
 }
 
+@Component({
+  imports: [ConfirmDialog],
+  template: `
+    <app-confirm-dialog heading="Approve this estimate?" actionLabel="Yes, approve">
+      <p id="slot">Estimate <strong>E-0001</strong></p>
+    </app-confirm-dialog>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class SlotHost {}
+
+@Component({
+  imports: [ConfirmDialog],
+  template: `
+    <app-confirm-dialog heading="Approve this estimate?" actionLabel="Yes, approve">
+      @if (late()) {
+        <p id="late">Total $282.43</p>
+      }
+    </app-confirm-dialog>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class LateSlotHost {
+  readonly late = signal(false);
+}
+
+describe('ConfirmDialog content slot (Design Note 4.8-T2)', () => {
+  it('shows projected content between the title and the buttons, and nothing when none is given', async () => {
+    const fixture = TestBed.createComponent(SlotHost);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('[role=alertdialog]')!;
+    expect([...dialog.children].map((child) => child.className)).toEqual([
+      'title',
+      'content',
+      'buttons',
+    ]);
+    expect(dialog.querySelector('.content #slot')?.textContent).toBe('Estimate E-0001');
+    // The projected content describes the dialog, so a screen reader reads the number and the Total.
+    expect(dialog.getAttribute('aria-describedby')).toBe(dialog.querySelector('.content')!.id);
+    (fixture.nativeElement as HTMLElement).remove();
+
+    const plain = TestBed.createComponent(TitleOnlyHost);
+    document.body.appendChild(plain.nativeElement);
+    plain.detectChanges();
+    await plain.whenStable();
+    expect((plain.nativeElement as HTMLElement).querySelector('.content')?.childNodes).toHaveLength(
+      0,
+    );
+    // With no text and nothing projected there is no description.
+    expect(
+      (plain.nativeElement as HTMLElement)
+        .querySelector('[role=alertdialog]')!
+        .hasAttribute('aria-describedby'),
+    ).toBe(false);
+    (plain.nativeElement as HTMLElement).remove();
+
+    // With a sentence and nothing projected, only the sentence describes it.
+    const worded = TestBed.createComponent(TitleOnlyHost);
+    worded.componentInstance.text.set('It will be hidden.');
+    document.body.appendChild(worded.nativeElement);
+    worded.detectChanges();
+    await worded.whenStable();
+    const wordedDialog = (worded.nativeElement as HTMLElement).querySelector('[role=alertdialog]')!;
+    expect(wordedDialog.getAttribute('aria-describedby')).toBe(
+      wordedDialog.querySelector('.text')!.id,
+    );
+    (worded.nativeElement as HTMLElement).remove();
+  });
+  it('describes the dialog with content that is projected after it opened, and stops when it goes', async () => {
+    const fixture = TestBed.createComponent(LateSlotHost);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('[role=alertdialog]')!;
+    // An `@if` that is false leaves only an empty anchor in the slot: no description.
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+
+    fixture.componentInstance.late.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(dialog.getAttribute('aria-describedby')).toBe(dialog.querySelector('.content')!.id);
+
+    fixture.componentInstance.late.set(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+    (fixture.nativeElement as HTMLElement).remove();
+  });
+});
+
 describe('ConfirmDialog', () => {
   let fixture: ComponentFixture<Host>;
 

@@ -37,6 +37,7 @@ public sealed class GetEstimateQueryHandlerTests
             null,
             null,
             null,
+            null,
             null);
         _reader.GetAsync(estimate.Id, Arg.Any<CancellationToken>()).Returns(estimate);
 

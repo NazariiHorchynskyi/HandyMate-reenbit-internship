@@ -45,22 +45,30 @@ public sealed class PublicEstimateQueryHandler(IPublicEstimateReader reader, Tim
             : Check(found.Status, found.LinkExpiresAt, now, found.Value);
     }
 
-    private static PublicEstimateResult<T> Check<T>(EstimateStatus status, DateTimeOffset? linkExpiresAt, DateTimeOffset now, T value)
-        where T : class
+    /// <summary>
+    /// The checks of an Estimate found by its token, shared with the Customer's answer (Design Note 4.8-T1): Canceled first, then
+    /// an answer (Approved or Not approved) is open whatever the expiry says; only a Draft needs a working link.
+    /// </summary>
+    internal static PublicEstimateOutcome CheckLink(EstimateStatus status, DateTimeOffset? linkExpiresAt, DateTimeOffset now)
     {
         if (status == EstimateStatus.Canceled)
         {
-            return PublicEstimateResult.Canceled<T>();
+            return PublicEstimateOutcome.Canceled;
         }
 
-        // An answer (Approved or Not approved) is shown whatever the expiry says; only a Draft needs a working link.
-        if (status == EstimateStatus.Draft && !EstimateRules.IsLinkWorking(linkExpiresAt, now))
-        {
-            return PublicEstimateResult.LinkExpired<T>();
-        }
-
-        return PublicEstimateResult.Found(value);
+        return status == EstimateStatus.Draft && !EstimateRules.IsLinkWorking(linkExpiresAt, now)
+            ? PublicEstimateOutcome.LinkExpired
+            : PublicEstimateOutcome.Found;
     }
+
+    private static PublicEstimateResult<T> Check<T>(EstimateStatus status, DateTimeOffset? linkExpiresAt, DateTimeOffset now, T value)
+        where T : class =>
+        CheckLink(status, linkExpiresAt, now) switch
+        {
+            PublicEstimateOutcome.Canceled => PublicEstimateResult.Canceled<T>(),
+            PublicEstimateOutcome.LinkExpired => PublicEstimateResult.LinkExpired<T>(),
+            _ => PublicEstimateResult.Found(value),
+        };
 
     private sealed record Found<T>(EstimateStatus Status, DateTimeOffset? LinkExpiresAt, T Value);
 }

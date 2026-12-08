@@ -24,4 +24,13 @@ public static class EstimateErrorCodes
 
     /// <summary>The Customer's link opens a Canceled Estimate (410, Design Note 4.7-T1).</summary>
     public const string Canceled = "estimate.canceled";
+
+    /// <summary>The Customer's link answers an Estimate that is already Approved or Not approved (409, with the saved answer; Design Note 4.8-T1).</summary>
+    public const string AlreadyAnswered = "estimate.already_answered";
+
+    /// <summary>A rejection with an empty comment or one of spaces only, on <c>comment</c> (Design Note 4.8-T1).</summary>
+    public const string CommentRequired = "estimate.comment_required";
+
+    /// <summary>A rejection with a comment over <see cref="Domain.Estimates.EstimateRules.CommentMaxLength"/> characters after trimming, on <c>comment</c> (Design Note 4.8-T1).</summary>
+    public const string CommentTooLong = "estimate.comment_too_long";
 }

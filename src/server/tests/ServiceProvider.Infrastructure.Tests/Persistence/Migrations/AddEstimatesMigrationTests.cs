@@ -56,13 +56,16 @@ public sealed class AddEstimatesMigrationTests
         Assert.Equal(
             [
                 new ColumnRow("Address", "nvarchar", "YES", null),
+                new ColumnRow("ApprovedOn", "date", "YES", null),
                 new ColumnRow("CreatedOn", "date", "NO", null),
+                new ColumnRow("CustomerComment", "nvarchar", "YES", null),
                 new ColumnRow("CustomerName", "nvarchar", "NO", null),
                 new ColumnRow("CustomerPhone", "varchar", "YES", null),
                 new ColumnRow("Id", "uniqueidentifier", "NO", null),
                 new ColumnRow("JobId", "uniqueidentifier", "NO", null),
                 new ColumnRow("LinkExpiresAt", "datetimeoffset", "YES", null),
                 new ColumnRow("LinkToken", "varchar", "YES", null),
+                new ColumnRow("NotApprovedOn", "date", "YES", null),
                 new ColumnRow("Number", "varchar", "NO", null),
                 new ColumnRow("ProviderId", "uniqueidentifier", "NO", null),
                 new ColumnRow("Status", "nvarchar", "NO", null),

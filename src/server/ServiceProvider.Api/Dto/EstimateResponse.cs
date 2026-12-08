@@ -26,6 +26,7 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Link">The full link of the Customer's page, e.g. <c>https://app.example.com/e/{token}</c>, while it works, also on an Estimate that is no longer a Draft; null when never generated, expired, or after the Job was moved back to Active.</param>
 /// <param name="LinkExpiresAt">When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time.</param>
 /// <param name="ApprovedOn">The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null until then.</param>
+/// <param name="NotApprovedOn">The day the Customer rejected the Estimate, in the Provider's time zone (Story 4.9); null until then.</param>
 /// <param name="CustomerComment">The Customer's comment with a rejection (Story 4.9); null until then.</param>
 public sealed record EstimateResponse(
     Guid Id,
@@ -48,6 +49,7 @@ public sealed record EstimateResponse(
     string? Link,
     DateTimeOffset? LinkExpiresAt,
     DateOnly? ApprovedOn,
+    DateOnly? NotApprovedOn,
     string? CustomerComment)
 {
     public static EstimateResponse From(EstimateDetails estimate)
@@ -75,6 +77,7 @@ public sealed record EstimateResponse(
             estimate.Link,
             estimate.LinkExpiresAt,
             estimate.ApprovedOn,
+            estimate.NotApprovedOn,
             estimate.CustomerComment);
     }
 }
