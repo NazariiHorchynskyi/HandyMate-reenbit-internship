@@ -67,6 +67,36 @@ public sealed class GenerateInvoiceLinkCommandHandlerTests
     }
 
     [Fact]
+    public async Task Generate_while_the_link_works_on_an_Invoice_deleted_before_the_read_is_not_found()
+    {
+        _invoice!.GenerateLink(UtcNow.AddDays(-1));
+        _readBack = null;
+
+        var result = await _handler.HandleAsync(new GenerateInvoiceLinkCommand(_invoice.Id), CancellationToken.None);
+
+        Assert.Equal(GenerateInvoiceLinkStatus.NotFound, result.Status);
+        await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // The clock is read once. Here it moves by one tick at each reading and the link expires between the first and the second,
+    // so a second reading would answer Generated with no link.
+    [Fact]
+    public async Task Generate_while_the_link_works_answers_the_link_even_when_it_expires_before_the_clock_is_read_again()
+    {
+        var clock = new SteppingTimeProvider(UtcNow, TimeSpan.FromTicks(1));
+        var handler = new GenerateInvoiceLinkCommandHandler(_repository, _reader, clock);
+        _invoice!.GenerateLink(UtcNow.AddDays(-7).AddTicks(1));
+        var expiresAt = _invoice.LinkExpiresAt!.Value;
+        StubReaderWithLinkWorkingUntil(expiresAt, () => clock.GetUtcNow());
+
+        var result = await handler.HandleAsync(new GenerateInvoiceLinkCommand(_invoice.Id), CancellationToken.None);
+
+        Assert.Equal(GenerateInvoiceLinkStatus.Generated, result.Status);
+        Assert.Equal(ReadBackLink, result.Invoice!.Link);
+        await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task A_missing_or_another_Providers_Invoice_is_not_found_and_saves_nothing()
     {
         _invoice = null;
@@ -132,6 +162,16 @@ public sealed class GenerateInvoiceLinkCommandHandlerTests
         Assert.Equal(GenerateInvoiceLinkStatus.NotFound, result.Status);
     }
 
+    private void StubReaderWithLinkWorkingUntil(DateTimeOffset expiresAt, Func<DateTimeOffset> readClock)
+    {
+        InvoiceDetails At(DateTimeOffset moment) =>
+            Details(InvoiceStatus.Pending, EstimateRules.IsLinkWorking(expiresAt, moment) ? ReadBackLink : null);
+
+        _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => At(readClock()));
+        _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>())
+            .Returns(call => At(call.ArgAt<DateTimeOffset>(1)));
+    }
+
     private static Invoice NewPendingInvoice()
     {
         var provider = Provider.Create(Guid.NewGuid(), UtcNow, "America/Chicago");
@@ -168,4 +208,16 @@ public sealed class GenerateInvoiceLinkCommandHandlerTests
         [],
         link,
         link is null ? null : UtcNow.AddDays(7));
+
+    private sealed class SteppingTimeProvider(DateTimeOffset start, TimeSpan step) : TimeProvider
+    {
+        private DateTimeOffset _next = start;
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            var now = _next;
+            _next += step;
+            return now;
+        }
+    }
 }

@@ -13,10 +13,10 @@ using ServiceProvider.Domain.Providers;
 namespace ServiceProvider.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// An Invoice with its Line items (Story 5.1, Design Note 5.1-T1): the shape of <see cref="EstimateConfiguration"/> without the
-/// link and the answer, so the copied values keep the Estimate's column types. The isolation filter and the <c>ProviderId</c>
-/// concurrency token are added for every <see cref="IProviderOwned"/> type by <see cref="ProviderIsolation"/>, not here; the
-/// Line items are owned, so the Invoice's filter covers them.
+/// An Invoice with its Line items (Story 5.1, Design Note 5.1-T1) and its link (Design Note 5.3-T1): the shape of
+/// <see cref="EstimateConfiguration"/> without the answer, so the copied values keep the Estimate's column types. The
+/// isolation filter and the <c>ProviderId</c> concurrency token are added for every <see cref="IProviderOwned"/> type by
+/// <see cref="ProviderIsolation"/>, not here; the Line items are owned, so the Invoice's filter covers them.
 /// </summary>
 internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 {
@@ -31,11 +31,17 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 
     private const string QuantityCheckName = "CK_InvoiceLineItems_Quantity";
 
+    // Base64Url is case-sensitive: a binary collation keeps "abc" and "ABC" two tokens, as the Estimate's.
+    private const string LinkTokenCollation = "Latin1_General_BIN2";
+
     /// <summary>The unique index on the Job: a second Invoice for a Job (two approvals at once) breaks it.</summary>
     public const string JobIdIndexName = "IX_Invoices_JobId";
 
     /// <summary>The unique index on the Provider and the number.</summary>
     public const string NumberIndexName = "IX_Invoices_ProviderId_Number";
+
+    /// <summary>The unique index on the link token, only for Invoices with a token: two Invoices never share a link.</summary>
+    public const string LinkTokenIndexName = "IX_Invoices_LinkToken";
 
     /// <summary>The foreign key to the Job: the Job deleted after the approval's lookup breaks it.</summary>
     public const string JobForeignKeyName = "FK_Invoices_Jobs_JobId";
@@ -110,8 +116,15 @@ internal sealed class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 
         builder.Navigation(invoice => invoice.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        // A stub until the code commit adds the columns and the AddInvoiceLink migration (Design Note 5.3-T1, tests first).
-        builder.Ignore(invoice => invoice.LinkToken);
-        builder.Ignore(invoice => invoice.LinkExpiresAt);
+        // The link (Design Note 5.3-T1), as the Estimate's: the token as it is, because GET must show the full link again; unique
+        // when set (EF Core filters the index on IS NOT NULL). A concurrency token, so the second of two first Generates
+        // (WHERE LinkToken IS NULL) fails and one token is kept.
+        builder.Property(invoice => invoice.LinkToken)
+            .HasMaxLength(EstimateLinkToken.Length)
+            .IsUnicode(false)
+            .UseCollation(LinkTokenCollation)
+            .IsConcurrencyToken();
+        builder.HasIndex(invoice => invoice.LinkToken).IsUnique().HasDatabaseName(LinkTokenIndexName);
+        builder.Property(invoice => invoice.LinkExpiresAt);
     }
 }

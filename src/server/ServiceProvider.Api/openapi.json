@@ -2177,6 +2177,99 @@
         }
       }
     },
+    "/api/invoices/{id}/link": {
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Gives a Pending Invoice of the signed-in Provider its link for the Customer (Story 5.3).",
+        "description": "No body and no `version`: the link always shows the latest version of the Invoice. The answer is `200` with the Invoice, the same body as `GET`, with `link` (`{Client:BaseUrl}/i/{token}`, a random 22-character token) and `linkExpiresAt` (7 × 24 hours after the Generate link that made or renewed it). The first Generate makes the token; while the link works a repeated Generate changes nothing and returns the same link and time; once it has expired, or when it has no time, the same token works for a new 7 days. The number, the status, the Line items and the `version` never change, and nothing is sent to the Customer. An Invoice that is not Pending (Rejected, Paid, Canceled) is `400 validation.failed` with `invoice.not_pending` on `id`, and nothing is stored. Two Generates at the same moment keep one token and both answer it: a save that lost to another change answers `200` when the Invoice is then still Pending with a working link (a double tap), otherwise `409 resource.changed_elsewhere`, so the client reads again. An Invoice that does not exist or belongs to another Provider returns the same `404 resource.not_found`.",
+        "operationId": "GenerateInvoiceLink",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/jobs": {
       "post": {
         "tags": [
@@ -4691,6 +4784,7 @@
               "job.not_canceled",
               "job.locked",
               "job.invoiced",
+              "invoice.not_pending",
               "estimate.items_required",
               "estimate.too_many_items",
               "estimate.not_draft",
@@ -4818,6 +4912,7 @@
               "job.not_canceled",
               "job.locked",
               "job.invoiced",
+              "invoice.not_pending",
               "estimate.items_required",
               "estimate.too_many_items",
               "estimate.not_draft",
@@ -5951,7 +6046,9 @@
           "tax",
           "total",
           "version",
-          "items"
+          "items",
+          "link",
+          "linkExpiresAt"
         ],
         "type": "object",
         "properties": {
@@ -6029,6 +6126,17 @@
               "$ref": "#/components/schemas/InvoiceItemResponse"
             },
             "description": "The Line items in the order they were entered in."
+          },
+          "link": {
+            "type": "string",
+            "description": "The full link of the Customer's page, e.g. `https://app.example.com/i/{token}`, while it works; null when never generated or expired (Story 5.3).",
+            "nullable": true
+          },
+          "linkExpiresAt": {
+            "type": "string",
+            "description": "When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time (Story 5.3).",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "description": "An Invoice, as `GET /api/invoices/{id}` returns it (Story 5.1): a copy of the approved Estimate, never worked out again."
