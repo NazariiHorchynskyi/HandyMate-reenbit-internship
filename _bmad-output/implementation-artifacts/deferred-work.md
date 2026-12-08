@@ -508,6 +508,10 @@
   summary: `npm audit --audit-level=high` in `src/client` fails with 1 critical (cross-spawn) and 9 moderate advisories in transitive packages; update them in a dependency task.
   evidence: Seen on 2026-12-07 during 5.1-T1 with `package.json` and `package-lock.json` unchanged by the task, so it is not caused by it.
 
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
+  summary: `EstimateRepository.FindCustomerAsync` (`dbContext.Customers.SingleOrDefaultAsync(customer => customer.Id == customerId)`, used by Estimate create) loads the Customer's two owned collections, Phones and Addresses, in one query, so it returns Phones x Addresses rows, and EF logs `MultipleCollectionIncludeWarning` for it. The fix is one line: add `.AsSplitQuery()` before `SingleOrDefaultAsync`.
+  evidence: Seen with a temporary EF diagnostics probe during the mentor's review of PR #490 (5.1-T1); older code (4.1-T1), not changed by this PR. The rows stay few (a Customer has a handful of phones and addresses), so it is low priority; `JobRepository.FindAsync` and `PublicEstimateRepository.FindInvoiceSourceAsync` got the same fix in that review.
+
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t1-revise-a-not-approved-estimate.md`
   summary: Revise doesn't check the Job's status; once Epic 8 adds Job.Complete, a Completed Job's Not approved Estimate could be revised into a Draft the Customer can approve.
   evidence: Unverified (medium): Job.Complete has no caller outside tests today, so no Job can be Completed; settle it when Epic 8 wires Complete (refuse Revise with job.completed_locked, as create does).
