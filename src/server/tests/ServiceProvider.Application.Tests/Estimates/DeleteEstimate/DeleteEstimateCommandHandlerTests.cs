@@ -78,6 +78,32 @@ public sealed class DeleteEstimateCommandHandlerTests
     }
 
     [Fact]
+    public async Task A_Draft_whose_Job_has_an_Invoice_is_invoiced_on_id_and_is_not_removed()
+    {
+        _repository.JobHasInvoiceAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _handler.HandleAsync(new DeleteEstimateCommand(Guid.NewGuid(), 0), CancellationToken.None);
+
+        Assert.Equal(DeleteEstimateStatus.Invalid, result.Status);
+        Assert.Equal([new EstimateError(EstimateErrorCodes.Invoiced, "id")], result.Errors);
+        await _repository.Received(1).JobHasInvoiceAsync(_estimate.JobId, Arg.Any<CancellationToken>());
+        _repository.DidNotReceiveWithAnyArgs().Remove(default!);
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task An_Estimate_that_is_not_a_Draft_stays_not_draft_when_its_Job_has_an_Invoice()
+    {
+        _canceled = true;
+        _repository.JobHasInvoiceAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _handler.HandleAsync(new DeleteEstimateCommand(Guid.NewGuid(), 1), CancellationToken.None);
+
+        Assert.Equal([new EstimateError(EstimateErrorCodes.NotDraft, "id")], result.Errors);
+        await _repository.DidNotReceiveWithAnyArgs().JobHasInvoiceAsync(default, default);
+    }
+
+    [Fact]
     public async Task A_save_that_lost_a_race_is_changed_elsewhere()
     {
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);

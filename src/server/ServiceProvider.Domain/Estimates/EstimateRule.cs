@@ -14,4 +14,7 @@ public enum EstimateRule
 
     /// <summary>The Estimate is not Not approved (a Draft, Approved or Canceled), so it can't be revised (Story 4.11, Design Note 4.11-T1).</summary>
     NotRevisable,
+
+    /// <summary>The Estimate's Job has an Invoice, so the Estimate can be neither edited, deleted nor revised (Story 5.1, Design Note 5.1-T1).</summary>
+    Invoiced,
 }

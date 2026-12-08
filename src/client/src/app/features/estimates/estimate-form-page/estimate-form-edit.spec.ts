@@ -76,6 +76,17 @@ function notDraft(): unknown {
   };
 }
 
+/** What the server sends for a Draft whose Job has an Invoice (Design Note 5.1-T1): `estimate.invoiced` on `id`. */
+function invoiced(): unknown {
+  return {
+    type: 't',
+    title: 'x',
+    status: 400,
+    code: ApiProblemDetailsCode.Validation_failed,
+    errors: [{ field: 'id', code: ApiFieldErrorCode.Estimate_invoiced }],
+  };
+}
+
 describe('EstimateFormPage in edit mode', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
@@ -426,6 +437,19 @@ describe('EstimateFormPage in edit mode', () => {
     expect(update).toHaveBeenCalledOnce();
   });
 
+  it('estimate.invoiced on Save closes the form to the Estimate screen with no banner and sends nothing again', async () => {
+    update.mockReturnValueOnce(throwError(() => invoiced()));
+    await openEdit();
+    await changeQuantity();
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(text(root())).not.toContain("Couldn't save");
+    expect(update).toHaveBeenCalledOnce();
+  });
+
   it('a 404 on Save (the Estimate was deleted elsewhere) leaves for where the Estimate was opened from, with no banner', async () => {
     update.mockReturnValueOnce(
       throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
@@ -662,6 +686,19 @@ describe('EstimateFormPage in edit mode', () => {
 
       expect(url()).toBe(ESTIMATE_URL);
       expect(button('Edit')).toBeNull();
+      expect(text(root())).not.toContain(DELETE_ERROR);
+    });
+
+    it('estimate.invoiced returns to the Estimate screen, which reads again', async () => {
+      remove.mockReturnValueOnce(throwError(() => invoiced()));
+      const confirm = await openDelete();
+      const reads = getEstimate.mock.calls.length;
+
+      await tap(inDialog(confirm, 'Delete'), 'Delete');
+      await settleAfterBack();
+
+      expect(url()).toBe(ESTIMATE_URL);
+      expect(getEstimate.mock.calls.length).toBeGreaterThan(reads);
       expect(text(root())).not.toContain(DELETE_ERROR);
     });
 
