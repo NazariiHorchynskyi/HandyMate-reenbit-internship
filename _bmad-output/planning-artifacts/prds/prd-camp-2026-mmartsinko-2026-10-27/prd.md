@@ -534,7 +534,7 @@ A Provider can attach Photos to an Invoice from the phone's camera or gallery, l
 - The Customer sees the Photos on the Invoice's Customer link.
 
 #### FR-40: Numbers and dates
-Every Document gets a sequential number per Provider: E-0001 for Estimates and I-0001 for Invoices; the number of a deleted Pending Estimate or Pending Invoice is never used again (E4S 4.4; client meeting #4, 4 Dec 2026, slide 5). It also shows a date: an Estimate and an Invoice show "Created MM/DD/YYYY", the date it was first saved (E4S 4.1; client meeting #4, 4 Dec 2026, slide 6). Invoices also say "Due on receipt" `[ASSUMPTION — OQ-22]`.
+Every Document gets a sequential number per Provider: E-0001 for Estimates and I-0001 for Invoices; the number of a deleted Pending Estimate or Pending Invoice is never used again (E4S 4.4; client meeting #4, 4 Dec 2026, slide 5). It also shows a date: an Estimate and an Invoice show "Created MM/DD/YYYY", the date it was first saved (E4S 4.1; client meeting #4, 4 Dec 2026, slide 6). Invoices also say "Due on receipt" (client meeting #4, 4 Dec 2026, slide 6; OQ-22 closed).
 
 #### FR-41: Share an Invoice by link
 A Provider can generate the Invoice's Customer link, copy it and share it outside the app; sending by email is out of the MVP (MVP Scope v1.1 Send an invoice; M20 7:13). Realises UJ-4.
@@ -1011,7 +1011,7 @@ SM-1, SM-2 and SM-C1 depend on the Subscription and can be measured only from Re
 | OQ-19 | What is the support channel for Providers? *Closed part:* 99.5% uptime is a team decision. | Later | Client | NFR-15, FR-63 | — |
 | OQ-20 | **Closed:** full WCAG compliance is not required; only an enlarged text size (M30 D9). | Later | Legal | NFR-18 | — |
 | OQ-21 | **Closed:** tax added on top; each Line item taxable or not, one rate; same on Estimates; rate changeable per Document (TAX-1–TAX-4). No "deducted" option (team decision). | Data model | Client | FR-3, FR-27, BR-12 | 8 |
-| OQ-22 | What must an Invoice show: number format, due date or payment terms, notes? | Config | Client | FR-40 | 10 |
+| OQ-22 | What must an Invoice show: number format, due date or payment terms, notes? **Closed on 2026-12-08** (client meeting #4, 4 Dec 2026, slide 6; BA decision, 8 Dec 2026): the Invoice shows its number I-0001, "Created MM/DD/YYYY · Due on receipt"; there is no separate due date and no notes. | Config | Client | FR-40 | 10 |
 | OQ-23 | **Closed:** product name HandyMate, agreed with the client on 2026-11-18; stack and hosting are chosen by the developers. | Later | Client + Team | — | — |
 | OQ-24 | **Withdrawn: not applicable.** The Provider sets each Catalog item's price (T 41:04, T 42:33); parts costs are Expenses (FR-57). | Data model | Client | FR-16, FR-58 | — |
 | OQ-25 | May Providers pass Payment fees to the Customer? Some states ban surcharges. **Changed on 2026-11-23** (MVP Scope v1.1 Postponed Functionality): Release 2, with real card payments. | Later | Client + Legal | BR-5 | — |
