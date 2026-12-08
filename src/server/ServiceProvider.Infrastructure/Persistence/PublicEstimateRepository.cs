@@ -48,7 +48,8 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
     public void AddEvent(EstimateEvent estimateEvent) => dbContext.EstimateEvents.Add(estimateEvent);
 
     // Tracked, through the isolation filter, which acts as the Estimate's Provider since FindByTokenAsync (decision 4): no
-    // IgnoreQueryFilters here. The Job comes with its Invoice, so a Job that has one gets no second (decision 1).
+    // IgnoreQueryFilters here. The Job comes with its Invoice, so a Job that has one gets no second (decision 1). Split queries:
+    // the Visits and the Invoice's Line items in one query would return Visits x Invoice items rows (review of PR #490).
     public async Task<InvoiceSource?> FindInvoiceSourceAsync(Estimate estimate, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(estimate);
@@ -56,6 +57,7 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
         var provider = await dbContext.Providers.SingleOrDefaultAsync(each => each.Id == estimate.ProviderId, cancellationToken);
         var job = await dbContext.Jobs
             .Include(each => each.Invoice)
+            .AsSplitQuery()
             .SingleOrDefaultAsync(each => each.Id == estimate.JobId, cancellationToken);
 
         return provider is null || job is null ? null : new InvoiceSource(provider, job);
