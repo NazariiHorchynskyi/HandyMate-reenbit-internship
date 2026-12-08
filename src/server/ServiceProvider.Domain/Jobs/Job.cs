@@ -1,5 +1,6 @@
 ﻿using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Domain.Jobs;
@@ -70,6 +71,15 @@ public sealed class Job : IProviderOwned
 
     // Called only by Estimate.Create, which has checked that the Job is Active and has no Estimate.
     internal void AttachEstimate(Estimate estimate) => Estimate = estimate;
+
+    /// <summary>
+    /// The Job's one Invoice (Story 5.1), or null. Set by <see cref="Invoices.Invoice.CreateFromEstimate"/>; it never raises
+    /// <see cref="Version"/>. It is loaded only when a caller asks for it.
+    /// </summary>
+    public Invoice? Invoice { get; private set; }
+
+    // Called only by Invoice.CreateFromEstimate, which has checked that the Job has no Invoice.
+    internal void AttachInvoice(Invoice invoice) => Invoice = invoice;
 
     /// <summary>
     /// Creates an Active Job of <paramref name="providerId"/> with <see cref="Version"/> 0, created today in
@@ -319,7 +329,7 @@ public sealed class Job : IProviderOwned
     /// <summary>
     /// Whether the Job can be deleted now (<see cref="JobRules.CanBeDeleted"/>, the one delete guard; Story 3.6).
     /// </summary>
-    public bool CanBeDeleted => JobRules.CanBeDeleted(Status, Estimate?.Status);
+    public bool CanBeDeleted => JobRules.CanBeDeleted(Status, Estimate?.Status, Invoice?.Status);
 
     /// <summary>
     /// Changes the description and the address of an Active Job and raises <see cref="Version"/> by 1 (Story 3.6, Design Note
@@ -372,7 +382,8 @@ public sealed class Job : IProviderOwned
 
     // The one cascade of a status change to the Job's documents (Story 4.12, Design Note 4.12-T1; FR20), run last by Cancel,
     // MoveToActive and Complete, so a refused change never reaches it; the documents are saved with the Job in one save. The
-    // Estimate raises its own Version, never Job.Version. Epic 5 adds the Invoice here; the delete side is JobRepository.Remove.
+    // Estimate raises its own Version, never Job.Version. Story 5.5 adds the Invoice here (until then a Pending Invoice stays
+    // Pending, Design Note 5.1-T1); the delete side is JobRepository.Remove.
     private void CarryStatusToDocuments()
     {
         switch (Status)

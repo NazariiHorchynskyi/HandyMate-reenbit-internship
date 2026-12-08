@@ -33,6 +33,7 @@ using ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
 using ServiceProvider.Application.Estimates.ReviseEstimate;
 using ServiceProvider.Application.Estimates.UpdateEstimate;
 using ServiceProvider.Application.Home.GetHome;
+using ServiceProvider.Application.Invoices.GetInvoice;
 using ServiceProvider.Application.Jobs.AddVisit;
 using ServiceProvider.Application.Jobs.CancelJob;
 using ServiceProvider.Application.Jobs.CreateJob;
@@ -111,6 +112,7 @@ public static class DependencyInjection
         services.AddScoped<PublicEstimateQueryHandler>();
         services.AddScoped<AnswerEstimateCommandHandler>();
         services.AddScoped<SendEstimateAnswerEmailsHandler>();
+        services.AddScoped<GetInvoiceQueryHandler>();
         services.AddScoped<UpdateJobCommandHandler>();
         services.AddScoped<DeleteJobCommandHandler>();
         services.AddScoped<ListVisitsOnDateQueryHandler>();

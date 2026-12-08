@@ -45,6 +45,7 @@ export function estimateJob(more: Partial<JobResponse> = {}): JobResponse {
     canceledOn: undefined,
     paidOn: undefined,
     estimate: undefined,
+    invoice: undefined,
     customer: {
       id: 'c-maple',
       name: 'Maple Grove Townhomes',

@@ -179,7 +179,7 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * with the Customer's comment pinned above the sheet (`EstimateComment`), no Delete, and Save always active once the
  * form is read and has a Line item, even with no changes (`dirty` still decides "Discard changes?"). Save sends
  * `POST /api/estimates/{id}/revise` with the version as read and leaves like the edit's Save. `estimate.not_revisable`
- * closes the form like `estimate.not_draft`; an Estimate that is not Not approved opens its screen in place of the form.
+ * closes the form like `estimate.not_draft`, and so does `estimate.invoiced` (the Job has an Invoice, Design Note 5.1-T1) for the edit, its Delete and the revise; an Estimate that is not Not approved opens its screen in place of the form.
  *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
@@ -867,7 +867,7 @@ export class EstimateFormPage {
 
   private async onSaveFailed(failure: unknown): Promise<void> {
     const problem = failure as Partial<ApiProblemDetails> | undefined;
-    if (this.editing && (isNotDraft(problem) || isNotRevisable(problem))) {
+    if (this.editing && (isNotDraft(problem) || isNotRevisable(problem) || isInvoiced(problem))) {
       this.failure.set(null);
       this.leaving = true;
       await this.leave(() => this.backToEstimate());
@@ -982,6 +982,7 @@ export class EstimateFormPage {
       (Partial<ApiProblemDetails> & { status?: unknown; code?: unknown }) | undefined;
     if (
       isNotDraft(problem) ||
+      isInvoiced(problem) ||
       problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ||
       problem?.status === 409
     ) {
@@ -1167,6 +1168,20 @@ function isNotRevisable(problem: Partial<ApiProblemDetails> | undefined): boolea
     (Array.isArray(problem.errors) ? problem.errors : []).some(
       (fieldError) =>
         fieldError?.field === 'id' && fieldError.code === ApiFieldErrorCode.Estimate_not_revisable,
+    )
+  );
+}
+
+/**
+ * A `400 validation.failed` with `estimate.invoiced` on `id`: the Estimate's Job has an Invoice (Design Note 5.1-T1), so it is
+ * locked like an Estimate that is not a Draft.
+ */
+function isInvoiced(problem: Partial<ApiProblemDetails> | undefined): boolean {
+  return (
+    problem?.code === ApiProblemDetailsCode.Validation_failed &&
+    (Array.isArray(problem.errors) ? problem.errors : []).some(
+      (fieldError) =>
+        fieldError?.field === 'id' && fieldError.code === ApiFieldErrorCode.Estimate_invoiced,
     )
   );
 }

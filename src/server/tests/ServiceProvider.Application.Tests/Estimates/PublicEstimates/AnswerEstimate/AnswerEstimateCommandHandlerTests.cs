@@ -8,6 +8,7 @@ using ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 
@@ -15,9 +16,10 @@ namespace ServiceProvider.Application.Tests.Estimates.PublicEstimates.AnswerEsti
 
 /// <summary>
 /// The Customer's answer from the link (Design Note 4.8-T1, section 2): the order of the checks (token shape, lookup, Canceled,
-/// already answered, a Draft needs a working link, a stale version, the comment last), one event and one save, and a lost save.
+/// already answered, a Draft needs a working link, a stale version, the comment last), one event and one save, a lost save tried again
+/// while only the Provider's version moved, and a lost save.
 /// </summary>
-public sealed class AnswerEstimateCommandHandlerTests
+public sealed partial class AnswerEstimateCommandHandlerTests
 {
     private const string Token = "AbCdEfGhIjKlMnOpQrSt-_";
     private const string LosAngeles = "America/Los_Angeles";
@@ -208,18 +210,70 @@ public sealed class AnswerEstimateCommandHandlerTests
         Assert.Equal(new PublicEstimateAnswer(new DateOnly(2026, 12, 5), null, null), result.Answer);
     }
 
-    [Fact]
-    public async Task A_lost_save_whose_re_read_is_still_a_Draft_with_a_working_link_is_changed_elsewhere()
+    // The Estimate itself was edited between the load and the save: the next attempt fails the version check, so it is changed
+    // elsewhere after one save, with no second event and no Invoice for the edited Estimate (review of PR #490).
+    [Theory]
+    [MemberData(nameof(Answers))]
+    public async Task A_lost_save_whose_re_read_is_an_edited_Draft_with_a_working_link_is_changed_elsewhere_without_a_second_try(EstimateAnswer answer)
     {
         var (estimate, _) = Stored();
         var (edited, _) = NewEstimate(Now.AddDays(1));
+        typeof(Estimate).GetProperty(nameof(Estimate.Version))!.SetValue(edited, estimate.Version + 1);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
             .Returns(new PublicEstimateTarget(estimate, LosAngeles), new PublicEstimateTarget(edited, LosAngeles));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
 
-        var result = await HandleAsync(EstimateAnswer.Approve, estimate.Version);
+        var result = await HandleAsync(answer, estimate.Version);
 
         Assert.Equal(AnswerEstimateOutcome.ChangedElsewhere, result.Outcome);
+        Assert.Equal((EstimateStatus.Draft, (DateOnly?)null), (edited.Status, edited.ApprovedOn));
+        _repository.Received(1).AddEvent(Arg.Any<EstimateEvent>());
+        await _repository.DidNotReceive().FindInvoiceSourceAsync(edited, Arg.Any<CancellationToken>());
+        await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    // Only the Provider's version moved (a profile, Tax settings, an Estimate or another approval saved in between): the next
+    // attempt loads again, answers the Estimate as it is now and saves (review of PR #490).
+    [Theory]
+    [MemberData(nameof(Answers))]
+    public async Task A_save_lost_to_the_Provider_alone_is_tried_again_and_saved_with_one_event(EstimateAnswer answer)
+    {
+        var (first, _) = Stored();
+        var (provider, again, job) = NewEstimateOf(Now.AddDays(1));
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>())
+            .Returns(new PublicEstimateTarget(first, LosAngeles), new PublicEstimateTarget(again, LosAngeles));
+        _repository.FindInvoiceSourceAsync(again, Arg.Any<CancellationToken>()).Returns(new InvoiceSource(provider, job));
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere, EstimateSaveResult.Saved);
+
+        var result = await HandleAsync(answer, first.Version);
+
+        Assert.Equal(AnswerEstimateOutcome.Answered, result.Outcome);
+        Assert.NotEqual(EstimateStatus.Draft, again.Status);
+        _repository.Received(1).AddEvent(Arg.Is<EstimateEvent>(added => added.EstimateId == again.Id));
+        _repository.Received(answer == EstimateAnswer.Approve ? 1 : 0).AddInvoice(Arg.Is<Invoice>(added => added.JobId == job.Id));
+        await _repository.Received(2).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Saves_lost_to_the_Provider_on_every_attempt_are_changed_elsewhere_after_the_last_one()
+    {
+        // A fresh Draft for every load, as the repository reads it after a lost save: one for each attempt and one for the re-read.
+        var targets = new List<PublicEstimateTarget>();
+        for (var load = 0; load <= AnswerEstimateCommandHandler.MaxSaveAttempts; load++)
+        {
+            var (provider, estimate, job) = NewEstimateOf(Now.AddDays(1));
+            _repository.FindInvoiceSourceAsync(estimate, Arg.Any<CancellationToken>()).Returns(new InvoiceSource(provider, job));
+            targets.Add(new PublicEstimateTarget(estimate, LosAngeles));
+        }
+
+        _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(targets[0], [.. targets.Skip(1)]);
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.ChangedElsewhere);
+
+        var result = await HandleAsync(EstimateAnswer.Approve, 0);
+
+        Assert.Equal(AnswerEstimateOutcome.ChangedElsewhere, result.Outcome);
+        await _repository.Received(AnswerEstimateCommandHandler.MaxSaveAttempts).SaveChangesAsync(Arg.Any<CancellationToken>());
+        _repository.Received(AnswerEstimateCommandHandler.MaxSaveAttempts).AddInvoice(Arg.Any<Invoice>());
     }
 
     // The Estimate was deleted between the lookup and the save: the same 404 as the read of a deleted Estimate.
@@ -282,15 +336,23 @@ public sealed class AnswerEstimateCommandHandlerTests
     // A Draft with a link that works for another day, found by the token, of a Provider in Los Angeles.
     private (Estimate Estimate, Job Job) Stored() => StoredUntil(Now.AddDays(1));
 
-    // A Draft with a link time of expiresAt (null: none), found by the token, of a Provider in Los Angeles.
+    // A Draft with a link time of expiresAt (null: none), found by the token, of a Provider in Los Angeles, with its Provider and
+    // Job as the source of the Invoice an approval makes (Story 5.1).
     private (Estimate Estimate, Job Job) StoredUntil(DateTimeOffset? expiresAt)
     {
-        var (estimate, job) = NewEstimate(expiresAt);
+        var (provider, estimate, job) = NewEstimateOf(expiresAt);
         _repository.FindByTokenAsync(Token, Arg.Any<CancellationToken>()).Returns(new PublicEstimateTarget(estimate, LosAngeles));
+        _repository.FindInvoiceSourceAsync(estimate, Arg.Any<CancellationToken>()).Returns(new InvoiceSource(provider, job));
         return (estimate, job);
     }
 
     private static (Estimate Estimate, Job Job) NewEstimate(DateTimeOffset? expiresAt)
+    {
+        var (_, estimate, job) = NewEstimateOf(expiresAt);
+        return (estimate, job);
+    }
+
+    private static (Provider Provider, Estimate Estimate, Job Job) NewEstimateOf(DateTimeOffset? expiresAt)
     {
         var created = Now.AddDays(-8);
         var provider = Provider.Create(Guid.NewGuid(), created, LosAngeles);
@@ -306,7 +368,7 @@ public sealed class AnswerEstimateCommandHandlerTests
         var estimate = Estimate.Create(provider, job, customer, created, [new EstimateLineItemInput("Valve", 45m, CatalogItemType.Material, TaxStatus.NotTaxable, 2)]);
         estimate.GenerateLink(created);
         typeof(Estimate).GetProperty(nameof(Estimate.LinkExpiresAt))!.SetValue(estimate, expiresAt);
-        return (estimate, job);
+        return (provider, estimate, job);
     }
 
     private static PublicEstimateView View() => new(

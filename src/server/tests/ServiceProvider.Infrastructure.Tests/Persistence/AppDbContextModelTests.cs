@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.DependencyInjection;
 
 using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
@@ -121,6 +122,19 @@ public sealed class AppDbContextModelTests
 
         Assert.True(version.IsConcurrencyToken);
         Assert.Equal(0, version.GetDefaultValue());
+    }
+
+    [Fact]
+    public void Invoice_Version_is_a_concurrency_token_with_default_0_and_its_Line_items_are_owned_in_their_own_table()
+    {
+        var invoice = GetAppDbContextModel().GetEntityTypes().SingleOrDefault(type => type.ClrType == typeof(Invoice));
+        Assert.NotNull(invoice);
+        var version = invoice.FindProperty(nameof(Invoice.Version))!;
+        var items = GetAppDbContextModel().GetEntityTypes().Single(type => type.ClrType == typeof(InvoiceLineItem));
+
+        Assert.True(version.IsConcurrencyToken);
+        Assert.Equal(0, version.GetDefaultValue());
+        Assert.Equal(("Invoices", "InvoiceLineItems", true), (invoice.GetTableName(), items.GetTableName(), items.IsOwned()));
     }
 
     [Fact]
