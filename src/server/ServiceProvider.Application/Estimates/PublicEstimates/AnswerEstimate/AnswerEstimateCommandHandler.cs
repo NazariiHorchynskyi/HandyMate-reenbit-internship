@@ -11,6 +11,12 @@ namespace ServiceProvider.Application.Estimates.PublicEstimates.AnswerEstimate;
 /// </summary>
 public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repository, IPublicEstimateReader reader, TimeProvider timeProvider)
 {
+    /// <summary>
+    /// How many times the answer is tried when another save got in between (review of PR #490). Only a save that lost to the
+    /// Provider's version alone saves on a later try; one that lost to the Estimate's own version is refused by the checks again.
+    /// </summary>
+    public const int MaxSaveAttempts = 3;
+
     public async Task<AnswerEstimateResult> HandleAsync(AnswerEstimateCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -22,77 +28,88 @@ public sealed class AnswerEstimateCommandHandler(IPublicEstimateRepository repos
             return AnswerEstimateResult.LinkExpired();
         }
 
-        var target = await repository.FindByTokenAsync(command.Token, cancellationToken);
-        if (target is null)
+        // Each attempt loads again by the token and runs every check again (Design Note 1.5-T1, decision D, as onboarding). An
+        // approval raises the Provider's version (the next Invoice number), so a Provider save in between (a profile, Tax settings,
+        // an Estimate, another approval) loses this save although the Estimate did not change: the next attempt saves. An Estimate
+        // that changed fails the version check below and stays "changed elsewhere". A lost save forgets everything tracked, so the
+        // event and the Invoice are never added twice.
+        for (var attempt = 1; attempt <= MaxSaveAttempts; attempt++)
         {
-            return AnswerEstimateResult.LinkExpired();
-        }
-
-        var estimate = target.Estimate;
-        var link = PublicEstimateQueryHandler.CheckLink(estimate.Status, estimate.LinkExpiresAt, now);
-        if (link == PublicEstimateOutcome.Canceled)
-        {
-            return AnswerEstimateResult.Canceled();
-        }
-
-        // Before the version: an answer raises it, so a second tap with the old version still hears "already answered".
-        if (IsAnswered(estimate))
-        {
-            return AnswerEstimateResult.AlreadyAnswered(AnswerOf(estimate));
-        }
-
-        if (link == PublicEstimateOutcome.LinkExpired)
-        {
-            return AnswerEstimateResult.LinkExpired();
-        }
-
-        if (command.Version != estimate.Version)
-        {
-            return AnswerEstimateResult.ChangedElsewhere();
-        }
-
-        if (command.Answer == EstimateAnswer.Reject)
-        {
-            var errors = EstimateCommentValidator.Validate(command.Comment);
-            if (errors.Count > 0)
+            var target = await repository.FindByTokenAsync(command.Token, cancellationToken);
+            if (target is null)
             {
-                return AnswerEstimateResult.Invalid(errors);
-            }
-        }
-
-        if (command.Answer == EstimateAnswer.Approve)
-        {
-            // Only an answer that passed every check loads what the Invoice needs (Design Note 5.1-T1, section 2, step 2).
-            var source = await repository.FindInvoiceSourceAsync(estimate, cancellationToken);
-            if (source is null)
-            {
-                // The Job was deleted after the lookup: nothing is saved, and the row as it is now decides the answer.
-                return await LostSaveAsync(command.Token, now, cancellationToken);
+                return AnswerEstimateResult.LinkExpired();
             }
 
-            repository.AddEvent(estimate.Approve(now, target.TimeZoneId));
-
-            // One Invoice per Job: approved again after Cancel and Move to Active keeps the one it has (decision 1).
-            if (source.Job.Invoice is null)
+            var estimate = target.Estimate;
+            var link = PublicEstimateQueryHandler.CheckLink(estimate.Status, estimate.LinkExpiresAt, now);
+            if (link == PublicEstimateOutcome.Canceled)
             {
-                repository.AddInvoice(Invoice.CreateFromEstimate(source.Provider, source.Job, estimate, now));
+                return AnswerEstimateResult.Canceled();
             }
-        }
-        else
-        {
-            repository.AddEvent(estimate.Reject(command.Comment, now, target.TimeZoneId));
+
+            // Before the version: an answer raises it, so a second tap with the old version still hears "already answered".
+            if (IsAnswered(estimate))
+            {
+                return AnswerEstimateResult.AlreadyAnswered(AnswerOf(estimate));
+            }
+
+            if (link == PublicEstimateOutcome.LinkExpired)
+            {
+                return AnswerEstimateResult.LinkExpired();
+            }
+
+            if (command.Version != estimate.Version)
+            {
+                return AnswerEstimateResult.ChangedElsewhere();
+            }
+
+            if (command.Answer == EstimateAnswer.Reject)
+            {
+                var errors = EstimateCommentValidator.Validate(command.Comment);
+                if (errors.Count > 0)
+                {
+                    return AnswerEstimateResult.Invalid(errors);
+                }
+            }
+
+            if (command.Answer == EstimateAnswer.Approve)
+            {
+                // Only an answer that passed every check loads what the Invoice needs (Design Note 5.1-T1, section 2, step 2).
+                var source = await repository.FindInvoiceSourceAsync(estimate, cancellationToken);
+                if (source is null)
+                {
+                    // The Job was deleted after the lookup: nothing is saved, and the row as it is now decides the answer.
+                    return await LostSaveAsync(command.Token, now, cancellationToken);
+                }
+
+                repository.AddEvent(estimate.Approve(now, target.TimeZoneId));
+
+                // One Invoice per Job: approved again after Cancel and Move to Active keeps the one it has (decision 1).
+                if (source.Job.Invoice is null)
+                {
+                    repository.AddInvoice(Invoice.CreateFromEstimate(source.Provider, source.Job, estimate, now));
+                }
+            }
+            else
+            {
+                repository.AddEvent(estimate.Reject(command.Comment, now, target.TimeZoneId));
+            }
+
+            if (await repository.SaveChangesAsync(cancellationToken) != EstimateSaveResult.Saved)
+            {
+                continue;
+            }
+
+            // The answer is saved. A read-back that finds nothing (the row went away in between) is not "changed elsewhere", which
+            // would ask the Customer to answer again: it is the answer just saved, as the next tap would hear. A read-back that
+            // throws stays a 500; the save is done, and the next tap gets "already answered" (Design Note 4.8-T1, review of PR #446).
+            var record = await reader.FindAsync(command.Token, cancellationToken);
+            return record is null ? AnswerEstimateResult.AlreadyAnswered(AnswerOf(estimate)) : AnswerEstimateResult.Answered(record.View);
         }
 
-        if (await repository.SaveChangesAsync(cancellationToken) != EstimateSaveResult.Saved)
-        {
-            return await LostSaveAsync(command.Token, now, cancellationToken);
-        }
-
-        // The answer is saved. A read-back that finds nothing (the row went away in between) is not "changed elsewhere", which
-        // would ask the Customer to answer again: it is the answer just saved, as the next tap would hear. A read-back that
-        // throws stays a 500; the save is done, and the next tap gets "already answered" (Design Note 4.8-T1, review of PR #446).
-        var record = await reader.FindAsync(command.Token, cancellationToken);
-        return record is null ? AnswerEstimateResult.AlreadyAnswered(AnswerOf(estimate)) : AnswerEstimateResult.Answered(record.View);
+        // Every attempt lost its save: the row as it is now decides.
+        return await LostSaveAsync(command.Token, now, cancellationToken);
     }
 
     // Another save won (an answer, an edit, a Cancel or a move back to Active): the row as it is now decides, with the same link
