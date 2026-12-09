@@ -1,19 +1,15 @@
-﻿using ServiceProvider.Domain.Customers;
-using ServiceProvider.Domain.Invoices;
+﻿using ServiceProvider.Domain.Invoices;
 
 namespace ServiceProvider.Application.Invoices;
 
 /// <summary>
-/// Adds an Invoice and saves (Story 5.2, Design Note 5.2-T1). The Job and the Provider are loaded through <c>IJobRepository</c> and
-/// <c>IProviderRepository</c>, which share the Invoice repository's unit of work, so one save writes the Invoice with its Line items
+/// Adds an Invoice and saves (Story 5.2, Design Note 5.2-T1). The Job, the Provider and the Customer are loaded through <c>IJobRepository</c>,
+/// <c>IProviderRepository</c> and <c>ICustomerRepository</c>, which share the Invoice repository's unit of work, so one save writes the Invoice with its Line items
 /// and the Provider's new number and version.
 /// </summary>
 public interface IInvoiceRepository
 {
     void Add(Invoice invoice);
-
-    /// <summary>The Job's Customer, tracked, through the isolation filter; archived Customers count.</summary>
-    Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Saves everything tracked. On <see cref="InvoiceSaveResult.ChangedElsewhere"/> (the Provider's or the Job's version changed after it

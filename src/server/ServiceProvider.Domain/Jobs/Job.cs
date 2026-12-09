@@ -382,7 +382,7 @@ public sealed class Job : IProviderOwned
 
     // The one cascade of a status change to the Job's documents (Story 4.12, Design Note 4.12-T1; FR20), run last by Cancel,
     // MoveToActive and Complete, so a refused change never reaches it; the documents are saved with the Job in one save. The
-    // Estimate raises its own Version, never Job.Version. Story 5.5 adds the Invoice here (until then a Pending Invoice stays
+    // Estimate raises its own Version, never Job.Version. Story 5.4 adds the Invoice here (5.4-T1; until then a Pending Invoice stays
     // Pending, Design Note 5.1-T1); the delete side is JobRepository.Remove.
     private void CarryStatusToDocuments()
     {

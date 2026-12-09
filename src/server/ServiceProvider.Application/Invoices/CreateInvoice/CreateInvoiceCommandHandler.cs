@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Application.Estimates;
+﻿using ServiceProvider.Application.Customers;
+using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.Estimates;
@@ -19,6 +20,7 @@ namespace ServiceProvider.Application.Invoices.CreateInvoice;
 public sealed class CreateInvoiceCommandHandler(
     IJobRepository jobRepository,
     IInvoiceRepository repository,
+    ICustomerRepository customerRepository,
     IProviderRepository providerRepository,
     IInvoiceReader reader,
     ICurrentProvider currentProvider,
@@ -62,7 +64,7 @@ public sealed class CreateInvoiceCommandHandler(
         }
 
         // A Job's Customer always exists (a Customer is never deleted).
-        var customer = await repository.FindCustomerAsync(job.CustomerId, cancellationToken)
+        var customer = await customerRepository.FindAsync(job.CustomerId, cancellationToken)
             ?? throw new InvalidOperationException("The Customer of a Job was not found.");
 
         var invoice = Invoice.Create(

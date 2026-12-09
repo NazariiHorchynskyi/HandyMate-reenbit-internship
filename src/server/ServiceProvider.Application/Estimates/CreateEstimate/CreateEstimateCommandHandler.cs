@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Application.Jobs;
+﻿using ServiceProvider.Application.Customers;
+using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
@@ -15,8 +16,8 @@ namespace ServiceProvider.Application.Estimates.CreateEstimate;
 /// </summary>
 public sealed class CreateEstimateCommandHandler(
     IJobRepository jobRepository,
-    IJobInvoiceReader jobInvoiceReader,
     IEstimateRepository repository,
+    ICustomerRepository customerRepository,
     IProviderRepository providerRepository,
     IEstimateReader reader,
     ICurrentProvider currentProvider,
@@ -34,7 +35,7 @@ public sealed class CreateEstimateCommandHandler(
         var provider = await providerRepository.FindAsync(providerId, cancellationToken)
             ?? throw new InvalidOperationException("The signed-in Provider was not found.");
 
-        // Through the isolation filter, with the Job's Estimate: a missing and another Provider's Job give the same answer.
+        // Through the isolation filter, with the Job's Estimate and Invoice: a missing and another Provider's Job give the same answer.
         var job = await jobRepository.FindAsync(command.JobId, cancellationToken);
         if (job is null)
         {
@@ -56,8 +57,7 @@ public sealed class CreateEstimateCommandHandler(
             return CreateEstimateResult.AlreadyExists();
         }
 
-        // Only now: the Job was read through the isolation filter, so another Provider's Job never reaches the port.
-        if (await jobInvoiceReader.HasInvoiceAsync(job.Id, cancellationToken))
+        if (job.Invoice is not null)
         {
             return CreateEstimateResult.Invalid([new EstimateError(JobErrorCodes.Invoiced, LineItemValidator.JobIdField)]);
         }
@@ -76,7 +76,7 @@ public sealed class CreateEstimateCommandHandler(
         }
 
         // A Job's Customer always exists (a Customer is never deleted).
-        var customer = await repository.FindCustomerAsync(job.CustomerId, cancellationToken)
+        var customer = await customerRepository.FindAsync(job.CustomerId, cancellationToken)
             ?? throw new InvalidOperationException("The Customer of a Job was not found.");
 
         var estimate = Estimate.Create(

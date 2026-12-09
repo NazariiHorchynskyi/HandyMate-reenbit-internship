@@ -20,7 +20,7 @@ namespace ServiceProvider.Api.Tests.Controllers;
 /// <c>POST /api/jobs/{jobId}/invoices</c>, the Invoice made directly in a Job with no Estimate (Story 5.2, Design Note 5.2-T1),
 /// through real HTTP and SQL Server: the Invoice and its copies, the order of the checks, nothing saved and no number used for a
 /// refusal, another document of the Job saved between the read and the save (exactly one wins), a new Estimate on a Job with an
-/// Invoice (the real reader), Delete job with the Invoice, and the isolation between Providers.
+/// Invoice, Delete job with the Invoice, and the isolation between Providers.
 /// </summary>
 public sealed partial class JobsControllerTests
 {
@@ -350,7 +350,7 @@ public sealed partial class JobsControllerTests
         Assert.Equal(0, await CountInvoicesAsync(factory, provider));
     }
 
-    // The gap of Story 4.5 closed: with the real reader a new Estimate on a Job with an Invoice is job.invoiced.
+    // The gap of Story 4.5 closed: a new Estimate on a Job with an Invoice is job.invoiced.
     [Fact]
     public async Task A_new_Estimate_on_a_Job_with_an_Invoice_is_job_invoiced_on_jobId_and_uses_no_number()
     {
@@ -503,8 +503,6 @@ public sealed partial class JobsControllerTests
     {
         public void Add(Invoice invoice) => inner.Add(invoice);
 
-        public Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken) => inner.FindCustomerAsync(customerId, cancellationToken);
-
         public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
         {
             await races.RunBeforeSaveAsync();
@@ -521,8 +519,6 @@ public sealed partial class JobsControllerTests
         public void Remove(Estimate estimate) => inner.Remove(estimate);
 
         public Task<bool> JobHasInvoiceAsync(Guid jobId, CancellationToken cancellationToken) => inner.JobHasInvoiceAsync(jobId, cancellationToken);
-
-        public Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken) => inner.FindCustomerAsync(customerId, cancellationToken);
 
         public async Task<EstimateSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
         {

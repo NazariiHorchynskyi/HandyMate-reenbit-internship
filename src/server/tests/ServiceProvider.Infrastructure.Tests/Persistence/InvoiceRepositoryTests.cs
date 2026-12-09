@@ -108,7 +108,7 @@ public sealed class InvoiceRepositoryTests
         await CreateAsync(seed.ProviderId, seed.JobId);
         var repository = new InvoiceRepository(stale);
         var provider = (await new ProviderRepository(stale).FindAsync(seed.ProviderId, CancellationToken.None))!;
-        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(stale).FindAsync(job.CustomerId, CancellationToken.None))!;
         repository.Add(Invoice.Create(provider, job, customer, DateTimeOffset.UtcNow, [Labor]));
 
         var result = await repository.SaveChangesAsync(CancellationToken.None);
@@ -191,7 +191,7 @@ public sealed class InvoiceRepositoryTests
         var estimateRepository = new EstimateRepository(estimateContext);
         var provider = (await new ProviderRepository(estimateContext).FindAsync(seed.ProviderId, CancellationToken.None))!;
         var job = (await new JobRepository(estimateContext).FindAsync(seed.JobId, CancellationToken.None))!;
-        var customer = (await estimateRepository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(estimateContext).FindAsync(job.CustomerId, CancellationToken.None))!;
         estimateRepository.Add(Domain.Estimates.Estimate.Create(provider, job, customer, DateTimeOffset.UtcNow, [Labor]));
 
         Assert.Equal(InvoiceSaveResult.Saved, (await CreateAsync(seed.ProviderId, seed.JobId)).Result);
@@ -201,24 +201,6 @@ public sealed class InvoiceRepositoryTests
         var read = (await ReadJobAsync(seed.ProviderId, seed.JobId))!;
         Assert.Null(read.Estimate);
         Assert.NotNull(read.Invoice);
-    }
-
-    [Fact]
-    public async Task FindCustomerAsync_returns_the_tracked_Customer_and_nothing_for_another_Provider()
-    {
-        var seed = await SeedAsync();
-        var other = await SeedAsync();
-
-        await using (var dbContext = await CreateContextAsync(seed.ProviderId))
-        {
-            var found = await new InvoiceRepository(dbContext).FindCustomerAsync(seed.CustomerId, CancellationToken.None);
-
-            Assert.Equal("Test Customer", found!.Name);
-            Assert.Contains(found, dbContext.ChangeTracker.Entries<Domain.Customers.Customer>().Select(entry => entry.Entity));
-        }
-
-        await using var otherContext = await CreateContextAsync(other.ProviderId);
-        Assert.Null(await new InvoiceRepository(otherContext).FindCustomerAsync(seed.CustomerId, CancellationToken.None));
     }
 
     [Fact]

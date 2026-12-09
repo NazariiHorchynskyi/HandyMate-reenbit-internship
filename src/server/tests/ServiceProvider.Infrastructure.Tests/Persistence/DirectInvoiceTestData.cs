@@ -91,7 +91,7 @@ internal static class DirectInvoiceTestData
         var repository = new InvoiceRepository(dbContext);
         var provider = (await new ProviderRepository(dbContext).FindAsync(providerId, CancellationToken.None))!;
         var job = (await new JobRepository(dbContext).FindAsync(jobId, CancellationToken.None))!;
-        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(dbContext).FindAsync(job.CustomerId, CancellationToken.None))!;
         repository.Add(Invoice.Create(provider, job, customer, DateTimeOffset.UtcNow, items.Length == 0 ? [Valve] : items));
         return new Prepared(dbContext, repository);
     }
@@ -102,7 +102,7 @@ internal static class DirectInvoiceTestData
         var repository = new InvoiceRepository(dbContext);
         var provider = (await new ProviderRepository(dbContext).FindAsync(providerId, CancellationToken.None))!;
         var job = (await new JobRepository(dbContext).FindAsync(jobId, CancellationToken.None))!;
-        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(dbContext).FindAsync(job.CustomerId, CancellationToken.None))!;
         var invoice = Invoice.Create(provider, job, customer, DateTimeOffset.UtcNow, items.Length == 0 ? [Valve] : items);
         repository.Add(invoice);
         return (await repository.SaveChangesAsync(CancellationToken.None), invoice);
@@ -115,7 +115,7 @@ internal static class DirectInvoiceTestData
         var repository = new EstimateRepository(dbContext);
         var provider = (await new ProviderRepository(dbContext).FindAsync(providerId, CancellationToken.None))!;
         var job = (await new JobRepository(dbContext).FindAsync(jobId, CancellationToken.None))!;
-        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(dbContext).FindAsync(job.CustomerId, CancellationToken.None))!;
         repository.Add(Estimate.Create(provider, job, customer, DateTimeOffset.UtcNow, [Labor]));
         return await repository.SaveChangesAsync(CancellationToken.None);
     }
