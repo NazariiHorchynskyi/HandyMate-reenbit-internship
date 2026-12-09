@@ -134,6 +134,11 @@ src/client/
         │   │                         #   (PublicEstimatesClient: get, version, approve, reject; a call fails after CUSTOMER_REQUEST_TIMEOUT_MS, 15 s)
         │   ├── invoices/             # Invoices of a Job (Story 5.1), at /jobs/:jobId/invoices: invoice-page/ (`:id`, a stub with the title "Invoice" and "‹ Job" until 5.3),
         │   │                         #   invoices.routes.ts
+        │   ├── estimates-and-invoices/  # Estimates & Invoices (/more/estimates-and-invoices, Story 4.13): estimates-and-invoices-page/ (the tabs
+        │   │                         #   Estimates and Invoices ("No invoices yet." until Epic 5), search, counter, the Estimates grouped by created day,
+        │   │                         #   Add estimate (a stub until 4.14); tab and search in the URL as `?tab=` and `?q=`), document-tabs/ (the tabs),
+        │   │                         #   estimate-card/ (opens the Estimate screen of its Job with "‹ Estimates"), estimate-groups.ts (groupEstimates,
+        │   │                         #   searchEstimates: pure), estimates-list.service.ts (EstimatesClient.listEstimates), estimates-and-invoices.routes.ts
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
         │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore),
@@ -145,22 +150,23 @@ src/client/
         │   ├── my-items/             # My Items (/more/my-items): my-items-page/ (list, search, states, editing and deleting signals,
         │   │                         #   one history entry for Back while the form, ⋮ menu or delete dialog is open (shared/history/), Delete item: confirm dialog, failure banner with Try again),
         │   │                         #   item-menu/ (⋮ menu in a compact sheet), my-items.routes.ts; the form and service are in shared/items/
-        │   └── more/                 # "More" screen: more-page/ (MORE_SECTIONS: the Work and Settings cards, each row a blue icon, the name
-        │                             #   and ›), more.routes.ts (lazy-loads company-profile/, my-items/, tax-and-time-zone/ and account/)
+        │   └── more/                 # "More" screen (Work: Estimates & Invoices, My Items; Settings: Company profile, Tax & Time zone, Account):
+        │                             #   more-page/ (MORE_SECTIONS: the Work and Settings cards, each row a blue icon, the name and ›),
+        │                             #   more.routes.ts (lazy-loads company-profile/, estimates-and-invoices/, my-items/, tax-and-time-zone/ and account/)
         │
         ├── layout/provider-shell/    # Shell for the signed-in Provider: main-nav (tab bar, rail from 1024 px: link tabs and the Add job button),
-        │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…", turn the bell off with `bell`, and a worded `back` with a centred title, its own row at large text or always with `stacked`, and `run` to let the screen handle it; the Job screen uses the last three), provider-routes.ts (tabs in the order Home 1, Jobs 2, Add job 3,
+        │                             #   screen-header (title, ← Back, Notifications bell; ScreenHeaderService lets a screen give its title, one action, a `menu` "…", turn the bell off with `bell`, and a worded `back` with a centred title, its own row at large text or always with `stacked`, and `run` to let the screen handle it; the Job screen uses the last three; `activeTab` makes main-nav mark another tab than the URL's: More for the Estimate opened from Estimates & Invoices), provider-routes.ts (tabs in the order Home 1, Jobs 2, Add job 3,
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
         │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place, resolving whether it opened; provided as APP_HISTORY for features), viewport.service.ts (1024 px signal); a route with
         │                             #   `data.fullScreen` (the new Estimate form) shows no tab bar and no rail; screen-header.testing.ts (spec helpers: headerBack, headerTitle, headerBell)
         │
         └── shared/
-            ├── formatting/           # US formats: currency, date, time, phone; formatVisitDay (Today, Tomorrow, "Mon, Nov 23"; for the Home card), formatWeekdayDate;
+            ├── formatting/           # US formats: currency, date, time, phone; formatVisitDay (Today, Tomorrow, "Mon, Nov 23"; for the Home card and the Estimates tab's day headings), formatWeekdayDate;
             │                         #   initials.ts (initialsOf, the business monogram); fold.ts (case and accents, and phoneDigits, shared by the searches); date.ts also gives dayNumberOf and
             │                         #   mondayWeekday for the weeks of the Jobs list (weeks start on Monday)
             ├── time/                 # visit-now.ts (VISIT_NOW: the Provider's date and time now; `provideVisitNow()` reads the zone from
-            │                         #   CurrentUserService), used by Home and the Job screen
+            │                         #   CurrentUserService), used by Home, the Job screen and the Estimates tab
             ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
             │                         #   `onBack`, `onAway`, `exit` before a page leaves by its own navigation; used by My Items, the Job screen (its Visit and Edit job sheets),
             │                         #   the new Estimate form and the provider shell's sheet), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)
@@ -168,7 +174,7 @@ src/client/
             │                         #   return-target.ts (the return target in router state: the Estimate form opens Tax & Time zone with "‹ Estimate"; `originOf`: the target a screen was opened with, else "‹ Job"), route-param.ts (`routeParam`: a route parameter of the route or one above it)
             ├── clipboard/            # clipboard.service.ts (ClipboardService.copy: the Clipboard API, `true` or `false`, never throws)
             ├── url-search/           # url-search.ts: injectUrlSearch(), a search text kept in the URL as `?q=` (typing filters at once, the URL
-            │                         #   follows 300 ms later, `writePending`, `take`); used by the Customers and Jobs tabs
+            │                         #   follows 300 ms later, `writePending`, `take`); used by the Customers, Jobs and Estimates tabs
             ├── customers/            # Customer code shared by the Customers tab and Choose customer: customer-search.ts (matchCustomers,
             │                         #   searchCustomers rows, counter), customer.service.ts, customer-validators.ts, customer-errors.ts,
             │                         #   customer-messages.ts, customer-form/ (New and Edit sheet, Archive customer; `savedToast`,
@@ -193,7 +199,7 @@ src/client/
             │                         #   (ADDRESS_PATTERN and the 250-character limit of a Customer or Job Address)
             └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet; `announce` null leaves the role to a live region around it), checkbox (native box with label and hint, 48 px row; `card` puts it on a light blue card), confirm-dialog (keepLabel; optional `text`, a title only without it; an optional content slot between the sentence and the buttons (the Approve dialog's number and Total), both described to a screen reader; `closable`: one main button and ✕ "Close", the focus on the main button; actionVariant "danger" puts Keep
                                       #   first), field-error, form-footer (Cancel / Save of a form sheet, `canSave`, stacked at large text, the close rules and
-                                      #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. ban, calendar, check, clock, copy, id-card, link, percent, timer, user), money-field (Unit price,
+                                      #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. ban, calendar, check, clock, copy, file-text, id-card, link, percent, timer, user), money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it; `titleAtStart` left-aligns the compact title, the Reject sheet uses it),
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class

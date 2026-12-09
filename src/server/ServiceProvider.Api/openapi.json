@@ -1579,6 +1579,58 @@
         }
       }
     },
+    "/api/estimates": {
+      "get": {
+        "tags": [
+          "Estimates"
+        ],
+        "summary": "Returns every Estimate of the signed-in Provider, of every status, for the Estimates tab (Story 4.13).",
+        "description": "No paging and no search: `items` holds every Estimate, by the day made, newest first; Estimates of the same day by number, highest first. Each row has the number, status, day made, stored total (tax included), the Job id and its current description, and the Customer name and address copied on the Estimate (`address` is null when none); no Line items. A Provider with no Estimates gets an empty `items`.",
+        "operationId": "ListEstimates",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateListResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateListResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/estimates/{id}": {
       "get": {
         "tags": [
@@ -5686,6 +5738,79 @@
           }
         },
         "description": "One Line item of an Estimate."
+      },
+      "EstimateListItemResponse": {
+        "required": [
+          "id",
+          "number",
+          "status",
+          "createdOn",
+          "total",
+          "jobId",
+          "jobTitle",
+          "customerName",
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Estimate id.",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "The number in the Provider's sequence, e.g. `E-0001`."
+          },
+          "status": {
+            "$ref": "#/components/schemas/EstimateStatus"
+          },
+          "createdOn": {
+            "type": "string",
+            "description": "The day the Estimate was made in the Provider's time zone, e.g. `2026-11-29`.",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "description": "The stored total, tax included.",
+            "format": "double"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "The Job the Estimate was made in.",
+            "format": "uuid"
+          },
+          "jobTitle": {
+            "type": "string",
+            "description": "The Job's current description, read live: it follows an edit of the Job."
+          },
+          "customerName": {
+            "type": "string",
+            "description": "The Customer's name as copied on the Estimate when it was made."
+          },
+          "address": {
+            "type": "string",
+            "description": "The Job's address as copied on the Estimate; null when none.",
+            "nullable": true
+          }
+        },
+        "description": "One row of the Estimates list."
+      },
+      "EstimateListResponse": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EstimateListItemResponse"
+            },
+            "description": "The rows, by the day made, newest first; Estimates of the same day by number, highest first; empty when there are none."
+          }
+        },
+        "description": "Every Estimate of the signed-in Provider for the Estimates tab (Story 4.13), in an object so later fields do not break the contract."
       },
       "EstimateResponse": {
         "required": [

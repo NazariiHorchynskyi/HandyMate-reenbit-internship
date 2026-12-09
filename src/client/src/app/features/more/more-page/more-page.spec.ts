@@ -58,7 +58,8 @@ describe('MorePage', () => {
       expect(page().querySelector('.empty')).toBeNull();
     });
 
-    it('shows My Items under Work, and Company profile, Tax & Time zone, then Account under Settings, each a link', () => {
+    // Changed in 4.13-T2 (Design Note 4.13-T2, section 4.4 decision 2; UX-DR8): Estimates & Invoices first in Work.
+    it('shows Estimates & Invoices, then My Items under Work, and Company profile, Tax & Time zone, then Account under Settings, each a link', () => {
       const sections = [...page().querySelectorAll('section')];
       const labels = sections.map((section) =>
         [...section.querySelectorAll('ul a')].map((row) => row.textContent?.trim()),
@@ -67,16 +68,19 @@ describe('MorePage', () => {
         [...section.querySelectorAll('ul a')].map((row) => row.getAttribute('href')),
       );
 
-      expect(labels).toEqual([['My Items'], ['Company profile', 'Tax & Time zone', 'Account']]);
+      expect(labels).toEqual([
+        ['Estimates & Invoices', 'My Items'],
+        ['Company profile', 'Tax & Time zone', 'Account'],
+      ]);
       expect(hrefs).toEqual([
-        ['/more/my-items'],
+        ['/more/estimates-and-invoices', '/more/my-items'],
         ['/more/company-profile', '/more/tax-and-time-zone', '/more/account'],
       ]);
     });
 
     it('gives each row an icon on the left and › on the right, both hidden from screen readers, and no hint', () => {
       const rows = [...page().querySelectorAll<HTMLAnchorElement>('ul a')];
-      expect(rows.length).toBe(4);
+      expect(rows.length).toBe(5);
       for (const row of rows) {
         const icons = [...row.querySelectorAll('app-icon')];
         expect(icons.length).toBe(2);
@@ -86,11 +90,29 @@ describe('MorePage', () => {
       }
       // The name is the only text of a row: no hint under it.
       expect(rows.map((row) => row.textContent?.trim())).toEqual([
+        'Estimates & Invoices',
         'My Items',
         'Company profile',
         'Tax & Time zone',
         'Account',
       ]);
+    });
+
+    // Added in 4.13-T2 (Design Note 4.13-T2, section 4.2).
+    it('opens Estimates & Invoices when its row is tapped, with "‹ More" and the title', async () => {
+      const row = page().querySelector<HTMLAnchorElement>('a[href="/more/estimates-and-invoices"]');
+      expect(row, 'the Estimates & Invoices row').not.toBeNull();
+      row!.click();
+      await harness.fixture.whenStable();
+
+      expect(TestBed.inject(Router).url).toBe('/more/estimates-and-invoices');
+      expect(TestBed.inject(Title).getTitle()).toBe('Estimates & Invoices');
+      const shell = harness.fixture.nativeElement as HTMLElement;
+      expect(shell.querySelector('app-screen-header h1')?.textContent?.trim()).toBe(
+        'Estimates & Invoices',
+      );
+      expect(shell.querySelector('[aria-label="Back to More"]')).not.toBeNull();
+      expect(shell.querySelector('app-estimates-and-invoices-page')).not.toBeNull();
     });
 
     it('opens Tax & Time zone when its row is tapped', async () => {
