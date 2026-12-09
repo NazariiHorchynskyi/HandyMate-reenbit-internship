@@ -108,7 +108,8 @@ src/client/
         │   │                         #   banner, and an edit failure to `conflict` or `reload`; job-form-validators.ts), job-delete-text.ts (the text of "Delete this job?"), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Job": "‹ Home" when opened from Home, else "‹ Jobs" to /jobs, **…** for an Active or Canceled Job, no bell; loading, error and not found states; "Loading the latest…" over the dimmed Job while a Reload reads it), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet: `editRequested`, `deleteRequested` (with `canBeDeleted`),
         │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; Edit job, Delete job, Cancel job and Move to Active with the confirm dialogs and the failure banners on job-page/), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: date and window in bold, the
-        │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only: `unsaved`, `locked`, `otherVisits` (the form's
+        │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only; Date, Start time and End time are the shared date-field and time-field, BUG-014,
+        │   │                         #   and Back closes an open picker first: `unsaved`, `locked`, `otherVisits` (the form's
         │   │                         #   unsaved Visits), `visitId` (left out of the loaded ones); `saved`, `deleted`, `closed`; the overlap warning
         │   │                         #   banner, which never blocks Save), visit-rules.ts (the Visit field rules, `isVisitOver` as the server's lock,
         │   │                         #   conversions, `visitWindow`, `firstOverlap` and `overlapWarning` for the overlap warning),
