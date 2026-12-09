@@ -218,7 +218,9 @@ src/client/
                                       #   inside and the rest inert through dialog-focus, `returnFocus`; picker-dialog.testing.ts), screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it; `titleAtStart` left-aligns the compact title, the Reject sheet uses it),
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
-                                      #   `chip-<family>`; the Job card uses it), sticky-action-bar, toast (white card; a green check unless
+                                      #   `chip-<family>`; the Job card uses it), sticky-action-bar, time-field (BUG-014: a Signal Forms control, `HH:mm`; shows "6:13 PM" or "Choose time" and opens "Select time"
+                                      #   with Hour, Minute and AM or PM wheels (wheel.ts: looping, scroll snap, the look follows the scroll; time-wheel.ts: the pure
+                                      #   parts); an empty End opens an hour after `after`; time-field.testing.ts: pickTime, forceTime), toast (white card; a green check unless
                                       #   `show(message, { icon: false })`, for failures and notices)
 ```
 
