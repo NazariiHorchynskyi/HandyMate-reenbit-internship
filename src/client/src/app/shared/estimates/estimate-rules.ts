@@ -7,6 +7,12 @@ import { JobStatus } from '../../api/generated/api-client';
  * Invoice (`job.invoiced`). Epic 5 adds `hasInvoice` here (and to the Jobs list item) when Invoices exist; until then
  * a Job with an Invoice passes, and the server's `job.invoiced` refuses it on Save.
  */
-export function canAddEstimate(status: JobStatus, hasEstimate: boolean): boolean {
+// Stub until the build (5.2-T2, step 3): `hasInvoice` is not read yet.
+export function canAddEstimate(
+  status: JobStatus,
+  hasEstimate: boolean,
+  hasInvoice = false,
+): boolean {
+  void hasInvoice;
   return status === JobStatus.Active && !hasEstimate;
 }

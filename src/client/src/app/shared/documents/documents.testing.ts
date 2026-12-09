@@ -10,6 +10,8 @@ import {
   LineItemRequest,
   EstimateResponse,
   EstimateStatus,
+  InvoiceResponse,
+  InvoiceStatus,
   JobResponse,
   JobStatus,
   MeResponse,
@@ -185,6 +187,30 @@ export function savedEstimate(id = 'e-1'): EstimateResponse {
       phones: ['5550142290', '5550147731'],
       address: '77 Birch Road, Springfield, IL 62704',
     },
+  };
+}
+
+/** The saved Invoice I-0001 with `ITEMS` and the stored totals at 8.25%, as `POST /api/jobs/{jobId}/invoices` answers it (5.2-T1). */
+export function savedInvoice(id = 'i-1'): InvoiceResponse {
+  return {
+    id,
+    jobId: JOB_ID,
+    number: 'I-0001',
+    status: InvoiceStatus.Pending,
+    createdOn: '2026-12-10',
+    customerName: 'Maple Grove Townhomes',
+    customerPhone: '5550134472',
+    address: '418 Cedar Lane, Springfield, IL 62704',
+    subtotal: 275,
+    taxName: 'Sales tax',
+    taxRate: 8.25,
+    tax: 7.43,
+    total: 282.43,
+    version: 0,
+    items: ITEMS.map(
+      (item, index) =>
+        ({ ...item, id: `ii-${index}` }) as unknown as InvoiceResponse['items'][number],
+    ),
   };
 }
 

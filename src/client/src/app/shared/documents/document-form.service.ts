@@ -1,8 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, throwError } from 'rxjs';
 import {
   EstimateResponse,
   EstimatesClient,
+  InvoiceResponse,
   JobResponse,
   JobsClient,
   LineItemRequest,
@@ -49,6 +50,13 @@ export class DocumentFormService {
     items: readonly LineItemRequest[],
   ): Observable<EstimateResponse> {
     return this.estimates.reviseEstimate(id, { items: [...items], version });
+  }
+
+  /** Stub until the build (5.2-T2, step 3). */
+  createInvoice(jobId: string, items: readonly LineItemRequest[]): Observable<InvoiceResponse> {
+    return throwError(
+      () => new Error(`createInvoice(${jobId}, ${items.length} items) is not built yet`),
+    );
   }
 
   /** `DELETE /api/estimates/{id}?version=N` of a Draft Estimate (`204`). */

@@ -21,7 +21,7 @@ import { Icon } from '../../ui/icon/icon';
 import { DocumentTaxSettings, documentTotals } from '../document-money';
 import { DocumentLine } from '../document-line/document-line';
 import { DocumentTaxLine, DocumentTotals } from '../document-totals/document-totals';
-import { DocumentLineItem } from '../document-views';
+import { DocumentKind, DocumentLineItem } from '../document-views';
 
 /** The company block: the Company profile before Save, the Estimate's live block after it. */
 export interface DocumentSheetCompany {
@@ -108,6 +108,8 @@ let nextId = 1;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentSheet {
+  /** Stub until the build (5.2-T2, step 3). */
+  readonly kind = input<DocumentKind>('estimate');
   readonly company = input.required<DocumentSheetCompany>();
   readonly heading = input<DocumentSheetHeading | null>(null);
   /** The Job's description. */

@@ -31,6 +31,11 @@ interface InvoiceRowView {
 export class InvoicePart {
   /** The Job's Invoice; `undefined` or `null` when it has none. */
   readonly invoice = input<InvoiceSummaryResponse | undefined | null>(undefined);
+  /** Stub until the build (5.2-T2, step 3). */
+  readonly canAdd = input(false);
+
+  /** Stub until the build (5.2-T2, step 3). */
+  readonly add = output<void>();
 
   /** The Invoice's row was tapped. */
   readonly opened = output<void>();

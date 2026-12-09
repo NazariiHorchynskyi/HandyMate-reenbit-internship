@@ -10,6 +10,8 @@ import {
   LineItemRequest,
   EstimateResponse,
   EstimateStatus,
+  InvoiceResponse,
+  InvoiceStatus,
   JobResponse,
   JobStatus,
   ProviderProfileResponse,
@@ -237,5 +239,52 @@ describe('DocumentFormService', () => {
     backend.expectOne(url).error(new ProgressEvent('error'), { status: 0 });
     await expect(offline).rejects.toMatchObject({ status: 0 });
     await expect(offline).rejects.not.toHaveProperty('code');
+  });
+
+  // Design Note 5.2-T2: the new Invoice form's Save (5.2-T1).
+  it('createInvoice sends POST /api/jobs/{jobId}/invoices with the items and answers with the Invoice', async () => {
+    const invoice: InvoiceResponse = {
+      id: 'i-1',
+      jobId: 'job-1',
+      number: 'I-0001',
+      status: InvoiceStatus.Pending,
+      createdOn: '2026-12-10',
+      customerName: 'Maple Grove Townhomes',
+      customerPhone: '5550134472',
+      address: '418 Cedar Lane, Springfield, IL 62704',
+      subtotal: 155,
+      taxName: undefined,
+      taxRate: undefined,
+      tax: undefined,
+      total: 155,
+      version: 0,
+      items: ITEMS.map(
+        (item, index) => ({ ...item, id: `ii-${index}` }) as InvoiceResponse['items'][0],
+      ),
+    };
+    const answer = firstValueFrom(service.createInvoice('job-1', ITEMS));
+
+    const request = backend.expectOne(`${API}/api/jobs/job-1/invoices`);
+    expect(request.request.method).toBe('POST');
+    expect(JSON.parse(request.request.body as string)).toEqual({ items: ITEMS });
+    request.flush(blob(invoice), { status: 201, statusText: 'Created' });
+
+    expect(await answer).toEqual(invoice);
+  });
+
+  it('createInvoice fails with the problem body of a 409 invoice.already_exists as it is', async () => {
+    const exists = {
+      type: 'about:blank',
+      title: 'x',
+      status: 409,
+      code: ApiProblemDetailsCode.Invoice_already_exists,
+    };
+    const answer = firstValueFrom(service.createInvoice('job-1', ITEMS));
+
+    backend
+      .expectOne(`${API}/api/jobs/job-1/invoices`)
+      .flush(blob(exists), { status: 409, statusText: 'Conflict' });
+
+    await expect(answer).rejects.toMatchObject(exists);
   });
 });

@@ -4,6 +4,9 @@ import { ESTIMATES_LIST_URL } from '../estimates/estimate-urls';
 import { ReturnTarget, returnTargetOf } from '../history/return-target';
 import { ItemRowData } from '../items/item-row-data';
 
+/** The document a form or a sheet is for (Design Note 5.2-T2, decision 2). */
+export type DocumentKind = 'estimate' | 'invoice';
+
 /** "Couldn't load…" of a failed read on the Estimate screens, with Try again (the Job screen's wording). */
 export const ESTIMATE_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try again.";
 

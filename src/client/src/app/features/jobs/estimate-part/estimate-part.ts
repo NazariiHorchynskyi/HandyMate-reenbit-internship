@@ -33,6 +33,8 @@ export class EstimatePart {
   readonly estimate = input<EstimateSummaryResponse | undefined>(undefined);
   /** Add estimate shows: only on an Active Job. */
   readonly canAdd = input(false);
+  /** Stub until the build (5.2-T2, step 3). */
+  readonly invoiced = input(false);
 
   /** Add estimate was tapped. */
   readonly add = output<void>();

@@ -9,8 +9,8 @@ import {
   isInactive,
   text,
 } from '../documents.testing';
-import { DocumentLineItem } from '../document-views';
-import { DocumentSheet, DocumentSheetCompany } from './document-sheet';
+import { DocumentKind, DocumentLineItem } from '../document-views';
+import { DocumentSheet, DocumentSheetCompany, DocumentSheetHeading } from './document-sheet';
 
 /*
  * The Estimate sheet (Design Note 4.1-T2 build, decision 3): the totals in whole cents with a quantity above 1, what
@@ -338,6 +338,136 @@ describe('DocumentSheet callablePhones (4.7-T2)', () => {
     ]);
     // The Customer's phone in the For card is not a link.
     expect(text(host)).toContain('(555) 013-4472');
+  });
+});
+
+@Component({
+  selector: 'app-document-sheet-kind-host',
+  imports: [DocumentSheet],
+  template: `
+    <app-document-sheet
+      [kind]="kind()"
+      [company]="company"
+      [heading]="heading()"
+      title="Spring cleanup, mulch beds and weekly mowing"
+      [customer]="{ name: 'Maple Grove Townhomes' }"
+      [items]="items()"
+      [editable]="editable()"
+    />
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class KindHost {
+  readonly company = COMPANY;
+  readonly kind = signal<DocumentKind>('invoice');
+  readonly heading = signal<DocumentSheetHeading | null>(null);
+  readonly items = signal<readonly DocumentLineItem[]>([]);
+  readonly editable = signal(true);
+}
+
+/*
+ * The words of the sheet by `kind` (Design Note 5.2-T2, decision 1; layouts `layouts/invoice-form/`): an Invoice has
+ * the heading "Invoice" before Save and "· Due on receipt" after the number line; an Estimate (the default) has no
+ * heading before Save, as before. Both kinds draw two placeholder rows with no items (decision 6): an empty circle,
+ * "Item", "$0.00 × 0" and "$0.00", hidden from screen readers.
+ */
+describe('DocumentSheet kind (5.2-T2)', () => {
+  let fixture: ComponentFixture<KindHost>;
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(KindHost);
+    document.body.appendChild(fixture.nativeElement as HTMLElement);
+  });
+
+  afterEach(() => (fixture.nativeElement as HTMLElement).remove());
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  async function render(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  function headings(): string[] {
+    return [...root().querySelectorAll('h2')].map((heading) => text(heading));
+  }
+
+  it('a new Invoice has the heading "Invoice", then "Number and date after Save · Due on receipt", then the title', async () => {
+    await render();
+
+    expect(headings()).toEqual(['Invoice']);
+    expect(text(root())).toMatch(
+      /Invoice\s*Number and date after Save · Due on receipt\s*Spring cleanup, mulch beds and weekly mowing\s*For/,
+    );
+  });
+
+  it('a saved Invoice has "Invoice I-0001" and "Created 12/10/2026 · Due on receipt"', async () => {
+    fixture.componentInstance.heading.set({ number: 'I-0001', createdOn: '2026-12-10' });
+    await render();
+
+    expect(headings()).toEqual(['Invoice I-0001']);
+    expect(text(root())).toContain('Created 12/10/2026 · Due on receipt');
+    expect(text(root())).not.toContain('Number and date after Save');
+  });
+
+  it('a new Estimate keeps no heading before Save and no "Due on receipt"', async () => {
+    fixture.componentInstance.kind.set('estimate');
+    await render();
+
+    expect(headings()).toEqual([]);
+    expect(text(root())).toMatch(/Number and date after Save\s*Spring cleanup/);
+    expect(text(root())).not.toContain('Due on receipt');
+  });
+
+  it('a saved Estimate keeps "Estimate E-0001" and "Created 12/01/2026" with no "Due on receipt"', async () => {
+    fixture.componentInstance.kind.set('estimate');
+    fixture.componentInstance.heading.set({ number: 'E-0001', createdOn: '2026-12-01' });
+    await render();
+
+    expect(headings()).toEqual(['Estimate E-0001']);
+    expect(text(root())).toContain('Created 12/01/2026');
+    expect(text(root())).not.toContain('Due on receipt');
+  });
+
+  it('at 20 rows an Invoice says "An invoice can have up to 20 items."', async () => {
+    fixture.componentInstance.items.set(
+      Array.from({ length: 20 }, (_, index) => ({ ...LINE_ITEMS[0], id: `r-${index}` })),
+    );
+    await render();
+
+    const choose = controlsNamed(root(), 'Choose items')[0];
+    expect(isInactive(choose)).toBe(true);
+    const reason = root().querySelector(`#${choose.getAttribute('aria-describedby')}`);
+    expect(reason && text(reason)).toBe('An invoice can have up to 20 items.');
+    expect(text(root())).not.toContain('An estimate can have up to 20 items.');
+  });
+
+  it.each<DocumentKind>(['invoice', 'estimate'])(
+    'with no items the %s form shows two placeholder rows: an empty circle, "Item", "$0.00 × 0" and "$0.00", hidden from screen readers',
+    async (kind) => {
+      fixture.componentInstance.kind.set(kind);
+      await render();
+
+      const rows = [...root().querySelectorAll<HTMLElement>('.empty-row')];
+      expect(rows).toHaveLength(2);
+      for (const row of rows) {
+        expect(row.closest('[aria-hidden="true"]'), 'hidden from screen readers').not.toBeNull();
+        expect(row.querySelector('.empty-circle'), 'the empty circle').not.toBeNull();
+        expect(text(row)).toBe('Item $0.00 × 0 $0.00');
+      }
+      expect(text(root())).toMatch(/Subtotal\s*\$0\.00/);
+      expect(text(root())).not.toMatch(TAX_LINE);
+    },
+  );
+
+  it('the read-only sheet draws no placeholder rows', async () => {
+    fixture.componentInstance.editable.set(false);
+    await render();
+
+    expect(root().querySelectorAll('.empty-row')).toHaveLength(0);
   });
 });
 
