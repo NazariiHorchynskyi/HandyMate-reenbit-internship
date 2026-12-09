@@ -7,6 +7,7 @@ using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 
@@ -37,6 +38,7 @@ public sealed class CreateEstimateCommandHandlerTests
     private decimal _taxRate = 8.875m;
     private bool _jobHasEstimate;
     private bool _jobHasInvoice;
+    private bool _jobReadHasInvoice;
 
     public CreateEstimateCommandHandlerTests()
     {
@@ -482,6 +484,89 @@ public sealed class CreateEstimateCommandHandlerTests
         await _reader.DidNotReceiveWithAnyArgs().GetAsync(default, default);
     }
 
+    // Story 5.2: an Invoice made at the same moment takes a number from the same Provider row, so this save loses; the Job read
+    // again has the Invoice, so the answer is the one a Job with an Invoice gets (job.invoiced), not a plain conflict.
+    [Fact]
+    public async Task A_save_lost_to_an_Invoice_made_meanwhile_is_job_invoiced_on_jobId_without_a_repeat()
+    {
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _jobReadHasInvoice = true;
+            return EstimateSaveResult.ChangedElsewhere;
+        });
+
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.Invalid, result.Status);
+        Assert.Equal([new EstimateError(JobErrorCodes.Invoiced, "jobId")], result.Errors);
+        await _repository.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+        await _reader.DidNotReceiveWithAnyArgs().GetAsync(default, default);
+    }
+
+    [Fact]
+    public async Task A_save_lost_with_both_an_Invoice_and_an_Estimate_on_the_Job_is_job_invoiced()
+    {
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _jobReadHasInvoice = true;
+            _jobHasEstimate = true;
+            return EstimateSaveResult.ChangedElsewhere;
+        });
+
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal([new EstimateError(JobErrorCodes.Invoiced, "jobId")], result.Errors);
+    }
+
+    // Decision H (Story 5.2): the save also checks the Job's Version.
+    [Fact]
+    public async Task The_Jobs_Version_is_guarded_once_for_the_Job_that_was_read_before_the_save_and_not_when_a_check_refuses()
+    {
+        await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        _jobRepository.Received(1).GuardVersion(_job);
+        _jobRepository.ClearReceivedCalls();
+        await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), []), CancellationToken.None);
+        _jobHasInvoice = true;
+        await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        _jobRepository.DidNotReceiveWithAnyArgs().GuardVersion(default!);
+    }
+
+    [Theory]
+    [InlineData(JobStatus.Canceled, JobErrorCodes.JobLocked)]
+    [InlineData(JobStatus.Completed, JobErrorCodes.CompletedLocked)]
+    public async Task A_save_lost_with_the_Job_locked_meanwhile_is_job_locked_or_completed_locked_on_jobId_before_the_Invoice_and_the_Estimate(JobStatus status, string code)
+    {
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _jobStatus = status;
+            _jobReadHasInvoice = true;
+            _jobHasEstimate = true;
+            return EstimateSaveResult.ChangedElsewhere;
+        });
+
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.Invalid, result.Status);
+        Assert.Equal([new EstimateError(code, "jobId")], result.Errors);
+        await _reader.DidNotReceiveWithAnyArgs().GetAsync(default, default);
+    }
+
+    [Fact]
+    public async Task A_save_lost_with_the_Job_deleted_meanwhile_is_not_found()
+    {
+        _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            _jobRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Job?)null);
+            return EstimateSaveResult.ChangedElsewhere;
+        });
+
+        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
+
+        Assert.Equal(CreateEstimateStatus.NotFound, result.Status);
+    }
+
     [Fact]
     public async Task A_save_lost_to_another_change_of_the_Provider_is_changed_elsewhere_without_a_repeat()
     {
@@ -516,6 +601,12 @@ public sealed class CreateEstimateCommandHandlerTests
             "12 Main St",
             "Fix kitchen sink",
             [new VisitInput(new DateOnly(2026, 12, 2), new TimeOnly(9, 0), new TimeOnly(10, 0), "Inspect the leak")]);
+
+        if (_jobReadHasInvoice)
+        {
+            // An Invoice that exists only once the Job is read again after a lost save.
+            Invoice.Create(_provider, _job, _customer, UtcNow, [new EstimateLineItemInput("Old", 1m, CatalogItemType.Service, TaxStatus.NotTaxable, 1)]);
+        }
 
         if (_jobHasEstimate)
         {

@@ -2,20 +2,65 @@
 
 using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
+using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Invoices.CreateInvoice;
 using ServiceProvider.Application.Invoices.GetInvoice;
 
 namespace ServiceProvider.Api.Controllers;
 
 /// <summary>
-/// Invoices of the signed-in Provider's Jobs (Story 5.1, Design Note 5.1-T1). An Invoice is made only by the Customer's approval
-/// of the Estimate (<c>POST /api/public/estimates/{token}/approve</c>); the owner is always the signed-in Provider, from the access token.
+/// Invoices of the signed-in Provider's Jobs (Story 5.1, Design Note 5.1-T1). An Invoice is made by the Customer's approval of the
+/// Estimate (<c>POST /api/public/estimates/{token}/approve</c>) or, with no Estimate, by the Provider (Story 5.2, Design Note 5.2-T1);
+/// the owner is always the signed-in Provider, from the access token.
 /// </summary>
 [ApiController]
-public sealed class InvoicesController(GetInvoiceQueryHandler getInvoiceHandler) : ControllerBase
+public sealed class InvoicesController(
+    GetInvoiceQueryHandler getInvoiceHandler,
+    CreateInvoiceCommandHandler createInvoiceHandler) : ControllerBase
 {
+    private const string GetInvoiceRoute = "GetInvoice";
+
+    // The same limit as the Estimate create: a valid body is at most about 14 KB (20 items), and 64 KB leaves room for whitespace;
+    // a body over it is refused (400 validation.failed without field errors) before it is read.
+    private const long CreateRequestSizeLimit = 64 * 1024;
+
+    // The remarks stay on one line on purpose: a line break in them reaches openapi.json as \r\n on Windows
+    // and \n on Linux, so the committed file would never match the CI build.
+    /// <summary>Makes the Pending Invoice of a Job of the signed-in Provider directly from its Line items, with no Estimate (Story 5.2).</summary>
+    /// <remarks>The answer is <c>201</c> with the Invoice read back (the body of <c>GET /api/invoices/{id}</c>: <c>status</c> <c>Pending</c>, <c>version</c> 0, the next Invoice number of the Provider such as <c>I-0001</c>, <c>createdOn</c> today in the Provider's time zone, the Customer's name and first phone and the Job's address copied, the items in the order sent, and the stored money: <c>subtotal</c>, <c>taxName</c>, <c>taxRate</c> and <c>tax</c> (the Provider's Tax settings copied at this moment, the tax rounded half-up to the cent and counted on the Taxable items only) and <c>total</c> = subtotal plus tax; with no Taxable item <c>taxName</c>, <c>taxRate</c> and <c>tax</c> are null) and its address in <c>Location</c>. A Job has at most one Invoice, and none when it has an Estimate. The checks run in this order, all <c>400 validation.failed</c> unless noted (<c>404</c> and <c>409</c> as shown): a missing or another Provider's Job is <c>404 resource.not_found</c>; a Canceled Job is <c>job.locked</c> on <c>jobId</c>; a Completed Job is <c>job.completed_locked</c> on <c>jobId</c>; a Job that has an Estimate of any status is <c>invoice.estimate_exists</c> on <c>jobId</c>; a Job that already has an Invoice, or a second tap on the same Job, is <c>409 invoice.already_exists</c>; no Line item is <c>estimate.items_required</c> on <c>items</c>; more than 20 is <c>estimate.too_many_items</c> on <c>items</c>, without item field errors; then every bad Line item field is reported at once on <c>items[i].field</c> (the <c>estimate.item_*</c> codes of an Estimate's items, which an Invoice keeps); last, a Taxable Line item while the Provider's tax rate is 0 is <c>estimate.tax_rate_required</c> on <c>items</c>. Nothing is saved and no number is used on an error. A save that lost, because the Provider or the Job changed after it was read (or another save made a number at the same moment), is told by reading the Job again, in this order: gone is <c>404 resource.not_found</c>; Canceled is <c>400 validation.failed</c> with <c>job.locked</c> on <c>jobId</c>; Completed is <c>job.completed_locked</c> on <c>jobId</c>; an Estimate that won is <c>invoice.estimate_exists</c>; an Invoice that won is <c>409 invoice.already_exists</c>; otherwise <c>409 resource.changed_elsewhere</c> (for example a Visit or the description edited on another device at the same moment); it is not repeated. The save checks the Job's <c>version</c> but does not raise it, so making an Invoice does not change the Job's <c>version</c>.</remarks>
+    [HttpPost("api/jobs/{jobId:guid}/invoices", Name = "CreateInvoice")]
+    [RequestSizeLimit(CreateRequestSizeLimit)]
+    [ProducesResponseType<InvoiceResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<InvoiceResponse>> PostAsync(Guid jobId, CreateInvoiceRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await createInvoiceHandler.HandleAsync(
+            new CreateInvoiceCommand(jobId, LineItemRequest.ToInputs(request.Items)),
+            cancellationToken);
+
+        return result.Status switch
+        {
+            CreateInvoiceStatus.Created => CreatedAtRoute(GetInvoiceRoute, new { id = result.Invoice!.Id }, InvoiceResponse.From(result.Invoice)),
+            // The handler already uses the field names the client sent (items, items[0].name, jobId).
+            CreateInvoiceStatus.Invalid => ValidationFailed(result.Errors),
+            CreateInvoiceStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            CreateInvoiceStatus.AlreadyExists => ApiProblems.ToResult(ApiProblems.InvoiceAlreadyExists()),
+            CreateInvoiceStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(CreateInvoiceStatus)}: {result.Status}."),
+        };
+    }
+
     /// <summary>Returns one Invoice with its Line items; only the signed-in Provider's own Invoices (Story 5.1).</summary>
     /// <remarks>The stored copy of the approved Estimate: the number, the status, the day it was made in the Provider's time zone, the Job, the Customer's name and phone, the address, the Line items in the order entered, the tax name and rate, the subtotal, tax and total, and the version. "Due on receipt" is screen text. Another Provider's Invoice returns the same <c>404 resource.not_found</c> as an id that does not exist. An id that is not a GUID matches no route (empty <c>404</c>).</remarks>
-    [HttpGet("api/invoices/{id:guid}", Name = "GetInvoice")]
+    [HttpGet("api/invoices/{id:guid}", Name = GetInvoiceRoute)]
     [ProducesResponseType<InvoiceResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
@@ -31,4 +76,7 @@ public sealed class InvoicesController(GetInvoiceQueryHandler getInvoiceHandler)
             ? ApiProblems.ToResult(ApiProblems.NotFound())
             : InvoiceResponse.From(invoice);
     }
+
+    private static ObjectResult ValidationFailed(IReadOnlyList<EstimateError> errors) =>
+        ApiProblems.ToResult(ApiProblems.ValidationFailed([.. errors.Select(error => new ApiFieldError(error.Field, error.Code))]));
 }

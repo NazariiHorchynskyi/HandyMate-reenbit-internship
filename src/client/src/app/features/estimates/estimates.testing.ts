@@ -7,7 +7,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import {
   CatalogItemType,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   EstimateStatus,
   JobResponse,
@@ -101,7 +101,7 @@ export function companyProfile(
 }
 
 /** Three Line items, $275.00 in all (as the layouts). */
-export const ITEMS: readonly CreateEstimateItemRequest[] = [
+export const ITEMS: readonly LineItemRequest[] = [
   {
     name: 'Lawn mowing and edging',
     unitPrice: 65,

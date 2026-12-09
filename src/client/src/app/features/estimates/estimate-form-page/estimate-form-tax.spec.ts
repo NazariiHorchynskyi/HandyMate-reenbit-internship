@@ -10,7 +10,7 @@ import {
   ApiProblemDetailsCode,
   AuthSessionResponse,
   CatalogItemType,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   JobResponse,
   MeClient,
@@ -73,7 +73,7 @@ const NO_TAX: Partial<ProviderProfileResponse> = { taxName: undefined, taxRate: 
 const UNTAXED = ITEMS.slice(0, 2);
 
 /** The layouts' items for the round trip, with a quantity of 2 on Garden soil: $179.00, $114.00 taxable. */
-const TRIP_ITEMS: readonly CreateEstimateItemRequest[] = [
+const TRIP_ITEMS: readonly LineItemRequest[] = [
   ITEMS[0],
   ITEMS[2],
   {
@@ -85,10 +85,7 @@ const TRIP_ITEMS: readonly CreateEstimateItemRequest[] = [
   },
 ];
 
-type Create = (
-  jobId: string,
-  items: readonly CreateEstimateItemRequest[],
-) => Observable<EstimateResponse>;
+type Create = (jobId: string, items: readonly LineItemRequest[]) => Observable<EstimateResponse>;
 
 function taxRateRequired(): unknown {
   return {
@@ -176,7 +173,7 @@ describe('EstimateFormPage: tax and totals', () => {
   }
 
   /** Puts Line items on the form through the Estimate sheet, each with a local row id as the sheet holds them. */
-  async function giveItems(items: readonly CreateEstimateItemRequest[]): Promise<void> {
+  async function giveItems(items: readonly LineItemRequest[]): Promise<void> {
     const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet));
     expect(sheet, 'the Estimate sheet on the form').not.toBeNull();
     (sheet.componentInstance as EstimateSheet).items.set(
@@ -233,7 +230,7 @@ describe('EstimateFormPage: tax and totals', () => {
   }
 
   /** Save with a Taxable item and the rate 0: the pop-up. */
-  async function openPopUp(items: readonly CreateEstimateItemRequest[] = ITEMS): Promise<void> {
+  async function openPopUp(items: readonly LineItemRequest[] = ITEMS): Promise<void> {
     await openForm(NO_TAX);
     await giveItems(items);
     await tap(save(), 'Save');
