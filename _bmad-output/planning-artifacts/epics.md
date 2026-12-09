@@ -2153,7 +2153,7 @@ As a Provider, I want to add an Invoice from the Invoices list and choose its Jo
 
 **Acceptance Criteria:**
 
-- Given the Invoices tab, when the Provider taps **Add invoice**, then the form "New invoice" opens with "‹ Invoices" and a **Job \*** field on top showing "Choose job ›"; "Number and date after Save · Due on receipt"; the For card says "For: Customer's data appears after Job is chosen."; two empty grey rows, totals $0.00, **Choose items** filled blue and **Save** inactive (D4 slide 1).
+- Given the Invoices tab, when the Provider taps **Add invoice**, then the form "New invoice" opens with "‹ Invoices" and a **Job \*** field on top showing "Choose job ›"; "Number and date after Save · Due on receipt"; the For card says "For: Customer's data appears after Job is chosen."; two empty grey rows ("Item", "$0.00 × 0"), as in Story 4.1 (BA decision, 9 Dec 2026); totals $0.00, **Choose items** filled blue and **Save** inactive (D4 slide 1).
 - Given the Job field, when the Provider taps it, then **Choose job** opens and lists only the Provider's **Active** jobs that have **no Estimate and no Invoice** (D4 17:23–17:44).
 - Given a job is chosen, then the Customer's name, address and phone and the Job description are filled in, and the other fields are ready to be filled (D4 17:44–18:03).
 - Given Choose job, its search, "no match" message, changing the job and the message when there is no job to choose, then they work as in Story 4.14, with "invoice" instead of "estimate" (D4 17:23–18:03 "the same flow as we have for the estimates").
