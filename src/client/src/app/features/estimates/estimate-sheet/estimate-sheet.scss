@@ -144,21 +144,11 @@ h3 {
   color: var(--color-ink-secondary);
 }
 
-// The Job title; Choose job will sit at its end (`appEstimateTitleEnd`), or under it at large text.
-.title-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-2);
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-block: var(--spacing-5) var(--spacing-4);
-}
-
+// The Job title; none for an empty title (the form opened from the Estimates list before a Job is chosen).
 .title {
   @include typography('body-strong');
 
-  flex: 1 1 12rem;
-  min-width: 0;
+  margin-block: var(--spacing-5) var(--spacing-4);
   font-weight: 700;
 }
 
@@ -169,6 +159,23 @@ h3 {
   padding: var(--spacing-4);
   border-radius: var(--rounded-md);
   background-color: var(--color-surface-subtle);
+}
+
+// No Job chosen yet (layouts/estimate-from-list/new_estimate_no_job_360): a white card with a dashed edge and the grey
+// text in place of the Customer. With no title row above it, it keeps its distance from the number line.
+.for.empty {
+  border: 1px dashed var(--color-border-strong);
+  background-color: var(--color-surface-base);
+}
+
+.meta + .for {
+  margin-block-start: var(--spacing-4);
+}
+
+.customer-empty {
+  @include typography('body');
+
+  color: var(--color-ink-secondary);
 }
 
 .for-label {

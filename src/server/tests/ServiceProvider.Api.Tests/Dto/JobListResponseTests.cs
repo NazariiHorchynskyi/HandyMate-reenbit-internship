@@ -23,7 +23,7 @@ public sealed class JobListResponseTests
         var id = Guid.NewGuid();
         var lastVisit = new JobListVisit(new DateOnly(2026, 11, 20), new TimeOnly(22, 0), new TimeOnly(1, 0), "Emergency call");
         var row = JobListItemResponse.From(
-            new JobListItem(id, "Fix kitchen sink", JobStatus.Canceled, "12 Main St", "Zorvan Pellicott", ["5552345678", "5553456789"], null, lastVisit, null, new DateOnly(2026, 11, 27)));
+            new JobListItem(id, "Fix kitchen sink", JobStatus.Canceled, "12 Main St", "Zorvan Pellicott", ["5552345678", "5553456789"], null, lastVisit, null, new DateOnly(2026, 11, 27), true));
 
         Assert.Equal(id, row.Id);
         Assert.Equal("Fix kitchen sink", row.Description);
@@ -35,6 +35,7 @@ public sealed class JobListResponseTests
         Assert.Equal(new JobListVisitResponse(lastVisit.Date, lastVisit.StartTime, lastVisit.EndTime, lastVisit.Purpose), row.LastVisit);
         Assert.Null(row.PaidOn);
         Assert.Equal(new DateOnly(2026, 11, 27), row.CanceledOn);
+        Assert.True(row.HasEstimate);
     }
 
     [Fact]
@@ -63,5 +64,5 @@ public sealed class JobListResponseTests
     }
 
     private static JobListItem Item(Guid id) =>
-        new(id, "Fix kitchen sink", JobStatus.Active, "12 Main St", "Zorvan Pellicott", ["5552345678"], NextVisit, null, null, null);
+        new(id, "Fix kitchen sink", JobStatus.Active, "12 Main St", "Zorvan Pellicott", ["5552345678"], NextVisit, null, null, null, false);
 }

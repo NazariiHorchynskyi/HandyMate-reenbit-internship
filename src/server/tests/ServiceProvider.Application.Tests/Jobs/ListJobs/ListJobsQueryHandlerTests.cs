@@ -56,8 +56,9 @@ public sealed class ListJobsQueryHandlerTests
                 new JobListVisit(new DateOnly(2026, 11, 30), new TimeOnly(8, 0), new TimeOnly(9, 0), "Inspect the leak"),
                 null,
                 null,
-                null),
-            new JobListItem(Guid.NewGuid(), "Mow the lawn", JobStatus.Canceled, null, "Bob Stone", [], null, null, null, new DateOnly(2026, 11, 27)),
+                null,
+                false),
+            new JobListItem(Guid.NewGuid(), "Mow the lawn", JobStatus.Canceled, null, "Bob Stone", [], null, null, null, new DateOnly(2026, 11, 27), true),
         ];
         _reader.ListAsync(Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(rows);
 
@@ -89,7 +90,7 @@ public sealed class ListJobsQueryHandlerTests
     {
         var id = Guid.NewGuid();
         var visit = new JobListVisit(new DateOnly(2026, 11, 30), new TimeOnly(8, 0), new TimeOnly(9, 0), "Inspect the leak");
-        var row = new JobListItem(id, "Fix kitchen sink", JobStatus.Active, "12 Main St", "Zorvan Pellicott", ["5552345678"], visit, null, null, null);
+        var row = new JobListItem(id, "Fix kitchen sink", JobStatus.Active, "12 Main St", "Zorvan Pellicott", ["5552345678"], visit, null, null, null, false);
 
         Assert.Equal($"JobListItem {{ Id = {id} }}", row.ToString());
         Assert.DoesNotContain("leak", visit.ToString(), StringComparison.Ordinal);

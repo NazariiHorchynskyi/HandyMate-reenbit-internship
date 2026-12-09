@@ -25,7 +25,6 @@ import {
 } from '../../../shared/customers/customer-messages';
 import { counterText, matchCustomers } from '../../../shared/customers/customer-search';
 import { BackHeader } from '../../../shared/ui/back-header/back-header';
-import { Icon } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -37,6 +36,7 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { ChooseCustomerRow } from '../choose-customer-row/choose-customer-row';
+import { SearchField } from '../../../shared/ui/search-field/search-field';
 
 /**
  * The Customer that Choose customer hands to the New Job form: the part of `CustomerResponse` the form reads (the
@@ -94,10 +94,10 @@ function chosenOfCustomer(customer: CustomerResponse): ChosenCustomer {
     BackHeader,
     ChooseCustomerRow,
     CustomerForm,
-    Icon,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
+    SearchField,
     Skeleton,
     StickyActionBar,
   ],
@@ -116,7 +116,7 @@ export class ChooseCustomer {
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly newButton = viewChild<ElementRef<HTMLButtonElement>>('newButton');
   private readonly addButton = viewChild<ElementRef<HTMLButtonElement>>('addButton');
-  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
+  private readonly searchField = viewChild(SearchField);
 
   protected readonly titleId = 'choose-customer-title';
   protected readonly skeletonRows = [1, 2, 3, 4, 5];
@@ -167,14 +167,8 @@ export class ChooseCustomer {
     afterNextRender(() => this.panel().nativeElement.focus());
   }
 
-  protected onInput(event: Event): void {
-    this.text.set((event.target as HTMLInputElement).value);
-  }
-
-  /** Clear search (BUG-015): the field is emptied, every row shows at once and the focus goes back to the field. */
-  protected clearSearch(): void {
-    this.text.set('');
-    this.searchField()?.nativeElement.focus();
+  protected onSearch(value: string): void {
+    this.text.set(value);
   }
 
   protected reload(): void {
@@ -191,7 +185,7 @@ export class ChooseCustomer {
       return;
     }
     event.preventDefault();
-    if (event.target === this.searchField()?.nativeElement && this.text() !== '') {
+    if (this.searchField()?.isField(event.target) && this.text() !== '') {
       this.text.set('');
       return;
     }

@@ -47,6 +47,28 @@ class Host {
   chosen = 0;
 }
 
+/** The form opened from the Estimates list (Design Note 4.14-T1): no Job yet, then a chosen one. */
+@Component({
+  selector: 'app-estimate-sheet-list-host',
+  imports: [EstimateSheet],
+  template: `
+    <app-estimate-sheet
+      [company]="company"
+      [title]="title()"
+      [customer]="customer()"
+      [emptyCustomerText]="emptyText()"
+      [editable]="true"
+    />
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ListHost {
+  readonly company = COMPANY;
+  readonly title = signal('');
+  readonly customer = signal<{ name: string; address?: string; phone?: string }>({ name: '' });
+  readonly emptyText = signal<string | null>("Customer's data appears after Job is chosen.");
+}
+
 describe('EstimateSheet', () => {
   let fixture: ComponentFixture<Host>;
 
@@ -316,5 +338,59 @@ describe('EstimateSheet callablePhones (4.7-T2)', () => {
     ]);
     // The Customer's phone in the For card is not a link.
     expect(text(host)).toContain('(555) 013-4472');
+  });
+});
+
+// Design Note 4.14-T1: the For card before a Job is chosen on the form opened from the Estimates list.
+describe('EstimateSheet with emptyCustomerText', () => {
+  let fixture: ComponentFixture<ListHost>;
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(ListHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  function root(): HTMLElement {
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function lines(element: HTMLElement): string[] {
+    return [...element.querySelectorAll('h3, p')].map((line) => text(line));
+  }
+
+  /** The For card, found by its heading. */
+  function forCard(): HTMLElement | null {
+    return (
+      [...root().querySelectorAll<HTMLElement>('section')].find(
+        (section) => accessibleName(section) === 'For',
+      ) ?? null
+    );
+  }
+
+  it('shows the text in the For card in place of the Customer, and no title line', () => {
+    expect(forCard(), 'the For card').not.toBeNull();
+    expect(lines(forCard()!)).toEqual(['For', "Customer's data appears after Job is chosen."]);
+    expect(text(root())).toMatch(/Number and date after Save\s*For/);
+  });
+
+  it('shows the Customer and the title once there is no text', async () => {
+    fixture.componentInstance.emptyText.set(null);
+    fixture.componentInstance.title.set('Duct cleaning, upstairs unit');
+    fixture.componentInstance.customer.set({
+      name: 'Dana Pryor',
+      address: '14 Oak St, Austin, TX 78701',
+      phone: '5125550187',
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(lines(forCard()!)).toEqual([
+      'For',
+      'Dana Pryor',
+      '14 Oak St, Austin, TX 78701',
+      '(512) 555-0187',
+    ]);
+    expect(text(root())).toMatch(/Number and date after Save\s*Duct cleaning, upstairs unit\s*For/);
   });
 });

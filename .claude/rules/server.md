@@ -147,7 +147,7 @@ src/server/
 │   ├── Jobs/
 │   │   ├── CreateJob/, GetJob/, UpdateJob/, DeleteJob/, AddVisit/, UpdateVisit/, DeleteVisit/, CancelJob/, MoveToActive/
 │   │   │                             # Command (or Query) + handler for each use case; create, edit and the status changes read the saved Job back
-│   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit), JobList (today + rows)
+│   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit) and HasEstimate (the Job has an Estimate, any status), JobList (today + rows)
 │   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
 │   │   ├── IJobInvoiceReader.cs      # Port: whether a Job has an Invoice (NoJobInvoiceReader in Infrastructure answers false until Epic 5)
 │   │   ├── JobStatusRuleErrors.cs, JobRuleErrors.cs  # A broken status rule, or a broken edit or delete rule (public), to its code on id
@@ -176,7 +176,7 @@ src/server/
 │   │   │                             # Global query filter and write guard for IProviderOwned entities
 │   │   ├── UnitOfWork.cs, ProviderReader.cs, DatabaseStatus.cs
 │   │   ├── CustomerRepository.cs, CustomerReader.cs, CustomerListReader.cs
-│   │   ├── JobListReader.cs          # The Jobs list in one query: next Visit not yet over and last Visit by TOP(1) id + OUTER APPLY, newest creation day first
+│   │   ├── JobListReader.cs          # The Jobs list in one query: next Visit not yet over and last Visit by TOP(1) id + OUTER APPLY, HasEstimate, newest creation day first
 │   │   ├── HomeReader.cs             # Home: business name and hasJobs in one small query; the Visits of Active Jobs in the next 3 days that are not over, in one projection
 │   │   ├── VisitSql.cs               # The shared "Visit is not over" expression, used by JobListReader and HomeReader
 │   │   ├── CatalogItemRepository.cs  # Catalog items: add, read, list by name then id, delete without the version

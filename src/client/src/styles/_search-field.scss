@@ -1,6 +1,6 @@
-// The search field of every list screen (BUG-015, #404): the magnifier on the left and, while the field has text, the
-// Clear search cross on the right. Customers and Archived customers get it through _list-page.scss; Jobs, Choose
-// customer and My Items `@use` it. One look in one place (BA decisions, 2 Dec 2026): the cross is the size of the
+// The search field of every list screen and picker (BUG-015, #404): the magnifier on the left and, while the field has
+// text, the Clear search cross on the right. Only the shared `app-search-field` (shared/ui/search-field/) `@use`s it,
+// and every search shows through that component (since 4.14-T1). One look in one place (BA decisions, 2 Dec 2026): the cross is the size of the
 // magnifier, which stays 24 px, so both are 24 px, in the same grey and line width, with no disc or fill under the cross,
 // which sits in a 48 px tap target the text never runs under.
 @use 'fields' as *;

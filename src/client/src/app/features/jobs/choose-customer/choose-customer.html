@@ -16,25 +16,13 @@
 
   <div class="page">
     @if (state() !== 'empty') {
-      <label class="label" for="choose-customer-search">Search customers</label>
-      <div class="search">
-        <app-icon name="search" />
-        <input
-          #searchField
-          id="choose-customer-search"
-          class="input"
-          type="search"
-          placeholder="Name or phone"
-          autocomplete="off"
-          [value]="text()"
-          (input)="onInput($event)"
-        />
-        @if (text()) {
-          <button class="clear" type="button" aria-label="Clear search" (click)="clearSearch()">
-            <app-icon name="close" />
-          </button>
-        }
-      </div>
+      <app-search-field
+        label="Search customers"
+        fieldId="choose-customer-search"
+        placeholder="Name or phone"
+        [value]="text()"
+        (typed)="onSearch($event)"
+      />
     }
 
     @if (state() === 'content') {

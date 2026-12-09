@@ -1,0 +1,19 @@
+<label class="label" [class.visually-hidden]="labelHidden()" [for]="fieldId()">{{ label() }}</label>
+<div class="search">
+  <app-icon name="search" />
+  <input
+    #field
+    class="input"
+    type="search"
+    autocomplete="off"
+    [id]="fieldId()"
+    [placeholder]="placeholder()"
+    [value]="value()"
+    (input)="onInput($event)"
+  />
+  @if (value()) {
+    <button class="clear" type="button" aria-label="Clear search" (click)="clear()">
+      <app-icon name="close" />
+    </button>
+  }
+</div>

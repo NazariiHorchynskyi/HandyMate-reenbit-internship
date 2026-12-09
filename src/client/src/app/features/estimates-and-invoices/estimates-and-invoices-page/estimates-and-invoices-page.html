@@ -7,25 +7,25 @@
   [attr.aria-labelledby]="'document-tab-' + tab()"
 >
   @if (tab() === 'estimates') {
-    <label class="label" for="estimate-search">Search estimates</label>
-    <div class="search">
-      <app-icon name="search" />
-      <input
-        #searchField
-        id="estimate-search"
-        class="input"
-        type="search"
-        placeholder="Customer or job"
-        autocomplete="off"
-        [value]="text()"
-        (input)="onInput($event)"
-      />
-      @if (text()) {
-        <button class="clear" type="button" aria-label="Clear search" (click)="clearSearch()">
-          <app-icon name="close" />
-        </button>
-      }
-    </div>
+    @if (jobsFailed()) {
+      <app-banner
+        #jobsBanner
+        class="jobs-banner"
+        variant="danger"
+        announce="alert"
+        actionLabel="Try again"
+        [busy]="checking()"
+        (action)="addEstimate()"
+        >{{ jobsErrorText }}</app-banner
+      >
+    }
+    <app-search-field
+      label="Search estimates"
+      fieldId="estimate-search"
+      placeholder="Customer or job"
+      [value]="text()"
+      (typed)="onSearch($event)"
+    />
 
     @if (state() === 'content' || state() === 'empty') {
       <div class="bar">
@@ -77,6 +77,24 @@
 
 @if (tab() === 'estimates') {
   <app-sticky-action-bar>
-    <button class="primary" type="button" (click)="addEstimate()">Add estimate</button>
+    <button
+      class="primary"
+      type="button"
+      [attr.aria-busy]="checking() ? 'true' : null"
+      (click)="addEstimate()"
+    >
+      Add estimate
+    </button>
   </app-sticky-action-bar>
+}
+
+@if (noJob()) {
+  <app-confirm-dialog
+    [heading]="noJobText.heading"
+    [text]="noJobText.text"
+    [actionLabel]="noJobText.action"
+    [closable]="true"
+    (confirmed)="closeNoJob()"
+    (cancelled)="closeNoJob()"
+  />
 }

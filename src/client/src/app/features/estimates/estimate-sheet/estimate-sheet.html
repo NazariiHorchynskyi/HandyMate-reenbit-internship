@@ -44,23 +44,26 @@
     <p class="meta">Number and date after Save</p>
   }
 
-  <div class="title-row">
+  @if (title()) {
     <p class="title">{{ title() }}</p>
-    <ng-content select="[appEstimateTitleEnd]" />
-  </div>
+  }
 
-  <section class="for" [attr.aria-labelledby]="forId">
+  <section class="for" [class.empty]="emptyCustomerText()" [attr.aria-labelledby]="forId">
     <h3 [id]="forId" class="for-label">For</h3>
-    <p class="customer-name">{{ customer().name }}</p>
-    @if (customer().address) {
-      <p class="customer-line">{{ customer().address }}</p>
-    }
-    @if (customerPhone(); as phone) {
-      <p class="customer-line">
-        @for (part of phone; track $index) {
-          {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
-        }
-      </p>
+    @if (emptyCustomerText(); as empty) {
+      <p class="customer-empty">{{ empty }}</p>
+    } @else {
+      <p class="customer-name">{{ customer().name }}</p>
+      @if (customer().address) {
+        <p class="customer-line">{{ customer().address }}</p>
+      }
+      @if (customerPhone(); as phone) {
+        <p class="customer-line">
+          @for (part of phone; track $index) {
+            {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+          }
+        </p>
+      }
     }
   </section>
 

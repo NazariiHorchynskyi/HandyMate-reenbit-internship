@@ -3,6 +3,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -10,12 +12,18 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, map } from 'rxjs';
+import { Subscription, firstValueFrom, map } from 'rxjs';
 import { EstimateListItemResponse } from '../../../api/generated/api-client';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { counterText } from '../../../shared/customers/customer-search';
+import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
+import { NEW_ESTIMATE_FROM_LIST_URL } from '../../../shared/estimates/estimate-urls';
+import { OverlayHistory } from '../../../shared/history/overlay-history';
+import { returnStateOf } from '../../../shared/history/return-target';
+import { JobListService } from '../../../shared/jobs/job-list.service';
 import { VISIT_NOW, provideVisitNow } from '../../../shared/time/visit-now';
-import { Icon } from '../../../shared/ui/icon/icon';
+import { Banner } from '../../../shared/ui/banner/banner';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -24,34 +32,60 @@ import {
 } from '../../../shared/ui/screen-state/screen-state';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
-import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { injectUrlSearch } from '../../../shared/url-search/url-search';
 import { DocumentTab, DocumentTabs, documentTabOf } from '../document-tabs/document-tabs';
 import { EstimateCard } from '../estimate-card/estimate-card';
 import { ESTIMATE_NOUN, groupEstimates, searchEstimates } from '../estimate-groups';
 import { EstimatesListService } from '../estimates-list.service';
+import { SearchField } from '../../../shared/ui/search-field/search-field';
+
+/** The banner of a failed read of the Jobs on Add estimate. */
+export const JOBS_LOAD_ERROR_MESSAGE = "Couldn't load your jobs. Check your signal and try again.";
+
+/** The message when no Job takes a new Estimate (`ConfirmDialog` in its `closable` look). */
+const NO_JOB = {
+  heading: 'No jobs without an estimate or an invoice.',
+  text: 'Create a new job first.',
+  action: 'OK',
+} as const;
+
+/** The key of the no-Job message's history entry (`OverlayHistory`). */
+const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
 
 /**
- * Estimates & Invoices at `/more/estimates-and-invoices` (Story 4.13, layouts/estimates-list/): "‹ More", the tabs
- * Estimates and Invoices, the search, the counter, the Estimates grouped by day, and Add estimate pinned at the bottom.
+ * Estimates & Invoices at `/more/estimates-and-invoices` (Story 4.13, layouts/estimates-list/): the shell's header (‹
+ * Back, the title and the bell, as on the other More screens; Design Note 4.14-T1), the tabs Estimates and Invoices,
+ * the search, the counter, the Estimates grouped by day, and Add estimate pinned at the bottom.
  *
  * The Estimates are read on every visit (`GET /api/estimates`) with a plain subscription, not an `rxResource`: a
  * resource keeps the app "unstable" while it loads, and the More test that opens this screen with no server behind it
  * waits for stability (as My Items). They are searched and grouped in the browser by the
  * Provider's date (`VISIT_NOW`). The tab and the search live in the URL as `?tab=` and `?q=` (as the Jobs tab), so
  * ← Back from an Estimate brings the screen back as it was. A card opens the Estimate screen of its Job with
- * "‹ Estimates" back to this list and its search. Add estimate is a stub until 4.14; the Invoices tab only says "No
- * invoices yet." until Epic 5.
+ * "‹ Estimates" back to this list and its search. The Invoices tab only says "No invoices yet." until Epic 5.
+ *
+ * **Add estimate** (Design Note 4.14-T1, data flow 1) reads `GET /api/jobs` on each tap and keeps the Jobs that take a
+ * new Estimate (`canAddEstimate`). It stays busy until the form has opened (or not), so a second tap is ignored:
+ * - none: "No jobs without an estimate or an invoice." / "Create a new job first." with **OK** and ✕; OK, ✕, Esc, the
+ *   scrim and the phone's Back close it (it has a history entry, `OverlayHistory`), and the list stays as it was;
+ * - at least one: the new Estimate form at `NEW_ESTIMATE_FROM_LIST_URL`, with "‹ Estimates" back to this list and its
+ *   search;
+ * - a failed read, or a form that does not open (its code did not load): the danger banner above the search with
+ *   **Try again** (Add estimate again), scrolled to and focused, so it is seen when the list was scrolled down; a read
+ *   that works takes it away.
+ * A navigation already on its way when the read answers (a tapped card) wins: nothing is shown.
  */
 @Component({
   selector: 'app-estimates-and-invoices-page',
   imports: [
+    Banner,
+    ConfirmDialog,
     DocumentTabs,
     EstimateCard,
-    Icon,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
+    SearchField,
     Skeleton,
     StickyActionBar,
   ],
@@ -62,12 +96,31 @@ import { EstimatesListService } from '../estimates-list.service';
 })
 export class EstimatesAndInvoicesPage {
   private readonly service = inject(EstimatesListService);
+  private readonly jobList = inject(JobListService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly header = inject(ScreenHeaderService);
-  private readonly toast = inject(ToastService);
   private readonly now = inject(VISIT_NOW);
-  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly jobsBanner = viewChild('jobsBanner', { read: ElementRef<HTMLElement> });
+
+  protected readonly jobsErrorText = JOBS_LOAD_ERROR_MESSAGE;
+  protected readonly noJobText = NO_JOB;
+  /** Add estimate is reading the Jobs or opening the form: a second tap is ignored, and Try again is busy. */
+  protected readonly checking = signal(false);
+  /** The last read of the Jobs failed: the banner above the search. */
+  protected readonly jobsFailed = signal(false);
+  /** No Job takes a new Estimate: the message is open. */
+  protected readonly noJob = signal(false);
+
+  /** The no-Job message's history entry, so the phone's Back closes it as on every other dialog. */
+  private readonly history = new OverlayHistory({
+    key: NO_JOB_ENTRY_KEY,
+    isOpen: () => this.noJob(),
+    onBack: () => this.noJob.set(false),
+    onAway: () => this.noJob.set(false),
+  });
 
   protected readonly skeletonCards = [1, 2, 3];
 
@@ -128,22 +181,16 @@ export class EstimatesAndInvoicesPage {
   );
 
   constructor() {
-    this.header.setBack({ label: 'More', url: '/more', stacked: true });
-    this.header.setBell(false);
-    inject(DestroyRef).onDestroy(() => {
+    // The header is the shell's default: no worded back and the bell (Design Note 4.14-T1).
+    this.destroyRef.onDestroy(() => {
       this.subscription?.unsubscribe();
       this.header.clear();
     });
     this.load();
   }
 
-  protected onInput(event: Event): void {
-    this.urlSearch.type((event.target as HTMLInputElement).value);
-  }
-
-  protected clearSearch(): void {
-    this.urlSearch.type('');
-    this.searchField()?.nativeElement.focus();
+  protected onSearch(value: string): void {
+    this.urlSearch.type(value);
   }
 
   /** A card is tapped: a text still waiting for the URL goes into the current entry now, so ← Back finds it. */
@@ -161,9 +208,81 @@ export class EstimatesAndInvoicesPage {
     });
   }
 
-  /** Add estimate: built in 4.14. */
-  protected addEstimate(): void {
-    this.toast.show('Coming soon', { icon: false });
+  /**
+   * **Add estimate**, and Try again of its banner: reads the Jobs, then opens the form, shows the no-Job message or the
+   * banner (see the class comment).
+   */
+  protected async addEstimate(): Promise<void> {
+    if (this.checking()) {
+      return;
+    }
+    this.checking.set(true);
+    try {
+      await this.checkJobsAndOpen();
+    } finally {
+      if (!this.destroyRef.destroyed) {
+        this.checking.set(false);
+      }
+    }
+  }
+
+  private async checkJobsAndOpen(): Promise<void> {
+    let canAdd: boolean;
+    try {
+      const list = await firstValueFrom(this.jobList.list());
+      canAdd = list.items.some((job) => canAddEstimate(job.status, job.hasEstimate));
+    } catch {
+      if (this.canStillShow()) {
+        this.showJobsFailed();
+      }
+      return;
+    }
+    if (!this.canStillShow()) {
+      return;
+    }
+    this.jobsFailed.set(false);
+    // A search text still waiting for the URL goes into this entry first (no navigation of its own), so "‹ Estimates"
+    // and the message's history entry keep it.
+    this.urlSearch.writePending();
+    if (!canAdd) {
+      this.noJob.set(true);
+      this.history.enter();
+      return;
+    }
+    try {
+      await this.router.navigateByUrl(NEW_ESTIMATE_FROM_LIST_URL, {
+        state: returnStateOf({ label: 'Estimates', url: this.returnUrl() }),
+      });
+    } catch {
+      // The form did not open (its code did not load): the banner, as for a failed read.
+      if (this.canStillShow()) {
+        this.showJobsFailed();
+      }
+    }
+  }
+
+  /** The screen is still here and no navigation is on its way (a tapped card): what Add estimate found can show. */
+  private canStillShow(): boolean {
+    return !this.destroyRef.destroyed && !this.router.currentNavigation();
+  }
+
+  /** OK, ✕, Esc or the scrim of the no-Job message: the list stays as it was, and the message's entry goes. */
+  protected closeNoJob(): void {
+    this.noJob.set(false);
+    this.history.leave();
+  }
+
+  /** The banner shows (again) at the top of the tab, scrolled to and focused, as it is far from Add estimate. */
+  private showJobsFailed(): void {
+    this.jobsFailed.set(true);
+    afterNextRender(
+      () => {
+        const banner = this.jobsBanner()?.nativeElement;
+        banner?.focus({ preventScroll: true });
+        banner?.scrollIntoView?.({ block: 'nearest' });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected reload(): void {
