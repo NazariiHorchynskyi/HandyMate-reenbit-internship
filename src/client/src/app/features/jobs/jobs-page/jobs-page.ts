@@ -1,15 +1,8 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  computed,
-  inject,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
-import { Icon, IconName } from '../../../shared/ui/icon/icon';
+import { IconName } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -23,6 +16,7 @@ import { JobTab, groupJobs, matchJobs, tabOf } from '../job-groups';
 import { JobRow } from '../job-row/job-row';
 import { JobTabs } from '../job-tabs/job-tabs';
 import { JobService } from '../job.service';
+import { SearchField } from '../../../shared/ui/search-field/search-field';
 
 /** The empty state of each tab when it has no Job at all (layouts/jobs-list/jobs_empty_*_360.png). */
 const EMPTY_TEXTS: Readonly<Record<JobTab, { title: string; text: string }>> = {
@@ -44,7 +38,7 @@ const EMPTY_TEXTS: Readonly<Record<JobTab, { title: string; text: string }>> = {
  */
 @Component({
   selector: 'app-jobs-page',
-  imports: [Icon, JobRow, JobTabs, ScreenContent, ScreenSkeleton, ScreenState, Skeleton],
+  imports: [JobRow, JobTabs, ScreenContent, ScreenSkeleton, ScreenState, SearchField, Skeleton],
   templateUrl: './jobs-page.html',
   styleUrl: './jobs-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,7 +47,6 @@ export class JobsPage {
   private readonly service = inject(JobService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
 
   protected readonly skeletonCards = [1, 2, 3];
 
@@ -91,13 +84,8 @@ export class JobsPage {
       : { icon: 'jobs', ...EMPTY_TEXTS[this.tab()] };
   });
 
-  protected onInput(event: Event): void {
-    this.urlSearch.type((event.target as HTMLInputElement).value);
-  }
-
-  protected clearSearch(): void {
-    this.urlSearch.type('');
-    this.searchField()?.nativeElement.focus();
+  protected onSearch(value: string): void {
+    this.urlSearch.type(value);
   }
 
   /** A row is tapped: a text still waiting for the URL goes into the current entry now, so ← Back finds it. */

@@ -1,0 +1,57 @@
+@use 'fields' as *;
+
+// A Job of Choose job (layouts/estimate-from-list/choose_job_360, choose_job_large_text_360): a white card, radius 16,
+// a 1 px border, 16 px padding, the whole card one button with › on the right, as the Estimate card of the list.
+:host {
+  display: block;
+}
+
+.card {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  width: 100%;
+  min-height: var(--spacing-row-min-height);
+  margin: 0;
+  padding: var(--spacing-4) var(--spacing-3) var(--spacing-4) var(--spacing-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--rounded-lg);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:active {
+    background-color: var(--color-surface-sunken);
+  }
+}
+
+// Long words wrap anywhere.
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  @include typography('body-strong');
+}
+
+.customer,
+.line {
+  @include typography('meta');
+}
+
+.line {
+  color: var(--color-ink-secondary);
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-ink-secondary);
+}

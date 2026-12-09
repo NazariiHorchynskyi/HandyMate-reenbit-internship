@@ -58,7 +58,8 @@ src/client/
     ├── main.ts                       # Bootstrap; loads runtime config first
     ├── index.html
     ├── styles.scss                   # Global styles
-    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields, _focus, _auth-card, _tab-page, _list-page, _functions
+    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields, _focus, _auth-card, _tab-page, _list-page, _functions,
+    │                                 #   _search-field (the search field's look, used only by shared/ui/search-field/)
     ├── environments/                 # Build-time settings (environment.ts, environment.development.ts)
     │
     └── app/
@@ -118,14 +119,21 @@ src/client/
         │   │                         #   `add`, `opened`)
         │   ├── estimates/            # Estimates of a Job (Story 4.1), at /jobs/:jobId/estimates: estimate-form-page/ (the new Estimate form (Choose items opens the Item picker, reading My Items on each tap),
         │   │                         #   `new`, route `data.fullScreen`: "‹ Job" through `HeaderBack.run`, Cancel and Save, "Discard changes?", the
-        │   │                         #   save and conflict banners; the same page is also the edit form at `:id/edit` and, from 4.11-T2, the revise form at `:id/revise` (route `data` key `REVISE_DATA_KEY`): a Rejected Estimate with the Customer's comment pinned on top, no Delete, Save active with no changes, `estimate.not_revisable` closes it), estimate-page/ (the Estimate screen, `:id`: the status chip, the comment, the sheet, the footer;
+        │   │                         #   save and conflict banners; the same page is also the edit form at `:id/edit` and, from 4.11-T2, the revise form at `:id/revise` (route `data` key `REVISE_DATA_KEY`): a Rejected Estimate with the Customer's comment pinned on top, no Delete, Save active with no changes, `estimate.not_revisable` closes it; also opened from the Estimates list (4.14) at NEW_ESTIMATE_FROM_LIST_URL, route
+        │   │                         #   `data.fromList` in provider-routes.ts: "‹ Estimates", the Job field opens Choose job, the For card's
+        │   │                         #   "Customer's data appears after Job is chosen.", Save goes back to the list, a taken Job reopens Choose job),
+        │   │                         #   choose-job/ (Choose job, a sheet over the form: reads the Jobs on each opening, only those canAddEstimate allows,
+        │   │                         #   search, `chosen`, `closed`, `requestClose()`), choose-job-card/ (title, Customer · address, Next visit),
+        │   │                         #   job-choice.ts (JobChoice, jobsToChoose, searchJobs, jobChoiceOf, jobChoiceFromJob: pure), estimate-page/ (the Estimate screen, `:id`: the status chip, the comment, the sheet, the footer;
         │   │                         #   Generate link, Copy link), estimate-footer/ (the sticky bar by status and link: Generate link, "works until" and Copy link,
         │   │                         #   Revise, which opens `:id/revise`), estimate-link-field/ (after a refused copy: the hint and the read-only box with the link, right after the sheet,
         │   │                         #   as tall as the link), estimate-comment/ ("Dana asked:" and the quoted comment), estimate-sheet/ (the printed form
-        │   │                         #   shared by both and the Customer's page, no status chip; `items` model; `callablePhones`: the company phones as tel: links), estimate-line/ (a Line item row: read-only on the saved Estimate, editable on the form with the − / + stepper and ✕; `EstimateLineItem` in estimate-views.ts),
+        │   │                         #   shared by both and the Customer's page, no status chip; `items` model; `callablePhones`: the company phones as tel: links;
+        │   │                         #   `emptyCustomerText`: a dashed For card before a Job is chosen), estimate-line/ (a Line item row: read-only on the saved Estimate, editable on the form with the − / + stepper and ✕; `EstimateLineItem` in estimate-views.ts),
         │   │                         #   estimate-totals/ (Subtotal, the tax line "Sales tax (8.25%)" only when there is tax, Total, "Approved on"), estimate-money.ts
         │   │                         #   (estimateTotals: whole cents, half-up as the server; formatRate), estimate-draft.service.ts (the form's
-        │   │                         #   Line items kept over the trip to Tax & Time zone; provided by the shell), estimate.service.ts (create, get, update, revise, delete, generateLink, the Job, the profile),
+        │   │                         #   Line items, and from the list the chosen Job, kept over the trip to Tax & Time zone; provided by the shell),
+        │   │                         #   estimate.service.ts (create, get, update, revise, delete, generateLink, the Job, the profile),
         │   │                         #   estimate-views.ts (also `REVISE_DATA_KEY`, shared by the route and the form page), estimates.routes.ts, estimates.testing.ts (spec helpers);
         │   │                         #   the Customer's page of an Estimate link (4.7-T2): customer-estimate.routes.ts (`/e/:token`, public; tab title "Estimate E-0001 from {business}"),
         │   │                         #   customer-estimate-page/ (the sheet with call links, "You approved this estimate on …", "You rejected this estimate on …" or Reject and Approve (Approve: the confirm dialog
@@ -134,9 +142,11 @@ src/client/
         │   │                         #   (PublicEstimatesClient: get, version, approve, reject; a call fails after CUSTOMER_REQUEST_TIMEOUT_MS, 15 s)
         │   ├── estimates-and-invoices/  # Estimates & Invoices (/more/estimates-and-invoices, Story 4.13): estimates-and-invoices-page/ (the tabs
         │   │                         #   Estimates and Invoices ("No invoices yet." until Epic 5), search, counter, the Estimates grouped by created day,
-        │   │                         #   Add estimate (a stub until 4.14); tab and search in the URL as `?tab=` and `?q=`), document-tabs/ (the tabs),
-        │   │                         #   estimate-card/ (opens the Estimate screen of its Job with "‹ Estimates"), estimate-groups.ts (groupEstimates,
-        │   │                         #   searchEstimates: pure), estimates-list.service.ts (EstimatesClient.listEstimates), estimates-and-invoices.routes.ts
+        │   │                         #   Add estimate (4.14: reads the Jobs, then opens the new Estimate form, the no-Job message with its history entry, or
+        │   │                         #   the danger banner above the search with Try again); the shell's header; tab and search in the URL as `?tab=` and `?q=`),
+        │   │                         #   document-tabs/ (the tabs), estimate-card/ (opens the Estimate screen of its Job with "‹ Estimates"), estimate-groups.ts
+        │   │                         #   (groupEstimates, searchEstimates: pure), estimates-list.service.ts (EstimatesClient.listEstimates; Add estimate reads the Jobs
+        │   │                         #   through shared/jobs/ JobListService), estimates-and-invoices.routes.ts
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
         │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore),
@@ -157,7 +167,7 @@ src/client/
         │                             #   Customers 4, More 5; an entry with `data.action` is a button that opens a sheet through a lazy `loadSheet`),
         │                             #   provider-sheet.service.ts (the sheet open over the screen, one history entry) and sheet-host/ (draws it),
         │                             #   app-history.service.ts (← Back through history; `backTo(url)`: back when the entry before is `url`, else `url` in its place, resolving whether it opened; provided as APP_HISTORY for features), viewport.service.ts (1024 px signal); a route with
-        │                             #   `data.fullScreen` (the new Estimate form) shows no tab bar and no rail
+        │                             #   `data.fullScreen` (the new Estimate form, from a Job or from the Estimates list) shows no tab bar and no rail
         │
         └── shared/
             ├── formatting/           # US formats: currency, date, time, phone; formatVisitDay (Today, Tomorrow, "Mon, Nov 23"; for the Home card and the Estimates tab's day headings), formatWeekdayDate;
@@ -167,7 +177,7 @@ src/client/
             │                         #   CurrentUserService), used by Home, the Job screen and the Estimates tab
             ├── history/              # One browser history entry for what opens over a page (overlay-history.ts: `enter`, `leave`, `release`,
             │                         #   `onBack`, `onAway`, `exit` before a page leaves by its own navigation; used by My Items, the Job screen (its Visit and Edit job sheets),
-            │                         #   the new Estimate form and the provider shell's sheet), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)
+            │                         #   the new Estimate form (the Item picker and Choose job), the Estimates tab's no-Job message and the provider shell's sheet), history-position.ts (the position key, and OVERLAY_REPLACED_KEY: the mark of a navigation that replaces a sheet's entry)
             │                         #   app-history.ts (APP_HISTORY: the shell's AppHistoryService as features see it, `backTo`); `release()` returns the replacing navigation's extras;
             │                         #   return-target.ts (the return target in router state: the Estimate form opens Tax & Time zone with "‹ Estimate")
             ├── clipboard/            # clipboard.service.ts (ClipboardService.copy: the Clipboard API, `true` or `false`, never throws)
@@ -179,10 +189,12 @@ src/client/
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── estimates/            # estimate-statuses.ts (ESTIMATE_STATUSES, estimateStatusLook: the four Estimate statuses with their word
             │                         #   and chip family, for the Job screen and the Estimate screens; no API), estimate-rules.ts
-            │                         #   (canAddEstimate: an Active Job with no Estimate; Epic 5 adds no Invoice; the Job screen's
-            │                         #   estimate-part takes canAdd from it, and the new Estimate form uses it as its only gate)
+            │                         #   (canAddEstimate(status, hasEstimate): an Active Job with no Estimate; Epic 5 adds no Invoice; the Job screen's
+            │                         #   estimate-part takes canAdd from it, the new Estimate form uses it as its only gate, and Add estimate and
+            │                         #   Choose job filter the Jobs list with it), estimate-urls.ts (ESTIMATES_LIST_URL, NEW_ESTIMATE_FROM_LIST_URL)
             ├── jobs/                 # Job code shared by every screen that shows a Job: job-statuses.ts (JOB_STATUSES, jobStatusLook:
-            │                         #   the three statuses with their word and chip family, in one place)
+            │                         #   the three statuses with their word and chip family, in one place); job-list.service.ts (JobListService.list:
+            │                         #   GET /api/jobs, the one read of the Jobs list shared by Add estimate on the Estimates tab and Choose job)
             ├── items/                # Catalog item code shared by My Items and the Item picker: item-search.ts,
             │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot;
             │                         #   `selected` makes it a checkbox) and item-row-data.ts (what the row shows), catalog-item.ts
@@ -196,7 +208,8 @@ src/client/
             │                         #   (ADDRESS_PATTERN and the 250-character limit of a Customer or Job Address)
             └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet; `announce` null leaves the role to a live region around it), checkbox (native box with label and hint, 48 px row; `card` puts it on a light blue card), confirm-dialog (keepLabel; optional `text`, a title only without it; an optional content slot between the sentence and the buttons (the Approve dialog's number and Total), both described to a screen reader; `closable`: one main button and ✕ "Close", the focus on the main button; actionVariant "danger" puts Keep
                                       #   first), field-error, form-footer (Cancel / Save of a form sheet, `canSave`, stacked at large text, the close rules and
-                                      #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. ban, calendar, check, clock, copy, file-text, id-card, link, percent, timer, user), money-field (Unit price,
+                                      #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. ban, calendar, check, clock, copy, file-text, id-card, link, percent, timer, user), search-field (the search of every list and the Item picker: the label or a hidden one, the magnifier,
+                                      #   Clear search (a plain cross while there is text); `value` in, `typed` out, `focus()`, `isField()`), money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it; `titleAtStart` left-aligns the compact title, the Reject sheet uses it),
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
@@ -212,7 +225,7 @@ The app is organized by feature, not by file type. Everything for one screen or 
 - **Features don't import from each other.** When two features need the same code, move it to the nearest shared level. Code shared by one feature group goes in `features/<group>/shared/` (for example `features/auth/shared/`), and code shared by the whole app goes in `shared/`.
 - **Dependencies point one way:** `features/` → `shared/`, `auth/`, `api/`, `config/`. `shared/` never imports from `features/`. Only `app.routes.ts` and `layout/provider-shell/provider-routes.ts` reference a feature, and only through a lazy `loadChildren` import (or, in `provider-routes.ts`, the lazy `loadSheet` import of a sheet opened by a navigation button; the shell knows that sheet only through the `ProviderSheet` contract).
 - **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. There are five exceptions: `shared/validation/` (pure rules several features must apply the same way, such as the D2 password rules, which mirror a server policy, and `contact-rules.ts`, the email, phone and address rules every contact form applies the same way), `shared/items/`, `shared/customers/`, `shared/jobs/` and `shared/estimates/`. `shared/items/` is the catalog item code shared by My Items and the Item picker (and through the picker by Estimates and Invoices): the search and sort order, the item row, the item types (`catalog-item.ts`), `CatalogItemService`, the item validators and errors, the Add and Edit item form and the picker. `shared/customers/` is the Customer code shared by the Customers tab and Choose customer (from the New Job form): the search, `CustomerService`, the Customer validators, errors and messages, and the New and Edit Customer form. `shared/jobs/` is the Job status registry (the words and chip families of Active,
-  Completed and Canceled), so the Job screen, the Jobs list and Home show a status the same way; it calls no API. `shared/estimates/` is the same registry for the four Estimate statuses (Draft, Approved, Not approved, Canceled, shown as Pending, Approved, Rejected, Canceled), shown by the Job screen's Estimate part and the Estimate screens, and `canAddEstimate`, the one rule for when a Job takes a new Estimate; it calls no API. These are the only places in `shared/` that call the API, through their services and the generated client; `shared/ui/` never does.
+  Completed and Canceled), so the Job screen, the Jobs list and Home show a status the same way, and `JobListService`, the one read of the Jobs list (`GET /api/jobs`) that Add estimate and Choose job share. `shared/estimates/` is the same registry for the four Estimate statuses (Draft, Approved, Not approved, Canceled, shown as Pending, Approved, Rejected, Canceled), shown by the Job screen's Estimate part and the Estimate screens, and `canAddEstimate`, the one rule for when a Job takes a new Estimate; it calls no API. These are the only places in `shared/` that call the API, through their services and the generated client; `shared/ui/` never does.
 - **App-wide services are singletons** (`@Injectable({ providedIn: 'root' })`). Examples are `auth/` (session, guards, interceptor) and `api/` (generated clients, error messages).
 - **Only page components and services talk to the API.** They call the generated clients in `api/generated/`, never `HttpClient` directly. Components in `shared/ui/` never call it.
 - **A new feature has this layout:**

@@ -1,6 +1,7 @@
 import { ActivatedRouteSnapshot } from '@angular/router';
 import { CatalogItemType, CreateEstimateItemRequest } from '../../api/generated/api-client';
 import { ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
+import { ESTIMATES_LIST_URL } from '../../shared/estimates/estimate-urls';
 import { ReturnTarget, returnTargetOf } from '../../shared/history/return-target';
 import { ItemRowData } from '../../shared/items/item-row-data';
 
@@ -78,6 +79,20 @@ export function sameItems(a: readonly EstimateLineItem[], b: readonly EstimateLi
       );
     })
   );
+}
+
+/** The For card of the new Estimate form opened from the Estimates list before a Job is chosen (Design Note 4.14-T1). */
+export const CUSTOMER_AFTER_JOB_TEXT = "Customer's data appears after Job is chosen.";
+
+/**
+ * The toast when Save from the Estimates list is refused because the chosen Job was taken or changed meanwhile
+ * (`estimate.already_exists`, `job.locked`, `job.completed_locked`, `job.invoiced`; Design Note 4.14-T1, data flow 7).
+ */
+export const JOB_TAKEN_MESSAGE = "That job can't take an estimate any more. Choose another job.";
+
+/** The return target the new Estimate form from the Estimates list was opened with, else the list as "Estimates". */
+export function listOriginOf(state: unknown): ReturnTarget {
+  return returnTargetOf(state) ?? { label: 'Estimates', url: ESTIMATES_LIST_URL };
 }
 
 /** The return target the screen was opened with, else the Job of the URL as "Job" (Design Note 4.4-T2, decision 3). */

@@ -1,11 +1,12 @@
-import { JobResponse, JobStatus } from '../../api/generated/api-client';
+import { JobStatus } from '../../api/generated/api-client';
 
 /**
- * Whether a Job takes a new Estimate, so the Job screen offers **Add estimate** and the new Estimate form opens
- * (Design Note 4.5-T1, decision C2): an Active Job with no Estimate. The server refuses the same Jobs on create, and
- * also a Job with an Invoice (`job.invoiced`). Epic 5 adds `&& !job.invoice` here when `JobResponse` gets
- * its `invoice` object.
+ * Whether a Job takes a new Estimate (Design Note 4.5-T1, decision C2; Design Note 4.14-T1): an Active Job with no
+ * Estimate. The Job screen and the new Estimate form pass the Job's `status` and `!!job.estimate`; Choose job passes
+ * the Jobs list item's `status` and `hasEstimate`. The server refuses the same Jobs on create, and also a Job with an
+ * Invoice (`job.invoiced`). Epic 5 adds `hasInvoice` here (and to the Jobs list item) when Invoices exist; until then
+ * a Job with an Invoice passes, and the server's `job.invoiced` refuses it on Save.
  */
-export function canAddEstimate(job: JobResponse): boolean {
-  return job.status === JobStatus.Active && !job.estimate;
+export function canAddEstimate(status: JobStatus, hasEstimate: boolean): boolean {
+  return status === JobStatus.Active && !hasEstimate;
 }

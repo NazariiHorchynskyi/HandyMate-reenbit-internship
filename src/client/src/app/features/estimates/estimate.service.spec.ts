@@ -215,6 +215,7 @@ describe('EstimateService', () => {
     expect(await answer).toEqual(JOB);
   });
 
+  // Design Note 4.14-T1: Choose job reads the Jobs list on each opening.
   it('profile sends GET /api/providers/{id} and answers with the Company profile', async () => {
     const answer = firstValueFrom(service.profile('p-1'));
 

@@ -4855,6 +4855,8 @@ export interface JobListItemResponse {
     paidOn: string | undefined;
     /** The day the Provider canceled the Job; null unless `Canceled`. */
     canceledOn: string | undefined;
+    /** True when the Job has an Estimate in any status. */
+    hasEstimate: boolean;
 
     [key: string]: any;
 }

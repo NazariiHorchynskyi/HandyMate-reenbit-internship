@@ -9,6 +9,9 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   EstimateListItemResponse,
   EstimateListResponse,
+  JobListItemResponse,
+  JobListResponse,
+  JobStatus,
   SwaggerException,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
@@ -17,21 +20,59 @@ import { VISIT_NOW } from '../../../shared/time/visit-now';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
 import { ToastOutlet } from '../../../shared/ui/toast/toast-outlet';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { OtherScreen, headerBack, headerTitle, text } from '../../estimates/estimates.testing';
+import {
+  OtherScreen,
+  accessibleName,
+  headerBack,
+  headerTitle,
+  text,
+} from '../../estimates/estimates.testing';
+import { jobListItem } from '../../jobs/jobs.testing';
 import { ESTIMATES_AND_INVOICES_ROUTES } from '../estimates-and-invoices.routes';
+import { JobListService } from '../../../shared/jobs/job-list.service';
 import { EstimatesListService } from '../estimates-list.service';
 import { ROWS, TODAY, estimateRow } from '../estimates-and-invoices.testing';
 
 /*
  * The Estimates & Invoices screen (Design Note 4.13-T2, section 4.2; layouts `layouts/estimates-list/`) at
  * `/more/estimates-and-invoices`, with the real screen header and toast outlet. The server is stubbed at
- * `EstimatesListService.list`; "now" is fixed on the Provider's date (`VISIT_NOW`), and the phone's clock is set far
+ * `EstimatesListService.list` (and `JobListService.list` for Add estimate, Design Note 4.14-T1); "now" is fixed on the Provider's date (`VISIT_NOW`), and the phone's clock is set far
  * from it, so a page that used it would show other groups. Found by role, accessible name and visible text.
- *
- * Red by design until the build (step C).
  */
 
 const LIST_URL = '/more/estimates-and-invoices';
+const NEW_ESTIMATE_URL = '/more/estimates-and-invoices/new-estimate';
+const JOBS_ERROR = "Couldn't load your jobs. Check your signal and try again.";
+const NO_JOB = 'No jobs without an estimate or an invoice.';
+
+/** A Job that takes a new Estimate, and three that don't (an Estimate, Canceled, Completed). */
+const OPEN_JOB = jobListItem('Duct cleaning, upstairs unit', { id: 'j-open' });
+const TAKEN_JOBS: readonly JobListItemResponse[] = [
+  jobListItem('Deck board repair', { id: 'j-estimate', hasEstimate: true }),
+  jobListItem('Gate latch fix', {
+    id: 'j-canceled',
+    status: JobStatus.Canceled,
+    canceledOn: '2026-11-28',
+  }),
+  jobListItem('Ceiling fan install', {
+    id: 'j-completed',
+    status: JobStatus.Completed,
+    paidOn: '2026-11-28',
+  }),
+];
+
+/** The guard of the new Estimate form's route (its code loading) and of the Estimate screen's (a card's navigation). */
+type Gate = () => boolean | Observable<boolean>;
+let formGate: Gate;
+let cardGate: Gate;
+
+function jobsAnswer(items: readonly JobListItemResponse[]): Observable<JobListResponse> {
+  return of({ today: TODAY, items: [...items] });
+}
+
+function offline(): Observable<never> {
+  return throwError(() => new SwaggerException('x', 0, '', {}, null));
+}
 
 /** The shell's parts the screen needs: the header, the routed screen and the toast outlet. */
 @Component({
@@ -52,8 +93,14 @@ function answer(
 describe('EstimatesAndInvoicesPage', () => {
   let harness: RouterTestingHarness;
   let list: ReturnType<typeof vi.fn<() => Observable<EstimateListResponse>>>;
+  let jobs: ReturnType<typeof vi.fn<() => Observable<JobListResponse>>>;
+  /** What each read of the Jobs answers, in turn (the last one repeats). */
+  let jobAnswers: Observable<JobListResponse>[];
 
   beforeEach(() => {
+    jobAnswers = [jobsAnswer([...TAKEN_JOBS, OPEN_JOB])];
+    formGate = () => true;
+    cardGate = () => true;
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2031-05-17T12:00:00Z'));
   });
@@ -68,6 +115,8 @@ describe('EstimatesAndInvoicesPage', () => {
     let call = 0;
     const given = answers.length ? answers : [answer()];
     list = vi.fn(() => given[Math.min(call++, given.length - 1)]);
+    let jobCall = 0;
+    jobs = vi.fn(() => jobAnswers[Math.min(jobCall++, jobAnswers.length - 1)]);
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -76,17 +125,35 @@ describe('EstimatesAndInvoicesPage', () => {
             path: '',
             component: ListHost,
             children: [
-              { path: 'more', title: 'More', component: OtherScreen },
               {
-                path: 'more/estimates-and-invoices',
-                title: 'Estimates & Invoices',
-                children: ESTIMATES_AND_INVOICES_ROUTES,
+                path: NEW_ESTIMATE_URL.slice(1),
+                title: 'New estimate',
+                component: OtherScreen,
+                canActivate: [() => formGate()],
               },
-              { path: 'jobs/:jobId/estimates/:id', title: 'Estimate', component: OtherScreen },
+              {
+                path: 'more',
+                data: { tab: { label: 'More', icon: 'more', order: 5 } },
+                children: [
+                  { path: '', title: 'More', component: OtherScreen },
+                  {
+                    path: 'estimates-and-invoices',
+                    title: 'Estimates & Invoices',
+                    children: ESTIMATES_AND_INVOICES_ROUTES,
+                  },
+                ],
+              },
+              {
+                path: 'jobs/:jobId/estimates/:id',
+                title: 'Estimate',
+                component: OtherScreen,
+                canActivate: [() => cardGate()],
+              },
             ],
           },
         ]),
         { provide: EstimatesListService, useValue: { list } },
+        { provide: JobListService, useValue: { list: jobs } },
         { provide: VISIT_NOW, useValue: () => ({ date: TODAY, time: '10:00' }) },
       ],
     });
@@ -171,22 +238,59 @@ describe('EstimatesAndInvoicesPage', () => {
     return outlet ? text(outlet) : '';
   }
 
+  /** The no-Job message, found by its name. */
+  function noJobDialog(): HTMLElement | null {
+    return (
+      [...root().querySelectorAll<HTMLElement>('[role="alertdialog"]')].find(
+        (dialog) => accessibleName(dialog) === NO_JOB,
+      ) ?? null
+    );
+  }
+
+  /** The banner of a failed read of the Jobs. */
+  function jobsBanner(): HTMLElement | null {
+    return (
+      [...page().querySelectorAll<HTMLElement>('app-banner')].find((banner) =>
+        text(banner).includes(JOBS_ERROR),
+      ) ?? null
+    );
+  }
+
+  function bannerTryAgain(): HTMLButtonElement | null {
+    return (
+      [...(jobsBanner()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find(
+        (button) => text(button) === 'Try again',
+      ) ?? null
+    );
+  }
+
+  async function tapAddEstimate(): Promise<void> {
+    expect(addEstimate(), 'Add estimate').toBeTruthy();
+    addEstimate()!.click();
+    await wait(0);
+  }
+
   describe('opening', () => {
-    it('shows "‹ More" on its own row and the title "Estimates & Invoices", with no bell', async () => {
+    // Changed in 4.14-T1 (Design Note 4.14-T1): the header of the other More screens, ‹ Back, the title and the bell.
+    it('shows ‹ Back, the title "Estimates & Invoices" and the bell on one row, as the other More screens', async () => {
       await open();
 
       expect(TestBed.inject(Title).getTitle()).toBe('Estimates & Invoices');
       expect(headerTitle(root())).toBe('Estimates & Invoices');
-      expect(headerBack(root(), 'More'), '‹ More').not.toBeNull();
-      expect(root().querySelector('app-screen-header .bar.stacked')).not.toBeNull();
-      expect(root().querySelector('button[aria-label="Notifications"]')).toBeNull();
+      expect(root().querySelector('app-screen-header button[aria-label="Back"]')).not.toBeNull();
+      expect(headerBack(root(), 'More'), 'no worded "‹ More"').toBeNull();
+      expect(root().querySelector('app-screen-header .bar.stacked')).toBeNull();
+      expect(root().querySelector('button[aria-label="Notifications"]')).not.toBeNull();
     });
 
-    it('"‹ More" returns to More', async () => {
+    it('‹ Back returns to More', async () => {
       await open();
 
-      expect(headerBack(root(), 'More'), '‹ More').not.toBeNull();
-      headerBack(root(), 'More')!.click();
+      const back = root().querySelector<HTMLButtonElement>(
+        'app-screen-header button[aria-label="Back"]',
+      );
+      expect(back, '‹ Back').not.toBeNull();
+      back!.click();
       await wait(0);
 
       expect(TestBed.inject(Router).url).toBe('/more');
@@ -451,15 +555,242 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(addEstimate(), 'error').toBeTruthy();
     });
 
-    it('is a stub until 4.14: it shows "Coming soon" and stays on the list', async () => {
+    // Design Note 4.14-T1, data flow 1: Add estimate reads the Jobs and opens the form when one takes an Estimate.
+    it('reads the Jobs and opens the new Estimate form with "Estimates" back to the list and its search', async () => {
+      await open();
+      await type('duct');
+
+      await tapAddEstimate();
+
+      expect(jobs).toHaveBeenCalledOnce();
+      expect(TestBed.inject(Router).url).toBe(NEW_ESTIMATE_URL);
+      expect(TestBed.inject(Location).getState()).toMatchObject({
+        returnTarget: { label: 'Estimates', url: `${LIST_URL}?q=duct` },
+      });
+      expect(toastText()).toBe('');
+    });
+
+    it('reads the Jobs again on each tap', async () => {
+      await open();
+      await tapAddEstimate();
+      TestBed.inject(Location).back();
+      await wait(0);
+      await wait(0);
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+
+      await tapAddEstimate();
+
+      expect(jobs).toHaveBeenCalledTimes(2);
+      expect(TestBed.inject(Router).url).toBe(NEW_ESTIMATE_URL);
+    });
+
+    it('ignores a second tap while the Jobs are read', async () => {
+      jobAnswers = [new Subject<JobListResponse>()];
       await open();
 
-      expect(addEstimate(), 'Add estimate').toBeTruthy();
-      addEstimate()!.click();
+      await tapAddEstimate();
+      await tapAddEstimate();
+
+      expect(jobs).toHaveBeenCalledOnce();
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+    });
+
+    it('with no Job that takes an Estimate shows "No jobs without an estimate or an invoice." with OK and ✕, and stays on the list', async () => {
+      jobAnswers = [jobsAnswer(TAKEN_JOBS)];
+      await open();
+      await type('duct');
+
+      await tapAddEstimate();
+
+      const dialog = noJobDialog();
+      expect(dialog, 'the no-Job message').not.toBeNull();
+      expect(text(dialog!)).toContain('Create a new job first.');
+      expect(
+        [...dialog!.querySelectorAll('button')].map((button) => accessibleName(button)),
+      ).toEqual(['Close', 'OK']);
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+      expect(cards()).toHaveLength(1);
+    });
+
+    it('shows the same message when there are no Jobs at all', async () => {
+      jobAnswers = [jobsAnswer([])];
+      await open();
+
+      await tapAddEstimate();
+
+      expect(noJobDialog(), 'the no-Job message').not.toBeNull();
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+    });
+
+    it('OK, ✕, Esc and the scrim each close the message, and the list stays as it was', async () => {
+      jobAnswers = [jobsAnswer(TAKEN_JOBS)];
+      await open();
+      const closers: [string, (dialog: HTMLElement) => void][] = [
+        [
+          'OK',
+          (dialog) => [...dialog.querySelectorAll('button')].find((b) => text(b) === 'OK')!.click(),
+        ],
+        [
+          '✕',
+          (dialog) =>
+            dialog.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click(),
+        ],
+        [
+          'Esc',
+          (dialog) =>
+            dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+        ],
+        [
+          'the scrim',
+          () => root().querySelector<HTMLElement>('app-confirm-dialog .scrim')!.click(),
+        ],
+      ];
+
+      for (const [name, close] of closers) {
+        await tapAddEstimate();
+        const dialog = noJobDialog();
+        expect(dialog, `the message before ${name}`).not.toBeNull();
+        close(dialog!);
+        await wait(0);
+
+        expect(noJobDialog(), `closed by ${name}`).toBeNull();
+        expect(TestBed.inject(Router).url).toBe(LIST_URL);
+        expect(cards()).toHaveLength(6);
+      }
+      expect(jobs).toHaveBeenCalledTimes(4);
+    });
+
+    // 4.14-T1 review: the message has a history entry, as every other dialog.
+    it("the phone's Back closes the message, and the list stays as it was", async () => {
+      jobAnswers = [jobsAnswer(TAKEN_JOBS)];
+      await open();
+      await tapAddEstimate();
+      expect(noJobDialog(), 'the message').not.toBeNull();
+
+      TestBed.inject(Location).back();
+      await wait(0);
       await wait(0);
 
-      expect(toastText()).toBe('Coming soon');
+      expect(noJobDialog()).toBeNull();
       expect(TestBed.inject(Router).url).toBe(LIST_URL);
+      expect(cards()).toHaveLength(6);
+    });
+
+    // 4.14-T1 review: busy until the navigation has settled, so a tap while the form's code loads starts nothing.
+    it('stays busy until the form has opened, and ignores a tap meanwhile', async () => {
+      const gate = new Subject<boolean>();
+      formGate = () => gate;
+      await open();
+
+      await tapAddEstimate();
+      expect(addEstimate()!.getAttribute('aria-busy')).toBe('true');
+      await tapAddEstimate();
+      expect(jobs).toHaveBeenCalledOnce();
+
+      gate.next(true);
+      gate.complete();
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toBe(NEW_ESTIMATE_URL);
+    });
+
+    // 4.14-T1 review: a navigation that fails (the form's code did not load) is no silent rejection.
+    it('when the form does not open shows the banner, and Add estimate works again', async () => {
+      formGate = () => {
+        throw new Error('The code of the form did not load.');
+      };
+      await open();
+
+      await tapAddEstimate();
+
+      expect(jobsBanner(), 'the banner').not.toBeNull();
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+      expect(addEstimate()!.getAttribute('aria-busy')).toBeNull();
+    });
+
+    // 4.14-T1 review: the navigation the Provider started last wins.
+    it('a card tapped while the Jobs are read opens its Estimate, with no form and no message', async () => {
+      const read = new Subject<JobListResponse>();
+      jobAnswers = [read];
+      const gate = new Subject<boolean>();
+      cardGate = () => gate;
+      await open();
+      await tapAddEstimate();
+
+      cards()[0].querySelector<HTMLAnchorElement>('a')!.click();
+      await wait(0);
+      read.next({ today: TODAY, items: [OPEN_JOB] });
+      read.complete();
+      await wait(0);
+      gate.next(true);
+      gate.complete();
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toMatch(/^\/jobs\/[^/]+\/estimates\/[^/]+$/);
+      expect(noJobDialog()).toBeNull();
+    });
+
+    it('when the read fails shows the danger banner above the search, focused, and stays on the list', async () => {
+      jobAnswers = [offline()];
+      await open();
+
+      await tapAddEstimate();
+
+      const banner = jobsBanner();
+      expect(banner, 'the banner').not.toBeNull();
+      expect(text(banner!)).toContain(JOBS_ERROR);
+      expect(bannerTryAgain(), 'Try again').not.toBeNull();
+      expect(
+        banner!.compareDocumentPosition(field()!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        'the banner is above the search',
+      ).toBeTruthy();
+      expect(document.activeElement).toBe(banner);
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+      expect(noJobDialog()).toBeNull();
+      expect(cards()).toHaveLength(6);
+    });
+
+    it('Try again runs Add estimate again: the banner goes and the form opens', async () => {
+      jobAnswers = [offline(), jobsAnswer([OPEN_JOB])];
+      await open();
+      await tapAddEstimate();
+      expect(bannerTryAgain(), 'Try again').not.toBeNull();
+
+      bannerTryAgain()!.click();
+      await wait(0);
+
+      expect(jobs).toHaveBeenCalledTimes(2);
+      expect(TestBed.inject(Router).url).toBe(NEW_ESTIMATE_URL);
+    });
+
+    it('Try again is busy while the Jobs are read, and a read that works takes the banner away', async () => {
+      const second = new Subject<JobListResponse>();
+      jobAnswers = [offline(), second];
+      await open();
+      await tapAddEstimate();
+
+      bannerTryAgain()!.click();
+      await wait(0);
+      expect(bannerTryAgain()!.getAttribute('aria-busy')).toBe('true');
+
+      second.next({ today: TODAY, items: [...TAKEN_JOBS] });
+      second.complete();
+      await wait(0);
+
+      expect(jobsBanner()).toBeNull();
+      expect(noJobDialog(), 'the no-Job message').not.toBeNull();
+    });
+
+    it('shows the banner again after a second failure', async () => {
+      jobAnswers = [offline()];
+      await open();
+      await tapAddEstimate();
+
+      await tapAddEstimate();
+
+      expect(jobs).toHaveBeenCalledTimes(2);
+      expect(page().querySelectorAll('app-banner')).toHaveLength(1);
+      expect(document.activeElement).toBe(jobsBanner());
     });
   });
 

@@ -25,6 +25,7 @@ import {
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { ESTIMATES_LIST_URL } from '../../../shared/estimates/estimate-urls';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import { estimateStatusLook } from '../../../shared/estimates/estimate-statuses';
 import { formatDate } from '../../../shared/formatting/formatting';
@@ -270,7 +271,7 @@ export class EstimatePage {
       ...(this.origin.url === jobUrl ? {} : { stacked: true }),
     });
     // Opened from Estimates & Invoices: the tab bar shows More, the list's tab (layout `estimate_from_list`).
-    if (this.origin.url.startsWith('/more/estimates-and-invoices')) {
+    if (this.origin.url.startsWith(ESTIMATES_LIST_URL)) {
       this.header.setActiveTab('more');
     }
     effect(() => {

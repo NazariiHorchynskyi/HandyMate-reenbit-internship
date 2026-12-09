@@ -3,8 +3,8 @@
 @use 'tab-page' as *;
 @use 'list-page';
 
-// Layouts: layouts/jobs-list/jobs_*_360.png (Design Note 3.7-T2). The search field with its Clear search cross and the
-// list gap come from _list-page.scss; the tabs, rows and states have their own components.
+// Layouts: layouts/jobs-list/jobs_*_360.png (Design Note 3.7-T2). The search field is the shared `app-search-field`; the
+// list gap comes from _list-page.scss; the tabs, rows and states have their own components.
 
 :host {
   display: block;
@@ -33,7 +33,7 @@
   }
 }
 
-.search {
+app-search-field {
   margin-block-end: var(--spacing-2);
 }
 

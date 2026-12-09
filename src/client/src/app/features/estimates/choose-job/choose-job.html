@@ -1,0 +1,39 @@
+<app-sheet heading="Choose job" (closeRequested)="close()">
+  <!-- The focus goes here on open, not to the search field, so the phone keyboard stays closed. -->
+  <div class="content" tabindex="-1" data-sheet-initial-focus>
+    @if (jobs().length > 0) {
+      <app-search-field
+        label="Search jobs"
+        fieldId="choose-job-search"
+        placeholder="Job, customer or address"
+        [value]="text()"
+        (typed)="onSearch($event)"
+      />
+    }
+
+    <app-screen-state
+      [state]="state()"
+      errorLook="centered"
+      [emptyTitle]="empty().title"
+      [emptyText]="empty().text"
+      (retry)="load()"
+    >
+      <ng-template appScreenSkeleton>
+        @for (card of skeletonCards; track card) {
+          <div class="skeleton-card">
+            <app-skeleton class="line wide" />
+            <app-skeleton class="line short" />
+            <app-skeleton class="line medium" />
+          </div>
+        }
+      </ng-template>
+      <ng-template appScreenContent>
+        <ul class="cards">
+          @for (job of found(); track job.id) {
+            <li><app-choose-job-card [job]="job" (pressed)="choose(job)" /></li>
+          }
+        </ul>
+      </ng-template>
+    </app-screen-state>
+  </div>
+</app-sheet>
