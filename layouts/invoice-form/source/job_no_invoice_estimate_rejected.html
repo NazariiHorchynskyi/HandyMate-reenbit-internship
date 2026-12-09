@@ -1,0 +1,60 @@
+<!doctype html><html class=""><meta charset=utf-8><title>x</title><style>
+:root{--ink:#14171c;--ink2:#4a5361;--ink3:#8b929c;--prim:#1f5fbf;--ptint:#e8f0fc;--border:#c3c9d2;--sub:#f4f5f7;--sunk:#e9ebef;--ok:#1e7a3c;--oktint:#e6f4ea;--warn:#8a5a00;--wtint:#fff4d6;--ntint:#eef0f3;--nchip:#5b6472;--dan:#b3261e;--dtint:#fdecea;--svtint:#fdf1d8;--sv:#8a5a00}
+*{box-sizing:border-box}
+html{background:#fff}
+body{margin:0;width:360px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1.125rem;line-height:1.5;color:var(--ink);background:#fff}
+html.big{font-size:200%}
+p{margin:0}
+body.screen{height:800px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+body.screen main{flex:1;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1.0rem;min-height:4.0rem;border-bottom:1px solid var(--border);background:#fff}
+header .back{color:var(--prim);font-weight:600;font-size:1.0rem;width:5.0rem}header .ttl{font-weight:700;font-size:1.25rem}header .act{color:var(--prim);font-weight:700;font-size:1.25rem;width:5.0rem;text-align:right;letter-spacing:1px}
+.big header{flex-direction:column;align-items:flex-start;gap:0;padding:0.5rem 1rem}.big header .back{width:auto}.big header .act{display:none}
+main{background:var(--sub);padding:1rem;display:flex;flex-direction:column}
+main.form{padding:0.75rem}
+.card{background:#fff;border:1px solid var(--border);border-radius:1rem;padding:1rem}
+.job .t{font-weight:700;font-size:1.375rem;line-height:1.35}.job .foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--sunk);margin-top:0.625rem;padding-top:0.5rem;font-size:1rem;color:var(--ink2)}
+.chip{font-size:0.9375rem;font-weight:600;padding:0 0.625rem;border-radius:99px;line-height:1.625rem;white-space:nowrap}
+.chip.act{background:var(--ptint);color:var(--prim)}.chip.pen{background:var(--ntint);color:var(--nchip)}.chip.rej{background:var(--wtint);color:var(--warn)}
+.lbl{font-size:1rem;color:var(--ink2);font-weight:600;margin:1.25rem 0 0.5rem}
+.cust b{font-weight:700}.cust .ph{color:var(--prim);display:flex;gap:0.5rem;align-items:center;margin:0.25rem 0}
+.visit{display:flex;align-items:center;gap:0.5rem}.visit .x{flex:1}.visit b{font-weight:700;line-height:1.35;display:block}.visit span{color:var(--ink2);font-size:1rem}
+.chev{color:var(--ink2);font-size:1.5rem;line-height:1}
+.link{color:var(--prim);font-weight:600;margin-top:1rem}
+.empty{color:var(--ink2)}
+.doc{display:flex;align-items:center;gap:0.75rem;padding:0.875rem 1rem}.doc .x{flex:1}.doc .r1,.doc .r2{display:flex;justify-content:space-between;align-items:center;gap:0.5rem}.doc .r1 b{font-weight:700}.doc .r2{font-size:1rem;color:var(--ink2);margin-top:0.25rem}
+.tabs{display:grid;grid-template-columns:1fr 1fr auto 1fr 1fr;padding:0 0.25rem;justify-items:center;align-items:center;height:4.25rem;border-top:1px solid var(--border);background:#fff;font-size:0.9375rem;color:var(--ink2)}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:2px}.tabs .on{color:var(--prim)}.tabs .add{white-space:nowrap;background:var(--prim);color:#fff;border-radius:99px;padding:0.625rem 0.875rem;font-weight:600;font-size:1rem}
+.tabs svg{width:22px;height:22px}
+.toast{position:absolute;left:12px;right:12px;bottom:calc(4.25rem + 12px);background:#fff;border-radius:0.75rem;box-shadow:0 4px 16px rgba(20,23,28,.2);padding:0.875rem 1rem;font-weight:600;font-size:1rem}
+.sheet{background:#fff;border:1px solid var(--border);border-radius:1rem;padding:1rem}
+.logo{width:3rem;height:3rem;border-radius:0.625rem;background:var(--ptint);color:var(--prim);font-weight:700;display:flex;align-items:center;justify-content:center}
+.co{font-weight:700;font-size:1.375rem;line-height:1.3;margin-top:0.5rem}.meta{font-size:1rem;color:var(--ink2);line-height:1.45}
+hr{border:0;border-top:1px solid var(--border);margin:1rem 0}
+.num{font-weight:700;font-size:1.375rem;line-height:1.3;margin-bottom:0.125rem}
+.desc{font-weight:700;font-size:1.0625rem;margin:0.875rem 0 0.75rem;line-height:1.4}
+.for{background:var(--sub);border-radius:0.625rem;padding:0.75rem 1rem;font-size:1rem}.for .l{color:var(--ink2)}.for b{font-weight:700;font-size:1.0625rem}
+.items-l{font-size:1rem;color:var(--ink2);margin:1rem 0 0.5rem}
+.rows{display:flex;flex-direction:column;gap:0.5rem}
+.erow{background:var(--sunk);border-radius:0.75rem;padding:0.875rem 1rem;display:flex;align-items:center;gap:0.875rem;min-height:4.5rem;color:var(--ink3)}
+.erow .ring{flex:none;width:2.25rem;height:2.25rem;border-radius:99px;border:2px solid #a6acb5}
+.erow .x{flex:1}.erow .n{font-size:1.0625rem}.erow .q{font-size:0.9375rem}.erow .s{font-size:1.0625rem;align-self:flex-start}
+.item{border:1px solid var(--border);border-radius:0.75rem;padding:0.75rem;display:flex;gap:0.75rem;background:#fff;position:relative}
+.av{flex:none;width:2.25rem;height:2.25rem;border-radius:99px;background:var(--ptint);color:var(--prim);font-weight:700;font-size:1rem;display:flex;align-items:center;justify-content:center}.av.sv{background:var(--svtint);color:var(--sv)}
+.item .x{flex:1;min-width:0;line-height:1.35}.item .n{font-weight:600;overflow-wrap:anywhere}.item .p{font-size:1rem;color:var(--ink2);margin:0.125rem 0 0.25rem}
+.tag{font-size:0.875rem;font-weight:600;padding:0 0.625rem;border-radius:99px;line-height:1.5rem;background:var(--ntint);color:var(--nchip);display:inline-block}.tag.tx{background:var(--oktint);color:var(--ok)}
+.item .side{display:flex;flex-direction:column;align-items:flex-end;justify-content:space-between;gap:0.5rem}
+.rm{font-size:1.375rem;color:var(--ink2);line-height:1;padding:0 0.25rem}
+.step{display:flex;align-items:center;justify-content:space-between;border:2px solid var(--prim);border-radius:0.625rem;height:3rem;width:7.5rem;padding:0 0.75rem;color:var(--prim);font-size:1.375rem}.step b{color:var(--ink);font-size:1.125rem}.step .off{color:var(--ink3)}
+.big .item{flex-direction:column}.big .item .side{flex-direction:row;align-items:center;width:100%}.big .rm{position:absolute;top:0.5rem;right:0.75rem}
+.btn{min-height:3.5rem;border-radius:0.625rem;font-weight:600;display:flex;align-items:center;justify-content:center;border:2px solid var(--prim);background:var(--prim);color:#fff;width:100%;text-align:center;line-height:1.2;padding:0 0.5rem}.btn.o{background:#fff;color:var(--prim)}.btn.off{background:var(--sunk);border-color:var(--sunk);color:var(--ink3)}.btn.d{background:#fff;border-color:var(--dan);color:var(--dan)}
+.choose{margin-top:0.75rem}
+.tot{background:var(--sub);border-radius:0.625rem;padding:0.75rem 1rem;margin-top:0.75rem}.tot .r{display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap}.tot .r.g{border-top:1px solid var(--border);margin-top:0.5rem;padding-top:0.5rem;align-items:baseline}.tot .g b{font-size:2rem;line-height:1.2}.tot .g span{font-weight:700}
+.bar{background:#fff;border-top:1px solid var(--border);padding:0.75rem 1rem;display:flex;gap:0.75rem}
+.banner{background:var(--dtint);border-radius:0.75rem;padding:0.875rem 1rem;display:flex;gap:0.75rem;margin-bottom:0.75rem}.banner .ic{flex:none;width:1.5rem;height:1.5rem;border:2px solid var(--dan);border-radius:99px;color:var(--dan);font-weight:700;font-size:0.9rem;display:flex;align-items:center;justify-content:center;margin-top:0.125rem}.banner a{color:var(--prim);font-weight:600;display:block;margin-top:0.625rem}
+.scrim{position:absolute;inset:0;background:rgba(20,23,28,.45);display:flex;align-items:center;padding:1rem}
+.dlg{background:#fff;border-radius:1rem;padding:1.5rem;width:100%}.dlg h2{margin:0 0 0.375rem;font-size:1.375rem}.dlg p{margin-bottom:1.25rem}.dlg .btn+.btn{margin-top:0.75rem}
+body.job-screen{min-height:800px;display:flex;flex-direction:column;position:relative}body.job-screen main{flex:1;padding-bottom:1.5rem}.chev{display:flex}</style><body class="job-screen"><header><span class="back"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:-3px"><path d="M15 5l-7 7 7 7"/></svg> Jobs</span><span class="ttl">Job</span><span class="act">···</span></header><main><div class="card job"><div class="t">Spring cleanup, mulch beds and weekly mowing</div><div class="foot"><span>Created 11/30/2026</span><span class="chip act">Active</span></div></div>
+<div class="lbl">Customer</div><div class="card cust"><b>Maple Grove Townhomes</b><div class="ph"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z"/></svg>(555) 013-4472</div><div>418 Cedar Lane, Springfield, IL 62704</div></div>
+<div class="lbl">Visits</div><div class="card visit"><div class="x"><b>12/03/2026,<br>8:00 AM–11:00 AM</b><span>Spring cleanup and mulch beds</span></div><span class="chev"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span></div>
+<div class="link">Add visit</div><div class="lbl">Estimate</div><div class="card doc"><div class="x"><div class="r1"><b>Estimate E-0001</b><b>$282.43</b></div><div class="r2"><span>Created 12/01/2026</span><span class="chip rej">Rejected</span></div></div><span class="chev"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></span></div><div class="lbl">Invoice</div><p class="empty">No invoice yet.</p></main><nav class="tabs"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</div><div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg>Jobs</div><div class="add">Add job</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg>Customers</div><div><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>More</div></nav><script>document.title=Math.ceil(document.body.getBoundingClientRect().height)</script></body></html>
