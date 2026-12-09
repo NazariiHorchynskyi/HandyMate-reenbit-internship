@@ -12,6 +12,7 @@ import {
   LineItemRequest,
   EstimateResponse,
   EstimateStatus,
+  InvoiceStatus,
   JobResponse,
   JobStatus,
   MeResponse,
@@ -806,6 +807,31 @@ describe('DocumentFormPage', () => {
       expect(create).not.toHaveBeenCalled();
     });
   }
+
+  // Design Note 5.2-T2: a Job with an Invoice takes no Estimate (canAddEstimate's hasInvoice).
+  it('opened on an Active Job with an Invoice and no Estimate goes back to the Job with no sheet and no Save', async () => {
+    const invoiced = estimateJob({
+      invoice: {
+        id: 'i-9',
+        number: 'I-0001',
+        status: InvoiceStatus.Pending,
+        createdOn: '2026-12-01',
+        total: 275,
+        version: 0,
+      },
+    });
+    readJob.mockReturnValue(of(invoiced));
+    jobScreenGet.mockReturnValue(of(invoiced));
+
+    await openForm();
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain("Couldn't");
+    expect(root().querySelector('app-document-sheet')).toBeNull();
+    expect(controlsNamed(root(), 'Save')).toHaveLength(0);
+    expect(create).not.toHaveBeenCalled();
+  });
 
   it('when the navigation away from a Job with an Estimate does not happen, shows "Couldn\'t load…"; Try again reads the Job again', async () => {
     readJob.mockReturnValue(

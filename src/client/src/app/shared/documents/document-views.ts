@@ -26,7 +26,7 @@ export const ESTIMATE_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and
 export const QUANTITY_MAX_MESSAGE = `You can add up to ${ESTIMATE_ITEM_QUANTITY_MAX} of one item.`;
 
 /**
- * A Line item as the Estimate sheet holds it (Design Note 4.2-T3, decision A): the request's fields and a local `id`
+ * A Line item as the document sheet holds it, on an Estimate or an Invoice (Design Note 4.2-T3, decision A): the request's fields and a local `id`
  * that tracks the row. A saved Estimate's item (`EstimateItemResponse`) has this shape, so the read-only screen passes
  * its items as they are. The id is never sent: `requestItemsOf` drops it.
  */

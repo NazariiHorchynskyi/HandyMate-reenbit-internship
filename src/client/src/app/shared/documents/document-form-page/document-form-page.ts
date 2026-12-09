@@ -1071,8 +1071,14 @@ export class DocumentFormPage {
 
   private async onSaveFailed(failure: unknown): Promise<void> {
     const problem = failure as Partial<ApiProblemDetails> | undefined;
-    if (this.invoicing && (isLocked(problem) || isNotFound(failure) || invoiceTakenOf(problem))) {
-      // The Job takes no Invoice now (Design Note 5.2-T2, data flow 6): Canceled, Completed, deleted (404), or it got
+    if (
+      this.invoicing &&
+      (isLocked(problem) ||
+        problem?.code === ApiProblemDetailsCode.Resource_not_found ||
+        invoiceTakenOf(problem))
+    ) {
+      // The Job takes no Invoice now (Design Note 5.2-T2, data flow 6): Canceled, Completed, deleted (404 by its code;
+      // a bare 404 with no body is a failed Save with Try again, as from the Estimates list), or it got
       // an Estimate or an Invoice meanwhile. The form closes with no banner and the Job reads itself; the last two say
       // why in a toast, once the form has left.
       const toastText = invoiceTakenOf(problem);

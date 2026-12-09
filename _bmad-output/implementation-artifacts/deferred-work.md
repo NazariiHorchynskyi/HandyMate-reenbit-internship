@@ -569,3 +569,8 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-2-t2-invoice-form-and-add-invoice-on-the-job-screen.md`
   summary: Add `hasInvoice` to the Jobs list item (`JobListItemResponse`, `GET /api/jobs`) in 5.6, and pass it to `canAddEstimate` in Choose job (`shared/documents/job-choice.ts` `jobsToChoose`) and in Add estimate of the Estimates list (`estimates-and-invoices-page.ts`), which pass `false` today; Choose job for Invoices (5.6) needs it anyway.
   evidence: 5.2-T2 design note, decision D1: until then Choose job of the Estimates list can offer a Job that has an Invoice, and Save is refused with `job.invoiced` (handled: Choose job opens again with "That job can't take an estimate any more. Choose another job."). A server change, out of scope for a client task.
+
+- source_spec: 
+  summary:  still describes some shared pieces as Estimate-only after 5.2-T2: the provider-shell full-screen note (the new Estimate form),  (\‹
+Estimate\),  (the new Estimate form) and  (the Estimate limits); they now serve the Invoice form too.
+  evidence: 5.2-T2 bmad-build review (blind layer, finding 8): the lines are stale but harmless; a rules-file edit, so it belongs to the CLAUDE.md flow step 6 (update the Tech Stack and Project Structure).

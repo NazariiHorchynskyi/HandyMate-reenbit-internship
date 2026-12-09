@@ -605,6 +605,25 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(toast()).toBeNull();
     });
 
+    it('on a bare 404 with no problem body shows "Couldn\'t save…" with Try again and keeps the rows', async () => {
+      createInvoice.mockReturnValue(throwError(() => new SwaggerException('x', 404, '', {}, null)));
+      await openForm();
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      expect(url()).toBe(FORM_URL);
+      expect(text(root())).toContain(SAVE_ERROR);
+      expect(button('Try again')).not.toBeNull();
+      expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+      expect(
+        inOrder(
+          text(root()),
+          ITEMS.map((item) => item.name!),
+        ),
+      ).toBe(true);
+    });
+
     it('on invoice.estimate_exists goes back to the Job and shows the toast "This job already has an estimate." with no icon', async () => {
       createInvoice.mockReturnValue(
         throwError(() => refusedOnJobId(ApiFieldErrorCode.Invoice_estimate_exists)),

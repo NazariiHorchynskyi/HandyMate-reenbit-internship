@@ -80,7 +80,7 @@ export interface DocumentStoredTotals {
 let nextId = 1;
 
 /**
- * The printed form of an Estimate (Design Note 4.1-T2 build, decision 3; layouts `estimate_new_empty`,
+ * The printed form of an Estimate or an Invoice (`kind`; Design Note 4.1-T2 build, decision 3; layouts `estimate_new_empty`,
  * `estimate_new_with_items`, `estimate_saved`): one white sheet with the company block (the logo, or the initials on
  * light blue when there is none or its link no longer opens; the business name, each phone and the address), a
  * divider, the number line (`heading`: "Number and date after Save" when `null`, else "Estimate E-0001" and "Created
@@ -88,12 +88,12 @@ let nextId = 1;
  * the Job title (none for an empty title), the For card (no
  * input look; `emptyCustomerText` in place of the Customer before a Job is chosen),
  * "Items", the Line items, and the totals (with "Approved on" under Total for `approvedOn`): worked out live from
- * `items` and `taxSettings` by `documentTotals` (the form), or the `stored` ones of a saved Estimate as they are (the
- * Estimate screen; Design Note 4.3-T2 build, decision 2). The new Estimate form, the Estimate screen and later the
- * Customer's page (4.7-T2, with `callablePhones`) share it.
+ * `items` and `taxSettings` by `documentTotals` (the form), or the `stored` ones of a saved document as they are (the
+ * Estimate screen; Design Note 4.3-T2 build, decision 2). The new Estimate and Invoice forms, the Estimate screen and
+ * the Customer's page (4.7-T2, with `callablePhones`) share it.
  *
  * `items` are the Line items on the sheet (`DocumentLineItem`, each with a local id); the form binds them two-way (Design
- * Note 4.2-T3, decision B). Each row is an `DocumentLine`. When `editable`, the sheet changes the quantity of a row (by
+ * Note 4.2-T3, decision B). Each row is a `DocumentLine`. When `editable`, the sheet changes the quantity of a row (by
  * 1, within the limits) and removes it (✕, no confirmation, the focus goes to the next row's ✕, else the previous
  * one's, else **Choose items**), and the page adds rows. Two placeholder rows stand for no items (an empty circle,
  * "Item", "$0.00 × 0" and "$0.00", hidden from screen readers; Design Note 5.2-T2, decision 6), and **Choose items**
@@ -127,7 +127,7 @@ export class DocumentSheet {
    * Estimates list before a Job is chosen); `null` (the default) shows the Customer.
    */
   readonly emptyCustomerText = input<string | null>(null);
-  /** The new Estimate form: the empty rows and Choose items. */
+  /** The document form (an Estimate or an Invoice): the placeholder rows and Choose items. */
   readonly editable = input(false);
   readonly items = model<readonly DocumentLineItem[]>([]);
   /** The page is reading My Items for the picker: **Choose items** is busy. */
@@ -136,7 +136,7 @@ export class DocumentSheet {
   readonly chooseRequested = output<void>();
   /** The tax settings the totals are worked out with (the profile's on the form); `null` for none. */
   readonly taxSettings = input<DocumentTaxSettings | null>(null);
-  /** The totals a saved Estimate stored: shown as they are, in place of working them out. */
+  /** The totals a saved document stored: shown as they are, in place of working them out. */
   readonly stored = input<DocumentStoredTotals | null>(null);
   /**
    * `YYYY-MM-DD` of an Approved Estimate: "Approved on MM/DD/YYYY" under Total (Design Note 4.6-T2 tests, decision 4;
