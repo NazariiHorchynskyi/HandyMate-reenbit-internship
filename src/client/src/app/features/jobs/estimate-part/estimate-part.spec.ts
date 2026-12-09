@@ -145,6 +145,20 @@ describe('EstimatePart', () => {
     expect(chips[0].classList).toContain(family);
   });
 
+  // A status the client does not know (an older cached client meets a newer server) must not fail the screen.
+  it('shows a neutral "Status unavailable" chip for a status the client does not know', async () => {
+    await show({ ...ESTIMATE, status: 'Sent' as EstimateStatus });
+
+    const rows = controls('Estimate E-0001');
+    expect(rows).toHaveLength(1);
+    const chip = rows[0].querySelector('app-status-chip');
+    expect(chip && text(chip)).toBe('Status unavailable');
+    expect(chip?.classList).toContain('chip-neutral');
+    expect(accessibleName(rows[0])).toBe(
+      'Estimate E-0001, Created 12/01/2026, $282.43, Status unavailable',
+    );
+  });
+
   it('the row is one link or button named by the number, and a tap emits opened', async () => {
     await show(ESTIMATE);
 
