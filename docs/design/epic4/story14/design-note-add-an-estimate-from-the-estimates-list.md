@@ -12,7 +12,7 @@
 - **The Estimates & Invoices header** (4.13-T2): it becomes the same as on the other More screens (My Items, Company profile, Account): the icon-only ‹ Back and the title on one row, with the bell. The worded, stacked "‹ More" and the hidden bell go. The developer asked for it (8 Dec).
 - **The Estimate form** (`features/estimates/estimate-form-page/`): a second way in, with no `jobId` in the URL. It gets the Job field, the empty For card text, "‹ Estimates", a Save rule that needs a Job, and the way back to the list after Save. Opened from the Job, the form stays as it is.
 - **New in `features/estimates/`:** `choose-job/` (the sheet), `choose-job-card/` (one Job), and `job-choice.ts` (pure: the filter, the order and the word search).
-- **Shared:** one new component, `shared/ui/search-field/` (`app-search-field`): the label (or one only screen readers read), the magnifier and Clear search, a plain grey cross with no disc (the look of BUG-015). Choose job, the Estimates tab and the other six searches (Customers, Archived customers, Jobs, Choose customer, My Items and the Item picker) all use it, so the field is written once. With it, the Item picker gets Clear search too. The no-Job message is the shared `ConfirmDialog` in its existing `closable` look (4.3-T2): one **OK** and ✕ "Close". The failed read uses the shared `Banner` in its `danger` look.
+- **Shared:** `shared/jobs/job-list.service.ts` (`JobListService`): the one read of `GET /api/jobs`, used by Add estimate and Choose job, so a filter or a retry added to it is written once. One new component, `shared/ui/search-field/` (`app-search-field`): the label (or one only screen readers read), the magnifier and Clear search, a plain grey cross with no disc (the look of BUG-015). Choose job, the Estimates tab and the other six searches (Customers, Archived customers, Jobs, Choose customer, My Items and the Item picker) all use it, so the field is written once. With it, the Item picker gets Clear search too. The no-Job message is the shared `ConfirmDialog` in its existing `closable` look (4.3-T2): one **OK** and ✕ "Close". The failed read uses the shared `Banner` in its `danger` look.
 
 **Not in scope:** the Invoices tab and Invoices (Epic 5), Add job from this flow, the Job's own Add estimate (4.1, unchanged).
 
@@ -28,7 +28,8 @@
 6. **Choosing again** replaces the Job. The Line items and quantities stay.
 7. **Save** is active when a Job is chosen and there is at least one Line item. It sends `POST /api/jobs/{chosenJobId}/estimates` with the rows, as from the Job.
    - **`201`:** the form gives back its history entry and returns to the list (`backTo` the return target). The list reads `GET /api/estimates` on every visit, so the new Estimate is on top. The Job's screen shows it, and Choose job no longer lists that Job.
-   - **`409 estimate.already_exists`**, or **`400`** with `job.locked`, `job.completed_locked` or `job.invoiced` on `jobId` (the Job was taken or changed on another device): the Job field clears, the For card goes back to its empty text, and Choose job opens again with a fresh read, so that Job is gone. The Line items stay. A toast says why: "That job can't take an estimate any more. Choose another job." (wording: see question 3).
+   - **`409 estimate.already_exists`**, **`400`** with `job.locked`, `job.completed_locked` or `job.invoiced` on `jobId`, or **`404 resource.not_found`** (the Job was taken, changed or deleted on another device): the Job field clears, the For card goes back to its empty text, and Choose job opens again with a fresh read, so that Job is gone. The Line items stay. A toast says why: "That job can't take an estimate any more. Choose another job." (wording: see question 3).
+   - **A `404` without `resource.not_found`** (a bare one from routing or a proxy, not from the Job check): the Job stays, and the save banner shows with **Try again**. Only the code means the Job is gone: on this request the server returns `resource.not_found` from the Job check alone.
    - **Every other failure** (save banner, conflict banner, tax prompt, refused rows) works as it does from the Job.
 8. **Close** (Cancel, "‹ Estimates", Back): "Discard changes?" when a Job is chosen **or** there are Line items. Then back to the list.
 
@@ -73,13 +74,17 @@
 ### C. When the Jobs are read
 #### Option C1: the tab reads them on Add estimate (for the no-Job message), and the sheet reads them again on each opening
 - **Pros:**
+  - Add estimate needs the read anyway: the form must not open when no Job can take an Estimate.
   - The sheet is always fresh, so a Job taken on another device is gone the next time it opens (the card's "Job taken meanwhile" case).
   - Same as the Item picker, which reads My Items on each tap.
 - **Cons:**
-  - Two reads when the Provider taps the field right away. They are small and have no paging (3.7-T1).
+  - Two reads in a row when the Provider taps the field right away (Choose job opens only on a tap, never on its own).
+  - `GET /api/jobs` returns every Job, Completed and Canceled too, with no paging (3.7-T1), so each read grows with the Provider's history (risk 10).
 #### Option C2: pass the tab's list to the form in the router state
+- **Pros:**
+  - One read fewer when the Provider taps the Job field right away.
 - **Cons:**
-  - Stale after a failed Save, and lost on reload. The sheet would need its own read anyway.
+  - Stale after a failed Save, exactly when Choose job opens again, and lost on reload and after the trip to Tax & Time zone. The sheet would need its own read anyway, so the same data would come two ways.
 
 ### D. Choose job: a sheet or a full-screen panel
 #### Option D1: the shared `Sheet` (bottom sheet with the title and ✕, as the Item picker; a centred dialog from 1024 px)
@@ -127,7 +132,7 @@
 ## 4. Chosen approach and why
 1. **Which Jobs: A1.** The developer chose it. It's the 4.5-T1 approach: `hasEstimate` on the list, one client helper for both screens, and the server's create checks as the authority. It differs from the card (risk 2).
 2. **URL: B1.** One form for both ways in, and the return target of 4.13-T2 gives "‹ Estimates" and the way back.
-3. **Reads: C1.** It covers the "taken meanwhile" case with no extra code.
+3. **Reads: C1.** The developer chose it. Add estimate has to read the Jobs before the form opens, and Choose job reads them again on each opening, so the Provider always picks from a fresh list and a Job taken meanwhile is gone with no extra code. Neither read is expected to be heavy for a one-person business; the list size is risk 10. Both go through the shared `JobListService`.
 4. **Sheet: D1.** Matches the story and the mockups.
 5. **Message: E2.** The developer chose it: no shared code changes, and the same look as "Set up tax rate". Both **OK** and ✕ just close it.
 6. **Search: F1.** Matches the card, same rule as the Estimates tab.
@@ -153,6 +158,7 @@
 7. **Race:** a Job can be taken between the sheet's read and Save. The server refuses, and the form clears the Job and reopens the sheet (data flow 7). Nothing is lost.
 8. **Personal data:** names, addresses and phones are only shown, never logged. The list is the signed-in Provider's only (3.7-T1 isolation), and the new projection stays inside the same filtered query.
 9. **PR size:** step C may reach the 1,000-line limit (the form changes and their spec). If it does, the server goes in its own PR before the client.
+10. **Large Jobs list:** `GET /api/jobs` has no paging and returns every Job, Completed and Canceled too. Add estimate and each opening of Choose job read it in full, so for a Provider with a long history it becomes a heavy request on a slow network. A filtered endpoint (A3) or paging would fix it; both are outside this task.
 
 ## 6. Technologies
 - .NET SDK 10.0.403, ASP.NET Core 10.0, EF Core 10.0.14 (no migration).

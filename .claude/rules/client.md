@@ -133,7 +133,7 @@ src/client/
         │   │                         #   estimate-totals/ (Subtotal, the tax line "Sales tax (8.25%)" only when there is tax, Total, "Approved on"), estimate-money.ts
         │   │                         #   (estimateTotals: whole cents, half-up as the server; formatRate), estimate-draft.service.ts (the form's
         │   │                         #   Line items, and from the list the chosen Job, kept over the trip to Tax & Time zone; provided by the shell),
-        │   │                         #   estimate.service.ts (create, get, update, revise, delete, generateLink, the Job, the Jobs list as `jobs`, the profile),
+        │   │                         #   estimate.service.ts (create, get, update, revise, delete, generateLink, the Job, the profile),
         │   │                         #   estimate-views.ts (also `REVISE_DATA_KEY`, shared by the route and the form page), estimates.routes.ts, estimates.testing.ts (spec helpers);
         │   │                         #   the Customer's page of an Estimate link (4.7-T2): customer-estimate.routes.ts (`/e/:token`, public; tab title "Estimate E-0001 from {business}"),
         │   │                         #   customer-estimate-page/ (the sheet with call links, "You approved this estimate on …", "You rejected this estimate on …" or Reject and Approve (Approve: the confirm dialog
@@ -145,8 +145,8 @@ src/client/
         │   │                         #   Add estimate (4.14: reads the Jobs, then opens the new Estimate form, the no-Job message with its history entry, or
         │   │                         #   the danger banner above the search with Try again); the shell's header; tab and search in the URL as `?tab=` and `?q=`),
         │   │                         #   document-tabs/ (the tabs), estimate-card/ (opens the Estimate screen of its Job with "‹ Estimates"), estimate-groups.ts
-        │   │                         #   (groupEstimates, searchEstimates: pure), estimates-list.service.ts (EstimatesClient.listEstimates, JobsClient.listJobs
-        │   │                         #   as `jobs`), estimates-and-invoices.routes.ts
+        │   │                         #   (groupEstimates, searchEstimates: pure), estimates-list.service.ts (EstimatesClient.listEstimates; Add estimate reads the Jobs
+        │   │                         #   through shared/jobs/ JobListService), estimates-and-invoices.routes.ts
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
         │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore),
@@ -193,7 +193,8 @@ src/client/
             │                         #   estimate-part takes canAdd from it, the new Estimate form uses it as its only gate, and Add estimate and
             │                         #   Choose job filter the Jobs list with it), estimate-urls.ts (ESTIMATES_LIST_URL, NEW_ESTIMATE_FROM_LIST_URL)
             ├── jobs/                 # Job code shared by every screen that shows a Job: job-statuses.ts (JOB_STATUSES, jobStatusLook:
-            │                         #   the three statuses with their word and chip family, in one place)
+            │                         #   the three statuses with their word and chip family, in one place); job-list.service.ts (JobListService.list:
+            │                         #   GET /api/jobs, the one read of the Jobs list shared by Add estimate on the Estimates tab and Choose job)
             ├── items/                # Catalog item code shared by My Items and the Item picker: item-search.ts,
             │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot;
             │                         #   `selected` makes it a checkbox) and item-row-data.ts (what the row shows), catalog-item.ts
@@ -224,7 +225,7 @@ The app is organized by feature, not by file type. Everything for one screen or 
 - **Features don't import from each other.** When two features need the same code, move it to the nearest shared level. Code shared by one feature group goes in `features/<group>/shared/` (for example `features/auth/shared/`), and code shared by the whole app goes in `shared/`.
 - **Dependencies point one way:** `features/` → `shared/`, `auth/`, `api/`, `config/`. `shared/` never imports from `features/`. Only `app.routes.ts` and `layout/provider-shell/provider-routes.ts` reference a feature, and only through a lazy `loadChildren` import (or, in `provider-routes.ts`, the lazy `loadSheet` import of a sheet opened by a navigation button; the shell knows that sheet only through the `ProviderSheet` contract).
 - **`shared/` holds generic code with no business logic.** `shared/ui/` has presentational components that work through inputs and outputs, and `shared/formatting/` has pure functions. There are five exceptions: `shared/validation/` (pure rules several features must apply the same way, such as the D2 password rules, which mirror a server policy, and `contact-rules.ts`, the email, phone and address rules every contact form applies the same way), `shared/items/`, `shared/customers/`, `shared/jobs/` and `shared/estimates/`. `shared/items/` is the catalog item code shared by My Items and the Item picker (and through the picker by Estimates and Invoices): the search and sort order, the item row, the item types (`catalog-item.ts`), `CatalogItemService`, the item validators and errors, the Add and Edit item form and the picker. `shared/customers/` is the Customer code shared by the Customers tab and Choose customer (from the New Job form): the search, `CustomerService`, the Customer validators, errors and messages, and the New and Edit Customer form. `shared/jobs/` is the Job status registry (the words and chip families of Active,
-  Completed and Canceled), so the Job screen, the Jobs list and Home show a status the same way; it calls no API. `shared/estimates/` is the same registry for the four Estimate statuses (Draft, Approved, Not approved, Canceled, shown as Pending, Approved, Rejected, Canceled), shown by the Job screen's Estimate part and the Estimate screens, and `canAddEstimate`, the one rule for when a Job takes a new Estimate; it calls no API. These are the only places in `shared/` that call the API, through their services and the generated client; `shared/ui/` never does.
+  Completed and Canceled), so the Job screen, the Jobs list and Home show a status the same way, and `JobListService`, the one read of the Jobs list (`GET /api/jobs`) that Add estimate and Choose job share. `shared/estimates/` is the same registry for the four Estimate statuses (Draft, Approved, Not approved, Canceled, shown as Pending, Approved, Rejected, Canceled), shown by the Job screen's Estimate part and the Estimate screens, and `canAddEstimate`, the one rule for when a Job takes a new Estimate; it calls no API. These are the only places in `shared/` that call the API, through their services and the generated client; `shared/ui/` never does.
 - **App-wide services are singletons** (`@Injectable({ providedIn: 'root' })`). Examples are `auth/` (session, guards, interceptor) and `api/` (generated clients, error messages).
 - **Only page components and services talk to the API.** They call the generated clients in `api/generated/`, never `HttpClient` directly. Components in `shared/ui/` never call it.
 - **A new feature has this layout:**

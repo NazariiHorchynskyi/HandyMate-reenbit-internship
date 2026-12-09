@@ -29,13 +29,14 @@ import {
 } from '../../estimates/estimates.testing';
 import { jobListItem } from '../../jobs/jobs.testing';
 import { ESTIMATES_AND_INVOICES_ROUTES } from '../estimates-and-invoices.routes';
+import { JobListService } from '../../../shared/jobs/job-list.service';
 import { EstimatesListService } from '../estimates-list.service';
 import { ROWS, TODAY, estimateRow } from '../estimates-and-invoices.testing';
 
 /*
  * The Estimates & Invoices screen (Design Note 4.13-T2, section 4.2; layouts `layouts/estimates-list/`) at
  * `/more/estimates-and-invoices`, with the real screen header and toast outlet. The server is stubbed at
- * `EstimatesListService.list` (and `jobs` for Add estimate, Design Note 4.14-T1); "now" is fixed on the Provider's date (`VISIT_NOW`), and the phone's clock is set far
+ * `EstimatesListService.list` (and `JobListService.list` for Add estimate, Design Note 4.14-T1); "now" is fixed on the Provider's date (`VISIT_NOW`), and the phone's clock is set far
  * from it, so a page that used it would show other groups. Found by role, accessible name and visible text.
  */
 
@@ -151,7 +152,8 @@ describe('EstimatesAndInvoicesPage', () => {
             ],
           },
         ]),
-        { provide: EstimatesListService, useValue: { list, jobs } },
+        { provide: EstimatesListService, useValue: { list } },
+        { provide: JobListService, useValue: { list: jobs } },
         { provide: VISIT_NOW, useValue: () => ({ date: TODAY, time: '10:00' }) },
       ],
     });

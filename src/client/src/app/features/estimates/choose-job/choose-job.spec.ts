@@ -7,9 +7,9 @@ import {
   JobStatus,
   SwaggerException,
 } from '../../../api/generated/api-client';
+import { JobListService } from '../../../shared/jobs/job-list.service';
 import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
 import { jobListItem, jobListVisit } from '../../jobs/jobs.testing';
-import { EstimateService } from '../estimate.service';
 import { accessibleName, text } from '../estimates.testing';
 import { JobChoice } from '../job-choice';
 import { ChooseJob } from './choose-job';
@@ -17,7 +17,7 @@ import { ChooseJob } from './choose-job';
 /*
  * Choose job (Design Note 4.14-T1, data flow 3 to 5; layouts/estimate-from-list/choose_job_*) through a stub caller
  * that shows it and removes it on either answer, as the new Estimate form does. The server is stubbed at
- * `EstimateService.jobs`. Found by role, accessible name and visible text.
+ * `JobListService.list`. Found by role, accessible name and visible text.
  */
 
 const DUCTS = jobListItem('Duct cleaning, upstairs unit', {
@@ -94,7 +94,7 @@ describe('ChooseJob', () => {
     const given = answers.length ? answers : [answer()];
     jobs = vi.fn(() => given[Math.min(call++, given.length - 1)]);
     TestBed.configureTestingModule({
-      providers: [{ provide: EstimateService, useValue: { jobs } }],
+      providers: [{ provide: JobListService, useValue: { list: jobs } }],
     });
     fixture = TestBed.createComponent(ChooseJobCaller);
     await settle();

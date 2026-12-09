@@ -195,8 +195,8 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * A chosen Job counts as a change ("Discard changes?"), and Save needs a Job and a Line item. Save sends
  * `POST /api/jobs/{chosenJobId}/estimates` and goes back to the list (`backTo` the return target; when that does not
  * happen, the form starts again empty, as the Estimate is saved). A
- * `409 estimate.already_exists`, or a `400` with `job.locked`, `job.completed_locked` or `job.invoiced` on `jobId`,
- * means the Job was taken or changed meanwhile: the Job is cleared, Choose job opens again (a fresh read) and the toast
+ * `409 estimate.already_exists`, a `400` with `job.locked`, `job.completed_locked` or `job.invoiced` on `jobId`, or a
+ * `404 resource.not_found` (by its code, not the status) means the Job was taken, changed or deleted meanwhile: the Job is cleared, Choose job opens again (a fresh read) and the toast
  * "That job can't take an estimate any more. Choose another job." shows; the Line items stay. The trip to Tax & Time
  * zone keeps the chosen Job with the Line items, and the Job is read again on return (`GET /api/jobs/{id}`), so the
  * title and the For card are current. Every other failure works as from the Job.
@@ -1047,10 +1047,12 @@ export class EstimateFormPage {
       this.fromList &&
       (isLocked(problem) ||
         problem?.code === ApiProblemDetailsCode.Estimate_already_exists ||
-        isNotFound(failure))
+        problem?.code === ApiProblemDetailsCode.Resource_not_found)
     ) {
       // The chosen Job was taken, changed or deleted meanwhile: it is cleared and Choose job opens again with a fresh
-      // read, so it is gone; the Line items stay. (A deleted Job's 404 would make "Try again" fail for ever.)
+      // read, so it is gone; the Line items stay. (A deleted Job's 404 would make "Try again" fail for ever.) Only the
+      // code counts: on this request `resource.not_found` comes from the Job check alone, while a bare 404 with no body
+      // (routing or a proxy, not the Job) is a failed Save with Try again, and the Job stays.
       this.failure.set(null);
       this.chosenJob.set(null);
       this.toast.show(JOB_TAKEN_MESSAGE, { icon: false });

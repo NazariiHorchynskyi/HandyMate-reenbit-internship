@@ -19,6 +19,7 @@ import { CurrentUserService } from '../../../auth/current-user.service';
 import { PROVIDER_ROUTES } from '../../../layout/provider-shell/provider-routes';
 import { returnStateOf } from '../../../shared/history/return-target';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
+import { JobListService } from '../../../shared/jobs/job-list.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { jobListItem, jobListVisit } from '../../jobs/jobs.testing';
 import { EstimateService } from '../estimate.service';
@@ -48,7 +49,7 @@ import {
  * The new Estimate form opened from the Estimates list (Design Note 4.14-T1, data flow 2 to 8; layouts
  * `layouts/estimate-from-list/`) at `/more/estimates-and-invoices/new-estimate`, with the app's own route entry, the
  * real screen header and Choose job. The list and Tax & Time zone are stand-ins. The server is stubbed at
- * `EstimateService` (profile, jobs, create) and `/api/me` at a `CurrentUserService` stub. Line items come through the
+ * `EstimateService` (profile, create), `JobListService` (the Jobs list) and `/api/me` at a `CurrentUserService` stub. Line items come through the
  * Estimate sheet's `items` model, as in the form's own spec. Found by role, accessible name and visible text.
  */
 
@@ -137,8 +138,9 @@ describe('EstimateFormPage from the Estimates list', () => {
         ]),
         {
           provide: EstimateService,
-          useValue: { create, job: readJob, profile: readProfile, jobs: readJobs, get: vi.fn() },
+          useValue: { create, job: readJob, profile: readProfile, get: vi.fn() },
         },
+        { provide: JobListService, useValue: { list: readJobs } },
         {
           provide: CatalogItemService,
           useValue: { list: () => of([...CATALOG_ITEMS]), create: vi.fn(), update: vi.fn() },
@@ -498,6 +500,26 @@ describe('EstimateFormPage from the Estimates list', () => {
         expect(isInactive(save())).toBe(true);
       });
     }
+
+    // 4.14-T1 PR review: only the code means the Job is gone; a bare 404 (routing or a proxy) is a failed Save.
+    it('on a 404 with no resource.not_found keeps the Job and shows the save banner with Try again', async () => {
+      create.mockReturnValue(
+        throwError(() => new SwaggerException('Not Found', 404, '', {}, null)),
+      );
+      await openForm();
+      await choose('Duct cleaning, upstairs unit');
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      expect(url()).toBe(FORM_URL);
+      expect(text(root())).toContain(SAVE_ERROR);
+      expect(toast()).not.toBe(TAKEN_TOAST);
+      expect(chooseJob(), 'Choose job').toBeNull();
+      expect(readJobs).toHaveBeenCalledOnce();
+      expect(accessibleName(jobField()!)).toMatch(/Duct cleaning, upstairs unit$/);
+      expect(itemNames()).toEqual(ITEMS.map((item) => item.name));
+    });
 
     // 4.14-T1 review (was deferred): the Job field does nothing while Save is on its way.
     it('ignores the Job field while Save is on its way', async () => {

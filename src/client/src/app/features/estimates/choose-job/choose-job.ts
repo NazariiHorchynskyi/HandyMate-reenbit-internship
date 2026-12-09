@@ -15,10 +15,10 @@ import {
   ScreenSkeleton,
   ScreenState,
 } from '../../../shared/ui/screen-state/screen-state';
+import { JobListService } from '../../../shared/jobs/job-list.service';
 import { Sheet } from '../../../shared/ui/sheet/sheet';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ChooseJobCard } from '../choose-job-card/choose-job-card';
-import { EstimateService } from '../estimate.service';
 import { JobChoice, jobChoiceOf, jobsToChoose, searchJobs } from '../job-choice';
 import { SearchField } from '../../../shared/ui/search-field/search-field';
 
@@ -55,7 +55,7 @@ export const CHOOSE_JOB_HINT = "Jobs that already have an estimate or an invoice
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChooseJob {
-  private readonly estimates = inject(EstimateService);
+  private readonly jobList = inject(JobListService);
 
   /** A Job was tapped. */
   readonly chosen = output<JobChoice>();
@@ -129,7 +129,7 @@ export class ChooseJob {
   protected load(): void {
     this.subscription?.unsubscribe();
     this.read.set({ kind: 'loading' });
-    this.subscription = this.estimates.jobs().subscribe({
+    this.subscription = this.jobList.list().subscribe({
       next: (list) => this.read.set({ kind: 'loaded', items: list.items }),
       error: () => this.read.set({ kind: 'error' }),
     });

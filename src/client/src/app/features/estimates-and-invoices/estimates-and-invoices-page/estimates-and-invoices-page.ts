@@ -20,6 +20,7 @@ import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
 import { NEW_ESTIMATE_FROM_LIST_URL } from '../../../shared/estimates/estimate-urls';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { returnStateOf } from '../../../shared/history/return-target';
+import { JobListService } from '../../../shared/jobs/job-list.service';
 import { VISIT_NOW, provideVisitNow } from '../../../shared/time/visit-now';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
@@ -95,6 +96,7 @@ const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
 })
 export class EstimatesAndInvoicesPage {
   private readonly service = inject(EstimatesListService);
+  private readonly jobList = inject(JobListService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly header = inject(ScreenHeaderService);
@@ -227,7 +229,7 @@ export class EstimatesAndInvoicesPage {
   private async checkJobsAndOpen(): Promise<void> {
     let canAdd: boolean;
     try {
-      const list = await firstValueFrom(this.service.jobs());
+      const list = await firstValueFrom(this.jobList.list());
       canAdd = list.items.some((job) => canAddEstimate(job.status, job.hasEstimate));
     } catch {
       if (this.canStillShow()) {

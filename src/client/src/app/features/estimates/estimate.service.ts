@@ -4,7 +4,6 @@ import {
   CreateEstimateItemRequest,
   EstimateResponse,
   EstimatesClient,
-  JobListResponse,
   JobResponse,
   JobsClient,
   ProviderProfileResponse,
@@ -71,14 +70,6 @@ export class EstimateService {
   /** `GET /api/jobs/{id}`: the Job the form is opened from, with its `estimate` summary. */
   job(id: string): Observable<JobResponse> {
     return this.jobsClient.getJob(id);
-  }
-
-  /**
-   * `GET /api/jobs`: every Job of the Provider with `hasEstimate`, for Choose job on the new Estimate form opened from
-   * the Estimates list (Design Note 4.14-T1); read on each opening of the sheet.
-   */
-  jobs(): Observable<JobListResponse> {
-    return this.jobsClient.listJobs();
   }
 
   /** `GET /api/providers/{id}`: the Company profile for the company block of a new Estimate. */

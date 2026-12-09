@@ -216,34 +216,6 @@ describe('EstimateService', () => {
   });
 
   // Design Note 4.14-T1: Choose job reads the Jobs list on each opening.
-  it('jobs sends GET /api/jobs and answers with the Jobs list and hasEstimate', async () => {
-    const list = {
-      today: '2026-12-01',
-      items: [
-        {
-          id: 'job-1',
-          description: 'Spring cleanup, mulch beds and weekly mowing',
-          status: JobStatus.Active,
-          address: undefined,
-          customerName: 'Maple Grove Townhomes',
-          customerPhones: ['5550134472'],
-          nextVisit: undefined,
-          lastVisit: undefined,
-          paidOn: undefined,
-          canceledOn: undefined,
-          hasEstimate: true,
-        },
-      ],
-    };
-    const answer = firstValueFrom(service.jobs());
-
-    const request = backend.expectOne(`${API}/api/jobs`);
-    expect(request.request.method).toBe('GET');
-    request.flush(blob(list), { status: 200, statusText: 'OK' });
-
-    expect((await answer).items[0]).toMatchObject({ id: 'job-1', hasEstimate: true });
-  });
-
   it('profile sends GET /api/providers/{id} and answers with the Company profile', async () => {
     const answer = firstValueFrom(service.profile('p-1'));
 
