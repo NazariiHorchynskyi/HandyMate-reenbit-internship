@@ -1580,6 +1580,69 @@ export class EstimatesClient {
     }
 
     /**
+     * Returns every Estimate of the signed-in Provider, of every status, for the Estimates tab (Story 4.13).
+     * @return OK
+     */
+    listEstimates(): Observable<EstimateListResponse> {
+        let url_ = this.baseUrl + "/api/estimates";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processListEstimates(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processListEstimates(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<EstimateListResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<EstimateListResponse>;
+        }));
+    }
+
+    protected processListEstimates(response: HttpResponseBase): Observable<EstimateListResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as EstimateListResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Returns one Estimate with its Line items and the company block; only the signed-in Provider's own Estimates (Story 4.1).
      * @return OK
      */
@@ -1858,6 +1921,94 @@ export class EstimatesClient {
     }
 
     protected processGenerateEstimateLink(response: HttpResponseBase): Observable<EstimateResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as EstimateResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
+     * Revises a Not approved Estimate of the signed-in Provider: replaces its Line items and makes it a Draft with a working link again (Story 4.11).
+     * @return OK
+     */
+    reviseEstimate(id: string, body: ReviseEstimateRequest): Observable<EstimateResponse> {
+        let url_ = this.baseUrl + "/api/estimates/{id}/revise";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        const content_ = JSON.stringify(body);
+
+        let options_ : any = {
+            body: content_,
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processReviseEstimate(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processReviseEstimate(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<EstimateResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<EstimateResponse>;
+        }));
+    }
+
+    protected processReviseEstimate(response: HttpResponseBase): Observable<EstimateResponse> {
         const status = response.status;
         const responseBlob =
             response instanceof HttpResponse ? response.body :
@@ -4521,6 +4672,37 @@ export interface EstimateItemResponse {
     [key: string]: any;
 }
 
+/** One row of the Estimates list. */
+export interface EstimateListItemResponse {
+    /** The Estimate id. */
+    id: string;
+    /** The number in the Provider's sequence, e.g. `E-0001`. */
+    number: string;
+    status: EstimateStatus;
+    /** The day the Estimate was made in the Provider's time zone, e.g. `2026-11-29`. */
+    createdOn: string;
+    /** The stored total, tax included. */
+    total: number;
+    /** The Job the Estimate was made in. */
+    jobId: string;
+    /** The Job's current description, read live: it follows an edit of the Job. */
+    jobTitle: string;
+    /** The Customer's name as copied on the Estimate when it was made. */
+    customerName: string;
+    /** The Job's address as copied on the Estimate; null when none. */
+    address: string | undefined;
+
+    [key: string]: any;
+}
+
+/** Every Estimate of the signed-in Provider for the Estimates tab (Story 4.13), in an object so later fields do not break the contract. */
+export interface EstimateListResponse {
+    /** The rows, by the day made, newest first; Estimates of the same day by number, highest first; empty when there are none. */
+    items: EstimateListItemResponse[];
+
+    [key: string]: any;
+}
+
 /** An Estimate, as `POST /api/jobs/{jobId}/estimates`, `GET /api/estimates/{id}`, `PUT /api/estimates/{id}` and `POST /api/estimates/{id}/link` return it. */
 export interface EstimateResponse {
     /** The Estimate id. */
@@ -4557,13 +4739,13 @@ export interface EstimateResponse {
     company: EstimateCompanyResponse;
     /** The full link of the Customer's page, e.g. `https://app.example.com/e/{token}`, while it works, also on an Estimate that is no longer a Draft; null when never generated, expired, or after the Job was moved back to Active. */
     link: string | undefined;
-    /** When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time. */
+    /** When the link stops working: 7 × 24 hours after the Generate link that made or renewed it, or after the revise of a Not approved Estimate (Story 4.11); still returned after it passed; null when there is no link time. */
     linkExpiresAt: string | undefined;
     /** The day the Customer approved the Estimate, in the Provider's time zone (Story 4.8); null until then. */
     approvedOn: string | undefined;
-    /** The day the Customer rejected the Estimate, in the Provider's time zone (Story 4.9); null until then. */
+    /** The day the Customer rejected the Estimate, in the Provider's time zone (Story 4.9); null until then, and again after a revise (Story 4.11). */
     notApprovedOn: string | undefined;
-    /** The Customer's comment with a rejection (Story 4.9); null until then. */
+    /** The Customer's comment with a rejection (Story 4.9); only while `notApprovedOn` is set (also on a Canceled Estimate), else null, so a revise hides it (Story 4.11). */
     customerComment: string | undefined;
 
     [key: string]: any;
@@ -4854,9 +5036,9 @@ export interface PublicEstimateResponse {
     version: number;
     /** The day the Customer approved the Estimate (Story 4.8); null until then. */
     approvedOn: string | undefined;
-    /** The day the Customer did not approve the Estimate (Story 4.9); null until then. */
+    /** The day the Customer did not approve the Estimate (Story 4.9); null until then, and again after the Provider revised it (Story 4.11). */
     notApprovedOn: string | undefined;
-    /** The Customer's comment with a rejection (Story 4.9); null until then. */
+    /** The Customer's comment with a rejection (Story 4.9); only while `notApprovedOn` is set, else null, so a revise hides it (Story 4.11). */
     customerComment: string | undefined;
 
     [key: string]: any;
@@ -4914,6 +5096,16 @@ export interface ResetPasswordRequest {
     token: string | undefined;
     /** At least 8 characters, with a capital letter and a digit (D2). */
     newPassword: string | undefined;
+
+    [key: string]: any;
+}
+
+/** Body of `POST /api/estimates/{id}/revise`: the full list of Line items of a Not approved Estimate; it replaces the old ones and the Estimate becomes a Draft again. */
+export interface ReviseEstimateRequest {
+    /** 1 to 20 Line items, in the order to show them; the same rules as a new Estimate. */
+    items: CreateEstimateItemRequest[] | undefined;
+    /** Required: the `version` of the Estimate as last read; one that is not the Estimate's returns `409 resource.changed_elsewhere`. A body without it, or with it as text, is unreadable (`validation.failed` without field errors). */
+    version: number;
 
     [key: string]: any;
 }
@@ -5169,6 +5361,7 @@ export enum ApiFieldErrorCode {
     Estimate_items_required = "estimate.items_required",
     Estimate_too_many_items = "estimate.too_many_items",
     Estimate_not_draft = "estimate.not_draft",
+    Estimate_not_revisable = "estimate.not_revisable",
     Estimate_tax_rate_required = "estimate.tax_rate_required",
     Estimate_already_exists = "estimate.already_exists",
     Estimate_link_expired = "estimate.link_expired",
@@ -5267,6 +5460,7 @@ export enum ApiProblemDetailsCode {
     Estimate_items_required = "estimate.items_required",
     Estimate_too_many_items = "estimate.too_many_items",
     Estimate_not_draft = "estimate.not_draft",
+    Estimate_not_revisable = "estimate.not_revisable",
     Estimate_tax_rate_required = "estimate.tax_rate_required",
     Estimate_already_exists = "estimate.already_exists",
     Estimate_link_expired = "estimate.link_expired",

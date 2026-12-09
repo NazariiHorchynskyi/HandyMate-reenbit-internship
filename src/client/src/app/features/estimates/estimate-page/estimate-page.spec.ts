@@ -10,6 +10,7 @@ import {
   EstimateStatus,
   SwaggerException,
 } from '../../../api/generated/api-client';
+import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import { EstimateService } from '../estimate.service';
 import { ESTIMATES_ROUTES } from '../estimates.routes';
@@ -314,6 +315,27 @@ describe('EstimatePage', () => {
 
     expect(headerBack(root(), 'Job')).not.toBeNull();
     expect(root().querySelector('app-screen-header .bar.stacked')).toBeNull();
+  });
+
+  // Added in 4.13-T2 (Design Note 4.13-T2, section 4.3 item 7; layout `estimate_from_list_360`).
+  it('asks the tab bar for More when opened from Estimates & Invoices, for nothing from the Job, and forgets it when left', async () => {
+    const header = TestBed.inject(ScreenHeaderService);
+    await harness.navigateByUrl(`/jobs/${JOB_ID}`);
+    await TestBed.inject(Router).navigateByUrl(`/jobs/${JOB_ID}/estimates/e-1`, {
+      state: { returnTarget: { label: 'Estimates', url: '/more/estimates-and-invoices?q=duct' } },
+    });
+    await settle();
+
+    expect(header.activeTab()).toBe('more');
+
+    await harness.navigateByUrl(`/jobs/${JOB_ID}`);
+    await settle();
+
+    expect(header.activeTab()).toBeNull();
+
+    await open();
+
+    expect(header.activeTab()).toBeNull();
   });
 
   // Added in the 4.6-T2 build (Design Note 4.6-T2 build, decision 2).

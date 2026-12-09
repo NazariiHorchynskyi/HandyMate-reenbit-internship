@@ -466,6 +466,31 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-7-t2-customer-estimate-page.md`
   summary: No test pins that the service worker's `enabled` in `app.config.ts` depends on the start path; only `isCustomerPath` and `ngsw-config.json` are tested.
   evidence: Real (low), from the 4.7-T2 verification-gap review. Reverting `enabled` to `!isDevMode()` passes every test; closing it means moving the expression into a pure exported function and testing it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: The Estimates & Invoices screen copies the Jobs list's tabs (`document-tabs` from `job-tabs`) and its list styles (✕ clear, group title, cards gap, skeleton card) instead of sharing them.
+  evidence: Real (low; 4.13-T2 build review, blind hunter). The copy was the Design Note's choice (section 4.3 item 2) to keep Story 3.7's code untouched; a later change to one tablist or list style can drift from the other. Fix: a shared tabs component in `shared/ui` (tab list, id prefix, panel id) and the shared rules in `styles/_list-page.scss`, used by Jobs and Estimates & Invoices.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: Ctrl, Cmd or middle click on an Estimate card opens a new browser tab without the router state, so it shows "‹ Job" and marks Jobs, and `opened` still writes the pending search.
+  evidence: Real (low; desktop only; 4.13-T2 bmad-review, adversarial and edge-case lenses). Every card link that passes a return target in router state (Home's Visit card, the Estimate form's Tax link) has the same gap. Fix: ignore modified clicks in `opened`, and fall back to a return target in the URL if a new tab must keep it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: The main nav, when no tab is requested, marks the tab twice: by `routerLinkActive` and by the `isUrlTab` bindings; and the `@if (activeTab())` switch re-creates the tab links, so a focused tab link loses focus when an Estimate from the list opens or closes.
+  evidence: Possible (low; 4.13-T2 bmad-review, adversarial and edge-case lenses). The two-branch template keeps the frozen "follows the navigation" test green; one link per tab with one computed active flag needs that test reworked first.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: The Estimates tab reads `GET /api/estimates` on every visit, also on ← Back from an Estimate and when it opens on `?tab=invoices`, so Back shows the skeleton again and loses the scroll position.
+  evidence: Real (low; 4.13-T2 bmad-review, adversarial lens). The Jobs and Customers tabs read on every visit the same way. Fix: keep the last list in `EstimatesListService` and refresh it behind the shown list; read only while the Estimates tab is open.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: Smaller points from the 4.13-T2 review: the counter's `role="status"` is created with its text (may not be announced); the card link's accessible name is all its text run together; the order inside a day relies on the server's order with no client test; a created date after the Provider's today would show "Tomorrow"; `?q=` stays in the URL on the Invoices tab and will pre-fill an Invoices search in Epic 5; the tabs stacked at large text do not move with ↑ ↓.
+  evidence: Possible (low; 4.13-T2 bmad-review, adversarial and edge-case lenses). Each matches the Jobs list or the Customers list today; fix them together with the shared tabs and list styles above.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: At 200% text the Estimate screen opened from the Estimates tab shows its worded back as "‹ Estim…": the shared screen header (worded back from 4.6-T2) truncates the label instead of wrapping it.
+  evidence: Real (low; 4.13-T2 manual check, 360 px at 200% text). Not this task's code; fix in `layout/provider-shell/screen-header` so a stacked worded back wraps or fits, as `estimates_large_text` draws "‹ More".
+
 ## Deferred from: 4.8-T1 build (approve and reject from the link, 2026-12-06)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
@@ -491,6 +516,27 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
   summary: After Cancel, Move to Active and Generate link the same token can answer again, so one Estimate can have several answer events; the first reader of the events (4.10 or 5.1) must take the latest, or an event must mark the cycle.
   evidence: Real by design (Reactivate clears the answer, the token is kept); nothing reads the events yet (4.8-T1 `bmad-review`).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-12-t1-estimate-follows-its-job.md`
+  summary: Every build rewrites `src/server/ServiceProvider.Api/openapi.json` with LF line endings while the working copy is CRLF, so the file shows as modified with no content change; add a `.gitattributes` rule (`eol=lf`) or normalise the generator's line endings.
+  evidence: `git diff --ignore-cr-at-eol` is empty while `git status` lists the file after `dotnet build` (4.12-T1 `bmad-review`, adversarial lens).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-12-t1-estimate-follows-its-job.md`
+  summary: After 4.10-T1 (the answer email outbox) and 4.12-T1 are merged, add a test that an answer followed by Cancel job, Move to Active and Delete job before the worker runs deletes the unsent event and the worker goes on without an error.
+  evidence: Delete job removes `EstimateEvents` by `ON DELETE CASCADE` (4.12-T1), and the outbox lives on those rows on another branch; 4.10-T1 handles "a claimed event that is gone" only for a claimed one (4.12-T1 `bmad-review`, adversarial lens).
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t1-revise-a-not-approved-estimate.md`
+  summary: Revise doesn't check the Job's status; once Epic 8 adds Job.Complete, a Completed Job's Not approved Estimate could be revised into a Draft the Customer can approve.
+  evidence: Unverified (medium): Job.Complete has no caller outside tests today, so no Job can be Completed; settle it when Epic 8 wires Complete (refuse Revise with job.completed_locked, as create does).
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t1-revise-a-not-approved-estimate.md`
+  summary: Deleting a revised Draft, or its Job, cascades away its EstimateEvents with the Customer's rejection comment.
+  evidence: The cascade and "a Draft can be deleted" are 4.8-T1 and 4.4-T1 rules, already reachable after Move to Active; Revise adds one more path to them (4.11-T1 note, risk 4). Decide with 4.10 (email) or 5.1 whether answered Estimates keep their events.
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t1-revise-a-not-approved-estimate.md`
+  summary: Nothing records that a revise happened or what the rejected version was; the Story 4.11 status timeline (UX-DR24) may need a "Revised" entry.
+  evidence: Revise writes no event by design (4.11-T1 note, decision 2); the BA question is in section 7 of the note. A new event type needs a migration of CK_EstimateEvents_Type.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t2-revise-form-with-the-customers-comment.md`
+  summary: Add the Customer's-page test that, after a Revise, the open page shows "This estimate was just updated." and, after Refresh, the answer line is gone and Reject and Approve are back.
+  evidence: The design note (risk 5) expects it as a test only, but the spec made it conditional and it was not written; the 4.7-T2 version check and the 4.11-T1 comment rule are covered separately.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-10-t1-email-to-the-provider.md`
   summary: An answer email whose last (3rd) try was claimed but never finished (a crash, a stop in the middle of a pass, or a database error in the claim or in that event's own mark: since the PR B review the other events of the pass still get their try) is never marked given up or logged, and a stop also uses up a try of every claimed event not reached yet; a sweep in the claim (a 3rd try whose lease ended → `EmailFailedAt` + the gave-up log) or a release of unreached claims on stop would close it.

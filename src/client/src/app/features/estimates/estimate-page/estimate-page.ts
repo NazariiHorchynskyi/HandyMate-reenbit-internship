@@ -55,14 +55,14 @@ import {
 import {
   ESTIMATE_LOAD_ERROR_MESSAGE,
   estimateEditUrlOf,
+  estimateReviseUrlOf,
   jobUrlOf,
   originOf,
   routeParam,
 } from '../estimate-views';
 
-/** The words of a toast, a banner and the stub of Revise (Design Note 4.6-T2 build, decisions 2, 3 and 6). */
+/** The words of a toast and a banner (Design Note 4.6-T2 build, decisions 2 and 3). */
 const LINK_COPIED_MESSAGE = 'Link copied.';
-const COMING_SOON_MESSAGE = 'Coming soon';
 
 /**
  * The saved Estimate at `/jobs/:jobId/estimates/:id` (Design Notes 4.1-T2 build and 4.6-T2 build; layouts
@@ -78,8 +78,8 @@ const COMING_SOON_MESSAGE = 'Coming soon';
  * The footer: **Generate link** sends `POST /api/estimates/{id}/link` once and shows the answer (no second read); when
  * the Estimate changed elsewhere or is gone it is read again, with no banner; any other failure shows "Couldn't
  * save…" with **Try again**. **Copy link** writes the link to the clipboard: "Link copied." or, when the browser
- * refuses, the link in a read-only field under the sheet until the screen is left. **Revise** says "Coming soon"
- * until 4.11. The link is never logged.
+ * refuses, the link in a read-only field under the sheet until the screen is left. **Revise** opens the revise form
+ * (4.11-T2) at `…/revise` as a new entry, with the return target this screen was opened with. The link is never logged.
  *
  * States: a skeleton after 300 ms, "Couldn't load. Check your signal and try again." with **Try again**, which reads
  * the Estimate again.
@@ -172,7 +172,7 @@ export class EstimatePage {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly jobId = routeParam(this.route.snapshot, 'jobId');
-  /** Where the Estimate was opened from (the Job's row or, later, the Estimates list). */
+  /** Where the Estimate was opened from (the Job's row or the Estimates list). */
   private readonly origin = originOf(openingStateOf(this.router, inject(Location)), this.jobId);
 
   private readonly failureBanner = viewChild<Banner>('failureBanner');
@@ -243,7 +243,9 @@ export class EstimatePage {
       status: estimate.status,
       look: estimateStatusLook(estimate.status),
       comment:
-        estimate.status === EstimateStatus.NotApproved ? estimate.customerComment || null : null,
+        estimate.status === EstimateStatus.NotApproved
+          ? estimate.customerComment?.trim() || null
+          : null,
       company,
       heading,
       customer,
@@ -267,6 +269,10 @@ export class EstimatePage {
       // Any return target but the Job puts the worded back on a row of its own (layout `estimate_from_list`).
       ...(this.origin.url === jobUrl ? {} : { stacked: true }),
     });
+    // Opened from Estimates & Invoices: the tab bar shows More, the list's tab (layout `estimate_from_list`).
+    if (this.origin.url.startsWith('/more/estimates-and-invoices')) {
+      this.header.setActiveTab('more');
+    }
     effect(() => {
       const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;
       this.header.set(
@@ -336,9 +342,14 @@ export class EstimatePage {
     }
   }
 
-  /** **Revise**: a stub until 4.11. */
+  /** **Revise** of a Rejected Estimate: the revise form (4.11-T2), with this screen's return target in the state. */
   protected revise(): void {
-    this.toast.show(COMING_SOON_MESSAGE, { icon: false });
+    const id = this.id();
+    if (id) {
+      void this.router.navigateByUrl(estimateReviseUrlOf(this.jobId, id), {
+        state: returnStateOf(this.origin),
+      });
+    }
   }
 
   /** **Edit** in the header: the edit form, with this screen's return target in the state. */

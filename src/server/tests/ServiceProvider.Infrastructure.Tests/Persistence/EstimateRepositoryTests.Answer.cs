@@ -120,6 +120,34 @@ public sealed partial class EstimateRepositoryTests
         Assert.Null(await repository.FindByTokenAsync(EstimateLinkToken.New(), CancellationToken.None));
     }
 
+    // Story 4.12 (Design Note 4.12-T1): an answer, Cancel job and Move to Active leave a Draft with events; Delete job removes the
+    // Estimate, its Line items and its events in one save (the events by the database's ON DELETE CASCADE), and the token is gone.
+    [Fact]
+    public async Task A_Job_whose_Draft_has_events_from_an_answer_before_Move_to_Active_is_removed_with_its_Estimate_Line_items_and_events()
+    {
+        var (seed, estimate, token) = await LinkedDraftAsync();
+        await AnswerAsync(token, target => target.Estimate.Approve(DateTimeOffset.UtcNow, target.TimeZoneId));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.Cancel(new DateOnly(2026, 12, 1)));
+        await ChangeJobAsync(seed.Provider.Id, seed.JobId, job => job.MoveToActive());
+        Assert.Single(await EventsAsync(estimate.Id));
+        Assert.True((await ReadJobAsync(seed.Provider.Id, seed.JobId))!.HasDraftDocuments);
+
+        await using (var dbContext = await CreateContextAsync(seed.Provider.Id))
+        {
+            var repository = new JobRepository(dbContext);
+            var stored = (await repository.FindAsync(seed.JobId, CancellationToken.None))!;
+            stored.GuardDelete();
+            repository.Remove(stored);
+            Assert.True(await repository.SaveChangesAsync(CancellationToken.None));
+        }
+
+        Assert.Null(await ReadJobAsync(seed.Provider.Id, seed.JobId));
+        Assert.Equal(0, await CountEstimatesAsync(seed.Provider.Id));
+        Assert.Equal(0, await CountLineItemsAsync(estimate.Id));
+        Assert.Empty(await EventsAsync(estimate.Id));
+        Assert.Null(await PublicReadAsync(token));
+    }
+
     private static async Task<(Seed Seed, Estimate Estimate, string Token)> LinkedDraftAsync()
     {
         var seed = await SeedAsync();

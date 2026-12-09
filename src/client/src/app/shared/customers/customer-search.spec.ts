@@ -93,6 +93,17 @@ describe('matchCustomers', () => {
 });
 
 describe('counterText', () => {
+  // Added in 4.13-T2 (Design Note 4.13-T2, section 4.3 item 5): the Estimates tab's words, with and without a search.
+  it('uses the noun of a search when one is given: "3 estimates found", "1 estimate found", "0 estimates found"', () => {
+    const estimates = { one: 'estimate', many: 'estimates' };
+
+    expect(counterText(6, false, estimates, estimates)).toBe('6 estimates');
+    expect(counterText(1, false, estimates, estimates)).toBe('1 estimate');
+    expect(counterText(3, true, estimates, estimates)).toBe('3 estimates found');
+    expect(counterText(1, true, estimates, estimates)).toBe('1 estimate found');
+    expect(counterText(0, true, estimates, estimates)).toBe('0 estimates found');
+  });
+
   it('counts customers, and found customers while searching, in the singular for one', () => {
     expect(counterText(9, false)).toBe('9 customers');
     expect(counterText(1, false)).toBe('1 customer');
