@@ -3,7 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ERROR_MESSAGES } from '../../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
+import { forceDate, pickDate } from '../../../shared/ui/date-field/date-field.testing';
 import { discardDialog } from '../../../shared/ui/form-footer/form-footer.testing';
+import {
+  fieldValue,
+  pickerButton,
+  pickerField,
+} from '../../../shared/ui/picker-dialog/picker-dialog.testing';
+import { forceTime, pickTime } from '../../../shared/ui/time-field/time-field.testing';
 import { JobService } from '../job.service';
 import { DIALOG_SELECTOR, accessibleName, findDialogIn, text, textOfIds } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
@@ -13,9 +20,10 @@ import { VisitSheet, VisitSheetError } from './visit-sheet';
 /*
  * The Visit sheet (Design Note 3.3-T2b, sections 1 and 2): Add visit, Edit visit and view only in one sheet. A host
  * binds `visit`, `canDelete` and `locked` and records `saved`, `deleted` and `closed`. "Now" is the Provider's
- * Wed, 11/25/2026, 9:00 AM unless a test sets another. The Date and time fields are the phone's own (`type="date"`
- * and `type="time"`): the tests set `yyyy-MM-dd` and `HH:mm` values and fire `input`. Everything is found by role,
- * accessible name and visible text only; an error is "under" a field when the field's `aria-describedby` names it.
+ * Wed, 11/25/2026, 9:00 AM unless a test sets another. The Date and time fields are ours (BUG-014): the tests pick a
+ * day in the calendar dialog and the hour, minute and AM or PM on the wheels, and set a value no picker gives (empty,
+ * or a day before the earliest one) through the control. Everything is found by role, accessible name and visible
+ * text only; an error is "under" a field when the field's `aria-describedby` names it.
  *
  * The failures of a request the page sent (Design Note 3.3-T3): `saving`, `error`, `retried`, `reloaded`.
  *
@@ -59,6 +67,9 @@ const MONTH_END_OVERNIGHT_VISIT: VisitView = {
 };
 
 let now: VisitNow = NINE_AM;
+
+/** The Visit sheet's fields: Purpose, and the Date and time fields, which are buttons that open a dialog. */
+const FIELD_SELECTOR = 'input, textarea, button[aria-haspopup="dialog"]';
 
 @Component({
   selector: 'app-visit-sheet-host',
@@ -189,9 +200,11 @@ describe('VisitSheet', () => {
   }
 
   /** The field of the sheet whose label starts with `name`: Date, Start time, End time or Purpose. */
-  function field(name: string): HTMLInputElement | HTMLTextAreaElement {
+  function field(name: string): HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement {
     const found = [
-      ...sheet().querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'),
+      ...sheet().querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>(
+        FIELD_SELECTOR,
+      ),
     ].find(
       (candidate) => candidate.type !== 'hidden' && accessibleName(candidate).startsWith(name),
     );
@@ -203,13 +216,55 @@ describe('VisitSheet', () => {
 
   /** The fields a person can type in or pick a value in. */
   function editableFields(): Element[] {
-    return [...sheet().querySelectorAll<HTMLInputElement>('input, textarea, select')].filter(
-      (candidate) => candidate.type !== 'hidden' && !candidate.disabled && !candidate.readOnly,
+    return [...sheet().querySelectorAll<HTMLInputElement>(`${FIELD_SELECTOR}, select`)].filter(
+      (candidate) => candidate.type !== 'hidden' && !candidate.disabled && !isReadOnly(candidate),
     );
   }
 
+  /** A text field takes no typing, or a Date or time field opens nothing (`aria-disabled`). */
+  function isReadOnly(element: Element): boolean {
+    return element instanceof HTMLButtonElement
+      ? element.getAttribute('aria-disabled') === 'true'
+      : (element as HTMLInputElement).readOnly;
+  }
+
+  /** The earliest day the Date field's calendar offers: opens it, reads it and closes it with Cancel. */
+  async function earliestDay(): Promise<string> {
+    const date = pickerField(sheet(), 'Date');
+    date.click();
+    await settle();
+    const dialog = findDialog('Select date')!;
+    const min = (dialog.querySelector('calendar-date') as HTMLElement & { min: string }).min;
+    pickerButton(dialog, 'Cancel').click();
+    await settle();
+    return min;
+  }
+
+  /** The day the Date field's calendar rings as today: opens it, reads it and closes it with Cancel. */
+  async function calendarToday(): Promise<string> {
+    pickerField(sheet(), 'Date').click();
+    await settle();
+    const dialog = findDialog('Select date')!;
+    const today = (dialog.querySelector('calendar-date') as HTMLElement & { today: string }).today;
+    pickerButton(dialog, 'Cancel').click();
+    await settle();
+    return today;
+  }
+
+  /**
+   * Types in Purpose, picks Date and the times in their dialogs; an empty Date or time, or a day before today (a sheet
+   * left open past midnight), is set through the control, as no picker gives it.
+   */
   async function type(name: string, value: string): Promise<void> {
-    const input = field(name);
+    if (name === 'Date') {
+      await (value === '' || value < now.date ? forceDate : pickDate)(sheet(), name, value, settle);
+      return;
+    }
+    if (name === 'Start time' || name === 'End time') {
+      await (value === '' ? forceTime : pickTime)(sheet(), name, value, settle);
+      return;
+    }
+    const input = field(name) as HTMLInputElement | HTMLTextAreaElement;
     input.value = value;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await settle();
@@ -258,13 +313,13 @@ describe('VisitSheet', () => {
     it("opens on today's date, no earlier day can be picked, and the other fields are empty", async () => {
       await open();
 
-      expect(field('Date').type).toBe('date');
-      expect(field('Date').value).toBe(TODAY);
-      expect(field('Date').getAttribute('min')).toBe(TODAY);
-      expect(field('Start time').type).toBe('time');
-      expect(field('Start time').value).toBe('');
-      expect(field('End time').type).toBe('time');
-      expect(field('End time').value).toBe('');
+      expect(field('Date').getAttribute('aria-haspopup')).toBe('dialog');
+      expect(fieldValue(field('Date'))).toBe(TODAY);
+      expect(await earliestDay()).toBe(TODAY);
+      expect(field('Start time').getAttribute('aria-haspopup')).toBe('dialog');
+      expect(fieldValue(field('Start time'))).toBe('');
+      expect(field('End time').getAttribute('aria-haspopup')).toBe('dialog');
+      expect(fieldValue(field('End time'))).toBe('');
       expect(field('Purpose').value).toBe('');
     });
 
@@ -439,9 +494,9 @@ describe('VisitSheet', () => {
       await open(LATER_VISIT, { canDelete: true });
 
       expect(findDialog('Edit visit')).not.toBeNull();
-      expect(field('Date').value).toBe(LATER_VISIT.date);
-      expect(field('Start time').value.slice(0, 5)).toBe('10:00');
-      expect(field('End time').value.slice(0, 5)).toBe('12:00');
+      expect(fieldValue(field('Date'))).toBe(LATER_VISIT.date);
+      expect(fieldValue(field('Start time')).slice(0, 5)).toBe('10:00');
+      expect(fieldValue(field('End time')).slice(0, 5)).toBe('12:00');
       expect(field('Purpose').value).toBe(LATER_VISIT.purpose);
     });
 
@@ -479,13 +534,14 @@ describe('VisitSheet', () => {
       await open(OVERNIGHT_VISIT, { canDelete: true });
 
       expect(findDialog('Edit visit')).not.toBeNull();
-      expect(field('Date').getAttribute('min')).toBe(OVERNIGHT_VISIT.date);
+      expect(await earliestDay()).toBe(OVERNIGHT_VISIT.date);
+      expect(await calendarToday()).toBe(now.date);
     });
 
     it('offers no day before today for a later Visit', async () => {
       await open(LATER_VISIT, { canDelete: true });
 
-      expect(field('Date').getAttribute('min')).toBe(TODAY);
+      expect(await earliestDay()).toBe(TODAY);
     });
 
     it('has Delete visit above Save with canDelete, and none without it', async () => {
@@ -724,7 +780,7 @@ describe('VisitSheet', () => {
     it('offers today as the earliest day, not the past date of the Visit', async () => {
       await open(OLD, { canDelete: true, unsaved: true });
 
-      expect(field('Date').getAttribute('min')).toBe(TODAY);
+      expect(await earliestDay()).toBe(TODAY);
     });
 
     it('deletes it on Delete in "Delete this visit?"', async () => {
@@ -762,14 +818,14 @@ describe('VisitSheet', () => {
       });
       await open(OVERNIGHT_VISIT, { canDelete: true });
       await type('Purpose', 'Check the heater');
-      const min = field('Date').getAttribute('min');
+      const min = await earliestDay();
 
       nowSignal.set({ date: TODAY, time: '01:00' });
       await settle();
 
       expect(findDialog('Edit visit')).not.toBeNull();
       expect(field('Purpose').value).toBe('Check the heater');
-      expect(field('Date').getAttribute('min')).toBe(min);
+      expect(await earliestDay()).toBe(min);
     });
   });
 
@@ -804,7 +860,7 @@ describe('VisitSheet', () => {
     it('refuses the date it opened on in Add visit once midnight has passed, under Date', async () => {
       now = { date: TODAY, time: '23:59' };
       await open();
-      expect(field('Date').value).toBe(TODAY);
+      expect(fieldValue(field('Date'))).toBe(TODAY);
 
       now = { date: '2026-11-26', time: '00:01' };
       await fill({ start: '08:00', end: '09:00', purpose: 'Mow the lawn' });
@@ -945,7 +1001,7 @@ describe('VisitSheet', () => {
 
       expect(editableFields()).toEqual([]);
       for (const name of ['Date', 'Start time', 'End time', 'Purpose']) {
-        expect(field(name).readOnly, name).toBe(true);
+        expect(isReadOnly(field(name)), name).toBe(true);
       }
 
       host().saving.set(false);
@@ -1080,9 +1136,9 @@ describe('VisitSheet', () => {
 
       await show(NETWORK);
 
-      expect(field('Date').value).toBe('2026-11-27');
-      expect(field('Start time').value).toBe('14:30');
-      expect(field('End time').value).toBe('16:00');
+      expect(fieldValue(field('Date'))).toBe('2026-11-27');
+      expect(fieldValue(field('Start time'))).toBe('14:30');
+      expect(fieldValue(field('End time'))).toBe('16:00');
       expect(field('Purpose').value).toBe('Fix the gate');
     });
 
@@ -1091,6 +1147,146 @@ describe('VisitSheet', () => {
 
       expect(button(sheet(), 'Save').disabled).toBe(false);
       expect(sheet().querySelector('app-banner')).toBeNull();
+    });
+  });
+
+  describe('Date and time fields (BUG-014)', () => {
+    it('shows the Date as MM/DD/YYYY and the times as 12-hour text, whatever the phone', async () => {
+      await open(
+        { ...LATER_VISIT, startTime: '18:13:00', endTime: '19:30:00' },
+        { canDelete: true },
+      );
+
+      expect(text(field('Date'))).toBe('11/27/2026');
+      expect(text(field('Start time'))).toBe('6:13 PM');
+      expect(text(field('End time'))).toBe('7:30 PM');
+      expect(accessibleName(field('Date'))).toContain('11/27/2026');
+    });
+
+    it('shows "Choose time" in an empty time field', async () => {
+      await open();
+
+      expect(text(field('Start time'))).toBe('Choose time');
+      expect(text(field('End time'))).toBe('Choose time');
+    });
+
+    it('opens the date dialog on a tap on the Date label, and the time dialog on the Start time label', async () => {
+      await open();
+
+      root().querySelector<HTMLLabelElement>('label[for="visit-date"]')!.click();
+      await settle();
+      expect(findDialog('Select date')).not.toBeNull();
+      pickerButton(findDialog('Select date')!, 'Cancel').click();
+      await settle();
+
+      root().querySelector<HTMLLabelElement>('label[for="visit-start"]')!.click();
+      await settle();
+      expect(findDialog('Select time')).not.toBeNull();
+    });
+
+    it('opens an empty End time one hour after the Start time', async () => {
+      await open();
+      await type('Start time', '18:13');
+
+      field('End time').click();
+      await settle();
+
+      const dialog = findDialog('Select time')!;
+      const middle = [...dialog.querySelectorAll('[role="listbox"]')].map((wheel) =>
+        wheel.querySelector('[aria-selected="true"]')?.textContent?.trim(),
+      );
+      expect(middle).toEqual(['7', '13', 'PM']);
+    });
+
+    it('closes an open date dialog first on Back, as Cancel, and keeps the sheet and its values', async () => {
+      await open();
+      await type('Purpose', 'Mow the lawn');
+      field('Date').click();
+      await settle();
+      expect(findDialog('Select date')).not.toBeNull();
+
+      host().sheet().requestClose();
+      await settle();
+
+      expect(findDialog('Select date')).toBeNull();
+      expect(discardDialog(root())).toBeNull();
+      expect(findDialog('Add visit')).not.toBeNull();
+      expect(fieldValue(field('Date'))).toBe(TODAY);
+      expect(document.activeElement).toBe(field('Date'));
+      expect(host().closed).toBe(0);
+
+      host().sheet().requestClose();
+      await settle();
+
+      expect(discardDialog(root())).not.toBeNull();
+    });
+
+    it('closes an open time dialog first on Back, as Cancel', async () => {
+      await open(LATER_VISIT, { canDelete: true });
+      field('End time').click();
+      await settle();
+
+      host().sheet().requestClose();
+      await settle();
+
+      expect(findDialog('Select time')).toBeNull();
+      expect(fieldValue(field('End time'))).toBe('12:00');
+      expect(host().closed).toBe(0);
+
+      host().sheet().requestClose();
+      await settle();
+
+      expect(host().closed).toBe(1);
+    });
+
+    it('closes the date dialog on Esc and on its scrim, and the sheet with what was typed stays open', async () => {
+      await open();
+      await type('Purpose', 'Mow the lawn');
+
+      field('Date').click();
+      await settle();
+      findDialog('Select date')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      await settle();
+      expect(findDialog('Select date')).toBeNull();
+
+      field('Date').click();
+      await settle();
+      findDialog('Select date')!.parentElement!.querySelector<HTMLElement>('.scrim')!.click();
+      await settle();
+
+      expect(findDialog('Select date')).toBeNull();
+      expect(discardDialog(root())).toBeNull();
+      expect(findDialog('Add visit')).not.toBeNull();
+      expect(field('Purpose').value).toBe('Mow the lawn');
+      expect(host().closed).toBe(0);
+    });
+
+    it('changes nothing when a picker is opened and cancelled: the sheet still closes at once', async () => {
+      await open(LATER_VISIT, { canDelete: true });
+      field('Start time').click();
+      await settle();
+
+      pickerButton(findDialog('Select time')!, 'Cancel').click();
+      await settle();
+      await tap(sheet(), 'Close');
+
+      expect(discardDialog(root())).toBeNull();
+      expect(host().closed).toBe(1);
+    });
+
+    it('opens no picker while saving', async () => {
+      await open(LATER_VISIT, { canDelete: true });
+      host().saving.set(true);
+      await settle();
+
+      field('Date').click();
+      field('Start time').click();
+      await settle();
+
+      expect(findDialog('Select date')).toBeNull();
+      expect(findDialog('Select time')).toBeNull();
     });
   });
 });

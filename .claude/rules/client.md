@@ -20,6 +20,7 @@ Versions are the installed ones from `package-lock.json`, not the ranges in `pac
 | @angular/service-worker | 22.2.4 | Production builds only; caches the app's own files, no data groups (`ngsw-config.json`) |
 | RxJS | 7.8.2 | |
 | tslib | 2.9.1 | |
+| Cally | 0.10.1 | Calendar web component (`<calendar-date>`, with atomico 1.79.2) inside the date dialog; imported only by `shared/ui/date-field/` |
 | NSwag | 14.7.1 | Generates `src/app/api/generated/api-client.ts` from `openapi.json` |
 | Vitest | 5.0.5 | Unit tests |
 | jsdom | 30.1.3 | Test DOM |
@@ -58,7 +59,7 @@ src/client/
     ├── main.ts                       # Bootstrap; loads runtime config first
     ├── index.html
     ├── styles.scss                   # Global styles
-    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields, _focus, _auth-card, _tab-page, _list-page, _functions,
+    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields (incl. `field-button`, the look of the date and time fields), _focus, _auth-card, _tab-page, _list-page, _functions,
     │                                 #   _search-field (the search field's look, used only by shared/ui/search-field/)
     ├── environments/                 # Build-time settings (environment.ts, environment.development.ts)
     │
@@ -107,7 +108,8 @@ src/client/
         │   │                         #   banner, and an edit failure to `conflict` or `reload`; job-form-validators.ts), job-delete-text.ts (the text of "Delete this job?"), customer-row/ (the Customer part), job-page/ (the Job screen, /jobs/:id, title "Job": "‹ Home" when opened from Home, else "‹ Jobs" to /jobs, **…** for an Active or Canceled Job, no bell; loading, error and not found states; "Loading the latest…" over the dimmed Job while a Reload reads it), job-card/ and job-customer-part/ (its Job card and Customer part), job-menu/ (the Job's … menu in a compact sheet: `editRequested`, `deleteRequested` (with `canBeDeleted`),
         │   │                         #   `cancelRequested`, `moveToActiveRequested`, `closed`; Edit job, Delete job, Cancel job and Move to Active with the confirm dialogs and the failure banners on job-page/), visits-part/ (Visits, at most 5, by date and
         │   │                         #   start time; `readOnly`, `opened` gives the index), visit-card/ (the Visit card: date and window in bold, the
-        │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only: `unsaved`, `locked`, `otherVisits` (the form's
+        │   │                         #   Purpose, ›), visit-sheet/ (Add visit, Edit visit and view only; Date, Start time and End time are the shared date-field and time-field, BUG-014,
+        │   │                         #   and Back closes an open picker first: `unsaved`, `locked`, `otherVisits` (the form's
         │   │                         #   unsaved Visits), `visitId` (left out of the loaded ones); `saved`, `deleted`, `closed`; the overlap warning
         │   │                         #   banner, which never blocks Save), visit-rules.ts (the Visit field rules, `isVisitOver` as the server's lock,
         │   │                         #   conversions, `visitWindow`, `firstOverlap` and `overlapWarning` for the overlap warning),
@@ -207,13 +209,19 @@ src/client/
             │                         #   phone and address rules: isValidEmail, normalizePhone, cleanAddress, phonesToSend), address-rules.ts
             │                         #   (ADDRESS_PATTERN and the 250-character limit of a Customer or Job Address)
             └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet; `announce` null leaves the role to a live region around it), checkbox (native box with label and hint, 48 px row; `card` puts it on a light blue card), confirm-dialog (keepLabel; optional `text`, a title only without it; an optional content slot between the sentence and the buttons (the Approve dialog's number and Total), both described to a screen reader; `closable`: one main button and ✕ "Close", the focus on the main button; actionVariant "danger" puts Keep
-                                      #   first), field-error, form-footer (Cancel / Save of a form sheet, `canSave`, stacked at large text, the close rules and
+                                      #   first), date-field (BUG-014: a Signal Forms control, `yyyy-MM-dd`; shows MM/DD/YYYY and opens "Select date" with Cally's calendar:
+                                      #   US week, days of the months around, weekends red, `minDate`, the Provider's `today`; OK writes; date-field.testing.ts: pickDate, forceDate),
+                                      #   dialog-focus (DialogFocus: the inert background, also for an element added while open, the Tab wrap through shadow roots and the focus given back;
+                                      #   shared by confirm-dialog and picker-dialog), field-error, form-footer (Cancel / Save of a form sheet, `canSave`, stacked at large text, the close rules and
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. ban, calendar, check, clock, copy, file-text, id-card, link, percent, timer, user), search-field (the search of every list and the Item picker: the label or a hidden one, the magnifier,
                                       #   Clear search (a plain cross while there is text); `value` in, `typed` out, `focus()`, `isField()`), money-field (Unit price,
-                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
+                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, picker-dialog (the frame of the date and time dialogs: title, scrim, Cancel and OK, focus kept
+                                      #   inside and the rest inert through dialog-focus, `returnFocus`; picker-dialog.testing.ts), screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it; `titleAtStart` left-aligns the compact title, the Reject sheet uses it),
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
-                                      #   `chip-<family>`; the Job card uses it), sticky-action-bar, toast (white card; a green check unless
+                                      #   `chip-<family>`; the Job card uses it), sticky-action-bar, time-field (BUG-014: a Signal Forms control, `HH:mm`; shows "6:13 PM" or "Choose time" and opens "Select time"
+                                      #   with Hour, Minute and AM or PM wheels (wheel.ts: looping, scroll snap, the look follows the scroll; time-wheel.ts: the pure
+                                      #   parts); an empty End opens an hour after `after`; time-field.testing.ts: pickTime, forceTime), toast (white card; a green check unless
                                       #   `show(message, { icon: false })`, for failures and notices)
 ```
 
