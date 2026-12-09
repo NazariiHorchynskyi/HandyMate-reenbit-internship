@@ -20,6 +20,7 @@ Versions are the installed ones from `package-lock.json`, not the ranges in `pac
 | @angular/service-worker | 22.2.4 | Production builds only; caches the app's own files, no data groups (`ngsw-config.json`) |
 | RxJS | 7.8.2 | |
 | tslib | 2.9.1 | |
+| Cally | 0.10.1 | Calendar web component (`<calendar-date>`, with atomico 1.79.2) inside the date dialog; imported only by `shared/ui/date-field/` |
 | NSwag | 14.7.1 | Generates `src/app/api/generated/api-client.ts` from `openapi.json` |
 | Vitest | 5.0.5 | Unit tests |
 | jsdom | 30.1.3 | Test DOM |
@@ -58,7 +59,7 @@ src/client/
     ├── main.ts                       # Bootstrap; loads runtime config first
     ├── index.html
     ├── styles.scss                   # Global styles
-    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields, _focus, _auth-card, _tab-page, _list-page, _functions,
+    ├── styles/                       # SCSS partials: _tokens (design tokens), _breakpoints, _fields (incl. `field-button`, the look of the date and time fields), _focus, _auth-card, _tab-page, _list-page, _functions,
     │                                 #   _search-field (the search field's look, used only by shared/ui/search-field/)
     ├── environments/                 # Build-time settings (environment.ts, environment.development.ts)
     │
@@ -207,10 +208,13 @@ src/client/
             │                         #   phone and address rules: isValidEmail, normalizePhone, cleanAddress, phonesToSend), address-rules.ts
             │                         #   (ADDRESS_PATTERN and the 250-character limit of a Customer or Job Address)
             └── ui/                   # Reusable components: back-header (worded back link or button, title under it), banner (+ outlet; `announce` null leaves the role to a live region around it), checkbox (native box with label and hint, 48 px row; `card` puts it on a light blue card), confirm-dialog (keepLabel; optional `text`, a title only without it; an optional content slot between the sentence and the buttons (the Approve dialog's number and Total), both described to a screen reader; `closable`: one main button and ✕ "Close", the focus on the main button; actionVariant "danger" puts Keep
-                                      #   first), field-error, form-footer (Cancel / Save of a form sheet, `canSave`, stacked at large text, the close rules and
+                                      #   first), date-field (BUG-014: a Signal Forms control, `yyyy-MM-dd`; shows MM/DD/YYYY and opens "Select date" with Cally's calendar:
+                                      #   US week, days of the months around, weekends red, `minDate`, the Provider's `today`; OK writes; date-field.testing.ts: pickDate, forceDate),
+                                      #   field-error, form-footer (Cancel / Save of a form sheet, `canSave`, stacked at large text, the close rules and
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. ban, calendar, check, clock, copy, file-text, id-card, link, percent, timer, user), search-field (the search of every list and the Item picker: the label or a hidden one, the magnifier,
                                       #   Clear search (a plain cross while there is text); `value` in, `typed` out, `focus()`, `isField()`), money-field (Unit price,
-                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
+                                      #   number | null; text rules in money-text-rules.ts), password-field, phone-list, picker-dialog (the frame of the date and time dialogs: title, scrim, Cancel and OK, focus kept
+                                      #   inside through shadow roots, the rest inert, `returnFocus`; picker-dialog.testing.ts), screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it; `titleAtStart` left-aligns the compact title, the Reject sheet uses it),
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
                                       #   `chip-<family>`; the Job card uses it), sticky-action-bar, toast (white card; a green check unless
