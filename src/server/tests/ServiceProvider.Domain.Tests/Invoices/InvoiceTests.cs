@@ -105,6 +105,154 @@ public sealed class InvoiceTests
         job.GuardDelete();
     }
 
+    // Story 5.2: an Invoice made directly in a Job, with no Estimate.
+    [Fact]
+    public void Create_makes_a_Pending_Invoice_at_version_0_with_the_money_the_copies_and_the_next_number_and_attaches_it_to_the_Job()
+    {
+        var (provider, job, customer) = NewJobWithoutDocuments();
+
+        var invoice = Invoice.Create(provider, job, customer, LateEveningInLosAngeles, [Valve, Labor]);
+
+        Assert.Equal((InvoiceStatus.Pending, 0, "I-0001"), (invoice.Status, invoice.Version, invoice.Number));
+        Assert.Equal((provider.Id, job.Id), (invoice.ProviderId, invoice.JobId));
+        Assert.Equal(
+            ("Test Customer", "5552345678", "12 Main St", "Sales tax", 8.875m, 170.50m, 7.99m, 178.49m),
+            (invoice.CustomerName, invoice.CustomerPhone, invoice.Address, invoice.TaxName, invoice.TaxRate, invoice.Subtotal, invoice.Tax, invoice.Total));
+        Assert.Equal(
+            [(0, "Valve", 45.00m, CatalogItemType.Material, TaxStatus.Taxable, 2), (1, "Labor", 80.50m, CatalogItemType.Service, TaxStatus.NotTaxable, 1)],
+            invoice.Items.Select(item => (item.Position, item.Name, item.UnitPrice, item.Type, item.TaxStatus, item.Quantity)));
+        Assert.All(invoice.Items, item => Assert.Equal(invoice.Id, item.InvoiceId));
+        Assert.Equal(2, invoice.Items.Select(item => item.Id).Distinct().Count());
+        Assert.Same(invoice, job.Invoice);
+        Assert.Null(job.Estimate);
+        Assert.Equal((1, 0), (provider.LastInvoiceNumber, provider.LastEstimateNumber));
+    }
+
+    [Fact]
+    public void Create_dates_the_Invoice_in_the_Providers_time_zone_and_takes_the_next_number_on_the_Invoice_counter()
+    {
+        var (provider, job, customer) = NewJobWithoutDocuments();
+        var (otherJob, otherCustomer) = NewJobFor(provider);
+
+        var first = Invoice.Create(provider, job, customer, LateEveningInLosAngeles, [Labor]);
+        var next = Invoice.Create(provider, otherJob, otherCustomer, LateEveningInLosAngeles, [Labor]);
+
+        Assert.Equal(("I-0001", "I-0002"), (first.Number, next.Number));
+        Assert.Equal(new DateOnly(2026, 12, 5), first.CreatedOn);
+    }
+
+    [Fact]
+    public void Create_with_no_Taxable_item_has_no_tax_even_when_the_Provider_has_a_rate()
+    {
+        var (provider, job, customer) = NewJobWithoutDocuments();
+
+        var invoice = Invoice.Create(provider, job, customer, Created, [Labor]);
+
+        Assert.Equal((null, null, null), (invoice.TaxName, invoice.TaxRate, invoice.Tax));
+        Assert.Equal((80.50m, 80.50m), (invoice.Subtotal, invoice.Total));
+    }
+
+    [Fact]
+    public void Create_copies_no_phone_when_the_Customer_has_none()
+    {
+        var provider = Provider.Create(Guid.NewGuid(), Created, LosAngeles);
+        var customer = Customer.Create(provider.Id, Created, "No Phone", "customer@example.com", [], [], null, null, null);
+        var job = NewJob(provider, customer);
+
+        var invoice = Invoice.Create(provider, job, customer, Created, [Labor]);
+
+        Assert.Null(invoice.CustomerPhone);
+    }
+
+    public static TheoryData<string> CreateRefusals => new()
+    {
+        "canceled", "completed", "has an estimate", "has an invoice", "another Provider", "no items", "too many items", "bad name", "bad quantity", "taxable with no rate",
+    };
+
+    [Theory]
+    [MemberData(nameof(CreateRefusals))]
+    public void A_refused_Create_throws_before_the_number_is_taken(string refusal)
+    {
+        var (provider, job, customer) = NewJobWithoutDocuments();
+        IReadOnlyList<EstimateLineItemInput> items = [Valve];
+        switch (refusal)
+        {
+            case "canceled":
+                job.Cancel(new DateOnly(2026, 12, 6));
+                break;
+            case "completed":
+                job.Complete(new DateOnly(2026, 12, 6));
+                break;
+            case "has an estimate":
+                Estimate.Create(provider, job, customer, Created, [Valve]);
+                break;
+            case "has an invoice":
+                Invoice.Create(provider, job, customer, Created, [Valve]);
+                break;
+            case "no items":
+                items = [];
+                break;
+            case "too many items":
+                items = [.. Enumerable.Repeat(Valve, EstimateRules.MaxItems + 1)];
+                break;
+            case "bad name":
+                items = [Valve with { Name = " " }];
+                break;
+            case "bad quantity":
+                items = [Valve with { Quantity = 0 }];
+                break;
+            case "taxable with no rate":
+                provider.UpdateTaxAndTimeZone(TaxSettings.Create(null, 0m), LosAngeles);
+                break;
+        }
+
+        var owner = refusal == "another Provider" ? Provider.Create(Guid.NewGuid(), Created, LosAngeles) : provider;
+        var before = (owner.LastInvoiceNumber, owner.Version);
+
+        var thrown = Record.Exception(() => Invoice.Create(owner, job, customer, Created, items));
+
+        // The exact type, so a throw for another reason (a stub, a null) fails the test.
+        Assert.NotNull(thrown);
+        Assert.Equal(
+            refusal is "canceled" or "completed" or "has an estimate" or "has an invoice" ? typeof(InvalidOperationException) : typeof(ArgumentException),
+            thrown.GetType());
+        Assert.Equal(before, (owner.LastInvoiceNumber, owner.Version));
+    }
+
+    [Fact]
+    public void A_Job_with_a_direct_Pending_Invoice_can_be_deleted()
+    {
+        var (provider, job, customer) = NewJobWithoutDocuments();
+        Invoice.Create(provider, job, customer, Created, [Valve]);
+
+        Assert.True(job.CanBeDeleted);
+        job.GuardDelete();
+    }
+
+    private static (Provider Provider, Job Job, Customer Customer) NewJobWithoutDocuments()
+    {
+        var provider = Provider.Create(Guid.NewGuid(), Created, LosAngeles);
+        provider.UpdateTaxAndTimeZone(TaxSettings.Create("Sales tax", 8.875m), LosAngeles);
+        var (job, customer) = NewJobFor(provider);
+        return (provider, job, customer);
+    }
+
+    private static (Job Job, Customer Customer) NewJobFor(Provider provider)
+    {
+        var customer = Customer.Create(provider.Id, Created, "Test Customer", "customer@example.com", ["5552345678"], [], null, null, null);
+        return (NewJob(provider, customer), customer);
+    }
+
+    private static Job NewJob(Provider provider, Customer customer) =>
+        Job.Create(
+            provider.Id,
+            customer.Id,
+            Created,
+            LosAngeles,
+            "12 Main St",
+            "Fix kitchen sink",
+            [new VisitInput(new DateOnly(2026, 12, 20), new TimeOnly(9, 0), new TimeOnly(10, 0), "Fix the leak")]);
+
     private static (Provider Provider, Job Job, Estimate Estimate) Approved()
     {
         var (provider, job, estimate) = Draft();
