@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   EstimatesClient,
   JobResponse,
@@ -25,7 +25,7 @@ export class EstimateService {
   private readonly providers = inject(ProvidersClient);
 
   /** `POST /api/jobs/{jobId}/estimates` with the Line items: the saved Draft Estimate (`201`). */
-  create(jobId: string, items: readonly CreateEstimateItemRequest[]): Observable<EstimateResponse> {
+  create(jobId: string, items: readonly LineItemRequest[]): Observable<EstimateResponse> {
     return this.estimates.createEstimate(jobId, { items: [...items] });
   }
 
@@ -33,7 +33,7 @@ export class EstimateService {
   update(
     id: string,
     version: number,
-    items: readonly CreateEstimateItemRequest[],
+    items: readonly LineItemRequest[],
   ): Observable<EstimateResponse> {
     return this.estimates.updateEstimate(id, { items: [...items], version });
   }
@@ -45,7 +45,7 @@ export class EstimateService {
   revise(
     id: string,
     version: number,
-    items: readonly CreateEstimateItemRequest[],
+    items: readonly LineItemRequest[],
   ): Observable<EstimateResponse> {
     return this.estimates.reviseEstimate(id, { items: [...items], version });
   }

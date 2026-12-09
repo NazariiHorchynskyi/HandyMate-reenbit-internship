@@ -9,7 +9,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   EstimateStatus,
   JobResponse,
@@ -74,10 +74,7 @@ const LOAD_ERROR = "Couldn't load. Check your signal and try again.";
 const CHANGED_ELSEWHERE = 'This was changed on another device. Reload to see the latest.';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 
-type Create = (
-  jobId: string,
-  items: readonly CreateEstimateItemRequest[],
-) => Observable<EstimateResponse>;
+type Create = (jobId: string, items: readonly LineItemRequest[]) => Observable<EstimateResponse>;
 
 function offline(): unknown {
   return new SwaggerException('x', 0, '', {}, null);

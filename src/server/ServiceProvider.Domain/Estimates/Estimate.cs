@@ -1,5 +1,4 @@
-﻿using ServiceProvider.Domain.CatalogItems;
-using ServiceProvider.Domain.Customers;
+﻿using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 
@@ -124,7 +123,7 @@ public sealed class Estimate : IProviderOwned
         }
 
         // Every check runs here, before the number is taken (Design Notes 4.3-T1 and 4.4-T1).
-        var state = Prepare(provider, items);
+        var state = PricedLineItems.Prepare(provider, items);
         var today = JobRules.TodayIn(utcNow, provider.TimeZoneId);
 
         var estimate = new Estimate
@@ -169,7 +168,7 @@ public sealed class Estimate : IProviderOwned
             throw new ArgumentException("The Estimate must be the Provider's own.", nameof(provider));
         }
 
-        var state = Prepare(provider, items);
+        var state = PricedLineItems.Prepare(provider, items);
 
         ApplyItems(state, utcNow);
         Version++;
@@ -227,7 +226,7 @@ public sealed class Estimate : IProviderOwned
             throw new ArgumentException("The Estimate must be the Provider's own.", nameof(provider));
         }
 
-        var state = Prepare(provider, items);
+        var state = PricedLineItems.Prepare(provider, items);
         var linkExpiresAt = utcNow + EstimateRules.LinkLifetime;
 
         ApplyItems(state, utcNow);
@@ -382,45 +381,8 @@ public sealed class Estimate : IProviderOwned
         GuardDraft();
     }
 
-    // The checks and the values shared by Create, Update and Revise; nothing is changed here, so a refusal leaves everything as it was.
-    private static EstimateState Prepare(Provider provider, IReadOnlyList<EstimateLineItemInput> items)
-    {
-        if (items.Count == 0)
-        {
-            throw new ArgumentException("An Estimate needs at least one Line item.", nameof(items));
-        }
-
-        if (items.Count > EstimateRules.MaxItems)
-        {
-            throw new ArgumentException($"An Estimate can have at most {EstimateRules.MaxItems} Line items.", nameof(items));
-        }
-
-        var cleanItems = items.Select(GuardItem).ToList();
-
-        // A Taxable item needs a tax rate (Design Note 4.3-T1).
-        var taxRate = provider.TaxSettings.Rate;
-        var taxableSum = EstimateRules.CalculateTaxableSum(cleanItems);
-        var hasTaxableItem = cleanItems.Any(item => item.TaxStatus == TaxStatus.Taxable);
-        if (EstimateRules.IsTaxRateMissing(hasTaxableItem, taxRate))
-        {
-            throw new ArgumentException("A Taxable Line item needs the Provider's tax rate to be above 0.", nameof(items));
-        }
-
-        var subtotal = EstimateRules.CalculateSubtotal(cleanItems);
-        var tax = hasTaxableItem ? EstimateRules.CalculateTax(taxableSum, taxRate) : (decimal?)null;
-
-        return new EstimateState(
-            cleanItems,
-            // With no Taxable item there is no tax, even when a rate is set.
-            hasTaxableItem ? provider.TaxSettings.Name : null,
-            hasTaxableItem ? taxRate : null,
-            subtotal,
-            tax,
-            subtotal + (tax ?? 0m));
-    }
-
     // Sets the tax copy, the money and the new Line items from checked values.
-    private void ApplyItems(EstimateState state, DateTimeOffset utcNow)
+    private void ApplyItems(PricedLineItems state, DateTimeOffset utcNow)
     {
         // The new list is built first, so a throw changes nothing.
         var newItems = state.Items.Select((item, position) =>
@@ -434,51 +396,5 @@ public sealed class Estimate : IProviderOwned
         Total = state.Total;
         _items.Clear();
         _items.AddRange(newItems);
-    }
-
-    private sealed record EstimateState(
-        List<EstimateLineItemInput> Items,
-        string? TaxName,
-        decimal? TaxRate,
-        decimal Subtotal,
-        decimal? Tax,
-        decimal Total);
-
-    private static EstimateLineItemInput GuardItem(EstimateLineItemInput item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-
-        var name = CatalogItemRules.CleanName(item.Name)
-            ?? throw new ArgumentException("A Line item name is required.", nameof(item));
-
-        if (name.Length > CatalogItemRules.NameMaxLength)
-        {
-            throw new ArgumentException($"A name must be at most {CatalogItemRules.NameMaxLength} characters.", nameof(item));
-        }
-
-        if (!CatalogItemRules.IsSingleLine(name))
-        {
-            throw new ArgumentException("A name must be on one line.", nameof(item));
-        }
-
-        if (!CatalogItemRules.IsValidUnitPrice(item.UnitPrice))
-        {
-            throw new ArgumentException(
-                $"A Unit price must be from 0 to {CatalogItemRules.UnitPriceMax} with at most {CatalogItemRules.UnitPriceDecimals} decimal places.",
-                nameof(item));
-        }
-
-        if (!Enum.IsDefined(item.Type) || !Enum.IsDefined(item.TaxStatus))
-        {
-            throw new ArgumentException("A type must be Service or Material and a tax status Taxable or NotTaxable.", nameof(item));
-        }
-
-        if (!EstimateRules.IsValidQuantity(item.Quantity))
-        {
-            throw new ArgumentException(
-                $"A quantity must be from 1 to {EstimateRules.QuantityMax}.", nameof(item));
-        }
-
-        return item with { Name = name };
     }
 }

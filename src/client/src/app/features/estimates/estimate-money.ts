@@ -1,4 +1,4 @@
-import { CreateEstimateItemRequest } from '../../api/generated/api-client';
+import { LineItemRequest } from '../../api/generated/api-client';
 
 /** The Provider's tax settings an Estimate is worked out with: the name (none when not set) and the rate in percent. */
 export interface EstimateTaxSettings {
@@ -8,10 +8,7 @@ export interface EstimateTaxSettings {
 }
 
 /** What `estimateTotals` reads of a Line item. */
-export type EstimateMoneyItem = Pick<
-  CreateEstimateItemRequest,
-  'unitPrice' | 'quantity' | 'taxable'
->;
+export type EstimateMoneyItem = Pick<LineItemRequest, 'unitPrice' | 'quantity' | 'taxable'>;
 
 /** Subtotal, tax and Total of an Estimate, in whole cents. */
 export interface EstimateAmounts {

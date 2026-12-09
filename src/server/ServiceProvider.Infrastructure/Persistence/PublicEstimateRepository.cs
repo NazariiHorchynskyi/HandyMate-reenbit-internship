@@ -19,10 +19,6 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
 {
     private const int ForeignKeyViolation = 547;
 
-    // SQL Server error numbers of a duplicate key in a unique index and in a unique constraint.
-    private const int UniqueIndexViolation = 2601;
-    private const int UniqueConstraintViolation = 2627;
-
     public async Task<PublicEstimateTarget?> FindByTokenAsync(string token, CancellationToken cancellationToken)
     {
         // Tracked, by the exact token (a binary collation: case-sensitive), with the Provider's time zone in the same query. No
@@ -97,15 +93,11 @@ internal sealed class PublicEstimateRepository(AppDbContext dbContext) : IPublic
     }
 
     private static bool IsInvoiceRefused(DbUpdateException exception) =>
-        exception.InnerException is SqlException sqlException
-        && sqlException.Number switch
-        {
-            UniqueIndexViolation or UniqueConstraintViolation =>
-                sqlException.Message.Contains(InvoiceConfiguration.JobIdIndexName, StringComparison.Ordinal)
-                || sqlException.Message.Contains(InvoiceConfiguration.NumberIndexName, StringComparison.Ordinal),
-            ForeignKeyViolation => sqlException.Message.Contains(InvoiceConfiguration.JobForeignKeyName, StringComparison.Ordinal),
-            _ => false,
-        };
+        SaveFailure.DuplicateIndexOf(exception) is { } index
+            ? index.Contains(InvoiceConfiguration.JobIdIndexName, StringComparison.Ordinal)
+                || index.Contains(InvoiceConfiguration.NumberIndexName, StringComparison.Ordinal)
+            : exception.InnerException is SqlException { Number: ForeignKeyViolation } sqlException
+                && sqlException.Message.Contains(InvoiceConfiguration.JobForeignKeyName, StringComparison.Ordinal);
 
     private static bool IsEstimateGone(DbUpdateException exception) =>
         exception.InnerException is SqlException { Number: ForeignKeyViolation } sqlException

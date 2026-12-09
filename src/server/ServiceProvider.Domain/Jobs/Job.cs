@@ -73,12 +73,12 @@ public sealed class Job : IProviderOwned
     internal void AttachEstimate(Estimate estimate) => Estimate = estimate;
 
     /// <summary>
-    /// The Job's one Invoice (Story 5.1), or null. Set by <see cref="Invoices.Invoice.CreateFromEstimate"/>; it never raises
+    /// The Job's one Invoice (Story 5.1), or null. Set by <see cref="Invoices.Invoice.CreateFromEstimate"/> and <see cref="Invoices.Invoice.Create"/>; it never raises
     /// <see cref="Version"/>. It is loaded only when a caller asks for it.
     /// </summary>
     public Invoice? Invoice { get; private set; }
 
-    // Called only by Invoice.CreateFromEstimate, which has checked that the Job has no Invoice.
+    // Called only by Invoice.CreateFromEstimate and Invoice.Create, which have checked that the Job has no Invoice.
     internal void AttachInvoice(Invoice invoice) => Invoice = invoice;
 
     /// <summary>

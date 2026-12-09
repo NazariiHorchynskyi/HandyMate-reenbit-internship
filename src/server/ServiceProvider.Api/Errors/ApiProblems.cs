@@ -60,6 +60,13 @@ internal static class ApiProblems
         Status: StatusCodes.Status409Conflict,
         Code: ErrorCodes.EstimateAlreadyExists);
 
+    /// <summary>409 <see cref="ErrorCodes.InvoiceAlreadyExists"/>: the Job already has an Invoice; nothing was saved.</summary>
+    public static ApiProblemDetails InvoiceAlreadyExists() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
+        Title: "This job already has an invoice.",
+        Status: StatusCodes.Status409Conflict,
+        Code: ErrorCodes.InvoiceAlreadyExists);
+
     /// <summary>404 <see cref="ErrorCodes.EstimateLinkExpired"/>: the same body for an unknown token, a badly shaped one, a deleted Estimate and an expired Draft link.</summary>
     public static ApiProblemDetails EstimateLinkExpired() => new(
         Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.5",

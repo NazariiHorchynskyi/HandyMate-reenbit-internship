@@ -1,4 +1,4 @@
-import { CatalogItemType, CreateEstimateItemRequest } from '../../api/generated/api-client';
+import { CatalogItemType, LineItemRequest } from '../../api/generated/api-client';
 import { ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
 import { ItemRowData } from '../../shared/items/item-row-data';
 
@@ -48,7 +48,7 @@ export function isRowOf(row: EstimateLineItem, item: ItemRowData): boolean {
 }
 
 /** The request's items, in the order of the rows, with no local id. */
-export function requestItemsOf(items: readonly EstimateLineItem[]): CreateEstimateItemRequest[] {
+export function requestItemsOf(items: readonly EstimateLineItem[]): LineItemRequest[] {
   return items.map(({ name, unitPrice, type, taxable, quantity }) => ({
     name,
     unitPrice,
