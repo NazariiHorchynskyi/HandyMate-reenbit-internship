@@ -17,7 +17,7 @@ context:
 
 **Problem:** A Provider cannot bill a Job that has no Estimate: an Invoice exists only after the Customer approves an Estimate (5.1). Story 5.2 (issue #478) wants `POST /api/jobs/{jobId}/invoices` with `{ items }` to make the Job's Pending Invoice directly, and a Job with an Invoice must really refuse a new Estimate.
 
-**Approach:** Follow the approved design note. One shared Domain piece does the Line item checks and the money for `Estimate.Create`, `Update`, `Revise` and the new `Invoice.Create`; a new `Invoices/CreateInvoice` use case, `IInvoiceRepository`, a real `JobInvoiceReader`, `InvoicesController.PostAsync` returning `201` with the Invoice read back. No migration; `openapi.json` and the client regenerated.
+**Approach:** Follow the approved design note. One shared Domain piece does the Line item checks and the money for `Estimate.Create`, `Update`, `Revise` and the new `Invoice.Create`; a new `Invoices/CreateInvoice` use case, `IInvoiceRepository`, `InvoicesController.PostAsync` returning `201` with the Invoice read back. No migration; `openapi.json` and the client regenerated.
 
 ## Boundaries & Constraints
 
@@ -55,21 +55,21 @@ context:
 - `ServiceProvider.Domain/Estimates/Estimate.cs` -- move `Prepare`, `EstimateState`, `GuardItem` into a new internal shared piece (`Estimates/PricedLineItems.cs`); `Create`/`Update`/`Revise` call it; `ApplyItems` takes its result.
 - `ServiceProvider.Domain/Invoices/Invoice.cs`, `InvoiceLineItem.cs` -- add `Invoice.Create` (guards like `Estimate.Create`: ownership, Active Job, no Estimate, no Invoice; then shared piece, `TakeNextInvoiceNumber`, `Job.AttachInvoice`) and `InvoiceLineItem.Create`; keep `CreateFromEstimate`.
 - `ServiceProvider.Application/Estimates/LineItemValidator.cs`, `EstimateChange.cs` -- reuse as the one validator and `ToLineItem` mapping (doc comments only).
-- `ServiceProvider.Application/Invoices/CreateInvoice/` (new) -- `CreateInvoiceCommand(JobId, Items)`, handler (like `CreateEstimateCommandHandler`), result/status (`Created`, `Invalid`, `NotFound`, `ChangedElsewhere`; plus `AlreadyExists` for the 409); `Invoices/InvoiceErrorCodes.cs`, `IInvoiceRepository.cs` (add, `FindCustomerAsync`, `SaveChangesAsync` → `InvoiceSaveResult`); register handler in `Application/DependencyInjection.cs`.
+- `ServiceProvider.Application/Invoices/CreateInvoice/` (new) -- `CreateInvoiceCommand(JobId, Items)`, handler (like `CreateEstimateCommandHandler`), result/status (`Created`, `Invalid`, `NotFound`, `ChangedElsewhere`; plus `AlreadyExists` for the 409); `Invoices/InvoiceErrorCodes.cs`, `IInvoiceRepository.cs` (add, `SaveChangesAsync` → `InvoiceSaveResult`; the Customer comes from `ICustomerRepository`); register handler in `Application/DependencyInjection.cs`.
 - `ServiceProvider.Application/Estimates/CreateEstimate/CreateEstimateCommandHandler.cs` -- on `ChangedElsewhere` re-read the Job: Invoice → `job.invoiced`, Estimate → already exists.
-- `ServiceProvider.Application/Jobs/IJobInvoiceReader.cs` -- drop the "gap" remark.
+- `ServiceProvider.Application/Jobs/IJobInvoiceReader.cs` -- deleted: `CreateEstimateCommandHandler` uses `job.Invoice is not null` on the Job it already has (review of the pull request).
 - Decision H: `Application/Jobs/IJobRepository.cs` + `Infrastructure/Persistence/JobRepository.cs` -- `GuardVersion(Job)` (`Entry(job).Property(x => x.Version).IsModified = true`); `CreateInvoiceCommandHandler` and `CreateEstimateCommandHandler` call it before their save, and their lost-save re-read adds the Canceled and Completed answers (the Job is tracked and loaded by `FindAsync`, so the check must not break the isolation guard or the Estimate/Job attach).
-- `ServiceProvider.Infrastructure/Persistence/InvoiceRepository.cs` (new, as `EstimateRepository`; catch `DbUpdateConcurrencyException`, 2601/2627 on `InvoiceConfiguration.JobIdIndexName` / `NumberIndexName`, FK 547 on `JobForeignKeyName`), `JobInvoiceReader.cs` (replaces `NoJobInvoiceReader.cs`, `AnyAsync` through the filter), move `DuplicateIndexOf` into one shared internal helper used by `EstimateRepository`, `PublicEstimateRepository`, `InvoiceRepository`; `Infrastructure/DependencyInjection.cs` (lines ~78-83).
+- `ServiceProvider.Infrastructure/Persistence/InvoiceRepository.cs` (new, as `EstimateRepository`; catch `DbUpdateConcurrencyException`, 2601/2627 on `InvoiceConfiguration.JobIdIndexName` / `NumberIndexName`, FK 547 on `JobForeignKeyName`), move `DuplicateIndexOf` into one shared internal helper used by `EstimateRepository`, `PublicEstimateRepository`, `InvoiceRepository`; `Infrastructure/DependencyInjection.cs` (lines ~78-83).
 - `ServiceProvider.Api/Controllers/InvoicesController.cs` -- `PostAsync` (`[HttpPost("api/jobs/{jobId:guid}/invoices")]`, 64 KB `[RequestSizeLimit]`, one-line `<remarks>`), `Dto/CreateInvoiceRequest.cs` (reuse `LineItemRequest`); `Errors/ErrorCodes.cs` (+2 codes, with `ErrorCodes.All`), `EstimateLimitsSchemaTransformer.cs` (also `CreateInvoiceRequest.Items`); `openapi.json` regenerated by the build.
 - `src/client/src/app/api/error-messages.ts` (+ spec) and `src/app/api/generated` -- two messages; `npm run api:generate`.
-- Tests (add): Domain `InvoiceTests` (create), shared-piece/Estimate tests unchanged; Application `CreateInvoiceCommandHandlerTests`, `CreateEstimateCommandHandlerTests` (re-read); Infrastructure `InvoiceRepositoryTests`, `JobInvoiceReaderTests`; Api `JobsControllerTests.InvoiceCreate` (create, order of checks, 401/404, double tap, Estimate/Invoice race, delete job with a direct Invoice); `ErrorCodesTests`; architecture tests unchanged.
+- Tests (add): Domain `InvoiceTests` (create), shared-piece/Estimate tests unchanged; Application `CreateInvoiceCommandHandlerTests`, `CreateEstimateCommandHandlerTests` (re-read); Infrastructure `InvoiceRepositoryTests`; Api `JobsControllerTests.InvoiceCreate` (create, order of checks, 401/404, another document saved between the read and the save, delete job with a direct Invoice); `ErrorCodesTests`; architecture tests unchanged.
 
 ## Tasks & Acceptance
 
 **Execution:**
 - [x] Domain: shared `PricedLineItems`; refactor `Estimate`; add `Invoice.Create`, `InvoiceLineItem.Create`; run the existing Estimate tests first (no behaviour change).
 - [x] Application: `InvoiceErrorCodes`, `IInvoiceRepository`, `CreateInvoice` use case and DI; `CreateEstimate` re-read.
-- [x] Infrastructure: `InvoiceRepository`, `JobInvoiceReader` (delete `NoJobInvoiceReader`), shared `DuplicateIndexOf`, DI.
+- [x] Infrastructure: `InvoiceRepository` (delete `NoJobInvoiceReader`, no replacement), shared `DuplicateIndexOf`, DI.
 - [x] Api: `PostAsync`, request, error codes, limits transformer; build to rewrite `openapi.json`.
 - [x] Client: `npm run api:generate`, two messages in `error-messages.ts` and its spec.
 - [x] Tests for every row of the I/O matrix and the repository lost-save cases.
@@ -100,7 +100,7 @@ Iteration 0: blind-hunter, edge-case-hunter and verification-gap layers on the d
 | 6 | edge, blind | Exception text of `Prepare` changed from "An Estimate..." to "A document..." | false | reject | Domain-only message, never shown to a user; no test asserts it (all Estimate tests pass unchanged). |
 | 7 | edge | Literal `null` body gives `ArgumentNullException` / 500 | false | reject | `[ApiController]` refuses an empty or null body with `400` before the action runs; same line as `EstimatesController`. |
 | 8 | edge | Lost Estimate save checks the Invoice before the Estimate | false | reject | Design note section 2: an Invoice found after a lost save is `job.invoiced`; both cannot exist after a double tap of the Estimate. |
-| 9 | edge | `.claude/rules/server.md` and `CLAUDE.md` still name `NoJobInvoiceReader` | medium | defer | Agent-context files; CLAUDE.md flow step 6 updates them after the review. |
+| 9 | edge | `.claude/rules/server.md` and `CLAUDE.md` still name `NoJobInvoiceReader` | medium | patch | Done: `server.md` no longer names the reader port (it was deleted). |
 | 10 | gap | Race API tests are probabilistic | false | reject | The lost-save branches are covered deterministically by the handler and repository tests; the API tests check the outcome only. |
 | 11 | gap | `Round(...) + 0.00m` in `InvoiceLineItem.Create` unobservable | false | reject | No wrong behaviour; the stored column fixes the scale. |
 | 12 | blind | `PricedLineItems` lives in `Domain.Estimates` | low | reject | Design note decision A keeps the Estimate names; a move is churn with no named harm. |

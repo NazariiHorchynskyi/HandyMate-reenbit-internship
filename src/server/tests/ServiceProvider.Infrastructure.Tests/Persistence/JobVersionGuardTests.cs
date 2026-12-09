@@ -110,7 +110,7 @@ public sealed class JobVersionGuardTests
         var jobRepository = new JobRepository(dbContext);
         var provider = (await new ProviderRepository(dbContext).FindAsync(providerId, CancellationToken.None))!;
         var job = (await jobRepository.FindAsync(jobId, CancellationToken.None))!;
-        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(dbContext).FindAsync(job.CustomerId, CancellationToken.None))!;
         repository.Add(Invoice.Create(provider, job, customer, DateTimeOffset.UtcNow, [Valve]));
         jobRepository.GuardVersion(job);
         return new Prepared(dbContext, repository);
@@ -122,7 +122,7 @@ public sealed class JobVersionGuardTests
         var jobRepository = new JobRepository(dbContext);
         var provider = (await new ProviderRepository(dbContext).FindAsync(providerId, CancellationToken.None))!;
         var job = (await jobRepository.FindAsync(jobId, CancellationToken.None))!;
-        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(dbContext).FindAsync(job.CustomerId, CancellationToken.None))!;
         repository.Add(Estimate.Create(provider, job, customer, DateTimeOffset.UtcNow, [Labor]));
         jobRepository.GuardVersion(job);
         return repository;

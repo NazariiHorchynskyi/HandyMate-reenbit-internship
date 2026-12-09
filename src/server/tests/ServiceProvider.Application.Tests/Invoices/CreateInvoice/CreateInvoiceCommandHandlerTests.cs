@@ -1,5 +1,6 @@
 ﻿using NSubstitute;
 
+using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.CreateInvoice;
@@ -26,6 +27,7 @@ public sealed class CreateInvoiceCommandHandlerTests
 
     private readonly IJobRepository _jobRepository = Substitute.For<IJobRepository>();
     private readonly IInvoiceRepository _repository = Substitute.For<IInvoiceRepository>();
+    private readonly ICustomerRepository _customerRepository = Substitute.For<ICustomerRepository>();
     private readonly IProviderRepository _providerRepository = Substitute.For<IProviderRepository>();
     private readonly IInvoiceReader _reader = Substitute.For<IInvoiceReader>();
     private readonly ICurrentProvider _currentProvider = Substitute.For<ICurrentProvider>();
@@ -53,12 +55,12 @@ public sealed class CreateInvoiceCommandHandlerTests
             return _provider;
         });
         _jobRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => NewJob());
-        _repository.FindCustomerAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _customer);
+        _customerRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _customer);
         _repository.When(repository => repository.Add(Arg.Any<Invoice>())).Do(call => _added.Add(call.Arg<Invoice>()));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(InvoiceSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => Details(call.Arg<Guid>()));
         _handler = new CreateInvoiceCommandHandler(
-            _jobRepository, _repository, _providerRepository, _reader, _currentProvider, new FixedTimeProvider(UtcNow));
+            _jobRepository, _repository, _customerRepository, _providerRepository, _reader, _currentProvider, new FixedTimeProvider(UtcNow));
     }
 
     [Fact]
@@ -102,7 +104,7 @@ public sealed class CreateInvoiceCommandHandlerTests
 
         Assert.Equal(CreateInvoiceStatus.NotFound, result.Status);
         Assert.Empty(_added);
-        await _repository.DidNotReceiveWithAnyArgs().FindCustomerAsync(default, default);
+        await _customerRepository.DidNotReceiveWithAnyArgs().FindAsync(default, default);
         await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
     }
 

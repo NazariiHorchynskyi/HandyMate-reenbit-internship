@@ -97,7 +97,7 @@ public static class JobErrorCodes
 
     /// <summary>
     /// A new Estimate is refused because the Job already has an Invoice (field <c>jobId</c>; Story 4.5, Design Note 4.5-T1).
-    /// No Job reaches it before Epic 5: no Job has an Invoice yet.
+    /// An Invoice comes from an approved Estimate (Story 5.1) or is made directly in the Job (Story 5.2).
     /// </summary>
     public const string Invoiced = "job.invoiced";
 }

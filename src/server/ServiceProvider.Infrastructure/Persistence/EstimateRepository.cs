@@ -1,14 +1,13 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Estimates;
-using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
 /// <summary>
-/// Adds an Estimate and saves it through <see cref="AppDbContext"/> (Story 4.1, Design Note 4.1-T1). The Job and the Provider
+/// Adds an Estimate and saves it through <see cref="AppDbContext"/> (Story 4.1, Design Note 4.1-T1). The Job, the Provider and the Customer
 /// are loaded through their own repositories on the same context, so one <see cref="SaveChangesAsync"/> writes the Estimate,
 /// the Provider's new number and version, and any status change of a Job's Estimate in one transaction.
 /// </summary>
@@ -26,10 +25,6 @@ internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepo
     // Through the isolation filter: the Estimate is the Provider's own, so its Job's Invoice is too.
     public Task<bool> JobHasInvoiceAsync(Guid jobId, CancellationToken cancellationToken) =>
         dbContext.Invoices.AnyAsync(invoice => invoice.JobId == jobId, cancellationToken);
-
-    // Through the isolation filter; archived Customers count (a Job can be made for one).
-    public Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
-        dbContext.Customers.SingleOrDefaultAsync(customer => customer.Id == customerId, cancellationToken);
 
     public async Task<EstimateSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
     {
