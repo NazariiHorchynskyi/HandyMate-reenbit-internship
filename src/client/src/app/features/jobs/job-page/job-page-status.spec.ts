@@ -29,6 +29,8 @@ import {
   text,
 } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
+import { forceDate, pickDate } from '../../../shared/ui/date-field/date-field.testing';
+import { forceTime, pickTime } from '../../../shared/ui/time-field/time-field.testing';
 
 /*
  * Cancel job and Move to Active on the Job screen (Design Note 3.5-T2b, section 4.1; `layouts/job-status/`), with the
@@ -742,6 +744,15 @@ describe('JobPage: Cancel job and Move to Active', () => {
     }
 
     async function type(name: string, value: string): Promise<void> {
+      // Date and the times are our pickers (BUG-014): picked in their dialogs; an empty one is set through the control.
+      if (name === 'Date') {
+        await (value === '' ? forceDate : pickDate)(visitSheet()!, name, value, settle);
+        return;
+      }
+      if (name === 'Start time' || name === 'End time') {
+        await (value === '' ? forceTime : pickTime)(visitSheet()!, name, value, settle);
+        return;
+      }
       const input = [
         ...(visitSheet()?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
           'input, textarea',
@@ -756,6 +767,7 @@ describe('JobPage: Cancel job and Move to Active', () => {
     /** **Add visit**, filled with a Visit today at 10:00 AM, and Save. */
     async function addAVisit(): Promise<void> {
       await tap(addVisit(), 'Add visit');
+      await type('Date', '2026-11-25');
       await type('Start time', '10:00');
       await type('End time', '11:00');
       await type('Purpose', 'Visit New');

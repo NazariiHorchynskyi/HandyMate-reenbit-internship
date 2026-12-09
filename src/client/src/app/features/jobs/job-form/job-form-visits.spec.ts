@@ -15,6 +15,9 @@ import { JobService } from '../job.service';
 import { DIALOG_SELECTOR, accessibleName, findDialogIn, text, textOfIds } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { JobForm } from './job-form';
+import { forceDate, pickDate } from '../../../shared/ui/date-field/date-field.testing';
+import { fieldValue } from '../../../shared/ui/picker-dialog/picker-dialog.testing';
+import { forceTime, pickTime } from '../../../shared/ui/time-field/time-field.testing';
 
 /*
  * The Visits of the New job form with the real Visits part, Visit card and Visit sheet (Design Note 3.3-T2b,
@@ -157,9 +160,14 @@ describe('JobForm with the real Visits part and Visit sheet', () => {
     await settle();
   }
 
-  function field(container: HTMLElement, name: string): HTMLInputElement | HTMLTextAreaElement {
+  function field(
+    container: HTMLElement,
+    name: string,
+  ): HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement {
     const found = [
-      ...container.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'),
+      ...container.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>(
+        'input, textarea, button[aria-haspopup="dialog"]',
+      ),
     ].find(
       (candidate) => candidate.type !== 'hidden' && accessibleName(candidate).startsWith(name),
     );
@@ -170,6 +178,15 @@ describe('JobForm with the real Visits part and Visit sheet', () => {
   }
 
   async function type(container: HTMLElement, name: string, value: string): Promise<void> {
+    // Date and the times are our pickers (BUG-014): picked in their dialogs; an empty one is set through the control.
+    if (name === 'Date') {
+      await (value === '' ? forceDate : pickDate)(container, name, value, settle);
+      return;
+    }
+    if (name === 'Start time' || name === 'End time') {
+      await (value === '' ? forceTime : pickTime)(container, name, value, settle);
+      return;
+    }
     const input = field(container, name);
     input.value = value;
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -478,7 +495,7 @@ describe('JobForm with the real Visits part and Visit sheet', () => {
     /** The date Add visit opens on: today where the Provider works. */
     async function addVisitOpensOn(): Promise<string> {
       await tap(newJob(), 'Add visit');
-      const date = field(dialog('Add visit'), 'Date').value;
+      const date = fieldValue(field(dialog('Add visit'), 'Date'));
       await tap(dialog('Add visit'), 'Close');
       return date;
     }
