@@ -4,27 +4,27 @@ using ServiceProvider.Domain.CatalogItems;
 namespace ServiceProvider.Application.Tests.Estimates;
 
 /// <summary>The field errors of a new Estimate's Line items (Story 4.1, Design Note 4.1-T1, section 2).</summary>
-public sealed class EstimateValidatorTests
+public sealed class LineItemValidatorTests
 {
     private static readonly EstimateItemInput Valid = new("Valve", 45m, CatalogItemType.Material, true, 2);
 
     [Fact]
     public void A_valid_list_has_no_errors()
     {
-        Assert.Empty(EstimateValidator.ValidateItems([Valid, Valid with { UnitPrice = 0m, Taxable = false, Quantity = 1 }]));
+        Assert.Empty(LineItemValidator.ValidateItems([Valid, Valid with { UnitPrice = 0m, Taxable = false, Quantity = 1 }]));
     }
 
     [Fact]
     public void No_items_is_items_required_on_items()
     {
-        Assert.Equal([new EstimateError(EstimateErrorCodes.ItemsRequired, "items")], EstimateValidator.ValidateItems(null));
-        Assert.Equal([new EstimateError(EstimateErrorCodes.ItemsRequired, "items")], EstimateValidator.ValidateItems([]));
+        Assert.Equal([new EstimateError(EstimateErrorCodes.ItemsRequired, "items")], LineItemValidator.ValidateItems(null));
+        Assert.Equal([new EstimateError(EstimateErrorCodes.ItemsRequired, "items")], LineItemValidator.ValidateItems([]));
     }
 
     [Fact]
     public void Twenty_valid_items_have_no_errors()
     {
-        Assert.Empty(EstimateValidator.ValidateItems([.. Enumerable.Repeat(Valid, 20)]));
+        Assert.Empty(LineItemValidator.ValidateItems([.. Enumerable.Repeat(Valid, 20)]));
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public sealed class EstimateValidatorTests
         IReadOnlyList<EstimateItemInput?> items = [Valid with { Name = null, Quantity = 0 }, null, .. Enumerable.Repeat(Valid, 19)];
 
         Assert.Equal(21, items.Count);
-        Assert.Equal([new EstimateError(EstimateErrorCodes.TooManyItems, "items")], EstimateValidator.ValidateItems(items));
+        Assert.Equal([new EstimateError(EstimateErrorCodes.TooManyItems, "items")], LineItemValidator.ValidateItems(items));
     }
 
     [Theory]
@@ -43,7 +43,7 @@ public sealed class EstimateValidatorTests
     [InlineData("Line\nbreak", EstimateItemErrorCodes.NameInvalid)]
     public void A_bad_name_is_required_or_invalid_on_items_i_name(string? name, string code)
     {
-        var errors = EstimateValidator.ValidateItems([Valid, Valid with { Name = name }]);
+        var errors = LineItemValidator.ValidateItems([Valid, Valid with { Name = name }]);
 
         Assert.Equal([new EstimateError(code, "items[1].name")], errors);
     }
@@ -51,10 +51,10 @@ public sealed class EstimateValidatorTests
     [Fact]
     public void A_name_is_too_long_after_trimming_over_100_characters()
     {
-        Assert.Empty(EstimateValidator.ValidateItems([Valid with { Name = "  " + new string('a', 100) + "  " }]));
+        Assert.Empty(LineItemValidator.ValidateItems([Valid with { Name = "  " + new string('a', 100) + "  " }]));
         Assert.Equal(
             [new EstimateError(EstimateItemErrorCodes.NameTooLong, "items[0].name")],
-            EstimateValidator.ValidateItems([Valid with { Name = new string('a', 101) }]));
+            LineItemValidator.ValidateItems([Valid with { Name = new string('a', 101) }]));
     }
 
     [Theory]
@@ -64,7 +64,7 @@ public sealed class EstimateValidatorTests
     [InlineData("12.345")]
     public void A_price_out_of_range_or_with_3_decimals_is_out_of_range_on_items_i_unitPrice(string price)
     {
-        var errors = EstimateValidator.ValidateItems([Valid with { UnitPrice = decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture) }]);
+        var errors = LineItemValidator.ValidateItems([Valid with { UnitPrice = decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture) }]);
 
         Assert.Equal([new EstimateError(EstimateItemErrorCodes.PriceOutOfRange, "items[0].unitPrice")], errors);
     }
@@ -74,8 +74,8 @@ public sealed class EstimateValidatorTests
     {
         Assert.Equal(
             [new EstimateError(EstimateItemErrorCodes.PriceRequired, "items[0].unitPrice")],
-            EstimateValidator.ValidateItems([Valid with { UnitPrice = null }]));
-        Assert.Empty(EstimateValidator.ValidateItems([Valid with { UnitPrice = 0m }, Valid with { UnitPrice = 999_999.99m }]));
+            LineItemValidator.ValidateItems([Valid with { UnitPrice = null }]));
+        Assert.Empty(LineItemValidator.ValidateItems([Valid with { UnitPrice = 0m }, Valid with { UnitPrice = 999_999.99m }]));
     }
 
     [Fact]
@@ -83,13 +83,13 @@ public sealed class EstimateValidatorTests
     {
         Assert.Equal(
             [new EstimateError(EstimateItemErrorCodes.TypeRequired, "items[0].type")],
-            EstimateValidator.ValidateItems([Valid with { Type = null }]));
+            LineItemValidator.ValidateItems([Valid with { Type = null }]));
         Assert.Equal(
             [new EstimateError(EstimateItemErrorCodes.TypeRequired, "items[0].type")],
-            EstimateValidator.ValidateItems([Valid with { Type = (CatalogItemType)99 }]));
+            LineItemValidator.ValidateItems([Valid with { Type = (CatalogItemType)99 }]));
         Assert.Equal(
             [new EstimateError(EstimateItemErrorCodes.TaxableRequired, "items[0].taxable")],
-            EstimateValidator.ValidateItems([Valid with { Taxable = null }]));
+            LineItemValidator.ValidateItems([Valid with { Taxable = null }]));
     }
 
     [Theory]
@@ -101,22 +101,22 @@ public sealed class EstimateValidatorTests
     {
         Assert.Equal(
             [new EstimateError(EstimateItemErrorCodes.QuantityOutOfRange, "items[0].quantity")],
-            EstimateValidator.ValidateItems([Valid with { Quantity = quantity }]));
+            LineItemValidator.ValidateItems([Valid with { Quantity = quantity }]));
         Assert.Equal(
             [new EstimateError(EstimateItemErrorCodes.QuantityRequired, "items[0].quantity")],
-            EstimateValidator.ValidateItems([Valid with { Quantity = null }]));
+            LineItemValidator.ValidateItems([Valid with { Quantity = null }]));
     }
 
     [Fact]
     public void A_quantity_of_1_and_of_999_is_allowed()
     {
-        Assert.Empty(EstimateValidator.ValidateItems([Valid with { Quantity = 1 }, Valid with { Quantity = 999 }]));
+        Assert.Empty(LineItemValidator.ValidateItems([Valid with { Quantity = 1 }, Valid with { Quantity = 999 }]));
     }
 
     [Fact]
     public void A_null_item_has_every_field_missing_at_its_index()
     {
-        var errors = EstimateValidator.ValidateItems([Valid, null]);
+        var errors = LineItemValidator.ValidateItems([Valid, null]);
 
         Assert.Equal(
             [
@@ -132,7 +132,7 @@ public sealed class EstimateValidatorTests
     [Fact]
     public void Errors_of_several_items_come_in_the_order_of_the_list()
     {
-        var errors = EstimateValidator.ValidateItems([Valid with { Quantity = 0 }, Valid, Valid with { Name = null }]);
+        var errors = LineItemValidator.ValidateItems([Valid with { Quantity = 0 }, Valid, Valid with { Name = null }]);
 
         Assert.Equal(["items[0].quantity", "items[2].name"], errors.Select(error => error.Field));
     }
@@ -159,10 +159,10 @@ public sealed class EstimateValidatorTests
     {
         Assert.Equal(
             [new EstimateError(EstimateErrorCodes.TaxRateRequired, "items")],
-            EstimateValidator.ValidateTaxRate([Valid with { Taxable = false }, Valid], 0m));
+            LineItemValidator.ValidateTaxRate([Valid with { Taxable = false }, Valid], 0m));
         Assert.Equal(
             [new EstimateError(EstimateErrorCodes.TaxRateRequired, "items")],
-            EstimateValidator.ValidateTaxRate([Valid, Valid], 0m));
+            LineItemValidator.ValidateTaxRate([Valid, Valid], 0m));
     }
 
     [Fact]
@@ -170,25 +170,25 @@ public sealed class EstimateValidatorTests
     {
         Assert.Equal(
             [new EstimateError(EstimateErrorCodes.TaxRateRequired, "items")],
-            EstimateValidator.ValidateTaxRate([Valid with { UnitPrice = 0m }], 0m));
+            LineItemValidator.ValidateTaxRate([Valid with { UnitPrice = 0m }], 0m));
     }
 
     [Fact]
     public void A_null_item_is_not_Taxable_and_does_not_throw()
     {
-        Assert.Empty(EstimateValidator.ValidateTaxRate([null, Valid with { Taxable = false }], 0m));
+        Assert.Empty(LineItemValidator.ValidateTaxRate([null, Valid with { Taxable = false }], 0m));
         Assert.Equal(
             [new EstimateError(EstimateErrorCodes.TaxRateRequired, "items")],
-            EstimateValidator.ValidateTaxRate([null, Valid], 0m));
+            LineItemValidator.ValidateTaxRate([null, Valid], 0m));
     }
 
     [Fact]
     public void A_tax_rate_above_0_or_no_Taxable_item_has_no_tax_error()
     {
-        Assert.Empty(EstimateValidator.ValidateTaxRate([Valid], 8.875m));
-        Assert.Empty(EstimateValidator.ValidateTaxRate([Valid], 0.001m));
-        Assert.Empty(EstimateValidator.ValidateTaxRate([Valid with { Taxable = false }], 0m));
-        Assert.Empty(EstimateValidator.ValidateTaxRate([Valid with { Taxable = false }], 5m));
+        Assert.Empty(LineItemValidator.ValidateTaxRate([Valid], 8.875m));
+        Assert.Empty(LineItemValidator.ValidateTaxRate([Valid], 0.001m));
+        Assert.Empty(LineItemValidator.ValidateTaxRate([Valid with { Taxable = false }], 0m));
+        Assert.Empty(LineItemValidator.ValidateTaxRate([Valid with { Taxable = false }], 5m));
     }
 
     [Fact]

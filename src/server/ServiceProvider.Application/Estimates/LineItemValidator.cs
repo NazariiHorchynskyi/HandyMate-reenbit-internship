@@ -10,7 +10,7 @@ namespace ServiceProvider.Application.Estimates;
 /// <c>estimate.too_many_items</c>, both on <c>items</c> and alone; otherwise every bad field of every item is reported at
 /// once, each on <c>items[i].field</c>.
 /// </summary>
-public static class EstimateValidator
+public static class LineItemValidator
 {
     public const string JobIdField = "jobId";
     public const string ItemsField = "items";

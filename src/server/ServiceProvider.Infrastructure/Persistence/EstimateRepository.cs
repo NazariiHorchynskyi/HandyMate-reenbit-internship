@@ -1,24 +1,18 @@
-﻿using Microsoft.Data.SqlClient;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Estimates;
-using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
 /// <summary>
-/// Adds an Estimate and saves it through <see cref="AppDbContext"/> (Story 4.1, Design Note 4.1-T1). The Job and the Provider
+/// Adds an Estimate and saves it through <see cref="AppDbContext"/> (Story 4.1, Design Note 4.1-T1). The Job, the Provider and the Customer
 /// are loaded through their own repositories on the same context, so one <see cref="SaveChangesAsync"/> writes the Estimate,
 /// the Provider's new number and version, and any status change of a Job's Estimate in one transaction.
 /// </summary>
 internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepository
 {
-    // SQL Server error numbers of a duplicate key in a unique index and in a unique constraint.
-    private const int UniqueIndexViolation = 2601;
-    private const int UniqueConstraintViolation = 2627;
-
     public void Add(Estimate estimate) => dbContext.Estimates.Add(estimate);
 
     // Tracked, with the Line items, through the isolation filter: another Provider's Estimate is null, as a missing one.
@@ -31,10 +25,6 @@ internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepo
     // Through the isolation filter: the Estimate is the Provider's own, so its Job's Invoice is too.
     public Task<bool> JobHasInvoiceAsync(Guid jobId, CancellationToken cancellationToken) =>
         dbContext.Invoices.AnyAsync(invoice => invoice.JobId == jobId, cancellationToken);
-
-    // Through the isolation filter; archived Customers count (a Job can be made for one).
-    public Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
-        dbContext.Customers.SingleOrDefaultAsync(customer => customer.Id == customerId, cancellationToken);
 
     public async Task<EstimateSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
     {
@@ -52,7 +42,13 @@ internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepo
             dbContext.ChangeTracker.Clear();
             return EstimateSaveResult.ChangedElsewhere;
         }
-        catch (DbUpdateException exception) when (DuplicateIndexOf(exception) is { } index)
+        catch (DbUpdateException exception) when (SaveFailure.IsDeadlockVictim(exception))
+        {
+            // Rolled back as the victim of a deadlock with another save: it lost, like any lost save, with no repeat.
+            dbContext.ChangeTracker.Clear();
+            return EstimateSaveResult.ChangedElsewhere;
+        }
+        catch (DbUpdateException exception) when (SaveFailure.DuplicateIndexOf(exception) is { } index)
         {
             // A second Estimate for the Job (a double tap that both passed the check): the same answer as a Job that
             // already has one. The same number twice means two saves took it from the same Provider version.
@@ -71,10 +67,4 @@ internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepo
             throw;
         }
     }
-
-    // The message of a unique key violation (it names the index), or null for any other database error.
-    private static string? DuplicateIndexOf(DbUpdateException exception) =>
-        exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation } sqlException
-            ? sqlException.Message
-            : null;
 }

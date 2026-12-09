@@ -73,12 +73,12 @@ public sealed class Job : IProviderOwned
     internal void AttachEstimate(Estimate estimate) => Estimate = estimate;
 
     /// <summary>
-    /// The Job's one Invoice (Story 5.1), or null. Set by <see cref="Invoices.Invoice.CreateFromEstimate"/>; it never raises
+    /// The Job's one Invoice (Story 5.1), or null. Set by <see cref="Invoices.Invoice.CreateFromEstimate"/> and <see cref="Invoices.Invoice.Create"/>; it never raises
     /// <see cref="Version"/>. It is loaded only when a caller asks for it.
     /// </summary>
     public Invoice? Invoice { get; private set; }
 
-    // Called only by Invoice.CreateFromEstimate, which has checked that the Job has no Invoice.
+    // Called only by Invoice.CreateFromEstimate and Invoice.Create, which have checked that the Job has no Invoice.
     internal void AttachInvoice(Invoice invoice) => Invoice = invoice;
 
     /// <summary>
@@ -382,7 +382,7 @@ public sealed class Job : IProviderOwned
 
     // The one cascade of a status change to the Job's documents (Story 4.12, Design Note 4.12-T1; FR20), run last by Cancel,
     // MoveToActive and Complete, so a refused change never reaches it; the documents are saved with the Job in one save. The
-    // Estimate raises its own Version, never Job.Version. Story 5.5 adds the Invoice here (until then a Pending Invoice stays
+    // Estimate raises its own Version, never Job.Version. Story 5.4 adds the Invoice here (5.4-T1; until then a Pending Invoice stays
     // Pending, Design Note 5.1-T1); the delete side is JobRepository.Remove.
     private void CarryStatusToDocuments()
     {

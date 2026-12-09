@@ -9,7 +9,7 @@ import { Observable, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   EstimateStatus,
   JobResponse,
@@ -95,7 +95,7 @@ describe('EstimateFormPage in edit mode', () => {
       (
         id: string,
         version: number,
-        items: readonly CreateEstimateItemRequest[],
+        items: readonly LineItemRequest[],
       ) => Observable<EstimateResponse>
     >
   >;

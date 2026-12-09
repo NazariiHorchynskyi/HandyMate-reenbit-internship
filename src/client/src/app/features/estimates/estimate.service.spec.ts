@@ -7,7 +7,7 @@ import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
   CatalogItemType,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   EstimateStatus,
   JobResponse,
@@ -23,7 +23,7 @@ import { EstimateService } from './estimate.service';
 
 const API = 'http://api.test';
 
-const ITEMS: CreateEstimateItemRequest[] = [
+const ITEMS: LineItemRequest[] = [
   {
     name: 'Lawn mowing and edging',
     unitPrice: 65,

@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Estimates;
+﻿using ServiceProvider.Domain.Customers;
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 
@@ -8,13 +9,13 @@ namespace ServiceProvider.Domain.Invoices;
 /// The Invoice of a <see cref="Job"/> (Story 5.1, Design Note 5.1-T1): a number in the Provider's own Invoice sequence, a status,
 /// the day it was made in the Provider's time zone, and a copy of the approved Estimate (the Customer's name and phone, the Job's
 /// address, the tax name and rate, the subtotal, tax and total, the Line items), never worked out again. A Job has at most one. It
-/// belongs to exactly one Provider: <see cref="ProviderId"/> is set once, by <see cref="CreateFromEstimate"/>.
+/// belongs to exactly one Provider: <see cref="ProviderId"/> is set once, by <see cref="CreateFromEstimate"/> or, with no Estimate, by <see cref="Create"/> (Story 5.2).
 /// </summary>
 public sealed class Invoice : IProviderOwned
 {
     private readonly List<InvoiceLineItem> _items = [];
 
-    // Used by EF Core to materialize rows; application code uses CreateFromEstimate.
+    // Used by EF Core to materialize rows; application code uses Create and CreateFromEstimate.
     private Invoice()
     {
         Number = string.Empty;
@@ -67,6 +68,82 @@ public sealed class Invoice : IProviderOwned
 
     /// <summary>The Line items in the order they were entered in.</summary>
     public IReadOnlyList<InvoiceLineItem> Items => [.. _items.OrderBy(item => item.Position)];
+
+    /// <summary>
+    /// Makes the Pending Invoice of <paramref name="job"/> directly from Line items, with no Estimate (Story 5.2, Design Note
+    /// 5.2-T1) and with <see cref="Version"/> 0: the Line items are checked and the tax copy and the money worked out by the same
+    /// shared piece as an Estimate's (<see cref="PricedLineItems.Prepare"/>), the Provider's next Invoice number is taken
+    /// (<see cref="Provider.TakeNextInvoiceNumber"/>, which raises the Provider's version too) and the Invoice is attached to the
+    /// Job (<see cref="Job.Invoice"/>). Every check runs before the number is taken, so a refused Invoice does not use one.
+    /// </summary>
+    /// <param name="provider">The signed-in Provider, who owns <paramref name="job"/>; its time zone gives <see cref="CreatedOn"/> and its Tax settings the tax.</param>
+    /// <param name="job">An Active Job without an Estimate and without an Invoice.</param>
+    /// <param name="customer">The Customer of <paramref name="job"/>; its name and first phone are copied.</param>
+    /// <param name="utcNow">The creation time, with a zero offset.</param>
+    /// <param name="items">1 to <see cref="EstimateRules.MaxItems"/>; the rules of an Estimate's Line items.</param>
+    /// <exception cref="ArgumentException">A value breaks a rule, a Line item is Taxable and the Provider's tax rate is 0, or the Job and Customer are not the Provider's own.</exception>
+    /// <exception cref="InvalidOperationException">The Job is not Active, or already has an Estimate or an Invoice.</exception>
+    public static Invoice Create(
+        Provider provider,
+        Job job,
+        Customer customer,
+        DateTimeOffset utcNow,
+        IReadOnlyList<EstimateLineItemInput> items)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(job);
+        ArgumentNullException.ThrowIfNull(customer);
+        ArgumentNullException.ThrowIfNull(items);
+
+        if (job.ProviderId != provider.Id || customer.ProviderId != provider.Id || job.CustomerId != customer.Id)
+        {
+            throw new ArgumentException("The Job and the Customer must be the Provider's own, and the Customer the Job's.", nameof(job));
+        }
+
+        if (job.Status != JobStatus.Active)
+        {
+            throw new InvalidOperationException("An Invoice can be made directly only in an Active Job.");
+        }
+
+        if (job.Estimate is not null)
+        {
+            throw new InvalidOperationException("The Job has an Estimate, so its Invoice comes from the approval.");
+        }
+
+        if (job.Invoice is not null)
+        {
+            throw new InvalidOperationException("The Job already has an Invoice.");
+        }
+
+        // Every check runs here, before the number is taken.
+        var state = PricedLineItems.Prepare(provider, items);
+        var today = JobRules.TodayIn(utcNow, provider.TimeZoneId);
+
+        var invoice = new Invoice
+        {
+            // A version 7 GUID, made from the creation time.
+            Id = Guid.CreateVersion7(utcNow),
+            ProviderId = provider.Id,
+            JobId = job.Id,
+            Number = provider.TakeNextInvoiceNumber(),
+            Status = InvoiceStatus.Pending,
+            CreatedOn = today,
+            CustomerName = customer.Name,
+            CustomerPhone = customer.Phones.Select(phone => phone.Number).FirstOrDefault(),
+            Address = job.Address,
+            TaxName = state.TaxName,
+            TaxRate = state.TaxRate,
+            Subtotal = state.Subtotal,
+            Tax = state.Tax,
+            Total = state.Total,
+            Version = 0,
+        };
+        invoice._items.AddRange(state.Items.Select((item, position) =>
+            // A version 7 GUID, made from the creation time.
+            InvoiceLineItem.Create(Guid.CreateVersion7(utcNow), invoice.Id, position, item)));
+        job.AttachInvoice(invoice);
+        return invoice;
+    }
 
     /// <summary>
     /// Makes the Pending Invoice of <paramref name="job"/> from its approved <paramref name="estimate"/> (Story 5.1) with

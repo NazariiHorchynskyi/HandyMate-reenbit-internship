@@ -4,13 +4,13 @@
 
 ## Goal
 
-Give the Provider a bill for every Job with as little typing as possible. An Invoice appears automatically as **Pending** when the Customer approves the Estimate. The Provider can also add one in a Job that has no Estimate, or from the Invoices tab of Estimates & Invoices. It is shared by one link that the Provider copies into any app, and the Customer pays or rejects it from that link with no sign-in. Once Paid, the Invoice is locked. This epic sits between Estimates (Epic 4) and getting paid (Epic 8, simulated payment and cash). It also feeds the Job's Profit (Epic 6), the reason the product exists.
+Give the Provider a bill for every Job with as little typing as possible. An Invoice appears automatically as **Pending** when the Customer approves the Estimate. The Provider can also add one in a Job that has no Estimate, or from the Invoices tab of Estimates & Invoices. It is shared by one link that the Provider copies into any app, and the Customer pays or rejects it from that link with no sign-in. Once Paid, the Invoice is locked. The epic sits between Estimates (Epic 4) and getting paid (Epic 8, simulated payment and cash), and feeds Job Profit (Epic 6). No architecture document exists, so the gap is covered by mirroring Epic 4.
 
 ## Stories
 
 - Story 5.1: Invoice created automatically when the Estimate is approved
 - Story 5.2: Add an invoice in a Job without an Estimate
-- Story 5.3: Before and After Photos on an Invoice (Out of the MVP, do not build)
+- Story 5.3: Before and After Photos on an Invoice (out of the MVP, do not build)
 - Story 5.4: Invoice screen, Generate link and Copy link
 - Story 5.5: Paid Invoice locked; Invoice canceled with its Job and back to Active
 - Story 5.6: Invoices list in Estimates & Invoices
@@ -23,114 +23,70 @@ Give the Provider a bill for every Job with as little typing as possible. An Inv
 
 ## Requirements & Constraints
 
-- **Invoice statuses:** Pending, Rejected, Paid, Canceled. There is no Draft, Sent or Void in the MVP. The server enforces these transitions:
+- **Statuses:** Pending, Rejected, Paid, Canceled (no Draft, Sent or Void). Server-enforced transitions:
   - created as Pending;
-  - Pending → Paid, when the Customer pays on the simulated Payment page or the Provider taps Paid in cash;
-  - Pending → Rejected, when the Customer rejects with a comment;
-  - Rejected → Pending, when the Provider revises and saves;
-  - Pending or Rejected → Canceled, when the Job is canceled;
-  - Canceled → Pending, when the Job is moved back to Active;
-  - only a Pending Invoice can be deleted;
-  - a Paid Invoice can't be edited, deleted or canceled, and its screen has no buttons.
-- **One Estimate and one Invoice per Job.** The Invoice's Customer name, address and phone come from the Job and can't be edited on the Invoice.
+  - Pending to Paid (Customer pays on the simulated page, or Provider taps Paid in cash);
+  - Pending to Rejected (Customer comment);
+  - Rejected to Pending (Provider revises and saves);
+  - Pending or Rejected to Canceled (Job canceled);
+  - Canceled to Pending (Job moved back to Active);
+  - only Pending can be deleted; Paid can't be edited, deleted or canceled and has no buttons.
+- **One Estimate and one Invoice per Job.** Customer name, address and phone come from the Job and aren't editable on the Invoice.
 - **Where an Invoice can be added:**
-  - in a Job with no Estimate and no Invoice; once an Invoice is added this way, the Job's Add estimate is inactive;
-  - from the Invoices tab, by choosing an Active Job with no Estimate and no Invoice;
-  - never from a Customer card;
-  - never directly when the Job's Estimate is Pending or Rejected;
-  - after the Customer approves, the Estimate is locked. If that Invoice is deleted, **Add invoice** creates a new Pending Invoice at once with the approved Estimate's items and tax.
-- **Numbering:** each Provider has their own sequence, I-0001, I-0002 and so on. The number is given on first Save and is never reused after a delete. The Invoice shows "Created MM/DD/YYYY" in the Provider's time zone and "Due on receipt". Before Save, the form shows "Number and date after Save · Due on receipt".
-- **Line items, tax and totals work exactly as on Estimates:**
-  - items are picked from My Items; only the quantity changes;
-  - at most 20 Line items, and Save needs at least one;
-  - saved items are copies, so changes to My Items never change them and editing them never changes My Items;
-  - the tax name and rate come from Tax settings;
-  - tax applies to taxable lines only, rounded half-up to the cent;
-  - quantity must be > 0 and unit price ≥ $0;
-  - amounts are in USD. There are no discounts and no partial payments.
-- **Link:**
-  - **Generate link** becomes **Copy link**, which shows the toast "Link copied." and the line "The link works until MM/DD/YYYY.";
-  - the link works for 7 days from Generate link; after that, Generate link makes the **same** link work another 7 days;
-  - Revise and Save starts a new 7 days;
-  - Paid and Rejected answers are always shown, with no 7-day limit;
-  - one link always shows the latest version;
-  - the app sends nothing to the Customer.
-- **Customer link security:**
-  - random tokens of at least 128 bits;
-  - no sign-in;
-  - Pay and Reject need a POST after a confirmation on the page;
-  - link endpoints are rate-limited;
-  - the Reject comment is required, up to 1,000 characters, and stored and shown as escaped plain text;
-  - Private notes, Expenses and Profit are never exposed;
-  - the page must open inside messaging and email apps.
-- **Isolation:** another Provider's Invoice id returns not-found. An automated test proves it.
-- **Save failure:**
-  - the input stays on screen with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**;
-  - if the record changed on another device, Save is refused with "This was changed on another device. Reload to see the latest." and **Reload**.
-- **Email:** the Provider gets an email when an Invoice is rejected (with the comment, as for Estimates) and when it is paid (Epic 8).
-- **Performance:** on 4G at p75, Provider screens are usable within 3 s and Customer links within 2 s. This target is still an open question.
-- **Out of the MVP:** Photos, copying an Invoice, sending by email, the "Pay directly" box, Void, and the Payments log.
+  - in an Active Job with no Estimate and no Invoice (the Job's Estimate part then shows "No estimate." and no Estimate can be added);
+  - from the Invoices tab, choosing such a Job; never from a Customer card;
+  - never directly when the Estimate is Pending or Rejected;
+  - if the Job gets an Estimate while the form is open, Save is refused, the form closes and the Job shows the toast "This job already has an estimate.";
+  - after approval, if the Invoice is deleted, **Add invoice** creates a new Pending Invoice at once from the approved Estimate's items and tax.
+- **Estimate and Invoice coupling:**
+  - once an Invoice exists the Estimate can't be edited; a Pending or Rejected Estimate shows "To change this estimate, delete the invoice first." and no Edit or Revise, which return after the Invoice is deleted;
+  - when the Job already has an Invoice, a repeated Estimate approval creates no new Invoice and a rejection leaves the Invoice Pending; the Invoice can be paid whatever the Estimate's status.
+- **Numbering:** per-Provider sequence I-0001, I-0002; given on first Save, never reused after delete. Shows "Created MM/DD/YYYY · Due on receipt" (Provider's time zone); before Save "Number and date after Save · Due on receipt".
+- **Line items, tax, totals work as on Estimates:** picked from My Items; only quantity changes; up to 20 lines, at least 1 to Save; saved lines are copies (My Items and Invoice never change each other); tax name and rate from Tax settings, taxable lines only, rounded half-up to the cent; quantity > 0, price >= $0; USD; no discounts, no partial payments; no Photos.
+- **Link:** **Generate link** becomes **Copy link** (toast "Link copied.", line "The link works until MM/DD/YYYY."). It works 7 days; after that Generate link revives the **same** link for another 7 days. Revise and Save starts a new 7 days. Paid and Rejected answers have no time limit. One link always shows the latest version. The app sends nothing to the Customer.
+- **Customer link security:** random tokens of at least 128 bits, no sign-in, Pay and Reject by POST after on-page confirmation, rate-limited endpoints, Reject comment required up to 1,000 characters stored and shown as escaped plain text, never expose Private notes, Expenses or Profit, page opens inside messaging and email apps.
+- **Isolation:** another Provider's Invoice id returns not-found; an automated test proves it.
+- **Save failure:** input stays with "Couldn't save. Check your signal and try again. Nothing you typed is lost." and **Try again**; a stale record is refused with "This was changed on another device. Reload to see the latest." and **Reload**.
+- **Email:** the Provider is emailed on rejection (with the comment, as for Estimates) and on payment (Epic 8).
+- **Performance:** on 4G at p75, Provider screens usable within 3 s (open question).
+- **Out of the MVP:** Photos, copying an Invoice, sending by email, "Pay directly" box, Void, Payments log.
 
 ## Technical Decisions
 
-- There is no architecture document. Follow the existing Clean Architecture server and the Angular client patterns, and mirror the Estimate implementation (Epic 4) wherever a story says "as on Estimates". The Invoice reuses the same Line item, tax and totals rules, the same link-token mechanism, and the same Customer page states.
-- Status machines are enforced on the server. The back end returns business error codes and the front end maps them to message texts. No message reveals system details.
-- Changing the Job cascades to its documents:
-  - canceling a Job cancels an Invoice that isn't Paid;
-  - moving a Job back to Active sets its Estimate and Invoice to Pending; the Estimate's earlier approval no longer counts, and the link shows "This link has expired." until the Provider taps Generate link;
+- Mirror the Estimate implementation (Epic 4) wherever a story says "as on Estimates": same Line item, tax and totals rules, link-token mechanism and Customer page states. Back end returns business error codes; the front end maps them to texts that reveal no system details.
+- Job changes cascade to documents:
+  - canceling a Job cancels a non-Paid Invoice;
+  - moving a Job back to Active sets Estimate and Invoice to Pending, the Estimate's earlier approval no longer counts, and the link says "This link has expired." until Generate link is tapped;
   - a Paid Invoice makes the Job Completed, and a Completed Job can't be canceled.
-- Concurrency uses optimistic checks, so a stale Save is refused rather than overwriting newer data.
-- Event times are stored in UTC and shown in the Provider's time zone, on Customer links too.
-- The Payment page is simulated (Epic 8). It must be replaceable by a real gateway later without changing the Invoice model.
+- Optimistic concurrency: a stale Save is refused. Times are stored in UTC and shown in the Provider's time zone, including on Customer links.
+- The Payment page is simulated and must be replaceable by a real gateway without changing the Invoice model.
 
 ## UX & Interaction Patterns
 
-- **Invoice screen (Provider):**
-  - "‹ Job" or "‹ Invoices" depending on where it was opened;
-  - the title "Invoice I-0001", with **Edit** in the header while the Invoice is Pending;
-  - the status label;
-  - a company block: logo or initials, business name, phone and address;
-  - the Job title, "Created … · Due on receipt", and the For card with the Customer's details;
-  - items with the S/M badge, "unit price × quantity" and the Taxable or Not taxable label;
-  - Subtotal, the tax line and Total.
-- **Invoice screen actions by status:**
-  - Pending: **Paid in cash** (outlined, under Total) and **Generate link**, then **Copy link**;
-  - Rejected: the Customer's comment on top and only **Revise**;
-  - Paid: a "Paid MM/DD/YYYY" or "Paid in cash MM/DD/YYYY" row, and no buttons;
+- **Provider Invoice screen:** "‹ Job" or "‹ Invoices" per entry point; title "Invoice I-0001" with **Edit** while Pending; status label; company block (logo or initials, name, phone, address); Job title, created line, For card; items with S/M badge, "unit price × quantity", Taxable or Not taxable; Subtotal, tax, Total.
+- **Actions by status:**
+  - Pending: **Paid in cash** (outlined, under Total, with or without a link) and **Generate link** then **Copy link**;
+  - Rejected: Customer comment on top, only **Revise**;
+  - Paid: "Paid MM/DD/YYYY" (or "Paid in cash") row, no buttons;
   - Canceled: no buttons.
-- **Status chip colours:** Pending grey, Rejected amber, Paid green, Canceled red.
-- **Invoice form:**
-  - add and edit forms are bottom sheets that become a centred dialog on desktop; the Item picker, Add new item and Choose job replace the sheet's content instead of stacking a new sheet;
-  - nothing is saved until Save, with no autosave;
-  - Cancel after a change asks the same unsaved changes question as My Items;
-  - **Delete** (red outline) is under the totals in the form only;
-  - the delete confirmation is "Delete this invoice?" with **Keep invoice** (filled blue, in focus) stacked above **Delete** (red).
-- **Invoices tab:**
-  - cards are grouped by created date, newest first: "Today", "Yesterday", then for example "Wed, Nov 25";
-  - each card shows the Job title in bold, the total at the top right, the Customer, the address if any, "I-0003 · 11/23/2026", the status label and ›;
-  - "Search invoices" (Customer or job), with a count line and no total;
-  - "No invoices yet." when empty;
-  - **Add invoice** is pinned at the bottom;
-  - everything else mirrors the Estimates tab.
-- **Customer Invoice page:**
-  - the company header has the phone as a tap-to-call link;
-  - Pending: **Reject** (outlined) next to **Pay $187.43** (filled, with the total);
-  - after paying: "✓ Paid MM/DD/YYYY." and no buttons;
-  - after rejecting: "You rejected this invoice on MM/DD/YYYY." and no buttons;
+- **Chips:** Pending grey, Rejected amber, Paid green, Canceled red.
+- **Form:** bottom sheet, centred dialog on desktop; Item picker, Add new item and Choose job replace the sheet's content. No autosave; Cancel after a change asks the My Items unsaved-changes question. **Delete** (red outline) sits under the totals in the form only; confirmation "Delete this invoice?" with **Keep invoice** (filled, focused) above **Delete** (red). Revise opens the form with the Customer's comment pinned and Save active even with no changes.
+- **Invoices tab:** cards grouped by created date newest first ("Today", "Yesterday", "Wed, Nov 25"); card shows bold Job title, total top right, Customer, address if any, "I-0003 · 11/23/2026", status, ›. "Search invoices" (Customer or job) with a "3 invoices" count and no total; empty state "No invoices yet."; **Add invoice** pinned at the bottom. New invoice form has a **Job \*** field "Choose job ›", listing only Active Jobs with no Estimate and no Invoice, same flow as Estimates.
+- **Customer page:**
+  - company header with tap-to-call phone;
+  - Pending: **Reject** (outlined) and **Pay $187.43** (filled, with total);
+  - Reject opens a sheet "What would you like changed?";
+  - after pay: "✓ Paid MM/DD/YYYY."; after reject: "You rejected this invoice on MM/DD/YYYY."; both with no buttons;
   - "This invoice was canceled." while the Job is Canceled;
-  - "This link has expired." after 7 days, after a delete, or after the Job moves back to Active;
-  - "This invoice was just updated. Refresh the page to see the latest version." with **Refresh**;
-  - "Couldn't load." with **Try again**;
-  - no phone on the expired and canceled pages.
-- **General rules:** US formats ($1,234.56, MM/DD/YYYY), tap targets of at least 48 px, and layouts that work at 200% zoom with large text.
+  - "This link has expired." after 7 days, after a delete, or after the Job returns to Active;
+  - updated banner "This invoice was just updated. Refresh the page to see the latest version." with **Refresh**;
+  - load failure "Couldn't load." with **Try again**;
+  - no phone on expired and canceled pages.
+- **General:** US formats ($1,234.56, MM/DD/YYYY), tap targets at least 48 px, layouts work at 200% zoom.
 
 ## Cross-Story Dependencies
 
-- Epic 5 needs Epic 4: Estimate approval, Line items, tax and totals, the link-token infrastructure, the Customer page states, the Estimates tab and Choose job. It also needs Epic 3: the Job screen's Invoice part, Job status changes, and the one-Estimate-per-Job rules.
-- Story 5.1 is the base of the epic. 5.2 and 5.7 reuse the form from 5.8. 5.4 provides the link used by 5.10 to 5.12. 5.9 covers adding the Invoice again after an approved Estimate. 5.12 depends on 5.11.
-- Epic 8 builds on this epic:
-  - Story 8.2, the simulated Payment page, is opened by Pay in 5.10;
-  - Story 8.3 sets Paid, makes the Job Completed and emails the Provider;
-  - Story 8.9 adds **Paid in cash** on every Pending Invoice; a Rejected Invoice must be revised first.
-- Epic 6 builds on this epic: Job Profit uses the Invoice amount before tax.
-- The rejection email reuses the Estimate notification from Story 4.10.
+- Needs Epic 4 (Estimate approval, Line items, tax and totals, link tokens, Customer page states, Estimates tab, Choose job) and Epic 3 (Job screen's Invoice part, Job status changes, one-Estimate-per-Job rules).
+- 5.1 is the base. 5.2 and 5.7 reuse the form from 5.8. 5.4 provides the link used by 5.10 to 5.12. 5.9 re-adds an Invoice after an approved Estimate. 5.12 depends on 5.11. 5.5 constrains Estimate behaviour (5.1, Epic 4).
+- Epic 8 builds on this: 8.2 simulated Payment page opened by Pay in 5.10; 8.3 sets Paid, completes the Job and emails the Provider; 8.9 adds **Paid in cash** on every Pending Invoice (a Rejected one must be revised first).
+- Epic 6: Job Profit uses the Invoice amount before tax. The rejection email reuses the Estimate notification (Story 4.10).
