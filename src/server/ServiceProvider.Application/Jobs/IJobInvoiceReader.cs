@@ -2,15 +2,13 @@
 
 /// <summary>
 /// Tells whether a Job has an Invoice (Story 4.5, Design Note 4.5-T1, decision A2): a Job with an Invoice takes no new
-/// Estimate. Call it only with the id of a Job already read through the isolation filter; Epic 5's real query must go
-/// through the filter too.
+/// Estimate. Call it only with the id of a Job already read through the isolation filter; the real query goes through the
+/// filter too.
 /// </summary>
 /// <remarks>
-/// The check is not atomic with the Estimate save: an Invoice made between the check and the save would not be seen. No
-/// Job has an Invoice before Epic 5, so this can't happen yet. Epic 5 must close the gap, for example by making Invoice
-/// creation take the Provider's number the way <c>Estimate.Create</c> does (<c>TakeNextEstimateNumber</c> raises
-/// <c>Provider.Version</c>), so concurrent creates conflict and the loser is <c>resource.changed_elsewhere</c>, or by
-/// checking again inside the save.
+/// The check is not atomic with the Estimate save, and the race is closed in the save: an Estimate and an Invoice both take a
+/// number from the same Provider row (<c>TakeNextEstimateNumber</c> and <c>TakeNextInvoiceNumber</c> raise
+/// <c>Provider.Version</c>), so the second save fails, and its handler reads the Job again to tell which document won (Story 5.2).
 /// </remarks>
 public interface IJobInvoiceReader
 {

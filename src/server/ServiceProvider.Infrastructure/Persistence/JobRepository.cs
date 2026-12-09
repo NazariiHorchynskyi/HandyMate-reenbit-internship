@@ -136,8 +136,20 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
             .AsSplitQuery()
             .SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
 
-    // Stub: the version guard comes with the implementation.
-    public void GuardVersion(Job job) => throw new NotImplementedException();
+    // Marks Version as modified with the value it has, so the UPDATE is SET Version = <same> WHERE Id = @id AND Version = <read>: the
+    // concurrency token is checked, nothing changes and nothing is raised. The Job is tracked (FindAsync), so this adds no row.
+    public void GuardVersion(Job job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        var entry = dbContext.Entry(job);
+        if (entry.State == EntityState.Detached)
+        {
+            throw new InvalidOperationException("The Job is not tracked: load it with FindAsync before guarding its Version.");
+        }
+
+        entry.Property(each => each.Version).IsModified = true;
+    }
 
     // Archived Customers count: a Job can be added for one (Design Note 3.1-T1a, decision D2).
     public Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken) =>

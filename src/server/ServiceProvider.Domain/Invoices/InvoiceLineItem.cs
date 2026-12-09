@@ -6,7 +6,7 @@ namespace ServiceProvider.Domain.Invoices;
 /// <summary>
 /// One Line item of an <see cref="Invoice"/> (Story 5.1, Design Note 5.1-T1): a copy of an Estimate's Line item, so editing My
 /// Items or the Estimate later does not change it. It has its own id and no Provider of its own: it is reached and isolated only
-/// through its Invoice. Only <see cref="Invoice.CreateFromEstimate"/> makes one.
+/// through its Invoice. Only <see cref="Invoice.CreateFromEstimate"/> and <see cref="Invoice.Create"/> make one.
 /// </summary>
 public sealed class InvoiceLineItem
 {
@@ -36,6 +36,20 @@ public sealed class InvoiceLineItem
 
     /// <summary>From 1 to <see cref="EstimateRules.QuantityMax"/>.</summary>
     public int Quantity { get; private set; }
+
+    internal static InvoiceLineItem Create(Guid id, Guid invoiceId, int position, EstimateLineItemInput input) =>
+        new()
+        {
+            Id = id,
+            InvoiceId = invoiceId,
+            Position = position,
+            Name = input.Name,
+            // Always 2 decimal places (150.5 becomes 150.50), as the decimal(18,2) column returns it.
+            UnitPrice = decimal.Round(input.UnitPrice, CatalogItemRules.UnitPriceDecimals) + 0.00m,
+            Type = input.Type,
+            TaxStatus = input.TaxStatus,
+            Quantity = input.Quantity,
+        };
 
     internal static InvoiceLineItem CopyOf(Guid id, Guid invoiceId, EstimateLineItem item) =>
         new()

@@ -562,3 +562,6 @@
   summary: The stub Invoice screen shows only its header, with an empty body; if the empty screen should say something until Story 5.3 (one line such as "Coming soon", as the Estimate's Revise did), add it then.
   evidence: 5.1-T2 `bmad-build` review: the stub is expected until 5.3, and the BA question 1 in the note was answered "title and back only".
 
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-2-t1-add-an-invoice-directly-in-a-job-server.md`
+  summary: Create invoice and Create estimate now check the Job's `Version` in their save (5.2-T1, decision H), which stops a document on a Job changed before the save; the other side is open: a Cancel job (or Complete) that saves after a create has read the Job. Story 5.4 (5.4-T1, #482) must close it when Cancel loads the Invoice and changes its status, with a test of a create racing a Cancel.
+  evidence: 5.2-T1 `bmad-build` review: `CarryStatusToDocuments` does not touch the Invoice yet, so today the Invoice stays Pending either way and nothing breaks; the guard of decision H covers one side only.
