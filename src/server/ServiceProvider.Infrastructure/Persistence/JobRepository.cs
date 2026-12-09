@@ -136,6 +136,9 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
             .AsSplitQuery()
             .SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
 
+    // Stub: the version guard comes with the implementation.
+    public void GuardVersion(Job job) => throw new NotImplementedException();
+
     // Archived Customers count: a Job can be added for one (Design Note 3.1-T1a, decision D2).
     public Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Customers.AnyAsync(customer => customer.Id == customerId, cancellationToken);

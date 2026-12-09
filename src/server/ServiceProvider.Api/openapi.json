@@ -4764,7 +4764,9 @@
               "estimate.item_type_required",
               "estimate.item_taxable_required",
               "estimate.item_quantity_required",
-              "estimate.item_quantity_out_of_range"
+              "estimate.item_quantity_out_of_range",
+              "invoice.estimate_exists",
+              "invoice.already_exists"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -4892,7 +4894,9 @@
               "estimate.item_type_required",
               "estimate.item_taxable_required",
               "estimate.item_quantity_required",
-              "estimate.item_quantity_out_of_range"
+              "estimate.item_quantity_out_of_range",
+              "invoice.estimate_exists",
+              "invoice.already_exists"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."

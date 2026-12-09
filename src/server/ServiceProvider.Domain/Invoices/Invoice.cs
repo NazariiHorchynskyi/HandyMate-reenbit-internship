@@ -1,4 +1,5 @@
-﻿using ServiceProvider.Domain.Estimates;
+﻿using ServiceProvider.Domain.Customers;
+using ServiceProvider.Domain.Estimates;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 
@@ -67,6 +68,15 @@ public sealed class Invoice : IProviderOwned
 
     /// <summary>The Line items in the order they were entered in.</summary>
     public IReadOnlyList<InvoiceLineItem> Items => [.. _items.OrderBy(item => item.Position)];
+
+    /// <summary>Makes the Pending Invoice of an Active Job directly, with no Estimate (Story 5.2). Stub: the rules come with the implementation.</summary>
+    public static Invoice Create(
+        Provider provider,
+        Job job,
+        Customer customer,
+        DateTimeOffset utcNow,
+        IReadOnlyList<EstimateLineItemInput> items) =>
+        throw new NotImplementedException();
 
     /// <summary>
     /// Makes the Pending Invoice of <paramref name="job"/> from its approved <paramref name="estimate"/> (Story 5.1) with
