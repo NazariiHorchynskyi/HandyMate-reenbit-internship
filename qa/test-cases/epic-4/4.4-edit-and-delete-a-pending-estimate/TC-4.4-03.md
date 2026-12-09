@@ -15,7 +15,7 @@
 | # | Step | Expected result |
 |---|---|---|
 | 1 | Open the Approved Estimate of J4 | No **Edit** in the header; no **Delete** |
-| 2 | Open the Rejected Estimate of J3 | No **Edit**, no **Delete**; **Revise** at the bottom (if Story 4.11 isn't built yet, write down what you see) |
+| 2 | Open the Rejected Estimate of J3 | No **Edit**, no **Delete**; **Revise** at the bottom (Story 4.11 is tested later, separately: here write down what you see) |
 | 3 | Open the Estimate of the Canceled Job J6 | No **Edit**, no **Delete**, no buttons |
 
 **Test run**

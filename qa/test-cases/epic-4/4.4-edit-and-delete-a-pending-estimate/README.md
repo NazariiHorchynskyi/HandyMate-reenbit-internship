@@ -5,7 +5,7 @@ Made from [the test case template](../../../templates/test-case-simple.md). One 
 - Story issue #247.
 - AC numbers follow the order of the criteria in `epics.md`: AC1 Edit, AC2 Delete on the form, AC3 number, date and link kept, AC4 "Delete this estimate?", AC5 back to the Job, AC6 the deleted link, AC7 no Edit and Delete on answered and Canceled Estimates.
 - **Test account and data:** see [the run plan](../RUN-PLAN-4.1-4.7.md#test-data).
-- **Not tested here:** back to the Estimates list after Delete (AC5, second part): needs Story 4.13 (not built yet).
+- **Not tested here:** back to the Estimates list after Delete (AC5, second part): Story 4.13, tested later, separately.
 
 | ID | Title | Covers | Priority |
 |---|---|---|---|

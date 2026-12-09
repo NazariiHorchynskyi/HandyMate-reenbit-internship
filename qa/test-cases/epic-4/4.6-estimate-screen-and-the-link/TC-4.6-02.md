@@ -16,7 +16,7 @@
 |---|---|---|
 | 1 | On J1 **Copy link** and compare with the link copied before Edit | The same link |
 | 2 | Open the Estimate of J4 | No buttons; "Approved on MM/DD/YYYY" row under Total |
-| 3 | Open the Estimate of J3 | The Customer's comment on top, for example "… asked: “Can you do $150?”"; **Revise** at the bottom (if Story 4.11 isn't built, write down what you see) |
+| 3 | Open the Estimate of J3 | The Customer's comment on top, for example "… asked: “Can you do $150?”"; **Revise** at the bottom (Story 4.11 is tested later, separately: here write down what you see) |
 | 4 | Open the Estimate of J6 | No buttons |
 
 **Test run**

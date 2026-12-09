@@ -43,6 +43,6 @@ The template counts a case as Passed only when it passes on both phones. To save
 |---|---|
 | 4.6 AC7 and 4.7 AC6, AC7: the link after 7 days | can't wait 7 days on staging; ask the developers whether they can move the date of a test Estimate |
 | 4.5 AC4: no Add estimate on a Job with an Invoice | Invoices (Epic 5) aren't built |
-| "‹ Estimates" and back to the Estimates list (4.4 AC5, 4.6 AC2) | Story 4.13 isn't built |
-| **Revise** on a Rejected Estimate (4.4 AC7, 4.6 AC9) | Story 4.11 isn't built: write down what the screen shows |
+| "‹ Estimates" and back to the Estimates list (4.4 AC5, 4.6 AC2) | Story 4.13 is in main since 9 Dec 2026: test later, separately |
+| **Revise** on a Rejected Estimate (4.4 AC7, 4.6 AC9) | Story 4.11 is in main since 9 Dec 2026: test later, separately; in this run write down what the screen shows |
 | Screen-reader announcement of the toast (4.2 AC11) | needs VoiceOver; not in this run |
