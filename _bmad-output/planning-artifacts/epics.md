@@ -1191,7 +1191,7 @@ So that I can quickly add services, materials and parts to my documents.
 **When** the Item picker closes
 **Then** I return to the Estimate or Invoice, and each item appears there as a separate new Line item with its Item name, Unit price, Type and Tax status, and the same round S/M Type badge on the left as in My Items (FR17; MI19 2.5 §6)
 **And** selected items are added in the order I selected them (MI19 2.5 §6)
-**And** an item that is already in the Estimate or Invoice can be selected again and is added as another Line item (MI19 2.5 §6)
+**And** an item that is already in the Estimate or Invoice stays in the list, grey, and can't be selected again; ✕ on its Line item makes it available again; for more of it, the Provider uses + on its row (BA decision, 2 Dec 2026; was: selected again as another Line item, MI19 2.5 §6)
 
 **Given** no item is selected
 **When** I tap **Add new item**, including when My Items is empty or similar items are found
@@ -1860,7 +1860,7 @@ As a Provider, I want to add items from My Items or new ones and change their qu
 - Given nothing is ticked, then **Save** is inactive; it becomes active as soon as at least one item is ticked.
 - Given items are ticked, when the Provider taps **Save**, then the picker closes and the items are added to the form.
 - Given the Item picker, when the Provider taps **Cancel** or ✕, then the picker closes and nothing is added.
-- Given items are added from the picker, then each becomes a separate Line item, in the order they were tapped; the same item can be added again as one more Line item.
+- Given items are added from the picker, then each becomes a separate Line item, in the order they were tapped. An item already on the Estimate stays in the picker, grey, and can't be ticked; ✕ on its row makes it available again; for more of it, the Provider uses + on the row (BA decision, 2 Dec 2026; was: the same item can be added again as one more Line item).
 - Given the Item picker, when the Provider taps **Add new item**, then the Add new item form opens as a bottom sheet, the same form as in My Items, with **Save to My Items** ticked.
 - Given the Add new item form, then **Save to My Items** sits on its own light blue card with a bold label, whether it is ticked or not, so it doesn't blend in with the fields; a tap anywhere on the card ticks or unticks it.
 - Given a new item is saved, then the Item picker comes back with the items ticked before still ticked and the new item ticked too, and the Provider taps **Save** to add them to the form; if Save to My Items is ticked, the new item is also saved to My Items; two items in My Items may have the same name with different prices.
@@ -2196,7 +2196,7 @@ As a Provider, I want to change a Pending Invoice and its items, so that the bil
 **Acceptance Criteria:**
 
 - Given a Pending Invoice, when the Provider taps **Edit** in the header, then the Invoice form opens with the saved items; each line has − / + for the quantity and × to remove it; **Choose items** opens the Item picker; **Delete**, a full-width button with a red outline, is under the totals (Story 5.9); **Cancel** and **Save** are at the bottom (D4 slide 2).
-- Given the Item picker, then it is a bottom sheet "Choose items" with "Search items", **Add new item** and My Items A–Z; a tap selects an item and a tap again unselects it; several items can be selected at once; **Save** adds each one as a new line (D4 slide 2; as Story 4.2).
+- Given the Item picker, then it is a bottom sheet "Choose items" with "Search items", **Add new item** and My Items A–Z; a tap selects an item and a tap again unselects it; several items can be selected at once; **Save** adds each one as a new line; an item already on the Invoice is grey and can't be selected again, as Story 4.2 (D4 slide 2; as Story 4.2; BA decision, 2 Dec 2026).
 - Given a Line item, then only the quantity changes; the name, price and tax come from My Items (D4 slide 2; FR27).
 - Given an Invoice, then it has up to 20 Line items; nothing is saved until **Save** (D4 slide 2).
 - Given the Item picker, when the Provider taps **Add new item**, then the same form as in My Items opens with **Save to My Items** ticked; the same name with another price is fine; for another price on this Invoice only, the Provider unticks Save to My Items; when it is ticked, the toast "Saved to My Items." shows (D4 slide 3; as Story 4.2).
