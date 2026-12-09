@@ -100,4 +100,17 @@ describe('InvoicePart', () => {
     expect(chip && text(chip)).toBe(word);
     expect(chip?.classList).toContain(family);
   });
+
+  // A status the client does not know (an older cached client meets a newer server) must not fail the screen.
+  it('shows a neutral "Status unavailable" chip for a status the client does not know', async () => {
+    await show({ ...INVOICE, status: 'PartiallyPaid' as InvoiceStatus });
+
+    const chip = root().querySelector('app-status-chip');
+    expect(chip && text(chip)).toBe('Status unavailable');
+    expect(chip?.classList).toContain('chip-neutral');
+    expect(rows()).toHaveLength(1);
+    expect(accessibleName(rows()[0])).toBe(
+      'Invoice I-0001, Created 12/08/2026, $282.43, Status unavailable',
+    );
+  });
 });

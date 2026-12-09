@@ -247,6 +247,22 @@ describe('EstimatePage', () => {
     },
   );
 
+  it('an Estimate with a status the client does not know opens with a neutral "Status unavailable" chip and no footer action', async () => {
+    get.mockReturnValue(of({ ...savedEstimate(), status: 'Sent' as EstimateStatus }));
+
+    await open();
+
+    const chip = root().querySelector('app-status-chip');
+    expect(chip && text(chip)).toBe('Status unavailable');
+    expect(chip?.classList).toContain('chip-neutral');
+    expect(text(root())).toContain('Estimate E-0001');
+    expect(headerAction(root(), 'Edit')).toBeNull();
+    // The footer's four possible controls: none shows for a status the client does not know.
+    for (const name of ['Generate link', 'Copy link', 'Revise']) {
+      expect(controlsNamed(root(), name), name).toHaveLength(0);
+    }
+  });
+
   it('when the Estimate cannot be read shows "Couldn\'t load…" with Try again, which reads it again', async () => {
     get.mockReturnValueOnce(throwError(() => new SwaggerException('x', 0, '', {}, null)));
 
