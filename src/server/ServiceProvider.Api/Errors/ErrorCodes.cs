@@ -4,6 +4,7 @@ using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.CatalogItems;
 using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 
@@ -253,7 +254,7 @@ internal static class ErrorCodes
     /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>), or a Canceled Job is edited or deleted (on <c>id</c>, Story 3.6).</summary>
     public const string JobLocked = JobErrorCodes.JobLocked;
 
-    /// <summary>A new Estimate on a Job that already has an Invoice (field error on <c>jobId</c>, Design Note 4.5-T1; from Epic 5).</summary>
+    /// <summary>A new Estimate on a Job that already has an Invoice (field error on <c>jobId</c>, Design Note 4.5-T1; Story 5.2 makes it real).</summary>
     public const string JobInvoiced = JobErrorCodes.Invoiced;
 
     // Estimate codes (Stories 4.1 and 4.2) are produced by Application handlers; the strings are defined once, in
@@ -324,6 +325,14 @@ internal static class ErrorCodes
 
     /// <summary>A Line item quantity below 1 or above 999 (field error).</summary>
     public const string EstimateItemQuantityOutOfRange = EstimateItemErrorCodes.QuantityOutOfRange;
+
+    // Invoice codes (Story 5.2) are produced by Application handlers; the strings are defined once, in InvoiceErrorCodes.
+
+    /// <summary>A new Invoice on a Job that has an Estimate of any status (field error on <c>jobId</c>, Story 5.2).</summary>
+    public const string InvoiceEstimateExists = InvoiceErrorCodes.EstimateExists;
+
+    /// <summary>A new Invoice on a Job that already has an Invoice, or a second tap on the same Job (field error on <c>jobId</c>, Story 5.2).</summary>
+    public const string InvoiceAlreadyExists = InvoiceErrorCodes.AlreadyExists;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)

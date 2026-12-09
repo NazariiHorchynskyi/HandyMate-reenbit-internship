@@ -5450,6 +5450,8 @@ export enum ApiFieldErrorCode {
     Estimate_item_taxable_required = "estimate.item_taxable_required",
     Estimate_item_quantity_required = "estimate.item_quantity_required",
     Estimate_item_quantity_out_of_range = "estimate.item_quantity_out_of_range",
+    Invoice_estimate_exists = "invoice.estimate_exists",
+    Invoice_already_exists = "invoice.already_exists",
 }
 
 export enum ApiProblemDetailsCode {
@@ -5550,6 +5552,8 @@ export enum ApiProblemDetailsCode {
     Estimate_item_taxable_required = "estimate.item_taxable_required",
     Estimate_item_quantity_required = "estimate.item_quantity_required",
     Estimate_item_quantity_out_of_range = "estimate.item_quantity_out_of_range",
+    Invoice_estimate_exists = "invoice.estimate_exists",
+    Invoice_already_exists = "invoice.already_exists",
 }
 
 export interface FileParameter {
