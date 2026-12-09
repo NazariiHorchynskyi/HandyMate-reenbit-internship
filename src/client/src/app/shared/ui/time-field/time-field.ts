@@ -68,7 +68,9 @@ export class TimeField implements FormValueControl<string> {
   protected readonly hours = HOUR_ROWS;
   protected readonly minutes = MINUTE_ROWS;
   protected readonly periods = PERIOD_ROWS;
-  protected readonly textId = `app-time-field-text-${nextId++}`;
+  /** One number for this field's ids, so they don't depend on the order of the fields. */
+  private readonly uid = nextId++;
+  protected readonly textId = `app-time-field-text-${this.uid}`;
 
   /** The time dialog is open. */
   protected readonly open = signal(false);
@@ -82,7 +84,7 @@ export class TimeField implements FormValueControl<string> {
     const value = this.value();
     return timeParts(value) === null ? null : formatTime(value);
   });
-  protected readonly requiredId = `app-time-field-required-${nextId - 1}`;
+  protected readonly requiredId = `app-time-field-required-${this.uid}`;
   /** The page's label, "required" when it is, and the time: "Start time required 6:13 PM". */
   protected readonly labelledBy = computed(() =>
     [this.labelId(), this.required() ? this.requiredId : null, this.textId]
