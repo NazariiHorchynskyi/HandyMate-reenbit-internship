@@ -14,13 +14,13 @@ import {
   ScreenLoadState,
   ScreenSkeleton,
   ScreenState,
-} from '../../../shared/ui/screen-state/screen-state';
-import { JobListService } from '../../../shared/jobs/job-list.service';
-import { Sheet } from '../../../shared/ui/sheet/sheet';
-import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+} from '../../ui/screen-state/screen-state';
+import { JobListService } from '../../jobs/job-list.service';
+import { Sheet } from '../../ui/sheet/sheet';
+import { Skeleton } from '../../ui/skeleton/skeleton';
 import { ChooseJobCard } from '../choose-job-card/choose-job-card';
 import { JobChoice, jobChoiceOf, jobsToChoose, searchJobs } from '../job-choice';
-import { SearchField } from '../../../shared/ui/search-field/search-field';
+import { SearchField } from '../../ui/search-field/search-field';
 
 /** The second line of the no-match state: why a Job may be missing. */
 export const CHOOSE_JOB_HINT = "Jobs that already have an estimate or an invoice aren't shown.";

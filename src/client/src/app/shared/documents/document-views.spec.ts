@@ -1,5 +1,5 @@
 import { CatalogItemType } from '../../api/generated/api-client';
-import { EstimateLineItem, isRowOf, newRowId } from './estimate-views';
+import { DocumentLineItem, isRowOf, newRowId } from './document-views';
 
 const ROW = {
   id: 'row-1',
@@ -8,7 +8,7 @@ const ROW = {
   type: CatalogItemType.Service,
   taxable: false,
   quantity: 2,
-} as unknown as EstimateLineItem;
+} as unknown as DocumentLineItem;
 
 const ITEM = {
   name: 'Hedge trimming',

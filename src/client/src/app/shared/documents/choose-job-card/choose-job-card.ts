@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { JobListItemResponse } from '../../../api/generated/api-client';
-import { formatDate } from '../../../shared/formatting/date';
-import { Icon } from '../../../shared/ui/icon/icon';
+import { formatDate } from '../../formatting/date';
+import { Icon } from '../../ui/icon/icon';
 
 /**
  * One Job of Choose job (Design Note 4.14-T1, data flow 3; layouts/estimate-from-list/choose_job_360): one tap target

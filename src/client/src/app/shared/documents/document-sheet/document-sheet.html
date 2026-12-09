@@ -73,7 +73,7 @@
       <ul class="rows">
         @for (item of items(); track item.id) {
           <li>
-            <app-estimate-line
+            <app-document-line
               [item]="item"
               [editable]="editable()"
               (quantityChange)="setQuantity(item.id, $event)"
@@ -90,7 +90,7 @@
       </div>
     }
     @if (editable()) {
-      <ng-content select="[appEstimateItemsNote]" />
+      <ng-content select="[appDocumentItemsNote]" />
       <!-- Inactive at 20 rows: still in the Tab order, and the reason is read with it; the tap does nothing. -->
       <button
         class="choose-items"
@@ -109,7 +109,7 @@
   </section>
 
   @let t = totals();
-  <app-estimate-totals
+  <app-document-totals
     [subtotal]="t.subtotal"
     [taxLine]="t.taxLine"
     [total]="t.total"

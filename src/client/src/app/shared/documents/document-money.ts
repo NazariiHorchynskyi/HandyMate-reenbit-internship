@@ -1,17 +1,17 @@
 import { LineItemRequest } from '../../api/generated/api-client';
 
 /** The Provider's tax settings an Estimate is worked out with: the name (none when not set) and the rate in percent. */
-export interface EstimateTaxSettings {
+export interface DocumentTaxSettings {
   readonly name?: string;
   /** In percent, e.g. 8.25; 0 when there is no tax. */
   readonly rate: number;
 }
 
-/** What `estimateTotals` reads of a Line item. */
-export type EstimateMoneyItem = Pick<LineItemRequest, 'unitPrice' | 'quantity' | 'taxable'>;
+/** What `documentTotals` reads of a Line item. */
+export type DocumentMoneyItem = Pick<LineItemRequest, 'unitPrice' | 'quantity' | 'taxable'>;
 
 /** Subtotal, tax and Total of an Estimate, in whole cents. */
-export interface EstimateAmounts {
+export interface DocumentAmounts {
   readonly subtotal: number;
   /** `null` when there is no tax: no Taxable item, or a rate of 0. */
   readonly tax: number | null;
@@ -30,7 +30,7 @@ function centsOf(unitPrice: number | undefined): number {
 }
 
 /** Σ unit price × quantity of `items`, in whole cents. */
-function sumCents(items: readonly EstimateMoneyItem[]): number {
+function sumCents(items: readonly DocumentMoneyItem[]): number {
   return items.reduce((cents, item) => cents + centsOf(item.unitPrice) * (item.quantity ?? 1), 0);
 }
 
@@ -43,10 +43,10 @@ function sumCents(items: readonly EstimateMoneyItem[]): number {
  * the taxable cents × the rate in thousandths of a percent, in `BigInt`, then ÷ 100,000 rounded half-up, so 0.825
  * rounds to 0.83 where floats would round it down.
  */
-export function estimateTotals(
-  items: readonly EstimateMoneyItem[],
+export function documentTotals(
+  items: readonly DocumentMoneyItem[],
   rate: number | null | undefined,
-): EstimateAmounts {
+): DocumentAmounts {
   const subtotal = sumCents(items);
   const taxableItems = items.filter((item) => item.taxable);
   const rateMilli = Math.round((rate ?? 0) * RATE_SCALE);
@@ -59,7 +59,7 @@ export function estimateTotals(
 }
 
 /**
- * A rate in percent as the Provider reads it, to 3 decimals (as `estimateTotals` reads it) without extra zeros: 8.250 →
+ * A rate in percent as the Provider reads it, to 3 decimals (as `documentTotals` reads it) without extra zeros: 8.250 →
  * "8.25", 8.000 → "8".
  */
 export function formatRate(rate: number): string {

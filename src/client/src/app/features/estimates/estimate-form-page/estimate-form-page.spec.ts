@@ -29,8 +29,9 @@ import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { CatalogItem } from '../../../shared/items/catalog-item';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { EstimateService } from '../estimate.service';
-import { EstimateSheet } from '../estimate-sheet/estimate-sheet';
-import { EstimateLineItem } from '../estimate-views';
+import { DocumentFormService } from '../../../shared/documents/document-form.service';
+import { DocumentSheet } from '../../../shared/documents/document-sheet/document-sheet';
+import { DocumentLineItem } from '../../../shared/documents/document-views';
 import { ESTIMATES_ROUTES } from '../estimates.routes';
 import {
   CATALOG_ITEMS,
@@ -108,7 +109,7 @@ function alreadyExists(): unknown {
   };
 }
 
-describe('EstimateFormPage', () => {
+describe('DocumentFormPage', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
   let create: ReturnType<typeof vi.fn<Create>>;
@@ -147,9 +148,11 @@ describe('EstimateFormPage', () => {
           },
         ]),
         {
-          provide: EstimateService,
+          provide: DocumentFormService,
           useValue: { create, get: getEstimate, job: readJob, profile: readProfile },
         },
+        // The form's calls; the Estimate screen it opens after Save reads through the same stub.
+        { provide: EstimateService, useExisting: DocumentFormService },
         { provide: JobService, useValue: { get: jobScreenGet } },
         {
           provide: CatalogItemService,
@@ -212,10 +215,10 @@ describe('EstimateFormPage', () => {
   }
 
   /** Puts Line items on the form straight through the Estimate sheet (the picker has its own tests below). */
-  async function giveItems(items: readonly EstimateLineItem[] = LINE_ITEMS): Promise<void> {
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet));
+  async function giveItems(items: readonly DocumentLineItem[] = LINE_ITEMS): Promise<void> {
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet));
     expect(sheet, 'the Estimate sheet on the form').not.toBeNull();
-    (sheet.componentInstance as EstimateSheet).items.set(items);
+    (sheet.componentInstance as DocumentSheet).items.set(items);
     await settle();
   }
 
@@ -1008,7 +1011,7 @@ describe('EstimateFormPage', () => {
 
     /** The names of the rows on the form, in order, from their Remove buttons. */
     function rowNames(): string[] {
-      return [...root().querySelectorAll<HTMLElement>('app-estimate-line')].map(
+      return [...root().querySelectorAll<HTMLElement>('app-document-line')].map(
         (line) =>
           [...line.querySelectorAll<HTMLElement>('button')]
             .map((candidate) => accessibleName(candidate))

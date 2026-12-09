@@ -8,9 +8,9 @@ import {
   controlsNamed,
   isInactive,
   text,
-} from '../estimates.testing';
-import { EstimateLineItem } from '../estimate-views';
-import { EstimateSheet, EstimateSheetCompany } from './estimate-sheet';
+} from '../documents.testing';
+import { DocumentLineItem } from '../document-views';
+import { DocumentSheet, DocumentSheetCompany } from './document-sheet';
 
 /*
  * The Estimate sheet (Design Note 4.1-T2 build, decision 3): the totals in whole cents with a quantity above 1, what
@@ -18,17 +18,17 @@ import { EstimateSheet, EstimateSheetCompany } from './estimate-sheet';
  * visible text, role and accessible name only.
  */
 
-const COMPANY: EstimateSheetCompany = {
+const COMPANY: DocumentSheetCompany = {
   businessName: 'Green Lawn Care',
   phones: ['5550142290'],
   address: '77 Birch Road, Springfield, IL 62704',
 };
 
 @Component({
-  selector: 'app-estimate-sheet-host',
-  imports: [EstimateSheet],
+  selector: 'app-document-sheet-host',
+  imports: [DocumentSheet],
   template: `
-    <app-estimate-sheet
+    <app-document-sheet
       [company]="company()"
       title="Spring cleanup"
       [customer]="{ name: 'Maple Grove Townhomes' }"
@@ -41,18 +41,18 @@ const COMPANY: EstimateSheetCompany = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class Host {
-  readonly company = signal<EstimateSheetCompany>(COMPANY);
-  readonly items = signal<readonly EstimateLineItem[]>([]);
+  readonly company = signal<DocumentSheetCompany>(COMPANY);
+  readonly items = signal<readonly DocumentLineItem[]>([]);
   readonly editable = signal(false);
   chosen = 0;
 }
 
 /** The form opened from the Estimates list (Design Note 4.14-T1): no Job yet, then a chosen one. */
 @Component({
-  selector: 'app-estimate-sheet-list-host',
-  imports: [EstimateSheet],
+  selector: 'app-document-sheet-list-host',
+  imports: [DocumentSheet],
   template: `
-    <app-estimate-sheet
+    <app-document-sheet
       [company]="company"
       [title]="title()"
       [customer]="customer()"
@@ -69,7 +69,7 @@ class ListHost {
   readonly emptyText = signal<string | null>("Customer's data appears after Job is chosen.");
 }
 
-describe('EstimateSheet', () => {
+describe('DocumentSheet', () => {
   let fixture: ComponentFixture<Host>;
 
   beforeEach(() => {
@@ -84,8 +84,8 @@ describe('EstimateSheet', () => {
   }
 
   async function show(
-    items: readonly EstimateLineItem[],
-    company: EstimateSheetCompany = COMPANY,
+    items: readonly DocumentLineItem[],
+    company: DocumentSheetCompany = COMPANY,
   ): Promise<void> {
     fixture.componentInstance.items.set(items);
     fixture.componentInstance.company.set(company);
@@ -159,7 +159,7 @@ describe('EstimateSheet', () => {
   });
 
   describe('editable rows', () => {
-    async function edit(items: readonly EstimateLineItem[] = LINE_ITEMS): Promise<void> {
+    async function edit(items: readonly DocumentLineItem[] = LINE_ITEMS): Promise<void> {
       fixture.componentInstance.editable.set(true);
       await show(items);
     }
@@ -272,7 +272,7 @@ describe('EstimateSheet', () => {
     it('the read-only sheet has no stepper, ✕ or Choose items, and each row shows its quantity', async () => {
       await show(LINE_ITEMS);
 
-      const rows = [...root().querySelectorAll('app-estimate-line')].map((row) => text(row));
+      const rows = [...root().querySelectorAll('app-document-line')].map((row) => text(row));
       expect(rows[0]).toMatch(/× \d+/);
       // A saved row has blue badges; amber S is for the editable row of the form only.
       expect(root().querySelector('.badge.service')).toBeNull();
@@ -284,10 +284,10 @@ describe('EstimateSheet', () => {
 });
 
 @Component({
-  selector: 'app-estimate-sheet-phones-host',
-  imports: [EstimateSheet],
+  selector: 'app-document-sheet-phones-host',
+  imports: [DocumentSheet],
   template: `
-    <app-estimate-sheet
+    <app-document-sheet
       [company]="company"
       title="Spring cleanup"
       [customer]="{ name: 'Maple Grove Townhomes', phone: '5550134472' }"
@@ -297,7 +297,7 @@ describe('EstimateSheet', () => {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class PhonesHost {
-  readonly company: EstimateSheetCompany = { ...COMPANY, phones: ['5550142290', '5550147731'] };
+  readonly company: DocumentSheetCompany = { ...COMPANY, phones: ['5550142290', '5550147731'] };
   readonly callable = signal(false);
 }
 
@@ -305,7 +305,7 @@ class PhonesHost {
  * `callablePhones` (Design Note 4.7-T2, decision 2): off by default, so the Provider's screens keep plain phones; on
  * the Customer's page each company phone is a `tel:` link. The Customer's own phone stays text.
  */
-describe('EstimateSheet callablePhones (4.7-T2)', () => {
+describe('DocumentSheet callablePhones (4.7-T2)', () => {
   let fixture: ComponentFixture<PhonesHost>;
 
   beforeEach(() => {
@@ -342,7 +342,7 @@ describe('EstimateSheet callablePhones (4.7-T2)', () => {
 });
 
 // Design Note 4.14-T1: the For card before a Job is chosen on the form opened from the Estimates list.
-describe('EstimateSheet with emptyCustomerText', () => {
+describe('DocumentSheet with emptyCustomerText', () => {
   let fixture: ComponentFixture<ListHost>;
 
   beforeEach(async () => {

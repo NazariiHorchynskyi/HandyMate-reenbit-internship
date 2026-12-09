@@ -1,24 +1,24 @@
 import { Injectable } from '@angular/core';
-import { EstimateLineItem } from './estimate-views';
+import { DocumentLineItem } from './document-views';
 import { JobChoice } from './job-choice';
 
 /** The key of the draft mark in the new Estimate form's own history entry (`history.state`): the kept draft's id. */
 export const ESTIMATE_DRAFT_KEY = 'estimateDraft';
 
 /** The unsaved Line items of a new Estimate, kept while the Provider sets up the tax rate in Settings. */
-export interface EstimateDraft {
+export interface DocumentDraft {
   /** Tells this draft from any other: the form's history entry carries it as its draft mark. */
   readonly id: number;
   /** The Job of the form's URL; empty for the form opened from the Estimates list. */
   readonly jobId: string;
-  readonly items: readonly EstimateLineItem[];
+  readonly items: readonly DocumentLineItem[];
   /** The form opened from the Estimates list (Design Note 4.14-T1): the Job chosen there, or `null`. */
   readonly chosen?: { readonly job: JobChoice | null };
 }
 
 /** What the form opened from the Estimates list gets back: its Line items and the chosen Job. */
 export interface ChosenDraft {
-  readonly items: readonly EstimateLineItem[];
+  readonly items: readonly DocumentLineItem[];
   readonly job: JobChoice | null;
 }
 
@@ -37,12 +37,12 @@ export interface ChosenDraft {
  * drafts.
  */
 @Injectable()
-export class EstimateDraftService {
-  private draft: EstimateDraft | null = null;
+export class DocumentDraftService {
+  private draft: DocumentDraft | null = null;
   private nextId = 1;
 
   /** Keeps the Line items of the form of `jobId` in place of any draft kept before; returns the draft's id. */
-  keep(jobId: string, items: readonly EstimateLineItem[]): number {
+  keep(jobId: string, items: readonly DocumentLineItem[]): number {
     const id = this.nextId++;
     this.draft = { id, jobId, items: [...items] };
     return id;
@@ -52,7 +52,7 @@ export class EstimateDraftService {
    * Keeps the Line items and the chosen Job of the form opened from the Estimates list, in place of any draft kept
    * before; returns the draft's id.
    */
-  keepChosen(job: JobChoice | null, items: readonly EstimateLineItem[]): number {
+  keepChosen(job: JobChoice | null, items: readonly DocumentLineItem[]): number {
     const id = this.nextId++;
     this.draft = { id, jobId: '', items: [...items], chosen: { job } };
     return id;
@@ -62,7 +62,7 @@ export class EstimateDraftService {
    * The Line items of the kept draft when it is the one marked `id` and of the Job `jobId`, else `null`. Either way
    * nothing is kept afterwards.
    */
-  take(jobId: string, id: unknown): readonly EstimateLineItem[] | null {
+  take(jobId: string, id: unknown): readonly DocumentLineItem[] | null {
     const draft = this.draft;
     this.draft = null;
     return draft && !draft.chosen && draft.id === id && draft.jobId === jobId ? draft.items : null;

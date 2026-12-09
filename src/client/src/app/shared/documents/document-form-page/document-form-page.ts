@@ -42,45 +42,45 @@ import { ESTIMATE_ITEMS_MAX } from '../../../api/generated/api-limits';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
-import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
-import { openingStateOf } from '../../../shared/history/opening-state';
-import { OverlayHistory } from '../../../shared/history/overlay-history';
-import { ReturnTarget, returnStateOf, originOf } from '../../../shared/history/return-target';
-import { routeParam } from '../../../shared/history/route-param';
-import { jobUrlOf } from '../../../shared/jobs/job-url';
-import { CatalogItemService } from '../../../shared/items/catalog-item.service';
-import { ItemPicker } from '../../../shared/items/item-picker/item-picker';
-import { ItemPickerResult, PickerItem } from '../../../shared/items/item-picker/item-picker-result';
-import { Banner } from '../../../shared/ui/banner/banner';
-import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
-import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
-import { Icon } from '../../../shared/ui/icon/icon';
+import { canAddEstimate } from '../../estimates/estimate-rules';
+import { openingStateOf } from '../../history/opening-state';
+import { OverlayHistory } from '../../history/overlay-history';
+import { ReturnTarget, returnStateOf, originOf } from '../../history/return-target';
+import { routeParam } from '../../history/route-param';
+import { jobUrlOf } from '../../jobs/job-url';
+import { CatalogItemService } from '../../items/catalog-item.service';
+import { ItemPicker } from '../../items/item-picker/item-picker';
+import { ItemPickerResult, PickerItem } from '../../items/item-picker/item-picker-result';
+import { Banner } from '../../ui/banner/banner';
+import { ConfirmDialog } from '../../ui/confirm-dialog/confirm-dialog';
+import { FormFooter } from '../../ui/form-footer/form-footer';
+import { Icon } from '../../ui/icon/icon';
 import {
   ScreenContent,
   ScreenLoadState,
   ScreenSkeleton,
   ScreenState,
   screenStateOf,
-} from '../../../shared/ui/screen-state/screen-state';
-import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
-import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
-import { ToastService } from '../../../shared/ui/toast/toast.service';
+} from '../../ui/screen-state/screen-state';
+import { Skeleton } from '../../ui/skeleton/skeleton';
+import { StickyActionBar } from '../../ui/sticky-action-bar/sticky-action-bar';
+import { ToastService } from '../../ui/toast/toast.service';
 import { ChooseJob } from '../choose-job/choose-job';
-import { EstimateService } from '../estimate.service';
-import { EstimateComment } from '../estimate-comment/estimate-comment';
-import { ESTIMATE_DRAFT_KEY, EstimateDraftService } from '../estimate-draft.service';
-import { EstimateTaxSettings } from '../estimate-money';
+import { DocumentFormService } from '../document-form.service';
+import { DocumentComment } from '../document-comment/document-comment';
+import { ESTIMATE_DRAFT_KEY, DocumentDraftService } from '../document-draft.service';
+import { DocumentTaxSettings } from '../document-money';
 import {
-  EstimateSheet,
-  EstimateSheetCompany,
-  EstimateSheetCustomer,
-  EstimateSheetHeading,
-} from '../estimate-sheet/estimate-sheet';
+  DocumentSheet,
+  DocumentSheetCompany,
+  DocumentSheetCustomer,
+  DocumentSheetHeading,
+} from '../document-sheet/document-sheet';
 import {
   CUSTOMER_AFTER_JOB_TEXT,
   ESTIMATE_DELETE_ERROR_MESSAGE,
   ESTIMATE_LOAD_ERROR_MESSAGE,
-  EstimateLineItem,
+  DocumentLineItem,
   JOB_TAKEN_MESSAGE,
   estimateUrlOf,
   isRowOf,
@@ -90,7 +90,7 @@ import {
   REVISE_DATA_KEY,
   requestItemsOf,
   sameItems,
-} from '../estimate-views';
+} from '../document-views';
 import { JobChoice, jobChoiceFromJob } from '../job-choice';
 
 /**
@@ -166,7 +166,7 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * Taxable item and the rate 0 sends nothing and opens "Set up tax rate" (`ConfirmDialog` with `closable`; the focus on
  * **Go to Settings**); a `400` with `estimate.tax_rate_required` on `items` opens the same pop-up, with no banner.
  * ✕, Esc and the scrim close it. **Go to Settings** gives the Back entry back, keeps the Line items in
- * `EstimateDraftService`, marks the form's own history entry with the draft's id and opens Tax & Time zone with the
+ * `DocumentDraftService`, marks the form's own history entry with the draft's id and opens Tax & Time zone with the
  * return target "‹ Estimate". Back on that entry, the form takes the draft (only when the mark and the Job match; any
  * other open drops it), and the Job and the profile are read again, so the new rate shows.
  *
@@ -181,7 +181,7 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * place of the form.
  *
  * Revise mode (Design Note 4.11-T2): the route `:id/revise` is this edit form on a Rejected (Not approved) Estimate,
- * with the Customer's comment pinned above the sheet (`EstimateComment`), no Delete, and Save always active once the
+ * with the Customer's comment pinned above the sheet (`DocumentComment`), no Delete, and Save always active once the
  * form is read and has a Line item, even with no changes (`dirty` still decides "Discard changes?"). Save sends
  * `POST /api/estimates/{id}/revise` with the version as read and leaves like the edit's Save. `estimate.not_revisable`
  * closes the form like `estimate.not_draft`, and so does `estimate.invoiced` (the Job has an Invoice, Design Note 5.1-T1) for the edit, its Delete and the revise; an Estimate that is not Not approved opens its screen in place of the form.
@@ -210,13 +210,13 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * "Couldn't load…" shows, and Try again reads both again.
  */
 @Component({
-  selector: 'app-estimate-form-page',
+  selector: 'app-document-form-page',
   imports: [
     Banner,
     ChooseJob,
     ConfirmDialog,
-    EstimateComment,
-    EstimateSheet,
+    DocumentComment,
+    DocumentSheet,
     FormFooter,
     Icon,
     ItemPicker,
@@ -226,16 +226,16 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
     Skeleton,
     StickyActionBar,
   ],
-  templateUrl: './estimate-form-page.html',
-  styleUrl: './estimate-form-page.scss',
+  templateUrl: './document-form-page.html',
+  styleUrl: './document-form-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EstimateFormPage {
-  private readonly estimates = inject(EstimateService);
+export class DocumentFormPage {
+  private readonly estimates = inject(DocumentFormService);
   private readonly currentUser = inject(CurrentUserService);
   private readonly header = inject(ScreenHeaderService);
   private readonly appHistory = inject(AppHistoryService);
-  private readonly drafts = inject(EstimateDraftService);
+  private readonly drafts = inject(DocumentDraftService);
   private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -297,7 +297,7 @@ export class EstimateFormPage {
    */
   protected readonly items = linkedSignal<
     EstimateResponse | undefined,
-    readonly EstimateLineItem[]
+    readonly DocumentLineItem[]
   >({
     source: () => this.estimate(),
     computation: (estimate) => {
@@ -318,9 +318,9 @@ export class EstimateFormPage {
     },
   });
   /** The rows kept over the trip to Settings (edit mode), used once when the Estimate is read. */
-  private restoredItems: readonly EstimateLineItem[] | null = null;
+  private restoredItems: readonly DocumentLineItem[] | null = null;
   /** The saved Line items (edit mode), what "changed" is measured against. */
-  private readonly savedItems = computed<readonly EstimateLineItem[]>(
+  private readonly savedItems = computed<readonly DocumentLineItem[]>(
     () => this.estimate()?.items ?? [],
   );
   /** My Items for the open picker; `null` while it is closed. Read again on each tap of Choose items. */
@@ -426,13 +426,13 @@ export class EstimateFormPage {
     }
     const { job, estimate, profile } = data;
     const chosen = this.chosenJob();
-    const company: EstimateSheetCompany = {
+    const company: DocumentSheetCompany = {
       logoUrl: profile.logoUrl ?? undefined,
       businessName: profile.businessName ?? undefined,
       phones: profile.phones ?? [],
       address: profile.address ?? undefined,
     };
-    const customer: EstimateSheetCustomer = estimate
+    const customer: DocumentSheetCustomer = estimate
       ? {
           name: estimate.customerName,
           address: estimate.address ?? undefined,
@@ -450,10 +450,10 @@ export class EstimateFormPage {
             phone: job?.customer.phone ?? undefined,
           };
     // The saved number and Created date, no chip (layout `estimate_edit_form`).
-    const heading: EstimateSheetHeading | null = estimate
+    const heading: DocumentSheetHeading | null = estimate
       ? { number: estimate.number, createdOn: estimate.createdOn }
       : null;
-    const taxSettings: EstimateTaxSettings = {
+    const taxSettings: DocumentTaxSettings = {
       name: profile.taxName ?? undefined,
       rate: profile.taxRate ?? 0,
     };
@@ -554,7 +554,7 @@ export class EstimateFormPage {
    * the form has ended, so the Back entry is added after the router has written its own.
    */
   private restoreDraft(): void {
-    let items: readonly EstimateLineItem[] | null;
+    let items: readonly DocumentLineItem[] | null;
     if (this.fromList) {
       // From the Estimates list the draft is found by the mark alone, and brings the chosen Job back too.
       const draft = this.drafts.takeChosen(this.draftMark());
@@ -626,7 +626,7 @@ export class EstimateFormPage {
    * The sheet changed a quantity or removed a row: the Back entry is held while there are rows or the picker is open,
    * and a refused Save's banner closes (the rows are no longer the ones that were refused).
    */
-  protected onItemsChange(items: readonly EstimateLineItem[]): void {
+  protected onItemsChange(items: readonly DocumentLineItem[]): void {
     this.items.set(items);
     this.closeRefusal();
     this.chooseFailed.set(false);

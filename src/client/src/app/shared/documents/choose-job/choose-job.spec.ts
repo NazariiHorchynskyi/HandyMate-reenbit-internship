@@ -7,10 +7,10 @@ import {
   JobStatus,
   SwaggerException,
 } from '../../../api/generated/api-client';
-import { JobListService } from '../../../shared/jobs/job-list.service';
-import { SKELETON_DELAY_MS } from '../../../shared/ui/screen-state/screen-state';
+import { JobListService } from '../../jobs/job-list.service';
+import { SKELETON_DELAY_MS } from '../../ui/screen-state/screen-state';
 import { jobListItem, jobListVisit } from '../../jobs/jobs.testing';
-import { accessibleName, text } from '../estimates.testing';
+import { accessibleName, text } from '../documents.testing';
 import { JobChoice } from '../job-choice';
 import { ChooseJob } from './choose-job';
 

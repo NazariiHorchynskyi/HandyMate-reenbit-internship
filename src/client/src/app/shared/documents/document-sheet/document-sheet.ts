@@ -14,17 +14,17 @@ import {
 import { ESTIMATE_ITEMS_MAX } from '../../../api/generated/api-limits';
 import { ERROR_MESSAGES } from '../../../api/error-messages';
 import { ApiProblemDetailsCode } from '../../../api/generated/api-client';
-import { formatCurrency, formatDate } from '../../../shared/formatting/formatting';
-import { initialsOf } from '../../../shared/formatting/initials';
-import { formatPhone } from '../../../shared/formatting/phone';
-import { Icon } from '../../../shared/ui/icon/icon';
-import { EstimateTaxSettings, estimateTotals } from '../estimate-money';
-import { EstimateLine } from '../estimate-line/estimate-line';
-import { EstimateTaxLine, EstimateTotals } from '../estimate-totals/estimate-totals';
-import { EstimateLineItem } from '../estimate-views';
+import { formatCurrency, formatDate } from '../../formatting/formatting';
+import { initialsOf } from '../../formatting/initials';
+import { formatPhone } from '../../formatting/phone';
+import { Icon } from '../../ui/icon/icon';
+import { DocumentTaxSettings, documentTotals } from '../document-money';
+import { DocumentLine } from '../document-line/document-line';
+import { DocumentTaxLine, DocumentTotals } from '../document-totals/document-totals';
+import { DocumentLineItem } from '../document-views';
 
 /** The company block: the Company profile before Save, the Estimate's live block after it. */
-export interface EstimateSheetCompany {
+export interface DocumentSheetCompany {
   /** A link that works for 15 minutes; never stored. */
   readonly logoUrl?: string;
   readonly businessName?: string;
@@ -34,14 +34,14 @@ export interface EstimateSheetCompany {
 }
 
 /** The number line of a saved Estimate; `null` on a new one ("Number and date after Save"). */
-export interface EstimateSheetHeading {
+export interface DocumentSheetHeading {
   readonly number: string;
   /** `YYYY-MM-DD`. */
   readonly createdOn: string;
 }
 
 /** The For card: the Job's Customer before Save, the copied block after it. */
-export interface EstimateSheetCustomer {
+export interface DocumentSheetCustomer {
   readonly name: string;
   readonly address?: string;
   /** 10 digits; none when the Customer has no phone. */
@@ -65,7 +65,7 @@ function telLinkOf(phone: string): string {
 const EMPTY_ROWS: readonly number[] = [0, 1];
 
 /** The totals the server stored with a saved Estimate, shown as they are (Design Note 4.3-T2 build, B1). In USD. */
-export interface EstimateStoredTotals {
+export interface DocumentStoredTotals {
   readonly subtotal: number;
   /** None when the Estimate has no tax. */
   readonly taxName?: string;
@@ -88,12 +88,12 @@ let nextId = 1;
  * the Job title (none for an empty title), the For card (no
  * input look; `emptyCustomerText` in place of the Customer before a Job is chosen),
  * "Items", the Line items, and the totals (with "Approved on" under Total for `approvedOn`): worked out live from
- * `items` and `taxSettings` by `estimateTotals` (the form), or the `stored` ones of a saved Estimate as they are (the
+ * `items` and `taxSettings` by `documentTotals` (the form), or the `stored` ones of a saved Estimate as they are (the
  * Estimate screen; Design Note 4.3-T2 build, decision 2). The new Estimate form, the Estimate screen and later the
  * Customer's page (4.7-T2, with `callablePhones`) share it.
  *
- * `items` are the Line items on the sheet (`EstimateLineItem`, each with a local id); the form binds them two-way (Design
- * Note 4.2-T3, decision B). Each row is an `EstimateLine`. When `editable`, the sheet changes the quantity of a row (by
+ * `items` are the Line items on the sheet (`DocumentLineItem`, each with a local id); the form binds them two-way (Design
+ * Note 4.2-T3, decision B). Each row is an `DocumentLine`. When `editable`, the sheet changes the quantity of a row (by
  * 1, within the limits) and removes it (✕, no confirmation, the focus goes to the next row's ✕, else the previous
  * one's, else **Choose items**), and the page adds rows. Two grey rows stand for no items, and **Choose items** shows:
  * it emits `chooseRequested`; at 20 rows it is `aria-disabled`, with "An estimate can have up to 20 items." linked by
@@ -101,18 +101,18 @@ let nextId = 1;
  * ignored.
  */
 @Component({
-  selector: 'app-estimate-sheet',
-  imports: [EstimateLine, EstimateTotals, Icon],
-  templateUrl: './estimate-sheet.html',
-  styleUrl: './estimate-sheet.scss',
+  selector: 'app-document-sheet',
+  imports: [DocumentLine, DocumentTotals, Icon],
+  templateUrl: './document-sheet.html',
+  styleUrl: './document-sheet.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EstimateSheet {
-  readonly company = input.required<EstimateSheetCompany>();
-  readonly heading = input<EstimateSheetHeading | null>(null);
+export class DocumentSheet {
+  readonly company = input.required<DocumentSheetCompany>();
+  readonly heading = input<DocumentSheetHeading | null>(null);
   /** The Job's description. */
   readonly title = input.required<string>();
-  readonly customer = input.required<EstimateSheetCustomer>();
+  readonly customer = input.required<DocumentSheetCustomer>();
   /**
    * Shown in the For card in place of the Customer, on a dashed card (Design Note 4.14-T1: the form opened from the
    * Estimates list before a Job is chosen); `null` (the default) shows the Customer.
@@ -120,15 +120,15 @@ export class EstimateSheet {
   readonly emptyCustomerText = input<string | null>(null);
   /** The new Estimate form: the empty rows and Choose items. */
   readonly editable = input(false);
-  readonly items = model<readonly EstimateLineItem[]>([]);
+  readonly items = model<readonly DocumentLineItem[]>([]);
   /** The page is reading My Items for the picker: **Choose items** is busy. */
   readonly choosing = input(false);
   /** **Choose items** was tapped (never at the row limit, never while `choosing`). */
   readonly chooseRequested = output<void>();
   /** The tax settings the totals are worked out with (the profile's on the form); `null` for none. */
-  readonly taxSettings = input<EstimateTaxSettings | null>(null);
+  readonly taxSettings = input<DocumentTaxSettings | null>(null);
   /** The totals a saved Estimate stored: shown as they are, in place of working them out. */
-  readonly stored = input<EstimateStoredTotals | null>(null);
+  readonly stored = input<DocumentStoredTotals | null>(null);
   /**
    * `YYYY-MM-DD` of an Approved Estimate: "Approved on MM/DD/YYYY" under Total (Design Note 4.6-T2 tests, decision 4;
    * layout `estimate_approved`); `null` for none.
@@ -145,9 +145,9 @@ export class EstimateSheet {
 
   protected readonly emptyRows = EMPTY_ROWS;
   private readonly uid = nextId++;
-  protected readonly forId = `app-estimate-sheet-for-${this.uid}`;
-  protected readonly itemsId = `app-estimate-sheet-items-${this.uid}`;
-  protected readonly limitId = `app-estimate-sheet-limit-${this.uid}`;
+  protected readonly forId = `app-document-sheet-for-${this.uid}`;
+  protected readonly itemsId = `app-document-sheet-items-${this.uid}`;
+  protected readonly limitId = `app-document-sheet-limit-${this.uid}`;
   protected readonly limitText = ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_too_many_items];
 
   /** The Line items are at the limit: **Choose items** is inactive. */
@@ -193,7 +193,7 @@ export class EstimateSheet {
   protected readonly totals = computed(() => {
     const stored = this.stored();
     if (stored) {
-      const taxLine: EstimateTaxLine | null =
+      const taxLine: DocumentTaxLine | null =
         stored.tax !== undefined && stored.taxRate
           ? { name: stored.taxName || undefined, rate: stored.taxRate, amount: stored.tax }
           : null;
@@ -204,8 +204,8 @@ export class EstimateSheet {
       };
     }
     const settings = this.taxSettings();
-    const cents = estimateTotals(this.items(), settings?.rate);
-    const taxLine: EstimateTaxLine | null =
+    const cents = documentTotals(this.items(), settings?.rate);
+    const taxLine: DocumentTaxLine | null =
       cents.tax === null || !settings
         ? null
         : { name: settings.name || undefined, rate: settings.rate, amount: cents.tax / 100 };

@@ -129,7 +129,7 @@ describe('EstimatePage', () => {
   it('shows each row as its unit price × its quantity, so the rows add up to the Subtotal', async () => {
     await open();
 
-    const rows = [...root().querySelectorAll('app-estimate-line')].map((row) => text(row));
+    const rows = [...root().querySelectorAll('app-document-line')].map((row) => text(row));
     expect(rows).toHaveLength(3);
     expect(rows[0]).toContain('$65.00 × 1');
     expect(rows[1]).toContain('$120.00 × 1');
@@ -396,7 +396,7 @@ describe('EstimatePage', () => {
 
     expect(text(root())).toContain('Rejected');
     expect(text(root())).not.toContain('asked:');
-    expect(root().querySelector('app-estimate-comment')).toBeNull();
+    expect(root().querySelector('app-document-comment')).toBeNull();
   });
 
   it('keeps Generate link inactive after a 409 until the Estimate is read again', async () => {
@@ -463,7 +463,7 @@ describe('EstimatePage', () => {
     expect(hint, 'the hint').toBeDefined();
     expect(field!.closest('app-sticky-action-bar'), 'the field is not in the bar').toBeNull();
     expect(hint!.closest('app-sticky-action-bar'), 'the hint is not in the bar').toBeNull();
-    const sheet = root().querySelector('app-estimate-sheet')!;
+    const sheet = root().querySelector('app-document-sheet')!;
     expect(
       sheet.compareDocumentPosition(field!) & Node.DOCUMENT_POSITION_FOLLOWING,
       'the field is after the sheet',

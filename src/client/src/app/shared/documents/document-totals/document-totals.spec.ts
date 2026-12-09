@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { TAX_LINE, inOrder, text } from '../estimates.testing';
-import { EstimateTaxLine, EstimateTotals } from './estimate-totals';
+import { TAX_LINE, inOrder, text } from '../documents.testing';
+import { DocumentTaxLine, DocumentTotals } from './document-totals';
 
 /*
  * The totals block (Design Note 4.3-T2 tests, section 4.2; layouts `estimate_tax_line`, `estimate_no_taxable`):
@@ -11,13 +11,13 @@ import { EstimateTaxLine, EstimateTotals } from './estimate-totals';
  * Red by design until the build (4.3-T2, step 3).
  */
 
-const SALES_TAX: EstimateTaxLine = { name: 'Sales tax', rate: 8.25, amount: 7.43 };
+const SALES_TAX: DocumentTaxLine = { name: 'Sales tax', rate: 8.25, amount: 7.43 };
 
 @Component({
-  selector: 'app-estimate-totals-host',
-  imports: [EstimateTotals],
+  selector: 'app-document-totals-host',
+  imports: [DocumentTotals],
   template: `
-    <app-estimate-totals
+    <app-document-totals
       [subtotal]="subtotal()"
       [total]="total()"
       [taxLine]="taxLine()"
@@ -29,11 +29,11 @@ const SALES_TAX: EstimateTaxLine = { name: 'Sales tax', rate: 8.25, amount: 7.43
 class Host {
   readonly subtotal = signal('$275.00');
   readonly total = signal('$282.43');
-  readonly taxLine = signal<EstimateTaxLine | null>(SALES_TAX);
+  readonly taxLine = signal<DocumentTaxLine | null>(SALES_TAX);
   readonly approvedOn = signal<string | null>(null);
 }
 
-describe('EstimateTotals', () => {
+describe('DocumentTotals', () => {
   let fixture: ComponentFixture<Host>;
 
   beforeEach(() => {
@@ -45,7 +45,7 @@ describe('EstimateTotals', () => {
   }
 
   async function show(
-    taxLine: EstimateTaxLine | null,
+    taxLine: DocumentTaxLine | null,
     subtotal = '$275.00',
     total = '$282.43',
   ): Promise<void> {

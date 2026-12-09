@@ -4,9 +4,9 @@ import {
   ESTIMATE_ITEM_QUANTITY_MAX,
   ESTIMATE_ITEM_QUANTITY_MIN,
 } from '../../../api/generated/api-limits';
-import { formatCurrency } from '../../../shared/formatting/currency';
-import { Icon } from '../../../shared/ui/icon/icon';
-import { EstimateLineItem, QUANTITY_MAX_MESSAGE } from '../estimate-views';
+import { formatCurrency } from '../../formatting/currency';
+import { Icon } from '../../ui/icon/icon';
+import { DocumentLineItem, QUANTITY_MAX_MESSAGE } from '../document-views';
 
 /** Makes the ids of the quantity message unique, so rows with the same item can share a page. */
 let nextId = 1;
@@ -26,14 +26,14 @@ let nextId = 1;
  * gives the new quantity, `removed` the ✕; the sheet changes its list. No line total is shown (decision 9).
  */
 @Component({
-  selector: 'app-estimate-line',
+  selector: 'app-document-line',
   imports: [Icon],
-  templateUrl: './estimate-line.html',
-  styleUrl: './estimate-line.scss',
+  templateUrl: './document-line.html',
+  styleUrl: './document-line.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EstimateLine {
-  readonly item = input.required<EstimateLineItem>();
+export class DocumentLine {
+  readonly item = input.required<DocumentLineItem>();
   /** The new Estimate form: ✕ and the stepper show. */
   readonly editable = input(false);
 
@@ -42,7 +42,7 @@ export class EstimateLine {
   /** ✕: the Provider removed the row. */
   readonly removed = output<void>();
 
-  protected readonly limitId = `app-estimate-line-limit-${nextId++}`;
+  protected readonly limitId = `app-document-line-limit-${nextId++}`;
   protected readonly limitText = QUANTITY_MAX_MESSAGE;
 
   protected readonly service = computed(() => this.item().type === CatalogItemType.Service);

@@ -1,4 +1,4 @@
-import { EstimateFormPage } from '../../features/estimates/estimate-form-page/estimate-form-page';
+import { DocumentFormPage } from '../../shared/documents/document-form-page/document-form-page';
 import { INVOICES_ROUTES } from '../../features/invoices/invoices.routes';
 import { JobForm } from '../../features/jobs/job-form/job-form';
 import {
@@ -97,7 +97,7 @@ describe('provider routes', () => {
     expect(route!.title).toBe('New estimate');
     expect(route!.data).toEqual({ fullScreen: true, fromList: true });
     expect(route!.loadComponent, 'a lazy component').toBeTypeOf('function');
-    expect(await route!.loadComponent!()).toBe(EstimateFormPage);
+    expect(await route!.loadComponent!()).toBe(DocumentFormPage);
   });
 
   it('mounts the Invoice screens of a Job lazily at jobs/:jobId/invoices (Design Note 5.1-T2)', async () => {

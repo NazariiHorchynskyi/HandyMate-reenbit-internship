@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { formatCurrency } from '../../../shared/formatting/formatting';
-import { formatRate } from '../estimate-money';
+import { formatCurrency } from '../../formatting/formatting';
+import { formatRate } from '../document-money';
 
 /** The tax line: "Sales tax (8.25%)" and its amount; "Tax (8.25%)" with no name. */
-export interface EstimateTaxLine {
+export interface DocumentTaxLine {
   readonly name?: string;
   /** In percent, e.g. 8.25. */
   readonly rate: number;
@@ -20,7 +20,7 @@ export interface EstimateTaxLine {
  * under Total, in the success colour with the date bold (Design Note 4.6-T2 build, A1; layout `estimate_approved`).
  */
 @Component({
-  selector: 'app-estimate-totals',
+  selector: 'app-document-totals',
   template: `
     <dl class="totals">
       <div class="total-line">
@@ -45,14 +45,14 @@ export interface EstimateTaxLine {
       }
     </dl>
   `,
-  styleUrl: './estimate-totals.scss',
+  styleUrl: './document-totals.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EstimateTotals {
+export class DocumentTotals {
   readonly subtotal = input.required<string>();
   readonly total = input.required<string>();
   /** The tax line, or `null` for none (no Taxable item, or a rate of 0). */
-  readonly taxLine = input<EstimateTaxLine | null>(null);
+  readonly taxLine = input<DocumentTaxLine | null>(null);
   /** "MM/DD/YYYY" of an Approved Estimate, or `null` for none (the form never sets it). */
   readonly approvedOn = input<string | null>(null);
 

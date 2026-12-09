@@ -65,13 +65,13 @@
         }
         @if (view(); as v) {
           @if (v.comment; as comment) {
-            <app-estimate-comment
+            <app-document-comment
               class="comment"
               [customerName]="v.customer.name"
               [comment]="comment"
             />
           }
-          <app-estimate-sheet
+          <app-document-sheet
             [company]="v.company"
             [heading]="v.heading"
             [title]="v.title"
@@ -86,7 +86,7 @@
           >
             @if (chooseFailed()) {
               <app-banner
-                appEstimateItemsNote
+                appDocumentItemsNote
                 variant="danger"
                 announce="alert"
                 actionLabel="Try again"
@@ -95,7 +95,7 @@
                 >{{ loadErrorText }}</app-banner
               >
             }
-          </app-estimate-sheet>
+          </app-document-sheet>
         }
       </ng-template>
     </app-screen-state>

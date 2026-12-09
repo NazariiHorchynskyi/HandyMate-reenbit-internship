@@ -1,6 +1,6 @@
 import { JobListItemResponse, JobResponse } from '../../api/generated/api-client';
-import { canAddEstimate } from '../../shared/estimates/estimate-rules';
-import { fold } from '../../shared/formatting/fold';
+import { canAddEstimate } from '../estimates/estimate-rules';
+import { fold } from '../formatting/fold';
 
 /**
  * The Job chosen on the new Estimate form opened from the Estimates list (Design Note 4.14-T1, data flow 5): what the

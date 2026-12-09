@@ -7,15 +7,15 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
  * only, between the status chip and the sheet.
  */
 @Component({
-  selector: 'app-estimate-comment',
+  selector: 'app-document-comment',
   template: `
     <p class="asked">{{ firstName() }} asked:</p>
     <p class="comment">“{{ comment() }}”</p>
   `,
-  styleUrl: './estimate-comment.scss',
+  styleUrl: './document-comment.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EstimateComment {
+export class DocumentComment {
   /** The Customer's name as the Estimate copied it. */
   readonly customerName = input.required<string>();
   readonly comment = input.required<string>();

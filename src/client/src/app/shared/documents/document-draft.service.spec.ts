@@ -1,16 +1,16 @@
-import { LINE_ITEMS, JOB_ID } from './estimates.testing';
-import { EstimateDraftService } from './estimate-draft.service';
+import { LINE_ITEMS, JOB_ID } from './documents.testing';
+import { DocumentDraftService } from './document-draft.service';
 
 /*
  * The draft kept over the trip to Tax & Time zone (Design Note 4.3-T2 build, decision 4): it comes back only to the
  * form's own history entry (its mark) of the same Job, and any other open of the form drops it, so an old draft never
  * reaches a new Estimate.
  */
-describe('EstimateDraftService', () => {
-  let drafts: EstimateDraftService;
+describe('DocumentDraftService', () => {
+  let drafts: DocumentDraftService;
 
   beforeEach(() => {
-    drafts = new EstimateDraftService();
+    drafts = new DocumentDraftService();
   });
 
   it('gives the Line items back once to the entry with its mark, for the same Job', () => {
