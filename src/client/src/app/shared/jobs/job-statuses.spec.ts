@@ -1,9 +1,10 @@
 import { JobStatus } from '../../api/generated/api-client';
+import { UNKNOWN_STATUS_LOOK } from '../ui/status-chip/status-chip';
 import { JOB_STATUSES, jobStatusLook } from './job-statuses';
 
 /*
  * The Job status registry (Design Note 3.5-T2b, section 4.1): exactly three statuses, each with its word and chip
- * family, defined in one place; any other value throws.
+ * family, defined in one place; any other value gets the neutral "Status unavailable" look.
  */
 
 describe('Job statuses', () => {
@@ -20,11 +21,12 @@ describe('Job statuses', () => {
     }
   });
 
-  it('throws for a value that is not one of the three', () => {
-    expect(() => jobStatusLook('Done')).toThrow('Unknown job status: Done');
+  it('shows the neutral "Status unavailable" for a value that is not one of the three', () => {
+    expect(jobStatusLook('Done')).toBe(UNKNOWN_STATUS_LOOK);
     // A name every object has is not a status either.
-    expect(() => jobStatusLook('toString')).toThrow('Unknown job status: toString');
+    expect(jobStatusLook('toString')).toBe(UNKNOWN_STATUS_LOOK);
     // The wire format is exact: another case is another value.
-    expect(() => jobStatusLook('active')).toThrow('Unknown job status: active');
+    expect(jobStatusLook('active')).toBe(UNKNOWN_STATUS_LOOK);
+    expect(UNKNOWN_STATUS_LOOK).toEqual({ word: 'Status unavailable', family: 'neutral' });
   });
 });

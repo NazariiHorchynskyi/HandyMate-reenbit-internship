@@ -1,5 +1,5 @@
 import { JobStatus } from '../../api/generated/api-client';
-import { StatusFamily } from '../ui/status-chip/status-chip';
+import { StatusFamily, UNKNOWN_STATUS_LOOK } from '../ui/status-chip/status-chip';
 
 /** How a Job status shows: its word and the chip family of its colour (DESIGN.md "Status chip"). */
 export interface JobStatusLook {
@@ -19,11 +19,11 @@ export const JOB_STATUSES: Readonly<Record<JobStatus, JobStatusLook>> = {
 
 /**
  * The look of `status`; any value that is not one of the three (another case, a name every object has such as
- * `toString`) throws "Unknown job status: <value>".
+ * `toString`) gets `UNKNOWN_STATUS_LOOK`, so a status the client does not know yet never fails a screen.
  */
 export function jobStatusLook(status: string): JobStatusLook {
   if (!Object.hasOwn(JOB_STATUSES, status)) {
-    throw new Error(`Unknown job status: ${status}`);
+    return UNKNOWN_STATUS_LOOK;
   }
   return JOB_STATUSES[status as JobStatus];
 }

@@ -875,4 +875,18 @@ describe('JobPage: Cancel job and Move to Active', () => {
       expect(menu()).not.toBeNull();
     });
   });
+
+  // An older cached client meets a Job status that a newer server added: the screen still opens and shows the neutral
+  // chip. The status is neither Active nor Canceled, so the screen offers nothing that depends on a status it does not
+  // know: the Visits are read-only, there is no **…** menu and no Add estimate.
+  it('with a Job status the client does not know, opens with "Status unavailable" and offers no menu, Add visit or Add estimate', async () => {
+    await open(activeJob({ status: 'OnHold' as JobStatus }));
+
+    expect(text(root())).toContain(DESCRIPTION);
+    expect(text(root())).toMatch(/Created 11\/18\/2026\W*Status unavailable/);
+    expect(text(root())).toContain('Visit Alpha');
+    expect(moreActions()).toBeNull();
+    expect(addVisit()).toBeNull();
+    expect(named(root(), 'Add estimate')).toBeNull();
+  });
 });

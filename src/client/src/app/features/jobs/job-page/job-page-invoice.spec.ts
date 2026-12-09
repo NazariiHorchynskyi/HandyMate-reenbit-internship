@@ -218,6 +218,22 @@ describe('JobPage: the Invoice part', () => {
     expect(text(rows[0])).toContain('Pending');
   });
 
+  // An older cached client meets an Invoice status that a newer server added: the screen still opens.
+  it('with an Invoice status the client does not know, the Job screen still opens and the row shows "Status unavailable"', async () => {
+    await open(
+      job({
+        estimate: ESTIMATE,
+        invoice: { ...INVOICE, status: 'PartiallyPaid' as InvoiceStatus },
+      }),
+    );
+
+    expect(text(root())).toContain('Spring cleanup, mulch beds and weekly mowing');
+    const rows = controls('Invoice I-0001');
+    expect(rows).toHaveLength(1);
+    expect(text(rows[0])).toContain('Status unavailable');
+    expect(controls('Estimate E-0001')).toHaveLength(1);
+  });
+
   it("a tap on the Invoice's row opens its screen, which has the title and ‹ Job", async () => {
     await open(job({ estimate: ESTIMATE, invoice: INVOICE }));
 
