@@ -19,7 +19,7 @@ namespace ServiceProvider.Api.Tests.Controllers;
 /// <summary>
 /// <c>POST /api/jobs/{jobId}/invoices</c>, the Invoice made directly in a Job with no Estimate (Story 5.2, Design Note 5.2-T1),
 /// through real HTTP and SQL Server: the Invoice and its copies, the order of the checks, nothing saved and no number used for a
-/// refusal, a double tap, an Estimate and an Invoice at the same moment (exactly one wins), a new Estimate on a Job with an
+/// refusal, another document of the Job saved between the read and the save (exactly one wins), a new Estimate on a Job with an
 /// Invoice (the real reader), Delete job with the Invoice, and the isolation between Providers.
 /// </summary>
 public sealed partial class JobsControllerTests
@@ -385,40 +385,49 @@ public sealed partial class JobsControllerTests
         Assert.Equal(0, await CountEstimatesAsync(factory, other));
     }
 
-    // A double tap: two requests at once. Exactly one Invoice is saved; the other is already_exists (or, when it read the Job
-    // after the first save, refused by the check) and no number is used for it.
-    [Fact]
-    public async Task Two_Invoices_made_at_the_same_moment_for_one_Job_save_exactly_one()
+    // A double tap or a second device, with the timing fixed: the other request runs after the handler has read the Job and before
+    // its save, so the save loses for certain. Exactly one document is saved, the loser says which one the Job has and uses no number.
+    [Theory]
+    [InlineData("invoice", "invoice")]
+    [InlineData("invoice", "estimate")]
+    [InlineData("estimate", "invoice")]
+    [InlineData("estimate", "estimate")]
+    public async Task A_create_that_loses_the_race_to_another_document_of_the_Job_saves_nothing_and_says_which_one_the_Job_has(
+        string document,
+        string other)
     {
-        using var factory = await DatabaseFactoryAsync();
+        var races = new JobRaces();
+        using var factory = await RacingDocumentsFactoryAsync(races);
         using var client = factory.CreateClient();
         var provider = await SignUpWithTaxAsync(client);
-
-        for (var round = 0; round < 5; round++)
+        var jobId = await CreateJobAsync(client, provider, ValidJob(await CreateCustomerAsync(client, provider)));
+        races.BeforeSave = async () =>
         {
-            var job = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
-            var url = InvoicesOf(job.GetProperty("id").GetGuid());
+            using var made = await SendAsync(client, provider, HttpMethod.Post, other == "invoice" ? InvoicesOf(jobId) : EstimatesOf(jobId), ValidEstimateBody());
+            Assert.Equal(HttpStatusCode.Created, made.StatusCode);
+        };
 
-            var responses = await Task.WhenAll(
-                SendAsync(client, provider, HttpMethod.Post, url, ValidEstimateBody()),
-                SendAsync(client, provider, HttpMethod.Post, url, ValidEstimateBody()));
-            try
-            {
-                Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], responses.Select(response => response.StatusCode).Order());
-                var loser = responses.Single(response => response.StatusCode == HttpStatusCode.Conflict);
-                await AssertInvoiceAlreadyExistsAsync(loser);
-            }
-            finally
-            {
-                foreach (var response in responses)
-                {
-                    response.Dispose();
-                }
-            }
+        using var response = await SendAsync(client, provider, HttpMethod.Post, document == "invoice" ? InvoicesOf(jobId) : EstimatesOf(jobId), ValidEstimateBody());
+
+        switch (document, other)
+        {
+            case ("invoice", "invoice"):
+                await AssertInvoiceAlreadyExistsAsync(response);
+                break;
+            case ("invoice", _):
+                Assert.Equal([("jobId", InvoiceErrorCodes.EstimateExists)], await AssertValidationFailedAsync(response));
+                break;
+            case (_, "invoice"):
+                Assert.Equal([("jobId", ErrorCodes.JobInvoiced)], await AssertValidationFailedAsync(response));
+                break;
+            default:
+                await AssertEstimateAlreadyExistsAsync(response);
+                break;
         }
 
-        Assert.Equal(5, await CountInvoicesAsync(factory, provider));
-        Assert.Equal((5, 0), await LastNumbersAsync(factory, provider));
+        // Only the other request's document exists, and only its number was taken.
+        Assert.Equal(other == "invoice" ? (1, 0) : (0, 1), (await CountInvoicesAsync(factory, provider), await CountEstimatesAsync(factory, provider)));
+        Assert.Equal(other == "invoice" ? (1, 0) : (0, 1), await LastNumbersAsync(factory, provider));
     }
 
     // Decision H (Story 5.2): the Job's Version is checked by the save of both creates. The other device's request runs once,
@@ -436,21 +445,7 @@ public sealed partial class JobsControllerTests
         string? code)
     {
         var races = new JobRaces();
-        using var factory = new ApiFactory(
-            connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
-            configureServices: services =>
-            {
-                var invoices = services.Single(service => service.ServiceType == typeof(IInvoiceRepository));
-                var estimates = services.Single(service => service.ServiceType == typeof(IEstimateRepository));
-                services.Remove(invoices);
-                services.Remove(estimates);
-                services.AddScoped<IInvoiceRepository>(provider => new RacingInvoiceRepository(
-                    (IInvoiceRepository)ActivatorUtilities.CreateInstance(provider, invoices.ImplementationType!),
-                    races));
-                services.AddScoped<IEstimateRepository>(provider => new RacingEstimateRepository(
-                    (IEstimateRepository)ActivatorUtilities.CreateInstance(provider, estimates.ImplementationType!),
-                    races));
-            });
+        using var factory = await RacingDocumentsFactoryAsync(races);
         using var client = factory.CreateClient();
         var provider = await SignUpWithTaxAsync(client);
         var jobId = await CreateJobAsync(client, provider, ValidJob(await CreateCustomerAsync(client, provider)));
@@ -486,6 +481,23 @@ public sealed partial class JobsControllerTests
         Assert.Equal(0, await CountEstimatesAsync(factory, provider));
         Assert.Equal((0, 0), await LastNumbersAsync(factory, provider));
     }
+
+    /// <summary>The database factory with the Invoice and Estimate repositories wrapped, so a test can run another request just before their save.</summary>
+    private static async Task<ApiFactory> RacingDocumentsFactoryAsync(JobRaces races) => new(
+        connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
+        configureServices: services =>
+        {
+            var invoices = services.Single(service => service.ServiceType == typeof(IInvoiceRepository));
+            var estimates = services.Single(service => service.ServiceType == typeof(IEstimateRepository));
+            services.Remove(invoices);
+            services.Remove(estimates);
+            services.AddScoped<IInvoiceRepository>(provider => new RacingInvoiceRepository(
+                (IInvoiceRepository)ActivatorUtilities.CreateInstance(provider, invoices.ImplementationType!),
+                races));
+            services.AddScoped<IEstimateRepository>(provider => new RacingEstimateRepository(
+                (IEstimateRepository)ActivatorUtilities.CreateInstance(provider, estimates.ImplementationType!),
+                races));
+        });
 
     private sealed class RacingInvoiceRepository(IInvoiceRepository inner, JobRaces races) : IInvoiceRepository
     {
@@ -562,46 +574,6 @@ public sealed partial class JobsControllerTests
             {
                 response.Dispose();
             }
-        }
-    }
-
-    // The race of the story: an Estimate and an Invoice for one Job at the same moment. Both take a number from the same
-    // Provider row, so exactly one wins, never both, and the loser is told which document the Job has.
-    [Fact]
-    public async Task An_Estimate_and_an_Invoice_made_at_the_same_moment_for_one_Job_never_both_win()
-    {
-        using var factory = await DatabaseFactoryAsync();
-        using var client = factory.CreateClient();
-        var provider = await SignUpWithTaxAsync(client);
-
-        for (var round = 0; round < 5; round++)
-        {
-            var job = await CreateJobWithVisitsAsync(client, provider, Visit(Day(1), "09:00:00", "10:00:00", "Inspect the leak"));
-            var jobId = job.GetProperty("id").GetGuid();
-            var estimates = await CountEstimatesAsync(factory, provider);
-            var invoices = await CountInvoicesAsync(factory, provider);
-
-            var estimateTask = SendAsync(client, provider, HttpMethod.Post, EstimatesOf(jobId), ValidEstimateBody());
-            var invoiceTask = SendAsync(client, provider, HttpMethod.Post, InvoicesOf(jobId), ValidEstimateBody());
-            using var estimate = await estimateTask;
-            using var invoice = await invoiceTask;
-
-            var created = new[] { estimate, invoice }.Count(response => response.StatusCode == HttpStatusCode.Created);
-            Assert.Equal(1, created);
-            if (estimate.StatusCode == HttpStatusCode.Created)
-            {
-                Assert.Equal([("jobId", InvoiceErrorCodes.EstimateExists)], await AssertValidationFailedAsync(invoice));
-            }
-            else
-            {
-                Assert.Equal([("jobId", ErrorCodes.JobInvoiced)], await AssertValidationFailedAsync(estimate));
-            }
-
-            var read = await GetJobAsync(client, provider, jobId);
-            Assert.NotEqual(read.GetProperty("estimate").ValueKind == JsonValueKind.Null, read.GetProperty("invoice").ValueKind == JsonValueKind.Null);
-            Assert.Equal(
-                estimates + invoices + 1,
-                await CountEstimatesAsync(factory, provider) + await CountInvoicesAsync(factory, provider));
         }
     }
 

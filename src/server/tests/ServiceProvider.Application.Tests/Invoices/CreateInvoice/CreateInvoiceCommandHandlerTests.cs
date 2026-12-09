@@ -234,6 +234,12 @@ public sealed class CreateInvoiceCommandHandlerTests
         await _handler.HandleAsync(new CreateInvoiceCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
 
         _jobRepository.Received(1).GuardVersion(_job);
+        // The guard is set before the save, or the save would not check the Job's Version.
+        Received.InOrder(() =>
+        {
+            _jobRepository.GuardVersion(_job);
+            _repository.SaveChangesAsync(Arg.Any<CancellationToken>());
+        });
         _jobRepository.ClearReceivedCalls();
         await _handler.HandleAsync(new CreateInvoiceCommand(Guid.NewGuid(), []), CancellationToken.None);
         _jobHasInvoice = true;
