@@ -166,7 +166,7 @@ public sealed class InvoiceTests
 
     public static TheoryData<string> CreateRefusals => new()
     {
-        "canceled", "completed", "has an estimate", "has an invoice", "another Provider", "no items", "too many items", "bad name", "bad quantity", "taxable with no rate",
+        "canceled", "completed", "has an estimate", "has an invoice", "another Provider's Job", "another Provider's Customer", "another Job's Customer", "no items", "too many items", "bad name", "bad quantity", "taxable with no rate",
     };
 
     [Theory]
@@ -189,6 +189,19 @@ public sealed class InvoiceTests
             case "has an invoice":
                 Invoice.Create(provider, job, customer, Created, [Valve]);
                 break;
+            case "another Provider's Job":
+                // Its own Customer, but a Job of another Provider (only the Job's Provider differs).
+                job = NewJob(Provider.Create(Guid.NewGuid(), Created, LosAngeles), customer);
+                break;
+            case "another Provider's Customer":
+                // A Job of the Provider that names a Customer of another Provider (only the Customer's Provider differs).
+                customer = Customer.Create(Guid.NewGuid(), Created, "Foreign", "foreign@example.com", ["5552345678"], [], null, null, null);
+                job = NewJob(provider, customer);
+                break;
+            case "another Job's Customer":
+                // Both are the Provider's own, but the Customer is not the Job's (only the Customer's id differs).
+                customer = Customer.Create(provider.Id, Created, "Other", "other@example.com", ["5552345678"], [], null, null, null);
+                break;
             case "no items":
                 items = [];
                 break;
@@ -206,17 +219,16 @@ public sealed class InvoiceTests
                 break;
         }
 
-        var owner = refusal == "another Provider" ? Provider.Create(Guid.NewGuid(), Created, LosAngeles) : provider;
-        var before = (owner.LastInvoiceNumber, owner.Version);
+        var before = (provider.LastInvoiceNumber, provider.Version);
 
-        var thrown = Record.Exception(() => Invoice.Create(owner, job, customer, Created, items));
+        var thrown = Record.Exception(() => Invoice.Create(provider, job, customer, Created, items));
 
         // The exact type, so a throw for another reason (a stub, a null) fails the test.
         Assert.NotNull(thrown);
         Assert.Equal(
             refusal is "canceled" or "completed" or "has an estimate" or "has an invoice" ? typeof(InvalidOperationException) : typeof(ArgumentException),
             thrown.GetType());
-        Assert.Equal(before, (owner.LastInvoiceNumber, owner.Version));
+        Assert.Equal(before, (provider.LastInvoiceNumber, provider.Version));
     }
 
     [Fact]
