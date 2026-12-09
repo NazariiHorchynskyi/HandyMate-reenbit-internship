@@ -29,7 +29,7 @@ public interface IPublicEstimateRepository
 
     /// <summary>
     /// Saves everything tracked. On <see cref="EstimateSaveResult.ChangedElsewhere"/> (the Estimate's version changed after it was
-    /// loaded) nothing is saved and every tracked entity is forgotten, so the next find reads the row as it is now.
+    /// loaded, or on an approval the Provider's) nothing is saved and every tracked entity is forgotten, so the next find reads the row as it is now.
     /// </summary>
     Task<EstimateSaveResult> SaveChangesAsync(CancellationToken cancellationToken);
 }

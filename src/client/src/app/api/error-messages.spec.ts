@@ -185,6 +185,10 @@ describe('Estimate texts', () => {
     [ApiProblemDetailsCode.Estimate_tax_rate_required, 'Set up your tax rate in Settings.'],
     [ApiProblemDetailsCode.Estimate_not_draft, "This estimate can't be changed any more."],
     [ApiProblemDetailsCode.Invoice_not_pending, 'Only a pending invoice can get a link.'],
+    [
+      ApiProblemDetailsCode.Estimate_invoiced,
+      "This job has an invoice, so the estimate can't be changed.",
+    ],
     [ApiProblemDetailsCode.Estimate_item_name_required, 'Add an item name.'],
     [ApiProblemDetailsCode.Estimate_item_name_too_long, 'Use 100 characters or fewer.'],
     [ApiProblemDetailsCode.Estimate_item_name_invalid, 'Keep the item name on one line.'],

@@ -25,6 +25,10 @@ import { accessibleName, text } from '../jobs/jobs.testing';
 import { EstimateLineItem } from './estimate-views';
 
 export { accessibleName, text };
+export {
+  headerBack,
+  headerTitle,
+} from '../../layout/provider-shell/screen-header/screen-header.testing';
 
 export const JOB_ID = 'job-1';
 export const JOB_TITLE = 'Spring cleanup, mulch beds and weekly mowing';
@@ -273,21 +277,6 @@ export function controlsNamed(scope: ParentNode, name: string): HTMLElement[] {
   return [...scope.querySelectorAll<HTMLElement>('a, button')].filter(
     (candidate) => accessibleName(candidate) === name,
   );
-}
-
-/** The worded back of the header, found by its visible word (the ‹ is an icon). */
-export function headerBack(scope: ParentNode, word: string): HTMLElement | null {
-  const header = scope.querySelector('app-screen-header');
-  return (
-    [...(header?.querySelectorAll<HTMLElement>('a, button') ?? [])].find(
-      (candidate) => text(candidate) === word,
-    ) ?? null
-  );
-}
-
-export function headerTitle(scope: ParentNode): string | null {
-  const title = scope.querySelector('app-screen-header h1');
-  return title ? text(title) : null;
 }
 
 /** A control is inactive: `disabled`, or `aria-disabled="true"`. */

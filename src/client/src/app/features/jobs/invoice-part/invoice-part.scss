@@ -1,0 +1,18 @@
+@use 'document-row' as *;
+@use 'fields' as *;
+
+// Layouts: layouts/invoice-part/job_with_invoice_360. The row is in _document-row.scss, as in estimate-part.scss.
+
+:host {
+  display: block;
+}
+
+// The grey heading over a part, as "Visits".
+.label {
+  @include typography('label');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-secondary);
+}
+
+@include document-row;

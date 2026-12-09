@@ -162,6 +162,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // Generate link of an Invoice that is not Pending (Rejected, Paid or Canceled), on id (Design Note 5.3-T1); the screen
   // (5.3-T2) reads the Invoice again.
   [ApiProblemDetailsCode.Invoice_not_pending]: 'Only a pending invoice can get a link.',
+  // An edit, a delete or a revise of an Estimate whose Job has an Invoice, on id (Design Note 5.1-T1); the client reads it again.
+  [ApiProblemDetailsCode.Estimate_invoiced]:
+    "This job has an invoice, so the estimate can't be changed.",
   // A second tap or a second device on the same Job; the form (4.1-T2) opens the Estimate that exists.
   [ApiProblemDetailsCode.Estimate_already_exists]: 'This job already has an estimate.',
   // The cards of the Customer's page from the link (Design Note 4.7-T2, decision 10): a 404 for an unknown, deleted or

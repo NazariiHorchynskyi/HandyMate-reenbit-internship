@@ -22,6 +22,9 @@ public static class EstimateErrorCodes
     /// <summary>A revise of an Estimate that is not Not approved (a Draft, Approved or Canceled), on <c>id</c> (Design Note 4.11-T1).</summary>
     public const string NotRevisable = "estimate.not_revisable";
 
+    /// <summary>An edit, a delete or a revise of an Estimate whose Job has an Invoice, on <c>id</c>; checked after the status (Design Note 5.1-T1).</summary>
+    public const string Invoiced = "estimate.invoiced";
+
     /// <summary>The Customer's link does not work: an unknown or badly shaped token, a deleted Estimate, or a Draft whose link has expired (404, Design Note 4.7-T1). One code, so the three cannot be told apart.</summary>
     public const string LinkExpired = "estimate.link_expired";
 

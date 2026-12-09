@@ -1,0 +1,243 @@
+import { provideLocationMocks } from '@angular/common/testing';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Router, RouterOutlet, Routes, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Observable, of } from 'rxjs';
+import {
+  EstimateStatus,
+  EstimateSummaryResponse,
+  InvoiceStatus,
+  InvoiceSummaryResponse,
+  JobResponse,
+  JobStatus,
+} from '../../../api/generated/api-client';
+import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
+import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
+import {
+  headerBack,
+  headerTitle,
+} from '../../../layout/provider-shell/screen-header/screen-header.testing';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { InvoicePart } from '../invoice-part/invoice-part';
+import { JobService } from '../job.service';
+import { JOBS_ROUTES } from '../jobs.routes';
+import { accessibleName, text } from '../jobs.testing';
+
+/*
+ * The Invoice part on the Job screen (Design Note 5.1-T2 tests; layouts `job_with_invoice`,
+ * `job_estimate_and_invoice` and `job_no_invoice`), with the real screen header and parts, set up as
+ * `job-page-estimate.spec.ts`. The server is stubbed at `JobService.get`. The Invoice screen is the real stub page.
+ * "Now" is Wed, 11/25/2026, 9:00 AM.
+ */
+
+const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
+const ID = 'job-1';
+const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
+
+const ESTIMATE: EstimateSummaryResponse = {
+  id: 'e-1',
+  number: 'E-0001',
+  status: EstimateStatus.Approved,
+  createdOn: '2026-12-01',
+  total: 282.43,
+  version: 0,
+};
+
+const INVOICE: InvoiceSummaryResponse = {
+  id: 'i-1',
+  number: 'I-0001',
+  status: InvoiceStatus.Pending,
+  createdOn: '2026-12-08',
+  total: 282.43,
+  version: 0,
+};
+
+function job(overrides: Partial<JobResponse> = {}): JobResponse {
+  return {
+    id: ID,
+    status: JobStatus.Active,
+    createdOn: '2026-11-18',
+    canceledOn: undefined,
+    paidOn: undefined,
+    estimate: undefined,
+    invoice: undefined,
+    customer: {
+      id: 'c-maple',
+      name: 'Maple Grove Townhomes',
+      email: 'office@maplegrove.example.com',
+      phone: '5550134472',
+    },
+    address: '418 Cedar Lane, Springfield, IL 62704',
+    description: 'Spring cleanup, mulch beds and weekly mowing',
+    visits: [
+      {
+        id: 'v-1',
+        date: '2026-11-26',
+        startTime: '08:00:00',
+        endTime: '11:00:00',
+        purpose: 'Spring cleanup and mulch beds',
+        version: 0,
+      },
+    ],
+    version: 0,
+    canBeDeleted: true,
+    hasDraftDocuments: false,
+    hasExpenses: false,
+    ...overrides,
+  };
+}
+
+/** Stands in for `ProviderShell`: the real header over the routed screen. */
+@Component({
+  selector: 'app-host',
+  imports: [RouterOutlet, ScreenHeader],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    ToastService,
+  ],
+  template: '<app-screen-header /><router-outlet />',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Host {}
+
+@Component({
+  selector: 'app-other',
+  template: '<p>Other screen</p>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Other {}
+
+describe('JobPage: the Invoice part', () => {
+  let harness: RouterTestingHarness;
+  let get: ReturnType<typeof vi.fn<(id: string) => Observable<JobResponse>>>;
+
+  const jobsRoutes: Routes = JOBS_ROUTES.map((route) =>
+    route.path === '' ? { path: '', title: 'Jobs', component: Other } : route,
+  );
+
+  beforeEach(async () => {
+    get = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        provideLocationMocks(),
+        provideRouter([
+          {
+            path: '',
+            component: Host,
+            children: [
+              {
+                path: 'jobs/:jobId/estimates',
+                children: [{ path: '**', title: 'Estimate screen', component: Other }],
+              },
+              {
+                path: 'jobs/:jobId/invoices',
+                loadChildren: () =>
+                  import('../../invoices/invoices.routes').then((m) => m.INVOICES_ROUTES),
+              },
+              { path: 'jobs', data: { tab: TAB }, children: jobsRoutes },
+            ],
+          },
+        ]),
+        { provide: JobService, useValue: { get } },
+        { provide: VISIT_NOW, useValue: () => NOW },
+      ],
+    });
+    TestBed.inject(Router).setUpLocationChangeListener();
+    harness = await RouterTestingHarness.create();
+  });
+
+  function root(): HTMLElement {
+    return harness.routeNativeElement!;
+  }
+
+  function url(): string {
+    return TestBed.inject(Router).url;
+  }
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+    }
+  }
+
+  async function open(shown: JobResponse): Promise<void> {
+    get.mockReturnValue(of(shown));
+    await harness.navigateByUrl(`/jobs/${ID}`);
+    await settle();
+  }
+
+  /** The links and buttons whose accessible name starts with `name`. */
+  function controls(name: string): HTMLElement[] {
+    return [...root().querySelectorAll<HTMLElement>('a, button')].filter((candidate) =>
+      accessibleName(candidate).startsWith(name),
+    );
+  }
+
+  function heading(name: string): HTMLElement | null {
+    return (
+      [...root().querySelectorAll<HTMLElement>('h2, h3, [role="heading"]')].find(
+        (candidate) => text(candidate) === name,
+      ) ?? null
+    );
+  }
+
+  it('with no Invoice draws no Invoice part and no heading', async () => {
+    await open(job({ estimate: ESTIMATE }));
+
+    expect(heading('Invoice')).toBeNull();
+    expect(harness.fixture.debugElement.query(By.directive(InvoicePart))).toBeNull();
+  });
+
+  it('with invoice null, as the server sends it, shows nothing, the same as undefined', async () => {
+    await open(job({ invoice: null as unknown as undefined }));
+
+    expect(heading('Invoice')).toBeNull();
+    expect(controls('Invoice I-0001')).toHaveLength(0);
+  });
+
+  it('with an Invoice shows the part after the Estimate part, with its row', async () => {
+    await open(job({ estimate: ESTIMATE, invoice: INVOICE }));
+
+    const estimate = heading('Estimate');
+    const invoice = heading('Invoice');
+    expect(estimate).not.toBeNull();
+    expect(invoice).not.toBeNull();
+    expect(
+      estimate!.compareDocumentPosition(invoice!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const rows = controls('Invoice I-0001');
+    expect(rows).toHaveLength(1);
+    expect(text(rows[0])).toContain('Created 12/08/2026');
+    expect(text(rows[0])).toContain('$282.43');
+    expect(text(rows[0])).toContain('Pending');
+  });
+
+  it("a tap on the Invoice's row opens its screen, which has the title and ‹ Job", async () => {
+    await open(job({ estimate: ESTIMATE, invoice: INVOICE }));
+
+    controls('Invoice I-0001')[0].click();
+    await settle();
+
+    expect(url()).toBe(`/jobs/${ID}/invoices/i-1`);
+    expect(TestBed.inject(Router).lastSuccessfulNavigation()?.extras.state).toEqual({
+      returnTarget: { label: 'Job', url: `/jobs/${ID}` },
+    });
+    expect(headerTitle(root())).toBe('Invoice');
+    expect(headerBack(root(), 'Job')).not.toBeNull();
+  });
+
+  it("with both rows, the Estimate's row still opens its screen", async () => {
+    await open(job({ estimate: ESTIMATE, invoice: INVOICE }));
+
+    controls('Estimate E-0001')[0].click();
+    await settle();
+
+    expect(url()).toBe(`/jobs/${ID}/estimates/e-1`);
+  });
+});
