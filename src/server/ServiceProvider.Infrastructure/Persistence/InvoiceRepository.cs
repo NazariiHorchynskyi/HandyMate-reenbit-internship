@@ -2,14 +2,13 @@
 using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Invoices;
-using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
 
 /// <summary>
-/// Adds an Invoice and saves it through <see cref="AppDbContext"/> (Story 5.2, Design Note 5.2-T1). The Job and the Provider are
+/// Adds an Invoice and saves it through <see cref="AppDbContext"/> (Story 5.2, Design Note 5.2-T1). The Job, the Provider and the Customer are
 /// loaded through their own repositories on the same context, so one <see cref="SaveChangesAsync"/> writes the Invoice with its
 /// Line items and the Provider's new number and version in one transaction.
 /// </summary>
@@ -18,10 +17,6 @@ internal sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposi
     private const int ForeignKeyViolation = 547;
 
     public void Add(Invoice invoice) => dbContext.Invoices.Add(invoice);
-
-    // Through the isolation filter; archived Customers count (a Job can be made for one).
-    public Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
-        dbContext.Customers.SingleOrDefaultAsync(customer => customer.Id == customerId, cancellationToken);
 
     public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
     {

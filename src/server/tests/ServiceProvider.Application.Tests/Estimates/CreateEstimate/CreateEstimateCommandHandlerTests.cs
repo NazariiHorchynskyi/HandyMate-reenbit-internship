@@ -1,5 +1,6 @@
 ﻿using NSubstitute;
 
+using ServiceProvider.Application.Customers;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Estimates.CreateEstimate;
 using ServiceProvider.Application.Jobs;
@@ -24,8 +25,8 @@ public sealed class CreateEstimateCommandHandlerTests
     private static readonly EstimateItemInput Valve = new("Valve", 45m, CatalogItemType.Material, true, 2);
 
     private readonly IJobRepository _jobRepository = Substitute.For<IJobRepository>();
-    private readonly IJobInvoiceReader _invoiceReader = Substitute.For<IJobInvoiceReader>();
     private readonly IEstimateRepository _repository = Substitute.For<IEstimateRepository>();
+    private readonly ICustomerRepository _customerRepository = Substitute.For<ICustomerRepository>();
     private readonly IProviderRepository _providerRepository = Substitute.For<IProviderRepository>();
     private readonly IEstimateReader _reader = Substitute.For<IEstimateReader>();
     private readonly ICurrentProvider _currentProvider = Substitute.For<ICurrentProvider>();
@@ -38,7 +39,6 @@ public sealed class CreateEstimateCommandHandlerTests
     private decimal _taxRate = 8.875m;
     private bool _jobHasEstimate;
     private bool _jobHasInvoice;
-    private bool _jobReadHasInvoice;
 
     public CreateEstimateCommandHandlerTests()
     {
@@ -55,13 +55,12 @@ public sealed class CreateEstimateCommandHandlerTests
             return _provider;
         });
         _jobRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => NewJob());
-        _invoiceReader.HasInvoiceAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _jobHasInvoice);
-        _repository.FindCustomerAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _customer);
+        _customerRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => _customer);
         _repository.When(repository => repository.Add(Arg.Any<Estimate>())).Do(call => _added.Add(call.Arg<Estimate>()));
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(EstimateSaveResult.Saved);
         _reader.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call => Details(call.Arg<Guid>()));
         _handler = new CreateEstimateCommandHandler(
-            _jobRepository, _invoiceReader, _repository, _providerRepository, _reader, _currentProvider, new FixedTimeProvider(UtcNow));
+            _jobRepository, _repository, _customerRepository, _providerRepository, _reader, _currentProvider, new FixedTimeProvider(UtcNow));
     }
 
     [Fact]
@@ -267,14 +266,6 @@ public sealed class CreateEstimateCommandHandlerTests
     }
 
     [Fact]
-    public async Task The_Invoice_is_asked_once_for_the_Job_that_was_read()
-    {
-        await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
-
-        await _invoiceReader.Received(1).HasInvoiceAsync(_job.Id, Arg.Any<CancellationToken>());
-    }
-
-    [Fact]
     public async Task With_no_Invoice_the_Estimate_is_made_as_before()
     {
         _jobHasInvoice = false;
@@ -286,22 +277,10 @@ public sealed class CreateEstimateCommandHandlerTests
         Assert.Equal(1, _provider.LastEstimateNumber);
     }
 
-    [Fact]
-    public async Task A_missing_or_another_Providers_Job_is_not_found_and_the_Invoice_is_not_asked()
-    {
-        _jobHasInvoice = true;
-        _jobRepository.FindAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns((Job?)null);
-
-        var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
-
-        Assert.Equal(CreateEstimateStatus.NotFound, result.Status);
-        await _invoiceReader.DidNotReceiveWithAnyArgs().HasInvoiceAsync(default, default);
-    }
-
     [Theory]
     [InlineData(JobStatus.Canceled, JobErrorCodes.JobLocked)]
     [InlineData(JobStatus.Completed, JobErrorCodes.CompletedLocked)]
-    public async Task The_lock_is_answered_before_the_Invoice_and_the_Invoice_is_not_asked(JobStatus status, string code)
+    public async Task The_lock_is_answered_before_the_Invoice(JobStatus status, string code)
     {
         _jobHasInvoice = true;
         _jobStatus = status;
@@ -309,7 +288,6 @@ public sealed class CreateEstimateCommandHandlerTests
         var result = await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
 
         Assert.Equal([new EstimateError(code, "jobId")], result.Errors);
-        await _invoiceReader.DidNotReceiveWithAnyArgs().HasInvoiceAsync(default, default);
     }
 
     [Fact]
@@ -491,7 +469,7 @@ public sealed class CreateEstimateCommandHandlerTests
     {
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
         {
-            _jobReadHasInvoice = true;
+            _jobHasInvoice = true;
             return EstimateSaveResult.ChangedElsewhere;
         });
 
@@ -508,7 +486,7 @@ public sealed class CreateEstimateCommandHandlerTests
     {
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
         {
-            _jobReadHasInvoice = true;
+            _jobHasInvoice = true;
             _jobHasEstimate = true;
             return EstimateSaveResult.ChangedElsewhere;
         });
@@ -525,6 +503,12 @@ public sealed class CreateEstimateCommandHandlerTests
         await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), [Valve]), CancellationToken.None);
 
         _jobRepository.Received(1).GuardVersion(_job);
+        // The guard is set before the save, or the save would not check the Job's Version.
+        Received.InOrder(() =>
+        {
+            _jobRepository.GuardVersion(_job);
+            _repository.SaveChangesAsync(Arg.Any<CancellationToken>());
+        });
         _jobRepository.ClearReceivedCalls();
         await _handler.HandleAsync(new CreateEstimateCommand(Guid.NewGuid(), []), CancellationToken.None);
         _jobHasInvoice = true;
@@ -541,7 +525,7 @@ public sealed class CreateEstimateCommandHandlerTests
         _repository.SaveChangesAsync(Arg.Any<CancellationToken>()).Returns(_ =>
         {
             _jobStatus = status;
-            _jobReadHasInvoice = true;
+            _jobHasInvoice = true;
             _jobHasEstimate = true;
             return EstimateSaveResult.ChangedElsewhere;
         });
@@ -602,9 +586,9 @@ public sealed class CreateEstimateCommandHandlerTests
             "Fix kitchen sink",
             [new VisitInput(new DateOnly(2026, 12, 2), new TimeOnly(9, 0), new TimeOnly(10, 0), "Inspect the leak")]);
 
-        if (_jobReadHasInvoice)
+        if (_jobHasInvoice)
         {
-            // An Invoice that exists only once the Job is read again after a lost save.
+            // The Job has an Invoice from the start, or gets one once it is read again after a lost save.
             Invoice.Create(_provider, _job, _customer, UtcNow, [new EstimateLineItemInput("Old", 1m, CatalogItemType.Service, TaxStatus.NotTaxable, 1)]);
         }
 

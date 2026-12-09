@@ -154,7 +154,7 @@ src/server/
 │   ├── Invoices/
 │   │   ├── GetInvoice/               # GetInvoiceQuery + handler (Story 5.1)
 │   │   ├── CreateInvoice/            # Command + handler + result (Story 5.2): makes the Pending Invoice of a Job directly; the checks in this order: not found, Canceled (job.locked), Completed (job.completed_locked), has an Estimate (invoice.estimate_exists), has an Invoice (409 invoice.already_exists), the Line items and the tax rate (the Estimate validator and codes), then Invoice.Create, one save with the Provider's new number and the Job's Version checked; a lost save reads the Job again (not found, job.locked, job.completed_locked, invoice.estimate_exists, invoice.already_exists) or is changed elsewhere, with no repeat
-│   │   ├── IInvoiceRepository.cs, InvoiceErrorCodes.cs  # Port: add, the Job's Customer, save (InvoiceSaveResult: Saved, AlreadyExists, ChangedElsewhere); codes invoice.estimate_exists (400 on jobId) and invoice.already_exists (409)
+│   │   ├── IInvoiceRepository.cs, InvoiceErrorCodes.cs  # Port: add and save (InvoiceSaveResult: Saved, AlreadyExists, ChangedElsewhere); codes invoice.estimate_exists (400 on jobId) and invoice.already_exists (409)
 │   │   └── IInvoiceReader.cs, InvoiceDetails.cs (with InvoiceItemDetails), InvoiceSummary.cs  # Read port and models; the summary is the Job's invoice part
 │   ├── Home/
 │   │   └── GetHome/                  # GetHomeQuery + handler (the Provider's local now from the clock and time zone), IHomeReader port, HomeData (today, business name, hasJobs, Visits), HomeVisit (id-only ToString)
@@ -163,7 +163,6 @@ src/server/
 │   │   │                             # Command (or Query) + handler for each use case; create, edit and the status changes read the saved Job back
 │   │   ├── ListJobs/                 # ListJobsQuery + handler (the Provider's local now from the clock and time zone), IJobListReader port, JobListItem with the next or last Visit (JobListVisit) and HasEstimate (the Job has an Estimate, any status), JobList (today + rows)
 │   │   ├── ListVisitsOnDate/         # ListVisitsOnDateQuery + handler (the day before to the next day), IVisitListReader port, DayVisit (overlap warning)
-│   │   ├── IJobInvoiceReader.cs      # Port: whether a Job has an Invoice (JobInvoiceReader in Infrastructure)
 │   │   ├── JobStatusRuleErrors.cs, JobRuleErrors.cs  # A broken status rule, or a broken edit or delete rule (public), to its code on id
 │   │   ├── JobChange.cs              # The shared save and read back of an edit or a status change (a Job deleted meanwhile is not found)
 │   │   ├── JobChangeResult.cs, JobChangeStatus.cs  # Outcomes of editing a Job, canceling it or moving it to Active (an error on id is the Job's state)
@@ -207,7 +206,6 @@ src/server/
 │   │   │                             #   marks that set only the four Email* shadow columns by id and try; no tracked writes
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   ├── InvoiceRepository.cs      # Adds an Invoice and saves it with the Provider's new number and the Job's Version check in one save; a second Invoice for a Job, a repeated number, a lost Provider or Job version and a Job gone after the lookup are told apart (AlreadyExists or ChangedElsewhere)
-│   │   ├── JobInvoiceReader.cs       # IJobInvoiceReader: one small query through the isolation filter
 │   │   ├── SaveFailure.cs            # Reads a failed save: a unique key violation (the index named in the message) and a deadlock victim (SQL error 1205, a lost save in the Estimate and Invoice creates); shared by the Estimate, public Estimate and Invoice repositories
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
 │   ├── Identity/                     # ASP.NET Core Identity: ApplicationUser, AccountService, email confirmation and password reset tokens, RefreshToken
