@@ -67,6 +67,11 @@ describe('InvoicePart', () => {
     );
   }
 
+  /** The heading, the texts and the buttons of the part, in order. */
+  function lines(): string[] {
+    return [...root().querySelectorAll('h2, p, button')].map((line) => text(line));
+  }
+
   function addInvoice(): HTMLElement[] {
     return [...root().querySelectorAll<HTMLElement>('a, button')].filter(
       (candidate) => accessibleName(candidate) === 'Add invoice',
@@ -80,7 +85,7 @@ describe('InvoicePart', () => {
 
       const heading = root().querySelector('h2, h3, [role="heading"]');
       expect(heading && text(heading)).toBe('Invoice');
-      expect(text(root())).toBe('Invoice No invoice yet.');
+      expect(lines()).toEqual(['Invoice', 'No invoice yet.']);
       expect(addInvoice()).toHaveLength(0);
     },
   );
@@ -89,7 +94,7 @@ describe('InvoicePart', () => {
     fixture.componentInstance.canAdd.set(true);
     await show(undefined);
 
-    expect(text(root())).toBe('Invoice No invoice yet. Add invoice');
+    expect(lines()).toEqual(['Invoice', 'No invoice yet.', 'Add invoice']);
     expect(addInvoice()).toHaveLength(1);
     expect(addInvoice()[0].tagName).toBe('BUTTON');
 

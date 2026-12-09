@@ -21,7 +21,7 @@ import { Icon } from '../../ui/icon/icon';
 import { DocumentTaxSettings, documentTotals } from '../document-money';
 import { DocumentLine } from '../document-line/document-line';
 import { DocumentTaxLine, DocumentTotals } from '../document-totals/document-totals';
-import { DocumentKind, DocumentLineItem } from '../document-views';
+import { DocumentKind, DocumentLineItem, INVOICE_ITEMS_LIMIT_MESSAGE } from '../document-views';
 
 /** The company block: the Company profile before Save, the Estimate's live block after it. */
 export interface DocumentSheetCompany {
@@ -61,7 +61,7 @@ function telLinkOf(phone: string): string {
   return `tel:+1${phone.replace(/\D/g, '')}`;
 }
 
-/** The two grey rows that stand for no Line items. */
+/** The two placeholder rows that stand for no Line items. */
 const EMPTY_ROWS: readonly number[] = [0, 1];
 
 /** The totals the server stored with a saved Estimate, shown as they are (Design Note 4.3-T2 build, B1). In USD. */
@@ -95,10 +95,14 @@ let nextId = 1;
  * `items` are the Line items on the sheet (`DocumentLineItem`, each with a local id); the form binds them two-way (Design
  * Note 4.2-T3, decision B). Each row is an `DocumentLine`. When `editable`, the sheet changes the quantity of a row (by
  * 1, within the limits) and removes it (✕, no confirmation, the focus goes to the next row's ✕, else the previous
- * one's, else **Choose items**), and the page adds rows. Two grey rows stand for no items, and **Choose items** shows:
- * it emits `chooseRequested`; at 20 rows it is `aria-disabled`, with "An estimate can have up to 20 items." linked by
- * `aria-describedby`, and a tap does nothing; while `choosing` (the page reads My Items) it shows busy and a tap is
- * ignored.
+ * one's, else **Choose items**), and the page adds rows. Two placeholder rows stand for no items (an empty circle,
+ * "Item", "$0.00 × 0" and "$0.00", hidden from screen readers; Design Note 5.2-T2, decision 6), and **Choose items**
+ * shows: it emits `chooseRequested`; at 20 rows it is `aria-disabled`, with "An estimate can have up to 20 items." (or
+ * "An invoice…") linked by `aria-describedby`, and a tap does nothing; while `choosing` (the page reads My Items) it
+ * shows busy and a tap is ignored.
+ *
+ * `kind` (Design Note 5.2-T2, decision 1) sets the words: an Invoice has the heading "Invoice" over "Number and date
+ * after Save · Due on receipt", and once saved "Invoice I-0001" over "Created MM/DD/YYYY · Due on receipt".
  */
 @Component({
   selector: 'app-document-sheet',
@@ -108,7 +112,10 @@ let nextId = 1;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentSheet {
-  /** Stub until the build (5.2-T2, step 3). */
+  /**
+   * The document the sheet shows (Design Note 5.2-T2, decision 1): its words in the number line and the row limit. An
+   * Invoice has the heading "Invoice" before Save and "· Due on receipt" after the number line; an Estimate has neither.
+   */
   readonly kind = input<DocumentKind>('estimate');
   readonly company = input.required<DocumentSheetCompany>();
   readonly heading = input<DocumentSheetHeading | null>(null);
@@ -150,7 +157,18 @@ export class DocumentSheet {
   protected readonly forId = `app-document-sheet-for-${this.uid}`;
   protected readonly itemsId = `app-document-sheet-items-${this.uid}`;
   protected readonly limitId = `app-document-sheet-limit-${this.uid}`;
-  protected readonly limitText = ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_too_many_items];
+  protected readonly limitText = computed(() =>
+    this.kind() === 'invoice'
+      ? INVOICE_ITEMS_LIMIT_MESSAGE
+      : ERROR_MESSAGES[ApiProblemDetailsCode.Estimate_too_many_items],
+  );
+  /** The amounts of the placeholder rows: "$0.00 × 0" and "$0.00". */
+  protected readonly zero = formatCurrency(0);
+  /** "Invoice" before Save on an Invoice; none on an Estimate, which shows only "Number and date after Save". */
+  protected readonly newHeading = computed(() => (this.kind() === 'invoice' ? 'Invoice' : null));
+  /** What follows the number line: " · Due on receipt" on an Invoice. */
+  private readonly due = computed(() => (this.kind() === 'invoice' ? ' · Due on receipt' : ''));
+  protected readonly newMeta = computed(() => `Number and date after Save${this.due()}`);
 
   /** The Line items are at the limit: **Choose items** is inactive. */
   protected readonly full = computed(() => this.items().length >= ESTIMATE_ITEMS_MAX);
@@ -180,8 +198,8 @@ export class DocumentSheet {
       return null;
     }
     return {
-      text: `Estimate ${heading.number}`,
-      created: `Created ${formatDate(heading.createdOn)}`,
+      text: `${this.kind() === 'invoice' ? 'Invoice' : 'Estimate'} ${heading.number}`,
+      created: `Created ${formatDate(heading.createdOn)}${this.due()}`,
     };
   });
 

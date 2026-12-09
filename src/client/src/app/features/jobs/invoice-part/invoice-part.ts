@@ -19,7 +19,9 @@ interface InvoiceRowView {
  * The Invoice part of the Job screen, after the Estimate part (Design Note 5.1-T2; layouts `layouts/invoice-part/`):
  * the heading "Invoice" and the Invoice's row as one button, "Invoice I-0001" in bold and "Created MM/DD/YYYY" on the
  * left, the Total over the status chip on the right, then ›. The row opens the Invoice (`opened`). With no Invoice
- * (`undefined`, or the `null` the server sends) nothing is drawn, not even the heading.
+ * (`undefined`, or the `null` the server sends) the part is still drawn (Design Note 5.2-T2, decision 7; layouts
+ * `layouts/invoice-form/job_no_invoice`): "No invoice yet." with **Add invoice** only when `canAdd` (`add`), as the
+ * Estimate part.
  */
 @Component({
   selector: 'app-invoice-part',
@@ -31,10 +33,10 @@ interface InvoiceRowView {
 export class InvoicePart {
   /** The Job's Invoice; `undefined` or `null` when it has none. */
   readonly invoice = input<InvoiceSummaryResponse | undefined | null>(undefined);
-  /** Stub until the build (5.2-T2, step 3). */
+  /** Add invoice shows: an Active Job with no Estimate and no Invoice (`canAddInvoice`). */
   readonly canAdd = input(false);
 
-  /** Stub until the build (5.2-T2, step 3). */
+  /** Add invoice was tapped. */
   readonly add = output<void>();
 
   /** The Invoice's row was tapped. */

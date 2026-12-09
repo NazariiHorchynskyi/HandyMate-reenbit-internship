@@ -43,6 +43,7 @@ import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { canAddEstimate } from '../../estimates/estimate-rules';
+import { canAddInvoice } from '../../invoices/invoice-rules';
 import { openingStateOf } from '../../history/opening-state';
 import { OverlayHistory } from '../../history/overlay-history';
 import { ReturnTarget, returnStateOf, originOf } from '../../history/return-target';
@@ -68,7 +69,7 @@ import { ToastService } from '../../ui/toast/toast.service';
 import { ChooseJob } from '../choose-job/choose-job';
 import { DocumentFormService } from '../document-form.service';
 import { DocumentComment } from '../document-comment/document-comment';
-import { ESTIMATE_DRAFT_KEY, DocumentDraftService } from '../document-draft.service';
+import { DRAFT_KEYS, DocumentDraftService } from '../document-draft.service';
 import { DocumentTaxSettings } from '../document-money';
 import {
   DocumentSheet,
@@ -78,12 +79,15 @@ import {
 } from '../document-sheet/document-sheet';
 import {
   CUSTOMER_AFTER_JOB_TEXT,
+  DocumentKind,
   ESTIMATE_DELETE_ERROR_MESSAGE,
   ESTIMATE_LOAD_ERROR_MESSAGE,
   DocumentLineItem,
   JOB_TAKEN_MESSAGE,
   estimateUrlOf,
+  invoiceUrlOf,
   isRowOf,
+  KIND_DATA_KEY,
   lineItemOf,
   listOriginOf,
   newRowId,
@@ -112,12 +116,27 @@ const LOCKED_CODES: readonly ApiFieldErrorCode[] = [
 /** Tax & Time zone, where Go to Settings of "Set up tax rate" goes. */
 const TAX_SETTINGS_URL = '/more/tax-and-time-zone';
 
-/** The words of the pop-up "Set up tax rate" (layout `estimate_tax_not_set`). */
-const TAX_PROMPT = {
-  heading: 'Set up tax rate',
-  text: "This estimate has taxable items, but your tax rate isn't set up yet.",
-  action: 'Go to Settings',
-} as const;
+/** The words of the pop-up "Set up tax rate" (layout `estimate_tax_not_set`), its text by the document. */
+const TAX_PROMPTS: Readonly<
+  Record<DocumentKind, { readonly heading: string; readonly text: string; readonly action: string }>
+> = {
+  estimate: {
+    heading: 'Set up tax rate',
+    text: "This estimate has taxable items, but your tax rate isn't set up yet.",
+    action: 'Go to Settings',
+  },
+  invoice: {
+    heading: 'Set up tax rate',
+    text: "This invoice has taxable items, but your tax rate isn't set up yet.",
+    action: 'Go to Settings',
+  },
+};
+
+/** The return target of Tax & Time zone opened by Go to Settings: "‹ Estimate" or "‹ Invoice". */
+const DOCUMENT_LABELS: Readonly<Record<DocumentKind, string>> = {
+  estimate: 'Estimate',
+  invoice: 'Invoice',
+};
 
 /**
  * A failed Save (or, `delete`, a failed Delete) that shows a banner: "Couldn't save…" with Try again, the conflict with Reload, or a refusal of the
@@ -200,6 +219,16 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
  * zone keeps the chosen Job with the Line items, and the Job is read again on return (`GET /api/jobs/{id}`), so the
  * title and the For card are current. Every other failure works as from the Job.
  *
+ * Invoice mode (Design Note 5.2-T2; route `/jobs/:jobId/invoices/new` with `data.kind` 'invoice'; layouts
+ * `layouts/invoice-form/`): the new form from a Job, with the sheet's Invoice words ("Invoice", "Number and date after
+ * Save · Due on receipt", "An invoice can have up to 20 items."). `canAddInvoice` is its only gate: a Job it refuses
+ * goes back to itself before the sheet shows. Save sends `POST /api/jobs/{jobId}/invoices` once and opens the Invoice
+ * in place of the form. `job.locked`, `job.completed_locked` and a `404` go back to the Job with no banner;
+ * `invoice.estimate_exists` and `invoice.already_exists` do too, with the toast "This job already has an estimate." or
+ * "This job already has an invoice." and no icon. The tax pop-up says "This invoice has…", Go to Settings opens Tax &
+ * Time zone with "‹ Invoice", and the draft is kept under its own key, so an Estimate draft never reaches an Invoice
+ * form. Every other failure works as for a new Estimate.
+ *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
  *
@@ -231,7 +260,7 @@ type AwayTarget = { readonly kind: 'job' } | { readonly kind: 'estimate'; readon
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentFormPage {
-  private readonly estimates = inject(DocumentFormService);
+  private readonly documents = inject(DocumentFormService);
   private readonly currentUser = inject(CurrentUserService);
   private readonly header = inject(ScreenHeaderService);
   private readonly appHistory = inject(AppHistoryService);
@@ -250,9 +279,18 @@ export class DocumentFormPage {
   protected readonly saveErrorText = SAVE_NETWORK_ERROR_MESSAGE;
   protected readonly conflictText =
     ERROR_MESSAGES[ApiProblemDetailsCode.Resource_changed_elsewhere];
-  protected readonly taxPromptText = TAX_PROMPT;
 
   private readonly route = inject(ActivatedRoute);
+  /**
+   * The document of the form, read once from the route (`data.kind`, Design Note 5.2-T2, decision 2): `'invoice'` on
+   * `/jobs/:jobId/invoices/new`, else `'estimate'`. The Invoice differs only in the words, the open rule
+   * (`canAddInvoice`), the create call, the refusals, where Save goes, the tax pop-up's text and the draft key.
+   */
+  protected readonly kind: DocumentKind =
+    this.route.snapshot.data[KIND_DATA_KEY] === 'invoice' ? 'invoice' : 'estimate';
+  /** The new Invoice form (`kind` 'invoice'): a new document from a Job only, never edited, revised or from a list. */
+  private readonly invoicing = this.kind === 'invoice';
+  protected readonly taxPromptText = TAX_PROMPTS[this.kind];
   /**
    * Opened from the Estimates list (route `data.fromList`, Design Note 4.14-T1): no Job in the URL, the Job field and
    * Choose job, "‹ Estimates", and back to the list after Save.
@@ -371,14 +409,14 @@ export class DocumentFormPage {
     stream: ({ params }): Observable<FormData> =>
       this.editing
         ? forkJoin({
-            estimate: this.estimates.get(this.estimateId),
-            profile: this.estimates.profile(params.providerId),
+            estimate: this.documents.get(this.estimateId),
+            profile: this.documents.profile(params.providerId),
           })
         : this.fromList
-          ? forkJoin({ profile: this.estimates.profile(params.providerId) })
+          ? forkJoin({ profile: this.documents.profile(params.providerId) })
           : forkJoin({
-              job: this.estimates.job(params.jobId),
-              profile: this.estimates.profile(params.providerId),
+              job: this.documents.job(params.jobId),
+              profile: this.documents.profile(params.providerId),
             }),
   });
 
@@ -399,7 +437,7 @@ export class DocumentFormPage {
     if (estimate) {
       return estimate.status === this.requiredStatus ? null : { kind: 'estimate', id: estimate.id };
     }
-    return job ? awayTargetOf(job) : null;
+    return job ? awayTargetOf(job, this.kind) : null;
   });
 
   /**
@@ -564,7 +602,7 @@ export class DocumentFormPage {
       }
       items = draft?.items ?? null;
     } else {
-      items = this.drafts.take(this.routeJobId, this.draftMark());
+      items = this.drafts.take(this.routeJobId, this.draftMark(), this.kind);
     }
     if ((!items || items.length === 0) && !this.chosenJob()) {
       return;
@@ -619,7 +657,7 @@ export class DocumentFormPage {
    */
   private draftMark(): unknown {
     const state = openingStateOf(this.router, this.location);
-    return isObject(state) ? state[ESTIMATE_DRAFT_KEY] : undefined;
+    return isObject(state) ? state[DRAFT_KEYS[this.kind]] : undefined;
   }
 
   /**
@@ -779,7 +817,7 @@ export class DocumentFormPage {
    */
   private async refreshChosenJob(id: string): Promise<void> {
     try {
-      const job = await firstValueFrom(this.estimates.job(id));
+      const job = await firstValueFrom(this.documents.job(id));
       if (!this.destroyRef.destroyed && this.chosenJob()?.id === id) {
         this.chosenJob.set(jobChoiceFromJob(job));
       }
@@ -822,13 +860,13 @@ export class DocumentFormPage {
       const path = this.location.path(true);
       const id = this.fromList
         ? this.drafts.keepChosen(this.chosenJob(), this.items())
-        : this.drafts.keep(this.routeJobId, this.items());
+        : this.drafts.keep(this.routeJobId, this.items(), this.kind);
       const state = this.location.getState();
       this.location.replaceState(path, '', {
         ...(isObject(state) ? state : {}),
-        [ESTIMATE_DRAFT_KEY]: id,
+        [DRAFT_KEYS[this.kind]]: id,
       });
-      const target: ReturnTarget = { label: 'Estimate', url: path };
+      const target: ReturnTarget = { label: DOCUMENT_LABELS[this.kind], url: path };
       const went = await this.router
         .navigateByUrl(TAX_SETTINGS_URL, { state: returnStateOf(target) })
         .catch(() => false);
@@ -871,15 +909,16 @@ export class DocumentFormPage {
     let savedId: string;
     try {
       const rows = requestItemsOf(this.items());
-      savedId = (
-        await firstValueFrom(
-          this.revising && estimate
-            ? this.estimates.revise(this.estimateId, estimate.version, rows)
-            : this.editing && estimate
-              ? this.estimates.update(this.estimateId, estimate.version, rows)
-              : this.estimates.create(this.jobId(), rows),
-        )
-      ).id;
+      // The saved document: an Estimate, or from the Invoice form an Invoice; only its id is used.
+      const saved: Observable<{ readonly id: string }> =
+        this.revising && estimate
+          ? this.documents.revise(this.estimateId, estimate.version, rows)
+          : this.editing && estimate
+            ? this.documents.update(this.estimateId, estimate.version, rows)
+            : this.invoicing
+              ? this.documents.createInvoice(this.routeJobId, rows)
+              : this.documents.create(this.jobId(), rows);
+      savedId = (await firstValueFrom(saved)).id;
     } catch (failure: unknown) {
       if (!this.destroyRef.destroyed) {
         await this.onSaveFailed(failure);
@@ -904,6 +943,8 @@ export class DocumentFormPage {
           }
           return went;
         });
+      } else if (this.invoicing) {
+        await this.openInvoice(savedId);
       } else {
         await this.openEstimate(savedId);
       }
@@ -937,7 +978,7 @@ export class DocumentFormPage {
       }
       if (this.fromList) {
         // No Job of the URL to read: the profile alone; the chosen Job is checked by Save.
-        const profile = await firstValueFrom(this.estimates.profile(providerId));
+        const profile = await firstValueFrom(this.documents.profile(providerId));
         if (!this.destroyRef.destroyed) {
           this.data.set({ profile });
           this.failure.set(null);
@@ -946,15 +987,15 @@ export class DocumentFormPage {
       }
       const fresh = await firstValueFrom(
         forkJoin({
-          job: this.estimates.job(this.routeJobId),
+          job: this.documents.job(this.routeJobId),
           // The Job alone decides whether the form is left: a failed profile read does not block that.
-          profile: this.estimates.profile(providerId).pipe(catchError(() => of(null))),
+          profile: this.documents.profile(providerId).pipe(catchError(() => of(null))),
         }),
       );
       if (this.destroyRef.destroyed) {
         return;
       }
-      const target = awayTargetOf(fresh.job);
+      const target = awayTargetOf(fresh.job, this.kind);
       if (target) {
         await this.leaveFor(target);
         return;
@@ -1001,8 +1042,8 @@ export class DocumentFormPage {
     try {
       fresh = await firstValueFrom(
         forkJoin({
-          estimate: this.estimates.get(this.estimateId),
-          profile: this.estimates.profile(providerId).pipe(catchError(() => of(null))),
+          estimate: this.documents.get(this.estimateId),
+          profile: this.documents.profile(providerId).pipe(catchError(() => of(null))),
         }),
       );
     } catch (failure: unknown) {
@@ -1030,6 +1071,19 @@ export class DocumentFormPage {
 
   private async onSaveFailed(failure: unknown): Promise<void> {
     const problem = failure as Partial<ApiProblemDetails> | undefined;
+    if (this.invoicing && (isLocked(problem) || isNotFound(failure) || invoiceTakenOf(problem))) {
+      // The Job takes no Invoice now (Design Note 5.2-T2, data flow 6): Canceled, Completed, deleted (404), or it got
+      // an Estimate or an Invoice meanwhile. The form closes with no banner and the Job reads itself; the last two say
+      // why in a toast, once the form has left.
+      const toastText = invoiceTakenOf(problem);
+      this.failure.set(null);
+      this.leaving = true;
+      await this.leave(() => this.backToJob());
+      if (this.leaving && toastText) {
+        this.toast.show(toastText, { icon: false });
+      }
+      return;
+    }
     if (this.editing && (isNotDraft(problem) || isNotRevisable(problem) || isInvoiced(problem))) {
       this.failure.set(null);
       this.leaving = true;
@@ -1074,7 +1128,11 @@ export class DocumentFormPage {
       this.taxPrompt.set(true);
       return;
     }
-    if (!this.editing && problem?.code === ApiProblemDetailsCode.Estimate_already_exists) {
+    if (
+      !this.editing &&
+      !this.invoicing &&
+      problem?.code === ApiProblemDetailsCode.Estimate_already_exists
+    ) {
       await this.openExisting();
       return;
     }
@@ -1129,7 +1187,7 @@ export class DocumentFormPage {
     this.failure.set(null);
     let gone = false;
     try {
-      await firstValueFrom(this.estimates.delete(estimate.id, estimate.version), {
+      await firstValueFrom(this.documents.delete(estimate.id, estimate.version), {
         defaultValue: undefined,
       });
       gone = true;
@@ -1178,7 +1236,7 @@ export class DocumentFormPage {
   /** `estimate.already_exists`: the Job is read again and its Estimate opened; else the save banner. */
   private async openExisting(): Promise<void> {
     try {
-      const job = await firstValueFrom(this.estimates.job(this.routeJobId));
+      const job = await firstValueFrom(this.documents.job(this.routeJobId));
       if (this.destroyRef.destroyed) {
         return;
       }
@@ -1217,6 +1275,17 @@ export class DocumentFormPage {
       this.leaving = true;
       await this.leave(() => this.backToJob());
     }
+  }
+
+  /**
+   * Opens the Invoice `id` in place of the form, after the Back entry is given back, so the history ends as Job →
+   * Invoice (Design Note 5.2-T2, data flow 5).
+   */
+  private async openInvoice(id: string): Promise<void> {
+    this.leaving = true;
+    await this.leave(() =>
+      this.router.navigateByUrl(invoiceUrlOf(this.routeJobId, id), { replaceUrl: true }),
+    );
   }
 
   /** Opens the Estimate `id` in place of the form, after the Back entry is given back. */
@@ -1283,11 +1352,15 @@ export class DocumentFormPage {
 }
 
 /**
- * `canAddEstimate` is the only gate (Design Note 4.5-T1): a Job it allows takes the form. Otherwise an Active Job with
- * an Estimate opens that Estimate, and every other Job goes back to itself.
+ * `canAddEstimate` is the only gate of the Estimate form (Design Note 4.5-T1): a Job it allows takes the form. Otherwise
+ * an Active Job with an Estimate opens that Estimate, and every other Job goes back to itself. The Invoice form's gate
+ * is `canAddInvoice` (Design Note 5.2-T2): a Job it refuses always goes back to itself.
  */
-function awayTargetOf(job: JobResponse): AwayTarget | null {
-  if (canAddEstimate(job.status, !!job.estimate)) {
+function awayTargetOf(job: JobResponse, kind: DocumentKind): AwayTarget | null {
+  if (kind === 'invoice') {
+    return canAddInvoice(job.status, !!job.estimate, !!job.invoice) ? null : { kind: 'job' };
+  }
+  if (canAddEstimate(job.status, !!job.estimate, !!job.invoice)) {
     return null;
   }
   return job.status === JobStatus.Active && job.estimate
@@ -1314,6 +1387,21 @@ function refusalOf(problem: Partial<ApiProblemDetails> | undefined): string | un
           code === ApiProblemDetailsCode.Estimate_too_many_items ||
           code.startsWith('estimate.item_')),
     );
+}
+
+/**
+ * The toast of a new Invoice refused because the Job got a document meanwhile (Design Note 5.2-T2, data flow 6):
+ * "This job already has an estimate." for `invoice.estimate_exists` on `jobId`, "This job already has an invoice."
+ * for `409 invoice.already_exists`; `null` for any other failure.
+ */
+function invoiceTakenOf(problem: Partial<ApiProblemDetails> | undefined): string | null {
+  if (hasJobIdCode(problem, ApiFieldErrorCode.Invoice_estimate_exists)) {
+    return ERROR_MESSAGES[ApiProblemDetailsCode.Invoice_estimate_exists];
+  }
+  if (problem?.code === ApiProblemDetailsCode.Invoice_already_exists) {
+    return ERROR_MESSAGES[ApiProblemDetailsCode.Invoice_already_exists];
+  }
+  return null;
 }
 
 /** A `400 validation.failed` with one of `LOCKED_CODES` on `jobId`. */

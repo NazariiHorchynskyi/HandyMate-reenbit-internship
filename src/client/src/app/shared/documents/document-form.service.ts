@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 import {
   EstimateResponse,
   EstimatesClient,
   InvoiceResponse,
+  InvoicesClient,
   JobResponse,
   JobsClient,
   LineItemRequest,
@@ -13,7 +14,7 @@ import {
 
 /**
  * The calls of the shared document form (`DocumentFormPage`): create, read, update, revise and delete of an Estimate,
- * and the two reads the form needs besides: the Job it is made for and the Company profile (`shared/` doesn't import
+ * create of an Invoice (5.2-T2), and the two reads the form needs besides: the Job it is made for and the Company profile (`shared/` doesn't import
  * the features, so not through `EstimateService` or `JobService`). Provided in root only, so a test's
  * `{ provide: DocumentFormService, useValue }` is the one the form gets.
  *
@@ -23,6 +24,7 @@ import {
 @Injectable({ providedIn: 'root' })
 export class DocumentFormService {
   private readonly estimates = inject(EstimatesClient);
+  private readonly invoices = inject(InvoicesClient);
   private readonly jobsClient = inject(JobsClient);
   private readonly providers = inject(ProvidersClient);
 
@@ -52,11 +54,12 @@ export class DocumentFormService {
     return this.estimates.reviseEstimate(id, { items: [...items], version });
   }
 
-  /** Stub until the build (5.2-T2, step 3). */
+  /**
+   * `POST /api/jobs/{jobId}/invoices` with the Line items (5.2-T1): the saved Pending Invoice (`201`) of a Job with no
+   * Estimate and no Invoice.
+   */
   createInvoice(jobId: string, items: readonly LineItemRequest[]): Observable<InvoiceResponse> {
-    return throwError(
-      () => new Error(`createInvoice(${jobId}, ${items.length} items) is not built yet`),
-    );
+    return this.invoices.createInvoice(jobId, { items: [...items] });
   }
 
   /** `DELETE /api/estimates/{id}?version=N` of a Draft Estimate (`204`). */

@@ -1,11 +1,23 @@
 import { CatalogItemType, LineItemRequest } from '../../api/generated/api-client';
-import { ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
+import { ESTIMATE_ITEMS_MAX, ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
 import { ESTIMATES_LIST_URL } from '../estimates/estimate-urls';
 import { ReturnTarget, returnTargetOf } from '../history/return-target';
 import { ItemRowData } from '../items/item-row-data';
 
 /** The document a form or a sheet is for (Design Note 5.2-T2, decision 2). */
 export type DocumentKind = 'estimate' | 'invoice';
+
+/**
+ * The route `data` key that makes the document form an Invoice form (`'invoice'`); any other value, or none, is an
+ * Estimate form. One constant for the route and the page, as `REVISE_DATA_KEY`.
+ */
+export const KIND_DATA_KEY = 'kind';
+
+/**
+ * The row limit under an inactive Choose items of an Invoice (Design Note 5.2-T2, decision 1); an Estimate's is the
+ * server's `estimate.too_many_items` text. The server has one limit for both documents.
+ */
+export const INVOICE_ITEMS_LIMIT_MESSAGE = `An invoice can have up to ${ESTIMATE_ITEMS_MAX} items.`;
 
 /** "Couldn't load…" of a failed read on the Estimate screens, with Try again (the Job screen's wording). */
 export const ESTIMATE_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try again.";
@@ -102,6 +114,11 @@ export function listOriginOf(state: unknown): ReturnTarget {
  * page: a mistyped key would quietly open the edit form, with Delete.
  */
 export const REVISE_DATA_KEY = 'revise';
+
+/** The Invoice screen of the Invoice `id` of the Job `jobId`. */
+export function invoiceUrlOf(jobId: string, id: string): string {
+  return `/jobs/${jobId}/invoices/${id}`;
+}
 
 /** The read-only screen of the Estimate `id` of the Job `jobId`. */
 export function estimateUrlOf(jobId: string, id: string): string {

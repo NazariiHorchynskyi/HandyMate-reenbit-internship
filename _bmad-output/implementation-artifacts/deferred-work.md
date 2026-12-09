@@ -565,3 +565,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-2-t1-add-an-invoice-directly-in-a-job-server.md`
   summary: Create invoice and Create estimate now check the Job's `Version` in their save (5.2-T1, decision H), which stops a document on a Job changed before the save; the other side is open: a Cancel job (or Complete) that saves after a create has read the Job. Story 5.4 (5.4-T1, #482) must close it when Cancel loads the Invoice and changes its status, with a test of a create racing a Cancel.
   evidence: 5.2-T1 `bmad-build` review: `CarryStatusToDocuments` does not touch the Invoice yet, so today the Invoice stays Pending either way and nothing breaks; the guard of decision H covers one side only.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-2-t2-invoice-form-and-add-invoice-on-the-job-screen.md`
+  summary: Add `hasInvoice` to the Jobs list item (`JobListItemResponse`, `GET /api/jobs`) in 5.6, and pass it to `canAddEstimate` in Choose job (`shared/documents/job-choice.ts` `jobsToChoose`) and in Add estimate of the Estimates list (`estimates-and-invoices-page.ts`), which pass `false` today; Choose job for Invoices (5.6) needs it anyway.
+  evidence: 5.2-T2 design note, decision D1: until then Choose job of the Estimates list can offer a Job that has an Invoice, and Save is refused with `job.invoiced` (handled: Choose job opens again with "That job can't take an estimate any more. Choose another job."). A server change, out of scope for a client task.

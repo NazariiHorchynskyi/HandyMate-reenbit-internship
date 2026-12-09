@@ -193,7 +193,10 @@ describe('EstimatePart', () => {
     await show(undefined, true);
 
     expect(heading()).toBe('Estimate');
-    expect(text(root())).toBe('Estimate No estimate.');
+    expect([...root().querySelectorAll('h2, p, button')].map((line) => text(line))).toEqual([
+      'Estimate',
+      'No estimate.',
+    ]);
     expect(text(root())).not.toContain('No estimate yet.');
     expect(controls('Add estimate')).toHaveLength(0);
   });

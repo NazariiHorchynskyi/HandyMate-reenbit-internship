@@ -18,7 +18,7 @@ export interface JobChoice {
 
 /** The Jobs Choose job lists: those that take a new Estimate (Active, no Estimate), in the server's order. */
 export function jobsToChoose(items: readonly JobListItemResponse[]): JobListItemResponse[] {
-  return items.filter((item) => canAddEstimate(item.status, item.hasEstimate));
+  return items.filter((item) => canAddEstimate(item.status, item.hasEstimate, false));
 }
 
 /**

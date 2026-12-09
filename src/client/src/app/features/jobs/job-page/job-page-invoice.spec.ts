@@ -197,11 +197,14 @@ describe('JobPage: the Invoice part', () => {
     );
   }
 
-  /** The text of the part under the heading `name` ("Estimate" or "Invoice"). */
+  /** The heading, the texts and the buttons of the part under the heading `name` ("Estimate" or "Invoice"), joined. */
   function part(name: string): string {
     const found = heading(name);
     expect(found, `the heading ${name}`).not.toBeNull();
-    return text(found!.closest('section') ?? found!);
+    const section = found!.closest('section') ?? found!;
+    return [...section.querySelectorAll(':scope > h2, :scope > p, :scope > button')]
+      .map((line) => text(line))
+      .join(' ');
   }
 
   it('an Active Job with no Estimate and no Invoice shows "No invoice yet." with Add invoice after the Estimate part', async () => {

@@ -95,4 +95,22 @@ describe('DocumentDraftService', () => {
 
     expect(second).not.toBe(first);
   });
+
+  // Design Note 5.2-T2, decision 4: a draft carries its document.
+  it('gives an Invoice draft back only to the Invoice form, never to the Estimate form of the same Job', () => {
+    const id = drafts.keep(JOB_ID, LINE_ITEMS, 'invoice');
+
+    expect(drafts.take(JOB_ID, id)).toBeNull();
+    expect(drafts.take(JOB_ID, id, 'invoice')).toBeNull();
+
+    const again = drafts.keep(JOB_ID, LINE_ITEMS, 'invoice');
+    expect(drafts.take(JOB_ID, again, 'invoice')).toEqual(LINE_ITEMS);
+  });
+
+  it('never gives an Estimate draft to the Invoice form of the same Job', () => {
+    const id = drafts.keep(JOB_ID, LINE_ITEMS);
+
+    expect(drafts.take(JOB_ID, id, 'invoice')).toBeNull();
+    expect(drafts.take(JOB_ID, id)).toBeNull();
+  });
 });

@@ -41,7 +41,12 @@
     </div>
     <p class="meta">{{ n.created }}</p>
   } @else {
-    <p class="meta">Number and date after Save</p>
+    @if (newHeading(); as heading) {
+      <div class="number-row">
+        <h2 class="number">{{ heading }}</h2>
+      </div>
+    }
+    <p class="meta">{{ newMeta() }}</p>
   }
 
   @if (title()) {
@@ -83,9 +88,17 @@
         }
       </ul>
     } @else if (editable()) {
+      <!-- Two placeholder rows drawn like a grey Line item (Design Note 5.2-T2, decision 6); decorative. -->
       <div class="rows" aria-hidden="true">
         @for (row of emptyRows; track row) {
-          <div class="empty-row"></div>
+          <div class="empty-row">
+            <span class="empty-circle"></span>
+            <span class="empty-main">
+              <span class="empty-name">Item</span>
+              <span class="empty-price">{{ zero }} × 0</span>
+            </span>
+            <span class="empty-amount">{{ zero }}</span>
+          </div>
         }
       </div>
     }
@@ -103,7 +116,7 @@
         Choose items
       </button>
       @if (full()) {
-        <p class="items-limit" [id]="limitId">{{ limitText }}</p>
+        <p class="items-limit" [id]="limitId">{{ limitText() }}</p>
       }
     }
   </section>

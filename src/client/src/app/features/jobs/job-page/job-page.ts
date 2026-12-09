@@ -34,6 +34,7 @@ import {
 } from '../../../api/generated/api-client';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
+import { canAddInvoice } from '../../../shared/invoices/invoice-rules';
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
@@ -124,8 +125,10 @@ type Attempt =
  * The Visits are `readOnly` for a Completed or Canceled Job.
  *
  * The Estimate part comes after Visits (Design Note 4.1-T2 build, decision 6): **Add estimate** (only when
- * `canAddEstimate`: an Active Job with no Estimate, Design Note 4.5-T1) opens `estimates/new` of this Job, the
- * Estimate's row opens `estimates/{id}`, both as new history entries.
+ * `canAddEstimate`: an Active Job with no Estimate and no Invoice, Design Notes 4.5-T1 and 5.2-T2) opens
+ * `estimates/new` of this Job, the Estimate's row opens `estimates/{id}`, both as new history entries. The Invoice
+ * part follows it (Design Note 5.2-T2): **Add invoice** (only when `canAddInvoice`: an Active Job with no Estimate and
+ * no Invoice) opens `invoices/new`, the Invoice's row `invoices/{id}`.
  *
  * **Add visit** and a Visit card open the Visit sheet over the screen (Design Note 3.3-T3): `canDelete` with more
  * than one Visit, `locked` for a Job that is not Active, never `unsaved`, so a Visit that is over is view only. The
@@ -207,6 +210,7 @@ export class JobPage {
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
   protected readonly canAddEstimate = canAddEstimate;
+  protected readonly canAddInvoice = canAddInvoice;
   protected readonly notFoundText = JOB_NOT_FOUND_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
   protected readonly conflictText = errorMessageFor(
@@ -637,6 +641,11 @@ export class JobPage {
   /** **Add estimate**: the new Estimate form of this Job. */
   protected addEstimate(): void {
     void this.router.navigate(['estimates', 'new'], { relativeTo: this.route });
+  }
+
+  /** **Add invoice**: the new Invoice form of this Job. */
+  protected addInvoice(): void {
+    void this.router.navigate(['invoices', 'new'], { relativeTo: this.route });
   }
 
   /** The Estimate's row: its screen. */

@@ -456,7 +456,13 @@ describe('DocumentSheet kind (5.2-T2)', () => {
       for (const row of rows) {
         expect(row.closest('[aria-hidden="true"]'), 'hidden from screen readers').not.toBeNull();
         expect(row.querySelector('.empty-circle'), 'the empty circle').not.toBeNull();
-        expect(text(row)).toBe('Item $0.00 × 0 $0.00');
+        // The texts of the row, in order: its elements with no element inside.
+        const leaves = [...row.querySelectorAll('*')].filter((leaf) => leaf.children.length === 0);
+        expect(leaves.map((leaf) => text(leaf)).filter(Boolean)).toEqual([
+          'Item',
+          '$0.00 × 0',
+          '$0.00',
+        ]);
       }
       expect(text(root())).toMatch(/Subtotal\s*\$0\.00/);
       expect(text(root())).not.toMatch(TAX_LINE);
