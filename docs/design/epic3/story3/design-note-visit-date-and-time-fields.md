@@ -15,6 +15,7 @@ Files:
 - **New, `shared/ui/date-field/`:** the field and its calendar dialog with Cally's `<calendar-date>` and `<calendar-month>` inside, a Signal Forms control (`[formField]`). The only place that imports `cally`.
 - **New, `shared/ui/time-field/`:** the field and its time dialog with the three wheels, a Signal Forms control, and `time-wheel.ts` (pure: `HH:mm` to hour, minute and AM or PM and back, and the row a scroll position stops on).
 - **New, `shared/ui/picker-dialog/`:** the frame both dialogs share (title, scrim, focus kept inside, Esc, Cancel and OK), built like `ConfirmDialog`.
+- **New, `shared/ui/dialog-focus/`:** `DialogFocus`, the inert background, the Tab wrap (through shadow roots) and the focus given back, moved out of `ConfirmDialog` and used by it and `picker-dialog`, so the two dialogs behave the same (review of the pull requests). `ConfirmDialog` now also makes an element added while it is open, such as a toast, inert.
 - **Changed:** `visit-sheet.html`, `.scss`, `.ts` (the two fields in place of the three inputs, Back closes the calendar first) and the Visit sheet specs that set the native values.
 
 **Layouts** (360 px, the HTML in `docs/design/epic3/story3/visit-date-time-fields/project/`, the PNGs in `layouts/visit-date-time-fields/`): `add_visit_fields` (the fields in the US format, one empty time with the hint), `date_dialog` (past days inactive, today ringed, the chosen day filled, ‹ inactive, Nov 29–30 and Jan 1–2 around December, Saturdays and Sundays in red), `date_dialog_next_month` (‹ active, the last days of December and the first days of February around January), `time_dialog_start` (an empty Start time on 8:00 AM), `time_dialog_end` (an empty End time one hour after a 6:13 PM start), `date_dialog_large_text` and `time_dialog_large_text` (200% text: three rows on the wheels).
@@ -121,7 +122,7 @@ The `type="time"` input is transparent and stretched over the field, so a tap op
 1. **A1.** **Reason:** the developer's choice of 9 Dec. Our own field and dialog make past days inactive on an iPhone, as Story 3.3 and the bug ask, and follow the layout. Cally gives a tested, accessible month grid that already speaks `yyyy-MM-dd`, for a small package and no theme.
 2. **B2.** **Reason:** the developer's choice of 9 Dec: one look on every phone, always 12-hour, as the field and the layout. The wheels keep the gesture of the phone's own picker. Each wheel is a `role="listbox"` labelled "Hour", "Minute" and "AM or PM" with its middle row selected (`aria-selected`); arrow keys move a row, Page Up and Page Down by 5 minutes, and Tab goes from wheel to wheel.
 3. **C2.** **Reason:** the layout and the phone's own wheels: 59 is followed by 00 and 12 by 1. Each list is repeated enough times for about 120 rows on each side of its middle copy (21 copies of the hours, 5 of the minutes), so a fast fling never runs off an end; when the scroll stops on a row outside the middle copy, it is moved to the same row of the middle copy without animation. Three copies were too few: a fling ran into empty space until the wheel stopped (developer check on the phone, 9 Dec). The AM/PM wheel has two rows and no loop. The row a scroll position stops on is worked out in `time-wheel.ts` (pure, tested), so the component only reads `scrollTop` when the scroll ends (`scrollend`, with a short timer where a browser has no `scrollend`).
-4. **D1.** **Reason:** the layouts, and the form stays in place under them. Both dialogs use `picker-dialog`, built like `ConfirmDialog` (`role="dialog"` labelled "Select date" or "Select time", scrim, focus inside, Esc as Cancel, the focus back on the field); Cally is only the grid inside the date dialog.
+4. **D1.** **Reason:** the layouts, and the form stays in place under them. Both dialogs use `picker-dialog`, built like `ConfirmDialog` and sharing `dialog-focus` with it (`role="dialog"` labelled "Select date" or "Select time", scrim, focus inside, Esc as Cancel, the focus back on the field); Cally is only the grid inside the date dialog.
 5. **E1.** **Reason:** the client rules (`shared/ui/` is generic and presentational; Signal Forms). The model keeps `yyyy-MM-dd` and `HH:mm`, so `visit-rules.ts` and the save, overlap and "over" logic don't change. One dialog frame for both pickers keeps the scrim, focus and Esc rules in one place.
 6. **How Cally is set up.** `import 'cally'` only in `date-field.ts`, so it loads with the Visit sheet's chunk, not at app start. Its attributes are fixed to the US: `locale="en-US"`, `first-day-of-week="7"` (Sunday; `0` is deprecated), `format-weekday="narrow"` (S M T W T F S), `show-outside-days` (the days of the months around fill the first and last weeks; part `outside`, dark grey, never shown as chosen), Saturdays and Sundays in red (`--color-danger` on the parts `day-6` and `day-7` of the days and their weekday letters; a day of the months around at 80% of it mixed with white, a day before `min` at 45%, with `color-mix()`), and `today` is set from `VISIT_NOW`, so the ring and the inactive days follow the Provider's time zone, not the phone's. The day buttons are styled through its parts (`day`, `selected`, `today`) to 48 px with our tokens; days before `min` are `disabled` buttons, greyed with `::part(day):disabled`. The heading over the grid ("Wed, Dec 2") comes from `shared/formatting/` (no `toLocale*`).
 
@@ -135,7 +136,8 @@ The `type="time"` input is transparent and stretched over the field, so a tap op
 7. **Cally in the tests:** it renders in a shadow root with constructed style sheets, which jsdom may not fully support. A short spike first: if its days can't be clicked in jsdom, the field's specs set the value through Cally's `change` event, and the grid itself is checked on the iPhone.
 8. **Large text and narrow screens:** seven 48 px columns need 336 px plus padding; at 360 px and with large text the grid may need smaller gaps. Cally's grid takes its width from our styles. The wheel rows are sized in `rem`, so large text makes them taller and the dialog shows fewer rows around the middle. Both are checked against the layouts at 360 px.
 9. **The BA decisions of 25 Nov change:** the phone's own date and time pickers are replaced by ours. If the BA keeps the phone's date picker, only A3 is possible and the past days stay active on iPhones (question in section 7).
-10. **Existing behaviour:** the model, the API and the saved values don't change; the view-only sheet, the Visit cards and Home are untouched.
+10. **The confirm dialog changes with the shared helper:** `ConfirmDialog` (Delete visit, Discard changes?, Archive customer, Approve and others) now uses `dialog-focus` too: an element added while it is open, such as a toast or a banner, is made inert as well, and Tab reaches anything focusable in its content slot (today it holds only text). Its specs stay green, a test covers the new case, and one confirm dialog is worth a look on staging.
+11. **Existing behaviour:** the model, the API and the saved values don't change; the view-only sheet, the Visit cards and Home are untouched.
 
 ## 6. Technologies
 - Angular 22.2.4 (standalone, OnPush, signals, Signal Forms `FormValueControl` and `[formField]`), TypeScript 6.0.3.
@@ -154,7 +156,7 @@ The `type="time"` input is transparent and stretched over the field, so a tap op
 - **Testing:** the bug wasn't checked on Android. The new Date and time fields are the same on every phone, so the retest should cover an Android phone too, and the wheels with VoiceOver on the iPhone.
 
 ## 8. Estimate
-10.5 hours.
+11 hours.
 
 - design note – 0.5 h;
 - layouts (7 screens) – 0.5 h;
@@ -164,4 +166,5 @@ The `type="time"` input is transparent and stretched over the field, so a tap op
 - `time-wheel.ts` with tests (`HH:mm` and back, 12 AM and 12 PM, the row a scroll stops on, the loop) – 1 h;
 - the time field and its wheel dialog (scroll snap, re-centring, tap on a row, keyboard, listbox names, empty defaults) with tests – 2.5 h;
 - the Visit sheet wiring, Back closing a dialog, the 3.3 spec updates – 1 h;
+- the focus and inert code of both dialogs moved into `dialog-focus`, with tests (review of the pull requests) – 0.5 h;
 - checks (format, lint, tests, build, `npm audit`) and a check on an iPhone and an Android phone on staging – 1 h.

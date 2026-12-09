@@ -9,43 +9,17 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { DialogFocus, tabbables } from '../dialog-focus/dialog-focus';
 
 let nextId = 1;
-
-/** What can take the focus with Tab, before the disabled, hidden and `tabindex="-1"` ones are left out. */
-const FOCUSABLE =
-  'a[href], button, input:not([type="hidden"]), select, textarea, [contenteditable]:not([contenteditable="false"]), [tabindex]';
-
-/** Tab reaches it: focusable, not disabled, not taken out of the tab order (Cally's other days), and shown. */
-function isTabbable(element: Element): element is HTMLElement {
-  return (
-    element instanceof HTMLElement &&
-    element.matches(FOCUSABLE) &&
-    !element.matches(':disabled') &&
-    element.getAttribute('tabindex') !== '-1' &&
-    isShown(element)
-  );
-}
-
-/** Drawn on the page: `checkVisibility()` where there is one, else no `hidden` and no `display: none` on the way up. */
-function isShown(element: HTMLElement): boolean {
-  if (typeof element.checkVisibility === 'function') {
-    return element.checkVisibility();
-  }
-  for (let node: HTMLElement | null = element; node; node = node.parentElement) {
-    if (node.hidden || getComputedStyle(node).display === 'none') {
-      return false;
-    }
-  }
-  return true;
-}
 
 /**
  * The frame of the date and time dialogs (BUG-014, Design Note "Visit form on iPhone: our own Date and time fields",
  * decision D1; layouts `date_dialog` and `time_dialog_start`): a centred white panel over a scrim with a grey title
  * ("Select date", "Select time"), the picker projected under it, and the text buttons **Cancel** and **OK** at the
- * bottom right. A `role="dialog"` labelled by its title, built like `ConfirmDialog`. It knows nothing about what is
- * picked: the field keeps the choice, writes it on `confirmed` and removes the dialog on either output.
+ * bottom right. A `role="dialog"` labelled by its title. The focus and the inert background come from `DialogFocus`,
+ * shared with `ConfirmDialog`. It knows nothing about what is picked: the field keeps the choice, writes it on
+ * `confirmed` and removes the dialog on either output.
  *
  * - **Focus** goes to the projected element marked `data-picker-focus` when it opens (the calendar's chosen day, the
  *   Hour wheel), else to the first thing Tab reaches. Tab wraps at both ends, through the shadow roots of a web
@@ -96,39 +70,28 @@ export class PickerDialog {
   protected readonly titleId = `app-picker-dialog-title-${nextId++}`;
 
   private readonly dialog = viewChild.required<ElementRef<HTMLElement>>('dialog');
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  /** The element that had the focus at the first render, before the dialog took it. */
-  private opener: Element | null = null;
-  /** The first render is done: until then there is nothing to pull the focus back to. */
-  private rendered = false;
-  /** The elements this dialog made inert, and only those (one that was inert already stays so). */
-  private readonly madeInert: HTMLElement[] = [];
-  /** Watches the elements around the dialog, so one added while it is open is made inert too. */
-  private outsideObserver: MutationObserver | undefined;
+  /** The inert background, the Tab wrap and the focus given back, as in `ConfirmDialog`. */
+  private readonly dialogFocus = new DialogFocus(
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+  );
   /** A second try at the opening focus, for a web component that draws itself after the dialog. */
   private focusRetry: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     afterNextRender(() => {
-      this.opener = document.activeElement;
-      this.rendered = true;
-      this.makeOutsideInert();
+      this.dialogFocus.open();
       this.focusStart();
-      if (!this.focusIsInside() || document.activeElement === this.dialog().nativeElement) {
+      if (
+        !this.dialogFocus.containsFocus() ||
+        document.activeElement === this.dialog().nativeElement
+      ) {
         this.focusRetry = setTimeout(() => this.focusStart());
       }
     });
 
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.focusRetry);
-      this.outsideObserver?.disconnect();
-      for (const element of this.madeInert) {
-        element.removeAttribute('inert');
-      }
-      const target = this.returnFocus() ?? this.opener;
-      if (target instanceof HTMLElement && target !== document.body && target.isConnected) {
-        target.focus();
-      }
+      this.dialogFocus.close(this.returnFocus());
     });
   }
 
@@ -142,11 +105,7 @@ export class PickerDialog {
 
   /** Focus that lands outside the dialog (a script, a click that got through) is brought back. */
   protected onFocusIn(event: FocusEvent): void {
-    if (!this.rendered) {
-      return;
-    }
-    const target = event.target;
-    if (target instanceof Node && !this.host.contains(target)) {
+    if (this.dialogFocus.isOutside(event)) {
       this.focusStart();
     }
   }
@@ -156,28 +115,8 @@ export class PickerDialog {
       event.preventDefault();
       event.stopPropagation();
       this.cancel();
-      return;
-    }
-    if (event.key !== 'Tab') {
-      return;
-    }
-
-    event.stopPropagation();
-    const items = tabbables(this.dialog().nativeElement);
-    if (items.length === 0) {
-      event.preventDefault();
-      return;
-    }
-    const first = items[0];
-    const last = items[items.length - 1];
-    const active = deepActiveElement();
-    const outside = !this.focusIsInside() || active === this.dialog().nativeElement;
-    if (event.shiftKey && (active === first || outside)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (active === last || outside)) {
-      event.preventDefault();
-      first.focus();
+    } else if (event.key === 'Tab') {
+      this.dialogFocus.wrapTab(event, this.dialog().nativeElement);
     }
   }
 
@@ -187,83 +126,8 @@ export class PickerDialog {
     const target =
       dialog.querySelector<HTMLElement>('[data-picker-focus]') ?? tabbables(dialog)[0] ?? dialog;
     target.focus();
-    if (!this.focusIsInside()) {
+    if (!this.dialogFocus.containsFocus()) {
       dialog.focus();
     }
   }
-
-  private focusIsInside(): boolean {
-    const active = document.activeElement;
-    return active !== null && this.host.contains(active);
-  }
-
-  private makeOutsideInert(): void {
-    const parents: HTMLElement[] = [];
-    for (let node: HTMLElement = this.host; node.parentElement; node = node.parentElement) {
-      if (node === document.body) {
-        break;
-      }
-      parents.push(node.parentElement);
-      for (const sibling of Array.from(node.parentElement.children)) {
-        this.makeInert(sibling);
-      }
-    }
-    // An element added beside the dialog or one of its ancestors while it is open (a banner, a toast) is outside too.
-    this.outsideObserver = new MutationObserver((records) => {
-      for (const record of records) {
-        record.addedNodes.forEach((added) => this.makeInert(added));
-      }
-    });
-    for (const parent of parents) {
-      this.outsideObserver.observe(parent, { childList: true });
-    }
-  }
-
-  /** Makes `node` inert when it is outside the dialog and not inert already, and remembers it. */
-  private makeInert(node: Node): void {
-    if (
-      node instanceof HTMLElement &&
-      !node.contains(this.host) &&
-      !this.host.contains(node) &&
-      !node.hasAttribute('inert')
-    ) {
-      node.setAttribute('inert', '');
-      this.madeInert.push(node);
-    }
-  }
-}
-
-/** The element with the focus, looked for inside open shadow roots (a day of Cally's calendar). */
-function deepActiveElement(): Element | null {
-  let active = document.activeElement;
-  while (active?.shadowRoot?.activeElement) {
-    active = active.shadowRoot.activeElement;
-  }
-  return active;
-}
-
-/**
- * What Tab reaches under `root`, in the order it reaches it: through open shadow roots, and through a slot to the
- * elements put in it (Cally's ‹ and › come before the month put in its `months` slot).
- */
-function tabbables(root: Element): HTMLElement[] {
-  const found: HTMLElement[] = [];
-  const visit = (element: Element): void => {
-    if (isTabbable(element)) {
-      found.push(element);
-    }
-    // A web component draws its own children through its slots, so its light children are reached from there.
-    if (element.shadowRoot) {
-      Array.from(element.shadowRoot.children).forEach(visit);
-      return;
-    }
-    if (element instanceof HTMLSlotElement) {
-      const assigned = element.assignedElements({ flatten: true });
-      (assigned.length > 0 ? assigned : Array.from(element.children)).forEach(visit);
-      return;
-    }
-    Array.from(element.children).forEach(visit);
-  };
-  Array.from(root.children).forEach(visit);
-  return found;
 }

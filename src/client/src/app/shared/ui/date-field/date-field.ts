@@ -67,7 +67,9 @@ export class DateField implements FormValueControl<string> {
   /** The ids of what describes the field (the page's error list), or `null`. */
   readonly describedBy = input<string | null>(null);
 
-  protected readonly textId = `app-date-field-text-${nextId++}`;
+  /** One number for this field's ids, so they don't depend on the order of the fields. */
+  private readonly uid = nextId++;
+  protected readonly textId = `app-date-field-text-${this.uid}`;
 
   /** The date dialog is open. */
   protected readonly open = signal(false);
@@ -93,7 +95,7 @@ export class DateField implements FormValueControl<string> {
     const min = this.minDate();
     return (choice > min ? choice : min) || this.today();
   });
-  protected readonly requiredId = `app-date-field-required-${nextId - 1}`;
+  protected readonly requiredId = `app-date-field-required-${this.uid}`;
   /** The page's label, "required" when it is, and the date: "Date required 12/09/2026". */
   protected readonly labelledBy = computed(() =>
     [this.labelId(), this.required() ? this.requiredId : null, this.textId]
