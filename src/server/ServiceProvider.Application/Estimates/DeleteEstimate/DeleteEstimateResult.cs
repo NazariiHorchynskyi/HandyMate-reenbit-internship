@@ -32,7 +32,7 @@ public enum DeleteEstimateStatus
     /// <summary>The Estimate and its Line items are deleted.</summary>
     Deleted,
 
-    /// <summary>The Estimate is not a Draft (<c>estimate.not_draft</c> on <c>id</c>); nothing was deleted.</summary>
+    /// <summary>The Estimate is not a Draft (<c>estimate.not_draft</c> on <c>id</c>) or its Job has an Invoice (<c>estimate.invoiced</c>); nothing was deleted.</summary>
     Invalid,
 
     /// <summary>The Estimate does not exist, was already deleted, or is another Provider's; the cases are never told apart.</summary>

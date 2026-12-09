@@ -64,6 +64,17 @@ function problem(status: number, code: ApiProblemDetailsCode): unknown {
 }
 
 /** What the server sends for an Estimate that is not Not approved: `400 validation.failed` with the code on `id`. */
+/** What the server sends for an Estimate whose Job has an Invoice (Design Note 5.1-T1): `estimate.invoiced` on `id`. */
+function invoiced(): unknown {
+  return {
+    type: 't',
+    title: 'x',
+    status: 400,
+    code: ApiProblemDetailsCode.Validation_failed,
+    errors: [{ field: 'id', code: ApiFieldErrorCode.Estimate_invoiced }],
+  };
+}
+
 function notRevisable(): unknown {
   return {
     type: 't',
@@ -351,6 +362,18 @@ describe('EstimateFormPage in revise mode', () => {
     revise.mockReturnValueOnce(throwError(() => notRevisable()));
     await openRevise();
     getEstimate.mockReturnValue(of(rejected({ status: EstimateStatus.Draft })));
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(text(root())).not.toContain("Couldn't save");
+    expect(revise).toHaveBeenCalledOnce();
+  });
+
+  it('estimate.invoiced closes the form to the Estimate screen with no banner', async () => {
+    revise.mockReturnValueOnce(throwError(() => invoiced()));
+    await openRevise();
 
     await tap(save(), 'Save');
     await settleAfterBack();

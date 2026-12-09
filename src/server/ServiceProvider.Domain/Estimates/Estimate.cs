@@ -186,6 +186,22 @@ public sealed class Estimate : IProviderOwned
     }
 
     /// <summary>
+    /// Throws <see cref="EstimateRuleException"/> with <see cref="EstimateRule.Invoiced"/> when the Estimate's Job has an Invoice
+    /// (Story 5.1, Design Note 5.1-T1): the Invoice is a copy of the approved Estimate, so after Cancel job and Move to Active the
+    /// Draft again can't be edited, deleted or revised. The handlers check it after <see cref="GuardDraft"/> or
+    /// <see cref="GuardRevisable"/>. Generate link is still allowed: it changes no item.
+    /// </summary>
+    /// <param name="jobHasInvoice">Whether the Estimate's Job has an Invoice.</param>
+    /// <exception cref="EstimateRuleException">The Job has an Invoice.</exception>
+    public static void GuardNotInvoiced(bool jobHasInvoice)
+    {
+        if (jobHasInvoice)
+        {
+            throw new EstimateRuleException(EstimateRule.Invoiced);
+        }
+    }
+
+    /// <summary>
     /// Revises a Not approved Estimate (Story 4.11, Design Note 4.11-T1): replaces its Line items as <see cref="Update"/> does
     /// (new ids, the order sent, the Provider's current tax name and rate, the money worked out again), makes it a Draft, clears
     /// <see cref="NotApprovedOn"/> (a Not approved Estimate has no <see cref="ApprovedOn"/>), sets <see cref="LinkExpiresAt"/> to <paramref name="utcNow"/> +

@@ -127,9 +127,14 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
     // Tracked, through the isolation filter; the owned Visits load with their Job, and so does its Estimate (with its Line
     // items), which Cancel and MoveToActive change in the same save (Story 4.1), and its Invoice (with its Line items), which the
     // delete guard reads and Remove deletes (Story 5.1). A Visit added to or removed from the Job is
-    // inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it.
+    // inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it. Split queries: the Visits and
+    // both documents' Line items in one query would return Visits x Estimate items x Invoice items rows (review of PR #490).
     public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) =>
-        dbContext.Jobs.Include(job => job.Estimate).Include(job => job.Invoice).SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
+        dbContext.Jobs
+            .Include(job => job.Estimate)
+            .Include(job => job.Invoice)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
 
     // Archived Customers count: a Job can be added for one (Design Note 3.1-T1a, decision D2).
     public Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken) =>

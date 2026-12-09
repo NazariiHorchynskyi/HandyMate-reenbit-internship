@@ -28,6 +28,10 @@ internal sealed class EstimateRepository(AppDbContext dbContext) : IEstimateRepo
     // The Line items are owned, so the next save deletes them with the Estimate; the Job (if tracked) is left without one.
     public void Remove(Estimate estimate) => dbContext.Estimates.Remove(estimate);
 
+    // Through the isolation filter: the Estimate is the Provider's own, so its Job's Invoice is too.
+    public Task<bool> JobHasInvoiceAsync(Guid jobId, CancellationToken cancellationToken) =>
+        dbContext.Invoices.AnyAsync(invoice => invoice.JobId == jobId, cancellationToken);
+
     // Through the isolation filter; archived Customers count (a Job can be made for one).
     public Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken) =>
         dbContext.Customers.SingleOrDefaultAsync(customer => customer.Id == customerId, cancellationToken);
