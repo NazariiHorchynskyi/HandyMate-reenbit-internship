@@ -46,8 +46,8 @@ import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { EstimateService } from '../estimate.service';
 import { DocumentComment } from '../../../shared/documents/document-comment/document-comment';
-import { EstimateFooter } from '../estimate-footer/estimate-footer';
-import { EstimateLinkField } from '../estimate-link-field/estimate-link-field';
+import { DocumentFooter } from '../../../shared/documents/document-footer/document-footer';
+import { DocumentLinkField } from '../../../shared/documents/document-link-field/document-link-field';
 import {
   DocumentSheet,
   DocumentSheetCompany,
@@ -86,8 +86,8 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
   imports: [
     Banner,
     DocumentComment,
-    EstimateFooter,
-    EstimateLinkField,
+    DocumentFooter,
+    DocumentLinkField,
     DocumentSheet,
     ScreenContent,
     ScreenSkeleton,
@@ -136,14 +136,14 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
             />
             <!-- After a refused copy: under the sheet, so it scrolls with the page (QA fixes, R3). -->
             @if (copyFailed() && v.status === draft && v.link; as link) {
-              <app-estimate-link-field class="link-field" [link]="link" />
+              <app-document-link-field class="link-field" [link]="link" />
             }
           }
         </ng-template>
       </app-screen-state>
     </div>
     @if (view(); as v) {
-      <app-estimate-footer
+      <app-document-footer
         [status]="v.status"
         [link]="v.link"
         [worksUntil]="v.worksUntil"
@@ -173,8 +173,8 @@ export class EstimatePage {
   private readonly origin = originOf(openingStateOf(this.router, inject(Location)), this.jobId);
 
   private readonly failureBanner = viewChild<Banner>('failureBanner');
-  private readonly footer = viewChild(EstimateFooter);
-  private readonly linkField = viewChild(EstimateLinkField);
+  private readonly footer = viewChild(DocumentFooter);
+  private readonly linkField = viewChild(DocumentLinkField);
 
   protected readonly draft = EstimateStatus.Draft;
 

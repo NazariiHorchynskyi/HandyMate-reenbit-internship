@@ -8,9 +8,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { EstimateStatus } from '../../../api/generated/api-client';
-import { Icon } from '../../../shared/ui/icon/icon';
-import { Spinner } from '../../../shared/ui/spinner/spinner';
-import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
+import { Icon } from '../../ui/icon/icon';
+import { Spinner } from '../../ui/spinner/spinner';
+import { StickyActionBar } from '../../ui/sticky-action-bar/sticky-action-bar';
 
 /** Which footer the Estimate shows. */
 type FooterKind = 'generate' | 'copy' | 'revise' | null;
@@ -27,7 +27,7 @@ type FooterKind = 'generate' | 'copy' | 'revise' | null;
  * The page places it as the last child of its column, so the bar sits at the bottom of a short screen.
  */
 @Component({
-  selector: 'app-estimate-footer',
+  selector: 'app-document-footer',
   imports: [Icon, Spinner, StickyActionBar],
   template: `
     @switch (kind()) {
@@ -71,10 +71,10 @@ type FooterKind = 'generate' | 'copy' | 'revise' | null;
       }
     }
   `,
-  styleUrl: './estimate-footer.scss',
+  styleUrl: './document-footer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EstimateFooter {
+export class DocumentFooter {
   readonly status = input.required<EstimateStatus>();
   /** The full link while it works; `null` when there is none or it expired. */
   readonly link = input<string | null>(null);
