@@ -589,3 +589,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t2-invoice-screen.md`
   summary: `shared/documents/document-sheet/document-sheet.scss` is over the Angular component style budget (6.36 kB against the 5 kB warning limit in `angular.json`); split its sections into partials or child components, or raise the budget on purpose, before it reaches the error limit.
   evidence: `npm run build` warns "document-sheet.scss exceeded maximum budget. Budget 5.00 kB was not met by 1.36 kB with a total of 6.36 kB." The file was already over the limit before 5.3-T2, which added about 150 bytes (the end slot). `customer-estimate-page.scss` (6.28 kB) and `company-profile-form.scss` (5.50 kB) give the same warning. A warning only: `npm run check` passes.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-3-t2-invoice-screen.md`
+  summary: The Generate link and Copy link logic (`generate()`, `copyLink()`, the `generating`, `failed` and `copyFailed` states, and the focus moves after them) is repeated in `features/estimates/estimate-page/estimate-page.ts` and `features/invoices/invoice-page/invoice-page.ts`; move it into one shared helper in `shared/documents/` when Story 5.7 (Edit invoice) or 8.9 (Paid in cash) next changes this logic.
+  evidence: 5.3-T2 review (triage row 14): the Invoice screen was built as the Estimate screen's twin per Design Note 5.3-T2, and only `readsAgainAfterGenerate` and `worksUntilOf` were shared, so a change to the link flow must be made in both pages or they drift apart.
