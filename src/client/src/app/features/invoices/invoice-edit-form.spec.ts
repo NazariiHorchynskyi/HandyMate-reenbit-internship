@@ -384,6 +384,20 @@ describe('DocumentFormPage: the Edit invoice form', () => {
     );
   });
 
+  it('a direct URL of the form of an Invoice deleted elsewhere (404) leaves for the Job, with no form and no "Couldn\'t load"', async () => {
+    readInvoice.mockReturnValue(
+      throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+    );
+
+    await harness.navigateByUrl(EDIT_URL);
+    await settle();
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(button('Save')).toBeNull();
+    expect(text(root())).not.toContain("Couldn't load");
+  });
+
   describe('Line items', () => {
     function picker(): HTMLElement | null {
       return root().querySelector<HTMLElement>('app-item-picker');
@@ -634,6 +648,32 @@ describe('DocumentFormPage: the Edit invoice form', () => {
       expect(url()).toBe(EDIT_URL);
     });
 
+    it('a 404 (deleted elsewhere) leaves for where the Invoice was opened from, with no banner', async () => {
+      update.mockReturnValueOnce(
+        throwError(() => problem(404, ApiProblemDetailsCode.Resource_not_found)),
+      );
+      await openEdit();
+      await changeQuantity();
+      readJob.mockReturnValue(of(estimateJob()));
+
+      await tap(save(), 'Save');
+      await settleAfterBack();
+
+      expect(url()).toBe(JOB_URL);
+      expect(text(root())).not.toContain("Couldn't save");
+    });
+
+    it('opened from the Invoices list, Save returns to the Invoice screen, which keeps "‹ Invoices"', async () => {
+      await openEdit({ label: 'Invoices', url: LIST_URL });
+      await changeQuantity();
+
+      await tap(save(), 'Save');
+      await settleAfterBack();
+
+      expect(url()).toBe(INVOICE_URL);
+      expect(headerBack(root(), 'Invoices')).not.toBeNull();
+    });
+
     it('invoice.not_pending closes the form, and the Invoice reads again, now without Edit and with no banner', async () => {
       update.mockReturnValueOnce(throwError(() => notPending()));
       await openEdit();
@@ -668,6 +708,16 @@ describe('DocumentFormPage: the Edit invoice form', () => {
         expect(url(), close).not.toBe(EDIT_URL);
       }
       expect(update).not.toHaveBeenCalled();
+    });
+
+    it('opened from the Invoices list, Cancel returns to the Invoice screen, which keeps "‹ Invoices"', async () => {
+      await openEdit({ label: 'Invoices', url: LIST_URL });
+
+      await tap(button('Cancel'), 'Cancel');
+      await settleAfterBack();
+
+      expect(url()).toBe(INVOICE_URL);
+      expect(headerBack(root(), 'Invoices')).not.toBeNull();
     });
 
     it('with changes, Cancel asks "Discard changes?" with Keep editing first; Keep editing stays, Discard closes and sends nothing', async () => {
