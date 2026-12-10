@@ -809,7 +809,7 @@ describe('DocumentFormPage', () => {
   }
 
   // Design Note 5.2-T2: a Job with an Invoice takes no Estimate (canAddEstimate's hasInvoice).
-  it('opened on an Active Job with an Invoice and no Estimate goes back to the Job with no sheet and no Save', async () => {
+  it('opened on an Active Job with an Invoice and no Estimate goes back to the Job with no sheet and no Save, and the toast "This job already has an invoice."', async () => {
     const invoiced = estimateJob({
       invoice: {
         id: 'i-9',
@@ -831,6 +831,7 @@ describe('DocumentFormPage', () => {
     expect(root().querySelector('app-document-sheet')).toBeNull();
     expect(controlsNamed(root(), 'Save')).toHaveLength(0);
     expect(create).not.toHaveBeenCalled();
+    expect(toast()).toBe('This job already has an invoice.');
   });
 
   it('when the navigation away from a Job with an Estimate does not happen, shows "Couldn\'t load…"; Try again reads the Job again', async () => {
@@ -891,6 +892,33 @@ describe('DocumentFormPage', () => {
     expect(url()).toBe(JOB_URL);
     expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
     expect(create).toHaveBeenCalledOnce();
+  });
+
+  it('Reload of the conflict banner on a Job that now has an Invoice goes back to the Job with the toast "This job already has an invoice."', async () => {
+    const invoiced = estimateJob({
+      invoice: {
+        id: 'i-9',
+        number: 'I-0001',
+        status: InvoiceStatus.Pending,
+        createdOn: '2026-12-01',
+        total: 275,
+        version: 0,
+      },
+    });
+    create.mockReturnValueOnce(throwError(changedElsewhere));
+    await openForm();
+    await giveItems();
+    await tap(save(), 'Save');
+    readJob.mockReturnValue(of(invoiced));
+    jobScreenGet.mockReturnValue(of(invoiced));
+
+    await tap(button('Reload'), 'Reload');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    expect(create).toHaveBeenCalledOnce();
+    expect(toast()).toBe('This job already has an invoice.');
   });
 
   it('Reload of the conflict banner keeps the banner when the profile cannot be read, but still opens the Estimate the Job has', async () => {

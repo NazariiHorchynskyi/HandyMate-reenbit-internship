@@ -1447,8 +1447,13 @@ function awayTargetOf(job: JobResponse, kind: DocumentKind): AwayTarget | null {
   if (canAddEstimate(job.status, !!job.estimate, !!job.invoice)) {
     return null;
   }
-  return job.status === JobStatus.Active && job.estimate
-    ? { kind: 'estimate', id: job.estimate.id }
+  if (job.status === JobStatus.Active && job.estimate) {
+    return { kind: 'estimate', id: job.estimate.id };
+  }
+  // An Active Job with an Invoice and no Estimate says why, as the Estimate form's Save refusal (`job.invoiced`) and
+  // the Invoice form's open do; a Canceled or Completed one does not.
+  return job.status === JobStatus.Active && job.invoice
+    ? { kind: 'job', toast: ERROR_MESSAGES[ApiProblemDetailsCode.Job_invoiced] }
     : { kind: 'job' };
 }
 

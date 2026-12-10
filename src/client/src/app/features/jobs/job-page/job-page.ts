@@ -638,8 +638,14 @@ export class JobPage {
     this.focusAfterRead = this.job.reload();
   }
 
-  /** **Add estimate**: the new Estimate form of this Job. */
+  /**
+   * **Add estimate**: the new Estimate form of this Job. Nothing while the Job is read again or an action is on its way
+   * (`busy`), as **Add invoice** and the Job menu: the form would open on a Job that is about to change.
+   */
   protected addEstimate(): void {
+    if (this.busy()) {
+      return;
+    }
     void this.router.navigate(['estimates', 'new'], { relativeTo: this.route });
   }
 
