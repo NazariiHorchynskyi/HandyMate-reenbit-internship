@@ -13,17 +13,11 @@ param adminGroupName string
 @description('Object ID of that group.')
 param adminGroupObjectId string
 
-@description('Emails that receive the "free amount remaining" alert.')
+@description('Emails that receive the notifications of the action group.')
 param alertEmails string[]
 
 @description('Name of the action group for alerts.')
 param actionGroupName string
-
-@description('Name of the "free amount remaining" metric alert.')
-param freeAmountAlertName string
-
-@description('False skips the alert. A new database offers the free amount metrics only some time after it is created, and until then Azure rejects the alert.')
-param createFreeAmountAlert bool
 
 @description('Tags for every resource.')
 param tags object
@@ -62,24 +56,18 @@ resource database 'Microsoft.Sql/servers/databases@2023-08-01' = {
   name: databaseName
   location: location
   tags: tags
+  // Basic (5 DTU): about $5 a month, always online, no pause and no cold start. 5 DTU is slow, so migrations can take longer.
   sku: {
-    name: 'GP_S_Gen5_2'
-    tier: 'GeneralPurpose'
-    family: 'Gen5'
-    capacity: 2
+    name: 'Basic'
+    tier: 'Basic'
+    capacity: 5
   }
   properties: {
-    // Free tier: 100,000 vCore seconds, 32 GB data and 32 GB backup storage per month.
-    useFreeLimit: true
-    // At the monthly limit the database pauses until the 1st of next month instead of billing.
-    // Changing this to BillOverUsage can't be undone, so it is not a parameter.
-    freeLimitExhaustionBehavior: 'AutoPause'
-    minCapacity: json('0.5')
-    maxSizeBytes: 34359738368
+    // Basic holds at most 2 GB. A bigger database can't move to it.
+    maxSizeBytes: 2147483648
     collation: 'SQL_Latin1_General_CP1_CI_AS'
     requestedBackupStorageRedundancy: 'Local'
     zoneRedundant: false
-    // The free tier pauses after a fixed 15 minutes without activity; autoPauseDelay isn't set.
   }
 }
 
@@ -96,43 +84,6 @@ resource actionGroup 'Microsoft.Insights/actionGroups@2023-01-01' = {
         name: 'email-${i}'
         emailAddress: email
         useCommonAlertSchema: true
-      }
-    ]
-  }
-}
-
-// Emails the team when less than 10% (10,000 vCore seconds) of the monthly free amount is left.
-resource freeAmountAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (createFreeAmountAlert) {
-  name: freeAmountAlertName
-  location: 'global'
-  tags: tags
-  properties: {
-    description: 'Less than 10% of the monthly free vCore seconds is left. At 0 the database pauses until the 1st of next month.'
-    severity: 2
-    enabled: true
-    scopes: [
-      database.id
-    ]
-    evaluationFrequency: 'PT1H'
-    windowSize: 'PT1H'
-    autoMitigate: true
-    criteria: {
-      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
-      allOf: [
-        {
-          criterionType: 'StaticThresholdCriterion'
-          name: 'FreeAmountRemaining'
-          metricNamespace: 'Microsoft.Sql/servers/databases'
-          metricName: 'free_amount_remaining'
-          operator: 'LessThan'
-          threshold: 10000
-          timeAggregation: 'Minimum'
-        }
-      ]
-    }
-    actions: [
-      {
-        actionGroupId: actionGroup.id
       }
     ]
   }

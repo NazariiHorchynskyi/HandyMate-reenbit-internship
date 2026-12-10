@@ -87,7 +87,7 @@ Nothing in the application changes; what moves is the database resource and the 
 
 4. **Basic settings.** In `sql.bicep` the SKU is `{ name: 'Basic', tier: 'Basic', capacity: 5 }` (no `family`); `useFreeLimit`, `freeLimitExhaustionBehavior` and `minCapacity` are removed; `maxSizeBytes` is `2147483648`. `budgetAmount` goes from 5 to 10 in `main.bicep` and `staging.bicepparam`, so the 80% and 100% budget emails do not fire in the first month.
 
-5. **Documents.** The README, the Azure SQL row of `.claude/rules/infrastructure.md` and the staging design note stop saying that the database is free or pauses: resource table, "Free-tier rules" (renamed and shortened), "Verify", the second one-time step (the free amount alert) and its renumbering, and the `--parameters createFreeAmountAlert=false` line in the deploy command, which would otherwise fail on an unknown parameter.
+5. **Documents.** The README, the Azure SQL row of `.claude/rules/infrastructure.md` and the staging design note stop saying that the database is free or pauses: resource table, "Free-tier rules" (renamed and shortened), "Verify", the second one-time step, which keeps its number and becomes the one-time move of the existing database to Basic (so the step references in `main.bicep` and `staging.bicepparam` stay valid), and the `--parameters createFreeAmountAlert=false` line in the deploy command, which would otherwise fail on an unknown parameter.
 
 ## 5. Risks and impact
 
