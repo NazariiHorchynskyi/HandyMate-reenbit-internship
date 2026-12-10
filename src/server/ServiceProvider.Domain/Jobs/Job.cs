@@ -74,7 +74,7 @@ public sealed class Job : IProviderOwned
 
     /// <summary>
     /// The Job's one Invoice (Story 5.1), or null. Set by <see cref="Invoices.Invoice.CreateFromEstimate"/> and <see cref="Invoices.Invoice.Create"/>; <see cref="Cancel"/>
-    /// and <see cref="MoveToActive"/> change its status in the same save (Story 5.4), and it never raises <see cref="Version"/>. It is loaded only when a caller asks for it.
+    /// and <see cref="MoveToActive"/> change its status in the same save (Story 5.4), which raises the Invoice's own Version, never the Job's <see cref="Version"/>. It is loaded only when a caller asks for it.
     /// </summary>
     public Invoice? Invoice { get; private set; }
 

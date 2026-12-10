@@ -55,7 +55,7 @@ context:
 **Execution:**
 - [x] `Invoice.cs`, `Job.cs` (+ comments in `InvoiceStatus.cs`, `JobRepository.cs` if stale) -- the cascade -- commit C, then server tests
 - [x] `EstimateReader.cs`, `estimate-page.ts`/`.scss`, `estimate-footer.ts` -- the Estimate screen -- commit D, then server and client tests
-- [ ] `.claude/rules/server.md`, `.claude/rules/client.md` -- one line each (Invoice Cancel/Reactivate and the cascade; the Estimate screen's invoiced line) -- own last commit by exact path
+- [x] `.claude/rules/server.md`, `.claude/rules/client.md` -- one line each (Invoice Cancel/Reactivate and the cascade; the Estimate screen's invoiced line) -- own last commit by exact path
 
 **Acceptance Criteria:**
 - Given commits C and D, when `dotnet test ServiceProvider.slnx` runs, then 0 failed (11 skipped as before).
@@ -68,7 +68,7 @@ context:
 - C also updates the 5.1-T1 Domain test `A_Job_with_a_Draft_Estimate_and_a_Pending_Invoice_after_Cancel_and_Move_to_Active_…`: the Invoice's version is now 2 after Cancel and Move to Active (it pinned the old "stays Pending" behaviour).
 - `Invoice.Cancel` and `Reactivate` stay `public`: the committed Domain tests call them directly.
 - `EstimateFooter` got `canRevise` (default true); the page passes `!v.invoiced`. The grey line uses the `load-error` grey (`--color-ink-secondary`), body text, above the chip. No mockups exist for 5.4.
-- The `.claude/rules/` lines are left for the task's own last commit, after bmad-review, by exact path.
+- The `.claude/rules/` lines are the task's own last commit, after bmad-review and its fixes, by exact path.
 - The three tests that passed at once (Paid API, Invoice row, Approved/Canceled with no line) are unchanged.
 
 ## Spec Change Log

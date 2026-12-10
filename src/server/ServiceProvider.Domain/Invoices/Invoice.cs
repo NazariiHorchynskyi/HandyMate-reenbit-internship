@@ -258,7 +258,9 @@ public sealed class Invoice : IProviderOwned
     /// <summary>
     /// Brings a Canceled Invoice back to Pending when its Job moves back to Active (Story 5.4, Design Note 5.4-T1); called only by
     /// the Job's status cascade. The link stays stopped (<see cref="LinkExpiresAt"/> null) until <see cref="GenerateLink"/>, which
-    /// keeps the token; <see cref="Version"/> rises by 1. Any other status is left as it is.
+    /// keeps the token; <see cref="Version"/> rises by 1. Any other status is left as it is. Every Canceled Invoice comes back, as
+    /// only the Job cancels one today: a later story that lets the Provider cancel an Invoice on its own must tell the two apart
+    /// here, and the one that stores the Customer's rejection (date, comment) must clear it here, as Estimate.Reactivate does.
     /// </summary>
     public void Reactivate()
     {
