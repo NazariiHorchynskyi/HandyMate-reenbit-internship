@@ -1,5 +1,5 @@
 import { EstimateStatus } from '../../api/generated/api-client';
-import { StatusFamily } from '../ui/status-chip/status-chip';
+import { StatusFamily, UNKNOWN_STATUS_LOOK } from '../ui/status-chip/status-chip';
 
 /** How an Estimate status shows: its word and the chip family of its colour (DESIGN.md "Status chip"). */
 export interface EstimateStatusLook {
@@ -21,11 +21,11 @@ export const ESTIMATE_STATUSES: Readonly<Record<EstimateStatus, EstimateStatusLo
 
 /**
  * The look of `status`; any value that is not one of the four (another case, a name every object has such as
- * `toString`) throws "Unknown estimate status: <value>".
+ * `toString`) gets `UNKNOWN_STATUS_LOOK`, so a status the client does not know yet never fails a screen.
  */
 export function estimateStatusLook(status: string): EstimateStatusLook {
   if (!Object.hasOwn(ESTIMATE_STATUSES, status)) {
-    throw new Error(`Unknown estimate status: ${status}`);
+    return UNKNOWN_STATUS_LOOK;
   }
   return ESTIMATE_STATUSES[status as EstimateStatus];
 }

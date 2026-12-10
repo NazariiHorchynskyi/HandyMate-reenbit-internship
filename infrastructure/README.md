@@ -9,11 +9,11 @@ Infrastructure as code for the ServiceProvider staging environment.
 | API Container App | `ca-service-provider-api` | 0.25 vCPU / 0.5 GiB, 0–1 replicas, HTTPS only |
 | Web Container App (Angular on nginx) | `ca-service-provider-web` | 0.25 vCPU / 0.5 GiB, 0–1 replicas, HTTPS only |
 | Migrator job | `caj-service-provider-migrator` | manual trigger |
-| Azure SQL server + database | `sql-service-provider-<suffix>` / `serviceprovider` | free tier, General Purpose serverless, pauses at the monthly limit |
+| Azure SQL server + database | `sql-service-provider-<suffix>` / `serviceprovider` | Basic (5 DTU), about $5 a month, always online (no pause, no cold start), 2 GB at most |
 | Key Vault | `kv-svcprov-<suffix>`; RSA key `data-protection` (wrap and unwrap only) | Standard, RBAC |
 | File storage (Company logos, Photos and documents) | `stsvcprov<suffix>` | StorageV2 LRS, private `logos`, `photos` and `documents` containers, no shared keys |
 | Email (Azure Communication Services) | `acs-service-provider`, `ecs-service-provider`, domain `AzureManagedDomain` | Pay per email (cents on staging); Azure-managed sending domain `<id>.azurecomm.net`, sender `DoNotReply`; the API signs in with its identity, no key |
-| Alerts | `ag-service-provider`, `alert-service-provider-free-amount-low`, `budget-service-provider` | free |
+| Alerts | `ag-service-provider` (no alert uses it for now), `budget-service-provider` ($10 a month; emails at 80% and 100%) | free |
 
 `<suffix>` is a stable 6-character hash of the resource group, because those names must be globally unique.
 
@@ -52,13 +52,15 @@ infrastructure/
 | --- | --- |
 | `SP_ADMIN_GROUP_NAME` | Display name of the developer group: `sg-intern-team3-dev` |
 | `SP_ADMIN_GROUP_OBJECT_ID` | Its object ID (`az ad group show --group sg-intern-team3-dev --query id -o tsv`) |
-| `SP_ALERT_EMAILS` | Comma-separated emails for the budget and database alerts, for example `a@reenbit.com,b@reenbit.com` (1–50 addresses) |
+| `SP_ALERT_EMAILS` | Comma-separated emails for the budget notifications and the action group, for example `a@reenbit.com,b@reenbit.com` (1–50 addresses) |
 | `SP_GHCR_USERNAME` | GitHub account that owns the read-only pull token (step 1), the same as `properties.configuration.registries[0].username` of the running apps. Required; set it locally only |
 | `SP_API_IMAGE`, `SP_WEB_IMAGE`, `SP_MIGRATOR_IMAGE` | The images that run now (commands below). Required: a deployment sets the apps to these values, so without them it would stop with an error instead of putting the apps back on old images |
 
 ## Check and deploy
 
 > **Run the Bicep deployment before the first CI deploy that contains the Company logo (Story 1.7).** CI changes only the images. The `logos` container and the web app's `BLOB_ORIGIN` setting come only from Bicep, and the new web image refuses to start without `BLOB_ORIGIN`, so a CI deploy before the Bicep run fails.
+
+If the database is still on the free tier, do step 2 under "One-time steps after the first deployment" first: this deployment changes its SKU, and Azure can refuse that while the free offer is on.
 
 From the repository root (bash):
 
@@ -75,11 +77,8 @@ export SP_MIGRATOR_IMAGE="$(az containerapp job show -g ServiceProvider -n caj-s
 
 az bicep lint --file infrastructure/main.bicep
 az deployment group what-if --resource-group ServiceProvider --template-file infrastructure/main.bicep --parameters infrastructure/staging.bicepparam
-az deployment group create  --resource-group ServiceProvider --template-file infrastructure/main.bicep --parameters infrastructure/staging.bicepparam --name service-provider-staging \
-  --parameters createFreeAmountAlert=false
+az deployment group create  --resource-group ServiceProvider --template-file infrastructure/main.bicep --parameters infrastructure/staging.bicepparam --name service-provider-staging
 ```
-
-`createFreeAmountAlert=false` is for the first deployment only. A new database offers just a few metrics at first, and Azure rejects the "free amount remaining" alert with `Couldn't find a metric named free_amount_remaining` until that metric is available. Step 3 below turns the alert on.
 
 `what-if` must show only the resources above, all in `swedencentral`, and no Azure Policy violations. The outputs (`az deployment group show --resource-group ServiceProvider --name service-provider-staging --query properties.outputs`) list the API and web URLs, the SQL server and the names used below.
 
@@ -106,16 +105,25 @@ This needs the role assignments: deploy with `createRoleAssignments=true` (the d
 
    Every deployment sets the images to the parameter values again. CI changes only the images (`az containerapp update`), not the rest, so read the current images from Azure before each Bicep deployment ("Check and deploy").
 
-### 2. Turn on the free amount alert
+### 2. Move the database from the free tier to Basic (once, for staging as it exists now)
 
-Some time after the database is created, check that it offers the metric (no output means not yet):
+Staging was created with the free serverless database. A new environment gets Basic from its first deployment and skips this step; delete this step from the README once staging is on Basic. The order is a precaution: turn the free offer off as its own update before the service tier changes (Microsoft's guide says so for Hyperscale and Business Critical; for Basic only community answers confirm it).
 
-```bash
-az monitor metrics list-definitions --resource "$(az sql db show -g ServiceProvider -s <sqlServerName> -n serviceprovider --query id -o tsv)" \
-  --query "[?name.value=='free_amount_remaining'].name.value" -o tsv
-```
+1. Check before anything irreversible. `az sql db list-usages -g ServiceProvider -s <sqlServerName> -n serviceprovider -o table` shows `Database Size` well under 2 GB (`2147483648` bytes), the most Basic holds. Run the `what-if` from "Check and deploy" (it only reads) and confirm it shows the database changing in place and no Azure Policy violation: step 2 cannot be undone.
+2. Turn the free offer off. The database stays the same serverless database; only its billing changes. This cannot be undone:
 
-In Git Bash, set `MSYS_NO_PATHCONV=1` first, or it rewrites the resource ID as a Windows path. Once the command prints `free_amount_remaining`, deploy again without `createFreeAmountAlert=false` (the default is `true`). Only the alert is added.
+   ```bash
+   az sql db update -g ServiceProvider -s <sqlServerName> -n serviceprovider --use-free-limit false
+   ```
+
+3. Deploy as in "Check and deploy", right after step 2: until then the database is billed as serverless. `what-if` shows the database changing in place (`sku.name` to `Basic`, `maxSizeBytes` to 2 GB) and the budget amount. Connections drop for a moment while the SKU changes; the data and the database users stay. The automatic backups give a 7-day restore point. If Azure refuses the change, do not recreate the database: read the error, fix it and run the deployment again; the data stays. If Azure ever recreated the database anyway, restore it from a backup, or create the database users of the API and migrator identities again.
+4. Delete the old alert. Bicep never deletes a resource that was removed from the template, and the "free amount remaining" metric does not exist on Basic:
+
+   ```bash
+   az monitor metrics alert delete -g ServiceProvider -n alert-service-provider-free-amount-low
+   ```
+
+5. Run the checks in "Verify". The action group `ag-service-provider` stays; no alert uses it for now.
 
 ### 3. Let GitHub Actions deploy
 
@@ -198,18 +206,17 @@ az containerapp job start -g ServiceProvider -n caj-service-provider-migrator
 az containerapp job execution list -g ServiceProvider -n caj-service-provider-migrator -o table
 ```
 
-The job connects with its managed identity and applies pending migrations; if the database is paused, the first connection wakes it.
+The job connects with its managed identity and applies pending migrations. On 5 DTU they can take longer than on the free tier.
 
-## Free-tier rules
+## Cost rules
 
-- The database gets 100,000 vCore seconds a month (about 55 hours at 0.5 vCores). At 0 it **pauses until the 1st of next month**; the alert emails the team at 10% left. Don't change `freeLimitExhaustionBehavior` to `BillOverUsage`: it can't be undone.
-- The database pauses after 15 minutes without connections. Close SQL tools when you're done, and never point a frequent health probe at the database.
-- The web app and the API scale to zero; the first visit after idle time waits for their replicas (and maybe the database) to start. All three containers share the subscription's monthly Container Apps grant.
-- The budget (5 by default) emails the team at 80% and 100%. Anything above cents means something left its free amount.
+- The database is Basic (5 DTU): about $5 a month, always online, 2 GB at most. A bigger database needs Standard. It cannot go back to the free offer.
+- The web app and the API scale to zero; the first visit after idle time waits for their replicas to start. All three containers share the subscription's monthly Container Apps grant.
+- The budget (10 by default) emails the team at 80% and 100%. About 5 of it is the database; anything much above that means something left its free amount.
 
 ## Verify
 
-- `az sql db show -g ServiceProvider -s <sqlServerName> -n serviceprovider --query "{free:useFreeLimit, atLimit:freeLimitExhaustionBehavior, status:status}"` shows `true`, `AutoPause`, and `Paused` 15 minutes after the last connection.
+- `az sql db show -g ServiceProvider -s <sqlServerName> -n serviceprovider --query "{sku:sku.name, status:status}"` shows `Basic` and `Online`, and `Online` again 15 minutes after the last connection.
 - `curl -I http://<api fqdn>` and `curl -I http://<web fqdn>` redirect to HTTPS.
 - With the real web image: a deep link such as `https://<web fqdn>/sign-up` returns 200 with `index.html`, `https://<web fqdn>/config.json` contains the API URL, `https://<web fqdn>/api/status` returns 404, and the response carries `Strict-Transport-Security` (`max-age=300` on staging) and a `Content-Security-Policy` whose `connect-src` names the API.
 - `curl -I https://<api fqdn>/api/status` shows no `Strict-Transport-Security` until the API reads `X-Forwarded-Proto` from the ingress (staging then uses 5 minutes, Production a year).
@@ -219,7 +226,7 @@ The job connects with its managed identity and applies pending migrations; if th
 - Signing in to SQL with a SQL login fails; a member of the developer group can sign in with Entra ID.
 - `az role assignment list --all --assignee <identity principal id> -o table` shows only: API: Key Vault Secrets User (vault), Storage Blob Data Contributor (file storage account), Communication and Email Service Owner (the Communication Services resource), Key Vault Crypto User (the key `data-protection`, assigned by an administrator); web and migrator: Key Vault Secrets User (the `ghcr-pull-token` secret, once the registry is on); the deploy identity: Container Apps Contributor and Container Apps Jobs Contributor on the resource group (assigned by an administrator).
 - A confirmation link made before the API scaled to zero (or before `az containerapp revision restart`) still confirms; `az keyvault key show --vault-name <keyVaultName> --name data-protection --query "{ops:key.keyOps, enabled:attributes.enabled}"` shows only `wrapKey` and `unwrapKey`.
-- After a few days, Cost Management shows only cents for the resource group.
+- After a few days, Cost Management shows about $5 a month for SQL Database and only cents for the rest of the resource group.
 
 ## Tear down
 

@@ -1,10 +1,9 @@
 @use 'breakpoints' as *;
 @use 'fields' as *;
-@use 'search-field';
 
 // layouts/choose-customer/choose_customer_*_360.png (Design Note 3.2-T2a): a whole screen over the New Job sheet,
 // "‹ New job" and the title, the search, the rows, and New customer at the bottom. The New customer sheet opens over
-// it (same z-index as the sheet, later in the DOM). The search field, with its Clear search cross, is _search-field.scss.
+// it (same z-index as the sheet, later in the DOM). The search field is the shared `app-search-field`.
 :host {
   display: contents;
 }
@@ -36,10 +35,6 @@
   @include desktop-up {
     padding-inline: var(--spacing-margin-desktop);
   }
-}
-
-.label {
-  @include field-label;
 }
 
 // "11 customers" under the search.

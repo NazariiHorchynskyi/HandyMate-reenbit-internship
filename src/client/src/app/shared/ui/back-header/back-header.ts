@@ -8,7 +8,7 @@ import { Icon } from '../icon/icon';
  * (no screen uses it now: the Job screen uses the shell's ← Back since 27 Nov); without it, a button that emits `back` (Choose customer, which has no
  * route). The chevron is hidden from screen readers, so the control's name is the word.
  *
- * The shell's own screen header (`layout/provider-shell/screen-header/`) is another component and does not change.
+ * The shell's own screen header (the shell's `ScreenHeader`) is another component and does not change.
  */
 @Component({
   selector: 'app-back-header',

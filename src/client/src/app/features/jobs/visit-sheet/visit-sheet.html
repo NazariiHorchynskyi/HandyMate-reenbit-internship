@@ -53,65 +53,51 @@
         }
 
         <div>
-          <label class="label" for="visit-date">Date <span aria-hidden="true">*</span></label>
-          <div class="box">
-            <input
-              id="visit-date"
-              class="input picker"
-              type="date"
-              [formField]="form.date"
-              [attr.min]="minDate()"
-              [attr.aria-invalid]="dateErrors().length > 0 ? 'true' : null"
-              [attr.aria-describedby]="dateErrors().length > 0 ? 'visit-date-error' : null"
-            />
-            <app-icon class="box-icon" name="calendar" />
-          </div>
+          <label class="label" id="visit-date-label" for="visit-date"
+            >Date <span aria-hidden="true">*</span></label
+          >
+          <app-date-field
+            inputId="visit-date"
+            labelId="visit-date-label"
+            [formField]="form.date"
+            [minDate]="minDate()"
+            [today]="today()"
+            [showError]="dateErrors().length > 0"
+            [describedBy]="dateErrors().length > 0 ? 'visit-date-error' : null"
+          />
           @if (dateErrors().length > 0) {
             <app-field-error errorId="visit-date-error" [messages]="dateErrors()" />
           }
         </div>
 
         <div>
-          <label class="label" for="visit-start"
+          <label class="label" id="visit-start-label" for="visit-start"
             >Start time <span aria-hidden="true">*</span></label
           >
-          <div class="box">
-            <input
-              id="visit-start"
-              class="input picker"
-              type="time"
-              [class.empty]="form.start().value() === ''"
-              [formField]="form.start"
-              [attr.aria-invalid]="startErrors().length > 0 ? 'true' : null"
-              [attr.aria-describedby]="startErrors().length > 0 ? 'visit-start-error' : null"
-            />
-            @if (form.start().value() === '') {
-              <span class="box-hint" aria-hidden="true">Choose time</span>
-            }
-            <app-icon class="box-icon" name="clock" />
-          </div>
+          <app-time-field
+            inputId="visit-start"
+            labelId="visit-start-label"
+            [formField]="form.start"
+            [showError]="startErrors().length > 0"
+            [describedBy]="startErrors().length > 0 ? 'visit-start-error' : null"
+          />
           @if (startErrors().length > 0) {
             <app-field-error errorId="visit-start-error" [messages]="startErrors()" />
           }
         </div>
 
         <div>
-          <label class="label" for="visit-end">End time <span aria-hidden="true">*</span></label>
-          <div class="box">
-            <input
-              id="visit-end"
-              class="input picker"
-              type="time"
-              [class.empty]="form.end().value() === ''"
-              [formField]="form.end"
-              [attr.aria-invalid]="endErrors().length > 0 ? 'true' : null"
-              [attr.aria-describedby]="endErrors().length > 0 ? 'visit-end-error' : null"
-            />
-            @if (form.end().value() === '') {
-              <span class="box-hint" aria-hidden="true">Choose time</span>
-            }
-            <app-icon class="box-icon" name="clock" />
-          </div>
+          <label class="label" id="visit-end-label" for="visit-end"
+            >End time <span aria-hidden="true">*</span></label
+          >
+          <app-time-field
+            inputId="visit-end"
+            labelId="visit-end-label"
+            [formField]="form.end"
+            [after]="form.start().value()"
+            [showError]="endErrors().length > 0"
+            [describedBy]="endErrors().length > 0 ? 'visit-end-error' : null"
+          />
           @if (endErrors().length > 0) {
             <app-field-error errorId="visit-end-error" [messages]="endErrors()" />
           }

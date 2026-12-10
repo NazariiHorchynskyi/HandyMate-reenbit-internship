@@ -1,0 +1,58 @@
+<!-- Read with the label: the page's "*" is hidden from screen readers, and a button takes no aria-required. -->
+@if (required()) {
+  <span class="visually-hidden" [id]="requiredId">required</span>
+}
+<button
+  #button
+  class="field"
+  type="button"
+  aria-haspopup="dialog"
+  [id]="inputId()"
+  [attr.aria-labelledby]="labelledBy()"
+  [attr.aria-expanded]="open()"
+  [attr.aria-invalid]="showError() ? 'true' : null"
+  [attr.aria-describedby]="describedBy()"
+  [attr.aria-disabled]="readonly() ? 'true' : null"
+  (click)="openPicker()"
+>
+  <span class="text" [class.hint]="shown() === null" [id]="textId">{{
+    shown() ?? 'Choose date'
+  }}</span>
+  <app-icon class="icon" name="calendar" />
+</button>
+
+@if (open()) {
+  <app-picker-dialog
+    heading="Select date"
+    [returnFocus]="button"
+    (confirmed)="confirm()"
+    (cancelled)="close()"
+  >
+    <p class="chosen">{{ chosenText() }}</p>
+    <calendar-date
+      #calendar
+      class="calendar"
+      data-picker-focus
+      locale="en-US"
+      first-day-of-week="7"
+      format-weekday="narrow"
+      show-outside-days
+      [value]="choice()"
+      [min]="minDate()"
+      [today]="today()"
+      [focusedDate]="focusedDate()"
+      (change)="onCalendarChange($event)"
+    >
+      <span slot="previous" class="nav">
+        <app-icon name="chevron-left" />
+        <span class="visually-hidden">Previous month</span>
+      </span>
+      <span slot="next" class="nav">
+        <app-icon name="chevron-right" />
+        <span class="visually-hidden">Next month</span>
+      </span>
+      <calendar-heading slot="heading" month="long" year="numeric" aria-hidden="true" />
+      <calendar-month class="month" />
+    </calendar-date>
+  </app-picker-dialog>
+}

@@ -1,0 +1,52 @@
+<!-- Read with the label: the page's "*" is hidden from screen readers, and a button takes no aria-required. -->
+@if (required()) {
+  <span class="visually-hidden" [id]="requiredId">required</span>
+}
+<button
+  #button
+  class="field"
+  type="button"
+  aria-haspopup="dialog"
+  [id]="inputId()"
+  [attr.aria-labelledby]="labelledBy()"
+  [attr.aria-expanded]="open()"
+  [attr.aria-invalid]="showError() ? 'true' : null"
+  [attr.aria-describedby]="describedBy()"
+  [attr.aria-disabled]="readonly() ? 'true' : null"
+  (click)="openPicker()"
+>
+  <span class="text" [class.hint]="shown() === null" [id]="textId">{{
+    shown() ?? 'Choose time'
+  }}</span>
+  <app-icon class="icon" name="clock" />
+</button>
+
+@if (open()) {
+  <app-picker-dialog
+    heading="Select time"
+    [returnFocus]="button"
+    (confirmed)="confirm()"
+    (cancelled)="close()"
+  >
+    <div class="wheels">
+      <div class="band" aria-hidden="true"></div>
+      <app-wheel
+        class="hour"
+        label="Hour"
+        [options]="hours"
+        [loop]="true"
+        [pickerFocus]="true"
+        [(selected)]="hour"
+      />
+      <span class="colon" aria-hidden="true">:</span>
+      <app-wheel
+        class="minute"
+        label="Minute"
+        [options]="minutes"
+        [loop]="true"
+        [(selected)]="minute"
+      />
+      <app-wheel class="period" label="AM or PM" [options]="periods" [(selected)]="period" />
+    </div>
+  </app-picker-dialog>
+}

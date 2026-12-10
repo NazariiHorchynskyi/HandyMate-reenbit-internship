@@ -1,0 +1,66 @@
+@use 'functions' as *;
+
+// One wheel of layouts/visit-date-time-fields/time_dialog_start_360.png: five rows (three at large text) of the
+// height `--wheel-row` in a column `--wheel-height` high, both set by the time field. The list is padded by half a
+// column less half a row at both ends, so any row can stop in the middle, on the band behind the wheels.
+:host {
+  display: block;
+}
+
+.wheel {
+  box-sizing: border-box;
+  block-size: var(--wheel-height);
+  margin: 0;
+  padding: calc((var(--wheel-height) - var(--wheel-row)) / 2) 0;
+  border-radius: var(--rounded-md);
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: smooth;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    scroll-behavior: auto;
+  }
+}
+
+// The look follows the scroll (`--wheel-distance`, set by the wheel on every scroll: 0 on the middle of the column, 1 a
+// row or more away). The number grows from about the title size (22 / 28 px) to full size, darkens and turns bold as
+// it moves onto the band, and goes back as it moves off, so nothing pops in when the wheel stops. The scale is on the
+// number, never on the row: the wheel measures its rows (`getBoundingClientRect`), and a scaled row would measure
+// short. A weight between the font's weights is rounded to the nearest one where the font has no variable weight.
+// Without layout (jsdom, or before the first scroll) the chosen row is the full-size one.
+.row {
+  --wheel-distance: 1;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  block-size: var(--wheel-row);
+  font-size: var(--typography-headline-font-size);
+  font-variant-numeric: tabular-nums;
+  font-weight: calc(600 - 200 * var(--wheel-distance));
+  line-height: 1;
+  color: color-mix(
+    in srgb,
+    var(--color-ink-disabled) calc(var(--wheel-distance) * 100%),
+    var(--color-ink-primary)
+  );
+  cursor: pointer;
+  scroll-snap-align: center;
+  user-select: none;
+}
+
+.digit {
+  display: block;
+  transform: scale(calc(1 - 0.2 * var(--wheel-distance)));
+}
+
+.chosen {
+  --wheel-distance: 0;
+}

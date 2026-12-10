@@ -1,0 +1,82 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// The field of layouts/visit-date-time-fields/add_visit_fields_360.png and the wheels of time_dialog_start_360.png:
+// rows 44 px high (in rem, so large text makes them taller), five of them, or three when five would take more than a
+// third of the screen (time_dialog_large_text_360.png).
+:host {
+  display: block;
+}
+
+.field {
+  @include field-button;
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  color: var(--color-ink-secondary);
+}
+
+.icon {
+  flex: none;
+  color: var(--color-ink-primary);
+}
+
+.wheels {
+  --wheel-row: #{rem(44px)};
+  --wheel-height: calc(var(--wheel-row) * 5);
+
+  position: relative;
+  display: flex;
+  gap: var(--spacing-1);
+  align-items: center;
+  justify-content: center;
+  margin: var(--spacing-3) var(--spacing-4) var(--spacing-2);
+}
+
+// Five rows would take more than a third of the screen: three whole rows, never a part of one. A rem in a media query
+// is the browser's default font size setting (zoom also shrinks the height in CSS px), so a short phone, a larger
+// default font or zoom gets three rows; iOS Dynamic Type does not change it.
+@media (max-height: #{rem(44px * 5 * 3)}) {
+  .wheels {
+    --wheel-height: calc(var(--wheel-row) * 3);
+  }
+}
+
+// The light blue band across the middle row of the three wheels.
+.band {
+  position: absolute;
+  inset-block-start: calc((var(--wheel-height) - var(--wheel-row)) / 2);
+  inset-inline: 0;
+  block-size: var(--wheel-row);
+  border-radius: var(--rounded-md);
+  background-color: var(--color-primary-tint);
+}
+
+.hour,
+.minute,
+.period {
+  position: relative;
+  flex: 0 1 rem(64px);
+  min-width: 0;
+}
+
+.period {
+  flex-basis: rem(80px);
+}
+
+.colon {
+  position: relative;
+  flex: none;
+  inline-size: var(--spacing-4);
+  font-size: var(--typography-headline-font-size);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--color-ink-primary);
+  text-align: center;
+}

@@ -9,9 +9,10 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   EstimateStatus,
+  InvoiceStatus,
   JobResponse,
   JobStatus,
   MeResponse,
@@ -29,8 +30,9 @@ import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { CatalogItem } from '../../../shared/items/catalog-item';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { EstimateService } from '../estimate.service';
-import { EstimateSheet } from '../estimate-sheet/estimate-sheet';
-import { EstimateLineItem } from '../estimate-views';
+import { DocumentFormService } from '../../../shared/documents/document-form.service';
+import { DocumentSheet } from '../../../shared/documents/document-sheet/document-sheet';
+import { DocumentLineItem } from '../../../shared/documents/document-views';
 import { ESTIMATES_ROUTES } from '../estimates.routes';
 import {
   CATALOG_ITEMS,
@@ -74,10 +76,7 @@ const LOAD_ERROR = "Couldn't load. Check your signal and try again.";
 const CHANGED_ELSEWHERE = 'This was changed on another device. Reload to see the latest.';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 
-type Create = (
-  jobId: string,
-  items: readonly CreateEstimateItemRequest[],
-) => Observable<EstimateResponse>;
+type Create = (jobId: string, items: readonly LineItemRequest[]) => Observable<EstimateResponse>;
 
 function offline(): unknown {
   return new SwaggerException('x', 0, '', {}, null);
@@ -111,7 +110,7 @@ function alreadyExists(): unknown {
   };
 }
 
-describe('EstimateFormPage', () => {
+describe('DocumentFormPage', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
   let create: ReturnType<typeof vi.fn<Create>>;
@@ -150,9 +149,11 @@ describe('EstimateFormPage', () => {
           },
         ]),
         {
-          provide: EstimateService,
+          provide: DocumentFormService,
           useValue: { create, get: getEstimate, job: readJob, profile: readProfile },
         },
+        // The form's calls; the Estimate screen it opens after Save reads through the same stub.
+        { provide: EstimateService, useExisting: DocumentFormService },
         { provide: JobService, useValue: { get: jobScreenGet } },
         {
           provide: CatalogItemService,
@@ -215,10 +216,10 @@ describe('EstimateFormPage', () => {
   }
 
   /** Puts Line items on the form straight through the Estimate sheet (the picker has its own tests below). */
-  async function giveItems(items: readonly EstimateLineItem[] = LINE_ITEMS): Promise<void> {
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet));
+  async function giveItems(items: readonly DocumentLineItem[] = LINE_ITEMS): Promise<void> {
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet));
     expect(sheet, 'the Estimate sheet on the form').not.toBeNull();
-    (sheet.componentInstance as EstimateSheet).items.set(items);
+    (sheet.componentInstance as DocumentSheet).items.set(items);
     await settle();
   }
 
@@ -807,6 +808,32 @@ describe('EstimateFormPage', () => {
     });
   }
 
+  // Design Note 5.2-T2: a Job with an Invoice takes no Estimate (canAddEstimate's hasInvoice).
+  it('opened on an Active Job with an Invoice and no Estimate goes back to the Job with no sheet and no Save, and the toast "This job already has an invoice."', async () => {
+    const invoiced = estimateJob({
+      invoice: {
+        id: 'i-9',
+        number: 'I-0001',
+        status: InvoiceStatus.Pending,
+        createdOn: '2026-12-01',
+        total: 275,
+        version: 0,
+      },
+    });
+    readJob.mockReturnValue(of(invoiced));
+    jobScreenGet.mockReturnValue(of(invoiced));
+
+    await openForm();
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain("Couldn't");
+    expect(root().querySelector('app-document-sheet')).toBeNull();
+    expect(controlsNamed(root(), 'Save')).toHaveLength(0);
+    expect(create).not.toHaveBeenCalled();
+    expect(toast()).toBe('This job already has an invoice.');
+  });
+
   it('when the navigation away from a Job with an Estimate does not happen, shows "Couldn\'t load…"; Try again reads the Job again', async () => {
     readJob.mockReturnValue(
       of(
@@ -865,6 +892,33 @@ describe('EstimateFormPage', () => {
     expect(url()).toBe(JOB_URL);
     expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
     expect(create).toHaveBeenCalledOnce();
+  });
+
+  it('Reload of the conflict banner on a Job that now has an Invoice goes back to the Job with the toast "This job already has an invoice."', async () => {
+    const invoiced = estimateJob({
+      invoice: {
+        id: 'i-9',
+        number: 'I-0001',
+        status: InvoiceStatus.Pending,
+        createdOn: '2026-12-01',
+        total: 275,
+        version: 0,
+      },
+    });
+    create.mockReturnValueOnce(throwError(changedElsewhere));
+    await openForm();
+    await giveItems();
+    await tap(save(), 'Save');
+    readJob.mockReturnValue(of(invoiced));
+    jobScreenGet.mockReturnValue(of(invoiced));
+
+    await tap(button('Reload'), 'Reload');
+    await settleAfterBack();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
+    expect(create).toHaveBeenCalledOnce();
+    expect(toast()).toBe('This job already has an invoice.');
   });
 
   it('Reload of the conflict banner keeps the banner when the profile cannot be read, but still opens the Estimate the Job has', async () => {
@@ -1011,7 +1065,7 @@ describe('EstimateFormPage', () => {
 
     /** The names of the rows on the form, in order, from their Remove buttons. */
     function rowNames(): string[] {
-      return [...root().querySelectorAll<HTMLElement>('app-estimate-line')].map(
+      return [...root().querySelectorAll<HTMLElement>('app-document-line')].map(
         (line) =>
           [...line.querySelectorAll<HTMLElement>('button')]
             .map((candidate) => accessibleName(candidate))

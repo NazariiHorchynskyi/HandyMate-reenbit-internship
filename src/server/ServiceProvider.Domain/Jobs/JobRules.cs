@@ -46,7 +46,7 @@ public static class JobRules
     /// <summary>
     /// The one delete guard (Story 3.6, Design Note 3.6-T1, decision C1): whether a Job in this status can be deleted. Only
     /// a Job that is not locked (<see cref="IsLocked"/>) can, and its Estimate, if it has one, must be a Draft (Story 4.1):
-    /// a Draft goes with its Job, one the Customer has answered never does. Epic 5 adds the Invoice here. Used by
+    /// a Draft goes with its Job, one the Customer has answered never does; so does a Pending Invoice, any other never (Story 5.1). Used by
     /// <see cref="Job.GuardDelete"/> and by the read of a Job (<c>canBeDeleted</c>).
     /// </summary>
     /// <param name="status">The Job's status.</param>

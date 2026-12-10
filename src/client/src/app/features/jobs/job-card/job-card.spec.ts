@@ -99,4 +99,16 @@ describe('JobCard', () => {
       ).toHaveLength(1);
     }
   });
+
+  // A status the client does not know (an older cached client meets a newer server) must not fail the screen.
+  it('shows a neutral "Status unavailable" chip for a status the client does not know', () => {
+    show({ status: 'Archived' as JobStatus });
+
+    const chip = [...root().querySelectorAll('*')].find(
+      (element) =>
+        text(element) === 'Status unavailable' && element.classList.contains('chip-neutral'),
+    );
+    expect(chip).toBeDefined();
+    expect(text(root())).toContain('Created 11/18/2026');
+  });
 });

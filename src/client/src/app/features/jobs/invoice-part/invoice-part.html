@@ -1,6 +1,6 @@
-@if (row(); as r) {
-  <section class="part">
-    <h2 class="label">Invoice</h2>
+<section class="part">
+  <h2 class="label">Invoice</h2>
+  @if (row(); as r) {
     <button class="row" type="button" [attr.aria-label]="r.label" (click)="opened.emit()">
       <span class="main">
         <span class="start">
@@ -14,5 +14,10 @@
       </span>
       <app-icon class="chevron" name="chevron-right" />
     </button>
-  </section>
-}
+  } @else {
+    <p class="empty">No invoice yet.</p>
+    @if (canAdd()) {
+      <button class="add" type="button" (click)="add.emit()">Add invoice</button>
+    }
+  }
+</section>

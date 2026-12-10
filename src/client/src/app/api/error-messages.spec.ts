@@ -178,6 +178,16 @@ describe('Customer card texts (Story 2.1)', () => {
   });
 });
 
+// Invoice made directly in a Job (Story 5.2, Design Note 5.2-T1, section 1).
+describe('Invoice texts', () => {
+  it.each([
+    [ApiProblemDetailsCode.Invoice_estimate_exists, 'This job already has an estimate.'],
+    [ApiProblemDetailsCode.Invoice_already_exists, 'This job already has an invoice.'],
+  ])('uses the agreed text for %s', (code, text) => {
+    expect(errorMessageFor(code)).toBe(text);
+  });
+});
+
 // Estimate texts (Design Note 4.2-T1, section 2). Name, price, type and tax reuse the My Items texts.
 describe('Estimate texts', () => {
   it.each([

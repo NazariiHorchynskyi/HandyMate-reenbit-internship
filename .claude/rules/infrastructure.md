@@ -17,7 +17,7 @@ Update these tables whenever a version changes.
 | Technology | Version | Notes |
 | --- | --- | --- |
 | SQL Server (local) | 2022 Developer, `mcr.microsoft.com/mssql/server:2022-latest` | Docker Compose |
-| Azure SQL Database (staging) | General Purpose serverless, `GP_S_Gen5_2`, free tier | |
+| Azure SQL Database (staging) | Basic (5 DTU), 2 GB at most | About $5 a month, always online; moved from the free serverless tier (issue 509) |
 | Docker Compose | v2 | `sqlserver`, `migrator`, `mailpit`, `azurite`, `storage-init`, `api`, `web` |
 | Mailpit | v1.33.0 | Local mail catcher, development only |
 | Azurite | 3.37.0, `mcr.microsoft.com/azure-storage/azurite` | Local Blob Storage, development only; port `AZURITE_BLOB_PORT` (default 10000) |
@@ -35,7 +35,7 @@ Update these tables whenever a version changes.
 | Azure Storage (Blob) | API `2023-05-01` | |
 | Managed identities + federated credentials | API `2023-01-31` | GitHub OIDC sign-in |
 | Log Analytics workspace | API `2023-09-01` | Container Apps logs |
-| Azure Monitor action groups / metric alerts | API `2023-01-01` / `2018-03-01` | |
+| Azure Monitor action groups | API `2023-01-01` | No alert uses the action group for now |
 | Cost Management budgets | API `2023-11-01` | |
 | GitHub Actions | `actions/checkout@v4`, `setup-dotnet@v4`, `setup-node@v4`, `upload-artifact@v4`, `download-artifact@v4`, `azure/login@v2` | `.github/workflows/ci-cd.yml` |
 | GitHub Container Registry | — | `api`, `migrator`, `web` images |
@@ -50,7 +50,7 @@ infrastructure/
 ├── README.md                 # One-time Azure setup, deployment, GitHub variables (AZURE_CLIENT_ID, ...)
 └── modules/
     ├── container-apps.bicep  # Managed environment + Log Analytics, the api and web apps, the migrator job
-    ├── sql.bicep             # Azure SQL server and database (serverless, free tier), firewall rule, free-amount alert
+    ├── sql.bicep             # Azure SQL server and database (Basic, 5 DTU), firewall rule, action group
     ├── communication.bicep   # Communication Services + Email service with an Azure-managed domain
     ├── key-vault.bicep       # Key Vault (RBAC) and read access for the identities; secrets: registry pull token, JWT signing key
     ├── storage.bicep         # Private Blob Storage for uploaded files: logos, photos and documents containers (keep in line with storage-init in docker-compose.yml)

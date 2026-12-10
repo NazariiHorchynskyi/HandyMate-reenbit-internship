@@ -179,6 +179,10 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // A Job with an Invoice takes no Estimate (Design Note 4.5-T1, from Epic 5): shown as a toast when the new Estimate
   // form goes back to the Job.
   [ApiProblemDetailsCode.Job_invoiced]: 'This job already has an invoice.',
+  // A new Invoice made directly in a Job (Story 5.2, Design Note 5.2-T1), on jobId: the Job has an Estimate, or already an
+  // Invoice (a second tap or a second device). The form (5.2-T2) shows them as a toast and goes back to the Job.
+  [ApiProblemDetailsCode.Invoice_estimate_exists]: 'This job already has an estimate.',
+  [ApiProblemDetailsCode.Invoice_already_exists]: 'This job already has an invoice.',
   // Edit and delete a Job (Story 3.6, Design Note 3.6-T1, decision 8): a Job with an Estimate the Customer has answered
   // is refused too (Story 4.1); the client reloads on it (3.6-T2).
   [ApiProblemDetailsCode.Job_cannot_be_deleted]: "This job can't be deleted anymore.",

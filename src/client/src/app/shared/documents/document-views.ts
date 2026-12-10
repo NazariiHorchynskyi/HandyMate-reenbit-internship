@@ -1,0 +1,145 @@
+import { CatalogItemType, LineItemRequest } from '../../api/generated/api-client';
+import { ESTIMATE_ITEMS_MAX, ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
+import { ESTIMATES_LIST_URL } from '../estimates/estimate-urls';
+import { ReturnTarget, returnTargetOf } from '../history/return-target';
+import { ItemRowData } from '../items/item-row-data';
+
+/** The document a form or a sheet is for (Design Note 5.2-T2, decision 2). */
+export type DocumentKind = 'estimate' | 'invoice';
+
+/**
+ * The route `data` key that makes the document form an Invoice form (`'invoice'`); any other value, or none, is an
+ * Estimate form. One constant for the route and the page, as `REVISE_DATA_KEY`. A route sets it with `kindData` and
+ * the page reads it with `kindOf`, so the value is a `DocumentKind` on both sides.
+ */
+export const KIND_DATA_KEY = 'kind';
+
+/** The route `data` of a document form for `kind`: `{ kind }`, typed. */
+export function kindData(kind: DocumentKind): { readonly [KIND_DATA_KEY]: DocumentKind } {
+  return { [KIND_DATA_KEY]: kind };
+}
+
+/** The document of a route's `data`: `'invoice'` when `kindData('invoice')` set it, else `'estimate'`. */
+export function kindOf(data: Readonly<Record<string, unknown>>): DocumentKind {
+  return data[KIND_DATA_KEY] === 'invoice' ? 'invoice' : 'estimate';
+}
+
+/**
+ * The row limit under an inactive Choose items of an Invoice (Design Note 5.2-T2, decision 1); an Estimate's is the
+ * server's `estimate.too_many_items` text. The server has one limit for both documents.
+ */
+export const INVOICE_ITEMS_LIMIT_MESSAGE = `An invoice can have up to ${ESTIMATE_ITEMS_MAX} items.`;
+
+/** "Couldn't load…" of a failed read on the document screens and forms, with Try again (the Job screen's wording). */
+export const DOCUMENT_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try again.";
+
+/** "+" stopped at the largest quantity (Design Note 4.2-T3, decision 8): a client-only text, shown under the row. */
+export const QUANTITY_MAX_MESSAGE = `You can add up to ${ESTIMATE_ITEM_QUANTITY_MAX} of one item.`;
+
+/**
+ * A Line item as the document sheet holds it, on an Estimate or an Invoice (Design Note 4.2-T3, decision A): the request's fields and a local `id`
+ * that tracks the row. A saved Estimate's item (`EstimateItemResponse`) has this shape, so the read-only screen passes
+ * its items as they are. The id is never sent: `requestItemsOf` drops it.
+ */
+export interface DocumentLineItem {
+  readonly id: string;
+  readonly name: string;
+  readonly unitPrice: number;
+  readonly type: CatalogItemType;
+  readonly taxable: boolean;
+  readonly quantity: number;
+}
+
+/** A new row from an item the picker returned: quantity 1, `taxable` from its tax status. */
+export function lineItemOf(item: ItemRowData, id: string): DocumentLineItem {
+  return {
+    id,
+    name: item.name,
+    unitPrice: item.unitPrice,
+    type: item.type === 'Service' ? CatalogItemType.Service : CatalogItemType.Material,
+    taxable: item.taxStatus === 'Taxable',
+    quantity: 1,
+  };
+}
+
+/**
+ * The row was made from this catalog item: the same name, unit price, type and tax status (the picker returns no id,
+ * and a row is a copy). Two catalog items that match in all four look the same on the screen, so they count as one.
+ */
+export function isRowOf(row: DocumentLineItem, item: ItemRowData): boolean {
+  return (
+    row.name === item.name &&
+    row.unitPrice === item.unitPrice &&
+    row.type === item.type &&
+    row.taxable === (item.taxStatus === 'Taxable')
+  );
+}
+
+/** The request's items, in the order of the rows, with no local id. */
+export function requestItemsOf(items: readonly DocumentLineItem[]): LineItemRequest[] {
+  return items.map(({ name, unitPrice, type, taxable, quantity }) => ({
+    name,
+    unitPrice,
+    type,
+    taxable,
+    quantity,
+  }));
+}
+
+// Estimate-only, so it keeps its name: only an Estimate has Delete on the document form.
+/** "Couldn't delete…" of a failed Delete of an Estimate, with Try again (Design Note 4.4-T2, decision 7; the Job's and My Items' failure banners say "Couldn't save…" instead). */
+export const ESTIMATE_DELETE_ERROR_MESSAGE = "Couldn't delete. Check your signal and try again.";
+
+/** The rows have the same Line items in the same order (name, price, kind, tax status and quantity; local ids don't count). */
+export function sameItems(a: readonly DocumentLineItem[], b: readonly DocumentLineItem[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((row, index) => {
+      const other = b[index];
+      return (
+        row.name === other.name &&
+        row.unitPrice === other.unitPrice &&
+        row.type === other.type &&
+        row.taxable === other.taxable &&
+        row.quantity === other.quantity
+      );
+    })
+  );
+}
+
+/** The For card of the new Estimate form opened from the Estimates list before a Job is chosen (Design Note 4.14-T1). */
+export const CUSTOMER_AFTER_JOB_TEXT = "Customer's data appears after Job is chosen.";
+
+/**
+ * The toast when Save from the Estimates list is refused because the chosen Job was taken or changed meanwhile
+ * (`estimate.already_exists`, `job.locked`, `job.completed_locked`, `job.invoiced`; Design Note 4.14-T1, data flow 7).
+ */
+export const JOB_TAKEN_MESSAGE = "That job can't take an estimate any more. Choose another job.";
+
+/** The return target the new Estimate form from the Estimates list was opened with, else the list as "Estimates". */
+export function listOriginOf(state: unknown): ReturnTarget {
+  return returnTargetOf(state) ?? { label: 'Estimates', url: ESTIMATES_LIST_URL };
+}
+
+/**
+ * The route `data` key that turns the edit form into the revise form (`:id/revise`). One constant for the route and the
+ * page: a mistyped key would quietly open the edit form, with Delete.
+ */
+export const REVISE_DATA_KEY = 'revise';
+
+/** The Invoice screen of the Invoice `id` of the Job `jobId`. */
+export function invoiceUrlOf(jobId: string, id: string): string {
+  return `/jobs/${jobId}/invoices/${id}`;
+}
+
+/** The read-only screen of the Estimate `id` of the Job `jobId`. */
+export function estimateUrlOf(jobId: string, id: string): string {
+  return `/jobs/${jobId}/estimates/${id}`;
+}
+
+let lastRowId = 0;
+
+/** A new client-only row id (`row-1`, `row-2`, …), unique in the whole app, so rows kept across a page are never confused with new ones. */
+export function newRowId(): string {
+  return `row-${++lastRowId}`;
+}
