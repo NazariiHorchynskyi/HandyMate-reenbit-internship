@@ -243,8 +243,15 @@ public sealed class Invoice : IProviderOwned
     /// </summary>
     public void Cancel()
     {
-        // Stub until the build of 5.4-T1: the failing tests pin the behaviour above.
-        _ = Status;
+        // A Paid Invoice stays as it was paid (Story 5.4); its Job is Completed, so this is a guard, not a path in use.
+        if (Status is InvoiceStatus.Paid or InvoiceStatus.Canceled)
+        {
+            return;
+        }
+
+        Status = InvoiceStatus.Canceled;
+        LinkExpiresAt = null;
+        Version++;
     }
 
     /// <summary>
@@ -254,8 +261,15 @@ public sealed class Invoice : IProviderOwned
     /// </summary>
     public void Reactivate()
     {
-        // Stub until the build of 5.4-T1: the failing tests pin the behaviour above.
-        _ = Status;
+        if (Status != InvoiceStatus.Canceled)
+        {
+            return;
+        }
+
+        // A Rejected Invoice comes back Pending too: the status before the cancel is not kept, as for the Estimate's answer.
+        Status = InvoiceStatus.Pending;
+        LinkExpiresAt = null;
+        Version++;
     }
 
     /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>
