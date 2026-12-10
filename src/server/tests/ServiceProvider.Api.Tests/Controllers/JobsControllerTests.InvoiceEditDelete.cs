@@ -228,6 +228,37 @@ public sealed partial class JobsControllerTests
         await AssertNotFoundProblemAsync(again);
     }
 
+    // A second device deletes the Invoice between this DELETE's load and its save: the goal is met, so this one is 204 too.
+    [Fact]
+    public async Task A_DeleteInvoice_that_loses_the_race_to_another_delete_is_204_and_one_that_loses_to_an_edit_is_409()
+    {
+        var races = new JobRaces();
+        using var factory = await RacingDocumentsFactoryAsync(races);
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var (_, deletedId) = await DirectInvoiceOfJobAsync(client, provider);
+        var (_, editedId) = await DirectInvoiceOfJobAsync(client, provider);
+
+        races.BeforeSave = () => DeleteInvoiceOkAsync(client, provider, deletedId, version: 0);
+        using (var lost = await SendAsync(client, provider, HttpMethod.Delete, InvoiceDeleteUrl(deletedId, 0)))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, lost.StatusCode);
+        }
+
+        races.BeforeSave = async () =>
+        {
+            using var edited = await SendAsync(client, provider, HttpMethod.Put, InvoiceUrl(editedId), EditBody(version: 0));
+            Assert.Equal(HttpStatusCode.OK, edited.StatusCode);
+        };
+        using (var conflict = await SendAsync(client, provider, HttpMethod.Delete, InvoiceDeleteUrl(editedId, 0)))
+        {
+            await AssertChangedElsewhereAsync(conflict);
+        }
+
+        Assert.Equal(1, await CountInvoicesAsync(factory, provider));
+        Assert.Equal(1, (await GetOkAsync(client, provider, InvoiceUrl(editedId))).GetProperty("version").GetInt32());
+    }
+
     // ---- The Estimate after a delete ---------------------------------------------------------------------------------------
 
     [Fact]
