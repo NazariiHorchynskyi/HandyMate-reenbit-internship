@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, PendingTasks, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PendingTasks, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRouteSnapshot,
@@ -33,7 +33,8 @@ interface HeaderState {
  *
  * A screen can also give a worded back ("‹ Home", `ScreenHeaderService.setBack`): the title is then centred between
  * it and the right side. Until the navigation it starts has ended, the app is not stable (`PendingTasks`): a browser
- * Back arrives in a task of its own. With `alwaysUrl` it opens its URL in place of going back.
+ * Back arrives in a task of its own. With `alwaysUrl` it opens its URL in place of going back; with `run` it calls the
+ * screen's `run` and does nothing else.
  *
  * Back goes to the previous screen through the browser history, or to the screen's tab when there is no in-app
  * screen before it (`AppHistoryService`). The bell shows "Coming soon" until Epic 4.
@@ -43,7 +44,11 @@ interface HeaderState {
   imports: [Icon],
   template: `
     <header class="header">
-      <div class="bar" [class.centred]="override.back() !== null">
+      <div
+        class="bar"
+        [class.centred]="override.back() !== null"
+        [class.stacked]="override.back()?.stacked === true"
+      >
         @if (override.back(); as worded) {
           <button
             type="button"
@@ -59,7 +64,15 @@ interface HeaderState {
             <app-icon name="chevron-left" />
           </button>
         }
-        <h1 class="title">{{ override.title() ?? state().title }}</h1>
+        <!-- Each word in a box of its own, so a word breaks only when it alone is wider than the line. -->
+        <h1 class="title">
+          @for (word of titleWords(); track $index) {
+            @if (!$first) {
+              &ngsp;
+            }
+            <span class="word">{{ word }}</span>
+          }
+        </h1>
         @if (override.action(); as action) {
           <button [id]="actionId" type="button" class="action" (click)="action.run()">
             {{ action.label }}
@@ -107,15 +120,27 @@ export class ScreenHeader {
     { initialValue: this.read() },
   );
 
+  /**
+   * The words of the title. Each is drawn whole on its line ("Estimate" / "E-0001" at 200% text, never "E-" /
+   * "0001"): the browser would otherwise break after a hyphen inside a word that fits.
+   */
+  protected readonly titleWords = computed(() =>
+    (this.override.title() ?? this.state().title).split(' ').filter((word) => word !== ''),
+  );
+
   protected back(fallbackUrl: string): void {
     this.history.back(fallbackUrl);
   }
 
   /**
-   * The worded back: its URL with `alwaysUrl`, else as ←, with the app kept unstable until the navigation it starts
-   * has ended.
+   * The worded back: the screen's `run` when it gives one, its URL with `alwaysUrl`, else as ←, with the app kept
+   * unstable until the navigation it starts has ended.
    */
-  protected backTo({ url, alwaysUrl }: HeaderBack): void {
+  protected backTo({ url, alwaysUrl, run }: HeaderBack): void {
+    if (run) {
+      run();
+      return;
+    }
     if (alwaysUrl) {
       void this.router.navigateByUrl(url);
       return;
@@ -137,7 +162,7 @@ export class ScreenHeader {
   }
 
   protected showNotifications(): void {
-    this.toast.show(NOTIFICATIONS_COMING_SOON);
+    this.toast.show(NOTIFICATIONS_COMING_SOON, { icon: false });
   }
 
   private read(): HeaderState {

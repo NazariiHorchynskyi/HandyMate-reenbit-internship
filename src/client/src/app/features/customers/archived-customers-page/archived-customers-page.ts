@@ -43,6 +43,7 @@ import {
   searchCustomers,
 } from '../../../shared/customers/customer-search';
 import { CustomerService } from '../../../shared/customers/customer.service';
+import { SearchField } from '../../../shared/ui/search-field/search-field';
 
 /** A restore that failed and can be tried again: the row and the text of the banner. */
 interface RestoreFailure {
@@ -71,6 +72,7 @@ interface RestoreFailure {
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
+    SearchField,
     Skeleton,
     Spinner,
   ],
@@ -86,7 +88,7 @@ export class ArchivedCustomersPage {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly failureMessage = viewChild<Banner>('failureMessage');
-  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
+  private readonly searchField = viewChild(SearchField);
   private readonly restoreButtons = viewChildren<ElementRef<HTMLButtonElement>>('restoreButton');
 
   protected readonly emptyTitle = NO_ARCHIVED_TITLE;
@@ -126,8 +128,8 @@ export class ArchivedCustomersPage {
   /** The danger banner of the last failed restore, with Try again. */
   protected readonly failure = signal<RestoreFailure | null>(null);
 
-  protected onInput(event: Event): void {
-    this.text.set((event.target as HTMLInputElement).value);
+  protected onSearch(value: string): void {
+    this.text.set(value);
   }
 
   protected reload(): void {
@@ -178,8 +180,12 @@ export class ArchivedCustomersPage {
     afterNextRender(
       () => {
         const buttons = this.restoreButtons();
-        const next = buttons[index] ?? buttons[index - 1] ?? this.searchField();
-        next?.nativeElement.focus();
+        const next = buttons[index] ?? buttons[index - 1];
+        if (next) {
+          next.nativeElement.focus();
+        } else {
+          this.searchField()?.focus();
+        }
       },
       { injector: this.injector },
     );

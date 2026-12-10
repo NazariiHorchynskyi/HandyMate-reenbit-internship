@@ -1,0 +1,67 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// The grey totals panel: Subtotal and the tax line in body text, Total larger and bold; the amounts on the right.
+:host {
+  display: block;
+  // An amount never breaks inside: it moves under its label instead (the lines wrap).
+  overflow-wrap: break-word;
+}
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+  margin: var(--spacing-4) 0 0;
+  padding: var(--spacing-4);
+  border-radius: var(--rounded-md);
+  background-color: var(--color-surface-subtle);
+}
+
+.total-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--spacing-3);
+  align-items: baseline;
+  justify-content: space-between;
+
+  dt {
+    @include typography('body');
+  }
+
+  dd {
+    @include typography('body');
+
+    white-space: nowrap;
+    margin: 0 0 0 auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &.grand {
+    margin-block-start: var(--spacing-2);
+    padding-block-start: var(--spacing-3);
+    border-block-start: 1px solid var(--color-border-default);
+
+    dt {
+      @include typography('body-strong');
+
+      font-weight: 700;
+    }
+
+    dd {
+      @include typography('title');
+
+      font-size: rem(24px);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  // "Approved on" and the date under Total, in the success colour, the date bold.
+  &.approved {
+    color: var(--color-success);
+
+    dd {
+      font-weight: 700;
+    }
+  }
+}

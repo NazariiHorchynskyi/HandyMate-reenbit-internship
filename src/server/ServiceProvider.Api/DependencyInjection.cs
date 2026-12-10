@@ -28,6 +28,9 @@ internal static class DependencyInjection
             // A nullable number that the API reads only as a JSON number (the tax rate) is described as one.
             options.AddSchemaTransformer<StrictNumberSchemaTransformer>();
 
+            // The Estimate Line item limits (count and quantity) from EstimateRules; the client builds its texts from them.
+            options.AddSchemaTransformer<EstimateLimitsSchemaTransformer>();
+
             // An uploaded file is written inline (type string, format binary) instead of as a reference to an IFormFile schema:
             // NSwag then emits its FileParameter interface for the upload method, and the generated client compiles.
             options.AddDocumentTransformer<InlineFormFileSchemaTransformer>();
@@ -41,10 +44,11 @@ internal static class DependencyInjection
                 // [ApiController] answers an unreadable body (bad JSON, wrong types) with 400 before the action runs.
                 // Return our format with a code instead of the default ValidationProblemDetails: its messages
                 // come from the JSON parser and are not stable codes the client could map to text.
-                // A body over the size limit of its endpoint (the logo upload) is cut off while the form is read, which also
-                // lands here: it gets the field error the client can show, not the bare one.
-                options.InvalidModelStateResponseFactory = context => IsOverRequestSizeLimit(context.HttpContext)
-                    ? ApiProblems.ToResult(ApiProblems.ValidationFailed([new ApiFieldError("logo", ErrorCodes.LogoTooLarge)]))
+                // A body over the size limit of its endpoint is cut off while it is read, which also lands here. An endpoint
+                // marked [OverSizeLimitFieldError] (the logo upload) gets that field error, which the client can show; any
+                // other endpoint gets the bare one.
+                options.InvalidModelStateResponseFactory = context => OverSizeLimitFieldError(context.HttpContext) is { } fieldError
+                    ? ApiProblems.ToResult(ApiProblems.ValidationFailed([fieldError]))
                     : ApiProblems.ToResult(ApiProblems.ValidationFailed());
             });
         services.AddProblemDetails();
@@ -64,19 +68,53 @@ internal static class DependencyInjection
         services.AddForwardedHeaders(configuration);
         services.AddJwtAuthentication();
         services.AddRateLimiting(configuration);
+        services.AddEstimateLinkTokenRedaction();
         return services;
     }
 
-    // The declared body length (Content-Length) is over the limit set on the endpoint with [RequestSizeLimit]. Only the logo
-    // upload has one, so the field is "logo".
-    internal static bool IsOverRequestSizeLimit(HttpContext httpContext) =>
-        httpContext.GetEndpoint()?.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize is { } limit
-        && httpContext.Request.ContentLength > limit;
+    // The field error of an endpoint marked [OverSizeLimitFieldError] whose declared body length (Content-Length) is over the
+    // limit set with [RequestSizeLimit]; null for any other request.
+    internal static ApiFieldError? OverSizeLimitFieldError(HttpContext httpContext)
+    {
+        var metadata = httpContext.GetEndpoint()?.Metadata;
+        return metadata?.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize is { } limit
+            && httpContext.Request.ContentLength > limit
+            && metadata.GetMetadata<OverSizeLimitFieldErrorAttribute>() is { } fieldError
+                ? new ApiFieldError(fieldError.Field, fieldError.Code)
+                : null;
+    }
+
+    // The Customer's routes carry a secret token in the path, so nothing under /api/public may be cached, indexed or leaked through a
+    // Referer header. A middleware at the start of the pipeline, because the redirect, the rate limiter and the exception handler answer before any controller runs.
+    private static WebApplication UsePublicResponseHeaders(this WebApplication app)
+    {
+        app.Use(async (context, next) =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api/public", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.OnStarting(() =>
+                {
+                    var headers = context.Response.Headers;
+                    headers.CacheControl = "no-store";
+                    headers["X-Robots-Tag"] = "noindex";
+                    headers["Referrer-Policy"] = "no-referrer";
+                    return Task.CompletedTask;
+                });
+            }
+
+            await next(context);
+        });
+
+        return app;
+    }
 
     public static WebApplication UsePresentation(this WebApplication app)
     {
         // First, so HSTS, HTTPS redirection and the rate limiter see the client, not the ingress.
         app.UseForwardedHeaders();
+
+        // Before everything that can answer (HTTPS redirect, CORS, the exception handler, the rate limiter), so every answer under /api/public carries the headers.
+        app.UsePublicResponseHeaders();
 
         app.UseExceptionHandler();
 

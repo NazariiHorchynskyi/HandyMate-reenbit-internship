@@ -34,12 +34,19 @@ describe('Icon', () => {
     'id-card',
     'percent',
     'user',
+    'file-text',
   ])('draws the %s icon as SVG', (name) => {
     const host = render(name);
 
     const shapes = host.querySelectorAll('svg > *');
     expect(shapes.length).toBeGreaterThan(0);
     shapes.forEach((shape) => expect(shape.namespaceURI).toBe('http://www.w3.org/2000/svg'));
+  });
+
+  // The Customer's page (4.7-T2): the approved line, and the cards of an expired link and a canceled Estimate.
+  it.each<IconName>(['check', 'timer', 'ban'])('draws the %s icon as SVG', (name) => {
+    const shapes = render(name).querySelectorAll('svg > *');
+    expect(shapes.length).toBeGreaterThan(0);
   });
 
   it('is hidden from screen readers', () => {

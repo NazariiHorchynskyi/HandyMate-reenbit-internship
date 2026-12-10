@@ -3,7 +3,7 @@
 
 // layouts/choose-customer/choose_customer_*_360.png (Design Note 3.2-T2a): a whole screen over the New Job sheet,
 // "‹ New job" and the title, the search, the rows, and New customer at the bottom. The New customer sheet opens over
-// it (same z-index as the sheet, later in the DOM).
+// it (same z-index as the sheet, later in the DOM). The search field is the shared `app-search-field`.
 :host {
   display: contents;
 }
@@ -35,30 +35,6 @@
   @include desktop-up {
     padding-inline: var(--spacing-margin-desktop);
   }
-}
-
-.label {
-  @include field-label;
-}
-
-// The search field with the magnifier inside, on the left (as on the Customers tab).
-.search {
-  position: relative;
-
-  app-icon {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: var(--spacing-4);
-    margin-block: auto;
-    color: var(--color-ink-secondary);
-    pointer-events: none;
-  }
-}
-
-.input {
-  @include field-input;
-
-  padding-inline-start: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3));
 }
 
 // "11 customers" under the search.

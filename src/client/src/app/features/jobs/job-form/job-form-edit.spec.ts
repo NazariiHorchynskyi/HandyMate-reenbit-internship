@@ -61,6 +61,8 @@ function activeJob(overrides: Partial<JobResponse> = {}): JobResponse {
     canBeDeleted: true,
     hasDraftDocuments: false,
     hasExpenses: false,
+    estimate: undefined,
+    invoice: undefined,
     ...overrides,
   };
 }

@@ -3,7 +3,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   Injector,
   afterNextRender,
   computed,
@@ -31,6 +30,7 @@ import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { ITEM_DELETE_ERROR_MESSAGE } from '../../../shared/items/item-errors';
 import { ItemForm } from '../../../shared/items/item-form/item-form';
 import { ItemMenu } from '../item-menu/item-menu';
+import { SearchField } from '../../../shared/ui/search-field/search-field';
 
 /**
  * The key the page adds to `history.state` on the history entry of what is open over the list: the item form, the ⋮
@@ -87,6 +87,7 @@ const OVERLAY_ENTRY_KEY = 'myItemsForm';
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
+    SearchField,
     Skeleton,
     StickyActionBar,
   ],
@@ -103,7 +104,7 @@ export class MyItemsPage {
   protected readonly skeletonRows = [1, 2, 3, 4, 5, 6];
   protected readonly deleteErrorText = ITEM_DELETE_ERROR_MESSAGE;
 
-  private readonly searchField = viewChild<ElementRef<HTMLInputElement>>('searchField');
+  private readonly searchField = viewChild(SearchField);
   private readonly failureBanner = viewChild(Banner);
 
   /** The loaded items; `null` until they arrive (or after a failure). */
@@ -181,8 +182,8 @@ export class MyItemsPage {
     this.destroyRef.onDestroy(() => this.subscription?.unsubscribe());
   }
 
-  protected onInput(event: Event): void {
-    this.text.set((event.target as HTMLInputElement).value);
+  protected onSearch(value: string): void {
+    this.text.set(value);
   }
 
   protected reload(): void {
@@ -357,7 +358,7 @@ export class MyItemsPage {
       }
       // The dialog from the menu has gone: its history entry too.
       this.leaveOverlay();
-      afterNextRender(() => this.searchField()?.nativeElement.focus(), { injector: this.injector });
+      afterNextRender(() => this.searchField()?.focus(), { injector: this.injector });
     } else {
       // The form may have closed while the DELETE was on its way (Back): then the banner is the list's.
       const inOpenForm = inForm && this.formOpen();

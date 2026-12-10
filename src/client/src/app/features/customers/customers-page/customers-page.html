@@ -1,17 +1,11 @@
 <div class="page">
-  <label class="label" for="customer-search">Search customers</label>
-  <div class="search">
-    <app-icon name="search" />
-    <input
-      id="customer-search"
-      class="input"
-      type="search"
-      placeholder="Name or phone"
-      autocomplete="off"
-      [value]="text()"
-      (input)="onInput($event)"
-    />
-  </div>
+  <app-search-field
+    label="Search customers"
+    fieldId="customer-search"
+    placeholder="Name or phone"
+    [value]="text()"
+    (typed)="onSearch($event)"
+  />
 
   @if (state() !== 'loading') {
     <div class="bar">

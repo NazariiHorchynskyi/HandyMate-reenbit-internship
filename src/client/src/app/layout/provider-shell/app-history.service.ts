@@ -115,23 +115,28 @@ export class AppHistoryService implements AppHistory {
   /**
    * Opens the screen at `url` (a path such as `/jobs`) when the current screen can't stay, such as a Job that was just
    * deleted (Design Note 3.6-T2, decision E2): `Location.back()` when the entry before is that screen (its path, with
-   * any query or fragment), so there is no second entry of it; else `url` in place of the current entry, so browser
+   * any query or fragment; with `steps`, the entry that many before), so there is no second entry of it; else `url` in place of the current entry, so browser
    * Back never returns to it (opened directly, after a reload, or from another screen). A second call before the first
    * has ended does nothing, as for `back`. Give back any history entry an overlay added before calling it.
    *
    * Resolves `true` when the navigation it started ends, `false` when it is cancelled, fails or is skipped, and at
    * once when a Back is already on its way, so the caller can stay usable when its screen was not left.
    */
-  backTo(url: string): Promise<boolean> {
+  backTo(url: string, steps = 1): Promise<boolean> {
     if (this.goingBack()) {
       return Promise.resolve(false);
     }
     const done = new Promise<boolean>((resolve) => (this.backToDone = resolve));
     this.startGoingBack();
     const position = this.current() ?? 0;
-    const before = position > 0 ? this.urls[position - 1] : undefined;
+    const count = Math.max(1, Math.floor(steps));
+    const before = position >= count ? this.urls[position - count] : undefined;
     if (before !== undefined && pathOf(before) === pathOf(url)) {
-      this.location.back();
+      if (count === 1) {
+        this.location.back();
+      } else {
+        this.location.historyGo(-count);
+      }
     } else {
       // A failed navigation also emits `NavigationError`, which settles `done`; the promise's own rejection is not needed.
       this.router.navigateByUrl(url, { replaceUrl: true }).catch(() => undefined);

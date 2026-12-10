@@ -408,6 +408,29 @@ describe('MyItemsPage', () => {
       expect(list).toHaveBeenCalledTimes(1);
       expect(subscriptions).toBe(1);
     });
+
+    it('shows the Clear search button only with text; a tap empties the field, shows every item and focuses the field (BUG-015)', async () => {
+      create(of(ITEMS));
+      await settle();
+      const clear = () => query<HTMLButtonElement>('button[aria-label="Clear search"]');
+      expect(clear()).toBeNull();
+
+      search('roofing');
+      await settle();
+      expect(rows()).toHaveLength(0);
+      expect(clear()).not.toBeNull();
+      expect(clear()?.type).toBe('button');
+
+      clear()!.click();
+      await settle();
+
+      const field = query<HTMLInputElement>('#item-search')!;
+      expect(field.value).toBe('');
+      expect(rowNames()).toEqual(MY_ITEMS_ORDER);
+      expect(document.activeElement).toBe(field);
+      expect(clear()).toBeNull();
+      expect(subscriptions).toBe(1);
+    });
   });
 
   describe('item menu', () => {

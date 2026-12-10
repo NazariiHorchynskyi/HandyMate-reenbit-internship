@@ -1,5 +1,6 @@
 import { OutputRef, Type } from '@angular/core';
 import { Route } from '@angular/router';
+import { NEW_ESTIMATE_FROM_LIST_URL } from '../../shared/estimates/estimate-urls';
 import { IconName } from '../../shared/ui/icon/icon';
 
 export interface ProviderTab {
@@ -51,7 +52,14 @@ export function isTabLink(item: ProviderNavItem): item is ProviderTabLink {
  * it out of the router).
  */
 export interface ProviderRoute extends Route {
-  readonly data?: { readonly tab?: ProviderTab; readonly action?: ProviderAction };
+  readonly data?: {
+    readonly tab?: ProviderTab;
+    readonly action?: ProviderAction;
+    /** No tab bar and no rail (the new Estimate form). */
+    readonly fullScreen?: boolean;
+    /** The new Estimate form opened from the Estimates list, with no Job yet (Design Note 4.14-T1). */
+    readonly fromList?: boolean;
+  };
 }
 
 /** Every signed-in screen, and the Add job button. A tab is shown only when its route is here. */
@@ -60,6 +68,19 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
     path: 'home',
     data: { tab: { label: 'Home', icon: 'home', order: 1 } },
     loadChildren: () => import('../../features/home/home.routes').then((m) => m.HOME_ROUTES),
+  },
+  // The Estimate screens of a Job (Design Note 4.1-T2 build, decision 1): no tab, before `jobs` so the more specific
+  // path wins; the Jobs link stays active on `/jobs/…`.
+  {
+    path: 'jobs/:jobId/estimates',
+    loadChildren: () =>
+      import('../../features/estimates/estimates.routes').then((m) => m.ESTIMATES_ROUTES),
+  },
+  // The Invoice screens of a Job (Design Note 5.1-T2, decision 3), as the Estimate screens above.
+  {
+    path: 'jobs/:jobId/invoices',
+    loadChildren: () =>
+      import('../../features/invoices/invoices.routes').then((m) => m.INVOICES_ROUTES),
   },
   {
     path: 'jobs',
@@ -80,6 +101,17 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
     data: { tab: { label: 'Customers', icon: 'customers', order: 4 } },
     loadChildren: () =>
       import('../../features/customers/customers.routes').then((m) => m.CUSTOMERS_ROUTES),
+  },
+  // The new Estimate form opened from Estimates & Invoices, with Choose job (Design Note 4.14-T1, decision B1): the same
+  // form as from a Job, full screen, before `more` so the more specific path wins.
+  {
+    path: NEW_ESTIMATE_FROM_LIST_URL.slice(1),
+    title: 'New estimate',
+    data: { fullScreen: true, fromList: true },
+    loadComponent: () =>
+      import('../../shared/documents/document-form-page/document-form-page').then(
+        (m) => m.DocumentFormPage,
+      ),
   },
   {
     path: 'more',

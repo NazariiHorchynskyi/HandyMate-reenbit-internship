@@ -11,20 +11,13 @@
     >
   }
 
-  <label class="label" for="item-search">Search items</label>
-  <div class="search">
-    <app-icon name="search" />
-    <input
-      #searchField
-      id="item-search"
-      class="input"
-      type="search"
-      placeholder="Item name"
-      autocomplete="off"
-      [value]="text()"
-      (input)="onInput($event)"
-    />
-  </div>
+  <app-search-field
+    label="Search items"
+    fieldId="item-search"
+    placeholder="Item name"
+    [value]="text()"
+    (typed)="onSearch($event)"
+  />
 
   <app-screen-state
     [state]="state()"

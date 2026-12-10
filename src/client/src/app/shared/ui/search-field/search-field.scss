@@ -1,0 +1,12 @@
+@use 'fields' as *;
+// By its path: `@use 'search-field'` would find this file itself first.
+@use '../../../../styles/search-field';
+
+// The label above the field; the field, the magnifier and the Clear search cross are _search-field.scss.
+:host {
+  display: block;
+}
+
+.label {
+  @include field-label;
+}

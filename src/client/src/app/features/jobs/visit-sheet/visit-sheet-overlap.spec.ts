@@ -7,6 +7,8 @@ import { DIALOG_SELECTOR, accessibleName, text, textOfIds } from '../jobs.testin
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { VisitView } from '../visit-view';
 import { VisitSheet } from './visit-sheet';
+import { forceDate, pickDate } from '../../../shared/ui/date-field/date-field.testing';
+import { forceTime, pickTime } from '../../../shared/ui/time-field/time-field.testing';
 
 /*
  * The overlap warning of the Visit sheet (Design Note 3.3-T4; layout `add_visit_overlap`): Add visit and Edit visit load
@@ -130,9 +132,11 @@ describe('VisitSheet overlap warning', () => {
     return found;
   }
 
-  function field(name: string): HTMLInputElement | HTMLTextAreaElement {
+  function field(name: string): HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement {
     const found = [
-      ...sheet().querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'),
+      ...sheet().querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>(
+        'input, textarea, button[aria-haspopup="dialog"]',
+      ),
     ].find(
       (candidate) => candidate.type !== 'hidden' && accessibleName(candidate).startsWith(name),
     );
@@ -143,6 +147,15 @@ describe('VisitSheet overlap warning', () => {
   }
 
   async function type(name: string, value: string): Promise<void> {
+    // Date and the times are our pickers (BUG-014): picked in their dialogs; an empty one is set through the control.
+    if (name === 'Date') {
+      await (value === '' ? forceDate : pickDate)(sheet(), name, value, settle);
+      return;
+    }
+    if (name === 'Start time' || name === 'End time') {
+      await (value === '' ? forceTime : pickTime)(sheet(), name, value, settle);
+      return;
+    }
     const input = field(name);
     input.value = value;
     input.dispatchEvent(new Event('input', { bubbles: true }));

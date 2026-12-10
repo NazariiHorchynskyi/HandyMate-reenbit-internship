@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { APP_UPDATE_BANNER_SOURCE } from '../../app-update/app-update-banner';
 import { CurrentUserService } from '../../auth/current-user.service';
 import { EMAIL_UNVERIFIED_BANNER_SOURCE } from '../../auth/email-unverified-banner';
@@ -7,6 +9,7 @@ import { BannerOutlet } from '../../shared/ui/banner/banner-outlet';
 import { ToastOutlet } from '../../shared/ui/toast/toast-outlet';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { CompanyProfileDraftService } from '../../features/company-profile/company-profile-draft.service';
+import { DocumentDraftService } from '../../shared/documents/document-draft.service';
 import { TaxAndTimeZoneService } from '../../features/tax-and-time-zone/tax-and-time-zone.service';
 import { AppHistoryService } from './app-history.service';
 import { APP_HISTORY } from '../../shared/history/app-history';
@@ -14,6 +17,8 @@ import { MainNav } from './main-nav/main-nav';
 import { PROVIDER_ROUTES, ProviderAction, navItemsOf } from './provider-routes';
 import { ProviderSheetService } from './provider-sheet.service';
 import { ScreenHeader } from './screen-header/screen-header';
+import { ScreenHeaderService } from './screen-header/screen-header.service';
+import { SCREEN_HEADER } from '../../shared/screen-header/screen-header';
 import { SheetHost } from './sheet-host/sheet-host';
 import { ViewportService } from './viewport.service';
 
@@ -34,6 +39,9 @@ import { ViewportService } from './viewport.service';
  * the same reason as the toast: it dies with the shell, so Sign out clears it. `ProviderSheetService` (the sheet that
  * the navigation opens over the live screen, with its history entry) is created with the shell for the same reason, and
  * `<ng-container appSheetHost>` shows that sheet after the navigation, over everything.
+ *
+ * A screen whose deepest route has `data.fullScreen` (the new Estimate form, Design Note 4.1-T2 build, decision 1)
+ * shows no tab bar and no rail, read on each `NavigationEnd`; its sticky action bar then sits on the bottom edge.
  */
 @Component({
   selector: 'app-provider-shell',
@@ -44,9 +52,14 @@ import { ViewportService } from './viewport.service';
     AppHistoryService,
     // What features see of it (Design Note 3.6-T2): they never import the shell.
     { provide: APP_HISTORY, useExisting: AppHistoryService },
+    // What the shared document form sees of the header: `shared/` never imports the shell.
+    { provide: SCREEN_HEADER, useExisting: ScreenHeaderService },
     CompanyProfileDraftService,
     CurrentUserService,
     EMAIL_UNVERIFIED_BANNER_SOURCE,
+    // The new Estimate's Line items kept over the trip to Tax & Time zone; destroyed with the shell (Design Note
+    // 4.3-T2 build, decision 4).
+    DocumentDraftService,
     // The sheet over the live screen (New job) and its history entry; destroyed with the shell (Design Note 3.1-T2c).
     ProviderSheetService,
     // P-23 keeps unsaved values after Back; destroyed with the shell on Sign out (Design Note 1.8-T3).
@@ -54,16 +67,16 @@ import { ViewportService } from './viewport.service';
     ToastService,
   ],
   template: `
-    @if (isDesktop()) {
+    @if (isDesktop() && !fullScreen()) {
       <app-main-nav [items]="items" (activated)="openSheet($event)" />
     }
-    <main class="content">
+    <main class="content" [class.full-screen]="fullScreen()">
       <app-screen-header />
       <app-banner-outlet />
       <app-toast-outlet />
       <router-outlet />
     </main>
-    @if (!isDesktop()) {
+    @if (!isDesktop() && !fullScreen()) {
       <app-main-nav [items]="items" (activated)="openSheet($event)" />
     }
     <ng-container appSheetHost />
@@ -75,6 +88,16 @@ export class ProviderShell {
   protected readonly items = navItemsOf(PROVIDER_ROUTES);
   protected readonly isDesktop = inject(ViewportService).isDesktop;
   private readonly sheets = inject(ProviderSheetService);
+  private readonly router = inject(Router);
+
+  /** The deepest route asks for the whole screen: no tab bar and no rail. */
+  protected readonly fullScreen = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => isFullScreen(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: isFullScreen(this.router.routerState.snapshot.root) },
+  );
 
   constructor() {
     inject(AppHistoryService);
@@ -84,4 +107,13 @@ export class ProviderShell {
   protected openSheet(action: ProviderAction): void {
     void this.sheets.open(action.loadSheet);
   }
+}
+
+/** The deepest active route has `data.fullScreen`. */
+function isFullScreen(root: ActivatedRouteSnapshot): boolean {
+  let route = root;
+  while (route.firstChild) {
+    route = route.firstChild;
+  }
+  return route.data['fullScreen'] === true;
 }

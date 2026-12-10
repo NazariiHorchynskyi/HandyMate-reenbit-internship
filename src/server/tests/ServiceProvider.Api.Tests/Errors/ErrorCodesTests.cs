@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.CatalogItems;
+using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 
@@ -55,7 +57,7 @@ public sealed partial class ErrorCodesTests
     {
         var jobCodes = CodesOf(typeof(JobErrorCodes));
 
-        Assert.Equal(23, jobCodes.Length);
+        Assert.Equal(24, jobCodes.Length);
         Assert.All(jobCodes, code => Assert.Contains(code, ErrorCodes.All));
     }
 
@@ -85,6 +87,73 @@ public sealed partial class ErrorCodesTests
         Assert.Contains(ErrorCodes.JobAlreadyCanceled, ErrorCodes.All);
         Assert.Contains(ErrorCodes.JobNotCanceled, ErrorCodes.All);
         Assert.Contains(ErrorCodes.JobLocked, ErrorCodes.All);
+    }
+
+    [Fact]
+    public void Every_Estimate_code_from_Application_is_published()
+    {
+        var estimateCodes = CodesOf(typeof(EstimateErrorCodes));
+
+        Assert.NotEmpty(estimateCodes);
+        Assert.All(estimateCodes, code => Assert.Contains(code, ErrorCodes.All));
+        Assert.Equal("estimate.items_required", ErrorCodes.EstimateItemsRequired);
+        Assert.Equal("estimate.already_exists", ErrorCodes.EstimateAlreadyExists);
+        Assert.Equal("estimate.too_many_items", ErrorCodes.EstimateTooManyItems);
+        Assert.Equal("estimate.tax_rate_required", EstimateErrorCodes.TaxRateRequired);
+        Assert.Contains("estimate.tax_rate_required", ErrorCodes.All);
+        Assert.Equal("estimate.tax_rate_required", ErrorCodes.EstimateTaxRateRequired);
+        Assert.Equal(EstimateErrorCodes.TaxRateRequired, ErrorCodes.EstimateTaxRateRequired);
+        Assert.Equal(EstimateErrorCodes.ItemsRequired, ErrorCodes.EstimateItemsRequired);
+        Assert.Equal(EstimateErrorCodes.AlreadyExists, ErrorCodes.EstimateAlreadyExists);
+        Assert.Equal(EstimateErrorCodes.TooManyItems, ErrorCodes.EstimateTooManyItems);
+        Assert.Equal("estimate.not_draft", EstimateErrorCodes.NotDraft);
+        Assert.Contains("estimate.not_draft", ErrorCodes.All);
+        Assert.Equal(EstimateErrorCodes.NotDraft, ErrorCodes.EstimateNotDraft);
+        Assert.Equal("estimate.not_revisable", EstimateErrorCodes.NotRevisable);
+        Assert.Contains("estimate.not_revisable", ErrorCodes.All);
+        Assert.Equal(EstimateErrorCodes.NotRevisable, ErrorCodes.EstimateNotRevisable);
+        Assert.Equal("estimate.invoiced", EstimateErrorCodes.Invoiced);
+        Assert.Contains("estimate.invoiced", ErrorCodes.All);
+        Assert.Equal(EstimateErrorCodes.Invoiced, ErrorCodes.EstimateInvoiced);
+    }
+
+    [Fact]
+    public void Every_Invoice_code_from_Application_is_published_with_its_public_string()
+    {
+        var invoiceCodes = CodesOf(typeof(InvoiceErrorCodes));
+
+        Assert.Equal(2, invoiceCodes.Length);
+        Assert.All(invoiceCodes, code => Assert.Contains(code, ErrorCodes.All));
+        Assert.Equal("invoice.estimate_exists", ErrorCodes.InvoiceEstimateExists);
+        Assert.Equal("invoice.already_exists", ErrorCodes.InvoiceAlreadyExists);
+        Assert.Equal(InvoiceErrorCodes.EstimateExists, ErrorCodes.InvoiceEstimateExists);
+        Assert.Equal(InvoiceErrorCodes.AlreadyExists, ErrorCodes.InvoiceAlreadyExists);
+    }
+
+    [Fact]
+    public void The_Job_invoice_code_is_published_with_its_public_string()
+    {
+        Assert.Equal("job.invoiced", ErrorCodes.JobInvoiced);
+        Assert.Equal(JobErrorCodes.Invoiced, ErrorCodes.JobInvoiced);
+        Assert.Contains(ErrorCodes.JobInvoiced, ErrorCodes.All);
+    }
+
+    [Fact]
+    public void Every_Estimate_item_field_code_from_Application_is_published()
+    {
+        var itemCodes = CodesOf(typeof(EstimateItemErrorCodes));
+
+        Assert.NotEmpty(itemCodes);
+        Assert.All(itemCodes, code => Assert.Contains(code, ErrorCodes.All));
+        Assert.Equal(EstimateItemErrorCodes.NameRequired, ErrorCodes.EstimateItemNameRequired);
+        Assert.Equal(EstimateItemErrorCodes.NameTooLong, ErrorCodes.EstimateItemNameTooLong);
+        Assert.Equal(EstimateItemErrorCodes.NameInvalid, ErrorCodes.EstimateItemNameInvalid);
+        Assert.Equal(EstimateItemErrorCodes.PriceRequired, ErrorCodes.EstimateItemPriceRequired);
+        Assert.Equal(EstimateItemErrorCodes.PriceOutOfRange, ErrorCodes.EstimateItemPriceOutOfRange);
+        Assert.Equal(EstimateItemErrorCodes.TypeRequired, ErrorCodes.EstimateItemTypeRequired);
+        Assert.Equal(EstimateItemErrorCodes.TaxableRequired, ErrorCodes.EstimateItemTaxableRequired);
+        Assert.Equal(EstimateItemErrorCodes.QuantityRequired, ErrorCodes.EstimateItemQuantityRequired);
+        Assert.Equal(EstimateItemErrorCodes.QuantityOutOfRange, ErrorCodes.EstimateItemQuantityOutOfRange);
     }
 
     [Fact]

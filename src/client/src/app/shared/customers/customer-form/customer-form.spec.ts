@@ -983,7 +983,6 @@ describe('CustomerForm', () => {
 
       const warning = duplicateBanner()!;
       expect(warning.classList).toContain('banner-warning');
-      expect(warning.classList).toContain('banner-actions-centered');
       expect(warning.querySelector('.text')?.textContent?.trim()).toBe(
         'Ana Ruiz already has this phone number.',
       );

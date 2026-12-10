@@ -5,7 +5,7 @@ namespace ServiceProvider.Application.Tests.Jobs;
 
 /// <summary>
 /// A Job rule an edit or a delete broke, as its error code on <c>id</c> (Story 3.6, Design Note 3.6-T1, decision A2).
-/// <see cref="JobRule.CannotBeDeleted"/> is reached by no Job before Epic 4, so this is its only test.
+/// <see cref="JobRule.CannotBeDeleted"/> is reached by an Active Job whose Estimate is not a Draft (Story 4.1); this test covers its code, and the delete itself is covered end to end in <c>JobsControllerTests.EditDelete</c>.
 /// </summary>
 public sealed class JobRuleErrorsTests
 {

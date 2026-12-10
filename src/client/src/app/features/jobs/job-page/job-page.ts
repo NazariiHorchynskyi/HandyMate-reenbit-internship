@@ -15,6 +15,7 @@ import {
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, firstValueFrom, map } from 'rxjs';
+import { isNotFound } from '../../../api/api-errors';
 import {
   ERROR_MESSAGES,
   JOB_STATUS_SAVE_ERROR_MESSAGE,
@@ -28,13 +29,16 @@ import {
   ApiProblemDetailsCode,
   JobResponse,
   JobStatus,
-  SwaggerException,
   UpdateVisitRequest,
   VisitResponse,
 } from '../../../api/generated/api-client';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
+import { canAddInvoice } from '../../../shared/invoices/invoice-rules';
 import { APP_HISTORY } from '../../../shared/history/app-history';
+import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
+import { ReturnTarget, returnStateOf } from '../../../shared/history/return-target';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -45,6 +49,8 @@ import {
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { EstimatePart } from '../estimate-part/estimate-part';
+import { InvoicePart } from '../invoice-part/invoice-part';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { JobCard } from '../job-card/job-card';
 import { JobCustomerPart } from '../job-customer-part/job-customer-part';
@@ -118,6 +124,12 @@ type Attempt =
  *
  * The Visits are `readOnly` for a Completed or Canceled Job.
  *
+ * The Estimate part comes after Visits (Design Note 4.1-T2 build, decision 6): **Add estimate** (only when
+ * `canAddEstimate`: an Active Job with no Estimate and no Invoice, Design Notes 4.5-T1 and 5.2-T2) opens
+ * `estimates/new` of this Job, the Estimate's row opens `estimates/{id}`, both as new history entries. The Invoice
+ * part follows it (Design Note 5.2-T2): **Add invoice** (only when `canAddInvoice`: an Active Job with no Estimate and
+ * no Invoice) opens `invoices/new`, the Invoice's row `invoices/{id}`.
+ *
  * **Add visit** and a Visit card open the Visit sheet over the screen (Design Note 3.3-T3): `canDelete` with more
  * than one Visit, `locked` for a Job that is not Active, never `unsaved`, so a Visit that is over is view only. The
  * page sends each Save and Delete through `JobService` (`addVisit`, `updateVisit` with the Visit's `version`,
@@ -163,6 +175,8 @@ type Attempt =
   imports: [
     Banner,
     ConfirmDialog,
+    EstimatePart,
+    InvoicePart,
     JobCard,
     JobCustomerPart,
     JobForm,
@@ -195,6 +209,8 @@ export class JobPage {
   /** The Edit job sheet, once its `@defer` block has loaded it. */
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
+  protected readonly canAddEstimate = canAddEstimate;
+  protected readonly canAddInvoice = canAddInvoice;
   protected readonly notFoundText = JOB_NOT_FOUND_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
   protected readonly conflictText = errorMessageFor(
@@ -351,12 +367,7 @@ export class JobPage {
    * navigation at all also read the state of the browser entry.
    */
   private openedFromHome(): boolean {
-    const navigation = this.router.currentNavigation();
-    const fromNavigation = navigation?.extras.state;
-    const state =
-      navigation?.trigger === 'imperative' && this.router.navigated
-        ? fromNavigation
-        : (fromNavigation ?? this.location.getState());
+    const state = openingStateOf(this.router, this.location);
     return isObject(state) && state['from'] === 'home';
   }
 
@@ -627,6 +638,56 @@ export class JobPage {
     this.focusAfterRead = this.job.reload();
   }
 
+  /**
+   * **Add estimate**: the new Estimate form of this Job. Nothing while the Job is read again or an action is on its way
+   * (`busy`), as **Add invoice** and the Job menu: the form would open on a Job that is about to change.
+   */
+  protected addEstimate(): void {
+    if (this.busy()) {
+      return;
+    }
+    void this.router.navigate(['estimates', 'new'], { relativeTo: this.route });
+  }
+
+  /**
+   * **Add invoice**: the new Invoice form of this Job. Nothing while the Job is read again or an action is on its way
+   * (`busy`), as the Job menu: the form would open on a Job that is about to change.
+   */
+  protected addInvoice(): void {
+    if (this.busy()) {
+      return;
+    }
+    void this.router.navigate(['invoices', 'new'], { relativeTo: this.route });
+  }
+
+  /** The Estimate's row: its screen. */
+  protected openEstimate(): void {
+    const estimate = this.job.value()?.estimate;
+    if (estimate) {
+      this.openDocument('estimates', estimate.id);
+    }
+  }
+
+  /** The Invoice's row: its screen, which returns here. */
+  protected openInvoice(): void {
+    const invoice = this.job.value()?.invoice;
+    if (invoice) {
+      this.openDocument('invoices', invoice.id);
+    }
+  }
+
+  /**
+   * The screen of a document of this Job (`estimates/{id}` or `invoices/{id}`), as a new history entry. It passes on
+   * the return target "‹ Job" (this URL), which the Estimate screen hands on to its edit form, where Delete returns to.
+   */
+  private openDocument(segment: 'estimates' | 'invoices', id: string): void {
+    const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
+    void this.router.navigate([segment, id], {
+      relativeTo: this.route,
+      state: returnStateOf(target),
+    });
+  }
+
   /** **Back to job**, the scrim, Esc, ✕ or a swipe down. */
   protected closeMenu(): void {
     this.menuOpen.set(false);
@@ -830,17 +891,6 @@ function isConflict(error: unknown): boolean {
   const problem = error as { code?: unknown; status?: unknown } | undefined;
   return (
     problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere || problem?.status === 409
-  );
-}
-
-/** A `404` is the problem body `resource.not_found` (parsed by the generated client) or a bare `404`. */
-function isNotFound(error: unknown): boolean {
-  const cause = (error as { cause?: unknown } | undefined)?.cause ?? error;
-  if (cause instanceof SwaggerException) {
-    return cause.status === 404;
-  }
-  return (
-    (cause as { code?: unknown } | undefined)?.code === ApiProblemDetailsCode.Resource_not_found
   );
 }
 

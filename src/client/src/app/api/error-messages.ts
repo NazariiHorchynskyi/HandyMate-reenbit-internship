@@ -1,4 +1,9 @@
 import { ApiProblemDetailsCode, SwaggerException } from './generated/api-client';
+import {
+  ESTIMATE_ITEM_QUANTITY_MAX,
+  ESTIMATE_ITEM_QUANTITY_MIN,
+  ESTIMATE_ITEMS_MAX,
+} from './generated/api-limits';
 
 // The Customer Address rule, which the Job address keeps: lists every allowed character besides letters and numbers.
 const ADDRESS_INVALID_MESSAGE =
@@ -143,8 +148,53 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Job_already_canceled]: 'This job is already canceled.',
   [ApiProblemDetailsCode.Job_not_canceled]: "This job isn't canceled.",
   [ApiProblemDetailsCode.Job_locked]: "This job can't be changed now.",
-  // Edit and delete a Job (Story 3.6, Design Note 3.6-T1, decision 8): no Job reaches it before Epic 4; the client reloads on it (3.6-T2).
+  // Estimates (Story 4.1, Design Note 4.1-T1; the item limits and Line item texts from Design Note 4.2-T1).
+  [ApiProblemDetailsCode.Estimate_items_required]: 'Add at least one item.',
+  // The text of Story 4.2 (#245); the form never sends more than the limit, so it is a server guard. The limits come
+  // from the server's openapi.json (generated/api-limits.ts); they are small enough to need no thousands separator.
+  [ApiProblemDetailsCode.Estimate_too_many_items]: `An estimate can have up to ${ESTIMATE_ITEMS_MAX} items.`,
+  // A Taxable item and no tax rate (not set up, or 0%), on items (Design Note 4.3-T1); the form (4.3-T2) offers Settings.
+  [ApiProblemDetailsCode.Estimate_tax_rate_required]: 'Set up your tax rate in Settings.',
+  // An edit or a delete of an Estimate that is not a Draft, on id (Story 4.4, Design Note 4.4-T1); the client reads it again.
+  [ApiProblemDetailsCode.Estimate_not_draft]: "This estimate can't be changed any more.",
+  // A revise of an Estimate that is not Not approved, on id (Story 4.11, Design Note 4.11-T1); the client reads it again.
+  [ApiProblemDetailsCode.Estimate_not_revisable]: "This estimate can't be revised any more.",
+  // An edit, a delete or a revise of an Estimate whose Job has an Invoice, on id (Design Note 5.1-T1); the client reads it again.
+  [ApiProblemDetailsCode.Estimate_invoiced]:
+    "This job has an invoice, so the estimate can't be changed.",
+  // A second tap or a second device on the same Job; the form (4.1-T2) opens the Estimate that exists.
+  [ApiProblemDetailsCode.Estimate_already_exists]: 'This job already has an estimate.',
+  // The cards of the Customer's page from the link (Design Note 4.7-T2, decision 10): a 404 for an unknown, deleted or
+  // expired link alike, and a 410 for a canceled Estimate.
+  [ApiProblemDetailsCode.Estimate_link_expired]: 'This link has expired.',
+  [ApiProblemDetailsCode.Estimate_canceled]: 'This estimate was canceled.',
+  // The Customer's answer from the link (Stories 4.8 and 4.9, Design Note 4.8-T1). The page (4.8-T2) shows the saved
+  // answer instead of this text; it is a fallback. The two comment codes come back as field errors on `comment`.
+  [ApiProblemDetailsCode.Estimate_already_answered]: 'You have already answered this estimate.',
+  [ApiProblemDetailsCode.Estimate_comment_required]: 'Please tell us what to change.',
+  [ApiProblemDetailsCode.Estimate_comment_too_long]: 'This is too long. Please shorten it.',
+  // A Job with an Invoice takes no Estimate (Design Note 4.5-T1, from Epic 5): shown as a toast when the new Estimate
+  // form goes back to the Job.
+  [ApiProblemDetailsCode.Job_invoiced]: 'This job already has an invoice.',
+  // A new Invoice made directly in a Job (Story 5.2, Design Note 5.2-T1), on jobId: the Job has an Estimate, or already an
+  // Invoice (a second tap or a second device). The form (5.2-T2) shows them as a toast and goes back to the Job.
+  [ApiProblemDetailsCode.Invoice_estimate_exists]: 'This job already has an estimate.',
+  [ApiProblemDetailsCode.Invoice_already_exists]: 'This job already has an invoice.',
+  // Edit and delete a Job (Story 3.6, Design Note 3.6-T1, decision 8): a Job with an Estimate the Customer has answered
+  // is refused too (Story 4.1); the client reloads on it (3.6-T2).
   [ApiProblemDetailsCode.Job_cannot_be_deleted]: "This job can't be deleted anymore.",
+  // A Line item, each on items[i].field. Name, price, type and tax reuse the My Items texts, so one rule reads the same.
+  [ApiProblemDetailsCode.Estimate_item_name_required]: 'Add an item name.',
+  [ApiProblemDetailsCode.Estimate_item_name_too_long]: 'Use 100 characters or fewer.',
+  [ApiProblemDetailsCode.Estimate_item_name_invalid]: 'Keep the item name on one line.',
+  [ApiProblemDetailsCode.Estimate_item_price_required]: 'Enter a price.',
+  [ApiProblemDetailsCode.Estimate_item_price_out_of_range]:
+    'Enter a price from $0.00 to $999,999.99.',
+  [ApiProblemDetailsCode.Estimate_item_type_required]: 'Choose Service or Material.',
+  [ApiProblemDetailsCode.Estimate_item_taxable_required]: 'Choose Taxable or Not taxable.',
+  // New texts, to confirm with the BA (Design Note 4.2-T1, section 7); the stepper always holds a number.
+  [ApiProblemDetailsCode.Estimate_item_quantity_required]: 'Enter a quantity.',
+  [ApiProblemDetailsCode.Estimate_item_quantity_out_of_range]: `Enter a quantity from ${ESTIMATE_ITEM_QUANTITY_MIN} to ${ESTIMATE_ITEM_QUANTITY_MAX}.`,
 };
 
 export const FALLBACK_ERROR_MESSAGE = 'Something went wrong. Please try again.';
@@ -165,6 +215,12 @@ export const SAVE_NETWORK_ERROR_MESSAGE =
  * typed there, so it drops "Nothing you typed is lost.".
  */
 export const JOB_STATUS_SAVE_ERROR_MESSAGE = "Couldn't save. Check your signal and try again.";
+
+/**
+ * The Customer's page when an answer (Approve or Reject) cannot be sent: no signal, a timeout or a `5xx`. The dialog or
+ * the sheet stays with **Try again**, and the comment stays (Design Note 4.8-T2).
+ */
+export const ANSWER_SEND_ERROR_MESSAGE = "Couldn't send. Check your signal and try again.";
 
 export function errorMessageFor(code: string | undefined): string {
   const messages: Readonly<Record<string, string | undefined>> = ERROR_MESSAGES;

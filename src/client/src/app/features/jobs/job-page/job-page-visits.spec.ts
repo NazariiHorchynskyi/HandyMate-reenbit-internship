@@ -35,6 +35,9 @@ import {
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { JobPage } from './job-page';
 import { VisitSheet } from '../visit-sheet/visit-sheet';
+import { forceDate, pickDate } from '../../../shared/ui/date-field/date-field.testing';
+import { fieldValue } from '../../../shared/ui/picker-dialog/picker-dialog.testing';
+import { forceTime, pickTime } from '../../../shared/ui/time-field/time-field.testing';
 
 /*
  * Visits on the Job screen (Design Note 3.3-T3, issue 228): the real page with the real header, Visits part and Visit
@@ -80,6 +83,8 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     createdOn: '2026-11-18',
     canceledOn: undefined,
     paidOn: undefined,
+    estimate: undefined,
+    invoice: undefined,
     customer: {
       id: 'c-lena',
       name: 'Lena Park',
@@ -269,9 +274,11 @@ describe('JobPage: Visits', () => {
     return vi.spyOn(harness.routeDebugElement!.injector.get(ToastService), 'show');
   }
 
-  function field(name: string): HTMLInputElement | HTMLTextAreaElement {
+  function field(name: string): HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement {
     const found = [
-      ...openSheet().querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'),
+      ...openSheet().querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>(
+        'input, textarea, button[aria-haspopup="dialog"]',
+      ),
     ].find((candidate) => accessibleName(candidate).startsWith(name));
     if (!found) {
       throw new Error(`No field "${name}"`);
@@ -280,6 +287,15 @@ describe('JobPage: Visits', () => {
   }
 
   async function type(name: string, value: string): Promise<void> {
+    // Date and the times are our pickers (BUG-014): picked in their dialogs; an empty one is set through the control.
+    if (name === 'Date') {
+      await (value === '' ? forceDate : pickDate)(openSheet(), name, value, settle);
+      return;
+    }
+    if (name === 'Start time' || name === 'End time') {
+      await (value === '' ? forceTime : pickTime)(openSheet(), name, value, settle);
+      return;
+    }
     const input = field(name);
     input.value = value;
     input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -690,7 +706,7 @@ describe('JobPage: Visits', () => {
       expect(failure.classList.contains('banner-danger')).toBe(true);
       expect(sheet()).not.toBeNull();
       expect(field('Purpose').value).toBe('Visit New');
-      expect(field('Start time').value).toBe('10:00');
+      expect(fieldValue(field('Start time'))).toBe('10:00');
       expect(card('Visit New')).toBeNull();
 
       await tap(failure, 'Try again');
@@ -870,7 +886,7 @@ describe('JobPage: Visits', () => {
       );
       expect(description(field('Start time'))).toBe('');
       expect(field('Purpose').value).toBe('Visit Alpha one line');
-      expect(field('Start time').value).toBe('08:30');
+      expect(fieldValue(field('Start time'))).toBe('08:30');
       expect(openSheet().querySelector('app-banner')).toBeNull();
 
       await type('Purpose', 'Visit Alpha fixed');

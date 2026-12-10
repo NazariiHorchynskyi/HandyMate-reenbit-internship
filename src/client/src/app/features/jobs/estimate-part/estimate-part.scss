@@ -1,0 +1,32 @@
+@use 'document-row' as *;
+@use 'fields' as *;
+
+// Layouts: layouts/estimate-form/job_no_estimate_360, job_with_estimate_360. The row is in _document-row.scss.
+
+:host {
+  display: block;
+}
+
+// The grey heading over a part, as "Visits".
+.label {
+  @include typography('label');
+
+  margin: 0 0 var(--spacing-2);
+  color: var(--color-ink-secondary);
+}
+
+.empty {
+  @include typography('body');
+
+  margin: 0;
+  color: var(--color-ink-secondary);
+}
+
+.add {
+  @include text-action;
+
+  margin-block-start: var(--spacing-1);
+  margin-inline-start: calc(var(--spacing-1) * -1);
+}
+
+@include document-row;

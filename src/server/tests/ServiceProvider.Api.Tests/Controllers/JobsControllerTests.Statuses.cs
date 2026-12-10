@@ -24,7 +24,7 @@ namespace ServiceProvider.Api.Tests.Controllers;
 public sealed partial class JobsControllerTests
 {
     private static readonly string[] JobPropertyNames =
-        ["address", "canBeDeleted", "canceledOn", "createdOn", "customer", "description", "hasDraftDocuments", "hasExpenses", "id", "paidOn", "status", "version", "visits"];
+        ["address", "canBeDeleted", "canceledOn", "createdOn", "customer", "description", "estimate", "hasDraftDocuments", "hasExpenses", "id", "invoice", "paidOn", "status", "version", "visits"];
 
     public static TheoryData<string> LockedStatuses => new() { "Canceled", "Completed" };
 
@@ -479,7 +479,7 @@ public sealed partial class JobsControllerTests
     /// Makes the Job Canceled through the API, or Completed in the database, and returns it as the API reads it. A
     /// Completed Job is made with <see cref="Job.Complete"/>, because no endpoint completes a Job before Epic 8.
     /// </summary>
-    private static async Task<JsonElement> LockJobAsync(HttpClient client, SignedUpProvider provider, JsonElement created, string status)
+    internal static async Task<JsonElement> LockJobAsync(HttpClient client, SignedUpProvider provider, JsonElement created, string status)
     {
         var jobId = created.GetProperty("id").GetGuid();
         if (status == "Canceled")

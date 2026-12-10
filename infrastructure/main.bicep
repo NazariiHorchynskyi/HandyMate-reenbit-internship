@@ -36,17 +36,14 @@ param adminGroupObjectId string
 @description('False skips every role assignment, for a deployer without permission to assign Key Vault Secrets User and Storage Blob Data Contributor to managed identities. The placeholder images still run; Key Vault, file storage and the GitHub Container Registry images need true (infrastructure/README.md).')
 param createRoleAssignments bool = true
 
-@description('Emails that receive the budget and database alerts (at least one; a budget notification allows up to 50).')
+@description('Emails that receive the budget notifications and the action group (at least one; a budget notification allows up to 50).')
 @minLength(1)
 @maxLength(50)
 param alertEmails string[]
 
-@description('False skips the "free amount remaining" alert. Use false on the first deployment of a new database: Azure rejects the alert until the database offers that metric (infrastructure/README.md).')
-param createFreeAmountAlert bool = true
-
-@description('Monthly budget for the resource group, in the billing currency.')
+@description('Monthly budget for the resource group, in the billing currency. The Basic database costs about 5, so the 80% and 100% notifications stay quiet in a normal month.')
 @minValue(1)
-param budgetAmount int = 5
+param budgetAmount int = 10
 
 @description('First day of the first budget month (yyyy-MM-01). Keep it fixed after the first deployment.')
 param budgetStartDate string
@@ -83,7 +80,7 @@ param gitHubBranch string = 'main'
 param emailDataLocation string = 'Europe'
 
 @description('Sender name shown to the recipient of an email (the product name; a placeholder until OQ-23 is decided).')
-param emailSenderName string = 'Service Provider'
+param emailSenderName string = 'HandyMate'
 
 @description('True once the Key Vault secret jwt-signing-key exists. The API needs it to start, so the reference is added to the API only then (infrastructure/README.md).')
 param jwtSigningKeySecretExists bool = false
@@ -133,7 +130,6 @@ var names = {
   sqlServer: 'sql-${projectName}-${suffix}'
   // Same database name as in Docker Compose (MSSQL_DB).
   database: 'serviceprovider'
-  freeAmountAlert: 'alert-${projectName}-free-amount-low'
   fileStorage: 'st${projectShortName}${suffix}'
   communicationService: 'acs-${projectName}'
   emailService: 'ecs-${projectName}'
@@ -219,8 +215,6 @@ module sql 'modules/sql.bicep' = {
     adminGroupObjectId: adminGroupObjectId
     alertEmails: alertEmails
     actionGroupName: names.actionGroup
-    freeAmountAlertName: names.freeAmountAlert
-    createFreeAmountAlert: createFreeAmountAlert
     tags: tags
   }
 }

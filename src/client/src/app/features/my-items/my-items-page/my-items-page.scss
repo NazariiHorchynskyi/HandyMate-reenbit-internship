@@ -4,7 +4,8 @@
 @use 'tab-page' as *;
 
 // Layouts: layouts/my-items/my_items_*_360.png (Design Notes 2.4-T4a and 2.4-T4c). The row is the shared
-// `app-item-row`; this file has the page, the search, the ⋮ column and the skeleton.
+// `app-item-row`; this file has the page, the ⋮ column and the skeleton. The search field is the shared
+// `app-search-field`.
 
 .page {
   @include tab-page-column;
@@ -16,30 +17,6 @@
 // The failed delete (item_delete_error_360): the danger banner at the top, above Search.
 .failure {
   margin-block-end: var(--spacing-4);
-}
-
-.label {
-  @include field-label;
-}
-
-// The search field with the magnifier inside, on the left.
-.search {
-  position: relative;
-
-  app-icon {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: var(--spacing-4);
-    margin-block: auto;
-    color: var(--color-ink-secondary);
-    pointer-events: none;
-  }
-}
-
-.input {
-  @include field-input;
-
-  padding-inline-start: calc(var(--spacing-4) + var(--spacing-icon) + var(--spacing-3));
 }
 
 app-screen-state {

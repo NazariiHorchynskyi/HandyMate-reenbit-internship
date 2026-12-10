@@ -186,7 +186,8 @@ public sealed class CancelJobCommandHandlerTests
             1,
             CanBeDeleted: false,
             HasDraftDocuments: false,
-            HasExpenses: false);
+            HasExpenses: false,
+            Estimate: null);
         _repository.GetAsync(_job.Id, Arg.Any<CancellationToken>()).Returns(readBack);
         return readBack;
     }

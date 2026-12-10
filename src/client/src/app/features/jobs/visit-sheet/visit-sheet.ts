@@ -12,6 +12,7 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import {
@@ -27,10 +28,12 @@ import {
 import { formatDate, formatTime } from '../../../shared/formatting/formatting';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
+import { DateField } from '../../../shared/ui/date-field/date-field';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
 import { FormFooter } from '../../../shared/ui/form-footer/form-footer';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { Sheet, SheetCloseReason } from '../../../shared/ui/sheet/sheet';
+import { TimeField } from '../../../shared/ui/time-field/time-field';
 import { errorMessages } from '../../../shared/validation/validation-messages';
 import { JobService } from '../job.service';
 import { oneLine } from '../one-line-text';
@@ -86,15 +89,18 @@ interface PastAttempt {
  * `JobRules.IsVisitLocked`, or any Visit while `locked`). Nothing is sent: the parent keeps the Visits, and on the Job
  * screen sends each change (`saving`, `error`, `retried`, `reloaded`; Design Note 3.3-T3).
  *
- * - **Add visit and Edit visit:** Date (the phone's date picker; today by default, `min` today, or the Visit's own date
- *   when that is earlier), Start time and End time (the phone's time pickers; an end earlier than the start is the next
- *   day, with no mark), and Purpose (one line that wraps: Enter does nothing, a pasted line break becomes a space; no
- *   `maxlength`). ✕, Cancel and Save; Edit visit has **Delete visit** with `canDelete`.
+ * - **Add visit and Edit visit:** Date (our Date field, BUG-014: MM/DD/YYYY and our calendar dialog; today by default,
+ *   no day before today, or before the Visit's own date when that is earlier), Start time and End time (our time
+ *   fields: "6:13 PM" and our time dialog with wheels; an empty End time opens one hour after the Start time; an end
+ *   earlier than the start is the next day, with no mark), and Purpose (one line that wraps: Enter does nothing, a
+ *   pasted line break becomes a space; no `maxlength`). ✕, Cancel and Save; Edit visit has **Delete visit** with
+ *   `canDelete`.
  * - **Save** shows the errors under their fields from then on, from `ERROR_MESSAGES`, and focuses the first. It reads
  *   "now" again: a Visit whose date and times are over is refused under Date ("Choose today or a later date."), and an
  *   edited Visit that became over since the sheet opened says so ("This visit is over and can't be changed."). A valid
  *   Visit is emitted as the request takes it (`saved`).
  * - **Delete visit** asks "Delete this visit?" (**Keep visit** / **Delete**); Delete emits `deleted`.
+ * - **Back** (`requestClose()`) closes an open date or time dialog first, as its Cancel.
  * - **Closing** (✕, Cancel, Esc, Back through `requestClose()`): at once while every field holds the value it opened
  *   with (a value typed back is no change, decision D2), else "Discard changes?" first; Discard emits `closed`.
  * - **View only:** the title "Visit", the values as text, the line "This visit is over. It can't be changed." for a
@@ -109,7 +115,18 @@ interface PastAttempt {
  */
 @Component({
   selector: 'app-visit-sheet',
-  imports: [Banner, ConfirmDialog, FieldError, FormField, FormFooter, FormRoot, Icon, Sheet],
+  imports: [
+    Banner,
+    ConfirmDialog,
+    DateField,
+    FieldError,
+    FormField,
+    FormFooter,
+    FormRoot,
+    Icon,
+    Sheet,
+    TimeField,
+  ],
   templateUrl: './visit-sheet.html',
   styleUrl: './visit-sheet.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -157,6 +174,8 @@ export class VisitSheet {
   private readonly jobs = inject(JobService);
   private readonly injector = inject(Injector);
   private readonly footer = viewChild(FormFooter);
+  private readonly dateField = viewChild(DateField);
+  private readonly timeFields = viewChildren(TimeField);
   private readonly overMessage = viewChild<Banner>('overMessage');
   private readonly failureMessage = viewChild<Banner>('failureMessage');
 
@@ -220,6 +239,9 @@ export class VisitSheet {
       ? visit.date
       : now.date;
   });
+
+  /** The Provider's today (`VISIT_NOW`, never the phone's clock): the day the date dialog rings. */
+  protected readonly today = computed(() => this.now().date);
 
   /** Any field differs from the value it opened with (D2): closing asks first. */
   protected readonly dirty = computed(() => {
@@ -367,17 +389,25 @@ export class VisitSheet {
   }
 
   /**
-   * What Back does (the page calls it), as ✕: closes "Delete this visit?" (as Keep visit), closes the view-only sheet,
-   * else closes at once with no changes or asks "Discard changes?" first.
+   * What Back does (the page calls it), as ✕: closes "Delete this visit?" (as Keep visit), closes an open date or time
+   * dialog (as Cancel), closes the view-only sheet, else closes at once with no changes or asks "Discard changes?"
+   * first.
    */
   requestClose(): void {
     if (this.confirmingDelete()) {
       this.confirmingDelete.set(false);
+    } else if (this.closePicker()) {
+      // The date or time dialog was open: Back closed it, and the sheet stays.
     } else if (this.mode() === 'view') {
       this.closed.emit();
     } else {
       this.footer()?.requestClose();
     }
+  }
+
+  /** Closes the open date or time dialog, if there is one (as Cancel); `true` when there was one. */
+  private closePicker(): boolean {
+    return [this.dateField(), ...this.timeFields()].some((field) => field?.cancelPicker() ?? false);
   }
 
   /** ✕, Esc or the scrim of the sheet. */

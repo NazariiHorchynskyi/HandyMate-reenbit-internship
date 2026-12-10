@@ -51,6 +51,8 @@ function job(overrides: Partial<JobResponse> = {}): JobResponse {
     createdOn: '2026-11-18',
     canceledOn: undefined,
     paidOn: undefined,
+    estimate: undefined,
+    invoice: undefined,
     customer: {
       id: 'c-lena',
       name: 'Lena Park',
@@ -431,7 +433,7 @@ describe('JobPage', () => {
     }
   });
 
-  it('shows the Job card, Customer and Visits from top to bottom, with the Job address and Add visit, and no Estimate, Invoice, Expenses or Profit', async () => {
+  it('shows the Job card, Customer and Visits from top to bottom, with the Job address and Add visit, the Invoice part after them, and no Expenses or Profit', async () => {
     get.mockReturnValue(of(job()));
 
     await open();
@@ -460,7 +462,11 @@ describe('JobPage', () => {
     const add = addVisit();
     expect(add, 'Add visit').not.toBeNull();
     expect(precedes(visits, add!)).toBe(true);
-    for (const missing of ['Estimate', 'Invoice', 'Expenses', 'Profit']) {
+    // Design Note 5.2-T2: the Invoice part is always drawn, "No invoice yet." with no Invoice.
+    const invoice = heading('Invoice');
+    expect(invoice, 'Invoice').not.toBeNull();
+    expect(precedes(visits, invoice!)).toBe(true);
+    for (const missing of ['Expenses', 'Profit']) {
       expect(heading(missing), missing).toBeNull();
     }
   });

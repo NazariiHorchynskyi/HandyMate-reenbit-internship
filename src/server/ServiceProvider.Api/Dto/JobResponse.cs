@@ -16,9 +16,11 @@ namespace ServiceProvider.Api.Dto;
 /// <param name="Description">The short description, trimmed.</param>
 /// <param name="Visits">The Visits, sorted by date, then start time, then the order they were entered in.</param>
 /// <param name="Version">The edit-conflict version: 0 for a new Job.</param>
-/// <param name="CanBeDeleted">Whether the Job can be deleted now: only an Active Job can (Story 3.6).</param>
-/// <param name="HasDraftDocuments">Whether a delete also removes a Draft Estimate or Invoice; always false until Epics 4–5.</param>
+/// <param name="CanBeDeleted">Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft and whose Invoice, if any, is Pending can (Stories 3.6, 4.1 and 5.1).</param>
+/// <param name="HasDraftDocuments">Whether a delete also removes a Draft Estimate or a Pending Invoice (Story 5.1).</param>
 /// <param name="HasExpenses">Whether a delete also removes Expenses; always false until Epic 6.</param>
+/// <param name="Estimate">The Job's Estimate (Story 4.1): its number, status, day and total with tax; null when the Job has none.</param>
+/// <param name="Invoice">The Job's Invoice (Story 5.1): its number, status, day and total; null when the Job has none.</param>
 public sealed record JobResponse(
     Guid Id,
     [property: JsonConverter(typeof(JsonStringEnumConverter<JobStatus>))] JobStatus Status,
@@ -32,7 +34,9 @@ public sealed record JobResponse(
     [property: JsonNumberHandling(JsonNumberHandling.Strict)] int Version,
     bool CanBeDeleted,
     bool HasDraftDocuments,
-    bool HasExpenses)
+    bool HasExpenses,
+    EstimateSummaryResponse? Estimate,
+    InvoiceSummaryResponse? Invoice)
 {
     public static JobResponse From(JobDetails job)
     {
@@ -51,6 +55,8 @@ public sealed record JobResponse(
             job.Version,
             job.CanBeDeleted,
             job.HasDraftDocuments,
-            job.HasExpenses);
+            job.HasExpenses,
+            job.Estimate is { } estimate ? EstimateSummaryResponse.From(estimate) : null,
+            job.Invoice is { } invoice ? InvoiceSummaryResponse.From(invoice) : null);
     }
 }

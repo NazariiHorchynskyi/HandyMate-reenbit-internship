@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,9 +23,13 @@ import {
   readonly,
   submit,
 } from '@angular/forms/signals';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ProviderProfileResponse, ProvidersClient } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
+import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { openingStateOf } from '../../../shared/history/opening-state';
+import { ReturnTarget, returnTargetOf } from '../../../shared/history/return-target';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { BannerVariant } from '../../../shared/ui/banner/app-banner';
 import { FieldError } from '../../../shared/ui/field-error/field-error';
@@ -103,6 +108,10 @@ function sameValues(a: TaxAndTimeZoneModel, b: TaxAndTimeZoneModel): boolean {
  * The profile is read with `GET /api/providers/{id}` in the shared screen states. The form starts from the kept draft
  * (Back keeps unsaved values) or from the profile; a successful save puts the answer in place of the profile, so the
  * form and the `version` follow it.
+ *
+ * Opened from another screen with a return target in the router state (the new Estimate form's Go to Settings, Design
+ * Note 4.3-T2 build, decision 5), the header shows its worded back ("‹ Estimate") on a row of its own, going back
+ * through the history; opened from More, a link or a reload with no target, it keeps ← Back.
  */
 @Component({
   selector: 'app-tax-and-time-zone-page',
@@ -130,6 +139,9 @@ export class TaxAndTimeZonePage {
   private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
+  private readonly header = inject(ScreenHeaderService);
   private readonly noticeBanner = viewChild<Banner>('notice');
 
   protected readonly zones = US_TIME_ZONES;
@@ -215,6 +227,25 @@ export class TaxAndTimeZonePage {
   protected readonly timeZoneErrors = computed(() =>
     this.submitted() ? errorMessages(this.form.timeZoneId().errors()) : [],
   );
+
+  constructor() {
+    const target = this.returnTarget();
+    if (target) {
+      // No bell, as on the screen it returns to (layout tax_settings_from_estimate_360).
+      this.header.setBell(false);
+      this.header.setBack({ label: target.label, url: target.url, stacked: true });
+      this.destroyRef.onDestroy(() => this.header.clear());
+    }
+  }
+
+  /**
+   * The return target of the navigation that opened the page. An in-app navigation (a tap, not the first navigation)
+   * carries its own state only; a Back or Forward, or a reload, reads the browser entry's state (as the Job screen's
+   * `openedFromHome`).
+   */
+  private returnTarget(): ReturnTarget | null {
+    return returnTargetOf(openingStateOf(this.router, this.location));
+  }
 
   /** Loads again what failed: `/api/me` (then the profile follows), or the profile. */
   protected retry(): void {

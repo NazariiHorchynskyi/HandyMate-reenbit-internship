@@ -69,6 +69,126 @@ class TitleOnlyHost {
   readonly text = signal<string | undefined>(undefined);
 }
 
+/** A closable dialog, as "Set up tax rate" (Design Note 4.3-T2 build, decision 3): one main button and ✕ "Close". */
+@Component({
+  imports: [ConfirmDialog],
+  template: `
+    <input id="field" aria-label="Field" />
+    <button id="opener" type="button" (click)="open.set(true)">Save</button>
+    @if (open()) {
+      <app-confirm-dialog
+        heading="Set up tax rate"
+        text="Your tax rate isn't set up yet."
+        actionLabel="Go to Settings"
+        [closable]="true"
+        [busy]="busy()"
+        (confirmed)="confirmed = confirmed + 1"
+        (cancelled)="cancelled = cancelled + 1; open.set(false)"
+      />
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class ClosableHost {
+  readonly open = signal(false);
+  readonly busy = signal(false);
+  confirmed = 0;
+  cancelled = 0;
+}
+
+@Component({
+  imports: [ConfirmDialog],
+  template: `
+    <app-confirm-dialog heading="Approve this estimate?" actionLabel="Yes, approve">
+      <p id="slot">Estimate <strong>E-0001</strong></p>
+    </app-confirm-dialog>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class SlotHost {}
+
+@Component({
+  imports: [ConfirmDialog],
+  template: `
+    <app-confirm-dialog heading="Approve this estimate?" actionLabel="Yes, approve">
+      @if (late()) {
+        <p id="late">Total $282.43</p>
+      }
+    </app-confirm-dialog>
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class LateSlotHost {
+  readonly late = signal(false);
+}
+
+describe('ConfirmDialog content slot (Design Note 4.8-T2)', () => {
+  it('shows projected content between the title and the buttons, and nothing when none is given', async () => {
+    const fixture = TestBed.createComponent(SlotHost);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('[role=alertdialog]')!;
+    expect([...dialog.children].map((child) => child.className)).toEqual([
+      'title',
+      'content',
+      'buttons',
+    ]);
+    expect(dialog.querySelector('.content #slot')?.textContent).toBe('Estimate E-0001');
+    // The projected content describes the dialog, so a screen reader reads the number and the Total.
+    expect(dialog.getAttribute('aria-describedby')).toBe(dialog.querySelector('.content')!.id);
+    (fixture.nativeElement as HTMLElement).remove();
+
+    const plain = TestBed.createComponent(TitleOnlyHost);
+    document.body.appendChild(plain.nativeElement);
+    plain.detectChanges();
+    await plain.whenStable();
+    expect((plain.nativeElement as HTMLElement).querySelector('.content')?.childNodes).toHaveLength(
+      0,
+    );
+    // With no text and nothing projected there is no description.
+    expect(
+      (plain.nativeElement as HTMLElement)
+        .querySelector('[role=alertdialog]')!
+        .hasAttribute('aria-describedby'),
+    ).toBe(false);
+    (plain.nativeElement as HTMLElement).remove();
+
+    // With a sentence and nothing projected, only the sentence describes it.
+    const worded = TestBed.createComponent(TitleOnlyHost);
+    worded.componentInstance.text.set('It will be hidden.');
+    document.body.appendChild(worded.nativeElement);
+    worded.detectChanges();
+    await worded.whenStable();
+    const wordedDialog = (worded.nativeElement as HTMLElement).querySelector('[role=alertdialog]')!;
+    expect(wordedDialog.getAttribute('aria-describedby')).toBe(
+      wordedDialog.querySelector('.text')!.id,
+    );
+    (worded.nativeElement as HTMLElement).remove();
+  });
+  it('describes the dialog with content that is projected after it opened, and stops when it goes', async () => {
+    const fixture = TestBed.createComponent(LateSlotHost);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('[role=alertdialog]')!;
+    // An `@if` that is false leaves only an empty anchor in the slot: no description.
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+
+    fixture.componentInstance.late.set(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(dialog.getAttribute('aria-describedby')).toBe(dialog.querySelector('.content')!.id);
+
+    fixture.componentInstance.late.set(false);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(dialog.hasAttribute('aria-describedby')).toBe(false);
+    (fixture.nativeElement as HTMLElement).remove();
+  });
+});
+
 describe('ConfirmDialog', () => {
   let fixture: ComponentFixture<Host>;
 
@@ -219,6 +339,21 @@ describe('ConfirmDialog', () => {
     expect(alreadyInert.hasAttribute('inert')).toBe(true);
     outside.remove();
     alreadyInert.remove();
+  });
+
+  it('makes an element added beside it while open inert (a toast), and frees it when it closes', async () => {
+    await openDialog();
+
+    const toast = document.createElement('div');
+    document.body.appendChild(toast);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(toast.hasAttribute('inert')).toBe(true);
+
+    button('Keep it').click();
+    await settle();
+
+    expect(toast.hasAttribute('inert')).toBe(false);
+    toast.remove();
   });
 
   it('while busy shows a spinner on the action and ignores the action, Keep it, Esc and the scrim, with the focus kept inside', async () => {
@@ -388,6 +523,114 @@ describe('ConfirmDialog', () => {
       expect(
         document.getElementById(dialog.getAttribute('aria-describedby')!)?.textContent?.trim(),
       ).toBe('Its expenses will be deleted too.');
+    });
+  });
+
+  describe('closable', () => {
+    let closable: ComponentFixture<ClosableHost>;
+
+    afterEach(() => {
+      closable.destroy();
+      (closable.nativeElement as HTMLElement).remove();
+    });
+
+    async function settleClosable(): Promise<void> {
+      closable.detectChanges();
+      await closable.whenStable();
+      closable.detectChanges();
+    }
+
+    function find(selector: string): HTMLElement | null {
+      return (closable.nativeElement as HTMLElement).querySelector<HTMLElement>(selector);
+    }
+
+    async function openClosable(): Promise<HTMLElement> {
+      closable = TestBed.createComponent(ClosableHost);
+      document.body.appendChild(closable.nativeElement);
+      await settleClosable();
+      find('#opener')!.focus();
+      find('#opener')!.click();
+      await settleClosable();
+      return find('[role="alertdialog"]')!;
+    }
+
+    function closeButton(dialog: HTMLElement): HTMLButtonElement {
+      return dialog.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!;
+    }
+
+    function mainButton(dialog: HTMLElement): HTMLButtonElement {
+      return [...dialog.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === 'Go to Settings',
+      )!;
+    }
+
+    it('shows the main button and ✕ "Close" on the title row, no keep button, and the focus on the main button', async () => {
+      const dialog = await openClosable();
+
+      expect(
+        document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent?.trim(),
+      ).toBe('Set up tax rate');
+      expect(closeButton(dialog)).not.toBeNull();
+      expect(closeButton(dialog).closest('.title-row')).not.toBeNull();
+      expect(dialog.querySelector('.buttons')!.querySelectorAll('button')).toHaveLength(1);
+      expect(mainButton(dialog).classList).toContain('primary');
+      expect(dialog.textContent).not.toContain('Keep it');
+      expect(document.activeElement).toBe(mainButton(dialog));
+    });
+
+    it('emits confirmed on the main button, and cancelled on ✕, Esc and the scrim; the focus goes back to the opener', async () => {
+      let dialog = await openClosable();
+      mainButton(dialog).click();
+      expect(closable.componentInstance.confirmed).toBe(1);
+
+      closeButton(dialog).click();
+      await settleClosable();
+      expect(closable.componentInstance.cancelled).toBe(1);
+      expect(find('app-confirm-dialog')).toBeNull();
+      expect(document.activeElement).toBe(find('#opener'));
+
+      find('#opener')!.click();
+      await settleClosable();
+      dialog = find('[role="alertdialog"]')!;
+      mainButton(dialog).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      await settleClosable();
+      expect(closable.componentInstance.cancelled).toBe(2);
+
+      find('#opener')!.click();
+      await settleClosable();
+      find('app-confirm-dialog .scrim')!.click();
+      await settleClosable();
+      expect(closable.componentInstance.cancelled).toBe(3);
+    });
+
+    it('keeps Tab inside, between ✕ and the main button, and pulls a focus outside back to the main button', async () => {
+      const dialog = await openClosable();
+      const tab = (target: Element, shiftKey = false) =>
+        target.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+        );
+
+      tab(mainButton(dialog));
+      expect(document.activeElement).toBe(closeButton(dialog));
+      tab(closeButton(dialog), true);
+      expect(document.activeElement).toBe(mainButton(dialog));
+
+      find('#field')!.focus();
+      expect(document.activeElement).toBe(mainButton(dialog));
+    });
+
+    it('while busy ignores ✕', async () => {
+      const dialog = await openClosable();
+      closable.componentInstance.busy.set(true);
+      await settleClosable();
+
+      closeButton(dialog).click();
+      await settleClosable();
+
+      expect(closable.componentInstance.cancelled).toBe(0);
+      expect(find('app-confirm-dialog')).not.toBeNull();
     });
   });
 });

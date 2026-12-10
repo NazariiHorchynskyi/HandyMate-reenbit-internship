@@ -67,6 +67,12 @@ public sealed class Provider
     /// </summary>
     public int Version { get; private set; }
 
+    /// <summary>The number of the last Estimate made: 0 before the first. Raised only by <see cref="TakeNextEstimateNumber"/>.</summary>
+    public int LastEstimateNumber { get; private set; }
+
+    /// <summary>The number of the last Invoice made: 0 before the first. Raised only by <see cref="TakeNextInvoiceNumber"/> (Story 5.1).</summary>
+    public int LastInvoiceNumber { get; private set; }
+
     /// <summary>
     /// Whether Documents can be sent: the profile has a business name and at least one phone (FR2). It checks both
     /// parts of the rule itself rather than relying on the profile methods having required the name.
@@ -188,6 +194,32 @@ public sealed class Provider
 
         _phones.Sort((left, right) => left.Position.CompareTo(right.Position));
         Version++;
+    }
+
+    /// <summary>
+    /// Takes the next Estimate number: <see cref="LastEstimateNumber"/> and <see cref="Version"/> rise by 1, so two saves
+    /// that read the same Provider cannot both use one number (the second one is refused by the version, as for a profile
+    /// edit). The number is saved with the Estimate that uses it, in one save, so a failed save does not use it.
+    /// </summary>
+    /// <returns>The number, e.g. <c>E-0001</c>, <c>E-0002</c> (<see cref="Estimates.EstimateRules.FormatNumber"/>).</returns>
+    public string TakeNextEstimateNumber()
+    {
+        LastEstimateNumber++;
+        Version++;
+        return Estimates.EstimateRules.FormatNumber(LastEstimateNumber);
+    }
+
+    /// <summary>
+    /// Takes the next Invoice number (Story 5.1, Design Note 5.1-T1): <see cref="LastInvoiceNumber"/> and <see cref="Version"/> rise
+    /// by 1, as <see cref="TakeNextEstimateNumber"/> does, so two saves that read the same Provider cannot both use one number. The
+    /// number is saved with the Invoice that uses it, in one save, so a failed save does not use it.
+    /// </summary>
+    /// <returns>The number, e.g. <c>I-0001</c>, <c>I-0002</c> (<see cref="Invoices.InvoiceRules.FormatNumber"/>).</returns>
+    public string TakeNextInvoiceNumber()
+    {
+        LastInvoiceNumber++;
+        Version++;
+        return Invoices.InvoiceRules.FormatNumber(LastInvoiceNumber);
     }
 
     /// <summary>Sets the logo to the blob that was just stored (Story 1.7); a logo that was set before is replaced. Raises the version.</summary>

@@ -150,7 +150,8 @@ public sealed class MoveToActiveCommandHandlerTests
             2,
             CanBeDeleted: true,
             HasDraftDocuments: false,
-            HasExpenses: false);
+            HasExpenses: false,
+            Estimate: null);
         _repository.GetAsync(_job.Id, Arg.Any<CancellationToken>()).Returns(readBack);
         return readBack;
     }

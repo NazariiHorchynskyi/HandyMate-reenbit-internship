@@ -76,6 +76,13 @@
   overflow-wrap: anywhere;
 }
 
+// A word of the title: it moves whole to the next line when it fits there, and only a word alone wider than the line
+// breaks inside (as the phones on the Estimate sheet).
+.word {
+  display: inline-block;
+  max-width: 100%;
+}
+
 // A worded back ("‹ Home", "‹ Jobs"): a blue chevron and word in a 48 px target, pulled into the page margin like ←.
 .worded-back {
   @include text-action;
@@ -114,5 +121,45 @@
   .action {
     grid-column: 3;
     justify-self: end;
+  }
+}
+
+.header {
+  container-type: inline-size;
+}
+
+// The worded back on a row of its own, the title under it on the left: at large text on a phone (the bar narrower
+// than 20rem, so it moves with the text size), when the worded back and the title no longer fit on one row
+// (layouts/estimate-form/estimate_large_text_360, Design Note 4.1-T2 build), and at any width for a `stacked` back
+// (layouts/estimate-tax/tax_settings_from_estimate_360, Design Note 4.3-T2 build). The word is shown whole.
+@mixin stacked-bar {
+  grid-template-columns: minmax(0, 1fr) auto;
+
+  .worded-back {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .title {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    text-align: start;
+  }
+
+  .bell,
+  .menu,
+  .action {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}
+
+.centred.stacked {
+  @include stacked-bar;
+}
+
+@container (width < 20rem) {
+  .centred {
+    @include stacked-bar;
   }
 }

@@ -6,5 +6,7 @@
 | [BUG-020](4.14-add-from-list/BUG-020.md) | #[ ] | Choose job isn't sorted by created date, newest first | 4.14 | Minor | Medium | New |
 
 Found in the [Epic 4 run of 2026-12-10](../../test-runs/epic-4-2026-12-10/README.md); not filed on GitHub yet. Both were confirmed by hand on 2026-12-10. Three more findings of that run were dropped: the 1,000-character limit of the Reject comment and the Invoice staying Pending after Cancel job weren't reproduced by hand; a Job with an Invoice in Choose job waits for Story 5.6 (Invoices on the Jobs list).
+| [BUG-016](4.1-estimate-form-from-a-job/BUG-016.md) | #512 | New estimate form: the two empty grey rows have no "Item" and "$0.00 × 0" | 4.1 | Minor | Low | New |
+| [BUG-017](4.6-estimate-screen-and-the-link/BUG-017.md) | #514 | Estimate screen: the S (Service) badge is blue instead of amber | 4.6 | Minor | Low | New |
 
 See [how to add a bug](../README.md#how-to-add-a-bug).

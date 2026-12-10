@@ -83,6 +83,22 @@
   @return '%23' + string.slice(meta.inspect($color), 2);
 }
 
+// A field that is a button opening a picker (the Date and time fields of the Visit sheet): the input look, its text
+// on the left and an icon on the right. aria-invalid="true" turns the border red; aria-disabled="true" opens nothing.
+@mixin field-button {
+  @include field-input;
+
+  display: flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  text-align: start;
+  cursor: pointer;
+
+  &[aria-disabled='true'] {
+    cursor: default;
+  }
+}
+
 // Hint under a field.
 @mixin field-hint {
   @include typography('meta');

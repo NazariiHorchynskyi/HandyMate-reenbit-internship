@@ -19,15 +19,25 @@ public interface IJobRepository
 
     /// <summary>
     /// The Job to change (tracked), with its Visits; null when it does not exist or belongs to another Provider. The
-    /// Visits are the Job's own, so a Visit id that is not among them is another Job's, or already deleted.
+    /// Visits are the Job's own, so a Visit id that is not among them is another Job's, or already deleted. It must also
+    /// load the Job's Estimate: <c>Job.Cancel</c> and <c>Job.MoveToActive</c> change the Estimate's status only when it is
+    /// loaded, so a Job loaded without it would change status and leave its Estimate as it was, with no error.
     /// </summary>
     Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Removes a Job found with <see cref="FindAsync"/>; the next <see cref="SaveChangesAsync"/> deletes it with its Visits in
-    /// one transaction. The Customer is not touched.
+    /// Removes a Job found with <see cref="FindAsync"/>; the next <see cref="SaveChangesAsync"/> deletes it with its Visits, and its Draft
+    /// Estimate with that Estimate's Line items, in one transaction. The Customer is not touched, and the Provider's last Estimate
+    /// number stays, so the number is never used again.
     /// </summary>
     void Remove(Job job);
+
+    /// <summary>
+    /// Makes the next save check the Version of a Job found with <see cref="FindAsync"/> without raising it (Story 5.2, Design
+    /// Note 5.2-T1, decision H): the save adds <c>WHERE Version = &lt;the one read&gt;</c> to the Job row, so a Job changed on another
+    /// device after it was read (canceled, completed, edited) refuses the save. The creates of an Estimate and of an Invoice call it.
+    /// </summary>
+    void GuardVersion(Job job);
 
     /// <summary>Whether the Customer exists and is the current Provider's; an archived Customer counts.</summary>
     Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken);

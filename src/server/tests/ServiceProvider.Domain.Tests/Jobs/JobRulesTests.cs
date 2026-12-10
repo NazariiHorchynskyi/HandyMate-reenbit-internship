@@ -1,4 +1,6 @@
-﻿using ServiceProvider.Domain.Jobs;
+﻿using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Domain.Tests.Jobs;
 
@@ -50,7 +52,36 @@ public sealed class JobRulesTests
     [InlineData(JobStatus.Completed, false)]
     public void Only_an_Active_Job_can_be_deleted(JobStatus status, bool expected)
     {
-        Assert.Equal(expected, JobRules.CanBeDeleted(status));
+        Assert.Equal(expected, JobRules.CanBeDeleted(status, null));
+    }
+
+    // Story 4.1 with 3.6: a Draft Estimate goes with its Job; one the Customer has answered keeps the Job.
+    [Theory]
+    [InlineData(JobStatus.Active, null, true)]
+    [InlineData(JobStatus.Active, EstimateStatus.Draft, true)]
+    [InlineData(JobStatus.Active, EstimateStatus.Approved, false)]
+    [InlineData(JobStatus.Active, EstimateStatus.NotApproved, false)]
+    [InlineData(JobStatus.Active, EstimateStatus.Canceled, false)]
+    [InlineData(JobStatus.Canceled, EstimateStatus.Draft, false)]
+    [InlineData(JobStatus.Completed, EstimateStatus.Draft, false)]
+    public void An_Active_Job_can_be_deleted_only_with_no_Estimate_or_a_Draft_one(JobStatus status, EstimateStatus? estimate, bool expected)
+    {
+        Assert.Equal(expected, JobRules.CanBeDeleted(status, estimate));
+    }
+
+    // Story 5.1 with 3.6 (Design Note 5.1-T1, decision 3): a Pending Invoice goes with its Job, as a Draft Estimate does.
+    [Theory]
+    [InlineData(JobStatus.Active, null, InvoiceStatus.Pending, true)]
+    [InlineData(JobStatus.Active, EstimateStatus.Draft, InvoiceStatus.Pending, true)]
+    [InlineData(JobStatus.Active, EstimateStatus.Draft, InvoiceStatus.Rejected, false)]
+    [InlineData(JobStatus.Active, EstimateStatus.Draft, InvoiceStatus.Paid, false)]
+    [InlineData(JobStatus.Active, EstimateStatus.Draft, InvoiceStatus.Canceled, false)]
+    [InlineData(JobStatus.Active, EstimateStatus.Approved, InvoiceStatus.Pending, false)]
+    [InlineData(JobStatus.Canceled, EstimateStatus.Canceled, InvoiceStatus.Pending, false)]
+    public void An_Active_Job_can_be_deleted_only_with_no_Invoice_or_a_Pending_one(
+        JobStatus status, EstimateStatus? estimate, InvoiceStatus invoice, bool expected)
+    {
+        Assert.Equal(expected, JobRules.CanBeDeleted(status, estimate, invoice));
     }
 
     [Theory]
@@ -73,7 +104,7 @@ public sealed class JobRulesTests
     public void A_status_the_guard_does_not_know_cannot_be_deleted()
     {
         // The guard is a list of what may be deleted: a status added later is refused until the guard learns it.
-        Assert.False(JobRules.CanBeDeleted((JobStatus)99));
+        Assert.False(JobRules.CanBeDeleted((JobStatus)99, null));
     }
 
     private static DateTimeOffset Utc(int year, int month, int day, int hour, int minute) =>

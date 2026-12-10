@@ -33,6 +33,8 @@ const JOB: JobResponse = {
   createdOn: '2026-11-24',
   canceledOn: undefined,
   paidOn: undefined,
+  estimate: undefined,
+  invoice: undefined,
   customer: { id: 'c-ann', name: 'Ann Lee', email: 'ann@example.com', phone: '5552345678' },
   address: '12 Oak St, Austin, TX',
   description: 'Fix the leak',

@@ -7,6 +7,8 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
+  EstimateStatus,
+  EstimateSummaryResponse,
   JobResponse,
   JobStatus,
   SwaggerException,
@@ -27,6 +29,8 @@ import {
   text,
 } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
+import { forceDate, pickDate } from '../../../shared/ui/date-field/date-field.testing';
+import { forceTime, pickTime } from '../../../shared/ui/time-field/time-field.testing';
 
 /*
  * Cancel job and Move to Active on the Job screen (Design Note 3.5-T2b, section 4.1; `layouts/job-status/`), with the
@@ -66,6 +70,8 @@ function activeJob(overrides: Partial<JobResponse> = {}): JobResponse {
     createdOn: '2026-11-18',
     canceledOn: undefined,
     paidOn: undefined,
+    estimate: undefined,
+    invoice: undefined,
     customer: {
       id: 'c-oak-lane',
       name: 'Oak Lane Rentals',
@@ -255,6 +261,14 @@ describe('JobPage: Cancel job and Move to Active', () => {
     return /Created 11\/18\/2026\W*(Active|Completed|Canceled)/.exec(text(root()))?.[1];
   }
 
+  /** The accessible name of the Estimate row: number, Created date, Total and status word. */
+  function estimateRow(): string | undefined {
+    const row = [...root().querySelectorAll<HTMLElement>('a, button')].find((candidate) =>
+      accessibleName(candidate).startsWith('Estimate E-0001'),
+    );
+    return row ? accessibleName(row) : undefined;
+  }
+
   function addVisit(): HTMLElement | null {
     return named(root(), 'Add visit');
   }
@@ -407,6 +421,33 @@ describe('JobPage: Cancel job and Move to Active', () => {
 
     expect(moveToActive).toHaveBeenCalledWith(ID, 3);
     expect(shownStatus()).toBe('Active');
+  });
+
+  // Story 4.12 (Design Note 4.12-T1): the Estimate row follows the status from the action's answer, with no other read.
+  it('the Estimate row shows Canceled after Cancel job and Pending after Move to Active, with no read of the Job beyond the first', async () => {
+    const estimate = (status: EstimateStatus, version: number): EstimateSummaryResponse => ({
+      id: 'e-1',
+      number: 'E-0001',
+      status,
+      createdOn: '2026-11-20',
+      total: 275,
+      version,
+    });
+    await open(activeJob({ estimate: estimate(EstimateStatus.Approved, 1) }));
+    cancel.mockReturnValue(
+      of({ ...canceledJob(3), estimate: estimate(EstimateStatus.Canceled, 2) }),
+    );
+    moveToActive.mockReturnValue(
+      of(activeJob({ version: 4, estimate: estimate(EstimateStatus.Draft, 3) })),
+    );
+    expect(estimateRow()).toBe('Estimate E-0001, Created 11/20/2026, $275.00, Approved');
+
+    await cancelJob();
+    expect(estimateRow()).toBe('Estimate E-0001, Created 11/20/2026, $275.00, Canceled');
+
+    await moveJobToActive();
+    expect(estimateRow()).toBe('Estimate E-0001, Created 11/20/2026, $275.00, Pending');
+    expect(get).toHaveBeenCalledOnce();
   });
 
   it('with no signal shows "Couldn\'t save" with Try again and keeps the status; Try again sends the same action with no dialog', async () => {
@@ -704,6 +745,15 @@ describe('JobPage: Cancel job and Move to Active', () => {
     }
 
     async function type(name: string, value: string): Promise<void> {
+      // Date and the times are our pickers (BUG-014): picked in their dialogs; an empty one is set through the control.
+      if (name === 'Date') {
+        await (value === '' ? forceDate : pickDate)(visitSheet()!, name, value, settle);
+        return;
+      }
+      if (name === 'Start time' || name === 'End time') {
+        await (value === '' ? forceTime : pickTime)(visitSheet()!, name, value, settle);
+        return;
+      }
       const input = [
         ...(visitSheet()?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
           'input, textarea',
@@ -718,6 +768,7 @@ describe('JobPage: Cancel job and Move to Active', () => {
     /** **Add visit**, filled with a Visit today at 10:00 AM, and Save. */
     async function addAVisit(): Promise<void> {
       await tap(addVisit(), 'Add visit');
+      await type('Date', '2026-11-25');
       await type('Start time', '10:00');
       await type('End time', '11:00');
       await type('Purpose', 'Visit New');
@@ -823,5 +874,19 @@ describe('JobPage: Cancel job and Move to Active', () => {
 
       expect(menu()).not.toBeNull();
     });
+  });
+
+  // An older cached client meets a Job status that a newer server added: the screen still opens and shows the neutral
+  // chip. The status is neither Active nor Canceled, so the screen offers nothing that depends on a status it does not
+  // know: the Visits are read-only, there is no **…** menu and no Add estimate.
+  it('with a Job status the client does not know, opens with "Status unavailable" and offers no menu, Add visit or Add estimate', async () => {
+    await open(activeJob({ status: 'OnHold' as JobStatus }));
+
+    expect(text(root())).toContain(DESCRIPTION);
+    expect(text(root())).toMatch(/Created 11\/18\/2026\W*Status unavailable/);
+    expect(text(root())).toContain('Visit Alpha');
+    expect(moreActions()).toBeNull();
+    expect(addVisit()).toBeNull();
+    expect(named(root(), 'Add estimate')).toBeNull();
   });
 });

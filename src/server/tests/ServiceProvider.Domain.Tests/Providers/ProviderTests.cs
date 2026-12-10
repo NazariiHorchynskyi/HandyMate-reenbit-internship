@@ -523,6 +523,52 @@ public sealed class ProviderTests
         Assert.Throws<ArgumentNullException>(() => NewProvider().UpdateTaxAndTimeZone(null!, TimeZoneId));
     }
 
+    [Fact]
+    public void A_new_Provider_has_not_made_an_Estimate_yet()
+    {
+        Assert.Equal(0, NewProvider().LastEstimateNumber);
+    }
+
+    [Fact]
+    public void TakeNextEstimateNumber_gives_E_0001_then_E_0002_and_raises_the_count_and_the_version_each_time()
+    {
+        var provider = NewProvider();
+
+        var first = provider.TakeNextEstimateNumber();
+
+        Assert.Equal("E-0001", first);
+        Assert.Equal((1, 1), (provider.LastEstimateNumber, provider.Version));
+
+        var second = provider.TakeNextEstimateNumber();
+
+        Assert.Equal("E-0002", second);
+        Assert.Equal((2, 2), (provider.LastEstimateNumber, provider.Version));
+    }
+
+    [Fact]
+    public void TakeNextEstimateNumber_does_not_change_the_profile()
+    {
+        var provider = NewProvider();
+        provider.CompleteOnboarding("Acme Plumbing", "5552345678");
+
+        provider.TakeNextEstimateNumber();
+
+        Assert.Equal("Acme Plumbing", provider.BusinessName);
+        Assert.Equal(["5552345678"], Numbers(provider));
+    }
+
+    [Fact]
+    public void TakeNextInvoiceNumber_gives_I_0001_then_I_0002_on_its_own_counter_and_raises_the_version_each_time()
+    {
+        var provider = NewProvider();
+        provider.TakeNextEstimateNumber();
+
+        Assert.Equal("I-0001", provider.TakeNextInvoiceNumber());
+        Assert.Equal((1, 1, 2), (provider.LastInvoiceNumber, provider.LastEstimateNumber, provider.Version));
+        Assert.Equal("I-0002", provider.TakeNextInvoiceNumber());
+        Assert.Equal((2, 1, 3), (provider.LastInvoiceNumber, provider.LastEstimateNumber, provider.Version));
+    }
+
     private static Provider NewProvider() => Provider.Create(UserId, UtcNow, TimeZoneId);
 
     private static string[] Numbers(Provider provider) => [.. provider.Phones.Select(phone => phone.Number)];

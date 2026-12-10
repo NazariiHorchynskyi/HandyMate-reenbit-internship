@@ -155,3 +155,12 @@
 - **Accepted, not changed:** two deletes, or an edit and a delete, racing on one Job answer `409`, not `404` (Reload then shows not found); an edit that changes nothing still raises `version` (the Edit sheet sends nothing without changes); a delete takes no version (decision D2, risk 8).
 - **Tests:** server Domain 437, Application 693, Infrastructure 336 (1 skipped), Api 579 (9 skipped), Architecture 18, 0 failed. Client format, lint and build pass; `npm test` has 21 failures from commit `43d381b` (the 3.5-T2b stubs with their failing tests) on the base branch, none from this task; merging `feature/3.4-the-job-screen` (PR #312) fixes them.
 - **Actual:** about 2 h 15 min (2026-11-30, 10:28–12:41), including both reviews and the PR split; the estimate was 3.5 h.
+
+
+## 10. Update: merged with Story 4.1 (2026-12-01)
+The delete guard now knows the Estimate. This changes risks 1 and 5, section 7 (Testing) and decision C1:
+- **`JobRules.CanBeDeleted(status, estimateStatus)`** (the Estimate status is a required argument, `null` when the Job has none): an Active Job can be deleted when it has no Estimate or its Estimate is a Draft. An Approved, a Not approved or a Canceled Estimate keeps the Job: `canBeDeleted` is `false` and `DELETE` answers `400 job.cannot_be_deleted` on `id`. `Job.CanBeDeleted` and `GuardDelete` use it.
+- **`hasDraftDocuments`** is `true` when the Job has a Draft Estimate; it comes from the Estimate query of `JobRepository.GetAsync`. `hasExpenses` stays `false` until Epic 6, and the Invoice joins `hasDraftDocuments` in Epic 5.
+- **The delete removes the Draft Estimate** with its Line items in the same save: `JobRepository.Remove` removes the loaded Estimate on purpose, because its foreign key to the Job stays `Restrict` (a raw `DELETE` of a Job with an Estimate is still refused by the database). The Provider's last Estimate number is not lowered, so the number is not used again.
+- **Risk 1 is closed:** `job.cannot_be_deleted` now has a real case, tested in the repository (an Estimate set to Approved or Not approved through SQL, because nothing in the Domain sets them before Story 4.6) and through the API.
+- **Open for Story 4.6:** an Estimate answered between the load and the save of a delete. Check that its `Version` is a concurrency token of the delete, and add a Domain test of `GuardDelete` with an Approved Estimate once the Domain can set it. Whether an Approved Estimate should block the delete is a BA question (see the 4.1-T1 note, section 7).

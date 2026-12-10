@@ -21,6 +21,13 @@ internal sealed class ProviderConfiguration : IEntityTypeConfiguration<Provider>
         builder.Property(p => p.TimeZoneId).HasMaxLength(TimeZoneIdMaxLength).IsRequired();
 
         ConfigureCompanyProfile(builder);
+
+        // The number of the last Estimate made (Story 4.1): 0 for every existing Provider. Raised only together with the
+        // Version, in the same save as the Estimate that uses the number.
+        builder.Property(p => p.LastEstimateNumber).HasDefaultValue(0).ValueGeneratedNever();
+        // The number of the last Invoice made (Story 5.1), as the Estimate's: 0 for every existing Provider, raised only together
+        // with the Version, in the same save as the Invoice that uses the number.
+        builder.Property(p => p.LastInvoiceNumber).HasDefaultValue(0).ValueGeneratedNever();
         ConfigureTaxSettings(builder);
 
         // One user has exactly one Provider: FK to AspNetUsers plus a unique index on UserId.

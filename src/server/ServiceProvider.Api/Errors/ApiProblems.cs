@@ -53,6 +53,42 @@ internal static class ApiProblems
         Status: StatusCodes.Status409Conflict,
         Code: ErrorCodes.ChangedElsewhere);
 
+    /// <summary>409 <see cref="ErrorCodes.EstimateAlreadyExists"/>: the Job already has an Estimate; nothing was saved.</summary>
+    public static ApiProblemDetails EstimateAlreadyExists() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
+        Title: "This job already has an estimate.",
+        Status: StatusCodes.Status409Conflict,
+        Code: ErrorCodes.EstimateAlreadyExists);
+
+    /// <summary>409 <see cref="ErrorCodes.InvoiceAlreadyExists"/>: the Job already has an Invoice; nothing was saved.</summary>
+    public static ApiProblemDetails InvoiceAlreadyExists() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
+        Title: "This job already has an invoice.",
+        Status: StatusCodes.Status409Conflict,
+        Code: ErrorCodes.InvoiceAlreadyExists);
+
+    /// <summary>404 <see cref="ErrorCodes.EstimateLinkExpired"/>: the same body for an unknown token, a badly shaped one, a deleted Estimate and an expired Draft link.</summary>
+    public static ApiProblemDetails EstimateLinkExpired() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.5",
+        Title: "This estimate link has expired or does not exist.",
+        Status: StatusCodes.Status404NotFound,
+        Code: ErrorCodes.EstimateLinkExpired);
+
+    /// <summary>410 <see cref="ErrorCodes.EstimateCanceled"/>: the Estimate was canceled; the answer holds no Estimate data.</summary>
+    public static ApiProblemDetails EstimateCanceled() => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.11",
+        Title: "This estimate was canceled.",
+        Status: StatusCodes.Status410Gone,
+        Code: ErrorCodes.EstimateCanceled);
+
+    /// <summary>409 <see cref="ErrorCodes.EstimateAlreadyAnswered"/>: the Customer already answered the Estimate; nothing changed. Only <c>answer</c> says more.</summary>
+    public static ApiProblemDetails EstimateAlreadyAnswered(ApiEstimateAnswer answer) => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
+        Title: "This estimate was already answered.",
+        Status: StatusCodes.Status409Conflict,
+        Code: ErrorCodes.EstimateAlreadyAnswered,
+        Answer: answer);
+
     /// <summary>
     /// 409 <see cref="ErrorCodes.CustomerDuplicatePhone"/>: another Customer of the same Provider has one of the phone
     /// numbers. A warning; nothing was saved. The title carries no name, only <c>duplicate</c> does.

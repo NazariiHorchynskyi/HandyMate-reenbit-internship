@@ -1,5 +1,5 @@
-// Monthly cost budget on the resource group. Everything should stay inside free amounts,
-// so any cost above cents means something left its free amount.
+// Monthly cost budget on the resource group. The staging database (Basic, about 5 a month) is the only
+// planned cost besides cents; anything above that means something left its free amount.
 
 @description('Budget name.')
 param budgetName string

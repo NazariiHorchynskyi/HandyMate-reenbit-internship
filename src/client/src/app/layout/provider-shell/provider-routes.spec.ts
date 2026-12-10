@@ -1,3 +1,5 @@
+import { DocumentFormPage } from '../../shared/documents/document-form-page/document-form-page';
+import { INVOICES_ROUTES } from '../../features/invoices/invoices.routes';
 import { JobForm } from '../../features/jobs/job-form/job-form';
 import {
   PROVIDER_ROUTES,
@@ -73,8 +75,36 @@ describe('provider routes', () => {
     expect(tabsOf(PROVIDER_ROUTES).map((tab) => tab.label)).not.toContain('Add job');
     const screens = screensOf(PROVIDER_ROUTES);
 
-    expect(screens.map((route) => route.path)).toEqual(['home', 'jobs', 'customers', 'more']);
+    expect(screens.map((route) => route.path)).toEqual([
+      'home',
+      'jobs/:jobId/estimates',
+      'jobs/:jobId/invoices',
+      'jobs',
+      'customers',
+      'more/estimates-and-invoices/new-estimate',
+      'more',
+    ]);
     expect(screens.every((route) => route.path !== undefined)).toBe(true);
+  });
+
+  // Design Note 4.14-T1: the new Estimate form opened from the Estimates list, with no tab of its own.
+  it('has the new Estimate form from the list before More: full screen, from the list, lazy-loaded', async () => {
+    const route = PROVIDER_ROUTES.find(
+      (candidate) => candidate.path === 'more/estimates-and-invoices/new-estimate',
+    );
+
+    expect(route, 'the route').toBeTruthy();
+    expect(route!.title).toBe('New estimate');
+    expect(route!.data).toEqual({ fullScreen: true, fromList: true });
+    expect(route!.loadComponent, 'a lazy component').toBeTypeOf('function');
+    expect(await route!.loadComponent!()).toBe(DocumentFormPage);
+  });
+
+  it('mounts the Invoice screens of a Job lazily at jobs/:jobId/invoices (Design Note 5.1-T2)', async () => {
+    const route = PROVIDER_ROUTES.find((candidate) => candidate.path === 'jobs/:jobId/invoices');
+
+    expect(route?.loadChildren).toBeDefined();
+    expect(await route!.loadChildren!()).toBe(INVOICES_ROUTES);
   });
 
   it('names the New job sheet only as a lazy import in the Add job button', async () => {

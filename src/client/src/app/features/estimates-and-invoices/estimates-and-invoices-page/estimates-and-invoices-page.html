@@ -1,0 +1,100 @@
+<app-document-tabs [selected]="tab()" panelId="documents-panel" (changed)="selectTab($event)" />
+
+<div
+  class="page"
+  id="documents-panel"
+  role="tabpanel"
+  [attr.aria-labelledby]="'document-tab-' + tab()"
+>
+  @if (tab() === 'estimates') {
+    @if (jobsFailed()) {
+      <app-banner
+        #jobsBanner
+        class="jobs-banner"
+        variant="danger"
+        announce="alert"
+        actionLabel="Try again"
+        [busy]="checking()"
+        (action)="addEstimate()"
+        >{{ jobsErrorText }}</app-banner
+      >
+    }
+    <app-search-field
+      label="Search estimates"
+      fieldId="estimate-search"
+      placeholder="Customer or job"
+      [value]="text()"
+      (typed)="onSearch($event)"
+    />
+
+    @if (state() === 'content' || state() === 'empty') {
+      <div class="bar">
+        <span class="counter" role="status">{{ counter() }}</span>
+      </div>
+    }
+
+    <app-screen-state
+      [state]="state()"
+      errorLook="centered"
+      [emptyTitle]="empty().title"
+      [emptyText]="empty().text"
+      (retry)="reload()"
+    >
+      <ng-template appScreenSkeleton>
+        <div class="bar"><app-skeleton class="line counter-line" /></div>
+        @for (card of skeletonCards; track card) {
+          <div class="skeleton-card">
+            <app-skeleton class="line wide" />
+            <app-skeleton class="line short" />
+            <app-skeleton class="line medium" />
+            <app-skeleton class="line shorter" />
+          </div>
+        }
+      </ng-template>
+      <ng-template appScreenContent>
+        @for (group of groups(); track group.key) {
+          <section class="group">
+            <h2 class="group-title">{{ group.title }}</h2>
+            <ul class="cards">
+              @for (estimate of group.estimates; track estimate.id) {
+                <li>
+                  <app-estimate-card
+                    [estimate]="estimate"
+                    [returnUrl]="returnUrl()"
+                    (opened)="writePendingSearch()"
+                  />
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </ng-template>
+    </app-screen-state>
+  } @else {
+    <app-screen-state state="empty" emptyTitle="No invoices yet." />
+  }
+</div>
+
+@if (tab() === 'estimates') {
+  <app-sticky-action-bar>
+    <button
+      class="primary"
+      type="button"
+      [attr.aria-busy]="checking() ? 'true' : null"
+      (click)="addEstimate()"
+    >
+      Add estimate
+    </button>
+  </app-sticky-action-bar>
+}
+
+@if (noJob()) {
+  <app-confirm-dialog
+    [heading]="noJobText.heading"
+    [text]="noJobText.text"
+    [actionLabel]="noJobText.action"
+    [closable]="true"
+    (confirmed)="closeNoJob()"
+    (cancelled)="closeNoJob()"
+  />
+}

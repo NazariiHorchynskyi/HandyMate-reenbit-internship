@@ -3,6 +3,8 @@
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.CatalogItems;
 using ServiceProvider.Application.Customers;
+using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 
@@ -252,8 +254,85 @@ internal static class ErrorCodes
     /// <summary>A Visit is added, changed or deleted on a Completed or Canceled Job (field error on <c>jobId</c>), or a Canceled Job is edited or deleted (on <c>id</c>, Story 3.6).</summary>
     public const string JobLocked = JobErrorCodes.JobLocked;
 
-    /// <summary>A Job the delete guard refuses (field error on <c>id</c>, Story 3.6); no Job reaches it before Epic 4.</summary>
+    /// <summary>A new Estimate on a Job that already has an Invoice (field error on <c>jobId</c>, Design Note 4.5-T1; Story 5.2 makes it real).</summary>
+    public const string JobInvoiced = JobErrorCodes.Invoiced;
+
+    // Estimate codes (Stories 4.1 and 4.2) are produced by Application handlers; the strings are defined once, in
+    // EstimateErrorCodes and, for the Line item fields (each on items[i].field), in EstimateItemErrorCodes.
+
+    /// <summary>A new or edited Estimate without a Line item (field error on <c>items</c>).</summary>
+    public const string EstimateItemsRequired = EstimateErrorCodes.ItemsRequired;
+
+    /// <summary>A new or edited Estimate with more than 20 Line items (field error on <c>items</c>; the item fields are not checked).</summary>
+    public const string EstimateTooManyItems = EstimateErrorCodes.TooManyItems;
+
+    /// <summary>An edit or a delete of an Estimate that is not a Draft (field error on <c>id</c>, Story 4.4).</summary>
+    public const string EstimateNotDraft = EstimateErrorCodes.NotDraft;
+
+    /// <summary>A revise of an Estimate that is not Not approved: a Draft, Approved or Canceled (field error on <c>id</c>, Story 4.11).</summary>
+    public const string EstimateNotRevisable = EstimateErrorCodes.NotRevisable;
+
+    /// <summary>An edit, a delete or a revise of an Estimate whose Job has an Invoice (field error on <c>id</c>, Story 5.1); checked after the status.</summary>
+    public const string EstimateInvoiced = EstimateErrorCodes.Invoiced;
+
+    /// <summary>A Taxable Line item and a tax rate of 0, not set up or 0% (field error on <c>items</c>; the Provider sets the rate in Settings).</summary>
+    public const string EstimateTaxRateRequired = EstimateErrorCodes.TaxRateRequired;
+
+    /// <summary>The Job already has an Estimate, or a second tap tried to make one (409).</summary>
+    public const string EstimateAlreadyExists = EstimateErrorCodes.AlreadyExists;
+
+    /// <summary>The Customer's link does not work: unknown token, deleted Estimate or an expired Draft's link (404, Story 4.7).</summary>
+    public const string EstimateLinkExpired = EstimateErrorCodes.LinkExpired;
+
+    /// <summary>The Customer's link opens a Canceled Estimate (410, Story 4.7).</summary>
+    public const string EstimateCanceled = EstimateErrorCodes.Canceled;
+
+    /// <summary>The Customer's link answers an Estimate that is already Approved or Not approved (409 with the saved answer in <c>answer</c>, Story 4.8).</summary>
+    public const string EstimateAlreadyAnswered = EstimateErrorCodes.AlreadyAnswered;
+
+    /// <summary>A rejection with an empty comment or one of spaces only (field error on <c>comment</c>, Story 4.9).</summary>
+    public const string EstimateCommentRequired = EstimateErrorCodes.CommentRequired;
+
+    /// <summary>A rejection with a comment over 1,000 characters after trimming (field error on <c>comment</c>, Story 4.9).</summary>
+    public const string EstimateCommentTooLong = EstimateErrorCodes.CommentTooLong;
+
+    /// <summary>A delete the guard refuses on an Active Job whose Estimate is not a Draft (field error on <c>id</c>, Story 3.6); a Canceled or Completed Job answers with its lock code first.</summary>
     public const string JobCannotBeDeleted = JobErrorCodes.CannotBeDeleted;
+
+    /// <summary>A Line item without a name, or with spaces only (field error).</summary>
+    public const string EstimateItemNameRequired = EstimateItemErrorCodes.NameRequired;
+
+    /// <summary>A Line item name over 100 characters after trimming (field error).</summary>
+    public const string EstimateItemNameTooLong = EstimateItemErrorCodes.NameTooLong;
+
+    /// <summary>A Line item name with a line break (field error).</summary>
+    public const string EstimateItemNameInvalid = EstimateItemErrorCodes.NameInvalid;
+
+    /// <summary>A Line item without a Unit price (field error).</summary>
+    public const string EstimateItemPriceRequired = EstimateItemErrorCodes.PriceRequired;
+
+    /// <summary>A Line item Unit price below 0, above 999,999.99 or with more than 2 decimal places (field error).</summary>
+    public const string EstimateItemPriceOutOfRange = EstimateItemErrorCodes.PriceOutOfRange;
+
+    /// <summary>A Line item without a Type (field error).</summary>
+    public const string EstimateItemTypeRequired = EstimateItemErrorCodes.TypeRequired;
+
+    /// <summary>A Line item without the tax flag (field error).</summary>
+    public const string EstimateItemTaxableRequired = EstimateItemErrorCodes.TaxableRequired;
+
+    /// <summary>A Line item without a quantity (field error).</summary>
+    public const string EstimateItemQuantityRequired = EstimateItemErrorCodes.QuantityRequired;
+
+    /// <summary>A Line item quantity below 1 or above 999 (field error).</summary>
+    public const string EstimateItemQuantityOutOfRange = EstimateItemErrorCodes.QuantityOutOfRange;
+
+    // Invoice codes (Story 5.2) are produced by Application handlers; the strings are defined once, in InvoiceErrorCodes.
+
+    /// <summary>A new Invoice on a Job that has an Estimate of any status (field error on <c>jobId</c>, Story 5.2).</summary>
+    public const string InvoiceEstimateExists = InvoiceErrorCodes.EstimateExists;
+
+    /// <summary>A new Invoice on a Job that already has an Invoice, or a second tap on the same Job (field error on <c>jobId</c>, Story 5.2).</summary>
+    public const string InvoiceAlreadyExists = InvoiceErrorCodes.AlreadyExists;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)

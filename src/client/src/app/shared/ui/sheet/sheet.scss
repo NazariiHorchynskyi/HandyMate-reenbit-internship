@@ -2,7 +2,7 @@
 @use 'fields' as *;
 @use 'functions' as *;
 
-// Over everything, the tab bar (1) and the toast (2) included. It follows the visual viewport when the script
+// Over the page, the tab bar (1) included; under the toast (30), which sits above its footer. It follows the visual viewport when the script
 // sets `--sheet-top` and `--sheet-height` (an on-screen keyboard shrinks it), else it fills the screen.
 :host {
   position: fixed;
@@ -155,6 +155,21 @@
     position: absolute;
     inset-block-start: 0;
     inset-inline-end: var(--spacing-2);
+  }
+
+  // titleAtStart: the title on the left, with room for ✕ at the end.
+  &.title-at-start {
+    .header {
+      justify-content: flex-start;
+      padding-inline: var(--spacing-4) var(--spacing-7);
+    }
+
+    // The larger title of the layouts (22 px, bold), not the centred menu title.
+    .title {
+      @include typography('title');
+
+      text-align: start;
+    }
   }
 
   // From 1024 px a centred dialog: no handle, no swipe.
