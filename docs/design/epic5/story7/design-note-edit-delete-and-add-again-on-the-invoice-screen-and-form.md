@@ -64,7 +64,7 @@ The card has three steps: **1)** the layouts in `layouts/invoice-edit/` (drawn, 
 3. **Form modes: Option A1.** Nazarii's modes of the shared form (5.2-T2) move into `Record<FormMode, ModeSpec>` in a commit of its own with every spec green and no spec change, then `editInvoice` is added once: it reads an Invoice, requires Pending, saves with `PUT /api/invoices/{id}`, has Delete ("Delete this invoice?", Keep invoice), and its title is the number.  
    **Reason:** the card and the deferred note; the compiler covers the sixth mode.
 4. **Add invoice again: Option B1.** `canAddInvoice` (`shared/invoices/invoice-rules.ts`) also takes an Active Job with an Approved Estimate and no Invoice; `JobPage.addInvoice` calls `from-estimate` for it.  
-   **Reason:** the parts stay views; the Job page already has the busy state and the reload.
+   **Reason:** the parts stay views; the Job page already has the busy state and the reload. A deliberate departure from the card ("InvoicePart calls from-estimate"), agreed with the developer on 10 Dec: the Provider sees the same behaviour.
 5. **Back after Delete: Option C1.** Return to the Invoices list after a Delete works once 5.5-T2 (Nazarii) is merged; until then the origin is the Job.  
    **Reason:** the same mechanism as the Estimate's Delete.
 6. **Expenses and Profit:** the layouts draw them as the BA mockups do; they come to the Job screen in Epic 6, so until then the Job screen differs from `job_after_delete` (no Expenses part).
