@@ -72,7 +72,7 @@ Mirror the Estimates list (4.13-T1), file for file:
 - [x] `Application.Tests/Invoices/ListInvoices/ListInvoicesQueryHandlerTests.cs` -- returns the reader's rows unchanged; no Provider is a bug and reads nothing; row `ToString()` shows the id only
 - [x] `Infrastructure.Tests/Persistence/InvoiceListReaderTests.cs` (SQL Server) -- empty list; every status with row content and null address; order by day then number; live Job title and copied Customer name; Invoice made from an approval and a direct one; no other Provider's Invoices and nothing without a current Provider
 - [x] `Api.Tests/Controllers/JobsControllerTests.InvoiceList.cs` -- empty `200` + no-store + `{ items }`; a row with its property names, Job title, stored total, never another Provider's Invoice; Job with Estimate and Invoice (Invoice listed); `401`
-- [x] `Api.Tests/Dto/InvoiceListResponseTests.cs` -- row and list `ToString()` have no personal data; `From` maps every field and keeps a missing address null
+- [x] `Api.Tests/Dto/InvoiceListResponseTests.cs` -- the row `ToString()` has no personal data (the list record prints only its collection type, so a list test would prove nothing); `From` maps every field and keeps a missing address null
 - [x] Run the new tests: they compile and fail only on `NotImplementedException` or `501`; existing tests still pass. Then STOP and report.
 
 ### Part 2 — Implementation (only when the developer says "implement")

@@ -77,26 +77,38 @@ public sealed partial class JobsControllerTests
     }
 
     [Fact]
-    public async Task InvoiceList_shows_a_later_status_and_a_null_address_and_the_newest_Invoice_first()
+    public async Task InvoiceList_shows_every_status_and_a_null_address_and_the_highest_number_first_on_the_same_day()
     {
         using var factory = await DatabaseFactoryAsync();
         using var client = factory.CreateClient();
         var provider = await SignUpWithTaxAsync(client);
-        var (_, first) = await CreateDirectInvoiceAsync(client, provider);
-        var (_, second) = await CreateDirectInvoiceAsync(client, provider);
-        var firstId = first.GetProperty("id").GetGuid();
+        var invoices = new List<JsonElement>();
+        for (var i = 0; i < 4; i++)
+        {
+            invoices.Add((await CreateDirectInvoiceAsync(client, provider)).Invoice);
+        }
+
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database
-                .ExecuteSqlAsync($"UPDATE Invoices SET Status = 'Paid', Address = NULL WHERE Id = {firstId}");
+            var database = scope.ServiceProvider.GetRequiredService<AppDbContext>().Database;
+            await database.ExecuteSqlAsync($"UPDATE Invoices SET Status = 'Rejected' WHERE Id = {invoices[1].GetProperty("id").GetGuid()}");
+            await database.ExecuteSqlAsync($"UPDATE Invoices SET Status = 'Paid' WHERE Id = {invoices[2].GetProperty("id").GetGuid()}");
+            await database.ExecuteSqlAsync($"UPDATE Invoices SET Status = 'Canceled', Address = NULL WHERE Id = {invoices[3].GetProperty("id").GetGuid()}");
         }
 
         var rows = (await GetOkAsync(client, provider, InvoicesUrl)).GetProperty("items").EnumerateArray().ToList();
 
-        Assert.Equal([second.GetProperty("id").GetGuid(), firstId], rows.Select(row => row.GetProperty("id").GetGuid()));
-        Assert.Equal(["I-0002", "I-0001"], rows.Select(row => row.GetProperty("number").GetString()));
-        Assert.Equal("Paid", rows[1].GetProperty("status").GetString());
-        Assert.Equal(JsonValueKind.Null, rows[1].GetProperty("address").ValueKind);
+        // All four were made on the same day, so only the number tie-break orders them.
+        Assert.Equal(["I-0004", "I-0003", "I-0002", "I-0001"], rows.Select(row => row.GetProperty("number").GetString()));
+        Assert.Equal(["Canceled", "Paid", "Rejected", "Pending"], rows.Select(row => row.GetProperty("status").GetString()));
+        Assert.Equal(JsonValueKind.Null, rows[0].GetProperty("address").ValueKind);
+        var made = invoices[0];
+        var last = rows[3];
+        Assert.Equal(made.GetProperty("createdOn").GetString(), last.GetProperty("createdOn").GetString());
+        Assert.Matches(@"^\d{4}-\d{2}-\d{2}$", last.GetProperty("createdOn").GetString()!);
+        Assert.Equal(made.GetProperty("customerName").GetString(), last.GetProperty("customerName").GetString());
+        Assert.Equal(made.GetProperty("address").GetString(), last.GetProperty("address").GetString());
+        Assert.Equal(made.GetProperty("total").GetRawText(), last.GetProperty("total").GetRawText());
     }
 
     [Fact]
