@@ -58,13 +58,15 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
 /**
  * The saved Estimate at `/jobs/:jobId/estimates/:id` (Design Notes 4.1-T2 build and 4.6-T2 build; layouts
  * `layouts/estimate-screen/`): read-only, the worded back of the return target ("‹ Job", or "‹ Estimates" on a row of
- * its own) and "Estimate E-0001" centred, no bell. Under the header: the status chip, the Customer's quoted comment on
+ * its own) and "Estimate E-0001" centred, no bell. Under the header: while the Job has an Invoice and the Estimate is
+ * Pending or Rejected, the grey line "To change this estimate, delete the invoice first." (Story 5.4, Design Note 5.4-T1),
+ * with no Edit and no Revise; then the status chip, the Customer's quoted comment on
  * a Rejected Estimate, the shared Estimate sheet (with "Approved on" under Total on an Approved one), then the footer
  * in the sticky action bar above the tab bar.
  *
  * A Draft Estimate (shown as "Pending") has **Edit** on the right of the header (Design Note 4.4-T2): it opens
  * `…/edit` as a new entry and passes on the return target this screen was opened with (else the Job), where Delete
- * returns to. Approved, Rejected and Canceled have none.
+ * returns to. Approved, Rejected and Canceled have none, nor has a Draft whose Job has an Invoice.
  *
  * The footer: **Generate link** sends `POST /api/estimates/{id}/link` once and shows the answer (no second read); when
  * the Estimate changed elsewhere or is gone it is read again, with no banner; any other failure shows "Couldn't
@@ -109,6 +111,9 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
                 >{{ saveErrorText }}</app-banner
               >
             }
+            @if (v.invoiced) {
+              <p class="invoiced">To change this estimate, delete the invoice first.</p>
+            }
             <div class="status">
               <app-status-chip [word]="v.look.word" [family]="v.look.family" />
             </div>
@@ -142,6 +147,7 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
         [link]="v.link"
         [worksUntil]="v.worksUntil"
         [generating]="generating() || estimate.isLoading()"
+        [canRevise]="!v.invoiced"
         (generateRequested)="generate()"
         (copyRequested)="copyLink()"
         (reviseRequested)="revise()"
@@ -232,6 +238,11 @@ export class EstimatePage {
     const link = estimate.link || null;
     return {
       status: estimate.status,
+      // While the Job has an Invoice a Pending or Rejected Estimate can't be changed (Story 5.4); the server refuses it too.
+      invoiced:
+        estimate.hasInvoice &&
+        (estimate.status === EstimateStatus.Draft ||
+          estimate.status === EstimateStatus.NotApproved),
       look: estimateStatusLook(estimate.status),
       comment:
         estimate.status === EstimateStatus.NotApproved
@@ -268,7 +279,7 @@ export class EstimatePage {
       const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;
       this.header.set(
         estimate ? `Estimate ${estimate.number}` : null,
-        estimate?.status === EstimateStatus.Draft
+        estimate?.status === EstimateStatus.Draft && !estimate.hasInvoice
           ? { label: 'Edit', run: () => this.edit(estimate.id) }
           : null,
       );

@@ -22,6 +22,12 @@
   margin-block-end: var(--spacing-4);
 }
 
+// While the Job has an Invoice (Story 5.4): the grey line under the header, above the chip.
+.invoiced {
+  margin: 0 0 var(--spacing-3);
+  color: var(--color-ink-secondary);
+}
+
 // The status chip above the sheet, at its own width.
 .status {
   display: flex;
