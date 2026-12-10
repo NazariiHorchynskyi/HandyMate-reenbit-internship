@@ -338,13 +338,9 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(rows).toHaveLength(2);
       for (const row of rows) {
         expect(row.closest('[aria-hidden="true"]')).not.toBeNull();
-        // The texts of the row, in order: its elements with no element inside.
+        // Its elements with no element inside, in order: the two texts and nothing else (BUG-016).
         const leaves = [...row.querySelectorAll('*')].filter((leaf) => leaf.children.length === 0);
-        expect(leaves.map((leaf) => text(leaf)).filter(Boolean)).toEqual([
-          'Item',
-          '$0.00 × 0',
-          '$0.00',
-        ]);
+        expect(leaves.map((leaf) => text(leaf))).toEqual(['Item', '$0.00 × 0']);
       }
       const whole = text(root());
       expect(whole).toMatch(total('Subtotal', '$0.00'));
