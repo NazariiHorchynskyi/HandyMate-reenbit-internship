@@ -1,9 +1,10 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, throwError } from 'rxjs';
 import {
   AddVisitRequest,
   CreateJobRequest,
   DayVisitResponse,
+  InvoiceResponse,
   JobListResponse,
   JobResponse,
   JobsClient,
@@ -111,6 +112,14 @@ export class JobService {
    */
   delete(id: string): Observable<void> {
     return this.client.deleteJob(id);
+  }
+
+  /**
+   * `POST /api/jobs/{jobId}/invoices/from-estimate` with no body (5.7/5.8-T1): the new Pending Invoice made from the
+   * Job's Approved Estimate (Design Note 5.7/5.8-T2). Stub until the build.
+   */
+  addInvoiceFromEstimate(jobId: string): Observable<InvoiceResponse> {
+    return throwError(() => new Error(`Not built yet: addInvoiceFromEstimate(${jobId})`));
   }
 
   /**

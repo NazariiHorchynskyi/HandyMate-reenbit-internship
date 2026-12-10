@@ -1,0 +1,312 @@
+import { provideLocationMocks } from '@angular/common/testing';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { Router, RouterOutlet, Routes, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import {
+  ApiFieldErrorCode,
+  ApiProblemDetailsCode,
+  EstimateStatus,
+  EstimateSummaryResponse,
+  InvoiceResponse,
+  InvoiceStatus,
+  InvoiceSummaryResponse,
+  JobResponse,
+  JobStatus,
+} from '../../../api/generated/api-client';
+import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
+import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
+import { APP_HISTORY } from '../../../shared/history/app-history';
+import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { JobService } from '../job.service';
+import { JOBS_ROUTES } from '../jobs.routes';
+import { accessibleName, text } from '../jobs.testing';
+
+/*
+ * Add invoice again on the Job screen (Design Note 5.7/5.8-T2, decisions 1 and 4; layouts `job_after_delete` and
+ * `invoice_added_again`): an Active Job whose Estimate is Approved and whose Invoice was deleted shows "No invoice
+ * yet." with **Add invoice**; a tap makes the Invoice at once from the Estimate (`POST …/invoices/from-estimate`, no
+ * form) and opens its screen with "‹ Job" and no toast. A refusal reads the Job again. The server is stubbed at
+ * `JobService`; the Invoice screen and the new Invoice form are placeholders.
+ *
+ * Red by design until the build (5.7/5.8-T2, step 3).
+ */
+
+const NOW: VisitNow = { date: '2026-12-10', time: '09:00' };
+const ID = 'job-1';
+const JOB_URL = `/jobs/${ID}`;
+const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
+
+const APPROVED: EstimateSummaryResponse = {
+  id: 'e-1',
+  number: 'E-0001',
+  status: EstimateStatus.Approved,
+  createdOn: '2026-12-01',
+  total: 162.43,
+  version: 2,
+};
+
+const NEW_INVOICE_SUMMARY: InvoiceSummaryResponse = {
+  id: 'i-2',
+  number: 'I-0002',
+  status: InvoiceStatus.Pending,
+  createdOn: '2026-12-10',
+  total: 162.43,
+  version: 0,
+};
+
+function job(overrides: Partial<JobResponse> = {}): JobResponse {
+  return {
+    id: ID,
+    status: JobStatus.Active,
+    createdOn: '2026-12-01',
+    canceledOn: undefined,
+    paidOn: undefined,
+    estimate: APPROVED,
+    invoice: undefined,
+    customer: {
+      id: 'c-maple',
+      name: 'Maple Grove Townhomes',
+      email: 'office@maplegrove.example.com',
+      phone: '5550134472',
+    },
+    address: '418 Cedar Lane, Springfield, IL 62704',
+    description: 'Spring cleanup, mulch beds and weekly mowing',
+    visits: [],
+    version: 4,
+    canBeDeleted: false,
+    hasDraftDocuments: false,
+    hasExpenses: false,
+    ...overrides,
+  };
+}
+
+function newInvoice(): InvoiceResponse {
+  return {
+    id: 'i-2',
+    jobId: ID,
+    number: 'I-0002',
+    status: InvoiceStatus.Pending,
+  } as InvoiceResponse;
+}
+
+function refusedOnJobId(code: ApiFieldErrorCode): unknown {
+  return {
+    type: 't',
+    title: 'x',
+    status: 400,
+    code: ApiProblemDetailsCode.Validation_failed,
+    errors: [{ field: 'jobId', code }],
+  };
+}
+
+/** Stands in for `ProviderShell`: the real header over the routed screen. */
+@Component({
+  selector: 'app-host',
+  imports: [RouterOutlet, ScreenHeader],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    ToastService,
+  ],
+  template: '<app-screen-header /><router-outlet />',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Host {}
+
+@Component({
+  selector: 'app-other',
+  template: '<p>Other screen</p>',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Other {}
+
+describe('JobPage: Add invoice again from the Approved Estimate', () => {
+  let harness: RouterTestingHarness;
+  let get: ReturnType<typeof vi.fn<(id: string) => Observable<JobResponse>>>;
+  let addAgain: ReturnType<typeof vi.fn<(jobId: string) => Observable<InvoiceResponse>>>;
+
+  const jobsRoutes: Routes = JOBS_ROUTES.map((route) =>
+    route.path === '' ? { path: '', title: 'Jobs', component: Other } : route,
+  );
+
+  beforeEach(async () => {
+    get = vi.fn(() => of(job()));
+    addAgain = vi.fn(() => of(newInvoice()));
+    TestBed.configureTestingModule({
+      providers: [
+        provideLocationMocks(),
+        provideRouter([
+          {
+            path: '',
+            component: Host,
+            children: [
+              {
+                path: 'jobs/:jobId/estimates',
+                children: [{ path: '**', title: 'Estimate screen', component: Other }],
+              },
+              {
+                path: 'jobs/:jobId/invoices',
+                children: [
+                  { path: 'new', title: 'New invoice', component: Other },
+                  { path: ':id', title: 'Invoice screen', component: Other },
+                ],
+              },
+              { path: 'jobs', data: { tab: TAB }, children: jobsRoutes },
+            ],
+          },
+        ]),
+        { provide: JobService, useValue: { get, addInvoiceFromEstimate: addAgain } },
+        { provide: VISIT_NOW, useValue: () => NOW },
+      ],
+    });
+    TestBed.inject(Router).setUpLocationChangeListener();
+    harness = await RouterTestingHarness.create();
+  });
+
+  function root(): HTMLElement {
+    return harness.routeNativeElement!;
+  }
+
+  function url(): string {
+    return TestBed.inject(Router).url;
+  }
+
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 3; i++) {
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+    }
+  }
+
+  async function open(): Promise<void> {
+    await harness.navigateByUrl(JOB_URL);
+    await settle();
+  }
+
+  function controls(name: string): HTMLElement[] {
+    return [...root().querySelectorAll<HTMLElement>('a, button')].filter((candidate) =>
+      accessibleName(candidate).startsWith(name),
+    );
+  }
+
+  /** **Add invoice**: a missing one fails the test on an assertion, not on a null. */
+  function addInvoice(): HTMLElement {
+    const found = controls('Add invoice');
+    expect(found, 'Add invoice').toHaveLength(1);
+    return found[0];
+  }
+
+  /** The toast of the host, which stands in for the shell and outlives the Job screen. */
+  function toast(): unknown {
+    const host = harness.fixture.debugElement.query(By.directive(Host));
+    return host.injector.get(ToastService).toast();
+  }
+
+  it('an Active Job with an Approved Estimate and no Invoice shows "No invoice yet." and Add invoice, with the Estimate still Approved', async () => {
+    await open();
+
+    expect(text(root())).toContain('No invoice yet.');
+    expect(controls('Add invoice')).toHaveLength(1);
+    const estimateRow = controls('Estimate E-0001');
+    expect(estimateRow).toHaveLength(1);
+    expect(text(estimateRow[0])).toContain('Approved');
+  });
+
+  it('Add invoice sends from-estimate once for this Job, with nothing to type, and opens the new Invoice with the return target "‹ Job"', async () => {
+    await open();
+
+    addInvoice().click();
+    await settle();
+
+    expect(addAgain).toHaveBeenCalledExactlyOnceWith(ID);
+    expect(url()).toBe(`${JOB_URL}/invoices/i-2`);
+    expect(TestBed.inject(Router).lastSuccessfulNavigation()?.extras.state).toEqual({
+      returnTarget: { label: 'Job', url: JOB_URL },
+    });
+    expect(text(root())).not.toContain('New invoice');
+    expect(toast()).toBeNull();
+  });
+
+  it('a second tap while from-estimate is on its way sends nothing more', async () => {
+    const answer = new Subject<InvoiceResponse>();
+    addAgain.mockReturnValue(answer);
+    await open();
+
+    const add = addInvoice();
+    add.click();
+    add.click();
+    harness.detectChanges();
+
+    expect(addAgain).toHaveBeenCalledOnce();
+
+    answer.next(newInvoice());
+    answer.complete();
+    await settle();
+    expect(url()).toBe(`${JOB_URL}/invoices/i-2`);
+  });
+
+  it('Back from the new Invoice shows the Job read again, with the Invoice row and no Add invoice', async () => {
+    await open();
+    get.mockReturnValue(of(job({ invoice: NEW_INVOICE_SUMMARY })));
+
+    addInvoice().click();
+    await settle();
+    await harness.navigateByUrl(JOB_URL);
+    await settle();
+
+    expect(controls('Invoice I-0002')).toHaveLength(1);
+    expect(controls('Add invoice')).toHaveLength(0);
+  });
+
+  it.each([
+    [
+      'invoice.already_exists (409)',
+      { type: 't', title: 'x', status: 409, code: ApiProblemDetailsCode.Invoice_already_exists },
+    ],
+    [
+      'invoice.estimate_not_approved',
+      refusedOnJobId(ApiFieldErrorCode.Invoice_estimate_not_approved),
+    ],
+    ['job.locked', refusedOnJobId(ApiFieldErrorCode.Job_locked)],
+  ])(
+    'a refusal with %s reads the Job again and stays on it, with no Invoice screen',
+    async (_, refusal) => {
+      addAgain.mockReturnValue(throwError(() => refusal));
+      await open();
+      const reads = get.mock.calls.length;
+      get.mockReturnValue(of(job({ invoice: NEW_INVOICE_SUMMARY })));
+
+      addInvoice().click();
+      await settle();
+
+      expect(url()).toBe(JOB_URL);
+      expect(get.mock.calls.length).toBeGreaterThan(reads);
+      expect(controls('Invoice I-0002')).toHaveLength(1);
+    },
+  );
+
+  it('a Job with no Estimate still opens the new Invoice form and never calls from-estimate', async () => {
+    get.mockReturnValue(of(job({ estimate: undefined })));
+    await open();
+
+    addInvoice().click();
+    await settle();
+
+    expect(url()).toBe(`${JOB_URL}/invoices/new`);
+    expect(addAgain).not.toHaveBeenCalled();
+  });
+
+  it.each([EstimateStatus.Draft, EstimateStatus.NotApproved])(
+    'a Job whose Estimate is %s shows no Add invoice',
+    async (status) => {
+      get.mockReturnValue(of(job({ estimate: { ...APPROVED, status } })));
+      await open();
+
+      expect(controls('Add invoice')).toHaveLength(0);
+    },
+  );
+});

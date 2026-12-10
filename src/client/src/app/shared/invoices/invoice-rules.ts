@@ -1,4 +1,4 @@
-import { JobStatus } from '../../api/generated/api-client';
+import { EstimateStatus, JobStatus } from '../../api/generated/api-client';
 
 /**
  * Whether a Job takes a new Invoice from the Job screen (Design Note 5.2-T2, decision 7): an Active Job with no Estimate
@@ -11,6 +11,8 @@ export function canAddInvoice(
   status: JobStatus,
   hasEstimate: boolean,
   hasInvoice: boolean,
+  estimateStatus?: EstimateStatus,
 ): boolean {
+  void estimateStatus; // Stub until the build (Design Note 5.7/5.8-T2, decision 4).
   return status === JobStatus.Active && !hasEstimate && !hasInvoice;
 }
