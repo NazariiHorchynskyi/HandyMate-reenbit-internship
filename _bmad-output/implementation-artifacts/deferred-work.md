@@ -597,3 +597,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-4-t1-invoice-follows-its-job.md`
   summary: A Job canceled while an Invoice is being made directly for it can keep a Pending Invoice: Cancel job reads the Job with no Invoice, the direct create saves its Invoice (it checks the Job's Version but does not raise it), then the cancel save passes its own Version check. Close it with the Estimate create's same window (5.2), e.g. by having the document creates raise the Job's Version or by a save-time check.
   evidence: bmad-review of 5.4-T1 (edge-case lens). `IJobRepository.GuardVersion` checks the Job's Version without raising it, so the cancel save that read the Job before the create still succeeds; the window is the time between two taps on one phone, so it was not fixed in 5.4.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-7-5-8-t1-edit-delete-and-add-again-of-an-invoice-server.md`
+  summary: Edit and Delete of an Invoice check only that the Invoice is Pending, not the Job's status, so if Epic 8 lets a Job be completed while its Invoice is still Pending, the Invoice could be edited, or deleted with no way back (Add again refuses a Completed Job).
+  evidence: maybe-false, unverified medium (5.7/5.8-T1 review rows 1–2): `Job.Complete` has no caller outside tests today; settle it when Epic 8 decides whether Complete needs a Paid Invoice.
