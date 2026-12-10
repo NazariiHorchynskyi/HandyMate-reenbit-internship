@@ -22,8 +22,9 @@ import { routes } from '../../../app.routes';
 import { AuthService } from '../../../auth/auth.service';
 import { JobService } from '../../jobs/job.service';
 import { EstimateService } from '../estimate.service';
-import { EstimateSheet } from '../estimate-sheet/estimate-sheet';
-import { EstimateLineItem } from '../estimate-views';
+import { DocumentFormService } from '../../../shared/documents/document-form.service';
+import { DocumentSheet } from '../../../shared/documents/document-sheet/document-sheet';
+import { DocumentLineItem } from '../../../shared/documents/document-views';
 import {
   ITEMS,
   JOB_ID,
@@ -97,7 +98,7 @@ function taxRateRequired(): unknown {
   };
 }
 
-describe('EstimateFormPage: tax and totals', () => {
+describe('DocumentFormPage: tax and totals', () => {
   let harness: RouterTestingHarness;
   let stored: ProviderProfileResponse;
   let create: ReturnType<typeof vi.fn<Create>>;
@@ -128,9 +129,11 @@ describe('EstimateFormPage: tax and totals', () => {
         provideLocationMocks(),
         provideRouter(routes),
         {
-          provide: EstimateService,
+          provide: DocumentFormService,
           useValue: { create, get: () => of(savedEstimate()), job: readJob, profile: readProfile },
         },
+        // The form's calls; the Estimate screen it opens after Save reads through the same stub.
+        { provide: EstimateService, useExisting: DocumentFormService },
         { provide: JobService, useValue: { get: readJob } },
         {
           provide: ProvidersClient,
@@ -174,10 +177,10 @@ describe('EstimateFormPage: tax and totals', () => {
 
   /** Puts Line items on the form through the Estimate sheet, each with a local row id as the sheet holds them. */
   async function giveItems(items: readonly LineItemRequest[]): Promise<void> {
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet));
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet));
     expect(sheet, 'the Estimate sheet on the form').not.toBeNull();
-    (sheet.componentInstance as EstimateSheet).items.set(
-      items.map((item, index) => ({ ...item, id: `row-${index}` }) as unknown as EstimateLineItem),
+    (sheet.componentInstance as DocumentSheet).items.set(
+      items.map((item, index) => ({ ...item, id: `row-${index}` }) as unknown as DocumentLineItem),
     );
     await settle();
   }
