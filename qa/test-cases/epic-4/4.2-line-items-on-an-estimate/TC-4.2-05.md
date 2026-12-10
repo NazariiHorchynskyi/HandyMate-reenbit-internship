@@ -1,9 +1,9 @@
-# TC-4.2-05: Up to 20 Line items: the picker stops at 20 with "You can add N more items.", Add new item turns inactive, and the form shows "An estimate can have up to 20 items."
+# TC-4.2-05: Up to 20 Line items: the picker stops at 20 with "An estimate can have up to 20 items.", Add new item turns inactive, and the form shows "An estimate can have up to 20 items."
 
 | Field | Value |
 |---|---|
 | **ID** | TC-4.2-05 |
-| **Title** | Up to 20 Line items: the picker stops at 20 with "You can add N more items.", Add new item turns inactive, and the form shows "An estimate can have up to 20 items." |
+| **Title** | Up to 20 Line items: the picker stops at 20 with "An estimate can have up to 20 items.", Add new item turns inactive, and the form shows "An estimate can have up to 20 items." |
 | **User story** | #245 · 4.2 Line items on an Estimate |
 | **Covers** | AC18, AC19, AC20 |
 | **Priority** | Medium |
