@@ -1,10 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 using ServiceProvider.Api.Dto;
 using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.CreateInvoice;
+using ServiceProvider.Application.Invoices.DeleteInvoice;
 using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 using ServiceProvider.Application.Invoices.GetInvoice;
 using ServiceProvider.Application.Invoices.UpdateInvoice;
@@ -21,7 +23,8 @@ public sealed class InvoicesController(
     GetInvoiceQueryHandler getInvoiceHandler,
     CreateInvoiceCommandHandler createInvoiceHandler,
     GenerateInvoiceLinkCommandHandler generateInvoiceLinkHandler,
-    UpdateInvoiceCommandHandler updateInvoiceHandler) : ControllerBase
+    UpdateInvoiceCommandHandler updateInvoiceHandler,
+    DeleteInvoiceCommandHandler deleteInvoiceHandler) : ControllerBase
 {
     private const string GetInvoiceRoute = "GetInvoice";
 
@@ -110,6 +113,33 @@ public sealed class InvoicesController(
             UpdateInvoiceStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
             UpdateInvoiceStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             _ => throw new InvalidOperationException($"Unknown {nameof(UpdateInvoiceStatus)}: {result.Status}."),
+        };
+    }
+
+    /// <summary>Deletes a Pending Invoice of the signed-in Provider with its Line items, for good (Story 5.8).</summary>
+    /// <remarks>Send the <c>version</c> last read as a query parameter; a missing or non-numeric one is <c>400 validation.failed</c> without field errors. The answer is <c>204</c>; the Invoice and its Line items are deleted in one save, the Job reads <c>invoice: null</c> and its Pending or Rejected Estimate can be changed again, and the Invoice number is never used again (the next one is <c>I-0002</c>). A <c>version</c> that is not the Invoice's is <c>409 resource.changed_elsewhere</c>, answered before the status; an Invoice that is not Pending (Rejected, Paid or Canceled) is <c>400 validation.failed</c> with <c>invoice.not_pending</c> on <c>id</c>; nothing is deleted. A save that lost a race with another change returns <c>409 resource.changed_elsewhere</c>, unless the Invoice is gone by then (<c>204</c>); a repeated DELETE after success is <c>404</c>. An Invoice that does not exist, was already deleted, or belongs to another Provider returns the same <c>404 resource.not_found</c>. Its link then finds no Invoice.</remarks>
+    [HttpDelete("api/invoices/{id:guid}", Name = "DeleteInvoice")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<IActionResult> DeleteAsync(Guid id, [FromQuery, BindRequired] int version, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await deleteInvoiceHandler.HandleAsync(new DeleteInvoiceCommand(id, version), cancellationToken);
+
+        return result.Status switch
+        {
+            DeleteInvoiceStatus.Deleted => NoContent(),
+            // A refused delete names id, the route parameter.
+            DeleteInvoiceStatus.Invalid => ApiProblems.ToResult(
+                ApiProblems.ValidationFailed([.. result.Errors.Select(error => new ApiFieldError(error.Field, error.Code))])),
+            DeleteInvoiceStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            DeleteInvoiceStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(DeleteInvoiceStatus)}: {result.Status}."),
         };
     }
 

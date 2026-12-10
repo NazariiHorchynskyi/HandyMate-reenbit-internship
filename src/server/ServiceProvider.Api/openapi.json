@@ -2451,6 +2451,89 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Deletes a Pending Invoice of the signed-in Provider with its Line items, for good (Story 5.8).",
+        "description": "Send the `version` last read as a query parameter; a missing or non-numeric one is `400 validation.failed` without field errors. The answer is `204`; the Invoice and its Line items are deleted in one save, the Job reads `invoice: null` and its Pending or Rejected Estimate can be changed again, and the Invoice number is never used again (the next one is `I-0002`). A `version` that is not the Invoice's is `409 resource.changed_elsewhere`, answered before the status; an Invoice that is not Pending (Rejected, Paid or Canceled) is `400 validation.failed` with `invoice.not_pending` on `id`; nothing is deleted. A save that lost a race with another change returns `409 resource.changed_elsewhere`, unless the Invoice is gone by then (`204`); a repeated DELETE after success is `404`. An Invoice that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`. Its link then finds no Invoice.",
+        "operationId": "DeleteInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/invoices/{id}/link": {

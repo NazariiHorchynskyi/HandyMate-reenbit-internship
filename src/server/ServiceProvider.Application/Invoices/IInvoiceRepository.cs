@@ -12,6 +12,9 @@ public interface IInvoiceRepository
 {
     void Add(Invoice invoice);
 
+    /// <summary>Deletes a tracked Invoice with its Line items on the next save (Story 5.8); the Provider's last Invoice number is not touched.</summary>
+    void Remove(Invoice invoice);
+
     /// <summary>The Invoice with its Line items, tracked, through the isolation filter; null when missing or another Provider's.</summary>
     Task<Invoice?> FindAsync(Guid invoiceId, CancellationToken cancellationToken);
 

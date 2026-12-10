@@ -35,6 +35,7 @@ using ServiceProvider.Application.Estimates.ReviseEstimate;
 using ServiceProvider.Application.Estimates.UpdateEstimate;
 using ServiceProvider.Application.Home.GetHome;
 using ServiceProvider.Application.Invoices.CreateInvoice;
+using ServiceProvider.Application.Invoices.DeleteInvoice;
 using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 using ServiceProvider.Application.Invoices.GetInvoice;
 using ServiceProvider.Application.Invoices.UpdateInvoice;
@@ -121,6 +122,7 @@ public static class DependencyInjection
         services.AddScoped<CreateInvoiceCommandHandler>();
         services.AddScoped<GenerateInvoiceLinkCommandHandler>();
         services.AddScoped<UpdateInvoiceCommandHandler>();
+        services.AddScoped<DeleteInvoiceCommandHandler>();
         services.AddScoped<UpdateJobCommandHandler>();
         services.AddScoped<DeleteJobCommandHandler>();
         services.AddScoped<ListVisitsOnDateQueryHandler>();
