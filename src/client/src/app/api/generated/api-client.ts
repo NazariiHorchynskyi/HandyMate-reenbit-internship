@@ -2158,6 +2158,90 @@ export class InvoicesClient {
         }
         return _observableOf(null as any);
     }
+
+    /**
+     * Gives a Pending Invoice of the signed-in Provider its link for the Customer (Story 5.3).
+     * @return OK
+     */
+    generateInvoiceLink(id: string): Observable<InvoiceResponse> {
+        let url_ = this.baseUrl + "/api/invoices/{id}/link";
+        if (id === undefined || id === null)
+            throw new globalThis.Error("The parameter 'id' must be defined.");
+        url_ = url_.replace("{id}", encodeURIComponent("" + id));
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("post", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processGenerateInvoiceLink(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processGenerateInvoiceLink(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<InvoiceResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<InvoiceResponse>;
+        }));
+    }
+
+    protected processGenerateInvoiceLink(response: HttpResponseBase): Observable<InvoiceResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as InvoiceResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 400) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result400: any = null;
+            result400 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Bad Request", status, _responseText, _headers, result400);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 404) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result404: any = null;
+            result404 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Not Found", status, _responseText, _headers, result404);
+            }));
+        } else if (status === 409) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result409: any = null;
+            result409 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Conflict", status, _responseText, _headers, result409);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
 }
 
 @Injectable({
@@ -4664,7 +4748,7 @@ export interface DayVisitResponse {
     [key: string]: any;
 }
 
-/** The company block of an Estimate, read live from the Provider's profile: a changed profile shows on an Estimate already made. */
+/** The company block of an Estimate or an Invoice, read live from the Provider's profile: a changed profile shows on an Estimate or an Invoice already made. */
 export interface EstimateCompanyResponse {
     /** A link to the logo that works for 15 minutes; null when the Provider has no logo. */
     logoUrl: string | undefined;
@@ -4848,6 +4932,8 @@ export interface InvoiceResponse {
     customerPhone: string | undefined;
     /** The Job's address, copied from the Estimate; null when none. */
     address: string | undefined;
+    /** The Job's description (the Job title), read live (Story 5.3). */
+    jobDescription: string;
     /** The subtotal in USD, copied from the Estimate. */
     subtotal: number;
     /** The tax name, copied from the Estimate; null with no Taxable Line item or no name. */
@@ -4862,6 +4948,11 @@ export interface InvoiceResponse {
     version: number;
     /** The Line items in the order they were entered in. */
     items: InvoiceItemResponse[];
+    company: EstimateCompanyResponse;
+    /** The full link of the Customer's page, e.g. `https://app.example.com/i/{token}`, while it works; null when never generated or expired (Story 5.3). */
+    link: string | undefined;
+    /** When the link stops working: 7 × 24 hours after the Generate link that made or renewed it; still returned after it passed; null when there is no link time (Story 5.3). */
+    linkExpiresAt: string | undefined;
 
     [key: string]: any;
 }
@@ -5428,6 +5519,7 @@ export enum ApiFieldErrorCode {
     Job_not_canceled = "job.not_canceled",
     Job_locked = "job.locked",
     Job_invoiced = "job.invoiced",
+    Invoice_not_pending = "invoice.not_pending",
     Estimate_items_required = "estimate.items_required",
     Estimate_too_many_items = "estimate.too_many_items",
     Estimate_not_draft = "estimate.not_draft",
@@ -5528,6 +5620,7 @@ export enum ApiProblemDetailsCode {
     Job_not_canceled = "job.not_canceled",
     Job_locked = "job.locked",
     Job_invoiced = "job.invoiced",
+    Invoice_not_pending = "invoice.not_pending",
     Estimate_items_required = "estimate.items_required",
     Estimate_too_many_items = "estimate.too_many_items",
     Estimate_not_draft = "estimate.not_draft",

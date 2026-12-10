@@ -81,6 +81,7 @@ public static class DependencyInjection
         services.AddScoped<IPublicEstimateReader, PublicEstimateReader>();
         services.AddScoped<IPublicEstimateRepository, PublicEstimateRepository>();
         services.AddScoped<IInvoiceReader, InvoiceReader>();
+        services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         services.AddScoped<IVisitListReader, VisitListReader>();
         services.AddScoped<IJobListReader, JobListReader>();
         services.AddScoped<IHomeReader, HomeReader>();
@@ -153,6 +154,7 @@ public static class DependencyInjection
         services.AddSingleton<ClientLinkBuilder>();
         services.AddSingleton<IClientLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
         services.AddSingleton<IEstimateLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
+        services.AddSingleton<IInvoiceLinkBuilder>(provider => provider.GetRequiredService<ClientLinkBuilder>());
 
         // One email per address per interval. A singleton: the slots are kept in memory, shared by all requests.
         services.AddOptions<ResendThrottleOptions>()

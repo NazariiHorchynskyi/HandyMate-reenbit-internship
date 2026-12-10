@@ -82,9 +82,11 @@ src/server/
 │   │   └── EstimateRules.cs          # The number format and the Line item limits: MaxItems (20) and QuantityMax (999), a quantity from 1 to 999 (name and price keep the My Items rules); the money rules: subtotal, taxable sum, tax rounded half-up to the cent (`CalculateTax`) and `IsTaxRateMissing` (a Taxable item with a rate of 0); the link rules: `LinkLifetime` (7 days) and `IsLinkWorking` (a time not yet passed); the comment rules: `CommentMaxLength` (1,000) and `CleanComment` (trimmed, null when blank)
 │   ├── Invoices/
 │   │   ├── Invoice.cs                # The Invoice of one Job (IProviderOwned, Story 5.1): number (I-0001), status, CreatedOn (the Estimate's approval day), a copy of the approved Estimate's Customer name, phone, address, tax and stored totals, Version, Line items;
-│   │   │                             #   CreateFromEstimate (every check first, then the Provider's next number; attaches it to the Job); no link to the Estimate
+│   │   │                             #   CreateFromEstimate (every check first, then the Provider's next number; attaches it to the Job); no link to the Estimate;
+│   │   │                             #   LinkToken and LinkExpiresAt, GenerateLink and GuardPending (Story 5.3: a Pending Invoice only; the Estimate's token, 7 days and "works" rules reused; the token made once and kept; Version stays)
 │   │   ├── InvoiceLineItem.cs        # A copied Line item with its own id; reached only through its Invoice; the database CHECK CK_InvoiceLineItems_Quantity allows 1 to 999
 │   │   ├── InvoiceStatus.cs          # Pending, Rejected, Paid or Canceled (only Pending is made now); the database CHECK CK_Invoices_Status allows only these
+│   │   ├── InvoiceRule.cs, InvoiceRuleException.cs  # The Invoice rules: not Pending (NotPending, a Generate link of a Rejected, Paid or Canceled one)
 │   │   └── InvoiceRules.cs           # The number format (I- and at least 4 digits)
 │   ├── Jobs/
 │   │   ├── Job.cs                    # A Job of one Customer of one Provider (IProviderOwned): description, address (a copy), status, CreatedOn in the Provider's time zone, Version, 1 to 5 Visits, its Estimate and its Invoice (Cancel, MoveToActive and Complete carry their status to it through the one private CarryStatusToDocuments, which Story 5.5 extends with the Invoice);
@@ -150,7 +152,10 @@ src/server/
 │   │   └── EstimateDetails.cs, EstimateSummary.cs, EstimateItemInput.cs, EstimateError.cs, EstimateErrorCodes.cs, EstimateItemErrorCodes.cs  # Read models, input and codes (too_many_items and the Line item codes are published in the Api)
 │   ├── Invoices/
 │   │   ├── GetInvoice/               # GetInvoiceQuery + handler (Story 5.1)
-│   │   └── IInvoiceReader.cs, InvoiceDetails.cs (with InvoiceItemDetails), InvoiceSummary.cs  # Read port and models; the summary is the Job's invoice part
+│   │   ├── GenerateInvoiceLink/      # Command + handler + result (Story 5.3), as GenerateEstimateLink: not found, the clock read once, GenerateLink (invoice.not_pending on id); saves only when it changed; a lost save is the working link read back (a double tap), not found, or changed elsewhere
+│   │   ├── IInvoiceRepository.cs, IInvoiceLinkBuilder.cs  # Ports: find (tracked, with Line items) and save (InvoiceSaveResult); the full link of an Invoice's Customer page from its token
+│   │   ├── InvoiceError.cs, InvoiceErrorCodes.cs  # invoice.not_pending
+│   │   └── IInvoiceReader.cs, InvoiceDetails.cs (with InvoiceItemDetails, the link while it works and its time), InvoiceSummary.cs  # Read port (GetAsync(id, ct) by the clock, GetAsync(id, asOf, ct) at a given moment) and models; the summary is the Job's invoice part
 │   ├── Home/
 │   │   └── GetHome/                  # GetHomeQuery + handler (the Provider's local now from the clock and time zone), IHomeReader port, HomeData (today, business name, hasJobs, Visits), HomeVisit (id-only ToString)
 │   ├── Jobs/
@@ -198,7 +203,8 @@ src/server/
 │   │   ├── PublicEstimateRepository.cs  # The one writer without a signed-in Provider: finds the Estimate by its token (tracked, ignoring the filter), then AppDbContext.ActAsProvider (its only caller, pinned by an architecture test) so the save guard checks the answer and its event; an approval loads the Provider and the Job (with its Invoice) through the filter and saves the Invoice in the same save; a refused Invoice INSERT (IX_Invoices_JobId, IX_Invoices_ProviderId_Number, FK_Invoices_Jobs_JobId) is a lost save
 │   │   ├── EstimateAnswerEmailOutbox.cs  # The answer events as an email outbox: one-statement claim (UPDLOCK, READPAST, lease), one read ignoring the filter with every join on the event's ProviderId (to the account email),
 │   │   │                             #   marks that set only the four Email* shadow columns by id and try; no tracked writes
-│   │   ├── InvoiceReader.cs          # Reads an Invoice with its Line items by Position through the isolation filter (Story 5.1)
+│   │   ├── InvoiceReader.cs          # Reads an Invoice with its Line items by Position through the isolation filter (Story 5.1) and the full Customer link while it works (Story 5.3)
+│   │   ├── InvoiceRepository.cs      # Finds an Invoice (tracked, with Line items) and saves it; a lost Version or LinkToken (both concurrency tokens) is ChangedElsewhere with the tracker cleared
 │   │   ├── VisitListReader.cs        # The Provider's Visits in a date range on every Job, by date, start time, Job id and Visit id
 │   │   ├── NoJobInvoiceReader.cs     # IJobInvoiceReader until Epic 5: no Job has an Invoice yet
 │   │   └── MigrationTimestamp.cs, NoCurrentProvider.cs
@@ -209,7 +215,7 @@ src/server/
 │   │                                 #   EstimateAnswerEmailWorker + EstimateAnswerEmailOptions (a pass every PollInterval, default 10 s; Enabled)
 │   ├── Storage/                      # BlobFileStorage (IFileStorage on Azure Blob Storage / Azurite), StorageOptions (+ validator)
 │   ├── DataProtection/               # Data Protection keys in SQL, wrapped with Key Vault on staging
-│   ├── Client/                       # ClientLinkBuilder: links into the Angular app for emails and the Estimate's Customer page (/e/{token}, IEstimateLinkBuilder)
+│   ├── Client/                       # ClientLinkBuilder: links into the Angular app for emails and the Estimate's and Invoice's Customer pages (/e/{token}, IEstimateLinkBuilder; /i/{token}, IInvoiceLinkBuilder)
 │   └── Health/                       # DatabaseReadyHealthCheck, health check tags
 │
 ├── ServiceProvider.Api/              # HTTP layer and composition root
@@ -217,7 +223,7 @@ src/server/
 │   ├── DependencyInjection.cs        # AddPresentation(): auth, CORS, rate limits, OpenAPI, ...
 │   ├── Controllers/                  # PublicEstimatesController (anonymous, GET /api/public/estimates/{token}[/version], POST .../approve and .../reject; headers middleware before the rate limiter in UsePresentation), AuthController, EmailConfirmationController, PasswordResetController, MeController,
 │   │                                 #   ProvidersController, CustomersController, CatalogItemsController, JobsController,
-│   │                                 #   EstimatesController, InvoicesController (GET /api/invoices/{id}), HomeController, VisitsController (GET /api/visits?date=), StatusController
+│   │                                 #   EstimatesController, InvoicesController (GET /api/invoices/{id}, POST .../link), HomeController, VisitsController (GET /api/visits?date=), StatusController
 │   ├── Dto/                          # *Request / *Response contracts, ApiProblemDetails
 │   ├── Errors/                       # ApiExceptionHandler, ApiProblems, ErrorCodes, OpenAPI schema transformers (error codes, file upload, strict numbers in bodies and int query parameters as plain integers, the Estimate limits from EstimateRules), OverSizeLimitFieldErrorAttribute (the field error of a body over its [RequestSizeLimit]: the logo upload, the comment of a reject from the link)
 │   ├── Auth/                         # HttpCurrentProvider (ICurrentProvider from the token; always null under /api/public), JwtBearerOptionsSetup, UserClaims

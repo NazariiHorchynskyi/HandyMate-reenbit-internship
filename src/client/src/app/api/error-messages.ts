@@ -159,6 +159,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Estimate_not_draft]: "This estimate can't be changed any more.",
   // A revise of an Estimate that is not Not approved, on id (Story 4.11, Design Note 4.11-T1); the client reads it again.
   [ApiProblemDetailsCode.Estimate_not_revisable]: "This estimate can't be revised any more.",
+  // Generate link of an Invoice that is not Pending (Rejected, Paid or Canceled), on id (Design Note 5.3-T1); the screen
+  // (5.3-T2) reads the Invoice again.
+  [ApiProblemDetailsCode.Invoice_not_pending]: 'Only a pending invoice can get a link.',
   // An edit, a delete or a revise of an Estimate whose Job has an Invoice, on id (Design Note 5.1-T1); the client reads it again.
   [ApiProblemDetailsCode.Estimate_invoiced]:
     "This job has an invoice, so the estimate can't be changed.",
