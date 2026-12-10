@@ -6,6 +6,7 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.CreateInvoice;
+using ServiceProvider.Application.Invoices.CreateInvoiceFromEstimate;
 using ServiceProvider.Application.Invoices.DeleteInvoice;
 using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 using ServiceProvider.Application.Invoices.GetInvoice;
@@ -24,7 +25,8 @@ public sealed class InvoicesController(
     CreateInvoiceCommandHandler createInvoiceHandler,
     GenerateInvoiceLinkCommandHandler generateInvoiceLinkHandler,
     UpdateInvoiceCommandHandler updateInvoiceHandler,
-    DeleteInvoiceCommandHandler deleteInvoiceHandler) : ControllerBase
+    DeleteInvoiceCommandHandler deleteInvoiceHandler,
+    CreateInvoiceFromEstimateCommandHandler createInvoiceFromEstimateHandler) : ControllerBase
 {
     private const string GetInvoiceRoute = "GetInvoice";
 
@@ -54,16 +56,25 @@ public sealed class InvoicesController(
             new CreateInvoiceCommand(jobId, LineItemRequest.ToInputs(request.Items)),
             cancellationToken);
 
-        return result.Status switch
-        {
-            CreateInvoiceStatus.Created => CreatedAtRoute(GetInvoiceRoute, new { id = result.Invoice!.Id }, InvoiceResponse.From(result.Invoice)),
-            // The handler already uses the field names the client sent (items, items[0].name, jobId).
-            CreateInvoiceStatus.Invalid => ValidationFailed(result.Errors),
-            CreateInvoiceStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
-            CreateInvoiceStatus.AlreadyExists => ApiProblems.ToResult(ApiProblems.InvoiceAlreadyExists()),
-            CreateInvoiceStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
-            _ => throw new InvalidOperationException($"Unknown {nameof(CreateInvoiceStatus)}: {result.Status}."),
-        };
+        return ToCreatedResult(result);
+    }
+
+    /// <summary>Makes the Pending Invoice of a Job of the signed-in Provider again from its approved Estimate, after the Invoice was deleted (Story 5.8).</summary>
+    /// <remarks>No body. The answer is <c>201</c> with the Invoice read back (the body of <c>GET /api/invoices/{id}</c>) and its address in <c>Location</c>: <c>status</c> <c>Pending</c>, <c>version</c> 0, the Provider's next Invoice number (a deleted Invoice's number is never used again, so for example <c>I-0002</c>), <c>createdOn</c> today in the Provider's time zone, and the approved Estimate's items, tax name and rate, subtotal, tax and total copied (not the current Tax settings). The Estimate stays Approved and locked. The checks run in this order, all <c>400 validation.failed</c> on <c>jobId</c> unless noted: a missing or another Provider's Job is <c>404 resource.not_found</c>; a Canceled Job is <c>job.locked</c>; a Completed Job is <c>job.completed_locked</c>; a Job that already has an Invoice, or a second tap on the same Job, is <c>409 invoice.already_exists</c>; a Job with no Estimate, or whose Estimate is Pending, Rejected or Canceled, is <c>invoice.estimate_not_approved</c>. Nothing is saved and no number is used on an error. A save that lost, because the Provider or the Job changed after it was read (or another save made an Invoice for the Job at the same moment), is told by reading the Job again with the same checks; otherwise <c>409 resource.changed_elsewhere</c>; it is not repeated. The save checks the Job's <c>version</c> but does not raise it.</remarks>
+    [HttpPost("api/jobs/{jobId:guid}/invoices/from-estimate", Name = "CreateInvoiceFromEstimate")]
+    [ProducesResponseType<InvoiceResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<InvoiceResponse>> PostFromEstimateAsync(Guid jobId, CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await createInvoiceFromEstimateHandler.HandleAsync(new CreateInvoiceFromEstimateCommand(jobId), cancellationToken);
+
+        return ToCreatedResult(result);
     }
 
     /// <summary>Returns one Invoice with its Line items; only the signed-in Provider's own Invoices (Story 5.1).</summary>
@@ -171,6 +182,18 @@ public sealed class InvoicesController(
             GenerateInvoiceLinkStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
             GenerateInvoiceLinkStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             _ => throw new InvalidOperationException($"Unknown {nameof(GenerateInvoiceLinkStatus)}: {result.Status}."),
+        };
+
+    // The answer of both creates: 201 with the Invoice and its address, or the refusal (the handlers name jobId and items as sent).
+    private ActionResult<InvoiceResponse> ToCreatedResult(CreateInvoiceResult result) =>
+        result.Status switch
+        {
+            CreateInvoiceStatus.Created => CreatedAtRoute(GetInvoiceRoute, new { id = result.Invoice!.Id }, InvoiceResponse.From(result.Invoice)),
+            CreateInvoiceStatus.Invalid => ValidationFailed(result.Errors),
+            CreateInvoiceStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            CreateInvoiceStatus.AlreadyExists => ApiProblems.ToResult(ApiProblems.InvoiceAlreadyExists()),
+            CreateInvoiceStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(CreateInvoiceStatus)}: {result.Status}."),
         };
 
     private static ObjectResult ValidationFailed(IReadOnlyList<EstimateError> errors) =>

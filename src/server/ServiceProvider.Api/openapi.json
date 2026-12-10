@@ -2269,6 +2269,99 @@
         }
       }
     },
+    "/api/jobs/{jobId}/invoices/from-estimate": {
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Makes the Pending Invoice of a Job of the signed-in Provider again from its approved Estimate, after the Invoice was deleted (Story 5.8).",
+        "description": "No body. The answer is `201` with the Invoice read back (the body of `GET /api/invoices/{id}`) and its address in `Location`: `status` `Pending`, `version` 0, the Provider's next Invoice number (a deleted Invoice's number is never used again, so for example `I-0002`), `createdOn` today in the Provider's time zone, and the approved Estimate's items, tax name and rate, subtotal, tax and total copied (not the current Tax settings). The Estimate stays Approved and locked. The checks run in this order, all `400 validation.failed` on `jobId` unless noted: a missing or another Provider's Job is `404 resource.not_found`; a Canceled Job is `job.locked`; a Completed Job is `job.completed_locked`; a Job that already has an Invoice, or a second tap on the same Job, is `409 invoice.already_exists`; a Job with no Estimate, or whose Estimate is Pending, Rejected or Canceled, is `invoice.estimate_not_approved`. Nothing is saved and no number is used on an error. A save that lost, because the Provider or the Job changed after it was read (or another save made an Invoice for the Job at the same moment), is told by reading the Job again with the same checks; otherwise `409 resource.changed_elsewhere`; it is not repeated. The save checks the Job's `version` but does not raise it.",
+        "operationId": "CreateInvoiceFromEstimate",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/invoices/{id}": {
       "get": {
         "tags": [

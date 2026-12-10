@@ -152,15 +152,17 @@ public sealed class Invoice : IProviderOwned
     }
 
     /// <summary>
-    /// Makes the Pending Invoice of <paramref name="job"/> from its approved <paramref name="estimate"/> (Story 5.1) with
-    /// <see cref="Version"/> 0, takes the Provider's next Invoice number (<see cref="Provider.TakeNextInvoiceNumber"/>, which raises
-    /// the Provider's version too) and attaches it to the Job (<see cref="Job.Invoice"/>). Every check runs before the number is
-    /// taken, so a refused Invoice does not use one.
+    /// Makes the Pending Invoice of <paramref name="job"/> from its approved <paramref name="estimate"/> (Story 5.1, and again after
+    /// a delete, Story 5.8) with <see cref="Version"/> 0, dated <paramref name="utcNow"/>'s day in the Provider's time zone (Design
+    /// Note 5.7/5.8-T1: on approval that is the approval day, on Add again today), takes the Provider's next Invoice number
+    /// (<see cref="Provider.TakeNextInvoiceNumber"/>, which raises the Provider's version too) and attaches it to the Job
+    /// (<see cref="Job.Invoice"/>). The items, the tax and the money are the Estimate's, never the current Settings. Every check
+    /// runs before the number is taken, so a refused Invoice does not use one.
     /// </summary>
-    /// <param name="provider">The Estimate's Provider, whose next Invoice number it takes.</param>
+    /// <param name="provider">The Estimate's Provider, whose next Invoice number it takes and whose time zone gives <see cref="CreatedOn"/>.</param>
     /// <param name="job">The Estimate's Job, without an Invoice.</param>
-    /// <param name="estimate">An Approved Estimate of <paramref name="job"/>; its approval day is <see cref="CreatedOn"/>.</param>
-    /// <param name="utcNow">The approval time, with a zero offset.</param>
+    /// <param name="estimate">An Approved Estimate of <paramref name="job"/>.</param>
+    /// <param name="utcNow">The approval time, or the time of Add again, with a zero offset.</param>
     /// <exception cref="ArgumentException">The Job, the Estimate and the Provider don't belong together.</exception>
     /// <exception cref="InvalidOperationException">The Estimate is not Approved, or the Job already has an Invoice.</exception>
     public static Invoice CreateFromEstimate(Provider provider, Job job, Estimate estimate, DateTimeOffset utcNow)
@@ -174,8 +176,7 @@ public sealed class Invoice : IProviderOwned
             throw new ArgumentException("The Job and the Estimate must be the Provider's own, and the Estimate the Job's.", nameof(job));
         }
 
-        // The approval day, already in the Provider's time zone, so the Invoice and the answer always show the same day.
-        if (estimate is not { Status: EstimateStatus.Approved, ApprovedOn: { } approvedOn })
+        if (estimate.Status != EstimateStatus.Approved)
         {
             throw new InvalidOperationException("An Invoice is made only from an Approved Estimate.");
         }
@@ -194,7 +195,8 @@ public sealed class Invoice : IProviderOwned
             JobId = job.Id,
             Number = provider.TakeNextInvoiceNumber(),
             Status = InvoiceStatus.Pending,
-            CreatedOn = approvedOn,
+            // On approval utcNow is the approval time, so the Invoice and the answer show the same day; on Add again it is today.
+            CreatedOn = JobRules.TodayIn(utcNow, provider.TimeZoneId),
             CustomerName = estimate.CustomerName,
             CustomerPhone = estimate.CustomerPhone,
             Address = estimate.Address,
