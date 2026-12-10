@@ -1873,7 +1873,7 @@ As a Provider, I want to add items from My Items or new ones and change their qu
 - Given a Line item, then its name, unit price and tax status come from the item and aren't edited in the row; for another price the Provider adds a new item with Save to My Items unticked.
 - Given Line items, then changing or removing them never changes My Items, and changes in My Items never change saved Line items.
 - Given the Estimate has 20 Line items, then **Choose items** is inactive and "An estimate can have up to 20 items." is shown under it.
-- Given the Item picker, when a selection would take the Estimate over 20 Line items, then the extra item isn't selected and the sheet shows "You can add N more items."
+- Given the Item picker, when a selection would take the Estimate over 20 Line items, then the extra item isn't selected and the sheet shows "An estimate can have up to 20 items." (BA decision, 10 Dec 2026; was: "You can add N more items.")
 - Given the Item picker, when the ticked items together with the Line items already on the Estimate reach 20, then **Add new item** is inactive.
 
 ### Story 4.3: Tax and totals on an Estimate
@@ -2169,6 +2169,7 @@ As a Provider, I want to change a Pending Invoice and its items, so that the bil
 - Given the Item picker, then it is a bottom sheet "Choose items" with "Search items", **Add new item** and My Items A–Z; a tap selects an item and a tap again unselects it; several items can be selected at once; **Save** adds each one as a new line; an item already on the Invoice is grey and can't be selected again, as Story 4.2 (D4 slide 2; as Story 4.2; BA decision, 2 Dec 2026).
 - Given a Line item, then only the quantity changes; the name, price and tax come from My Items (D4 slide 2; FR27).
 - Given an Invoice, then it has up to 20 Line items; nothing is saved until **Save** (D4 slide 2).
+- Given the Invoice has 20 Line items, then **Choose items** is inactive and "An invoice can have up to 20 items." is shown under it; in the Item picker, a selection that would take the Invoice over 20 Line items isn't selected and the sheet shows "An invoice can have up to 20 items." (as Story 4.2; BA decision, 10 Dec 2026).
 - Given the Item picker, when the Provider taps **Add new item**, then the same form as in My Items opens with **Save to My Items** ticked; the same name with another price is fine; for another price on this Invoice only, the Provider unticks Save to My Items; when it is ticked, the toast "Saved to My Items." shows (D4 slide 3; as Story 4.2).
 - Given Line items, then changing or removing them never changes My Items (D4 slide 3; Story 4.2).
 - Given the form, then **Save** is active when it has at least one Line item, as Story 4.1.

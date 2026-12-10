@@ -9,5 +9,6 @@ Found in the [Epic 4 run of 2026-12-10](../../test-runs/epic-4-2026-12-10/README
 | [BUG-016](4.1-estimate-form-from-a-job/BUG-016.md) | #512 | New estimate form: the two empty grey rows have no "Item" and "$0.00 × 0" | 4.1 | Minor | Low | New |
 | [BUG-017](4.6-estimate-screen-and-the-link/BUG-017.md) | #514 | Estimate screen: the S (Service) badge is blue instead of amber | 4.6 | Minor | Low | New |
 | [BUG-021](4.3-tax-and-totals-on-an-estimate/BUG-021.md) | #535 | Edit estimate: after a tax rate change, Save stays inactive, so the new rate can't be saved | 4.3 | Major | Medium | New |
+| [BUG-022](4.2-line-items-on-an-estimate/BUG-022.md) | #536 | Choose items: over the 20-item limit the message says "You can add 1 more items." instead of "An estimate can have up to 20 items." | 4.2 | Minor | Low | New |
 
 See [how to add a bug](../README.md#how-to-add-a-bug).
