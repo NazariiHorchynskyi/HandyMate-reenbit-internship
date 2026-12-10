@@ -39,7 +39,7 @@
         <app-skeleton class="sheet-skeleton" />
       </ng-template>
       <ng-template appScreenContent>
-        @if (mode === 'fromList') {
+        @if (spec.choosesJob) {
           <!-- The Job field (from the Estimates list): opens Choose job; it shows the chosen Job's title. -->
           <div class="job-field">
             <span class="job-label" [id]="jobFieldLabelId"
