@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 import {
   EstimateResponse,
   EstimatesClient,
@@ -62,25 +62,23 @@ export class DocumentFormService {
     return this.invoices.createInvoice(jobId, { items: [...items] });
   }
 
-  /** `GET /api/invoices/{id}`: the Invoice of the Edit invoice form (Design Note 5.7/5.8-T2). Stub until the build. */
+  /** `GET /api/invoices/{id}`: the Invoice of the Edit invoice form (Design Note 5.7/5.8-T2). */
   getInvoice(id: string): Observable<InvoiceResponse> {
-    return throwError(() => new Error(`Not built yet: getInvoice(${id})`));
+    return this.invoices.getInvoice(id);
   }
 
-  /** `PUT /api/invoices/{id}` with the Line items and the `version` as read (5.7/5.8-T1). Stub until the build. */
+  /** `PUT /api/invoices/{id}` with the Line items and the `version` as read (5.7/5.8-T1): the changed Pending Invoice. */
   updateInvoice(
     id: string,
     version: number,
     items: readonly LineItemRequest[],
   ): Observable<InvoiceResponse> {
-    return throwError(
-      () => new Error(`Not built yet: updateInvoice(${id}, ${version}, ${items.length})`),
-    );
+    return this.invoices.updateInvoice(id, { items: [...items], version });
   }
 
-  /** `DELETE /api/invoices/{id}?version=N` of a Pending Invoice (5.7/5.8-T1). Stub until the build. */
+  /** `DELETE /api/invoices/{id}?version=N` of a Pending Invoice (5.7/5.8-T1, `204`). */
   deleteInvoice(id: string, version: number): Observable<void> {
-    return throwError(() => new Error(`Not built yet: deleteInvoice(${id}, ${version})`));
+    return this.invoices.deleteInvoice(id, version);
   }
 
   /** `DELETE /api/estimates/{id}?version=N` of a Draft Estimate (`204`). */
