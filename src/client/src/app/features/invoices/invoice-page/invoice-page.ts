@@ -63,7 +63,7 @@ const COMING_SOON_MESSAGE = 'Coming soon';
  * the shared sheet as an Invoice ("Created MM/DD/YYYY · Due on receipt"), then the link footer in the sticky action
  * bar above the tab bar. Jobs stays the active tab (the URL's).
  *
- * A Pending Invoice has **Edit** on the right of the header, which opens the stub `…/edit` (until Story 5.7) as a new
+ * A Pending Invoice has **Edit** on the right of the header, which opens the Edit invoice form `…/edit` (5.7/5.8-T2) as a new
  * entry with the return target this screen was opened with; **Paid in cash** at the end of the sheet, under Total,
  * which shows "Coming soon" and sends nothing (until 8.9); and the footer. Rejected, Paid and Canceled have none.
  *
@@ -325,7 +325,7 @@ export class InvoicePage {
     this.toast.show(COMING_SOON_MESSAGE, { icon: false });
   }
 
-  /** **Edit** in the header: the stub edit page (until 5.7), with this screen's return target in the state. */
+  /** **Edit** in the header: the Edit invoice form, with this screen's return target in the state. */
   private edit(id: string): void {
     void this.router.navigateByUrl(`${invoiceUrlOf(this.jobId, id)}/edit`, {
       state: returnStateOf(this.origin),

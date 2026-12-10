@@ -189,7 +189,7 @@ type FormMode = 'new' | 'edit' | 'revise' | 'fromList' | 'newInvoice' | 'editInv
 
 /**
  * What a mode of the form is, in one place: a new mode must give every field, so no branch silently falls into an
- * Estimate one. The failure handling (`onModeRefusal`) and the request (`saveRequest`) are `switch`es that must
+ * Estimate one. The failure handling (`modeRefusalOf`) and the request (`saveRequest`) are `switch`es that must
  * cover every mode.
  */
 interface ModeSpec {
@@ -466,7 +466,7 @@ export class DocumentFormPage {
   protected readonly mode: FormMode = formModeOf(this.route.snapshot);
   /** What the mode is: what it reads, where it goes, what it shows. */
   protected readonly spec: ModeSpec = MODES[this.mode];
-  /** The document of the form: an Invoice in `newInvoice`, else an Estimate. */
+  /** The document of the form: an Invoice in `newInvoice` and `editInvoice`, else an Estimate. */
   protected readonly kind: DocumentKind = this.spec.kind;
   protected readonly taxPromptText = TAX_PROMPTS[this.kind];
   /** The Job of the URL; empty when opened from the Estimates list. The page is not reused for another Job. */
@@ -479,7 +479,7 @@ export class DocumentFormPage {
   private readonly jobId = computed(() =>
     this.spec.choosesJob ? (this.chosenJob()?.id ?? '') : this.routeJobId,
   );
-  /** The Estimate of the URL (`edit` and `revise`); empty on a new document's form. */
+  /** The saved document of the URL (`edit`, `revise`, `editInvoice`); empty on a new document's form. */
   private readonly savedId = this.route.snapshot.paramMap.get('id') ?? '';
   /**
    * Where Delete returns to: the return target in the router state, else the Job of the URL. From the Estimates list:
@@ -495,7 +495,7 @@ export class DocumentFormPage {
   protected readonly jobFieldLabelId = 'document-job-field-label';
   protected readonly jobFieldValueId = 'document-job-field-value';
 
-  /** The Estimate as read (edit mode). */
+  /** The saved Estimate or Invoice as read (edit and revise modes). */
   private readonly saved = computed(() =>
     this.data.hasValue() ? this.data.value().saved : undefined,
   );
@@ -506,14 +506,14 @@ export class DocumentFormPage {
    */
   protected readonly items = linkedSignal<SavedDocument | undefined, readonly DocumentLineItem[]>({
     source: () => this.saved(),
-    computation: (estimate) => {
-      // Back from Settings with a kept draft: the first read of the Estimate starts with the typed rows instead.
-      const restored = estimate ? this.restoredItems : null;
+    computation: (saved) => {
+      // Back from Settings with a kept draft: the first read of the saved document starts with the typed rows instead.
+      const restored = saved ? this.restoredItems : null;
       if (restored) {
         this.restoredItems = null;
         return restored;
       }
-      return (estimate?.items ?? []).map(({ name, unitPrice, type, taxable, quantity }) => ({
+      return (saved?.items ?? []).map(({ name, unitPrice, type, taxable, quantity }) => ({
         id: newRowId(),
         name,
         unitPrice,
@@ -588,7 +588,7 @@ export class DocumentFormPage {
             }),
   });
 
-  /** The status the Estimate must have for this form: a Draft to edit, Not approved to revise. */
+  /** The status the saved document must have for this form: a Draft or Not approved Estimate, a Pending Invoice. */
   private readonly requiredStatus = this.spec.requiredStatus;
 
   /**
@@ -1211,7 +1211,7 @@ export class DocumentFormPage {
     }
   }
 
-  /** The Estimate is gone (`404`): back to where it was opened from, as after a Delete, with no banner and no toast. */
+  /** The saved document is gone (`404`): back to where it was opened from, as after a Delete, with no banner and no toast. */
   private async leaveGone(): Promise<void> {
     this.leaving = true;
     this.drafts.drop();
@@ -1230,9 +1230,9 @@ export class DocumentFormPage {
   }
 
   /**
-   * **Reload** in edit mode: the Estimate and the profile are read again and the sheet shows the saved values (what was
-   * typed is dropped). An Estimate that is no longer a Draft leaves as for `estimate.not_draft`; a failed read of
-   * either keeps the banner.
+   * **Reload** in edit mode: the saved document and the profile are read again and the sheet shows the saved values
+   * (what was typed is dropped). One no longer in the status the form needs leaves for its screen, as for
+   * `estimate.not_draft` or `invoice.not_pending`; a failed read of either keeps the banner.
    */
   private async reloadSaved(providerId: string): Promise<void> {
     let fresh: { saved: SavedDocument; profile: ProviderProfileResponse | null };
@@ -1399,7 +1399,7 @@ export class DocumentFormPage {
     }
   }
 
-  /** **Delete** above the footer: "Delete this estimate?" opens, with its Back entry. */
+  /** **Delete** above the footer: "Delete this estimate?" or "Delete this invoice?" opens, with its Back entry. */
   protected askDelete(): void {
     if (!this.spec.canDelete || this.deleteOpen() || this.busy() || this.sending || this.leaving) {
       return;
@@ -1408,7 +1408,7 @@ export class DocumentFormPage {
     this.history.enter();
   }
 
-  /** **Keep estimate**, Esc, the scrim or Back: nothing is sent (the dialog ignores them while busy). */
+  /** **Keep estimate** or **Keep invoice**, Esc, the scrim or Back: nothing is sent (the dialog ignores them while busy). */
   protected closeDelete(): void {
     if (!this.deleteOpen() || this.deleting()) {
       return;
@@ -1605,8 +1605,8 @@ export class DocumentFormPage {
   }
 
   /**
-   * Back to the Estimate's own entry (the history stays Job → Estimate), or the Estimate in place of the form when it was
-   * opened directly; the Estimate screen reads again. Resolves `true` when the navigation ended.
+   * Back to the saved document's own entry (the history stays Job → Estimate or Invoice), or its screen in place of the
+   * form when it was opened directly; the screen reads again. Resolves `true` when the navigation ended.
    */
   private backToSaved(): Promise<boolean> {
     return this.appHistory.backTo(this.savedUrl());
