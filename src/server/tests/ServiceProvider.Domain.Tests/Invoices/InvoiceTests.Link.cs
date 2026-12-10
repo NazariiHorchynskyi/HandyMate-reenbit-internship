@@ -99,6 +99,24 @@ public sealed partial class InvoiceTests
         Assert.Equal(before, Unchanging(invoice));
     }
 
+    // The Pending check runs before the working-link check: a Canceled Invoice whose link still works is refused, not answered
+    // with the link it has.
+    [Fact]
+    public void GenerateLink_on_a_Canceled_Invoice_whose_link_still_works_breaks_the_not_Pending_rule_and_changes_nothing()
+    {
+        var invoice = NewPendingInvoice();
+        invoice.GenerateLink(GeneratedAt);
+        typeof(Invoice).GetProperty(nameof(Invoice.Status))!.SetValue(invoice, InvoiceStatus.Canceled);
+        var link = (invoice.LinkToken, invoice.LinkExpiresAt);
+        var before = Unchanging(invoice);
+
+        var exception = Assert.Throws<InvoiceRuleException>(() => invoice.GenerateLink(GeneratedAt.AddMinutes(1)));
+
+        Assert.Equal(InvoiceRule.NotPending, exception.Rule);
+        Assert.Equal(link, (invoice.LinkToken, invoice.LinkExpiresAt));
+        Assert.Equal(before, Unchanging(invoice));
+    }
+
     private static Invoice NewPendingInvoice()
     {
         var (provider, job, estimate) = Approved();
