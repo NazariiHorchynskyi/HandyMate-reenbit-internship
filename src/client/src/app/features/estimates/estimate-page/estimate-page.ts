@@ -14,21 +14,14 @@ import {
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
-import { isNotFound } from '../../../api/api-errors';
+import { readsAgainAfterGenerate } from '../../../api/api-errors';
 import { JOB_STATUS_SAVE_ERROR_MESSAGE } from '../../../api/error-messages';
-import {
-  ApiFieldErrorCode,
-  ApiProblemDetails,
-  ApiProblemDetailsCode,
-  EstimateStatus,
-  SwaggerException,
-} from '../../../api/generated/api-client';
+import { ApiFieldErrorCode, EstimateStatus } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ESTIMATES_LIST_URL } from '../../../shared/estimates/estimate-urls';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import { estimateStatusLook } from '../../../shared/estimates/estimate-statuses';
-import { formatDate } from '../../../shared/formatting/formatting';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { returnStateOf, originOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
@@ -46,7 +39,6 @@ import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { EstimateService } from '../estimate.service';
 import { DocumentComment } from '../../../shared/documents/document-comment/document-comment';
-import { DocumentFooter } from '../../../shared/documents/document-footer/document-footer';
 import { DocumentLinkField } from '../../../shared/documents/document-link-field/document-link-field';
 import {
   DocumentSheet,
@@ -56,6 +48,8 @@ import {
   DocumentStoredTotals,
 } from '../../../shared/documents/document-sheet/document-sheet';
 import { DOCUMENT_LOAD_ERROR_MESSAGE } from '../../../shared/documents/document-views';
+import { worksUntilOf } from '../../../shared/documents/link-time';
+import { EstimateFooter } from '../estimate-footer/estimate-footer';
 import { estimateEditUrlOf, estimateReviseUrlOf } from '../estimate-views';
 
 /** The words of a toast and a banner (Design Note 4.6-T2 build, decisions 2 and 3). */
@@ -86,9 +80,9 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
   imports: [
     Banner,
     DocumentComment,
-    DocumentFooter,
     DocumentLinkField,
     DocumentSheet,
+    EstimateFooter,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -143,7 +137,7 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
       </app-screen-state>
     </div>
     @if (view(); as v) {
-      <app-document-footer
+      <app-estimate-footer
         [status]="v.status"
         [link]="v.link"
         [worksUntil]="v.worksUntil"
@@ -173,7 +167,7 @@ export class EstimatePage {
   private readonly origin = originOf(openingStateOf(this.router, inject(Location)), this.jobId);
 
   private readonly failureBanner = viewChild<Banner>('failureBanner');
-  private readonly footer = viewChild(DocumentFooter);
+  private readonly footer = viewChild(EstimateFooter);
   private readonly linkField = viewChild(DocumentLinkField);
 
   protected readonly draft = EstimateStatus.Draft;
@@ -305,7 +299,7 @@ export class EstimatePage {
       if (this.destroyRef.destroyed) {
         return;
       }
-      if (readsAgain(error)) {
+      if (readsAgainAfterGenerate(error, ApiFieldErrorCode.Estimate_not_draft)) {
         // The Estimate is not what the screen showed, or is gone: it is read again and shown as it is, no banner.
         this.failedState.set(false);
         this.estimate.reload();
@@ -355,50 +349,4 @@ export class EstimatePage {
       state: returnStateOf(this.origin),
     });
   }
-}
-
-/**
- * "MM/DD/YYYY" of `expiresAt` in `timeZone` (the Provider's), or in the browser's zone when there is none or the
- * browser doesn't know it; `null` when there is no valid moment.
- */
-function worksUntilOf(expiresAt: string | undefined, timeZone: string | undefined): string | null {
-  if (!expiresAt) {
-    return null;
-  }
-  const instant = new Date(expiresAt);
-  if (Number.isNaN(instant.getTime())) {
-    return null;
-  }
-  try {
-    return formatDate(instant, timeZone);
-  } catch {
-    return formatDate(instant);
-  }
-}
-
-/**
- * A failure of Generate link that means the screen is out of date: `400 validation.failed` with `estimate.not_draft`,
- * `409` (changed elsewhere) or `404` (gone). The screen reads the Estimate again.
- */
-function readsAgain(error: unknown): boolean {
-  if (isNotFound(error)) {
-    return true;
-  }
-  const cause = (error as { cause?: unknown } | undefined)?.cause ?? error;
-  if (cause instanceof SwaggerException) {
-    return cause.status === 409;
-  }
-  const problem = cause as Partial<ApiProblemDetails> | undefined;
-  if (
-    problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ||
-    problem?.status === 409
-  ) {
-    return true;
-  }
-  return (
-    problem?.code === ApiProblemDetailsCode.Validation_failed &&
-    (Array.isArray(problem.errors) ? problem.errors : []).some(
-      (fieldError) => fieldError?.code === ApiFieldErrorCode.Estimate_not_draft,
-    )
-  );
 }

@@ -1,4 +1,9 @@
-import { ApiProblemDetailsCode, SwaggerException } from './generated/api-client';
+import {
+  ApiFieldErrorCode,
+  ApiProblemDetails,
+  ApiProblemDetailsCode,
+  SwaggerException,
+} from './generated/api-client';
 
 /**
  * A failed call that means "the record is gone": a `404`, as the problem body `resource.not_found` (parsed by the
@@ -56,4 +61,32 @@ export function isChangedElsewhere(error: unknown): boolean {
 export function statusOf(error: unknown): number | undefined {
   const status = problemOf(error)?.['status'];
   return typeof status === 'number' ? status : undefined;
+}
+
+/**
+ * A failure of Generate link that means the screen is out of date: `400 validation.failed` with `fieldCode` (the
+ * Estimate's `estimate.not_draft`, the Invoice's `invoice.not_pending`), `409` (changed elsewhere) or `404` (gone). The
+ * Estimate and Invoice screens read the document again, with no banner (Design Note 5.3-T2, decision 1).
+ */
+export function readsAgainAfterGenerate(error: unknown, fieldCode: ApiFieldErrorCode): boolean {
+  if (isNotFound(error)) {
+    return true;
+  }
+  const cause = (error as { cause?: unknown } | undefined)?.cause ?? error;
+  if (cause instanceof SwaggerException) {
+    return cause.status === 409;
+  }
+  const problem = cause as Partial<ApiProblemDetails> | undefined;
+  if (
+    problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ||
+    problem?.status === 409
+  ) {
+    return true;
+  }
+  return (
+    problem?.code === ApiProblemDetailsCode.Validation_failed &&
+    (Array.isArray(problem.errors) ? problem.errors : []).some(
+      (fieldError) => fieldError?.code === fieldCode,
+    )
+  );
 }
