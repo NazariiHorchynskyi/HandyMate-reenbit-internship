@@ -7,6 +7,7 @@ using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.CreateInvoice;
 using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 using ServiceProvider.Application.Invoices.GetInvoice;
+using ServiceProvider.Application.Invoices.UpdateInvoice;
 
 namespace ServiceProvider.Api.Controllers;
 
@@ -19,7 +20,8 @@ namespace ServiceProvider.Api.Controllers;
 public sealed class InvoicesController(
     GetInvoiceQueryHandler getInvoiceHandler,
     CreateInvoiceCommandHandler createInvoiceHandler,
-    GenerateInvoiceLinkCommandHandler generateInvoiceLinkHandler) : ControllerBase
+    GenerateInvoiceLinkCommandHandler generateInvoiceLinkHandler,
+    UpdateInvoiceCommandHandler updateInvoiceHandler) : ControllerBase
 {
     private const string GetInvoiceRoute = "GetInvoice";
 
@@ -78,6 +80,37 @@ public sealed class InvoicesController(
         return invoice is null
             ? ApiProblems.ToResult(ApiProblems.NotFound())
             : InvoiceResponse.From(invoice);
+    }
+
+    /// <summary>Replaces the Line items of a Pending Invoice of the signed-in Provider and works out the tax and totals again (Story 5.7).</summary>
+    /// <remarks>Send the full list of <c>items</c> and the <c>version</c> last read. The answer is <c>200</c> with the Invoice read back (the same body as the read): the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), <c>subtotal</c>, <c>tax</c> and <c>total</c> worked out as for a new Invoice, and <c>version</c> raised by 1; the number, <c>createdOn</c>, the Customer's name and phone, the address, the Job, <c>status</c> and the link do not change, so the Customer's link shows the new version. The checks run in this order: a missing or another Provider's Invoice is <c>404 resource.not_found</c>; a <c>version</c> that is not the Invoice's is <c>409 resource.changed_elsewhere</c>; an Invoice that is not Pending (Rejected, Paid or Canceled) is <c>400 validation.failed</c> with <c>invoice.not_pending</c> on <c>id</c> (the Invoice's state: the client reads it again); no Line item is <c>estimate.items_required</c> on <c>items</c>; more than 20 is <c>estimate.too_many_items</c> on <c>items</c>, without item field errors; then every bad Line item field is reported at once on <c>items[i].field</c> (the rules of a new Invoice); last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 is <c>estimate.tax_rate_required</c> on <c>items</c>. Nothing is saved on an error and the old items stay. A body without <c>version</c>, or with it as text, is <c>400 validation.failed</c> without field errors. A save that lost a race with another change of the Invoice (another edit, Cancel job) is <c>409 resource.changed_elsewhere</c> and is not repeated.</remarks>
+    [HttpPut("api/invoices/{id:guid}", Name = "UpdateInvoice")]
+    [RequestSizeLimit(CreateRequestSizeLimit)]
+    [ProducesResponseType<InvoiceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<InvoiceResponse>> PutAsync(Guid id, UpdateInvoiceRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await updateInvoiceHandler.HandleAsync(
+            new UpdateInvoiceCommand(id, LineItemRequest.ToInputs(request.Items), request.Version),
+            cancellationToken);
+
+        return result.Status switch
+        {
+            UpdateInvoiceStatus.Changed => InvoiceResponse.From(result.Invoice!),
+            // The handler already uses the field names the client sent (items, items[0].name, id).
+            UpdateInvoiceStatus.Invalid => ValidationFailed(result.Errors),
+            UpdateInvoiceStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            UpdateInvoiceStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(UpdateInvoiceStatus)}: {result.Status}."),
+        };
     }
 
     /// <summary>Gives a Pending Invoice of the signed-in Provider its link for the Customer (Story 5.3).</summary>

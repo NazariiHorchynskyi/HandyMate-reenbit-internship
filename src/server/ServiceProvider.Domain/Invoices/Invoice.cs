@@ -276,16 +276,44 @@ public sealed class Invoice : IProviderOwned
     }
 
     /// <summary>
-    /// Replaces the Line items of a Pending Invoice (Story 5.7, Design Note 5.7/5.8-T1). A stub until the build commit: it changes nothing.
+    /// Replaces the Line items of a Pending Invoice (Story 5.7, Design Note 5.7/5.8-T1), as <see cref="Estimate.Update"/> does for a
+    /// Draft: new ids, the order sent, the Provider's current tax name and rate (decided before the note: tax as on Estimates), the
+    /// money worked out again by the shared <see cref="PricedLineItems.Prepare"/>, and <see cref="Version"/> raised by 1. The number,
+    /// <see cref="CreatedOn"/>, the Customer and Job copies, the status and the link stay, so the Customer's link shows the new
+    /// version. Every check runs before anything changes, so a refused edit keeps the old Line items.
     /// </summary>
     /// <param name="provider">The signed-in Provider, who owns the Invoice; its Tax settings are the current ones.</param>
     /// <param name="utcNow">The edit time, with a zero offset; it makes the new Line item ids.</param>
     /// <param name="items">The same rules as <see cref="Create"/>.</param>
+    /// <exception cref="InvoiceRuleException">The Invoice is not Pending (<see cref="GuardPending"/>); checked first.</exception>
+    /// <exception cref="ArgumentException">A value breaks a rule, a Line item is Taxable and the tax rate is 0, or the Provider is not the owner.</exception>
     public void Update(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items)
     {
         ArgumentNullException.ThrowIfNull(provider);
         ArgumentNullException.ThrowIfNull(items);
-        _ = (utcNow, Version);
+
+        GuardPending();
+
+        if (provider.Id != ProviderId)
+        {
+            throw new ArgumentException("The Invoice must be the Provider's own.", nameof(provider));
+        }
+
+        var state = PricedLineItems.Prepare(provider, items);
+
+        // The new list is built first, so nothing below can leave a half-changed Invoice.
+        var newItems = state.Items.Select((item, position) =>
+            // A version 7 GUID, made from the time of the change.
+            InvoiceLineItem.Create(Guid.CreateVersion7(utcNow), Id, position, item)).ToList();
+
+        TaxName = state.TaxName;
+        TaxRate = state.TaxRate;
+        Subtotal = state.Subtotal;
+        Tax = state.Tax;
+        Total = state.Total;
+        _items.Clear();
+        _items.AddRange(newItems);
+        Version++;
     }
 
     /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>
