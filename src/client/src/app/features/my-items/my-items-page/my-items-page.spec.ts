@@ -332,7 +332,7 @@ describe('MyItemsPage', () => {
       expect(rows()).toHaveLength(0);
       expect(query('.empty-title')).toBeNull();
       expect(query('app-banner')).toBeNull();
-      expect(query('.no-match')).toBeNull();
+      expect(query('app-no-match')).toBeNull();
 
       await vi.advanceTimersByTimeAsync(1);
       fixture.detectChanges();
@@ -398,12 +398,12 @@ describe('MyItemsPage', () => {
       search('roofing');
       await settle();
       expect(rows()).toHaveLength(0);
-      expect(query('.no-match')?.textContent?.trim()).toBe('No items found.');
+      expect(query('app-no-match h2')?.textContent?.trim()).toBe('No items found.');
       expect(query('app-sticky-action-bar')?.contains(addButton() ?? null)).toBe(true);
 
       search('');
       await settle();
-      expect(query('.no-match')).toBeNull();
+      expect(query('app-no-match')).toBeNull();
       expect(rowNames()).toEqual(MY_ITEMS_ORDER);
       expect(list).toHaveBeenCalledTimes(1);
       expect(subscriptions).toBe(1);

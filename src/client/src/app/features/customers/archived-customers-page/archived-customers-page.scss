@@ -74,17 +74,3 @@
     --spacing-icon: #{rem(20px)};
   }
 }
-
-// No match: a centred heading, with no Add button (a new Customer is added from the Customers list).
-.no-match {
-  padding-block: var(--spacing-6);
-  text-align: center;
-}
-
-.no-match-title {
-  @include typography('title');
-
-  margin: 0;
-  color: var(--color-ink-primary);
-  overflow-wrap: anywhere;
-}

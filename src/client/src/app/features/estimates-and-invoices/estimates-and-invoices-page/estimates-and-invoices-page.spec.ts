@@ -415,10 +415,23 @@ describe('EstimatesAndInvoicesPage', () => {
       await type('gazebo');
 
       expect(counter()).toBe('0 estimates found');
-      expect(text(page())).toContain("No estimates found for 'gazebo'.");
+      expect(page().querySelector('app-no-match h2')?.textContent?.trim()).toBe(
+        "No estimates found for 'gazebo'.",
+      );
+      expect(page().querySelector('app-no-match p')).toBeNull();
+      expect(page().querySelector('.empty-title'), 'no empty-state title').toBeNull();
       expect(text(page())).not.toContain('Check the spelling');
       expect(page().querySelector('.empty-icon')).toBeNull();
       expect(cards()).toEqual([]);
+    });
+
+    it('keeps "No estimates yet." for a search when there is no Estimate at all', async () => {
+      await open(LIST_URL, answer([]));
+
+      await type('gazebo');
+
+      expect(page().querySelector('.empty-title')?.textContent?.trim()).toBe('No estimates yet.');
+      expect(page().querySelector('app-no-match')).toBeNull();
     });
 
     it('does not search the number', async () => {

@@ -24,6 +24,7 @@ import { JobListService } from '../../../shared/jobs/job-list.service';
 import { VISIT_NOW, provideVisitNow } from '../../../shared/time/visit-now';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
+import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -82,6 +83,7 @@ const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
     ConfirmDialog,
     DocumentTabs,
     EstimateCard,
+    NoMatch,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -156,7 +158,8 @@ export class EstimatesAndInvoicesPage {
     if (kind !== 'loaded') {
       return kind;
     }
-    return this.found().length === 0 ? 'empty' : 'content';
+    // A search with no match is `content`: the template shows the shared no-match line.
+    return this.items().length === 0 ? 'empty' : 'content';
   });
 
   /** "6 estimates", or "1 estimate found" while searching; "0 estimates" when there is none at all. */
@@ -166,12 +169,11 @@ export class EstimatesAndInvoicesPage {
       : counterText(this.found().length, this.search() !== '', ESTIMATE_NOUN, ESTIMATE_NOUN),
   );
 
-  /** The empty state, with no icon: no Estimates at all, else no match for the search (no hint under it). */
-  protected readonly empty = computed(() =>
-    this.items().length === 0
-      ? { title: 'No estimates yet.', text: 'Tap Add estimate to create one.' }
-      : { title: `No estimates found for '${this.search()}'.`, text: '' },
-  );
+  /** The empty state, with no icon: no Estimates at all. */
+  protected readonly empty = {
+    title: 'No estimates yet.',
+    text: 'Tap Add estimate to create one.',
+  };
 
   /** Where "‹ Estimates" of an opened Estimate returns to: this list with the current search. */
   protected readonly returnUrl = computed(() =>

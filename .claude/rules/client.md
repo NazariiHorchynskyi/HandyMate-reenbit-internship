@@ -219,7 +219,7 @@ src/client/
                                       #   the "Discard changes?" confirm dialog; form-footer.testing.ts finds the dialog in specs), icon (incl. ban, calendar, check, clock, copy, file-text, id-card, link, percent, timer, user), search-field (the search of every list and the Item picker: the label or a hidden one, the magnifier,
                                       #   Clear search (a plain cross while there is text); `value` in, `typed` out, `focus()`, `isField()`), money-field (Unit price,
                                       #   number | null; text rules in money-text-rules.ts), password-field, phone-list, picker-dialog (the frame of the date and time dialogs: title, scrim, Cancel and OK, focus kept
-                                      #   inside and the rest inert through dialog-focus, `returnFocus`; picker-dialog.testing.ts), screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), sheet (opt-in compact mode:
+                                      #   inside and the rest inert through dialog-focus, `returnFocus`; picker-dialog.testing.ts), screen-state (loading, empty, error, content; `errorLook` "centered" shows load-error/ in place of the banner; keeps the focus when the error replaces the focused content), load-error (bold title, grey line, outlined Try again), no-match (the one line of a search with no match: `text`, an optional `hint`, `headingLevel` 2 or 3, a slot for an action such as Add 'Lin' as a new customer; no icon; a screen with its own look sets `--no-match-title-*`), sheet (opt-in compact mode:
                                       #   handle, content height, swipe down; the item menu uses it; `titleAtStart` left-aligns the compact title, the Reject sheet uses it),
                                       #   skeleton, spinner, status-chip (a word in one of the five DESIGN.md families, class
                                       #   `chip-<family>`; the Job card uses it; `UNKNOWN_STATUS_LOOK`: the neutral "Status unavailable" the three status registries return for a status the client does not know), sticky-action-bar, time-field (BUG-014: a Signal Forms control, `HH:mm`; shows "6:13 PM" or "Choose time" and opens "Select time"
@@ -280,6 +280,7 @@ The app is organized by feature, not by file type. Everything for one screen or 
 - **Call the API through the generated NSwag clients instead of `HttpClient`.** Show errors with `errorToMessage()` and `ERROR_MESSAGES` instead of writing message text in a component.
 - **Use the helpers in `shared/formatting/` for dates, times and currency instead of Angular pipes or `toLocale*` calls.**
 - **Use the design tokens (`var(--…)` from `styles/_tokens.scss`) and `rem()` instead of raw hex or px values.**
+- **Show a search with no match with `<app-no-match>` (`shared/ui/no-match/`), never with your own `.no-match` markup or a `ScreenState` empty state.** Put it in the content template (`@else` or `@empty`) and keep the state `empty` for "nothing yet". The text is one line with the searched words in straight quotes; `hint` only says why some items are not in the list; `headingLevel` is 3 in a sheet.
 
 
 ## Validation

@@ -20,6 +20,7 @@ import { Sheet } from '../../../shared/ui/sheet/sheet';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { ChooseJobCard } from '../choose-job-card/choose-job-card';
 import { JobChoice, jobChoiceOf, jobsToChoose, searchJobs } from '../job-choice';
+import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import { SearchField } from '../../../shared/ui/search-field/search-field';
 
 /** The second line of the no-match state: why a Job may be missing. */
@@ -43,6 +44,7 @@ export const CHOOSE_JOB_HINT = "Jobs that already have an estimate or an invoice
   selector: 'app-choose-job',
   imports: [
     ChooseJobCard,
+    NoMatch,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -88,15 +90,18 @@ export class ChooseJob {
     if (kind !== 'loaded') {
       return kind;
     }
-    return this.found().length === 0 ? 'empty' : 'content';
+    // A search with no match is `content`: the template shows the shared no-match line.
+    return this.jobs().length === 0 ? 'empty' : 'content';
   });
 
-  /** No Job at all, else no match for the search. */
-  protected readonly empty = computed(() =>
-    this.jobs().length === 0
-      ? { title: 'No jobs without an estimate or an invoice.', text: 'Create a new job first.' }
-      : { title: `No jobs found for '${this.text().trim()}'.`, text: CHOOSE_JOB_HINT },
-  );
+  /** No Job at all to choose from. */
+  protected readonly empty = {
+    title: 'No jobs without an estimate or an invoice.',
+    text: 'Create a new job first.',
+  };
+
+  /** The grey line under "No jobs found for '…'.". */
+  protected readonly noMatchHint = CHOOSE_JOB_HINT;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.subscription?.unsubscribe());
