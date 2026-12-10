@@ -75,7 +75,8 @@ type FooterKind = 'generate' | 'copy' | 'revise' | null;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentFooter {
-  readonly status = input.required<EstimateStatus>();
+  // Optional until the build (5.3-T2, step 3) moves Revise and the status out of this footer.
+  readonly status = input<EstimateStatus | undefined>(undefined);
   /** The full link while it works; `null` when there is none or it expired. */
   readonly link = input<string | null>(null);
   /** "MM/DD/YYYY" of `linkExpiresAt` in the Provider's time zone. */

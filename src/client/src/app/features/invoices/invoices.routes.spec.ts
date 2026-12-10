@@ -1,5 +1,6 @@
 import { DocumentFormPage } from '../../shared/documents/document-form-page/document-form-page';
 import { KIND_DATA_KEY } from '../../shared/documents/document-views';
+import { InvoiceEditPage } from './invoice-edit-page/invoice-edit-page';
 import { InvoicePage } from './invoice-page/invoice-page';
 import { INVOICES_ROUTES } from './invoices.routes';
 
@@ -23,5 +24,14 @@ describe('INVOICES_ROUTES', () => {
     expect(paths.indexOf('new')).toBeLessThan(paths.indexOf(':id'));
     const invoice = INVOICES_ROUTES.find((candidate) => candidate.path === ':id');
     expect(await invoice!.loadComponent!()).toBe(InvoicePage);
+  });
+
+  it('\':id/edit\' is the Edit invoice stub (5.3-T2, decision 5), titled "Edit invoice", with the tab bar', async () => {
+    const route = INVOICES_ROUTES.find((candidate) => candidate.path === ':id/edit');
+
+    expect(route).toBeDefined();
+    expect(route!.title).toBe('Edit invoice');
+    expect(route!.data?.['fullScreen']).toBeFalsy();
+    expect(await route!.loadComponent!()).toBe(InvoiceEditPage);
   });
 });
