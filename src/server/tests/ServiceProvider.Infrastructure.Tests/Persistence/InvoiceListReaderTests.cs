@@ -3,6 +3,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
+using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices.ListInvoices;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.Invoices;
@@ -120,6 +121,31 @@ public sealed class InvoiceListReaderTests
         var sql = Assert.Single(commands.Texts);
         Assert.Contains("Invoices", sql, StringComparison.Ordinal);
         Assert.DoesNotContain("InvoiceLineItems", sql, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_Invoice_made_by_an_approval_and_a_direct_one_are_both_listed_with_their_stored_copies()
+    {
+        var seed = await SeedAsync();
+        Assert.Equal(EstimateSaveResult.Saved, await CreateEstimateAsync(seed.ProviderId, seed.JobId));
+        await using (var owned = await CreateContextAsync(seed.ProviderId))
+        {
+            var estimateId = await owned.Estimates.AsNoTracking().Where(estimate => estimate.JobId == seed.JobId).Select(estimate => estimate.Id).SingleAsync();
+            await ApproveEstimateAsync(seed.ProviderId, estimateId);
+        }
+
+        var directJobId = await SaveJobAsync(seed.ProviderId, seed.CustomerId);
+        var (_, direct) = await CreateAsync(seed.ProviderId, directJobId, Valve, Labor);
+
+        var rows = await ListInvoicesAsync(seed.ProviderId);
+
+        Assert.Equal(2, rows.Count);
+        var approved = rows.Single(row => row.JobId == seed.JobId);
+        Assert.Equal(
+            ("Test Customer", "12 Main St", InvoiceStatus.Pending, 80.50m, "Fix kitchen sink"),
+            (approved.CustomerName, approved.Address, approved.Status, approved.Total, approved.JobTitle));
+        var made = rows.Single(row => row.Id == direct.Id);
+        Assert.Equal(("Test Customer", "12 Main St", InvoiceStatus.Pending, 178.49m), (made.CustomerName, made.Address, made.Status, made.Total));
     }
 
     [Fact]
