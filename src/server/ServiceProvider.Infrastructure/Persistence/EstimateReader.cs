@@ -105,6 +105,8 @@ internal sealed class EstimateReader(
             row.LinkExpiresAt,
             row.ApprovedOn,
             row.NotApprovedOn,
-            row.CustomerComment);
+            row.CustomerComment,
+            // Stub until the build of 5.4-T1: the failing tests pin the real value (the Job has an Invoice).
+            HasInvoice: false);
     }
 }

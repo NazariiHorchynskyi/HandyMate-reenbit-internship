@@ -38,7 +38,8 @@ public sealed class GetEstimateQueryHandlerTests
             null,
             null,
             null,
-            null);
+            null,
+            false);
         _reader.GetAsync(estimate.Id, Arg.Any<CancellationToken>()).Returns(estimate);
 
         Assert.Same(estimate, await _handler.HandleAsync(new GetEstimateQuery(estimate.Id), CancellationToken.None));

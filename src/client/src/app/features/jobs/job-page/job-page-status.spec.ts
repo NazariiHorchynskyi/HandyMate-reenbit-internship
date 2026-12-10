@@ -9,6 +9,8 @@ import {
   ApiProblemDetailsCode,
   EstimateStatus,
   EstimateSummaryResponse,
+  InvoiceStatus,
+  InvoiceSummaryResponse,
   JobResponse,
   JobStatus,
   SwaggerException,
@@ -269,6 +271,13 @@ describe('JobPage: Cancel job and Move to Active', () => {
     return row ? accessibleName(row) : undefined;
   }
 
+  function invoiceRow(): string | undefined {
+    const row = [...root().querySelectorAll<HTMLElement>('a, button')].find((candidate) =>
+      accessibleName(candidate).startsWith('Invoice I-0001'),
+    );
+    return row ? accessibleName(row) : undefined;
+  }
+
   function addVisit(): HTMLElement | null {
     return named(root(), 'Add visit');
   }
@@ -447,6 +456,31 @@ describe('JobPage: Cancel job and Move to Active', () => {
 
     await moveJobToActive();
     expect(estimateRow()).toBe('Estimate E-0001, Created 11/20/2026, $275.00, Pending');
+    expect(get).toHaveBeenCalledOnce();
+  });
+
+  // Story 5.4 (Design Note 5.4-T1): the Invoice row follows the status from the action's answer, with no other read.
+  it('the Invoice row shows Canceled after Cancel job and Pending after Move to Active, with no read of the Job beyond the first', async () => {
+    const invoice = (status: InvoiceStatus, version: number): InvoiceSummaryResponse => ({
+      id: 'i-1',
+      number: 'I-0001',
+      status,
+      createdOn: '2026-11-20',
+      total: 275,
+      version,
+    });
+    await open(activeJob({ invoice: invoice(InvoiceStatus.Pending, 0) }));
+    cancel.mockReturnValue(of({ ...canceledJob(3), invoice: invoice(InvoiceStatus.Canceled, 1) }));
+    moveToActive.mockReturnValue(
+      of(activeJob({ version: 4, invoice: invoice(InvoiceStatus.Pending, 2) })),
+    );
+    expect(invoiceRow()).toBe('Invoice I-0001, Created 11/20/2026, $275.00, Pending');
+
+    await cancelJob();
+    expect(invoiceRow()).toBe('Invoice I-0001, Created 11/20/2026, $275.00, Canceled');
+
+    await moveJobToActive();
+    expect(invoiceRow()).toBe('Invoice I-0001, Created 11/20/2026, $275.00, Pending');
     expect(get).toHaveBeenCalledOnce();
   });
 

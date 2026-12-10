@@ -89,6 +89,28 @@ public sealed partial class JobsControllerTests
         Assert.Equal(0, await CountInvoicesAsync(factory, provider));
     }
 
+    // Story 5.4 (Design Note 5.4-T1): the Estimate screen hides Edit and Revise by hasInvoice, in the read and in the Generate
+    // link answer.
+    [Fact]
+    public async Task HasInvoice_is_false_until_the_Job_has_an_Invoice_and_true_after_in_the_read_and_the_Generate_link_answer()
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var (jobId, estimateId, token) = await LinkedEstimateAsync(client, provider, ValidEstimateBody());
+        Assert.False((await GetOkAsync(client, provider, EstimateUrl(estimateId))).GetProperty("hasInvoice").GetBoolean());
+        using (var approved = await AnswerFromLinkAsync(client, token, ApproveRoute, version: 0))
+        {
+            Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        }
+
+        Assert.True((await GetOkAsync(client, provider, EstimateUrl(estimateId))).GetProperty("hasInvoice").GetBoolean());
+
+        await CancelAndMoveToActiveAsync(client, provider, jobId, jobVersion: 0);
+
+        Assert.True((await GenerateLinkAsync(client, provider, estimateId)).GetProperty("hasInvoice").GetBoolean());
+    }
+
     // Cancels the Job and moves it back to Active: its Estimate, in any status, is a Draft again and its version rises by 2.
     private static async Task CancelAndMoveToActiveAsync(HttpClient client, SignedUpProvider provider, Guid jobId, int jobVersion)
     {

@@ -39,6 +39,7 @@ import {
 
 const EDIT_URL = `/jobs/${JOB_ID}/estimates/e-1/edit`;
 const LOAD_ERROR = "Couldn't load. Check your signal and try again.";
+const INVOICED_LINE = 'To change this estimate, delete the invoice first.';
 const TAB = { label: 'Jobs', icon: 'jobs', order: 2 };
 
 /** A button of the header by its visible word. */
@@ -216,6 +217,7 @@ describe('EstimatePage', () => {
     await open();
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigateByUrl');
+    expect(text(root())).not.toContain(INVOICED_LINE);
 
     await tap(headerAction(root(), 'Edit'), 'Edit');
 
@@ -245,6 +247,42 @@ describe('EstimatePage', () => {
       await open();
 
       expect(headerAction(root(), 'Edit')).toBeNull();
+    },
+  );
+
+  // Story 5.4 (Design Note 5.4-T1): while the Job has an Invoice the Estimate can't be changed.
+  it.each([
+    [EstimateStatus.Draft, 'Pending', 'Edit'],
+    [EstimateStatus.NotApproved, 'Rejected', 'Revise'],
+  ])(
+    'a %s (%s) Estimate whose Job has an Invoice shows the line under the header and has no %s, but keeps its link controls',
+    async (status, word, hidden) => {
+      get.mockReturnValue(of({ ...savedEstimate(), status, hasInvoice: true }));
+
+      await open();
+
+      const whole = text(root());
+      expect(
+        inOrder(whole, ['Estimate E-0001', INVOICED_LINE, word]),
+        `in this order: Estimate E-0001 | ${INVOICED_LINE} | ${word}\nshown: ${whole}`,
+      ).toBe(true);
+      expect(headerAction(root(), 'Edit'), 'Edit').toBeNull();
+      expect(controlsNamed(root(), hidden), hidden).toHaveLength(0);
+      if (status === EstimateStatus.Draft) {
+        expect(controlsNamed(root(), 'Generate link')).toHaveLength(1);
+      }
+    },
+  );
+
+  it.each([EstimateStatus.Approved, EstimateStatus.Canceled])(
+    'an %s Estimate whose Job has an Invoice shows no line about the invoice',
+    async (status) => {
+      get.mockReturnValue(of({ ...savedEstimate(), status, hasInvoice: true }));
+
+      await open();
+
+      expect(text(root())).toContain('Estimate E-0001');
+      expect(text(root())).not.toContain(INVOICED_LINE);
     },
   );
 

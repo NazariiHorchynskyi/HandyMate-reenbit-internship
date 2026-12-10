@@ -4998,6 +4998,8 @@ export interface EstimateResponse {
     notApprovedOn: string | undefined;
     /** The Customer's comment with a rejection (Story 4.9); only while `notApprovedOn` is set (also on a Canceled Estimate), else null, so a revise hides it (Story 4.11). */
     customerComment: string | undefined;
+    /** True when the Estimate's Job has an Invoice, in any status (Story 5.4): Edit, Delete and Revise are then refused with `estimate.invoiced`. */
+    hasInvoice: boolean;
 
     [key: string]: any;
 }
