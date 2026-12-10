@@ -14,6 +14,9 @@
       </span>
       <app-icon class="chevron" name="chevron-right" />
     </button>
+  } @else if (invoiced()) {
+    <!-- The Job has an Invoice and no Estimate (Design Note 5.2-T2): no Estimate can be added any more. -->
+    <p class="empty">No estimate.</p>
   } @else {
     <p class="empty">No estimate yet.</p>
     @if (canAdd()) {

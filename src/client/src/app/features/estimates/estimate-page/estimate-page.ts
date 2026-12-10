@@ -25,6 +25,7 @@ import {
 } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { ESTIMATES_LIST_URL } from '../../../shared/estimates/estimate-urls';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import { estimateStatusLook } from '../../../shared/estimates/estimate-statuses';
 import { formatDate } from '../../../shared/formatting/formatting';
@@ -44,21 +45,18 @@ import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StatusChip } from '../../../shared/ui/status-chip/status-chip';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { EstimateService } from '../estimate.service';
-import { EstimateComment } from '../estimate-comment/estimate-comment';
+import { DocumentComment } from '../../../shared/documents/document-comment/document-comment';
 import { EstimateFooter } from '../estimate-footer/estimate-footer';
 import { EstimateLinkField } from '../estimate-link-field/estimate-link-field';
 import {
-  EstimateSheet,
-  EstimateSheetCompany,
-  EstimateSheetCustomer,
-  EstimateSheetHeading,
-  EstimateStoredTotals,
-} from '../estimate-sheet/estimate-sheet';
-import {
-  ESTIMATE_LOAD_ERROR_MESSAGE,
-  estimateEditUrlOf,
-  estimateReviseUrlOf,
-} from '../estimate-views';
+  DocumentSheet,
+  DocumentSheetCompany,
+  DocumentSheetCustomer,
+  DocumentSheetHeading,
+  DocumentStoredTotals,
+} from '../../../shared/documents/document-sheet/document-sheet';
+import { DOCUMENT_LOAD_ERROR_MESSAGE } from '../../../shared/documents/document-views';
+import { estimateEditUrlOf, estimateReviseUrlOf } from '../estimate-views';
 
 /** The words of a toast and a banner (Design Note 4.6-T2 build, decisions 2 and 3). */
 const LINK_COPIED_MESSAGE = 'Link copied.';
@@ -87,10 +85,10 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
   selector: 'app-estimate-page',
   imports: [
     Banner,
-    EstimateComment,
+    DocumentComment,
     EstimateFooter,
     EstimateLinkField,
-    EstimateSheet,
+    DocumentSheet,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -121,13 +119,13 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
               <app-status-chip [word]="v.look.word" [family]="v.look.family" />
             </div>
             @if (v.comment; as comment) {
-              <app-estimate-comment
+              <app-document-comment
                 class="comment"
                 [customerName]="v.customer.name"
                 [comment]="comment"
               />
             }
-            <app-estimate-sheet
+            <app-document-sheet
               [company]="v.company"
               [heading]="v.heading"
               [title]="v.title"
@@ -171,7 +169,7 @@ export class EstimatePage {
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly jobId = routeParam(this.route.snapshot, 'jobId');
-  /** Where the Estimate was opened from (the Job's row or, later, the Estimates list). */
+  /** Where the Estimate was opened from (the Job's row or the Estimates list). */
   private readonly origin = originOf(openingStateOf(this.router, inject(Location)), this.jobId);
 
   private readonly failureBanner = viewChild<Banner>('failureBanner');
@@ -180,7 +178,7 @@ export class EstimatePage {
 
   protected readonly draft = EstimateStatus.Draft;
 
-  protected readonly loadErrorText = ESTIMATE_LOAD_ERROR_MESSAGE;
+  protected readonly loadErrorText = DOCUMENT_LOAD_ERROR_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
 
   /** Generate link is on its way. */
@@ -214,23 +212,23 @@ export class EstimatePage {
     if (!estimate) {
       return null;
     }
-    const company: EstimateSheetCompany = {
+    const company: DocumentSheetCompany = {
       logoUrl: estimate.company.logoUrl ?? undefined,
       businessName: estimate.company.businessName ?? undefined,
       phones: estimate.company.phones ?? [],
       address: estimate.company.address ?? undefined,
     };
-    const heading: EstimateSheetHeading = {
+    const heading: DocumentSheetHeading = {
       number: estimate.number,
       createdOn: estimate.createdOn,
     };
-    const customer: EstimateSheetCustomer = {
+    const customer: DocumentSheetCustomer = {
       name: estimate.customerName,
       address: estimate.address ?? undefined,
       phone: estimate.customerPhone ?? undefined,
     };
     // The totals the server stored, as they are: never worked out again (Design Note 4.3-T2 build, B1).
-    const stored: EstimateStoredTotals = {
+    const stored: DocumentStoredTotals = {
       subtotal: estimate.subtotal,
       taxName: estimate.taxName ?? undefined,
       taxRate: estimate.taxRate ?? undefined,
@@ -268,6 +266,10 @@ export class EstimatePage {
       // Any return target but the Job puts the worded back on a row of its own (layout `estimate_from_list`).
       ...(this.origin.url === jobUrl ? {} : { stacked: true }),
     });
+    // Opened from Estimates & Invoices: the tab bar shows More, the list's tab (layout `estimate_from_list`).
+    if (this.origin.url.startsWith(ESTIMATES_LIST_URL)) {
+      this.header.setActiveTab('more');
+    }
     effect(() => {
       const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;
       this.header.set(

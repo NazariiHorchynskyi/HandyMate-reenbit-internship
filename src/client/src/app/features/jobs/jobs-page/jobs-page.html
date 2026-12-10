@@ -1,25 +1,14 @@
 <app-job-tabs [selected]="tab()" panelId="jobs-panel" (changed)="selectTab($event)" />
 
 <div class="page" id="jobs-panel" role="tabpanel" [attr.aria-labelledby]="'job-tab-' + tab()">
-  <label class="label visually-hidden" for="job-search">Search jobs</label>
-  <div class="search">
-    <app-icon name="search" />
-    <input
-      #searchField
-      id="job-search"
-      class="input"
-      type="search"
-      placeholder="Search"
-      autocomplete="off"
-      [value]="text()"
-      (input)="onInput($event)"
-    />
-    @if (text()) {
-      <button class="clear" type="button" aria-label="Clear search" (click)="clearSearch()">
-        <app-icon name="close" />
-      </button>
-    }
-  </div>
+  <app-search-field
+    label="Search jobs"
+    fieldId="job-search"
+    placeholder="Search"
+    [labelHidden]="true"
+    [value]="text()"
+    (typed)="onSearch($event)"
+  />
 
   <app-screen-state
     [state]="state()"

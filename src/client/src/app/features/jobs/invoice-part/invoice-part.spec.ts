@@ -5,8 +5,10 @@ import { accessibleName, text } from '../jobs.testing';
 import { InvoicePart } from './invoice-part';
 
 /*
- * The Invoice part of the Job screen (Design Note 5.1-T2; layouts `job_with_invoice`, `job_no_invoice`): the
- * Invoice's row, or nothing. A host binds the input and counts the output.
+ * The Invoice part of the Job screen (Design Note 5.1-T2; Design Note 5.2-T2, decision 7; layouts `job_with_invoice`,
+ * `layouts/invoice-form/job_no_invoice` and `job_no_invoice_estimate`): always the heading "Invoice", then the
+ * Invoice's row, or "No invoice yet." with **Add invoice** only when `canAdd`. A host binds the inputs and counts the
+ * outputs.
  */
 
 const INVOICE: InvoiceSummaryResponse = {
@@ -21,11 +23,20 @@ const INVOICE: InvoiceSummaryResponse = {
 @Component({
   selector: 'app-invoice-part-host',
   imports: [InvoicePart],
-  template: `<app-invoice-part [invoice]="invoice()" (opened)="opens = opens + 1" />`,
+  template: `
+    <app-invoice-part
+      [invoice]="invoice()"
+      [canAdd]="canAdd()"
+      (add)="adds = adds + 1"
+      (opened)="opens = opens + 1"
+    />
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class Host {
   readonly invoice = signal<InvoiceSummaryResponse | undefined | null>(undefined);
+  readonly canAdd = signal(false);
+  adds = 0;
   opens = 0;
 }
 
@@ -56,11 +67,50 @@ describe('InvoicePart', () => {
     );
   }
 
-  it.each([undefined, null])('with %s draws nothing, not even the heading', async (invoice) => {
-    await show(invoice);
+  /** The heading, the texts and the buttons of the part, in order. */
+  function lines(): string[] {
+    return [...root().querySelectorAll('h2, p, button')].map((line) => text(line));
+  }
 
-    expect(root().querySelector('h2, h3, [role="heading"]')).toBeNull();
-    expect(text(root())).toBe('');
+  function addInvoice(): HTMLElement[] {
+    return [...root().querySelectorAll<HTMLElement>('a, button')].filter(
+      (candidate) => accessibleName(candidate) === 'Add invoice',
+    );
+  }
+
+  it.each([undefined, null])(
+    'with %s shows the heading "Invoice" and "No invoice yet." with no Add invoice by default',
+    async (invoice) => {
+      await show(invoice);
+
+      const heading = root().querySelector('h2, h3, [role="heading"]');
+      expect(heading && text(heading)).toBe('Invoice');
+      expect(lines()).toEqual(['Invoice', 'No invoice yet.']);
+      expect(addInvoice()).toHaveLength(0);
+    },
+  );
+
+  it('with no Invoice and canAdd shows Add invoice after "No invoice yet.", and a tap emits add once', async () => {
+    fixture.componentInstance.canAdd.set(true);
+    await show(undefined);
+
+    expect(lines()).toEqual(['Invoice', 'No invoice yet.', 'Add invoice']);
+    expect(addInvoice()).toHaveLength(1);
+    expect(addInvoice()[0].tagName).toBe('BUTTON');
+
+    addInvoice()[0].click();
+
+    expect(fixture.componentInstance.adds).toBe(1);
+    expect(fixture.componentInstance.opens).toBe(0);
+  });
+
+  it('with an Invoice shows its row and no Add invoice, even with canAdd', async () => {
+    fixture.componentInstance.canAdd.set(true);
+    await show(INVOICE);
+
+    expect(rows()).toHaveLength(1);
+    expect(addInvoice()).toHaveLength(0);
+    expect(text(root())).not.toContain('No invoice yet.');
   });
 
   it('with an Invoice shows the heading, the number, the Created date, the total, the Pending chip and ›', async () => {
@@ -99,5 +149,18 @@ describe('InvoicePart', () => {
     const chip = root().querySelector('app-status-chip');
     expect(chip && text(chip)).toBe(word);
     expect(chip?.classList).toContain(family);
+  });
+
+  // A status the client does not know (an older cached client meets a newer server) must not fail the screen.
+  it('shows a neutral "Status unavailable" chip for a status the client does not know', async () => {
+    await show({ ...INVOICE, status: 'PartiallyPaid' as InvoiceStatus });
+
+    const chip = root().querySelector('app-status-chip');
+    expect(chip && text(chip)).toBe('Status unavailable');
+    expect(chip?.classList).toContain('chip-neutral');
+    expect(rows()).toHaveLength(1);
+    expect(accessibleName(rows()[0])).toBe(
+      'Invoice I-0001, Created 12/08/2026, $282.43, Status unavailable',
+    );
   });
 });

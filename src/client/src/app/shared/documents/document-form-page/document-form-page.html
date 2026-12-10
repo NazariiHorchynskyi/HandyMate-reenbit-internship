@@ -1,0 +1,155 @@
+<form class="form" novalidate (submit)="onSubmit($event)">
+  <div class="page">
+    @if (failure() === 'conflict') {
+      <app-banner
+        class="banner"
+        variant="warning"
+        announce="alert"
+        actionLabel="Reload"
+        [busy]="busy()"
+        (action)="reload()"
+        >{{ conflictText }}</app-banner
+      >
+    } @else if (failure() === 'save') {
+      <app-banner
+        class="banner"
+        variant="danger"
+        announce="alert"
+        actionLabel="Try again"
+        [busy]="busy()"
+        (action)="save()"
+        >{{ saveErrorText }}</app-banner
+      >
+    } @else if (failure() === 'delete') {
+      <app-banner
+        class="banner"
+        variant="danger"
+        announce="alert"
+        actionLabel="Try again"
+        [busy]="busy()"
+        (action)="confirmDelete()"
+        >{{ deleteErrorText }}</app-banner
+      >
+    } @else if (failure() === 'refused') {
+      <!-- No action: the same rows would be refused again. It closes when the rows change or on the next Save. -->
+      <app-banner class="banner" variant="danger" announce="alert">{{ refusedText() }}</app-banner>
+    }
+    <app-screen-state [state]="state()" [errorText]="loadErrorText" (retry)="retryLoad()">
+      <ng-template appScreenSkeleton>
+        <app-skeleton class="sheet-skeleton" />
+      </ng-template>
+      <ng-template appScreenContent>
+        @if (mode === 'fromList') {
+          <!-- The Job field (from the Estimates list): opens Choose job; it shows the chosen Job's title. -->
+          <div class="job-field">
+            <span class="job-label" [id]="jobFieldLabelId"
+              >Job <span aria-hidden="true">*</span>
+              @if (!chosenJob()) {
+                <span class="visually-hidden">, required</span>
+              }
+            </span>
+            <button
+              class="job-button"
+              type="button"
+              aria-haspopup="dialog"
+              [attr.aria-labelledby]="jobFieldLabelId + ' ' + jobFieldValueId"
+              [class.placeholder]="!chosenJob()"
+              (click)="openChooseJob()"
+            >
+              <span class="job-value" [id]="jobFieldValueId">{{
+                chosenJob()?.description ?? 'Choose job'
+              }}</span>
+              <app-icon class="job-chevron" name="chevron-right" />
+            </button>
+          </div>
+        }
+        @if (view(); as v) {
+          @if (v.comment; as comment) {
+            <app-document-comment
+              class="comment"
+              [customerName]="v.customer.name"
+              [comment]="comment"
+            />
+          }
+          <app-document-sheet
+            [kind]="kind"
+            [company]="v.company"
+            [heading]="v.heading"
+            [title]="v.title"
+            [customer]="v.customer"
+            [emptyCustomerText]="v.emptyCustomerText"
+            [editable]="true"
+            [items]="items()"
+            [choosing]="choosing()"
+            [taxSettings]="v.taxSettings"
+            (itemsChange)="onItemsChange($event)"
+            (chooseRequested)="chooseItems()"
+          >
+            @if (chooseFailed()) {
+              <app-banner
+                appDocumentItemsNote
+                variant="danger"
+                announce="alert"
+                actionLabel="Try again"
+                [busy]="choosing()"
+                (action)="chooseItems()"
+                >{{ loadErrorText }}</app-banner
+              >
+            }
+          </app-document-sheet>
+        }
+      </ng-template>
+    </app-screen-state>
+    @if (canDelete()) {
+      <button
+        class="delete"
+        type="button"
+        [attr.aria-disabled]="busy() ? 'true' : null"
+        (click)="askDelete()"
+      >
+        Delete
+      </button>
+    }
+  </div>
+  <app-sticky-action-bar>
+    <app-form-footer
+      [dirty]="dirty()"
+      [busy]="busy()"
+      [saving]="saving()"
+      [canSave]="canSave()"
+      (closed)="close()"
+    />
+  </app-sticky-action-bar>
+  @if (deleteOpen()) {
+    <app-confirm-dialog
+      heading="Delete this estimate?"
+      keepLabel="Keep estimate"
+      actionLabel="Delete"
+      actionVariant="danger"
+      [busy]="deleting()"
+      (confirmed)="confirmDelete()"
+      (cancelled)="closeDelete()"
+    />
+  }
+  @if (taxPrompt()) {
+    <app-confirm-dialog
+      [heading]="taxPromptText.heading"
+      [text]="taxPromptText.text"
+      [actionLabel]="taxPromptText.action"
+      [closable]="true"
+      (confirmed)="goToSettings()"
+      (cancelled)="closeTaxPrompt()"
+    />
+  }
+</form>
+@if (choosingJob()) {
+  <app-choose-job (chosen)="onJobChosen($event)" (closed)="closeChooseJob()" />
+}
+@if (pickerItems(); as list) {
+  <app-item-picker
+    [items]="list"
+    [unavailableIds]="addedIds()"
+    [roomLeft]="roomLeft()"
+    (done)="onPicked($event)"
+  />
+}

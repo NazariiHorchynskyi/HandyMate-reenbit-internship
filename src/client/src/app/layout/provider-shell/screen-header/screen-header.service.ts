@@ -46,6 +46,7 @@ export class ScreenHeaderService {
   private readonly currentMenu = signal<HeaderMenu | null>(null);
   private readonly currentBell = signal(true);
   private readonly currentBack = signal<HeaderBack | null>(null);
+  private readonly currentActiveTab = signal<string | null>(null);
 
   readonly title = this.currentTitle.asReadonly();
   readonly action = this.currentAction.asReadonly();
@@ -54,6 +55,11 @@ export class ScreenHeaderService {
   readonly bell = this.currentBell.asReadonly();
   /** The worded back; `null` (the default) keeps ← Back on a screen below a tab. */
   readonly back = this.currentBack.asReadonly();
+  /**
+   * The path of the tab the bar marks in place of the URL's (`'more'` for the Estimate opened from Estimates &
+   * Invoices, Design Note 4.13-T2, section 4.3 item 7); `null` (the default) leaves it to the URL.
+   */
+  readonly activeTab = this.currentActiveTab.asReadonly();
 
   set(title: string | null, action: HeaderAction | null): void {
     this.currentTitle.set(title);
@@ -72,10 +78,15 @@ export class ScreenHeaderService {
     this.currentBack.set(back);
   }
 
+  setActiveTab(path: string | null): void {
+    this.currentActiveTab.set(path);
+  }
+
   clear(): void {
     this.set(null, null);
     this.setMenu(null);
     this.setBell(true);
     this.setBack(null);
+    this.setActiveTab(null);
   }
 }

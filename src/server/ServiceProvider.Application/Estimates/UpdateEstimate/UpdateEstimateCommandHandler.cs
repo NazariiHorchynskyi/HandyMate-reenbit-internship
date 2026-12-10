@@ -48,7 +48,7 @@ public sealed class UpdateEstimateCommandHandler(
             return UpdateEstimateResult.Invalid([EstimateRuleErrors.From(exception.Rule)]);
         }
 
-        var errors = EstimateValidator.ValidateItems(command.Items);
+        var errors = LineItemValidator.ValidateItems(command.Items);
         if (errors.Count > 0)
         {
             return UpdateEstimateResult.Invalid(errors);
@@ -59,7 +59,7 @@ public sealed class UpdateEstimateCommandHandler(
             ?? throw new InvalidOperationException("The signed-in Provider was not found.");
 
         // Only when the item fields are valid; the Domain guards the same rule again behind this check.
-        var taxErrors = EstimateValidator.ValidateTaxRate(command.Items!, provider.TaxSettings.Rate);
+        var taxErrors = LineItemValidator.ValidateTaxRate(command.Items!, provider.TaxSettings.Rate);
         if (taxErrors.Count > 0)
         {
             return UpdateEstimateResult.Invalid(taxErrors);

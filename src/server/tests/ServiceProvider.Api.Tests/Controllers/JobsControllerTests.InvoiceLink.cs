@@ -115,6 +115,29 @@ public sealed partial class JobsControllerTests
         Assert.Equal(0, await CountInvoiceLinkTokensAsync(factory, provider));
     }
 
+    // The Pending check runs before the working-link check. The read doesn't look at the status: a Canceled Invoice whose link
+    // still works shows the full link and its time until Cancel (Story 5.5) decides otherwise.
+    [Fact]
+    public async Task GenerateLink_on_a_Canceled_Invoice_whose_link_still_works_returns_not_pending_on_id_and_keeps_the_token_and_time()
+    {
+        using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var id = await ApprovedInvoiceIdAsync(client, provider);
+        var generated = await GenerateInvoiceLinkAsync(client, provider, id);
+        var token = await InvoiceLinkTokenAsync(factory, id);
+        await ChangeInvoiceAsync(factory, id, "Status = 'Canceled'");
+
+        using var response = await SendAsync(client, provider, HttpMethod.Post, InvoiceLinkUrl(id));
+
+        Assert.Equal([("id", ErrorCodes.InvoiceNotPending)], await AssertValidationFailedAsync(response));
+        Assert.Equal(token, await InvoiceLinkTokenAsync(factory, id));
+        var read = await GetOkAsync(client, provider, InvoiceUrl(id));
+        Assert.Equal("Canceled", read.GetProperty("status").GetString());
+        Assert.Equal(generated.GetProperty("link").GetString(), read.GetProperty("link").GetString());
+        Assert.Equal(generated.GetProperty("linkExpiresAt").GetDateTimeOffset(), read.GetProperty("linkExpiresAt").GetDateTimeOffset());
+    }
+
     [Fact]
     public async Task Two_taps_at_once_keep_one_token_and_both_answer_200_with_it()
     {
@@ -187,6 +210,15 @@ public sealed partial class JobsControllerTests
         await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database
             .ExecuteSqlRawAsync($"UPDATE Invoices SET {assignment} WHERE Id = @p0", invoiceId);
 #pragma warning restore EF1002
+    }
+
+    /// <summary>The Invoice's stored token, read past the API.</summary>
+    private static async Task<string?> InvoiceLinkTokenAsync(ApiFactory factory, Guid invoiceId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database
+            .SqlQuery<string?>($"SELECT LinkToken AS [Value] FROM Invoices WHERE Id = {invoiceId}")
+            .SingleAsync();
     }
 
     /// <summary>The Provider's Invoices with a token in the database, read past the API.</summary>

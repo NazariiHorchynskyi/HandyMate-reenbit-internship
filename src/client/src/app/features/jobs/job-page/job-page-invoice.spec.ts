@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, RouterOutlet, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, of } from 'rxjs';
+import { Observable, Subject, of } from 'rxjs';
 import {
   EstimateStatus,
   EstimateSummaryResponse,
@@ -24,14 +24,20 @@ import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { InvoicePart } from '../invoice-part/invoice-part';
 import { JobService } from '../job.service';
+import { JobPage } from './job-page';
 import { JOBS_ROUTES } from '../jobs.routes';
 import { accessibleName, text } from '../jobs.testing';
 
 /*
  * The Invoice part on the Job screen (Design Note 5.1-T2 tests; layouts `job_with_invoice`,
  * `job_estimate_and_invoice` and `job_no_invoice`), with the real screen header and parts, set up as
- * `job-page-estimate.spec.ts`. The server is stubbed at `JobService.get`. The Invoice screen is the real stub page.
- * "Now" is Wed, 11/25/2026, 9:00 AM.
+ * `job-page-estimate.spec.ts`. The server is stubbed at `JobService.get`. The Invoice screen is the real stub page;
+ * the new Invoice form is a placeholder. "Now" is Wed, 11/25/2026, 9:00 AM.
+ *
+ * Design Note 5.2-T2 (layouts `layouts/invoice-form/job_no_invoice`, `job_no_invoice_estimate`,
+ * `job_no_invoice_estimate_rejected`, `job_invoice_no_estimate`): the part is always drawn; with no Invoice it says
+ * "No invoice yet." and shows **Add invoice** when `canAddInvoice` (an Active Job with no Estimate and no Invoice).
+ * A Job with an Invoice and no Estimate says "No estimate." with no Add estimate.
  */
 
 const NOW: VisitNow = { date: '2026-11-25', time: '09:00' };
@@ -135,6 +141,11 @@ describe('JobPage: the Invoice part', () => {
                 children: [{ path: '**', title: 'Estimate screen', component: Other }],
               },
               {
+                path: 'jobs/:jobId/invoices/new',
+                title: 'New invoice',
+                component: Other,
+              },
+              {
                 path: 'jobs/:jobId/invoices',
                 loadChildren: () =>
                   import('../../invoices/invoices.routes').then((m) => m.INVOICES_ROUTES),
@@ -187,18 +198,109 @@ describe('JobPage: the Invoice part', () => {
     );
   }
 
-  it('with no Invoice draws no Invoice part and no heading', async () => {
-    await open(job({ estimate: ESTIMATE }));
+  /** The heading, the texts and the buttons of the part under the heading `name` ("Estimate" or "Invoice"), joined. */
+  function part(name: string): string {
+    const found = heading(name);
+    expect(found, `the heading ${name}`).not.toBeNull();
+    const section = found!.closest('section') ?? found!;
+    return [...section.querySelectorAll(':scope > h2, :scope > p, :scope > button')]
+      .map((line) => text(line))
+      .join(' ');
+  }
 
-    expect(heading('Invoice')).toBeNull();
-    expect(harness.fixture.debugElement.query(By.directive(InvoicePart))).toBeNull();
+  it('an Active Job with no Estimate and no Invoice shows "No invoice yet." with Add invoice after the Estimate part', async () => {
+    await open(job());
+
+    const estimate = heading('Estimate');
+    const invoice = heading('Invoice');
+    expect(estimate).not.toBeNull();
+    expect(invoice).not.toBeNull();
+    expect(
+      estimate!.compareDocumentPosition(invoice!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(part('Estimate')).toBe('Estimate No estimate yet. Add estimate');
+    expect(part('Invoice')).toBe('Invoice No invoice yet. Add invoice');
+    expect(controls('Add invoice')).toHaveLength(1);
+    expect(harness.fixture.debugElement.query(By.directive(InvoicePart))).not.toBeNull();
   });
 
-  it('with invoice null, as the server sends it, shows nothing, the same as undefined', async () => {
-    await open(job({ invoice: null as unknown as undefined }));
+  it('Add invoice opens the new Invoice form of this Job as a new entry', async () => {
+    await open(job());
 
-    expect(heading('Invoice')).toBeNull();
+    controls('Add invoice')[0].click();
+    await settle();
+
+    expect(url()).toBe(`/jobs/${ID}/invoices/new`);
+    expect(TestBed.inject(Router).lastSuccessfulNavigation()?.extras.replaceUrl).toBeFalsy();
+  });
+
+  it('Add invoice does nothing while the Job is being read again', async () => {
+    await open(job());
+    const page = harness.fixture.debugElement.query(By.directive(JobPage));
+    expect(page, 'the Job screen').not.toBeNull();
+    // A Reload of the Job (as after the Visit sheet's conflict) that has not answered yet.
+    const answer = new Subject<JobResponse>();
+    get.mockReturnValue(answer);
+    (page.componentInstance as unknown as { reload(): void }).reload();
+    harness.detectChanges();
+
+    const add = controls('Add invoice');
+    expect(add).toHaveLength(1);
+    add[0].click();
+    // No settle while the read is on its way: the app is not stable until it answers.
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    expect(url()).toBe(`/jobs/${ID}`);
+
+    answer.next(job());
+    answer.complete();
+    await settle();
+    expect(url()).toBe(`/jobs/${ID}`);
+  });
+
+  it.each([EstimateStatus.Draft, EstimateStatus.NotApproved])(
+    'a Job with an Estimate (%s) shows "No invoice yet." with no Add invoice',
+    async (status) => {
+      await open(job({ estimate: { ...ESTIMATE, status } }));
+
+      expect(part('Invoice')).toBe('Invoice No invoice yet.');
+      expect(controls('Add invoice')).toHaveLength(0);
+      expect(controls('Estimate E-0001')).toHaveLength(1);
+    },
+  );
+
+  it('a Job with an Invoice and no Estimate shows the Invoice row and "No estimate." with no Add estimate', async () => {
+    await open(job({ invoice: INVOICE }));
+
+    expect(controls('Invoice I-0001')).toHaveLength(1);
+    expect(part('Estimate')).toBe('Estimate No estimate.');
+    expect(controls('Add estimate')).toHaveLength(0);
+    expect(controls('Add invoice')).toHaveLength(0);
+  });
+
+  it('a Completed and a Canceled Job with no Invoice show "No invoice yet." with no Add invoice', async () => {
+    for (const shown of [
+      job({ status: JobStatus.Completed, paidOn: '2026-11-24' }),
+      job({ status: JobStatus.Canceled, canceledOn: '2026-11-24' }),
+    ]) {
+      await open(shown);
+
+      expect(part('Invoice'), shown.status).toBe('Invoice No invoice yet.');
+      expect(controls('Add invoice'), shown.status).toHaveLength(0);
+
+      await harness.navigateByUrl('/jobs');
+      await settle();
+    }
+  });
+
+  it('with invoice null, as the server sends it, shows "No invoice yet.", the same as undefined', async () => {
+    await open(job({ estimate: ESTIMATE, invoice: null as unknown as undefined }));
+
+    expect(part('Invoice')).toBe('Invoice No invoice yet.');
     expect(controls('Invoice I-0001')).toHaveLength(0);
+    expect(controls('Add invoice')).toHaveLength(0);
   });
 
   it('with an Invoice shows the part after the Estimate part, with its row', async () => {
@@ -216,6 +318,22 @@ describe('JobPage: the Invoice part', () => {
     expect(text(rows[0])).toContain('Created 12/08/2026');
     expect(text(rows[0])).toContain('$282.43');
     expect(text(rows[0])).toContain('Pending');
+  });
+
+  // An older cached client meets an Invoice status that a newer server added: the screen still opens.
+  it('with an Invoice status the client does not know, the Job screen still opens and the row shows "Status unavailable"', async () => {
+    await open(
+      job({
+        estimate: ESTIMATE,
+        invoice: { ...INVOICE, status: 'PartiallyPaid' as InvoiceStatus },
+      }),
+    );
+
+    expect(text(root())).toContain('Spring cleanup, mulch beds and weekly mowing');
+    const rows = controls('Invoice I-0001');
+    expect(rows).toHaveLength(1);
+    expect(text(rows[0])).toContain('Status unavailable');
+    expect(controls('Estimate E-0001')).toHaveLength(1);
   });
 
   it("a tap on the Invoice's row opens its screen, which has the title and ‹ Job", async () => {

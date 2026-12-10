@@ -29,6 +29,8 @@ import {
   text,
 } from '../jobs.testing';
 import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
+import { forceDate, pickDate } from '../../../shared/ui/date-field/date-field.testing';
+import { forceTime, pickTime } from '../../../shared/ui/time-field/time-field.testing';
 
 /*
  * Cancel job and Move to Active on the Job screen (Design Note 3.5-T2b, section 4.1; `layouts/job-status/`), with the
@@ -743,6 +745,15 @@ describe('JobPage: Cancel job and Move to Active', () => {
     }
 
     async function type(name: string, value: string): Promise<void> {
+      // Date and the times are our pickers (BUG-014): picked in their dialogs; an empty one is set through the control.
+      if (name === 'Date') {
+        await (value === '' ? forceDate : pickDate)(visitSheet()!, name, value, settle);
+        return;
+      }
+      if (name === 'Start time' || name === 'End time') {
+        await (value === '' ? forceTime : pickTime)(visitSheet()!, name, value, settle);
+        return;
+      }
       const input = [
         ...(visitSheet()?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
           'input, textarea',
@@ -757,6 +768,7 @@ describe('JobPage: Cancel job and Move to Active', () => {
     /** **Add visit**, filled with a Visit today at 10:00 AM, and Save. */
     async function addAVisit(): Promise<void> {
       await tap(addVisit(), 'Add visit');
+      await type('Date', '2026-11-25');
       await type('Start time', '10:00');
       await type('End time', '11:00');
       await type('Purpose', 'Visit New');
@@ -862,5 +874,19 @@ describe('JobPage: Cancel job and Move to Active', () => {
 
       expect(menu()).not.toBeNull();
     });
+  });
+
+  // An older cached client meets a Job status that a newer server added: the screen still opens and shows the neutral
+  // chip. The status is neither Active nor Canceled, so the screen offers nothing that depends on a status it does not
+  // know: the Visits are read-only, there is no **…** menu and no Add estimate.
+  it('with a Job status the client does not know, opens with "Status unavailable" and offers no menu, Add visit or Add estimate', async () => {
+    await open(activeJob({ status: 'OnHold' as JobStatus }));
+
+    expect(text(root())).toContain(DESCRIPTION);
+    expect(text(root())).toMatch(/Created 11\/18\/2026\W*Status unavailable/);
+    expect(text(root())).toContain('Visit Alpha');
+    expect(moreActions()).toBeNull();
+    expect(addVisit()).toBeNull();
+    expect(named(root(), 'Add estimate')).toBeNull();
   });
 });

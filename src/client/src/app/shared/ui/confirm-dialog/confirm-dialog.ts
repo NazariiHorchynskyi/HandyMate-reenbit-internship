@@ -12,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { DialogFocus } from '../dialog-focus/dialog-focus';
 import { Icon } from '../icon/icon';
 import { Spinner } from '../spinner/spinner';
 
@@ -27,8 +28,10 @@ let nextId = 1;
  *   lands outside, and returns to the element that had it before the dialog opened when the dialog is destroyed.
  *   That element is read at the dialog's first render, so a dialog that replaces another in the same render (the
  *   other one gives the focus back as it goes) returns to an element that is still there.
- * - **Everything else is `inert`** while it is open (each sibling on the way up to `<body>`), so a screen reader's
- *   cursor or a tap cannot reach the fields behind it; only the elements it made inert are freed again.
+ * - **Everything else is `inert`** while it is open (each sibling on the way up to `<body>`, and any element added
+ *   beside them while it is open, such as a banner or a toast), so a screen reader's cursor or a tap cannot reach the
+ *   fields behind it; only the elements it made inert are freed again. The focus and the inert background come from
+ *   `DialogFocus`, shared with `PickerDialog`.
  * - **Keep it**, **Esc** and the **scrim** emit `cancelled`; the action emits `confirmed`.
  * - It can open inside an open `Sheet`: it stays in the sheet's element (so the sheet's focus guard leaves it alone)
  *   and stops its own Esc and Tab, so Esc never reaches the sheet and Tab never leaves the dialog.
@@ -150,9 +153,11 @@ export class ConfirmDialog {
     return this.danger() ? ['keep', 'action'] : ['action', 'keep'];
   });
 
-  protected readonly titleId = `app-confirm-dialog-title-${nextId}`;
-  protected readonly textId = `app-confirm-dialog-text-${nextId++}`;
-  protected readonly contentId = `app-confirm-dialog-content-${nextId - 1}`;
+  /** One number for this dialog's ids, so they don't depend on the order of the fields. */
+  private readonly uid = nextId++;
+  protected readonly titleId = `app-confirm-dialog-title-${this.uid}`;
+  protected readonly textId = `app-confirm-dialog-text-${this.uid}`;
+  protected readonly contentId = `app-confirm-dialog-content-${this.uid}`;
 
   /** Something is projected into the content slot (read after every render, so content that comes later counts too). */
   private readonly hasContent = signal(false);
@@ -166,13 +171,10 @@ export class ConfirmDialog {
   private readonly keepButton = viewChild<ElementRef<HTMLButtonElement>>('keepButton');
   private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
   private readonly actionButton = viewChild<ElementRef<HTMLButtonElement>>('actionButton');
-  /** The element that had the focus at the first render, before the dialog took it. */
-  private opener: Element | null = null;
-  /** The first render is done: until then there is no button to pull the focus back to. */
-  private rendered = false;
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  /** The elements this dialog made inert, and only those (one that was inert already stays so). */
-  private readonly madeInert: HTMLElement[] = [];
+  /** The inert background, the Tab wrap and the focus given back, as in `PickerDialog`. */
+  private readonly dialogFocus = new DialogFocus(
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement,
+  );
 
   constructor() {
     // An element or some text in the slot; the empty anchor an `@if` leaves behind does not count.
@@ -182,21 +184,11 @@ export class ConfirmDialog {
     });
 
     afterNextRender(() => {
-      this.opener = document.activeElement;
-      this.rendered = true;
-      this.makeOutsideInert();
+      this.dialogFocus.open();
       this.focusTarget().focus();
     });
 
-    inject(DestroyRef).onDestroy(() => {
-      for (const element of this.madeInert) {
-        element.removeAttribute('inert');
-      }
-      const opener = this.opener;
-      if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
-        opener.focus();
-      }
-    });
+    inject(DestroyRef).onDestroy(() => this.dialogFocus.close());
   }
 
   protected confirm(): void {
@@ -213,12 +205,8 @@ export class ConfirmDialog {
 
   /** Focus that lands outside the dialog (a script, a click that got through) is brought back to the focus target. */
   protected onFocusIn(event: FocusEvent): void {
-    // A dialog that replaces another is created before the other goes and gives the focus back: not its business yet.
-    if (!this.rendered) {
-      return;
-    }
-    const target = event.target;
-    if (target instanceof Node && !this.host.contains(target)) {
+    // Not before the first render: a dialog that replaces another lets the other one give the focus back first.
+    if (this.dialogFocus.isOutside(event)) {
       this.focusTarget().focus();
     }
   }
@@ -237,38 +225,8 @@ export class ConfirmDialog {
       event.preventDefault();
       event.stopPropagation();
       this.cancel();
-      return;
-    }
-    if (event.key !== 'Tab') {
-      return;
-    }
-
-    event.stopPropagation();
-    const dialog = this.dialog().nativeElement;
-    const items = [...dialog.querySelectorAll<HTMLElement>('button')];
-    const first = items[0];
-    const last = items[items.length - 1];
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || !dialog.contains(active) || active === dialog)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (active === last || !dialog.contains(active))) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  private makeOutsideInert(): void {
-    for (let node: HTMLElement = this.host; node.parentElement; node = node.parentElement) {
-      if (node === document.body) {
-        return;
-      }
-      for (const sibling of Array.from(node.parentElement.children)) {
-        if (sibling !== node && sibling instanceof HTMLElement && !sibling.hasAttribute('inert')) {
-          sibling.setAttribute('inert', '');
-          this.madeInert.push(sibling);
-        }
-      }
+    } else if (event.key === 'Tab') {
+      this.dialogFocus.wrapTab(event, this.dialog().nativeElement);
     }
   }
 }

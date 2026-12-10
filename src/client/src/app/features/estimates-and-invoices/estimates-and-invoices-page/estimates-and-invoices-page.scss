@@ -1,0 +1,102 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+@use 'tab-page' as *;
+@use 'list-page';
+
+// Layouts: layouts/estimates-list/*_360.png (Design Note 4.13-T2). The search field is the shared `app-search-field`, the
+// counter row comes from _list-page.scss; the tabs and the cards have their own components. The group headings and the
+// skeleton are those of the Jobs tab (jobs-page.scss).
+
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+// At 18em wide or less (125% text or more on a 360 px phone) the tabs stack in a column (document-tabs.scss, the same
+// width) and would take half of the screen if they stayed under the header, so they scroll away with the list.
+@container (max-width: 18em) {
+  app-document-tabs {
+    position: static;
+  }
+}
+
+.page {
+  @include tab-page-column;
+
+  // 16 px below the tabs.
+  padding-block-start: var(--spacing-4);
+}
+
+// The failed read of the Jobs on Add estimate, above the search.
+.jobs-banner {
+  display: flex;
+  margin-block-end: var(--spacing-4);
+  // Scrolled to below the sticky header and tabs.
+  scroll-margin-block-start: calc(2 * var(--spacing-tap-target) + var(--spacing-6));
+}
+
+// A day: its heading, then the cards.
+.group-title {
+  @include typography('label');
+
+  margin: var(--spacing-4) 0 var(--spacing-2);
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.group:first-child .group-title {
+  margin-block-start: 0;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Loading: the counter line, then three cards of four lines (estimates_loading_360).
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin-block-end: var(--spacing-2);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.skeleton-card .line {
+  width: 40%;
+
+  &.wide {
+    width: 90%;
+  }
+
+  &.medium {
+    width: 70%;
+  }
+
+  &.short {
+    width: 55%;
+  }
+
+  &.shorter {
+    width: 35%;
+  }
+}
+
+.primary {
+  @include button-primary;
+}
+
+// On desktop the bar is a plain block: it keeps the page's side padding.
+@include desktop-up {
+  app-sticky-action-bar {
+    padding-inline: var(--spacing-margin-desktop);
+    padding-block-end: var(--spacing-5);
+  }
+}
