@@ -232,7 +232,8 @@ export class EstimatesAndInvoicesPage {
     let canAdd: boolean;
     try {
       const list = await firstValueFrom(this.jobList.list());
-      canAdd = list.items.some((job) => canAddEstimate(job.status, job.hasEstimate));
+      // The Jobs list has no `hasInvoice` until 5.6: a Job with an Invoice is refused on Save (`job.invoiced`).
+      canAdd = list.items.some((job) => canAddEstimate(job.status, job.hasEstimate, false));
     } catch {
       if (this.canStillShow()) {
         this.showJobsFailed();

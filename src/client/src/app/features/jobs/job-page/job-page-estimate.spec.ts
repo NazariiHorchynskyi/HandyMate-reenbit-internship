@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { Router, RouterOutlet, Routes, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Observable, of } from 'rxjs';
+import { Observable, Subject, of } from 'rxjs';
 import {
   EstimateStatus,
   EstimateSummaryResponse,
@@ -18,6 +18,7 @@ import { VISIT_NOW, VisitNow } from '../../../shared/time/visit-now';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { EstimatePart } from '../estimate-part/estimate-part';
 import { JobService } from '../job.service';
+import { JobPage } from './job-page';
 import { JOBS_ROUTES } from '../jobs.routes';
 import { accessibleName, text } from '../jobs.testing';
 
@@ -192,6 +193,32 @@ describe('JobPage: the Estimate part', () => {
     await settle();
 
     expect(url()).toBe(`/jobs/${ID}/estimates/new`);
+  });
+
+  it('Add estimate does nothing while the Job is being read again', async () => {
+    await open(job());
+    const page = harness.fixture.debugElement.query(By.directive(JobPage));
+    expect(page, 'the Job screen').not.toBeNull();
+    // A Reload of the Job (as after the Visit sheet's conflict) that has not answered yet.
+    const answer = new Subject<JobResponse>();
+    get.mockReturnValue(answer);
+    (page.componentInstance as unknown as { reload(): void }).reload();
+    harness.detectChanges();
+
+    const add = controls('Add estimate');
+    expect(add).toHaveLength(1);
+    add[0].click();
+    // No settle while the read is on its way: the app is not stable until it answers.
+    for (let i = 0; i < 3; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    expect(url()).toBe(`/jobs/${ID}`);
+
+    answer.next(job());
+    answer.complete();
+    await settle();
+    expect(url()).toBe(`/jobs/${ID}`);
   });
 
   it("with an Estimate, a tap on its row opens that Estimate's screen", async () => {

@@ -1,0 +1,131 @@
+<article class="sheet">
+  <div class="company">
+    <div class="logo" [class.image]="logoUrl()" aria-hidden="true">
+      @if (logoUrl(); as url) {
+        <img class="logo-image" [src]="url" alt="" (error)="logoBroken.set(true)" />
+      } @else {
+        <span class="initials">{{ initials() }}</span>
+      }
+    </div>
+    @if (company().businessName) {
+      <p class="business">{{ company().businessName }}</p>
+    }
+    @for (phone of phones(); track $index) {
+      <p class="line">
+        @if (callablePhones()) {
+          <a class="phone-link" [href]="phone.href">
+            <app-icon class="phone-icon" name="phone" />
+            <span class="phone-text">
+              @for (part of phone.parts; track $index) {
+                {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+              }
+            </span>
+          </a>
+        } @else {
+          @for (part of phone.parts; track $index) {
+            {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+          }
+        }
+      </p>
+    }
+    @if (company().address) {
+      <p class="line">{{ company().address }}</p>
+    }
+  </div>
+
+  <div class="divider"></div>
+
+  @if (number(); as n) {
+    <div class="number-row">
+      <h2 class="number">{{ n.text }}</h2>
+    </div>
+    <p class="meta">{{ n.created }}</p>
+  } @else {
+    @if (newHeading(); as heading) {
+      <div class="number-row">
+        <h2 class="number">{{ heading }}</h2>
+      </div>
+    }
+    <p class="meta">{{ newMeta() }}</p>
+  }
+
+  @if (title()) {
+    <p class="title">{{ title() }}</p>
+  }
+
+  <section class="for" [class.empty]="emptyCustomerText()" [attr.aria-labelledby]="forId">
+    <h3 [id]="forId" class="for-label">For</h3>
+    @if (emptyCustomerText(); as empty) {
+      <p class="customer-empty">{{ empty }}</p>
+    } @else {
+      <p class="customer-name">{{ customer().name }}</p>
+      @if (customer().address) {
+        <p class="customer-line">{{ customer().address }}</p>
+      }
+      @if (customerPhone(); as phone) {
+        <p class="customer-line">
+          @for (part of phone; track $index) {
+            {{ $first ? '' : ' ' }}<span class="phone-part">{{ part }}</span>
+          }
+        </p>
+      }
+    }
+  </section>
+
+  <section class="items" [attr.aria-labelledby]="itemsId">
+    <h3 [id]="itemsId" class="items-label">Items</h3>
+    @if (items().length > 0) {
+      <ul class="rows">
+        @for (item of items(); track item.id) {
+          <li>
+            <app-document-line
+              [item]="item"
+              [editable]="editable()"
+              (quantityChange)="setQuantity(item.id, $event)"
+              (removed)="remove(item.id)"
+            />
+          </li>
+        }
+      </ul>
+    } @else if (editable()) {
+      <!-- Two placeholder rows drawn like a grey Line item (Design Note 5.2-T2, decision 6); decorative. -->
+      <div class="rows" aria-hidden="true">
+        @for (row of emptyRows; track row) {
+          <div class="empty-row">
+            <span class="empty-circle"></span>
+            <span class="empty-main">
+              <span class="empty-name">Item</span>
+              <span class="empty-price">{{ zero }} × 0</span>
+            </span>
+            <span class="empty-amount">{{ zero }}</span>
+          </div>
+        }
+      </div>
+    }
+    @if (editable()) {
+      <ng-content select="[appDocumentItemsNote]" />
+      <!-- Inactive at 20 rows: still in the Tab order, and the reason is read with it; the tap does nothing. -->
+      <button
+        class="choose-items"
+        type="button"
+        [attr.aria-disabled]="full() ? 'true' : null"
+        [attr.aria-describedby]="full() ? limitId : null"
+        [attr.aria-busy]="choosing() ? 'true' : null"
+        (click)="choose()"
+      >
+        Choose items
+      </button>
+      @if (full()) {
+        <p class="items-limit" [id]="limitId">{{ limitText() }}</p>
+      }
+    }
+  </section>
+
+  @let t = totals();
+  <app-document-totals
+    [subtotal]="t.subtotal"
+    [taxLine]="t.taxLine"
+    [total]="t.total"
+    [approvedOn]="approvedDate()"
+  />
+</article>

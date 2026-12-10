@@ -109,8 +109,8 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
     title: 'New estimate',
     data: { fullScreen: true, fromList: true },
     loadComponent: () =>
-      import('../../features/estimates/estimate-form-page/estimate-form-page').then(
-        (m) => m.EstimateFormPage,
+      import('../../shared/documents/document-form-page/document-form-page').then(
+        (m) => m.DocumentFormPage,
       ),
   },
   {
