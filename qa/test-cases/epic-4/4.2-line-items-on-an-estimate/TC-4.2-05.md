@@ -24,8 +24,9 @@
 
 | Field | Value |
 |---|---|
-| **Environment** | Staging · build [ ] · iPhone 12 Pro, iOS [ ], Safari · Samsung Galaxy A31, Android [ ], Chrome |
-| **Status** | Not run |
-| **Bug ID** |  |
-| **Tested by · Date** |  |
+| **Environment** | Staging · build not recorded · iPhone 12 Pro, iOS 27.2.1, Safari, region Ukraine · Samsung Galaxy A31, Android: not run yet |
+| **Status** | Failed on the iPhone (step 2); Android not run |
+| **Bug ID** | [BUG-022](../../../bugs/epic-4/4.2-line-items-on-an-estimate/BUG-022.md) (#536) |
+| **Tested by · Date** | QA-1 (iPhone) · 2026-12-10 |
 
+**Run note:** step 2 checked with 19 items on the Estimate and 1 more ticked.

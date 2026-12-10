@@ -21,9 +21,11 @@
 
 | Field | Value |
 |---|---|
-| **Environment** | Staging · build [ ] · iPhone 12 Pro, iOS [ ], Safari · Samsung Galaxy A31, Android [ ], Chrome |
-| **Status** | Not run |
+| **Environment** | Staging · build not recorded · iPhone 12 Pro, iOS 27.2.1, Safari, region Ukraine · Samsung Galaxy A31, Android: not run yet |
+| **Status** | Passed on the iPhone; Android not run |
 | **Bug ID** |  |
-| **Tested by · Date** |  |
+| **Tested by · Date** | QA-1 (iPhone) · 2026-12-10 |
 
 **Note:** the browser may show its own offline page on a full reload; then try **Refresh** from the banner of TC-4.7-02 with no signal.
+
+**Run note:** Safari showed its own offline page; step 2 was checked by reloading.

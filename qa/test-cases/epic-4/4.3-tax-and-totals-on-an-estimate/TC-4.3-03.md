@@ -23,9 +23,11 @@
 
 | Field | Value |
 |---|---|
-| **Environment** | Staging · build [ ] · iPhone 12 Pro, iOS [ ], Safari · Samsung Galaxy A31, Android [ ], Chrome |
-| **Status** | Not run |
-| **Bug ID** |  |
-| **Tested by · Date** |  |
+| **Environment** | Staging · build not recorded · iPhone 12 Pro, iOS 27.2.1, Safari, region Ukraine · Samsung Galaxy A31, Android: not run yet |
+| **Status** | Failed on the iPhone (step 3); Android not run |
+| **Bug ID** | [BUG-021](../../../bugs/epic-4/4.3-tax-and-totals-on-an-estimate/BUG-021.md) (#535) |
+| **Tested by · Date** | QA-1 (iPhone) · 2026-12-10 |
 
 **Note:** put the rate back to 8.25% at the end.
+
+**Run note:** workaround: tap + on Lawn mowing, then **Save**; the Estimate was saved with 10%. J4 kept 8.25%.
