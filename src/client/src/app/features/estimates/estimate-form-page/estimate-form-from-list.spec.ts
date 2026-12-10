@@ -9,7 +9,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   JobListResponse,
   ProviderProfileResponse,
@@ -75,10 +75,7 @@ const DECK = jobListItem('Deck board repair', {
 });
 const TAKEN = jobListItem('Kitchen faucet replacement', { id: 'j-taken', hasEstimate: true });
 
-type Create = (
-  jobId: string,
-  items: readonly CreateEstimateItemRequest[],
-) => Observable<EstimateResponse>;
+type Create = (jobId: string, items: readonly LineItemRequest[]) => Observable<EstimateResponse>;
 
 /** The Estimates list's route lets the router in (a guard that says no stands for a navigation that does not happen). */
 let listOpens: boolean;

@@ -1,3 +1,4 @@
+import { ActivatedRouteSnapshot } from '@angular/router';
 import { CatalogItemType, LineItemRequest } from '../../api/generated/api-client';
 import { ESTIMATE_ITEM_QUANTITY_MAX } from '../../api/generated/api-limits';
 import { ESTIMATES_LIST_URL } from '../../shared/estimates/estimate-urls';
