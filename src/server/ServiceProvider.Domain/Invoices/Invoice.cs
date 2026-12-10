@@ -243,7 +243,8 @@ public sealed class Invoice : IProviderOwned
     /// </summary>
     public void Cancel()
     {
-        // A Paid Invoice stays as it was paid (Story 5.4); its Job is Completed, so this is a guard, not a path in use.
+        // A Paid Invoice stays as it was paid (Story 5.4). Paying completes its Job (Epic 8), which can't be canceled, so a Paid
+        // Invoice should never get here; if Epic 8 ever pays without completing the Job, it is still left as it was.
         if (Status is InvoiceStatus.Paid or InvoiceStatus.Canceled)
         {
             return;

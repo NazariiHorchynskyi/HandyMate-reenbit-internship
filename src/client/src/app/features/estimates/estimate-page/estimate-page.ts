@@ -54,6 +54,8 @@ import { estimateEditUrlOf, estimateReviseUrlOf } from '../estimate-views';
 
 /** The words of a toast and a banner (Design Note 4.6-T2 build, decisions 2 and 3). */
 const LINK_COPIED_MESSAGE = 'Link copied.';
+/** Under the header while the Job has an Invoice (Story 5.4, Design Note 5.4-T1). */
+const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
 
 /**
  * The saved Estimate at `/jobs/:jobId/estimates/:id` (Design Notes 4.1-T2 build and 4.6-T2 build; layouts
@@ -112,7 +114,7 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
               >
             }
             @if (v.invoiced) {
-              <p class="invoiced">To change this estimate, delete the invoice first.</p>
+              <p class="invoiced">{{ invoicedText }}</p>
             }
             <div class="status">
               <app-status-chip [word]="v.look.word" [family]="v.look.family" />
@@ -180,6 +182,7 @@ export class EstimatePage {
 
   protected readonly loadErrorText = DOCUMENT_LOAD_ERROR_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
+  protected readonly invoicedText = INVOICED_MESSAGE;
 
   /** Generate link is on its way. */
   private readonly generatingState = signal(false);
@@ -279,7 +282,7 @@ export class EstimatePage {
       const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;
       this.header.set(
         estimate ? `Estimate ${estimate.number}` : null,
-        estimate?.status === EstimateStatus.Draft && !estimate.hasInvoice
+        estimate?.status === EstimateStatus.Draft && !this.view()?.invoiced
           ? { label: 'Edit', run: () => this.edit(estimate.id) }
           : null,
       );
