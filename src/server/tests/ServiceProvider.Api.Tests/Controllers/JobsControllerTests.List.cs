@@ -16,7 +16,7 @@ namespace ServiceProvider.Api.Tests.Controllers;
 public sealed partial class JobsControllerTests
 {
     private static readonly string[] ListItemPropertyNames =
-        ["address", "canceledOn", "customerName", "customerPhones", "description", "id", "lastVisit", "nextVisit", "paidOn", "status"];
+        ["address", "canceledOn", "customerName", "customerPhones", "description", "hasEstimate", "id", "lastVisit", "nextVisit", "paidOn", "status"];
 
     [Fact]
     public async Task List_with_no_Jobs_returns_200_no_store_today_in_the_Providers_time_zone_and_no_items()
@@ -78,6 +78,50 @@ public sealed partial class JobsControllerTests
         Assert.Equal(JsonValueKind.Null, row.GetProperty("lastVisit").ValueKind);
         Assert.Equal(JsonValueKind.Null, row.GetProperty("paidOn").ValueKind);
         Assert.Equal(JsonValueKind.Null, row.GetProperty("canceledOn").ValueKind);
+        Assert.False(row.GetProperty("hasEstimate").GetBoolean());
+    }
+
+    [Fact]
+    public async Task List_returns_hasEstimate_true_while_the_Job_has_an_Estimate_and_false_again_after_the_Draft_is_deleted()
+    {
+        using var factory = await DatabaseFactoryAsync();
+        using var client = factory.CreateClient();
+        var provider = await SignUpWithTaxAsync(client);
+        var (jobId, estimate) = await CreateEstimateAsync(client, provider);
+
+        using (var withEstimate = await SendAsync(client, provider, HttpMethod.Get, JobsUrl))
+        {
+            var row = Assert.Single((await AssertOkNoStoreAsync(withEstimate)).GetProperty("items").EnumerateArray());
+            Assert.Equal(jobId, row.GetProperty("id").GetGuid());
+            Assert.True(row.GetProperty("hasEstimate").GetBoolean());
+        }
+
+        using (var delete = await SendAsync(client, provider, HttpMethod.Delete, $"{EstimateUrl(estimate.GetProperty("id").GetGuid())}?version=0"))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        }
+
+        using var afterDelete = await SendAsync(client, provider, HttpMethod.Get, JobsUrl);
+        var freed = Assert.Single((await AssertOkNoStoreAsync(afterDelete)).GetProperty("items").EnumerateArray());
+        Assert.False(freed.GetProperty("hasEstimate").GetBoolean());
+    }
+
+    [Fact]
+    public async Task List_never_counts_another_Providers_Estimate()
+    {
+        var clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        using var factory = await DatabaseFactoryAsync(clock);
+        using var client = factory.CreateClient();
+        var providerA = await SignUpWithTaxAsync(client);
+        var providerB = await SignUpAsync(client);
+        await CreateEstimateAsync(client, providerA);
+        var jobOfB = await CreateJobWithVisitsAsync(client, providerB, Visit(Day(1, clock), "10:00:00", "11:00:00", "Replace the valve"));
+
+        using var listB = await SendAsync(client, providerB, HttpMethod.Get, JobsUrl);
+
+        var row = Assert.Single((await AssertOkNoStoreAsync(listB)).GetProperty("items").EnumerateArray());
+        Assert.Equal(jobOfB.GetProperty("id").GetGuid(), row.GetProperty("id").GetGuid());
+        Assert.False(row.GetProperty("hasEstimate").GetBoolean());
     }
 
     [Fact]

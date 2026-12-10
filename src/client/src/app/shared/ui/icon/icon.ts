@@ -32,7 +32,8 @@ export type IconName =
   | 'ban'
   | 'id-card'
   | 'percent'
-  | 'user';
+  | 'user'
+  | 'file-text';
 
 /**
  * A decorative inline SVG icon in the current text colour, 24 px by default (`--spacing-icon`).
@@ -127,6 +128,12 @@ export type IconName =
           <path d="M19 5 5 19" />
           <circle cx="6.5" cy="6.5" r="2.5" />
           <circle cx="17.5" cy="17.5" r="2.5" />
+        }
+        @case ('file-text') {
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5" />
+          <path d="M9 13h6" />
+          <path d="M9 17h6" />
         }
         @case ('user') {
           <circle cx="12" cy="8" r="4" />

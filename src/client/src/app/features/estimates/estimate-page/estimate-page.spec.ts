@@ -10,6 +10,7 @@ import {
   EstimateStatus,
   SwaggerException,
 } from '../../../api/generated/api-client';
+import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import { EstimateService } from '../estimate.service';
 import { ESTIMATES_ROUTES } from '../estimates.routes';
@@ -128,7 +129,7 @@ describe('EstimatePage', () => {
   it('shows each row as its unit price × its quantity, so the rows add up to the Subtotal', async () => {
     await open();
 
-    const rows = [...root().querySelectorAll('app-estimate-line')].map((row) => text(row));
+    const rows = [...root().querySelectorAll('app-document-line')].map((row) => text(row));
     expect(rows).toHaveLength(3);
     expect(rows[0]).toContain('$65.00 × 1');
     expect(rows[1]).toContain('$120.00 × 1');
@@ -247,6 +248,22 @@ describe('EstimatePage', () => {
     },
   );
 
+  it('an Estimate with a status the client does not know opens with a neutral "Status unavailable" chip and no footer action', async () => {
+    get.mockReturnValue(of({ ...savedEstimate(), status: 'Sent' as EstimateStatus }));
+
+    await open();
+
+    const chip = root().querySelector('app-status-chip');
+    expect(chip && text(chip)).toBe('Status unavailable');
+    expect(chip?.classList).toContain('chip-neutral');
+    expect(text(root())).toContain('Estimate E-0001');
+    expect(headerAction(root(), 'Edit')).toBeNull();
+    // The footer's four possible controls: none shows for a status the client does not know.
+    for (const name of ['Generate link', 'Copy link', 'Revise']) {
+      expect(controlsNamed(root(), name), name).toHaveLength(0);
+    }
+  });
+
   it('when the Estimate cannot be read shows "Couldn\'t load…" with Try again, which reads it again', async () => {
     get.mockReturnValueOnce(throwError(() => new SwaggerException('x', 0, '', {}, null)));
 
@@ -316,6 +333,27 @@ describe('EstimatePage', () => {
     expect(root().querySelector('app-screen-header .bar.stacked')).toBeNull();
   });
 
+  // Added in 4.13-T2 (Design Note 4.13-T2, section 4.3 item 7; layout `estimate_from_list_360`).
+  it('asks the tab bar for More when opened from Estimates & Invoices, for nothing from the Job, and forgets it when left', async () => {
+    const header = TestBed.inject(ScreenHeaderService);
+    await harness.navigateByUrl(`/jobs/${JOB_ID}`);
+    await TestBed.inject(Router).navigateByUrl(`/jobs/${JOB_ID}/estimates/e-1`, {
+      state: { returnTarget: { label: 'Estimates', url: '/more/estimates-and-invoices?q=duct' } },
+    });
+    await settle();
+
+    expect(header.activeTab()).toBe('more');
+
+    await harness.navigateByUrl(`/jobs/${JOB_ID}`);
+    await settle();
+
+    expect(header.activeTab()).toBeNull();
+
+    await open();
+
+    expect(header.activeTab()).toBeNull();
+  });
+
   // Added in the 4.6-T2 build (Design Note 4.6-T2 build, decision 2).
   it('moves the focus to the save banner when Generate link fails with no signal', async () => {
     generateLink.mockReturnValue(throwError(() => new SwaggerException('x', 0, '', {}, null)));
@@ -358,7 +396,7 @@ describe('EstimatePage', () => {
 
     expect(text(root())).toContain('Rejected');
     expect(text(root())).not.toContain('asked:');
-    expect(root().querySelector('app-estimate-comment')).toBeNull();
+    expect(root().querySelector('app-document-comment')).toBeNull();
   });
 
   it('keeps Generate link inactive after a 409 until the Estimate is read again', async () => {
@@ -425,7 +463,7 @@ describe('EstimatePage', () => {
     expect(hint, 'the hint').toBeDefined();
     expect(field!.closest('app-sticky-action-bar'), 'the field is not in the bar').toBeNull();
     expect(hint!.closest('app-sticky-action-bar'), 'the hint is not in the bar').toBeNull();
-    const sheet = root().querySelector('app-estimate-sheet')!;
+    const sheet = root().querySelector('app-document-sheet')!;
     expect(
       sheet.compareDocumentPosition(field!) & Node.DOCUMENT_POSITION_FOLLOWING,
       'the field is after the sheet',

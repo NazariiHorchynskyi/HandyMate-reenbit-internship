@@ -42,13 +42,13 @@ import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { CustomerEstimateService } from '../customer-estimate.service';
 import {
-  EstimateSheet,
-  EstimateSheetCompany,
-  EstimateSheetCustomer,
-  EstimateSheetHeading,
-  EstimateStoredTotals,
-} from '../estimate-sheet/estimate-sheet';
-import { EstimateLineItem } from '../estimate-views';
+  DocumentSheet,
+  DocumentSheetCompany,
+  DocumentSheetCustomer,
+  DocumentSheetHeading,
+  DocumentStoredTotals,
+} from '../../../shared/documents/document-sheet/document-sheet';
+import { DocumentLineItem } from '../../../shared/documents/document-views';
 
 /** How often the page asks whether the Estimate changed while it shows (Design Note 4.7-T2, decision 3). */
 export const VERSION_CHECK_INTERVAL_MS = 60_000;
@@ -113,7 +113,7 @@ const ERROR_CARD: EndCard = {
 /**
  * The Customer's page of an Estimate link at `/e/:token` (Design Note 4.7-T2; layouts `layouts/customer-estimate/`):
  * public, with no header, no tab bar and no sign-in. It reads the Estimate by the token and draws it with the shared
- * `EstimateSheet` (each company phone a call link; never "Approved on" under Total). On top: "This estimate was just
+ * `DocumentSheet` (each company phone a call link; never "Approved on" under Total). On top: "This estimate was just
  * updated." with **Refresh** after a change, and "You approved this estimate on MM/DD/YYYY." once approved. With no
  * answer yet, the sticky bar has **Reject** and **Approve** (Design Note 4.8-T2); after any answer it has none.
  *
@@ -143,7 +143,7 @@ const ERROR_CARD: EndCard = {
   imports: [
     Banner,
     ConfirmDialog,
-    EstimateSheet,
+    DocumentSheet,
     FieldError,
     FormField,
     Icon,
@@ -250,23 +250,23 @@ export class CustomerEstimatePage {
       return null;
     }
     const estimate = state.estimate;
-    const company: EstimateSheetCompany = {
+    const company: DocumentSheetCompany = {
       logoUrl: estimate.company.logoUrl ?? undefined,
       businessName: estimate.company.businessName ?? undefined,
       phones: estimate.company.phones ?? [],
       address: estimate.company.address ?? undefined,
     };
-    const heading: EstimateSheetHeading = {
+    const heading: DocumentSheetHeading = {
       number: estimate.number,
       createdOn: estimate.createdOn,
     };
-    const customer: EstimateSheetCustomer = {
+    const customer: DocumentSheetCustomer = {
       name: estimate.customer.name,
       address: estimate.customer.address ?? undefined,
       phone: estimate.customer.phone ?? undefined,
     };
     // The public items have no id: the row's place stands in for it (the list never changes on this page).
-    const items: EstimateLineItem[] = estimate.items.map((item, index) => ({
+    const items: DocumentLineItem[] = estimate.items.map((item, index) => ({
       id: `item-${index}`,
       name: item.name,
       unitPrice: item.unitPrice,
@@ -275,7 +275,7 @@ export class CustomerEstimatePage {
       quantity: item.quantity,
     }));
     // The totals the server stored, as they are (Design Note 4.3-T2 build, B1).
-    const stored: EstimateStoredTotals = {
+    const stored: DocumentStoredTotals = {
       subtotal: estimate.subtotal,
       taxName: estimate.taxName ?? undefined,
       taxRate: estimate.taxRate ?? undefined,

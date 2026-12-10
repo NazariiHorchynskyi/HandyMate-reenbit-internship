@@ -89,13 +89,18 @@
             <app-estimate-part
               class="block"
               [estimate]="j.estimate"
-              [canAdd]="canAddEstimate(j)"
+              [canAdd]="canAddEstimate(j.status, !!j.estimate, !!j.invoice)"
+              [invoiced]="!!j.invoice"
               (add)="addEstimate()"
               (opened)="openEstimate()"
             />
-            @if (j.invoice) {
-              <app-invoice-part class="block" [invoice]="j.invoice" (opened)="openInvoice()" />
-            }
+            <app-invoice-part
+              class="block"
+              [invoice]="j.invoice"
+              [canAdd]="canAddInvoice(j.status, !!j.estimate, !!j.invoice)"
+              (add)="addInvoice()"
+              (opened)="openInvoice()"
+            />
           </div>
           @if (sheetOpen()) {
             <app-visit-sheet

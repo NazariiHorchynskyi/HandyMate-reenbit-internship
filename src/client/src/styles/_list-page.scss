@@ -1,14 +1,9 @@
 // The parts the list pages share (Design Note 2.3-T3, decision C; moved here for the Jobs screen in 3.7-T2): the
-// Customers list, the Archived customers screen and the Jobs screen use its search field (from _search-field.scss since
-// BUG-015), and the two Customers lists also its counter row, rows and skeleton. Each page `@use`s it, so its rules go
-// into that page's styles.
+// counter row, and for the two Customers lists also the rows and skeleton. The search field is the shared
+// `app-search-field` (shared/ui/search-field/, since 4.14-T1). Each page `@use`s it, so its rules go into that page's
+// styles.
 // Layouts: layouts/customers/customers_list_360.png, customers_list_archived_360.png.
 @use 'fields' as *;
-@use 'search-field';
-
-.label {
-  @include field-label;
-}
 
 .row app-icon {
   color: var(--color-ink-secondary);

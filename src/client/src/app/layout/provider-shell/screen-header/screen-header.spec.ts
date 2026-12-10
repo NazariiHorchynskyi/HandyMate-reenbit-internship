@@ -172,6 +172,18 @@ describe('ScreenHeader', () => {
     ]);
   });
 
+  // Added in 4.13-T2 (Design Note 4.13-T2, section 4.3 item 7).
+  it('keeps the active tab a screen asks for until clear', () => {
+    const service = TestBed.inject(ScreenHeaderService);
+    expect(service.activeTab()).toBeNull();
+
+    service.setActiveTab('more');
+    expect(service.activeTab()).toBe('more');
+
+    service.clear();
+    expect(service.activeTab()).toBeNull();
+  });
+
   it('shows a worded back named "Back to Home" with a centred title when a screen gives one, and ← after clear', async () => {
     const element = await open('/tab/inner');
     const service = TestBed.inject(ScreenHeaderService);

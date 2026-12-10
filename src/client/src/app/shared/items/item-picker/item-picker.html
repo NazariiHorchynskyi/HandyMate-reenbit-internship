@@ -9,19 +9,14 @@
   <app-sheet heading="Choose items" (closeRequested)="close()">
     <!-- The focus goes here on open, not to the search field, so the phone keyboard stays closed (E2). -->
     <div class="content" tabindex="-1" data-sheet-initial-focus>
-      <!-- No visible label (layouts): the field is named "Search items" for screen readers. -->
-      <div class="search">
-        <app-icon name="search" />
-        <input
-          class="input"
-          type="search"
-          aria-label="Search items"
-          placeholder="Search"
-          autocomplete="off"
-          [value]="text()"
-          (input)="onInput($event)"
-        />
-      </div>
+      <app-search-field
+        label="Search items"
+        fieldId="item-picker-search"
+        placeholder="Search"
+        [labelHidden]="true"
+        [value]="text()"
+        (typed)="onSearch($event)"
+      />
 
       <!-- Inactive at the limit: still in the Tab order and read as dimmed; the tap shows the limit text. -->
       <button

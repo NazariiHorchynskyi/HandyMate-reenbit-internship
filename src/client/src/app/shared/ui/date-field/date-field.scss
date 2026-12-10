@@ -1,0 +1,231 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// The field of layouts/visit-date-time-fields/add_visit_fields_360.png and the calendar of date_dialog_360.png and
+// date_dialog_next_month_360.png. Cally's grid is styled through its parts: `calendar-date` (the header with ‹, the
+// month and ›) and `calendar-month` (the weekdays and the days). Inside its shadow roots its own styles lose to these.
+:host {
+  display: block;
+}
+
+.field {
+  @include field-button;
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  color: var(--color-ink-secondary);
+}
+
+.icon {
+  flex: none;
+  color: var(--color-ink-primary);
+}
+
+// "Sat, Dec 12": large, under the grey title, with a line under it.
+.chosen {
+  @include typography('headline');
+
+  margin: var(--spacing-1) 0 0;
+  padding: 0 var(--spacing-5) var(--spacing-4);
+  border-block-end: 1px solid var(--color-border-default);
+  font-weight: 400;
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.calendar {
+  display: block;
+  inline-size: 100%;
+
+  &::part(container) {
+    gap: 0;
+  }
+
+  // "December 2026" on the left, ‹ and › on the right.
+  &::part(header) {
+    display: flex;
+    align-items: center;
+    padding: var(--spacing-2) var(--spacing-2) 0 var(--spacing-5);
+  }
+
+  &::part(heading) {
+    @include typography('label');
+
+    display: block;
+    flex: 1 1 auto;
+    order: -1;
+    min-width: 0;
+    font-weight: 700;
+    text-align: start;
+  }
+
+  &::part(button) {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--spacing-tap-target);
+    block-size: var(--spacing-tap-target);
+    padding: 0;
+    border: 0;
+    border-radius: var(--rounded-md);
+    color: var(--color-ink-primary);
+    background: none;
+    cursor: pointer;
+  }
+
+  &::part(button):active {
+    background-color: var(--color-surface-sunken);
+  }
+
+  // ‹ on the month of the earliest day.
+  &::part(disabled) {
+    color: var(--color-ink-disabled);
+    opacity: 1;
+    cursor: default;
+  }
+}
+
+.nav {
+  display: flex;
+}
+
+.month {
+  --color-accent: var(--color-primary);
+  --color-text-on-accent: var(--color-ink-on-primary);
+
+  display: block;
+  inline-size: 100%;
+  margin-block-start: var(--spacing-1);
+
+  // The month's own heading: the header above already says "December 2026".
+  &::part(heading) {
+    display: none;
+  }
+
+  &::part(table) {
+    inline-size: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  // S M T W T F S.
+  &::part(th) {
+    inline-size: auto;
+    block-size: rem(32px);
+    font-size: rem(14px);
+    font-weight: 400;
+    color: var(--color-ink-secondary);
+  }
+
+  &::part(td) {
+    padding: 0;
+    text-align: center;
+  }
+
+  // A day: the whole cell can be tapped (as wide as its column, the tap-target height); the 40 px circle of the chosen
+  // day and the ring of today are drawn behind its number (`::before`). In the month only the days are buttons. The
+  // number and the circle are capped so 200% text still fits seven columns in 360 px.
+  &::part(button) {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: var(--spacing-tap-target);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rounded-md);
+    font-size: min(var(--typography-meta-font-size), 8.5vw);
+    color: var(--color-ink-primary);
+    background: none;
+    opacity: 1;
+    cursor: pointer;
+  }
+
+  &::part(button)::before {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    z-index: -1;
+    box-sizing: border-box;
+    inline-size: min(rem(40px), 100%);
+    aspect-ratio: 1;
+    border-radius: var(--rounded-full);
+    content: '';
+    transform: translate(-50%, -50%);
+  }
+
+  // Cally fills a focused day like the chosen one: here it gets the focus ring only.
+  &::part(button):focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: calc(var(--focus-ring-width) * -1);
+    color: var(--color-ink-primary);
+    background: none;
+  }
+
+  // Saturdays and Sundays in red, their weekday letters too.
+  &::part(day-6),
+  &::part(day-7),
+  &::part(day-6):focus-visible,
+  &::part(day-7):focus-visible {
+    color: var(--color-danger);
+  }
+
+  // The last days of the month before and the first days of the month after.
+  &::part(outside),
+  &::part(outside):focus-visible {
+    color: var(--color-ink-secondary);
+  }
+
+  &::part(outside day-6),
+  &::part(outside day-7),
+  &::part(outside day-6):focus-visible,
+  &::part(outside day-7):focus-visible {
+    color: color-mix(in srgb, var(--color-danger) 80%, var(--color-surface-base));
+  }
+
+  &::part(today),
+  &::part(today):focus-visible {
+    font-weight: 700;
+    color: var(--color-primary);
+  }
+
+  &::part(today)::before {
+    box-shadow: inset 0 0 0 rem(2px) var(--color-primary);
+  }
+
+  &::part(selected),
+  &::part(selected):focus-visible {
+    font-weight: 700;
+    color: var(--color-ink-on-primary);
+  }
+
+  &::part(selected)::before {
+    background-color: var(--color-primary);
+  }
+
+  // Days before the earliest one: light grey, no circle or ring, and can't be tapped or reached by keyboard.
+  &::part(button):disabled {
+    font-weight: 400;
+    color: var(--color-ink-disabled);
+    cursor: default;
+  }
+
+  &::part(button):disabled::before {
+    background: none;
+    box-shadow: none;
+  }
+
+  &::part(day-6):disabled,
+  &::part(day-7):disabled {
+    color: color-mix(in srgb, var(--color-danger) 45%, var(--color-surface-base));
+  }
+}

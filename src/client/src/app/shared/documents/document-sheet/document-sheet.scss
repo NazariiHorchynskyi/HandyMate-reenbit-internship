@@ -1,0 +1,296 @@
+@use 'fields' as *;
+@use 'functions' as *;
+
+// Layouts: layouts/estimate-form/estimate_new_empty_360, estimate_new_with_items_360, estimate_saved_360. One white
+// sheet; every text wraps, nothing is cut (estimate_long_text_360, estimate_large_text_360).
+
+:host {
+  display: block;
+}
+
+.sheet {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--rounded-lg);
+  color: var(--color-ink-primary);
+  background-color: var(--color-surface-base);
+  overflow-wrap: anywhere;
+}
+
+p,
+h2,
+h3 {
+  margin: 0;
+}
+
+// The company block (DESIGN.md Document header): the logo or the initials, the business name, the phones, the address.
+.company {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+// In the company block and the For card a word breaks only when it alone is wider than the line (the sheet allows
+// breaks anywhere, for long unbroken text elsewhere).
+.company,
+.for {
+  overflow-wrap: break-word;
+}
+
+// "(555)" and "234-5678" each stay whole: a phone that fits its line is never wrapped, and one wider than the line
+// (200% text) wraps only after the area code. A part alone wider than the line still breaks, so nothing is cut.
+.phone-part {
+  display: inline-block;
+  max-width: 100%;
+}
+
+// The Customer's page (`callablePhones`): each company phone is a blue call link with the phone icon, its tap target
+// 48 px tall (layouts/customer-estimate/customer_estimate_360). The link keeps the phone's parts whole.
+.phone-link {
+  @include typography('label');
+
+  display: inline-flex;
+  gap: var(--spacing-2);
+  align-items: center;
+  max-width: 100%;
+  min-height: var(--spacing-tap-target);
+  color: var(--color-primary);
+  text-decoration: none;
+
+  &:active {
+    color: var(--color-primary-pressed);
+  }
+}
+
+.phone-icon {
+  width: rem(20px);
+  height: rem(20px);
+}
+
+.phone-text {
+  min-width: 0;
+}
+
+// A 48 px initials tile on light blue, or the logo up to 56 px tall.
+.logo {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-tap-target);
+  height: var(--spacing-tap-target);
+  margin-block-end: var(--spacing-3);
+  overflow: hidden;
+  border-radius: var(--rounded-md);
+  background-color: var(--color-primary-tint);
+
+  &.image {
+    justify-content: flex-start;
+    width: auto;
+    max-width: 100%;
+    height: rem(56px);
+    background: none;
+  }
+}
+
+.logo-image {
+  display: block;
+  max-width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.initials {
+  @include typography('body-strong');
+
+  color: var(--color-primary);
+}
+
+.business {
+  @include typography('title');
+
+  margin-block-end: var(--spacing-1);
+}
+
+.line {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}
+
+.divider {
+  margin-block: var(--spacing-4);
+  border-block-start: 1px solid var(--color-border-default);
+}
+
+// "Estimate E-0001" on its own line, "Created …" under it.
+.number-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  align-items: center;
+}
+
+.number {
+  @include typography('title');
+}
+
+.meta {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}
+
+// The Job title; none for an empty title (the form opened from the Estimates list before a Job is chosen).
+.title {
+  @include typography('body-strong');
+
+  margin-block: var(--spacing-5) var(--spacing-4);
+  font-weight: 700;
+}
+
+// A light grey panel with no border, no chevron and no input look, so it does not read as editable.
+.for {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-4);
+  border-radius: var(--rounded-md);
+  background-color: var(--color-surface-subtle);
+}
+
+// No Job chosen yet (layouts/estimate-from-list/new_estimate_no_job_360): a white card with a dashed edge and the grey
+// text in place of the Customer. With no title row above it, it keeps its distance from the number line.
+.for.empty {
+  border: 1px dashed var(--color-border-strong);
+  background-color: var(--color-surface-base);
+}
+
+.meta + .for {
+  margin-block-start: var(--spacing-4);
+}
+
+.customer-empty {
+  @include typography('body');
+
+  color: var(--color-ink-secondary);
+}
+
+.for-label {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}
+
+.customer-name {
+  @include typography('body-strong');
+
+  font-weight: 700;
+}
+
+.customer-line {
+  @include typography('body');
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin-block-start: var(--spacing-5);
+}
+
+.items-label {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+}
+
+.rows {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Two placeholder rows stand for no Line items, drawn like a grey Line item (layouts/invoice-form/invoice_new_empty_360,
+// estimate-form/estimate_new_empty_360): an empty circle where the badge is, "Item" over "$0.00 × 0", "$0.00" right.
+.empty-row {
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--spacing-3);
+  align-items: center;
+  min-height: rem(72px);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--rounded-lg);
+  color: var(--color-ink-disabled);
+  background-color: var(--color-surface-sunken);
+}
+
+.empty-circle {
+  flex: none;
+  box-sizing: border-box;
+  width: rem(34px);
+  height: rem(34px);
+  border: rem(2px) solid var(--color-ink-disabled);
+  border-radius: var(--rounded-full);
+}
+
+.empty-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.empty-name {
+  @include typography('body');
+}
+
+.empty-price {
+  @include typography('meta');
+}
+
+.empty-amount {
+  @include typography('body');
+
+  align-self: flex-start;
+}
+
+// Choose items: the primary button; inactive at 20 rows (the look of the inactive Save).
+.choose-items {
+  @include button-primary;
+
+  margin-block-start: var(--spacing-2);
+
+  &[aria-disabled='true'] {
+    color: var(--color-ink-disabled);
+    background-color: var(--color-surface-sunken);
+    cursor: default;
+
+    &:active,
+    &:hover {
+      background-color: var(--color-surface-sunken);
+    }
+
+    @media (forced-colors: active) {
+      color: GrayText;
+      border: rem(2px) solid GrayText;
+    }
+  }
+
+  // Busy while My Items is read: it keeps its colour, and a tap is ignored.
+  &[aria-busy='true'] {
+    cursor: progress;
+  }
+}
+
+// "An estimate can have up to 20 items.", centred under the inactive button.
+.items-limit {
+  @include typography('meta');
+
+  color: var(--color-ink-secondary);
+  text-align: center;
+}

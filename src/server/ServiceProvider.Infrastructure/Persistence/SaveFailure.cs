@@ -1,0 +1,33 @@
+﻿using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+
+namespace ServiceProvider.Infrastructure.Persistence;
+
+/// <summary>Reads a failed save (a unique key violation, a deadlock victim), for the repositories that tell a lost save from a real error.</summary>
+internal static class SaveFailure
+{
+    // SQL Server error numbers of a duplicate key in a unique index and in a unique constraint.
+    private const int UniqueIndexViolation = 2601;
+    private const int UniqueConstraintViolation = 2627;
+
+    // SQL Server error number of a transaction chosen as the deadlock victim: it was rolled back, so nothing was saved.
+    private const int DeadlockVictim = 1205;
+
+    /// <summary>The message of a unique key violation (it names the index), or null for any other database error.</summary>
+    internal static string? DuplicateIndexOf(DbUpdateException exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+
+        return exception.InnerException is SqlException { Number: UniqueIndexViolation or UniqueConstraintViolation } sqlException
+            ? sqlException.Message
+            : null;
+    }
+
+    /// <summary>Whether the save was rolled back as the victim of a deadlock with another save, which is a lost save, not a server error.</summary>
+    internal static bool IsDeadlockVictim(DbUpdateException exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+
+        return exception.InnerException is SqlException { Number: DeadlockVictim };
+    }
+}

@@ -466,6 +466,31 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-7-t2-customer-estimate-page.md`
   summary: No test pins that the service worker's `enabled` in `app.config.ts` depends on the start path; only `isCustomerPath` and `ngsw-config.json` are tested.
   evidence: Real (low), from the 4.7-T2 verification-gap review. Reverting `enabled` to `!isDevMode()` passes every test; closing it means moving the expression into a pure exported function and testing it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: The Estimates & Invoices screen copies the Jobs list's tabs (`document-tabs` from `job-tabs`) and its list styles (✕ clear, group title, cards gap, skeleton card) instead of sharing them.
+  evidence: Real (low; 4.13-T2 build review, blind hunter). The copy was the Design Note's choice (section 4.3 item 2) to keep Story 3.7's code untouched; a later change to one tablist or list style can drift from the other. Fix: a shared tabs component in `shared/ui` (tab list, id prefix, panel id) and the shared rules in `styles/_list-page.scss`, used by Jobs and Estimates & Invoices.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: Ctrl, Cmd or middle click on an Estimate card opens a new browser tab without the router state, so it shows "‹ Job" and marks Jobs, and `opened` still writes the pending search.
+  evidence: Real (low; desktop only; 4.13-T2 bmad-review, adversarial and edge-case lenses). Every card link that passes a return target in router state (Home's Visit card, the Estimate form's Tax link) has the same gap. Fix: ignore modified clicks in `opened`, and fall back to a return target in the URL if a new tab must keep it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: The main nav, when no tab is requested, marks the tab twice: by `routerLinkActive` and by the `isUrlTab` bindings; and the `@if (activeTab())` switch re-creates the tab links, so a focused tab link loses focus when an Estimate from the list opens or closes.
+  evidence: Possible (low; 4.13-T2 bmad-review, adversarial and edge-case lenses). The two-branch template keeps the frozen "follows the navigation" test green; one link per tab with one computed active flag needs that test reworked first.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: The Estimates tab reads `GET /api/estimates` on every visit, also on ← Back from an Estimate and when it opens on `?tab=invoices`, so Back shows the skeleton again and loses the scroll position.
+  evidence: Real (low; 4.13-T2 bmad-review, adversarial lens). The Jobs and Customers tabs read on every visit the same way. Fix: keep the last list in `EstimatesListService` and refresh it behind the shown list; read only while the Estimates tab is open.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: Smaller points from the 4.13-T2 review: the counter's `role="status"` is created with its text (may not be announced); the card link's accessible name is all its text run together; the order inside a day relies on the server's order with no client test; a created date after the Provider's today would show "Tomorrow"; `?q=` stays in the URL on the Invoices tab and will pre-fill an Invoices search in Epic 5; the tabs stacked at large text do not move with ↑ ↓.
+  evidence: Possible (low; 4.13-T2 bmad-review, adversarial and edge-case lenses). Each matches the Jobs list or the Customers list today; fix them together with the shared tabs and list styles above.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-4-13-t2-estimates-tab.md`
+  summary: At 200% text the Estimate screen opened from the Estimates tab shows its worded back as "‹ Estim…": the shared screen header (worded back from 4.6-T2) truncates the label instead of wrapping it.
+  evidence: Real (low; 4.13-T2 manual check, 360 px at 200% text). Not this task's code; fix in `layout/provider-shell/screen-header` so a stacked worded back wraps or fits, as `estimates_large_text` draws "‹ More".
+
 ## Deferred from: 4.8-T1 build (approve and reject from the link, 2026-12-06)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-8-t1-approve-and-reject-from-the-link.md`
@@ -499,19 +524,6 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-12-t1-estimate-follows-its-job.md`
   summary: After 4.10-T1 (the answer email outbox) and 4.12-T1 are merged, add a test that an answer followed by Cancel job, Move to Active and Delete job before the worker runs deletes the unsent event and the worker goes on without an error.
   evidence: Delete job removes `EstimateEvents` by `ON DELETE CASCADE` (4.12-T1), and the outbox lives on those rows on another branch; 4.10-T1 handles "a claimed event that is gone" only for a claimed one (4.12-T1 `bmad-review`, adversarial lens).
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
-  summary: After approved, Cancel job, Move to Active, an edit of the Draft and a second approval (or a delete of that Draft and a new Estimate approved), the kept Pending Invoice still has the first approval's Line items, totals and day; and a Reject after Cancel and Move to Active leaves that Invoice Pending. The rejected case is a dead end: approved, Cancel job, Move to Active, then the Customer rejects the Draft from the link; the Estimate is Not approved, Revise is refused (`estimate.invoiced`, the Estimate is locked while the Job has an Invoice), Delete of the Estimate is refused and the Job can't be deleted, and the Provider's only move is Cancel job and Move to Active again, which gives the same locked Draft. Today the only exit for both cases, approved again and rejected, is deleting the Invoice (board 5.8 "Delete & add again" = epics 5.9), which is not built yet. Decide whether the Invoice follows the Estimate (5.5 or 5.8) and ask the BA.
-  evidence: Decision 1 keeps the existing Invoice and no code refreshes it (`AnswerEstimateCommandHandler` adds an Invoice only when `job.Invoice is null`); 5.1-T1 `bmad-build` review, blind and edge-case layers. The rejected dead end was named in the mentor's review of PR #490.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
-  summary: `npm audit --audit-level=high` in `src/client` fails with 1 critical (cross-spawn) and 9 moderate advisories in transitive packages; update them in a dependency task.
-  evidence: Seen on 2026-12-07 during 5.1-T1 with `package.json` and `package-lock.json` unchanged by the task, so it is not caused by it.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
-  summary: `EstimateRepository.FindCustomerAsync` (`dbContext.Customers.SingleOrDefaultAsync(customer => customer.Id == customerId)`, used by Estimate create) loads the Customer's two owned collections, Phones and Addresses, in one query, so it returns Phones x Addresses rows, and EF logs `MultipleCollectionIncludeWarning` for it. The fix is one line: add `.AsSplitQuery()` before `SingleOrDefaultAsync`.
-  evidence: Seen with a temporary EF diagnostics probe during the mentor's review of PR #490 (5.1-T1); older code (4.1-T1), not changed by this PR. The rows stay few (a Customer has a handful of phones and addresses), so it is low priority; `JobRepository.FindAsync` and `PublicEstimateRepository.FindInvoiceSourceAsync` got the same fix in that review.
-
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-11-t1-revise-a-not-approved-estimate.md`
   summary: Revise doesn't check the Job's status; once Epic 8 adds Job.Complete, a Completed Job's Not approved Estimate could be revised into a Draft the Customer can approve.
   evidence: Unverified (medium): Job.Complete has no caller outside tests today, so no Job can be Completed; settle it when Epic 8 wires Complete (refuse Revise with job.completed_locked, as create does).
@@ -530,6 +542,18 @@
   summary: An answer email whose last (3rd) try was claimed but never finished (a crash, a stop in the middle of a pass, or a database error in the claim or in that event's own mark: since the PR B review the other events of the pass still get their try) is never marked given up or logged, and a stop also uses up a try of every claimed event not reached yet; a sweep in the claim (a 3rd try whose lease ended → `EmailFailedAt` + the gave-up log) or a release of unreached claims on stop would close it.
   evidence: The crash case was accepted in Design Note 4.10-T1 decision 2; the stop case needs several events in one pass plus two earlier failures (4.10-T1 `bmad-build` review, finding 7).
 
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
+  summary: After approved, Cancel job, Move to Active, an edit of the Draft and a second approval (or a delete of that Draft and a new Estimate approved), the kept Pending Invoice still has the first approval's Line items, totals and day; and a Reject after Cancel and Move to Active leaves that Invoice Pending. The rejected case is a dead end: approved, Cancel job, Move to Active, then the Customer rejects the Draft from the link; the Estimate is Not approved, Revise is refused (`estimate.invoiced`, the Estimate is locked while the Job has an Invoice), Delete of the Estimate is refused and the Job can't be deleted, and the Provider's only move is Cancel job and Move to Active again, which gives the same locked Draft. Today the only exit for both cases, approved again and rejected, is deleting the Invoice (board 5.8 "Delete & add again" = epics 5.9), which is not built yet. Decide whether the Invoice follows the Estimate (5.5 or 5.8) and ask the BA.
+  evidence: Decision 1 keeps the existing Invoice and no code refreshes it (`AnswerEstimateCommandHandler` adds an Invoice only when `job.Invoice is null`); 5.1-T1 `bmad-build` review, blind and edge-case layers. The rejected dead end was named in the mentor's review of PR #490.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
+  summary: `npm audit --audit-level=high` in `src/client` fails with 1 critical (cross-spawn) and 9 moderate advisories in transitive packages; update them in a dependency task.
+  evidence: Seen on 2026-12-07 during 5.1-T1 with `package.json` and `package-lock.json` unchanged by the task, so it is not caused by it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-1-t1-invoice-created-on-approval.md`
+  summary: `EstimateRepository.FindCustomerAsync` (`dbContext.Customers.SingleOrDefaultAsync(customer => customer.Id == customerId)`, used by Estimate create) loads the Customer's two owned collections, Phones and Addresses, in one query, so it returns Phones x Addresses rows, and EF logs `MultipleCollectionIncludeWarning` for it. The fix is one line: add `.AsSplitQuery()` before `SingleOrDefaultAsync`.
+  evidence: Seen with a temporary EF diagnostics probe during the mentor's review of PR #490 (5.1-T1); older code (4.1-T1), not changed by this PR. The rows stay few (a Customer has a handful of phones and addresses), so it is low priority; `JobRepository.FindAsync` and `PublicEstimateRepository.FindInvoiceSourceAsync` got the same fix in that review.
+
 - source_spec: `docs/design/epic5/story1/design-note-invoice-part-of-the-job-screen.md`
   summary: The stub Invoice screen at `/jobs/:jobId/invoices/:id` takes any `:id` and any `:jobId` and never checks that the Invoice belongs to that Job; Story 5.3's page loads the Invoice (`GET /api/invoices/{id}`, 404 for another Provider's id) and must check the Job in the URL against `invoice.jobId` (a mismatch is a not-found).
   evidence: 5.1-T2 `bmad-build` review: the stub reads no data, so nothing is exposed today; the check belongs to the page that loads the data.
@@ -538,9 +562,21 @@
   summary: The stub Invoice screen shows only its header, with an empty body; if the empty screen should say something until Story 5.3 (one line such as "Coming soon", as the Estimate's Revise did), add it then.
   evidence: 5.1-T2 `bmad-build` review: the stub is expected until 5.3, and the BA question 1 in the note was answered "title and back only".
 
-- source_spec: `docs/design/epic5/story1/design-note-invoice-part-of-the-job-screen.md`
-  summary: The status registries (`invoiceStatusLook`, `estimateStatusLook` and `jobStatusLook`) throw "Unknown ... status" for a value they do not know, and they run inside a `computed` of the Job screen, so one unknown status makes the whole Job screen fail to render, not only the row. The installed app can serve an older cached client (service worker) to a newer server that added a status. Replace the throw with a fallback (a neutral chip with the raw word, perhaps with a log) in all three registries, and change their tests that pin the throw; do it as one task, or with the first story that adds a status.
-  evidence: 5.1-T2 review of the Invoice part (PR #491): the Invoice registry copies the Estimate one on purpose, and the server sends exactly four Invoice statuses today, so nothing fails now.
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-2-t1-add-an-invoice-directly-in-a-job-server.md`
+  summary: Create invoice and Create estimate now check the Job's `Version` in their save (5.2-T1, decision H), which stops a document on a Job changed before the save; the other side is open: a Cancel job (or Complete) that saves after a create has read the Job. Story 5.4 (5.4-T1, #482) must close it when Cancel loads the Invoice and changes its status, with a test of a create racing a Cancel.
+  evidence: 5.2-T1 `bmad-build` review: `CarryStatusToDocuments` does not touch the Invoice yet, so today the Invoice stays Pending either way and nothing breaks; the guard of decision H covers one side only.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-2-t2-invoice-form-and-add-invoice-on-the-job-screen.md`
+  summary: Add `hasInvoice` to the Jobs list item (`JobListItemResponse`, `GET /api/jobs`) in 5.6, and pass it to `canAddEstimate` in Choose job (`shared/documents/job-choice.ts` `jobsToChoose`) and in Add estimate of the Estimates list (`estimates-and-invoices-page.ts`), which pass `false` today; Choose job for Invoices (5.6) needs it anyway.
+  evidence: 5.2-T2 design note, decision D1: until then Choose job of the Estimates list can offer a Job that has an Invoice, and Save is refused with `job.invoiced` (handled: Choose job opens again with "That job can't take an estimate any more. Choose another job."). A server change, out of scope for a client task.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-2-t2-invoice-form-and-add-invoice-on-the-job-screen.md`
+  summary: Before the document form gets a sixth mode (Edit invoice, 5.7; then Revise invoice, 5.12), collect the differences of its modes in `shared/documents/document-form-page/document-form-page.ts` into one `Record<FormMode, ModeSpec>`: what it reads, the open gate (`awayTargetOf`) and required status, the "‹ back" target, where Save goes, the draft key, `canDelete`, the pinned comment, the Job field, and Save active with no changes. The failure handling (`onSaveFailed`) stays a function for each mode or a `switch` that must cover every mode. Estimate: about 250–300 changed lines in the page, no spec changes.
+  evidence: PR #519 review: the five modes (new, edit, revise, fromList, newInvoice) are spread over about 40 `this.mode === …` / `editsEstimate()` conditions and nested ternaries; only `saveRequest` has a `switch` that must cover every mode, so a new mode that misses one condition silently falls into an Estimate branch with no compile error. A `Record` over `FormMode` makes the compiler ask for every field of a new mode. Not a blocker; kept out of the 5.2-T2 stack to keep its scope.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-5-2-t2-invoice-form-and-add-invoice-on-the-job-screen.md`
+  summary: Together with the mode table above, replace the document form's lifecycle flags (`saving`, `reloading`, `deleting`, `awayFailed` signals and the plain `sending` and `leaving` fields, with about 40 guards such as `if (this.sending || this.leaving || this.reloading)`) by one `phase` signal: a union with a `kind` (`loading`, `editing` with its failure, `saving`, `reloading`, `deleting`, `leaving` with the toast to show after it, `loadFailed`) and one `transition(event)` with a `switch` that must cover every phase. The overlays (tax prompt, Discard, Delete, Item picker, Choose job) keep their own small state. No state machine library. Estimate: about 150–200 more changed lines.
+  evidence: PR #519 review discussion: the flags allow combinations that must never happen (saving and reloading at once, a toast after `leaving` was reset), which is where the 5.2-T2 reviews found bugs (a saved Invoice whose screen did not open left an active Save; toasts over a form that had not left). The five Estimate form specs and the Invoice form spec test behaviour, not flags, so they cover the refactor.
 
 ## Deferred from: 5.3-T1 build (invoice link API, 2026-12-08)
 

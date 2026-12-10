@@ -345,7 +345,7 @@ jobs:
           az containerapp job update --resource-group "$RESOURCE_GROUP" --name "$MIGRATOR_JOB" --image "$MIGRATOR_IMAGE" --output none
           execution=$(az containerapp job start --resource-group "$RESOURCE_GROUP" --name "$MIGRATOR_JOB" --query name --output tsv)
           echo "Migrator execution: $execution"
-          # A paused database wakes on the first connection, so allow some time.
+          # The migrator can start slowly (an image pull, migrations on 5 DTU), so allow some time.
           for attempt in $(seq 1 60); do
             status=$(az containerapp job execution show --resource-group "$RESOURCE_GROUP" --name "$MIGRATOR_JOB" --job-execution-name "$execution" --query properties.status --output tsv)
             echo "Status: $status"
@@ -361,7 +361,7 @@ jobs:
       - name: Update the API
         run: az containerapp update --resource-group "$RESOURCE_GROUP" --name "$API_APP" --image "$API_IMAGE" --output none
 
-      # Scale to zero and a paused database make the first calls slow or fail, so retry for about two minutes.
+      # Scale to zero makes the first calls slow or fail, so retry for about two minutes.
       - name: Call the staging API
         run: |
           fqdn=$(az containerapp show --resource-group "$RESOURCE_GROUP" --name "$API_APP" --query properties.configuration.ingress.fqdn --output tsv)

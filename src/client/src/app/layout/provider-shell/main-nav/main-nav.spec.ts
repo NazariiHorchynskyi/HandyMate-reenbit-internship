@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { ProviderAction, ProviderNavItem, ProviderTabLink } from '../provider-routes';
+import { ScreenHeaderService } from '../screen-header/screen-header.service';
 import { MainNav } from './main-nav';
 
 @Component({ template: '' })
@@ -110,6 +111,29 @@ describe('MainNav', () => {
 
     expect(more.getAttribute('aria-current')).toBe('page');
     expect(jobs.getAttribute('aria-current')).toBeNull();
+  });
+
+  // Added in 4.13-T2 (Design Note 4.13-T2, section 4.3 item 7): the Estimate opened from Estimates & Invoices.
+  it("marks the tab a screen asks for in place of the URL's, and the URL's again when it stops asking", async () => {
+    const fixture = await renderFixture('/jobs', TABS);
+    const header = TestBed.inject(ScreenHeaderService);
+
+    header.setActiveTab('more');
+    fixture.detectChanges();
+    let [jobs, more] = links(fixture.nativeElement as HTMLElement);
+
+    expect(more.classList).toContain('active');
+    expect(more.getAttribute('aria-current')).toBe('page');
+    expect(jobs.classList).not.toContain('active');
+    expect(jobs.getAttribute('aria-current')).toBeNull();
+
+    header.setActiveTab(null);
+    fixture.detectChanges();
+    [jobs, more] = links(fixture.nativeElement as HTMLElement);
+
+    expect(jobs.classList).toContain('active');
+    expect(jobs.getAttribute('aria-current')).toBe('page');
+    expect(more.classList).not.toContain('active');
   });
 
   it('follows the navigation', async () => {

@@ -19,7 +19,7 @@ export const MORE_SECTIONS: readonly MoreSection[] = [
   {
     heading: 'Work',
     rows: [
-      // A screen that isn't delivered yet has no row: Estimates & Invoices (Story 4.13) goes here, first, with its route.
+      { label: 'Estimates & Invoices', path: '/more/estimates-and-invoices', icon: 'file-text' },
       { label: 'My Items', path: '/more/my-items', icon: 'tag' },
     ],
   },

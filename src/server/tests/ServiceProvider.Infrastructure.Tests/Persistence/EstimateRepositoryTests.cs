@@ -116,7 +116,7 @@ public sealed partial class EstimateRepositoryTests
         await CreateAsync(seed.Provider.Id, seed.JobId, Valve);
         var repository = new EstimateRepository(staleJob);
         var provider = (await new ProviderRepository(staleJob).FindAsync(seed.Provider.Id, CancellationToken.None))!;
-        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(staleJob).FindAsync(job.CustomerId, CancellationToken.None))!;
         repository.Add(Estimate.Create(provider, job, customer, DateTimeOffset.UtcNow, [Labor]));
 
         var result = await repository.SaveChangesAsync(CancellationToken.None);
@@ -528,7 +528,7 @@ public sealed partial class EstimateRepositoryTests
         var repository = new EstimateRepository(dbContext);
         var provider = (await new ProviderRepository(dbContext).FindAsync(providerId, CancellationToken.None))!;
         var job = (await new JobRepository(dbContext).FindAsync(jobId, CancellationToken.None))!;
-        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(dbContext).FindAsync(job.CustomerId, CancellationToken.None))!;
         repository.Add(Estimate.Create(provider, job, customer, DateTimeOffset.UtcNow, items.Length == 0 ? [Valve] : items));
         return new Prepared(dbContext, repository.SaveChangesAsync);
     }
@@ -539,7 +539,7 @@ public sealed partial class EstimateRepositoryTests
         var repository = new EstimateRepository(dbContext);
         var provider = (await new ProviderRepository(dbContext).FindAsync(providerId, CancellationToken.None))!;
         var job = (await new JobRepository(dbContext).FindAsync(jobId, CancellationToken.None))!;
-        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(dbContext).FindAsync(job.CustomerId, CancellationToken.None))!;
         var estimate = Estimate.Create(provider, job, customer, DateTimeOffset.UtcNow, items);
         repository.Add(estimate);
         return (await repository.SaveChangesAsync(CancellationToken.None), estimate);

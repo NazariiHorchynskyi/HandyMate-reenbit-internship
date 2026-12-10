@@ -341,6 +341,21 @@ describe('ConfirmDialog', () => {
     alreadyInert.remove();
   });
 
+  it('makes an element added beside it while open inert (a toast), and frees it when it closes', async () => {
+    await openDialog();
+
+    const toast = document.createElement('div');
+    document.body.appendChild(toast);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(toast.hasAttribute('inert')).toBe(true);
+
+    button('Keep it').click();
+    await settle();
+
+    expect(toast.hasAttribute('inert')).toBe(false);
+    toast.remove();
+  });
+
   it('while busy shows a spinner on the action and ignores the action, Keep it, Esc and the scrim, with the focus kept inside', async () => {
     await openDialog();
     host().busy.set(true);

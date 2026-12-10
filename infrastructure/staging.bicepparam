@@ -10,7 +10,7 @@ param adminGroupObjectId = readEnvironmentVariable('SP_ADMIN_GROUP_OBJECT_ID', '
 // Comma-separated list, for example "a@reenbit.com, b@reenbit.com". Spaces and empty entries are ignored.
 param alertEmails = filter(map(split(readEnvironmentVariable('SP_ALERT_EMAILS', ''), ','), email => trim(email)), email => !empty(email))
 
-param budgetAmount = 5
+param budgetAmount = 10
 param budgetStartDate = '2026-11-01'
 
 // The images that run now (infrastructure/README.md). No default: a deployment without them would reset the apps to placeholders.
