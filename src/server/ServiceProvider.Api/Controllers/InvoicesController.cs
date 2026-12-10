@@ -58,6 +58,14 @@ public sealed class InvoicesController(
         };
     }
 
+    /// <summary>Returns every Invoice of the signed-in Provider, of every status, for the Invoices tab (Story 5.5).</summary>
+    /// <remarks>Stub: answers <c>501</c> until the implementation (Part 2 of the spec of Story 5.5-T1).</remarks>
+    [HttpGet("api/invoices", Name = "ListInvoices")]
+    [ProducesResponseType<InvoiceListResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public ActionResult<InvoiceListResponse> ListAsync() => StatusCode(StatusCodes.Status501NotImplemented);
+
     /// <summary>Returns one Invoice with its Line items; only the signed-in Provider's own Invoices (Story 5.1).</summary>
     /// <remarks>The stored copy of the approved Estimate: the number, the status, the day it was made in the Provider's time zone, the Job, the Customer's name and phone, the address, the Line items in the order entered, the tax name and rate, the subtotal, tax and total, and the version. "Due on receipt" is screen text. Another Provider's Invoice returns the same <c>404 resource.not_found</c> as an id that does not exist. An id that is not a GUID matches no route (empty <c>404</c>).</remarks>
     [HttpGet("api/invoices/{id:guid}", Name = GetInvoiceRoute)]
