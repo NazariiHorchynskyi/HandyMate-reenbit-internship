@@ -144,9 +144,28 @@ public sealed class Invoice : IProviderOwned
     /// <param name="utcNow">The time of Generate link, with a zero offset.</param>
     /// <returns>True when the token or its expiry changed; false when the link already worked.</returns>
     /// <exception cref="InvoiceRuleException">The Invoice is not Pending (<see cref="GuardPending"/>); nothing changes.</exception>
-    public bool GenerateLink(DateTimeOffset utcNow) => throw new NotImplementedException();
+    public bool GenerateLink(DateTimeOffset utcNow)
+    {
+        GuardPending();
+
+        if (EstimateRules.IsLinkWorking(LinkExpiresAt, utcNow))
+        {
+            return false;
+        }
+
+        // One link per Invoice: a token is made once and kept, as the Estimate's.
+        LinkToken ??= EstimateLinkToken.New();
+        LinkExpiresAt = utcNow + EstimateRules.LinkLifetime;
+        return true;
+    }
 
     /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>
     /// <exception cref="InvoiceRuleException">The Invoice is not Pending (<see cref="InvoiceRule.NotPending"/>).</exception>
-    public void GuardPending() => throw new NotImplementedException();
+    public void GuardPending()
+    {
+        if (Status != InvoiceStatus.Pending)
+        {
+            throw new InvoiceRuleException(InvoiceRule.NotPending);
+        }
+    }
 }

@@ -40,10 +40,12 @@ public sealed class AddInvoicesMigrationTests
     }
 
     [Fact]
-    public async Task The_Invoice_tables_have_the_Estimate_columns_without_the_link_and_the_answer()
+    public async Task The_Invoice_tables_have_the_Estimate_columns_without_the_answer()
     {
         await using var dbContext = CreateContext(await SqlServerTestDatabase.GetConnectionStringAsync());
-        string[] estimateOnly = ["LinkToken", "LinkExpiresAt", "ApprovedOn", "NotApprovedOn", "CustomerComment"];
+
+        // The link columns came with AddInvoiceLink (Design Note 5.3-T1) in the Estimate's types, so only the answer is Estimate-only.
+        string[] estimateOnly = ["ApprovedOn", "NotApprovedOn", "CustomerComment"];
 
         var estimates = (await ColumnsAsync(dbContext, "Estimates")).Where(column => !estimateOnly.Contains(column.Name));
         var estimateItems = (await ColumnsAsync(dbContext, "EstimateLineItems")).Select(column => column.Name == "EstimateId" ? column with { Name = "InvoiceId" } : column);
@@ -82,7 +84,8 @@ public sealed class AddInvoicesMigrationTests
 
         Assert.All(["Pending", "Rejected", "Paid", "Canceled"], name => Assert.Contains($"N'{name}'", status, StringComparison.Ordinal));
         Assert.Contains("999", quantity, StringComparison.Ordinal);
-        Assert.Equal(["IX_Invoices_JobId", "IX_Invoices_ProviderId_Number"], uniqueIndexes);
+        // IX_Invoices_LinkToken came with AddInvoiceLink (Design Note 5.3-T1).
+        Assert.Equal(["IX_Invoices_JobId", "IX_Invoices_LinkToken", "IX_Invoices_ProviderId_Number"], uniqueIndexes);
         Assert.Equal(["InvoiceLineItems>Invoices:CASCADE", "Invoices>Jobs:NO_ACTION", "Invoices>Providers:CASCADE"], foreignKeys);
     }
 

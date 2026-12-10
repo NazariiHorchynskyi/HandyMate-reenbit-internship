@@ -184,6 +184,7 @@ describe('Estimate texts', () => {
     [ApiProblemDetailsCode.Estimate_too_many_items, 'An estimate can have up to 20 items.'],
     [ApiProblemDetailsCode.Estimate_tax_rate_required, 'Set up your tax rate in Settings.'],
     [ApiProblemDetailsCode.Estimate_not_draft, "This estimate can't be changed any more."],
+    [ApiProblemDetailsCode.Invoice_not_pending, 'Only a pending invoice can get a link.'],
     [
       ApiProblemDetailsCode.Estimate_invoiced,
       "This job has an invoice, so the estimate can't be changed.",
