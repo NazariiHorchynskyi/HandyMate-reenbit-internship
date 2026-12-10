@@ -115,18 +115,21 @@ public sealed partial class JobsControllerTests
         Assert.Equal(0, await CountInvoiceLinkTokensAsync(factory, provider));
     }
 
-    // The Pending check runs before the working-link check. The read doesn't look at the status: a Canceled Invoice whose link
-    // still works shows the full link and its time until Cancel (Story 5.5) decides otherwise.
+    // Cancel job (Story 5.4, Design Note 5.4-T1) stops a working link at once, as the Estimate's: the read has no link and no
+    // time, and Generate link on the Canceled Invoice is refused and keeps the token.
     [Fact]
-    public async Task GenerateLink_on_a_Canceled_Invoice_whose_link_still_works_returns_not_pending_on_id_and_keeps_the_token_and_time()
+    public async Task GenerateLink_on_an_Invoice_canceled_with_its_Job_returns_not_pending_on_id_keeps_the_token_and_the_read_has_no_link()
     {
         using var factory = await DatabaseFactoryAsync(new FixedTimeProvider(DateTimeOffset.UtcNow));
         using var client = factory.CreateClient();
         var provider = await SignUpWithTaxAsync(client);
-        var id = await ApprovedInvoiceIdAsync(client, provider);
-        var generated = await GenerateInvoiceLinkAsync(client, provider, id);
+        var (jobId, id) = await ApprovedInvoiceOfJobAsync(client, provider);
+        await GenerateInvoiceLinkAsync(client, provider, id);
         var token = await InvoiceLinkTokenAsync(factory, id);
-        await ChangeInvoiceAsync(factory, id, "Status = 'Canceled'");
+        using (var cancel = await SendAsync(client, provider, HttpMethod.Post, CancelUrl(jobId), new { version = 0 }))
+        {
+            Assert.Equal(HttpStatusCode.OK, cancel.StatusCode);
+        }
 
         using var response = await SendAsync(client, provider, HttpMethod.Post, InvoiceLinkUrl(id));
 
@@ -134,8 +137,8 @@ public sealed partial class JobsControllerTests
         Assert.Equal(token, await InvoiceLinkTokenAsync(factory, id));
         var read = await GetOkAsync(client, provider, InvoiceUrl(id));
         Assert.Equal("Canceled", read.GetProperty("status").GetString());
-        Assert.Equal(generated.GetProperty("link").GetString(), read.GetProperty("link").GetString());
-        Assert.Equal(generated.GetProperty("linkExpiresAt").GetDateTimeOffset(), read.GetProperty("linkExpiresAt").GetDateTimeOffset());
+        Assert.Equal(JsonValueKind.Null, read.GetProperty("link").ValueKind);
+        Assert.Equal(JsonValueKind.Null, read.GetProperty("linkExpiresAt").ValueKind);
     }
 
     [Fact]

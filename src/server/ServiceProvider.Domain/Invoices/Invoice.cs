@@ -236,6 +236,28 @@ public sealed class Invoice : IProviderOwned
         return true;
     }
 
+    /// <summary>
+    /// Cancels the Invoice with its Job (Story 5.4, Design Note 5.4-T1); called only by the Job's status cascade. A Pending or
+    /// Rejected Invoice becomes Canceled, its link stops at once (<see cref="LinkExpiresAt"/> null, the token kept) and
+    /// <see cref="Version"/> rises by 1. A Paid or Canceled Invoice is left as it is. The number and the Line items never change.
+    /// </summary>
+    public void Cancel()
+    {
+        // Stub until the build of 5.4-T1: the failing tests pin the behaviour above.
+        _ = Status;
+    }
+
+    /// <summary>
+    /// Brings a Canceled Invoice back to Pending when its Job moves back to Active (Story 5.4, Design Note 5.4-T1); called only by
+    /// the Job's status cascade. The link stays stopped (<see cref="LinkExpiresAt"/> null) until <see cref="GenerateLink"/>, which
+    /// keeps the token; <see cref="Version"/> rises by 1. Any other status is left as it is.
+    /// </summary>
+    public void Reactivate()
+    {
+        // Stub until the build of 5.4-T1: the failing tests pin the behaviour above.
+        _ = Status;
+    }
+
     /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>
     /// <exception cref="InvoiceRuleException">The Invoice is not Pending (<see cref="InvoiceRule.NotPending"/>).</exception>
     public void GuardPending()
