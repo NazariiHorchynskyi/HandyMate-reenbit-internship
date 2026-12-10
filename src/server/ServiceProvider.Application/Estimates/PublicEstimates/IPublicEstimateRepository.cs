@@ -1,4 +1,7 @@
 ﻿using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Domain.Jobs;
+using ServiceProvider.Domain.Providers;
 
 namespace ServiceProvider.Application.Estimates.PublicEstimates;
 
@@ -16,11 +19,23 @@ public interface IPublicEstimateRepository
     void AddEvent(EstimateEvent estimateEvent);
 
     /// <summary>
+    /// The Provider and the Job of a found <paramref name="estimate"/>, tracked, with the Job's Invoice (Story 5.1, Design Note
+    /// 5.1-T1), read through the isolation filter as the Estimate's Provider; null when the Job is gone.
+    /// </summary>
+    Task<InvoiceSource?> FindInvoiceSourceAsync(Estimate estimate, CancellationToken cancellationToken);
+
+    /// <summary>Adds the Invoice made on approval; the next save writes it with the answer in one transaction.</summary>
+    void AddInvoice(Invoice invoice);
+
+    /// <summary>
     /// Saves everything tracked. On <see cref="EstimateSaveResult.ChangedElsewhere"/> (the Estimate's version changed after it was
-    /// loaded) nothing is saved and every tracked entity is forgotten, so the next find reads the row as it is now.
+    /// loaded, or on an approval the Provider's) nothing is saved and every tracked entity is forgotten, so the next find reads the row as it is now.
     /// </summary>
     Task<EstimateSaveResult> SaveChangesAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>An Estimate found by its token, tracked, and the time zone of its Provider (the day of an answer).</summary>
 public sealed record PublicEstimateTarget(Estimate Estimate, string TimeZoneId);
+
+/// <summary>What an approval needs to make the Invoice: the Estimate's Provider (the number) and Job (one Invoice per Job), tracked.</summary>
+public sealed record InvoiceSource(Provider Provider, Job Job);

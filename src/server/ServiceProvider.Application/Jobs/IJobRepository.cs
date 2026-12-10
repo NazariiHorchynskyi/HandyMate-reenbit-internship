@@ -32,6 +32,13 @@ public interface IJobRepository
     /// </summary>
     void Remove(Job job);
 
+    /// <summary>
+    /// Makes the next save check the Version of a Job found with <see cref="FindAsync"/> without raising it (Story 5.2, Design
+    /// Note 5.2-T1, decision H): the save adds <c>WHERE Version = &lt;the one read&gt;</c> to the Job row, so a Job changed on another
+    /// device after it was read (canceled, completed, edited) refuses the save. The creates of an Estimate and of an Invoice call it.
+    /// </summary>
+    void GuardVersion(Job job);
+
     /// <summary>Whether the Customer exists and is the current Provider's; an archived Customer counts.</summary>
     Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken);
 

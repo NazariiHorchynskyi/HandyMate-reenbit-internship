@@ -334,7 +334,7 @@ public sealed class JobListReaderTests
         var repository = new EstimateRepository(dbContext);
         var provider = (await new ProviderRepository(dbContext).FindAsync(providerId, CancellationToken.None))!;
         var job = (await new JobRepository(dbContext).FindAsync(jobId, CancellationToken.None))!;
-        var customer = (await repository.FindCustomerAsync(job.CustomerId, CancellationToken.None))!;
+        var customer = (await new CustomerRepository(dbContext).FindAsync(job.CustomerId, CancellationToken.None))!;
         var estimate = Estimate.Create(
             provider,
             job,

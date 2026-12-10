@@ -1,0 +1,23 @@
+<section class="part">
+  <h2 class="label">Invoice</h2>
+  @if (row(); as r) {
+    <button class="row" type="button" [attr.aria-label]="r.label" (click)="opened.emit()">
+      <span class="main">
+        <span class="start">
+          <span class="number">{{ r.number }}</span>
+          <span class="created">{{ r.created }}</span>
+        </span>
+        <span class="end">
+          <span class="total">{{ r.total }}</span>
+          <app-status-chip [word]="r.word" [family]="r.family" />
+        </span>
+      </span>
+      <app-icon class="chevron" name="chevron-right" />
+    </button>
+  } @else {
+    <p class="empty">No invoice yet.</p>
+    @if (canAdd()) {
+      <button class="add" type="button" (click)="add.emit()">Add invoice</button>
+    }
+  }
+</section>

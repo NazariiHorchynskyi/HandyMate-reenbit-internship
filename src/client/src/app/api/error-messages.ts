@@ -159,6 +159,9 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   [ApiProblemDetailsCode.Estimate_not_draft]: "This estimate can't be changed any more.",
   // A revise of an Estimate that is not Not approved, on id (Story 4.11, Design Note 4.11-T1); the client reads it again.
   [ApiProblemDetailsCode.Estimate_not_revisable]: "This estimate can't be revised any more.",
+  // An edit, a delete or a revise of an Estimate whose Job has an Invoice, on id (Design Note 5.1-T1); the client reads it again.
+  [ApiProblemDetailsCode.Estimate_invoiced]:
+    "This job has an invoice, so the estimate can't be changed.",
   // A second tap or a second device on the same Job; the form (4.1-T2) opens the Estimate that exists.
   [ApiProblemDetailsCode.Estimate_already_exists]: 'This job already has an estimate.',
   // The cards of the Customer's page from the link (Design Note 4.7-T2, decision 10): a 404 for an unknown, deleted or
@@ -173,6 +176,10 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // A Job with an Invoice takes no Estimate (Design Note 4.5-T1, from Epic 5): shown as a toast when the new Estimate
   // form goes back to the Job.
   [ApiProblemDetailsCode.Job_invoiced]: 'This job already has an invoice.',
+  // A new Invoice made directly in a Job (Story 5.2, Design Note 5.2-T1), on jobId: the Job has an Estimate, or already an
+  // Invoice (a second tap or a second device). The form (5.2-T2) shows them as a toast and goes back to the Job.
+  [ApiProblemDetailsCode.Invoice_estimate_exists]: 'This job already has an estimate.',
+  [ApiProblemDetailsCode.Invoice_already_exists]: 'This job already has an invoice.',
   // Edit and delete a Job (Story 3.6, Design Note 3.6-T1, decision 8): a Job with an Estimate the Customer has answered
   // is refused too (Story 4.1); the client reloads on it (3.6-T2).
   [ApiProblemDetailsCode.Job_cannot_be_deleted]: "This job can't be deleted anymore.",

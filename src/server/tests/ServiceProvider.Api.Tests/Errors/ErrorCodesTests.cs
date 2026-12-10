@@ -5,6 +5,7 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Auth;
 using ServiceProvider.Application.CatalogItems;
 using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Application.Providers;
 
@@ -111,6 +112,22 @@ public sealed partial class ErrorCodesTests
         Assert.Equal("estimate.not_revisable", EstimateErrorCodes.NotRevisable);
         Assert.Contains("estimate.not_revisable", ErrorCodes.All);
         Assert.Equal(EstimateErrorCodes.NotRevisable, ErrorCodes.EstimateNotRevisable);
+        Assert.Equal("estimate.invoiced", EstimateErrorCodes.Invoiced);
+        Assert.Contains("estimate.invoiced", ErrorCodes.All);
+        Assert.Equal(EstimateErrorCodes.Invoiced, ErrorCodes.EstimateInvoiced);
+    }
+
+    [Fact]
+    public void Every_Invoice_code_from_Application_is_published_with_its_public_string()
+    {
+        var invoiceCodes = CodesOf(typeof(InvoiceErrorCodes));
+
+        Assert.Equal(2, invoiceCodes.Length);
+        Assert.All(invoiceCodes, code => Assert.Contains(code, ErrorCodes.All));
+        Assert.Equal("invoice.estimate_exists", ErrorCodes.InvoiceEstimateExists);
+        Assert.Equal("invoice.already_exists", ErrorCodes.InvoiceAlreadyExists);
+        Assert.Equal(InvoiceErrorCodes.EstimateExists, ErrorCodes.InvoiceEstimateExists);
+        Assert.Equal(InvoiceErrorCodes.AlreadyExists, ErrorCodes.InvoiceAlreadyExists);
     }
 
     [Fact]

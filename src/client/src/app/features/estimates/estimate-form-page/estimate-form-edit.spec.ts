@@ -9,7 +9,7 @@ import { Observable, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   EstimateStatus,
   JobResponse,
@@ -24,7 +24,8 @@ import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { EstimateService } from '../estimate.service';
-import { EstimateSheet } from '../estimate-sheet/estimate-sheet';
+import { DocumentFormService } from '../../../shared/documents/document-form.service';
+import { DocumentSheet } from '../../../shared/documents/document-sheet/document-sheet';
 import { ESTIMATES_ROUTES } from '../estimates.routes';
 import {
   EstimatesHost,
@@ -76,7 +77,18 @@ function notDraft(): unknown {
   };
 }
 
-describe('EstimateFormPage in edit mode', () => {
+/** What the server sends for a Draft whose Job has an Invoice (Design Note 5.1-T1): `estimate.invoiced` on `id`. */
+function invoiced(): unknown {
+  return {
+    type: 't',
+    title: 'x',
+    status: 400,
+    code: ApiProblemDetailsCode.Validation_failed,
+    errors: [{ field: 'id', code: ApiFieldErrorCode.Estimate_invoiced }],
+  };
+}
+
+describe('DocumentFormPage in edit mode', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
   let update: ReturnType<
@@ -84,7 +96,7 @@ describe('EstimateFormPage in edit mode', () => {
       (
         id: string,
         version: number,
-        items: readonly CreateEstimateItemRequest[],
+        items: readonly LineItemRequest[],
       ) => Observable<EstimateResponse>
     >
   >;
@@ -118,7 +130,7 @@ describe('EstimateFormPage in edit mode', () => {
           },
         ]),
         {
-          provide: EstimateService,
+          provide: DocumentFormService,
           useValue: {
             create: vi.fn(),
             update,
@@ -128,6 +140,8 @@ describe('EstimateFormPage in edit mode', () => {
             profile: readProfile,
           },
         },
+        // The form's calls; the Estimate screen it opens after Save reads through the same stub.
+        { provide: EstimateService, useExisting: DocumentFormService },
         {
           provide: JobService,
           useValue: { get: vi.fn((): Observable<JobResponse> => of(estimateJob())) },
@@ -212,8 +226,8 @@ describe('EstimateFormPage in edit mode', () => {
 
   /** Changes the rows through the sheet: the first row's quantity goes up by one. */
   async function changeQuantity(): Promise<void> {
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
     const [first, ...rest] = sheet.items();
     sheet.items.set([{ ...first, quantity: first.quantity + 1 }, ...rest]);
     await settle();
@@ -249,8 +263,8 @@ describe('EstimateFormPage in edit mode', () => {
 
   it('gives each saved item its own local row id, and Save sends the items without it', async () => {
     await openEdit();
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
 
     const ids = sheet.items().map((row) => row.id);
     expect(ids).toHaveLength(ITEMS.length);
@@ -294,8 +308,8 @@ describe('EstimateFormPage in edit mode', () => {
   it('putting the quantity back makes it unchanged again: Save inactive', async () => {
     await openEdit();
     await changeQuantity();
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
     const [first, ...rest] = sheet.items();
     sheet.items.set([{ ...first, quantity: first.quantity - 1 }, ...rest]);
     await settle();
@@ -422,6 +436,19 @@ describe('EstimateFormPage in edit mode', () => {
     await tap(save(), 'Save');
     await settleAfterBack();
 
+    expect(text(root())).not.toContain("Couldn't save");
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it('estimate.invoiced on Save closes the form to the Estimate screen with no banner and sends nothing again', async () => {
+    update.mockReturnValueOnce(throwError(() => invoiced()));
+    await openEdit();
+    await changeQuantity();
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(ESTIMATE_URL);
     expect(text(root())).not.toContain("Couldn't save");
     expect(update).toHaveBeenCalledOnce();
   });
@@ -665,6 +692,19 @@ describe('EstimateFormPage in edit mode', () => {
       expect(text(root())).not.toContain(DELETE_ERROR);
     });
 
+    it('estimate.invoiced returns to the Estimate screen, which reads again', async () => {
+      remove.mockReturnValueOnce(throwError(() => invoiced()));
+      const confirm = await openDelete();
+      const reads = getEstimate.mock.calls.length;
+
+      await tap(inDialog(confirm, 'Delete'), 'Delete');
+      await settleAfterBack();
+
+      expect(url()).toBe(ESTIMATE_URL);
+      expect(getEstimate.mock.calls.length).toBeGreaterThan(reads);
+      expect(text(root())).not.toContain(DELETE_ERROR);
+    });
+
     it('a 409 returns to the Estimate screen, which reads again', async () => {
       remove.mockReturnValueOnce(
         throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
@@ -679,8 +719,8 @@ describe('EstimateFormPage in edit mode', () => {
   });
   it('Save is inactive when every row is removed, as on the new form', async () => {
     await openEdit();
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
 
     sheet.items.set([]);
     await settle();

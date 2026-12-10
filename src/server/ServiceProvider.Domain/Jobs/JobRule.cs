@@ -14,7 +14,7 @@ public enum JobRule
 
     /// <summary>
     /// The one delete guard (<see cref="JobRules.CanBeDeleted"/>) refuses the delete: an Active Job whose Estimate is not a
-    /// Draft (the Customer answered it, Story 4.6). Epic 5 adds the Invoice to the guard.
+    /// Draft (the Customer answered it, Story 4.6), or whose Invoice is not Pending (Story 5.1).
     /// </summary>
     CannotBeDeleted,
 }

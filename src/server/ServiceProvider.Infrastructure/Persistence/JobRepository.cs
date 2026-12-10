@@ -1,8 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Jobs;
 using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 
 namespace ServiceProvider.Infrastructure.Persistence;
@@ -19,13 +21,19 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
     // The owned Visits are deleted with their Job by the next save; the Customer is not touched (the key takes no action).
     // A Draft Estimate goes with its Job, with its Line items (Story 4.1 with 3.6); the foreign key is Restrict, so it is
     // removed on purpose; its EstimateEvents go by the database's ON DELETE CASCADE (Design Note 4.12-T1). The guard
-    // (Job.GuardDelete) has already refused an Estimate the Customer has answered. The delete side of the Job's documents:
-    // Epic 5 adds the Draft Invoice here, as Job.CarryStatusToDocuments is the status side.
+    // (Job.GuardDelete) has already refused an Estimate the Customer has answered. The delete side of the Job's documents, as
+    // Job.CarryStatusToDocuments is the status side: a Pending Invoice goes too, with its Line items (Design Note 5.1-T1,
+    // decision 3); the guard has refused any other Invoice status.
     public void Remove(Job job)
     {
         if (job.Estimate is { } estimate)
         {
             dbContext.Estimates.Remove(estimate);
+        }
+
+        if (job.Invoice is { } invoice)
+        {
+            dbContext.Invoices.Remove(invoice);
         }
 
         dbContext.Jobs.Remove(job);
@@ -57,13 +65,28 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
                 each.Version))
             .SingleOrDefaultAsync(cancellationToken);
 
-        // A Draft Estimate goes with its Job (Story 3.6 with 4.1); one the Customer has answered keeps the Job from being deleted.
-        var canBeDeleted = JobRules.CanBeDeleted(details.Status, estimate?.Status);
+        // The Invoice summary (Story 5.1) the same way: its stored Total.
+        var invoice = await dbContext.Invoices
+            .AsNoTracking()
+            .Where(each => each.JobId == jobId)
+            .Select(each => new InvoiceSummary(
+                each.Id,
+                each.Number,
+                each.Status,
+                each.CreatedOn,
+                each.Total,
+                each.Version))
+            .SingleOrDefaultAsync(cancellationToken);
+
+        // A Draft Estimate and a Pending Invoice go with their Job (Story 3.6 with 4.1 and 5.1, Design Note 5.1-T1, decision 3);
+        // an Estimate the Customer has answered, or any other Invoice, keeps the Job from being deleted.
+        var canBeDeleted = JobRules.CanBeDeleted(details.Status, estimate?.Status, invoice?.Status);
         return details with
         {
             Estimate = estimate,
+            Invoice = invoice,
             CanBeDeleted = canBeDeleted,
-            HasDraftDocuments = canBeDeleted && estimate?.Status == EstimateStatus.Draft,
+            HasDraftDocuments = canBeDeleted && (estimate?.Status == EstimateStatus.Draft || invoice?.Status == InvoiceStatus.Pending),
         };
     }
 
@@ -93,7 +116,7 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
              job.Version,
              // The one delete guard on the status alone; GetAsync runs it again with the Estimate's status (Story 4.1).
              JobRules.CanBeDeleted(job.Status, null),
-             // The Draft Estimate (and later Invoice) flag and the Estimate summary come from queries of their own in GetAsync
+             // The Draft Estimate and Pending Invoice flag and their summaries come from queries of their own in GetAsync
              // (a named argument is not allowed in a query). TODO(Epic 6): HasExpenses must read the Expenses, and extend
              // JobRules.CanBeDeleted, or a delete removes them without the Provider being told (deferred-work.md, spec 3.6-T1).
              false,
@@ -102,10 +125,31 @@ internal sealed class JobRepository(AppDbContext dbContext) : IJobRepository
         .SingleOrDefaultAsync(cancellationToken);
 
     // Tracked, through the isolation filter; the owned Visits load with their Job, and so does its Estimate (with its Line
-    // items), which Cancel and MoveToActive change in the same save (Story 4.1). A Visit added to or removed from the Job is
-    // inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it.
+    // items), which Cancel and MoveToActive change in the same save (Story 4.1), and its Invoice (with its Line items), which the
+    // delete guard reads and Remove deletes (Story 5.1). A Visit added to or removed from the Job is
+    // inserted or deleted by the next save, and the Job's and the Visits' Version tokens guard it. Split queries: the Visits and
+    // both documents' Line items in one query would return Visits x Estimate items x Invoice items rows (review of PR #490).
     public Task<Job?> FindAsync(Guid jobId, CancellationToken cancellationToken) =>
-        dbContext.Jobs.Include(job => job.Estimate).SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
+        dbContext.Jobs
+            .Include(job => job.Estimate)
+            .Include(job => job.Invoice)
+            .AsSplitQuery()
+            .SingleOrDefaultAsync(job => job.Id == jobId, cancellationToken);
+
+    // Marks Version as modified with the value it has, so the UPDATE is SET Version = <same> WHERE Id = @id AND Version = <read>: the
+    // concurrency token is checked, nothing changes and nothing is raised. The Job is tracked (FindAsync), so this adds no row.
+    public void GuardVersion(Job job)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+
+        var entry = dbContext.Entry(job);
+        if (entry.State == EntityState.Detached)
+        {
+            throw new InvalidOperationException("The Job is not tracked: load it with FindAsync before guarding its Version.");
+        }
+
+        entry.Property(each => each.Version).IsModified = true;
+    }
 
     // Archived Customers count: a Job can be added for one (Design Note 3.1-T1a, decision D2).
     public Task<bool> CustomerExistsAsync(Guid customerId, CancellationToken cancellationToken) =>

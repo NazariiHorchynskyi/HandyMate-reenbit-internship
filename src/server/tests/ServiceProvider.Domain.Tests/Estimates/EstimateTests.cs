@@ -687,6 +687,13 @@ public sealed partial class EstimateTests
         Assert.Equal(EstimateRule.NotDraft, Assert.Throws<EstimateRuleException>(estimate.GuardDraft).Rule);
     }
 
+    [Fact]
+    public void GuardNotInvoiced_lets_an_Estimate_whose_Job_has_no_Invoice_pass() => Estimate.GuardNotInvoiced(jobHasInvoice: false);
+
+    [Fact]
+    public void GuardNotInvoiced_refuses_an_Estimate_whose_Job_has_an_Invoice_with_the_Invoiced_rule() =>
+        Assert.Equal(EstimateRule.Invoiced, Assert.Throws<EstimateRuleException>(() => Estimate.GuardNotInvoiced(jobHasInvoice: true)).Rule);
+
     // Nothing in the Domain sets Approved or NotApproved yet (Story 4.6), so the state is set the way the answer will.
     private static void SetStatus(Estimate estimate, EstimateStatus status) =>
         typeof(Estimate).GetProperty(nameof(Estimate.Status))!.SetValue(estimate, status);

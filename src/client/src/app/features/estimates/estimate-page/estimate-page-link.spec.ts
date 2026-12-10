@@ -14,11 +14,14 @@ import {
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
+import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
+import { SCREEN_HEADER } from '../../../shared/screen-header/screen-header';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { ToastOutlet } from '../../../shared/ui/toast/toast-outlet';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { EstimateDraftService } from '../estimate-draft.service';
+import { DocumentDraftService } from '../../../shared/documents/document-draft.service';
 import { EstimateService } from '../estimate.service';
 import { ESTIMATES_ROUTES } from '../estimates.routes';
 import {
@@ -77,7 +80,13 @@ function offline(): unknown {
 @Component({
   selector: 'app-link-host',
   imports: [RouterOutlet, ScreenHeader, ToastOutlet],
-  providers: [AppHistoryService, EstimateDraftService, ToastService],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    { provide: SCREEN_HEADER, useExisting: ScreenHeaderService },
+    DocumentDraftService,
+    ToastService,
+  ],
   template: '<app-screen-header /><router-outlet /><app-toast-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -201,7 +210,7 @@ describe('EstimatePage with the link', () => {
     it('shows the status chip above the sheet, not inside it, then the sheet top to bottom, and no Preview', async () => {
       await open();
 
-      const sheet = root().querySelector('app-estimate-sheet');
+      const sheet = root().querySelector('app-document-sheet');
       expect(sheet).not.toBeNull();
       expect(chip(), 'the status chip').not.toBeNull();
       expect(text(chip()!)).toBe('Pending');
@@ -433,7 +442,7 @@ describe('EstimatePage with the link', () => {
 
       expect(chip() && text(chip()!)).toBe('Canceled');
       expect(chip()!.classList).toContain('chip-danger');
-      expect(chip()!.closest('app-estimate-sheet'), 'the chip is above the sheet').toBeNull();
+      expect(chip()!.closest('app-document-sheet'), 'the chip is above the sheet').toBeNull();
       expectNoFooterButton();
       expect(headerAction('Edit')).toBeNull();
     });

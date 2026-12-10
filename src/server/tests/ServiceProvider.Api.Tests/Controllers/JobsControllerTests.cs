@@ -68,7 +68,7 @@ public sealed partial class JobsControllerTests
         var id = job.GetProperty("id").GetGuid();
         Assert.Equal($"/api/jobs/{id}", created.Headers.Location?.AbsolutePath);
         Assert.Equal(
-            ["address", "canBeDeleted", "canceledOn", "createdOn", "customer", "description", "estimate", "hasDraftDocuments", "hasExpenses", "id", "paidOn", "status", "version", "visits"],
+            ["address", "canBeDeleted", "canceledOn", "createdOn", "customer", "description", "estimate", "hasDraftDocuments", "hasExpenses", "id", "invoice", "paidOn", "status", "version", "visits"],
             PropertyNames(job));
         Assert.Equal("Active", job.GetProperty("status").GetString());
         Assert.Equal(TodayIn(TimeZoneId, clock), job.GetProperty("createdOn").GetString());

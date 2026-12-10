@@ -6,8 +6,8 @@ namespace ServiceProvider.Application.Estimates.ReviseEstimate;
 /// <summary>
 /// Revises a Not approved Estimate of the signed-in Provider (Story 4.11, Design Note 4.11-T1, section 2): its Line items are
 /// replaced with the rules of an edit and it becomes a Draft with its link working for a new 7 days. The checks run in this
-/// order: not found, a stale version (changed elsewhere), not Not approved (<c>estimate.not_revisable</c> on <c>id</c>), no Line
-/// items, too many, every Line item field, then a Taxable Line item with a tax rate of 0 (<c>estimate.tax_rate_required</c>).
+/// order: not found, a stale version (changed elsewhere), not Not approved (<c>estimate.not_revisable</c> on <c>id</c>), a Job
+/// with an Invoice (<c>estimate.invoiced</c> on <c>id</c>, Design Note 5.1-T1), no Line items, too many, every Line item field, then a Taxable Line item with a tax rate of 0 (<c>estimate.tax_rate_required</c>).
 /// The tax and the money come from the Provider's current Settings. The clock is read once, and that moment also decides the
 /// link in the read back.
 /// </summary>
@@ -42,13 +42,16 @@ public sealed class ReviseEstimateCommandHandler(
         try
         {
             estimate.GuardRevisable();
+
+            // After the status, so an Estimate that is not Not approved stays estimate.not_revisable (Design Note 5.1-T1).
+            Estimate.GuardNotInvoiced(await repository.JobHasInvoiceAsync(estimate.JobId, cancellationToken));
         }
         catch (EstimateRuleException exception)
         {
             return ReviseEstimateResult.Invalid([EstimateRuleErrors.From(exception.Rule)]);
         }
 
-        var errors = EstimateValidator.ValidateItems(command.Items);
+        var errors = LineItemValidator.ValidateItems(command.Items);
         if (errors.Count > 0)
         {
             return ReviseEstimateResult.Invalid(errors);
@@ -59,7 +62,7 @@ public sealed class ReviseEstimateCommandHandler(
             ?? throw new InvalidOperationException("The signed-in Provider was not found.");
 
         // Only when the item fields are valid; the Domain guards the same rule again behind this check.
-        var taxErrors = EstimateValidator.ValidateTaxRate(command.Items!, provider.TaxSettings.Rate);
+        var taxErrors = LineItemValidator.ValidateTaxRate(command.Items!, provider.TaxSettings.Rate);
         if (taxErrors.Count > 0)
         {
             return ReviseEstimateResult.Invalid(taxErrors);

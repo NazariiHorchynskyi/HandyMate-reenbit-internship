@@ -178,12 +178,26 @@ describe('Customer card texts (Story 2.1)', () => {
   });
 });
 
+// Invoice made directly in a Job (Story 5.2, Design Note 5.2-T1, section 1).
+describe('Invoice texts', () => {
+  it.each([
+    [ApiProblemDetailsCode.Invoice_estimate_exists, 'This job already has an estimate.'],
+    [ApiProblemDetailsCode.Invoice_already_exists, 'This job already has an invoice.'],
+  ])('uses the agreed text for %s', (code, text) => {
+    expect(errorMessageFor(code)).toBe(text);
+  });
+});
+
 // Estimate texts (Design Note 4.2-T1, section 2). Name, price, type and tax reuse the My Items texts.
 describe('Estimate texts', () => {
   it.each([
     [ApiProblemDetailsCode.Estimate_too_many_items, 'An estimate can have up to 20 items.'],
     [ApiProblemDetailsCode.Estimate_tax_rate_required, 'Set up your tax rate in Settings.'],
     [ApiProblemDetailsCode.Estimate_not_draft, "This estimate can't be changed any more."],
+    [
+      ApiProblemDetailsCode.Estimate_invoiced,
+      "This job has an invoice, so the estimate can't be changed.",
+    ],
     [ApiProblemDetailsCode.Estimate_item_name_required, 'Add an item name.'],
     [ApiProblemDetailsCode.Estimate_item_name_too_long, 'Use 100 characters or fewer.'],
     [ApiProblemDetailsCode.Estimate_item_name_invalid, 'Keep the item name on one line.'],

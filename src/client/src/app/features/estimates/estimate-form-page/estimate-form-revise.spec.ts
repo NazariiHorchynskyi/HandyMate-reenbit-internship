@@ -9,7 +9,7 @@ import { Observable, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   EstimateStatus,
   JobResponse,
@@ -24,7 +24,8 @@ import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { EstimateService } from '../estimate.service';
-import { EstimateSheet } from '../estimate-sheet/estimate-sheet';
+import { DocumentFormService } from '../../../shared/documents/document-form.service';
+import { DocumentSheet } from '../../../shared/documents/document-sheet/document-sheet';
 import { ESTIMATES_ROUTES } from '../estimates.routes';
 import {
   EstimatesHost,
@@ -64,6 +65,17 @@ function problem(status: number, code: ApiProblemDetailsCode): unknown {
 }
 
 /** What the server sends for an Estimate that is not Not approved: `400 validation.failed` with the code on `id`. */
+/** What the server sends for an Estimate whose Job has an Invoice (Design Note 5.1-T1): `estimate.invoiced` on `id`. */
+function invoiced(): unknown {
+  return {
+    type: 't',
+    title: 'x',
+    status: 400,
+    code: ApiProblemDetailsCode.Validation_failed,
+    errors: [{ field: 'id', code: ApiFieldErrorCode.Estimate_invoiced }],
+  };
+}
+
 function notRevisable(): unknown {
   return {
     type: 't',
@@ -88,14 +100,14 @@ function rejected(more: Partial<EstimateResponse> = {}): EstimateResponse {
   };
 }
 
-describe('EstimateFormPage in revise mode', () => {
+describe('DocumentFormPage in revise mode', () => {
   let harness: RouterTestingHarness;
   let revise: ReturnType<
     typeof vi.fn<
       (
         id: string,
         version: number,
-        items: readonly CreateEstimateItemRequest[],
+        items: readonly LineItemRequest[],
       ) => Observable<EstimateResponse>
     >
   >;
@@ -132,7 +144,7 @@ describe('EstimateFormPage in revise mode', () => {
           },
         ]),
         {
-          provide: EstimateService,
+          provide: DocumentFormService,
           useValue: {
             create: vi.fn(),
             update,
@@ -143,6 +155,8 @@ describe('EstimateFormPage in revise mode', () => {
             profile: readProfile,
           },
         },
+        // The form's calls; the Estimate screen it opens after Save reads through the same stub.
+        { provide: EstimateService, useExisting: DocumentFormService },
         {
           provide: JobService,
           useValue: { get: vi.fn((): Observable<JobResponse> => of(estimateJob())) },
@@ -222,8 +236,8 @@ describe('EstimateFormPage in revise mode', () => {
   }
 
   async function changeQuantity(): Promise<void> {
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
     const [first, ...rest] = sheet.items();
     sheet.items.set([{ ...first, quantity: first.quantity + 1 }, ...rest]);
     await settle();
@@ -360,6 +374,18 @@ describe('EstimateFormPage in revise mode', () => {
     expect(revise).toHaveBeenCalledOnce();
   });
 
+  it('estimate.invoiced closes the form to the Estimate screen with no banner', async () => {
+    revise.mockReturnValueOnce(throwError(() => invoiced()));
+    await openRevise();
+
+    await tap(save(), 'Save');
+    await settleAfterBack();
+
+    expect(url()).toBe(ESTIMATE_URL);
+    expect(text(root())).not.toContain("Couldn't save");
+    expect(revise).toHaveBeenCalledOnce();
+  });
+
   it('a 409 shows the conflict banner; Reload reads again, drops the typing and closes the banner', async () => {
     revise.mockReturnValueOnce(
       throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
@@ -376,8 +402,8 @@ describe('EstimateFormPage in revise mode', () => {
     expect(text(root())).not.toContain('changed on another device');
     expect(url()).toBe(REVISE_URL);
     expect(isInactive(save())).toBe(false);
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
     expect(sheet.items()[0].quantity).toBe(1);
   });
 
@@ -398,8 +424,8 @@ describe('EstimateFormPage in revise mode', () => {
 
   it('with no rows Save is inactive, though revise ignores the changes', async () => {
     await openRevise();
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
     sheet.items.set([]);
     await settle();
 
@@ -422,8 +448,8 @@ describe('EstimateFormPage in revise mode', () => {
 
     expect(url()).toBe(REVISE_URL);
     expect(isInactive(save())).toBe(false);
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
     expect(sheet.items()[0].quantity).toBe(2);
     expect(revise).not.toHaveBeenCalled();
   });

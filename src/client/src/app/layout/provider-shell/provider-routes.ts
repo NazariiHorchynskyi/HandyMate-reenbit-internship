@@ -76,6 +76,12 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
     loadChildren: () =>
       import('../../features/estimates/estimates.routes').then((m) => m.ESTIMATES_ROUTES),
   },
+  // The Invoice screens of a Job (Design Note 5.1-T2, decision 3), as the Estimate screens above.
+  {
+    path: 'jobs/:jobId/invoices',
+    loadChildren: () =>
+      import('../../features/invoices/invoices.routes').then((m) => m.INVOICES_ROUTES),
+  },
   {
     path: 'jobs',
     data: { tab: { label: 'Jobs', icon: 'jobs', order: 2 } },
@@ -103,8 +109,8 @@ export const PROVIDER_ROUTES: readonly ProviderRoute[] = [
     title: 'New estimate',
     data: { fullScreen: true, fromList: true },
     loadComponent: () =>
-      import('../../features/estimates/estimate-form-page/estimate-form-page').then(
-        (m) => m.EstimateFormPage,
+      import('../../shared/documents/document-form-page/document-form-page').then(
+        (m) => m.DocumentFormPage,
       ),
   },
   {

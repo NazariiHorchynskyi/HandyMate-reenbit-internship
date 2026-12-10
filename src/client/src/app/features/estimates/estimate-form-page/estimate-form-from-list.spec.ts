@@ -9,7 +9,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   ApiFieldErrorCode,
   ApiProblemDetailsCode,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   JobListResponse,
   ProviderProfileResponse,
@@ -23,8 +23,9 @@ import { JobListService } from '../../../shared/jobs/job-list.service';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { jobListItem, jobListVisit } from '../../jobs/jobs.testing';
 import { EstimateService } from '../estimate.service';
-import { EstimateSheet } from '../estimate-sheet/estimate-sheet';
-import { EstimateLineItem } from '../estimate-views';
+import { DocumentFormService } from '../../../shared/documents/document-form.service';
+import { DocumentSheet } from '../../../shared/documents/document-sheet/document-sheet';
+import { DocumentLineItem } from '../../../shared/documents/document-views';
 import {
   CATALOG_ITEMS,
   EstimatesHost,
@@ -75,10 +76,7 @@ const DECK = jobListItem('Deck board repair', {
 });
 const TAKEN = jobListItem('Kitchen faucet replacement', { id: 'j-taken', hasEstimate: true });
 
-type Create = (
-  jobId: string,
-  items: readonly CreateEstimateItemRequest[],
-) => Observable<EstimateResponse>;
+type Create = (jobId: string, items: readonly LineItemRequest[]) => Observable<EstimateResponse>;
 
 /** The Estimates list's route lets the router in (a guard that says no stands for a navigation that does not happen). */
 let listOpens: boolean;
@@ -101,7 +99,7 @@ function problem(status: number, code: ApiProblemDetailsCode, jobIdCode?: ApiFie
   };
 }
 
-describe('EstimateFormPage from the Estimates list', () => {
+describe('DocumentFormPage from the Estimates list', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
   let create: ReturnType<typeof vi.fn<Create>>;
@@ -137,9 +135,11 @@ describe('EstimateFormPage from the Estimates list', () => {
           },
         ]),
         {
-          provide: EstimateService,
+          provide: DocumentFormService,
           useValue: { create, job: readJob, profile: readProfile, get: vi.fn() },
         },
+        // The form's calls; the Estimate screen it opens after Save reads through the same stub.
+        { provide: EstimateService, useExisting: DocumentFormService },
         { provide: JobListService, useValue: { list: readJobs } },
         {
           provide: CatalogItemService,
@@ -251,16 +251,16 @@ describe('EstimateFormPage from the Estimates list', () => {
     );
   }
 
-  async function giveItems(items: readonly EstimateLineItem[] = LINE_ITEMS): Promise<void> {
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet));
+  async function giveItems(items: readonly DocumentLineItem[] = LINE_ITEMS): Promise<void> {
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet));
     expect(sheet, 'the Estimate sheet on the form').not.toBeNull();
-    (sheet.componentInstance as EstimateSheet).items.set(items);
+    (sheet.componentInstance as DocumentSheet).items.set(items);
     await settle();
   }
 
   function itemNames(): string[] {
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet));
-    return (sheet.componentInstance as EstimateSheet).items().map((item) => item.name);
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet));
+    return (sheet.componentInstance as DocumentSheet).items().map((item) => item.name);
   }
 
   function routeData(): Record<string, unknown> {
@@ -274,7 +274,7 @@ describe('EstimateFormPage from the Estimates list', () => {
   /** The For card, found by its heading. */
   function forCard(): HTMLElement | null {
     return (
-      [...root().querySelectorAll<HTMLElement>('app-estimate-sheet section')].find(
+      [...root().querySelectorAll<HTMLElement>('app-document-sheet section')].find(
         (section) => accessibleName(section) === 'For',
       ) ?? null
     );

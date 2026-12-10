@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { REVISE_DATA_KEY } from './estimate-views';
+import { REVISE_DATA_KEY } from '../../shared/documents/document-views';
 
 /**
  * The Estimate screens of one Job, lazy-loaded at `/jobs/:jobId/estimates` (Design Note 4.1-T2 build, decision 1):
@@ -14,21 +14,27 @@ export const ESTIMATES_ROUTES: Routes = [
     title: 'New estimate',
     data: { fullScreen: true },
     loadComponent: () =>
-      import('./estimate-form-page/estimate-form-page').then((m) => m.EstimateFormPage),
+      import('../../shared/documents/document-form-page/document-form-page').then(
+        (m) => m.DocumentFormPage,
+      ),
   },
   {
     path: ':id/edit',
     title: 'Edit estimate',
     data: { fullScreen: true },
     loadComponent: () =>
-      import('./estimate-form-page/estimate-form-page').then((m) => m.EstimateFormPage),
+      import('../../shared/documents/document-form-page/document-form-page').then(
+        (m) => m.DocumentFormPage,
+      ),
   },
   {
     path: ':id/revise',
     title: 'Revise estimate',
     data: { fullScreen: true, [REVISE_DATA_KEY]: true },
     loadComponent: () =>
-      import('./estimate-form-page/estimate-form-page').then((m) => m.EstimateFormPage),
+      import('../../shared/documents/document-form-page/document-form-page').then(
+        (m) => m.DocumentFormPage,
+      ),
   },
   {
     path: ':id',

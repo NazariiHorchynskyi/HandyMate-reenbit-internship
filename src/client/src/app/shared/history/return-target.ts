@@ -1,3 +1,5 @@
+import { jobUrlOf } from '../jobs/job-url';
+
 /**
  * Where a screen opened from another feature returns to, with the word of its worded back (Design Note 4.3-T2 tests,
  * decision 4): the new Estimate form opens Tax & Time zone with `{ label: 'Estimate', url }`, and the settings page
@@ -34,4 +36,9 @@ function isAppPath(url: string): boolean {
 /** The router state that passes `target` on to the next screen: what `returnTargetOf` reads. */
 export function returnStateOf(target: ReturnTarget): Record<string, ReturnTarget> {
   return { [RETURN_TARGET_KEY]: target };
+}
+
+/** The return target the screen was opened with, else the Job of the URL as "Job" (Design Note 4.4-T2, decision 3). */
+export function originOf(state: unknown, jobId: string): ReturnTarget {
+  return returnTargetOf(state) ?? { label: 'Job', url: jobUrlOf(jobId) };
 }

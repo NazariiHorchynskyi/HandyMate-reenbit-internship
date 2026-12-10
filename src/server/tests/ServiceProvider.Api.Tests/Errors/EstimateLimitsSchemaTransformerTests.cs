@@ -19,7 +19,7 @@ public sealed class EstimateLimitsSchemaTransformerTests
         using var json = JsonDocument.Parse(document);
         var schemas = json.RootElement.GetProperty("components").GetProperty("schemas");
         var items = schemas.GetProperty("CreateEstimateRequest").GetProperty("properties").GetProperty("items");
-        var quantity = schemas.GetProperty("CreateEstimateItemRequest").GetProperty("properties").GetProperty("quantity");
+        var quantity = schemas.GetProperty("LineItemRequest").GetProperty("properties").GetProperty("quantity");
         Assert.Equal(1, items.GetProperty("minItems").GetInt32());
         Assert.Equal(EstimateRules.MaxItems, items.GetProperty("maxItems").GetInt32());
         Assert.Equal(1, quantity.GetProperty("minimum").GetInt32());
@@ -31,7 +31,8 @@ public sealed class EstimateLimitsSchemaTransformerTests
     [Theory]
     [InlineData("UpdateEstimateRequest")]
     [InlineData("ReviseEstimateRequest")]
-    public async Task The_edit_and_the_revise_publish_1_to_20_items_as_the_create(string schema)
+    [InlineData("CreateInvoiceRequest")]
+    public async Task The_edit_the_revise_and_the_Invoice_create_publish_1_to_20_items_as_the_Estimate_create(string schema)
     {
         using var factory = new ApiFactory("Development");
         using var client = factory.CreateClient();

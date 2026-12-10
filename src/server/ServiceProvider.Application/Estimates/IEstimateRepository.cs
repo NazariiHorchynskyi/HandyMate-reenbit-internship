@@ -1,11 +1,10 @@
-﻿using ServiceProvider.Domain.Customers;
-using ServiceProvider.Domain.Estimates;
+﻿using ServiceProvider.Domain.Estimates;
 
 namespace ServiceProvider.Application.Estimates;
 
 /// <summary>
-/// Finds (with its Line items), adds and removes an Estimate, and saves. The Job and the Provider are loaded through <c>IJobRepository</c> and
-/// <c>IProviderRepository</c>, which share the Estimate repository's unit of work, so one save writes all three.
+/// Finds (with its Line items), adds and removes an Estimate, and saves. The Job, the Provider and the Customer are loaded through <c>IJobRepository</c>,
+/// <c>IProviderRepository</c> and <c>ICustomerRepository</c>, which share the Estimate repository's unit of work, so one save writes them all.
 /// </summary>
 public interface IEstimateRepository
 {
@@ -17,8 +16,8 @@ public interface IEstimateRepository
     /// <summary>Marks the Estimate for deletion; the next save deletes it with its Line items.</summary>
     void Remove(Estimate estimate);
 
-    /// <summary>The Job's Customer, tracked, through the isolation filter; archived Customers count.</summary>
-    Task<Customer?> FindCustomerAsync(Guid customerId, CancellationToken cancellationToken);
+    /// <summary>Whether the Job has an Invoice, through the isolation filter (Design Note 5.1-T1): the Estimate is locked while it does.</summary>
+    Task<bool> JobHasInvoiceAsync(Guid jobId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Saves everything tracked. On <see cref="EstimateSaveResult.ChangedElsewhere"/> (the Provider's or the Estimate's version changed after it was loaded) or

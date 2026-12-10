@@ -34,6 +34,7 @@ import {
 } from '../../../api/generated/api-client';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
 import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
+import { canAddInvoice } from '../../../shared/invoices/invoice-rules';
 import { APP_HISTORY } from '../../../shared/history/app-history';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
@@ -49,6 +50,7 @@ import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { EstimatePart } from '../estimate-part/estimate-part';
+import { InvoicePart } from '../invoice-part/invoice-part';
 import { Spinner } from '../../../shared/ui/spinner/spinner';
 import { JobCard } from '../job-card/job-card';
 import { JobCustomerPart } from '../job-customer-part/job-customer-part';
@@ -123,8 +125,10 @@ type Attempt =
  * The Visits are `readOnly` for a Completed or Canceled Job.
  *
  * The Estimate part comes after Visits (Design Note 4.1-T2 build, decision 6): **Add estimate** (only when
- * `canAddEstimate`: an Active Job with no Estimate, Design Note 4.5-T1) opens `estimates/new` of this Job, the
- * Estimate's row opens `estimates/{id}`, both as new history entries.
+ * `canAddEstimate`: an Active Job with no Estimate and no Invoice, Design Notes 4.5-T1 and 5.2-T2) opens
+ * `estimates/new` of this Job, the Estimate's row opens `estimates/{id}`, both as new history entries. The Invoice
+ * part follows it (Design Note 5.2-T2): **Add invoice** (only when `canAddInvoice`: an Active Job with no Estimate and
+ * no Invoice) opens `invoices/new`, the Invoice's row `invoices/{id}`.
  *
  * **Add visit** and a Visit card open the Visit sheet over the screen (Design Note 3.3-T3): `canDelete` with more
  * than one Visit, `locked` for a Job that is not Active, never `unsaved`, so a Visit that is over is view only. The
@@ -172,6 +176,7 @@ type Attempt =
     Banner,
     ConfirmDialog,
     EstimatePart,
+    InvoicePart,
     JobCard,
     JobCustomerPart,
     JobForm,
@@ -205,6 +210,7 @@ export class JobPage {
   private readonly jobForm = viewChild<JobForm>('jobForm');
 
   protected readonly canAddEstimate = canAddEstimate;
+  protected readonly canAddInvoice = canAddInvoice;
   protected readonly notFoundText = JOB_NOT_FOUND_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
   protected readonly conflictText = errorMessageFor(
@@ -632,22 +638,54 @@ export class JobPage {
     this.focusAfterRead = this.job.reload();
   }
 
-  /** **Add estimate**: the new Estimate form of this Job. */
+  /**
+   * **Add estimate**: the new Estimate form of this Job. Nothing while the Job is read again or an action is on its way
+   * (`busy`), as **Add invoice** and the Job menu: the form would open on a Job that is about to change.
+   */
   protected addEstimate(): void {
+    if (this.busy()) {
+      return;
+    }
     void this.router.navigate(['estimates', 'new'], { relativeTo: this.route });
+  }
+
+  /**
+   * **Add invoice**: the new Invoice form of this Job. Nothing while the Job is read again or an action is on its way
+   * (`busy`), as the Job menu: the form would open on a Job that is about to change.
+   */
+  protected addInvoice(): void {
+    if (this.busy()) {
+      return;
+    }
+    void this.router.navigate(['invoices', 'new'], { relativeTo: this.route });
   }
 
   /** The Estimate's row: its screen. */
   protected openEstimate(): void {
     const estimate = this.job.value()?.estimate;
     if (estimate) {
-      // The Estimate screen passes this on to its edit form, where Delete returns to.
-      const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
-      void this.router.navigate(['estimates', estimate.id], {
-        relativeTo: this.route,
-        state: returnStateOf(target),
-      });
+      this.openDocument('estimates', estimate.id);
     }
+  }
+
+  /** The Invoice's row: its screen, which returns here. */
+  protected openInvoice(): void {
+    const invoice = this.job.value()?.invoice;
+    if (invoice) {
+      this.openDocument('invoices', invoice.id);
+    }
+  }
+
+  /**
+   * The screen of a document of this Job (`estimates/{id}` or `invoices/{id}`), as a new history entry. It passes on
+   * the return target "‹ Job" (this URL), which the Estimate screen hands on to its edit form, where Delete returns to.
+   */
+  private openDocument(segment: 'estimates' | 'invoices', id: string): void {
+    const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
+    void this.router.navigate([segment, id], {
+      relativeTo: this.route,
+      state: returnStateOf(target),
+    });
   }
 
   /** **Back to job**, the scrim, Esc, ✕ or a swipe down. */

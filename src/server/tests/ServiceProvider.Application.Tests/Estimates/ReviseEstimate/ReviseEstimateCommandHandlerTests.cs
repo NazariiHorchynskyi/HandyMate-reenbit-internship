@@ -136,6 +136,32 @@ public sealed class ReviseEstimateCommandHandlerTests
     }
 
     [Fact]
+    public async Task A_Not_approved_Estimate_whose_Job_has_an_Invoice_is_invoiced_on_id_before_the_items_are_checked()
+    {
+        _repository.JobHasInvoiceAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _handler.HandleAsync(new ReviseEstimateCommand(Guid.NewGuid(), [], 1), CancellationToken.None);
+
+        Assert.Equal(ReviseEstimateStatus.Invalid, result.Status);
+        Assert.Equal([new EstimateError(EstimateErrorCodes.Invoiced, "id")], result.Errors);
+        await _repository.Received(1).JobHasInvoiceAsync(_estimate.JobId, Arg.Any<CancellationToken>());
+        Assert.Equal((EstimateStatus.NotApproved, 1), (_estimate.Status, _estimate.Version));
+        await _repository.DidNotReceiveWithAnyArgs().SaveChangesAsync(default);
+    }
+
+    [Fact]
+    public async Task An_Estimate_that_is_not_Not_approved_stays_not_revisable_when_its_Job_has_an_Invoice()
+    {
+        _status = EstimateStatus.Approved;
+        _repository.JobHasInvoiceAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(true);
+
+        var result = await _handler.HandleAsync(new ReviseEstimateCommand(Guid.NewGuid(), [], 1), CancellationToken.None);
+
+        Assert.Equal([new EstimateError(EstimateErrorCodes.NotRevisable, "id")], result.Errors);
+        await _repository.DidNotReceiveWithAnyArgs().JobHasInvoiceAsync(default, default);
+    }
+
+    [Fact]
     public async Task No_items_and_too_many_items_are_reported_alone_on_items()
     {
         var none = await _handler.HandleAsync(new ReviseEstimateCommand(Guid.NewGuid(), [], 1), CancellationToken.None);

@@ -233,7 +233,7 @@ describe('CustomerEstimatePage', () => {
     it('shows each row as its unit price × its quantity, with no status chip', async () => {
       await open();
 
-      const rows = [...root().querySelectorAll('app-estimate-line')].map((row) => text(row));
+      const rows = [...root().querySelectorAll('app-document-line')].map((row) => text(row));
       expect(rows).toHaveLength(3);
       expect(rows[0]).toContain('$65.00 × 1');
       expect(rows[1]).toContain('$120.00 × 1');
@@ -1093,7 +1093,7 @@ describe('CustomerEstimatePage', () => {
       await open();
 
       expect(text(root())).toBe(EXPIRED);
-      expect(root().querySelector('app-estimate-sheet')).toBeNull();
+      expect(root().querySelector('app-document-sheet')).toBeNull();
       expect(root().querySelectorAll('button, a')).toHaveLength(0);
     });
 
@@ -1111,7 +1111,7 @@ describe('CustomerEstimatePage', () => {
       await open();
 
       expect(text(root())).toBe(CANCELED);
-      expect(root().querySelector('app-estimate-sheet')).toBeNull();
+      expect(root().querySelector('app-document-sheet')).toBeNull();
       expect(root().querySelectorAll('button, a')).toHaveLength(0);
     });
 
@@ -1144,7 +1144,7 @@ describe('CustomerEstimatePage', () => {
         const whole = text(root());
         expect(whole).toContain("Couldn't load.");
         expect(whole).toContain('Check your signal and try again.');
-        expect(root().querySelector('app-estimate-sheet')).toBeNull();
+        expect(root().querySelector('app-document-sheet')).toBeNull();
         expect(answerButtons()).toEqual([]);
 
         await tap(controlsNamed(root(), 'Try again')[0], 'Try again');
@@ -1370,7 +1370,7 @@ describe('CustomerEstimatePage', () => {
       await tap(controlsNamed(root(), 'Refresh')[0], 'Refresh');
 
       expect(text(root())).toBe(card);
-      expect(root().querySelector('app-estimate-sheet')).toBeNull();
+      expect(root().querySelector('app-document-sheet')).toBeNull();
     });
 
     it('keeps "This estimate was canceled." when a check ends the page while Refresh is reading', async () => {

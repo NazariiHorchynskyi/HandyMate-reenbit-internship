@@ -1472,7 +1472,7 @@
           "Estimates"
         ],
         "summary": "Makes the Draft Estimate of a Job of the signed-in Provider from its Line items (Story 4.1).",
-        "description": "The answer is `201` with the Estimate (`status` `Draft`, `version` 0, the next number of the Provider such as `E-0001`, `createdOn` today in the Provider's time zone, the Customer's name and first phone and the Job's address copied, the items in the order sent, the `company` block read live from the profile, and the stored money: `subtotal` (the sum of unit price times quantity), `taxName`, `taxRate` and `tax` (the Provider's Tax settings copied at this moment, the tax rounded half-up to the cent and counted on the Taxable items only) and `total` = subtotal plus tax; with no Taxable item `taxName`, `taxRate` and `tax` are null and `total` equals `subtotal`) and its address in `Location`. A Job has at most one Estimate. The checks run in this order: a missing or another Provider's Job is `404 resource.not_found`; a Canceled Job is `400 validation.failed` with `job.locked` on `jobId`; a Completed Job is `job.completed_locked` on `jobId`; a Job that already has an Estimate, or a second tap on the same Job, is `409 estimate.already_exists`; a Job that has an Invoice (from Epic 5; no Job has an Invoice yet) is `400 validation.failed` with `job.invoiced` on `jobId`, and nothing is saved and no number is used; no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (`estimate.item_*` codes: quantity 1 to 999, unit price 0 to 999999.99 with at most 2 decimals, name trimmed on one line up to 100 characters), and nothing is saved; last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 (not set up, or 0%) is `estimate.tax_rate_required` on `items` (\"Set up your tax rate in Settings.\"), and nothing is saved and no number is used; with no Taxable item and a rate of 0 the Estimate is saved. A save that lost to another change of the Provider (a profile edit, or another Estimate made at the same moment) is `409 resource.changed_elsewhere` and is not repeated, so the client reads again; a double tap is still `estimate.already_exists`; the number is not used by a save that failed. Making an Estimate does not change the Job's `version`.",
+        "description": "The answer is `201` with the Estimate (`status` `Draft`, `version` 0, the next number of the Provider such as `E-0001`, `createdOn` today in the Provider's time zone, the Customer's name and first phone and the Job's address copied, the items in the order sent, the `company` block read live from the profile, and the stored money: `subtotal` (the sum of unit price times quantity), `taxName`, `taxRate` and `tax` (the Provider's Tax settings copied at this moment, the tax rounded half-up to the cent and counted on the Taxable items only) and `total` = subtotal plus tax; with no Taxable item `taxName`, `taxRate` and `tax` are null and `total` equals `subtotal`) and its address in `Location`. A Job has at most one Estimate. The checks run in this order: a missing or another Provider's Job is `404 resource.not_found`; a Canceled Job is `400 validation.failed` with `job.locked` on `jobId`; a Completed Job is `job.completed_locked` on `jobId`; a Job that already has an Estimate, or a second tap on the same Job, is `409 estimate.already_exists`; a Job that has an Invoice is `400 validation.failed` with `job.invoiced` on `jobId`, and nothing is saved and no number is used (an Invoice saved at the same moment gives the same answer); no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (`estimate.item_*` codes: quantity 1 to 999, unit price 0 to 999999.99 with at most 2 decimals, name trimmed on one line up to 100 characters), and nothing is saved; last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 (not set up, or 0%) is `estimate.tax_rate_required` on `items` (\"Set up your tax rate in Settings.\"), and nothing is saved and no number is used; with no Taxable item and a rate of 0 the Estimate is saved. A save that lost, because the Provider or the Job changed after it was read (a profile edit, or another Estimate made at the same moment), is told by reading the Job again, in this order: gone is `404 resource.not_found`; Canceled is `400 validation.failed` with `job.locked` on `jobId`; Completed is `job.completed_locked` on `jobId`; an Invoice that won is `job.invoiced` on `jobId`; a double tap, or an Estimate that won, is still `409 estimate.already_exists`; otherwise `409 resource.changed_elsewhere` (for example a Visit or the description edited on another device at the same moment), which is not repeated, so the client reads again; the number is not used by a save that failed. The save checks the Job's `version` but does not raise it, so making an Estimate does not change the Job's `version`.",
         "operationId": "CreateEstimate",
         "parameters": [
           {
@@ -1708,7 +1708,7 @@
           "Estimates"
         ],
         "summary": "Replaces the Line items of a Draft Estimate of the signed-in Provider and works out the tax and totals again (Story 4.4).",
-        "description": "Send the full list of `items` and the `version` last read. The answer is `200` with the Estimate read back (the same body as the read): the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), `subtotal`, `tax` and `total` worked out as for a new Estimate, and `version` raised by 1; the number, `createdOn`, the Customer's name and phone, the address, the Job and `status` do not change, and neither does any number of the Provider. The checks run in this order: a missing or another Provider's Estimate is `404 resource.not_found`; a `version` older than the Estimate's is `409 resource.changed_elsewhere`; an Estimate that is not a Draft (Approved, Not approved or Canceled) is `400 validation.failed` with `estimate.not_draft` on `id` (the Estimate's state: the client reads it again); no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (the rules of a new Estimate); last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 is `estimate.tax_rate_required` on `items`. Nothing is saved on an error and the old items stay. A body without `version`, or with it as text, is `400 validation.failed` without field errors. A save that lost a race with another change of the Estimate is `409 resource.changed_elsewhere` and is not repeated.",
+        "description": "Send the full list of `items` and the `version` last read. The answer is `200` with the Estimate read back (the same body as the read): the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), `subtotal`, `tax` and `total` worked out as for a new Estimate, and `version` raised by 1; the number, `createdOn`, the Customer's name and phone, the address, the Job and `status` do not change, and neither does any number of the Provider. The checks run in this order: a missing or another Provider's Estimate is `404 resource.not_found`; a `version` older than the Estimate's is `409 resource.changed_elsewhere`; an Estimate that is not a Draft (Approved, Not approved or Canceled) is `400 validation.failed` with `estimate.not_draft` on `id` (the Estimate's state: the client reads it again); a Draft whose Job has an Invoice (after Cancel job and Move to Active) is `400 validation.failed` with `estimate.invoiced` on `id`; no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (the rules of a new Estimate); last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 is `estimate.tax_rate_required` on `items`. Nothing is saved on an error and the old items stay. A body without `version`, or with it as text, is `400 validation.failed` without field errors. A save that lost a race with another change of the Estimate is `409 resource.changed_elsewhere` and is not repeated.",
         "operationId": "UpdateEstimate",
         "parameters": [
           {
@@ -1819,7 +1819,7 @@
           "Estimates"
         ],
         "summary": "Deletes a Draft Estimate of the signed-in Provider with its Line items, for good (Story 4.4).",
-        "description": "Send the `version` last read as a query parameter; a missing or non-numeric one is `400 validation.failed` without field errors. The answer is `204`; the Estimate and its Line items are deleted in one save, the Job has no Estimate any more and can get a new one, and the Estimate number is never used again. A `version` older than the Estimate's is `409 resource.changed_elsewhere`, answered before the status; an Estimate that is not a Draft is `400 validation.failed` with `estimate.not_draft` on `id`; nothing is deleted. A save that lost a race with another change returns `409 resource.changed_elsewhere`, unless the Estimate is gone by then (`204`); a repeated DELETE after success is `404`. An Estimate that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`.",
+        "description": "Send the `version` last read as a query parameter; a missing or non-numeric one is `400 validation.failed` without field errors. The answer is `204`; the Estimate and its Line items are deleted in one save, the Job has no Estimate any more and can get a new one, and the Estimate number is never used again. A `version` older than the Estimate's is `409 resource.changed_elsewhere`, answered before the status; an Estimate that is not a Draft is `400 validation.failed` with `estimate.not_draft` on `id`, then a Draft whose Job has an Invoice is `estimate.invoiced` on `id`; nothing is deleted. A save that lost a race with another change returns `409 resource.changed_elsewhere`, unless the Estimate is gone by then (`204`); a repeated DELETE after success is `404`. An Estimate that does not exist, was already deleted, or belongs to another Provider returns the same `404 resource.not_found`.",
         "operationId": "DeleteEstimate",
         "parameters": [
           {
@@ -1997,7 +1997,7 @@
           "Estimates"
         ],
         "summary": "Revises a Not approved Estimate of the signed-in Provider: replaces its Line items and makes it a Draft with a working link again (Story 4.11).",
-        "description": "Send the full list of `items` and the `version` last read. The Customer did not approve the Estimate; the Provider changes it and sends it again. The answer is `200` with the Estimate read back (the same body as the read): `status` `Draft`, the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), `subtotal`, `tax` and `total` worked out as for a new Estimate, `notApprovedOn` and `customerComment` null, the same `link` working again with `linkExpiresAt` 7 × 24 hours from now (even when the old link still worked), and `version` raised by 1, so the Customer's open page reloads; the number, `createdOn`, the Customer's name and phone, the address and the Job do not change. The same items as stored are allowed and send the same price again. The checks run in this order: a missing or another Provider's Estimate is `404 resource.not_found`; a `version` that is not the Estimate's is `409 resource.changed_elsewhere`; an Estimate that is not Not approved (a Draft, Approved or Canceled) is `400 validation.failed` with `estimate.not_revisable` on `id` (the Estimate's state: the client reads it again); no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (the rules of a new Estimate); last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 is `estimate.tax_rate_required` on `items`. Nothing is saved on an error. A body without `version`, or with it as text, is `400 validation.failed` without field errors. A save that lost a race with another change of the Estimate is `409 resource.changed_elsewhere` and is not repeated. Nothing is sent to the Customer.",
+        "description": "Send the full list of `items` and the `version` last read. The Customer did not approve the Estimate; the Provider changes it and sends it again. The answer is `200` with the Estimate read back (the same body as the read): `status` `Draft`, the items in the order sent with new ids, the tax name and rate copied from the Provider's current Tax settings (null with no Taxable item), `subtotal`, `tax` and `total` worked out as for a new Estimate, `notApprovedOn` and `customerComment` null, the same `link` working again with `linkExpiresAt` 7 × 24 hours from now (even when the old link still worked), and `version` raised by 1, so the Customer's open page reloads; the number, `createdOn`, the Customer's name and phone, the address and the Job do not change. The same items as stored are allowed and send the same price again. The checks run in this order: a missing or another Provider's Estimate is `404 resource.not_found`; a `version` that is not the Estimate's is `409 resource.changed_elsewhere`; an Estimate that is not Not approved (a Draft, Approved or Canceled) is `400 validation.failed` with `estimate.not_revisable` on `id` (the Estimate's state: the client reads it again); an Estimate whose Job has an Invoice is `400 validation.failed` with `estimate.invoiced` on `id`; no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (the rules of a new Estimate); last, when every item field is valid, a Taxable Line item while the Provider's tax rate is 0 is `estimate.tax_rate_required` on `items`. Nothing is saved on an error. A body without `version`, or with it as text, is `400 validation.failed` without field errors. A save that lost a race with another change of the Estimate is `409 resource.changed_elsewhere` and is not repeated. Nothing is sent to the Customer.",
         "operationId": "ReviseEstimate",
         "parameters": [
           {
@@ -2135,6 +2135,192 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/jobs/{jobId}/invoices": {
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Makes the Pending Invoice of a Job of the signed-in Provider directly from its Line items, with no Estimate (Story 5.2).",
+        "description": "The answer is `201` with the Invoice read back (the body of `GET /api/invoices/{id}`: `status` `Pending`, `version` 0, the next Invoice number of the Provider such as `I-0001`, `createdOn` today in the Provider's time zone, the Customer's name and first phone and the Job's address copied, the items in the order sent, and the stored money: `subtotal`, `taxName`, `taxRate` and `tax` (the Provider's Tax settings copied at this moment, the tax rounded half-up to the cent and counted on the Taxable items only) and `total` = subtotal plus tax; with no Taxable item `taxName`, `taxRate` and `tax` are null) and its address in `Location`. A Job has at most one Invoice, and none when it has an Estimate. The checks run in this order, all `400 validation.failed` unless noted (`404` and `409` as shown): a missing or another Provider's Job is `404 resource.not_found`; a Canceled Job is `job.locked` on `jobId`; a Completed Job is `job.completed_locked` on `jobId`; a Job that has an Estimate of any status is `invoice.estimate_exists` on `jobId`; a Job that already has an Invoice, or a second tap on the same Job, is `409 invoice.already_exists`; no Line item is `estimate.items_required` on `items`; more than 20 is `estimate.too_many_items` on `items`, without item field errors; then every bad Line item field is reported at once on `items[i].field` (the `estimate.item_*` codes of an Estimate's items, which an Invoice keeps); last, a Taxable Line item while the Provider's tax rate is 0 is `estimate.tax_rate_required` on `items`. Nothing is saved and no number is used on an error. A save that lost, because the Provider or the Job changed after it was read (or another save made a number at the same moment), is told by reading the Job again, in this order: gone is `404 resource.not_found`; Canceled is `400 validation.failed` with `job.locked` on `jobId`; Completed is `job.completed_locked` on `jobId`; an Estimate that won is `invoice.estimate_exists`; an Invoice that won is `409 invoice.already_exists`; otherwise `409 resource.changed_elsewhere` (for example a Visit or the description edited on another device at the same moment); it is not repeated. The save checks the Job's `version` but does not raise it, so making an Invoice does not change the Job's `version`.",
+        "operationId": "CreateInvoice",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvoiceRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvoiceRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvoiceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/invoices/{id}": {
+      "get": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Returns one Invoice with its Line items; only the signed-in Provider's own Invoices (Story 5.1).",
+        "description": "The stored copy of the approved Estimate: the number, the status, the day it was made in the Provider's time zone, the Job, the Customer's name and phone, the address, the Line items in the order entered, the tax name and rate, the subtotal, tax and total, and the version. \"Due on receipt\" is screen text. Another Provider's Invoice returns the same `404 resource.not_found` as an id that does not exist. An id that is not a GUID matches no route (empty `404`).",
+        "operationId": "GetInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4134,8 +4320,8 @@
         "tags": [
           "PublicEstimates"
         ],
-        "summary": "The Customer approves the Estimate from its link (Story 4.8).",
-        "description": "No sign-in; an access token sent along is ignored. The body is `{ version }`, the `version` the page read. The checks run in this order: a badly shaped or unknown token, or a deleted Estimate, is `404 estimate.link_expired` (the same body as the read); a Canceled Estimate is `410 estimate.canceled`; an Estimate already Approved or Not approved is `409 estimate.already_answered` with the saved answer in `answer` (`approvedOn`, `notApprovedOn`, `customerComment`), whatever the version; a Draft whose link has expired is the same `404`; another `version` is `409 resource.changed_elsewhere` (the Provider changed the Estimate: reload it). The answer is `200` with the Customer's view, as the read, with `approvedOn` the Provider's day and `version` raised by 1. Of two answers at once one is saved and the other is `409 estimate.already_answered`. The same rate limit and headers as the reads.",
+        "summary": "The Customer approves the Estimate from its link (Story 4.8); the Job's Pending Invoice is made in the same save (Story 5.1).",
+        "description": "No sign-in; an access token sent along is ignored. The body is `{ version }`, the `version` the page read. The checks run in this order: a badly shaped or unknown token, or a deleted Estimate, is `404 estimate.link_expired` (the same body as the read); a Canceled Estimate is `410 estimate.canceled`; an Estimate already Approved or Not approved is `409 estimate.already_answered` with the saved answer in `answer` (`approvedOn`, `notApprovedOn`, `customerComment`), whatever the version; a Draft whose link has expired is the same `404`; another `version` is `409 resource.changed_elsewhere` (the Provider changed the Estimate: reload it). The answer is `200` with the Customer's view, as the read, with `approvedOn` the Provider's day and `version` raised by 1; the view does not mention the Invoice. The approval also makes the Job's Pending Invoice, a copy of the Estimate with the Provider's next Invoice number (`I-0001`), in the same save; a Job that already has an Invoice keeps it and gets no second one. Of two answers at once one is saved and the other is `409 estimate.already_answered`; a Provider's save at the same moment (a profile or tax change, a new number) makes the approval `409 resource.changed_elsewhere`, and nothing is stored. The same rate limit and headers as the reads.",
         "operationId": "ApprovePublicEstimate",
         "parameters": [
           {
@@ -4674,6 +4860,7 @@
               "estimate.too_many_items",
               "estimate.not_draft",
               "estimate.not_revisable",
+              "estimate.invoiced",
               "estimate.tax_rate_required",
               "estimate.already_exists",
               "estimate.link_expired",
@@ -4690,7 +4877,9 @@
               "estimate.item_type_required",
               "estimate.item_taxable_required",
               "estimate.item_quantity_required",
-              "estimate.item_quantity_out_of_range"
+              "estimate.item_quantity_out_of_range",
+              "invoice.estimate_exists",
+              "invoice.already_exists"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -4801,6 +4990,7 @@
               "estimate.too_many_items",
               "estimate.not_draft",
               "estimate.not_revisable",
+              "estimate.invoiced",
               "estimate.tax_rate_required",
               "estimate.already_exists",
               "estimate.link_expired",
@@ -4817,7 +5007,9 @@
               "estimate.item_type_required",
               "estimate.item_taxable_required",
               "estimate.item_quantity_required",
-              "estimate.item_quantity_out_of_range"
+              "estimate.item_quantity_out_of_range",
+              "invoice.estimate_exists",
+              "invoice.already_exists"
             ],
             "type": "string",
             "description": "Stable machine-readable error code."
@@ -5129,56 +5321,6 @@
         },
         "description": "Body of `POST /api/customers`: a new Customer card. Only the name and the email are required."
       },
-      "CreateEstimateItemRequest": {
-        "required": [
-          "name",
-          "unitPrice",
-          "type",
-          "taxable",
-          "quantity"
-        ],
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "description": "The item name; trimmed, one line, up to 100 characters, any other characters allowed (the My Items rule).",
-            "nullable": true
-          },
-          "unitPrice": {
-            "type": "number",
-            "description": "The Unit price in USD as a JSON number, from 0 to 999999.99 with up to 2 decimal places (the My Items rule).",
-            "format": "double",
-            "nullable": true
-          },
-          "type": {
-            "oneOf": [
-              {
-                "enum": [
-                  null
-                ],
-                "nullable": true
-              },
-              {
-                "$ref": "#/components/schemas/CatalogItemType"
-              }
-            ]
-          },
-          "taxable": {
-            "type": "boolean",
-            "description": "`true` for a taxable item. Tax itself comes with a later story.",
-            "nullable": true
-          },
-          "quantity": {
-            "maximum": 999,
-            "minimum": 1,
-            "type": "integer",
-            "description": "A whole number from 1 to 999, as a JSON number; outside is `estimate.item_quantity_out_of_range`. A value that is not a JSON whole number in the int range (a string, a fraction, 3000000000) makes the whole body unreadable (`validation.failed` without field errors).",
-            "format": "int32",
-            "nullable": true
-          }
-        },
-        "description": "One Line item of a new Estimate. Every field is required."
-      },
       "CreateEstimateRequest": {
         "required": [
           "items"
@@ -5190,13 +5332,32 @@
             "minItems": 1,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CreateEstimateItemRequest"
+              "$ref": "#/components/schemas/LineItemRequest"
             },
             "description": "1 to 20 Line items, in the order to show them. A missing or empty list is `estimate.items_required` and more than 20 is `estimate.too_many_items`, both on `items` without item field errors.",
             "nullable": true
           }
         },
         "description": "Body of `POST /api/jobs/{jobId}/estimates`: the Line items of a new Draft Estimate. No Customer data, address, number, date or status is sent: the server copies the Customer and the Job address and numbers the Estimate."
+      },
+      "CreateInvoiceRequest": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineItemRequest"
+            },
+            "description": "1 to 20 Line items, in the order to show them, with the same fields and rules as the items of an Estimate. A missing or empty list is `estimate.items_required` and more than 20 is `estimate.too_many_items`, both on `items` without item field errors.",
+            "nullable": true
+          }
+        },
+        "description": "Body of `POST /api/jobs/{jobId}/invoices`: the Line items of a new Pending Invoice made without an Estimate. No Customer data, address, number, date or status is sent: the server copies the Customer and the Job address and numbers the Invoice."
       },
       "CreateJobRequest": {
         "required": [
@@ -5947,6 +6108,194 @@
         },
         "description": "One upcoming Visit of the Home screen, in the Provider's local time, without a time zone."
       },
+      "InvoiceItemResponse": {
+        "required": [
+          "id",
+          "name",
+          "unitPrice",
+          "type",
+          "taxable",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Line item id.",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The item name."
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "The Unit price in USD with 2 decimal places. The client formats it.",
+            "format": "double"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CatalogItemType"
+          },
+          "taxable": {
+            "type": "boolean",
+            "description": "`true` for a taxable item."
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "A whole number above 0.",
+            "format": "int32"
+          }
+        },
+        "description": "One Line item of an Invoice, copied from the approved Estimate."
+      },
+      "InvoiceResponse": {
+        "required": [
+          "id",
+          "jobId",
+          "number",
+          "status",
+          "createdOn",
+          "customerName",
+          "customerPhone",
+          "address",
+          "subtotal",
+          "taxName",
+          "taxRate",
+          "tax",
+          "total",
+          "version",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Invoice id.",
+            "format": "uuid"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "The Job of the Invoice.",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "The number in the Provider's Invoice sequence, e.g. `I-0001`."
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvoiceStatus"
+          },
+          "createdOn": {
+            "type": "string",
+            "description": "The day the Invoice was made (the approval day) in the Provider's time zone, e.g. `2026-12-07`.",
+            "format": "date"
+          },
+          "customerName": {
+            "type": "string",
+            "description": "The Customer's name, copied from the Estimate."
+          },
+          "customerPhone": {
+            "type": "string",
+            "description": "The Customer's phone as 10 digits, copied from the Estimate; null when none. The client formats it.",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "description": "The Job's address, copied from the Estimate; null when none.",
+            "nullable": true
+          },
+          "subtotal": {
+            "type": "number",
+            "description": "The subtotal in USD, copied from the Estimate.",
+            "format": "double"
+          },
+          "taxName": {
+            "type": "string",
+            "description": "The tax name, copied from the Estimate; null with no Taxable Line item or no name.",
+            "nullable": true
+          },
+          "taxRate": {
+            "type": "number",
+            "description": "The tax rate in percent, copied from the Estimate, e.g. `8.875`; null with no Taxable Line item.",
+            "format": "double",
+            "nullable": true
+          },
+          "tax": {
+            "type": "number",
+            "description": "The tax in USD, copied from the Estimate; null with no Taxable Line item.",
+            "format": "double",
+            "nullable": true
+          },
+          "total": {
+            "type": "number",
+            "description": "The total in USD, copied from the Estimate.",
+            "format": "double"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The edit-conflict version: 0 for a new Invoice.",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceItemResponse"
+            },
+            "description": "The Line items in the order they were entered in."
+          }
+        },
+        "description": "An Invoice, as `GET /api/invoices/{id}` returns it (Story 5.1): a copy of the approved Estimate, never worked out again."
+      },
+      "InvoiceStatus": {
+        "enum": [
+          "Pending",
+          "Rejected",
+          "Paid",
+          "Canceled"
+        ],
+        "description": "The status of an Invoice (Epic 5, Design Note 5.1-T1): a new one is Pending; Rejected, Paid and Canceled come with later stories."
+      },
+      "InvoiceSummaryResponse": {
+        "required": [
+          "id",
+          "number",
+          "status",
+          "createdOn",
+          "total",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The Invoice id.",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string",
+            "description": "The number in the Provider's Invoice sequence, e.g. `I-0001`."
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvoiceStatus"
+          },
+          "createdOn": {
+            "type": "string",
+            "description": "The day the Invoice was made in the Provider's time zone, e.g. `2026-12-07`.",
+            "format": "date"
+          },
+          "total": {
+            "type": "number",
+            "description": "The stored total in USD, copied from the approved Estimate.",
+            "format": "double"
+          },
+          "version": {
+            "type": "integer",
+            "description": "The edit-conflict version of the Invoice as read now.",
+            "format": "int32"
+          }
+        },
+        "description": "The Invoice of a Job, as `GET /api/jobs/{id}` shows it (Story 5.1)."
+      },
       "JobCustomerResponse": {
         "required": [
           "id",
@@ -6134,7 +6483,8 @@
           "canBeDeleted",
           "hasDraftDocuments",
           "hasExpenses",
-          "estimate"
+          "estimate",
+          "invoice"
         ],
         "type": "object",
         "properties": {
@@ -6189,11 +6539,11 @@
           },
           "canBeDeleted": {
             "type": "boolean",
-            "description": "Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft can (Stories 3.6 and 4.1)."
+            "description": "Whether the Job can be deleted now: only an Active Job whose Estimate, if any, is a Draft and whose Invoice, if any, is Pending can (Stories 3.6, 4.1 and 5.1)."
           },
           "hasDraftDocuments": {
             "type": "boolean",
-            "description": "Whether a delete also removes a Draft Estimate or Invoice; an Invoice comes with Epic 5."
+            "description": "Whether a delete also removes a Draft Estimate or a Pending Invoice (Story 5.1)."
           },
           "hasExpenses": {
             "type": "boolean",
@@ -6211,6 +6561,19 @@
                 "$ref": "#/components/schemas/EstimateSummaryResponse"
               }
             ]
+          },
+          "invoice": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/InvoiceSummaryResponse"
+              }
+            ]
           }
         },
         "description": "A Job, as `POST /api/jobs`, `GET /api/jobs/{id}`, `PUT /api/jobs/{id}` and the status actions return it."
@@ -6222,6 +6585,56 @@
           "Canceled"
         ],
         "description": "The status of a Job (Stories 3.1 and 3.5): a new Job is Active; Completed is set only by the payment (Epic 8) and Canceled by the Provider."
+      },
+      "LineItemRequest": {
+        "required": [
+          "name",
+          "unitPrice",
+          "type",
+          "taxable",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The item name; trimmed, one line, up to 100 characters, any other characters allowed (the My Items rule).",
+            "nullable": true
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "The Unit price in USD as a JSON number, from 0 to 999999.99 with up to 2 decimal places (the My Items rule).",
+            "format": "double",
+            "nullable": true
+          },
+          "type": {
+            "oneOf": [
+              {
+                "enum": [
+                  null
+                ],
+                "nullable": true
+              },
+              {
+                "$ref": "#/components/schemas/CatalogItemType"
+              }
+            ]
+          },
+          "taxable": {
+            "type": "boolean",
+            "description": "`true` for a taxable item. Tax itself comes with a later story.",
+            "nullable": true
+          },
+          "quantity": {
+            "maximum": 999,
+            "minimum": 1,
+            "type": "integer",
+            "description": "A whole number from 1 to 999, as a JSON number; outside is `estimate.item_quantity_out_of_range`. A value that is not a JSON whole number in the int range (a string, a fraction, 3000000000) makes the whole body unreadable (`validation.failed` without field errors).",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "description": "One Line item of a new Estimate or a new Invoice. Every field is required."
       },
       "MeResponse": {
         "required": [
@@ -6644,7 +7057,7 @@
             "minItems": 1,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CreateEstimateItemRequest"
+              "$ref": "#/components/schemas/LineItemRequest"
             },
             "description": "1 to 20 Line items, in the order to show them; the same rules as a new Estimate.",
             "nullable": true
@@ -6883,7 +7296,7 @@
             "minItems": 1,
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CreateEstimateItemRequest"
+              "$ref": "#/components/schemas/LineItemRequest"
             },
             "description": "1 to 20 Line items, in the order to show them; the same rules as a new Estimate.",
             "nullable": true
@@ -7100,6 +7513,9 @@
     },
     {
       "name": "Home"
+    },
+    {
+      "name": "Invoices"
     },
     {
       "name": "Jobs"

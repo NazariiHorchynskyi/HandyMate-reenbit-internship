@@ -10,7 +10,7 @@ import {
   ApiProblemDetailsCode,
   AuthSessionResponse,
   CatalogItemType,
-  CreateEstimateItemRequest,
+  LineItemRequest,
   EstimateResponse,
   JobResponse,
   MeClient,
@@ -22,8 +22,9 @@ import { routes } from '../../../app.routes';
 import { AuthService } from '../../../auth/auth.service';
 import { JobService } from '../../jobs/job.service';
 import { EstimateService } from '../estimate.service';
-import { EstimateSheet } from '../estimate-sheet/estimate-sheet';
-import { EstimateLineItem } from '../estimate-views';
+import { DocumentFormService } from '../../../shared/documents/document-form.service';
+import { DocumentSheet } from '../../../shared/documents/document-sheet/document-sheet';
+import { DocumentLineItem } from '../../../shared/documents/document-views';
 import {
   ITEMS,
   JOB_ID,
@@ -73,7 +74,7 @@ const NO_TAX: Partial<ProviderProfileResponse> = { taxName: undefined, taxRate: 
 const UNTAXED = ITEMS.slice(0, 2);
 
 /** The layouts' items for the round trip, with a quantity of 2 on Garden soil: $179.00, $114.00 taxable. */
-const TRIP_ITEMS: readonly CreateEstimateItemRequest[] = [
+const TRIP_ITEMS: readonly LineItemRequest[] = [
   ITEMS[0],
   ITEMS[2],
   {
@@ -85,10 +86,7 @@ const TRIP_ITEMS: readonly CreateEstimateItemRequest[] = [
   },
 ];
 
-type Create = (
-  jobId: string,
-  items: readonly CreateEstimateItemRequest[],
-) => Observable<EstimateResponse>;
+type Create = (jobId: string, items: readonly LineItemRequest[]) => Observable<EstimateResponse>;
 
 function taxRateRequired(): unknown {
   return {
@@ -100,7 +98,7 @@ function taxRateRequired(): unknown {
   };
 }
 
-describe('EstimateFormPage: tax and totals', () => {
+describe('DocumentFormPage: tax and totals', () => {
   let harness: RouterTestingHarness;
   let stored: ProviderProfileResponse;
   let create: ReturnType<typeof vi.fn<Create>>;
@@ -131,9 +129,11 @@ describe('EstimateFormPage: tax and totals', () => {
         provideLocationMocks(),
         provideRouter(routes),
         {
-          provide: EstimateService,
+          provide: DocumentFormService,
           useValue: { create, get: () => of(savedEstimate()), job: readJob, profile: readProfile },
         },
+        // The form's calls; the Estimate screen it opens after Save reads through the same stub.
+        { provide: EstimateService, useExisting: DocumentFormService },
         { provide: JobService, useValue: { get: readJob } },
         {
           provide: ProvidersClient,
@@ -176,11 +176,11 @@ describe('EstimateFormPage: tax and totals', () => {
   }
 
   /** Puts Line items on the form through the Estimate sheet, each with a local row id as the sheet holds them. */
-  async function giveItems(items: readonly CreateEstimateItemRequest[]): Promise<void> {
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet));
+  async function giveItems(items: readonly LineItemRequest[]): Promise<void> {
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet));
     expect(sheet, 'the Estimate sheet on the form').not.toBeNull();
-    (sheet.componentInstance as EstimateSheet).items.set(
-      items.map((item, index) => ({ ...item, id: `row-${index}` }) as unknown as EstimateLineItem),
+    (sheet.componentInstance as DocumentSheet).items.set(
+      items.map((item, index) => ({ ...item, id: `row-${index}` }) as unknown as DocumentLineItem),
     );
     await settle();
   }
@@ -233,7 +233,7 @@ describe('EstimateFormPage: tax and totals', () => {
   }
 
   /** Save with a Taxable item and the rate 0: the pop-up. */
-  async function openPopUp(items: readonly CreateEstimateItemRequest[] = ITEMS): Promise<void> {
+  async function openPopUp(items: readonly LineItemRequest[] = ITEMS): Promise<void> {
     await openForm(NO_TAX);
     await giveItems(items);
     await tap(save(), 'Save');
