@@ -8,7 +8,8 @@ namespace ServiceProvider.Domain.Invoices;
 /// <summary>
 /// The Invoice of a <see cref="Job"/> (Story 5.1, Design Note 5.1-T1): a number in the Provider's own Invoice sequence, a status,
 /// the day it was made in the Provider's time zone, and a copy of the approved Estimate (the Customer's name and phone, the Job's
-/// address, the tax name and rate, the subtotal, tax and total, the Line items), never worked out again. A Job has at most one. It
+/// address, the tax name and rate, the subtotal, tax and total, the Line items). Only an Edit of a Pending Invoice
+/// (<see cref="Update"/>, Story 5.7) replaces the Line items and works the money out again. A Job has at most one. It
 /// belongs to exactly one Provider: <see cref="ProviderId"/> is set once, by <see cref="CreateFromEstimate"/> or, with no Estimate, by <see cref="Create"/> (Story 5.2).
 /// </summary>
 public sealed class Invoice : IProviderOwned
