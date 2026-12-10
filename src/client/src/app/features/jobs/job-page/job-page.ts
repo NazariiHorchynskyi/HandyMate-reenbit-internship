@@ -650,14 +650,37 @@ export class JobPage {
   }
 
   /**
-   * **Add invoice**: the new Invoice form of this Job. Nothing while the Job is read again or an action is on its way
-   * (`busy`), as the Job menu: the form would open on a Job that is about to change.
+   * **Add invoice**: the new Invoice form of a Job with no Estimate; for a Job with an Approved Estimate (its Invoice
+   * was deleted, Design Note 5.7/5.8-T2, decision 4) `from-estimate` once, with nothing to type, then the new Invoice's
+   * screen with "‹ Job" and no toast. Any failure of that call (a refusal such as `409 invoice.already_exists`,
+   * `invoice.estimate_not_approved` or `job.locked`, or no signal) reads the Job again, so it shows what is true now.
+   * Nothing while the Job is read again or an action is on its way (`busy`), as the Job menu: the Job is about to
+   * change.
    */
-  protected addInvoice(): void {
-    if (this.busy()) {
+  protected async addInvoice(): Promise<void> {
+    const job = this.job.value();
+    if (this.busy() || !job) {
       return;
     }
-    void this.router.navigate(['invoices', 'new'], { relativeTo: this.route });
+    if (!job.estimate) {
+      void this.router.navigate(['invoices', 'new'], { relativeTo: this.route });
+      return;
+    }
+    this.actionSaving.set(true);
+    let invoiceId: string;
+    try {
+      invoiceId = (await firstValueFrom(this.jobs.addInvoiceFromEstimate(job.id))).id;
+    } catch {
+      if (!this.destroyRef.destroyed) {
+        this.actionSaving.set(false);
+        this.job.reload();
+      }
+      return;
+    }
+    if (!this.destroyRef.destroyed) {
+      this.actionSaving.set(false);
+      this.openDocument('invoices', invoiceId);
+    }
   }
 
   /** The Estimate's row: its screen. */

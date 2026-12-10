@@ -97,7 +97,7 @@
             <app-invoice-part
               class="block"
               [invoice]="j.invoice"
-              [canAdd]="canAddInvoice(j.status, !!j.estimate, !!j.invoice)"
+              [canAdd]="canAddInvoice(j.status, !!j.estimate, !!j.invoice, j.estimate?.status)"
               (add)="addInvoice()"
               (opened)="openInvoice()"
             />

@@ -1,11 +1,13 @@
 import { EstimateStatus, JobStatus } from '../../api/generated/api-client';
 
 /**
- * Whether a Job takes a new Invoice from the Job screen (Design Note 5.2-T2, decision 7): an Active Job with no Estimate
- * and no Invoice. The Job screen and the new Invoice form pass the Job's `status`, `!!job.estimate` and
- * `!!job.invoice`. The server refuses the same Jobs on create (5.2-T1: `job.locked`, `job.completed_locked`,
- * `invoice.estimate_exists`, `invoice.already_exists`). A Job with an Approved Estimate whose Invoice was deleted gets
- * its Invoice again from the server (`from-estimate`, 5.7/5.8-T1); this rule takes it in 5.7/5.8-T2.
+ * Whether a Job takes a new Invoice from the Job screen: an Active Job with no Invoice, and either no Estimate (Design
+ * Note 5.2-T2, decision 7: the new Invoice form) or an Approved one (Design Note 5.7/5.8-T2, decision 4: the Invoice
+ * was deleted, and Add invoice makes it again from the Estimate with `from-estimate`). The Job screen passes the Job's
+ * `status`, `!!job.estimate`, `!!job.invoice` and `job.estimate?.status`. The new Invoice form leaves `estimateStatus`
+ * out, so it never opens for a Job with an Estimate. The server refuses the same Jobs (5.2-T1: `job.locked`,
+ * `job.completed_locked`, `invoice.estimate_exists`, `invoice.already_exists`; 5.7/5.8-T1:
+ * `invoice.estimate_not_approved`).
  */
 export function canAddInvoice(
   status: JobStatus,
@@ -13,6 +15,9 @@ export function canAddInvoice(
   hasInvoice: boolean,
   estimateStatus?: EstimateStatus,
 ): boolean {
-  void estimateStatus; // Stub until the build (Design Note 5.7/5.8-T2, decision 4).
-  return status === JobStatus.Active && !hasEstimate && !hasInvoice;
+  return (
+    status === JobStatus.Active &&
+    !hasInvoice &&
+    (!hasEstimate || estimateStatus === EstimateStatus.Approved)
+  );
 }
