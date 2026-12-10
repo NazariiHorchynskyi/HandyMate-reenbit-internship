@@ -232,7 +232,24 @@ describe('ChooseJob', () => {
     const shown = text(dialog()!);
     expect(shown).toContain("No jobs found for 'faucet'.");
     expect(shown).toContain("Jobs that already have an estimate or an invoice aren't shown.");
+    const line = dialog()!.querySelector('app-no-match')!;
+    expect(line.querySelector('h3')?.textContent?.trim()).toBe("No jobs found for 'faucet'.");
+    expect(line.querySelector('p')?.textContent?.trim()).toBe(
+      "Jobs that already have an estimate or an invoice aren't shown.",
+    );
+    expect(dialog()!.querySelector('.empty-title'), 'no empty-state title').toBeNull();
     expect(field(), 'the search stays').not.toBeNull();
+  });
+
+  it('shows the cards again when a search with no match is cleared', async () => {
+    await open();
+
+    await type('faucet');
+    expect(cards()).toEqual([]);
+    await type('');
+
+    expect(cards().length).toBeGreaterThan(0);
+    expect(dialog()!.querySelector('app-no-match')).toBeNull();
   });
 
   it('shows ✕ "Clear search" only while there is text; it empties the field and puts the focus back in it', async () => {

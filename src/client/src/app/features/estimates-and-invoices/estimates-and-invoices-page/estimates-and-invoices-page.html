@@ -36,8 +36,8 @@
     <app-screen-state
       [state]="state()"
       errorLook="centered"
-      [emptyTitle]="empty().title"
-      [emptyText]="empty().text"
+      [emptyTitle]="empty.title"
+      [emptyText]="empty.text"
       (retry)="reload()"
     >
       <ng-template appScreenSkeleton>
@@ -67,6 +67,8 @@
               }
             </ul>
           </section>
+        } @empty {
+          <app-no-match [text]="`No estimates found for '${search()}'.`" />
         }
       </ng-template>
     </app-screen-state>
