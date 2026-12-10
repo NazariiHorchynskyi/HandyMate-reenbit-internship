@@ -122,8 +122,8 @@
   </app-sticky-action-bar>
   @if (deleteOpen()) {
     <app-confirm-dialog
-      heading="Delete this estimate?"
-      keepLabel="Keep estimate"
+      [heading]="deleteDialog.heading"
+      [keepLabel]="deleteDialog.keep"
       actionLabel="Delete"
       actionVariant="danger"
       [busy]="deleting()"

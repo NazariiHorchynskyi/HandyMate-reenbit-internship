@@ -35,6 +35,8 @@ import {
   ApiProblemDetailsCode,
   EstimateResponse,
   EstimateStatus,
+  InvoiceResponse,
+  InvoiceStatus,
   JobResponse,
   JobStatus,
   LineItemRequest,
@@ -148,12 +150,26 @@ const DOCUMENT_LABELS: Readonly<Record<DocumentKind, string>> = {
  */
 type SaveFailure = 'save' | 'conflict' | 'refused' | 'delete';
 
-/** What the form reads when it opens: the Job (a new Estimate) or the Estimate (an edit), and the Company profile. */
+/** The saved document of an edit or revise form: an Estimate, or an Invoice (Edit invoice). */
+type SavedDocument = EstimateResponse | InvoiceResponse;
+
+/**
+ * What the form reads when it opens: the Job (a new document) or the saved document (an edit or a revise), and the
+ * Company profile.
+ */
 interface FormData {
   readonly job?: JobResponse;
-  readonly estimate?: EstimateResponse;
+  readonly saved?: SavedDocument;
   readonly profile: ProviderProfileResponse;
 }
+
+/** The words of the Delete dialog by the document (Design Note 5.7/5.8-T2, decision 7). */
+const DELETE_DIALOGS: Readonly<
+  Record<DocumentKind, { readonly heading: string; readonly keep: string }>
+> = {
+  estimate: { heading: 'Delete this estimate?', keep: 'Keep estimate' },
+  invoice: { heading: 'Delete this invoice?', keep: 'Keep invoice' },
+};
 
 /**
  * Where the form goes when the Job it was opened on takes no new document: back to the Job (an Invoice form says why in
@@ -161,14 +177,15 @@ interface FormData {
  */
 type AwayTarget =
   | { readonly kind: 'job'; readonly toast?: string }
-  | { readonly kind: 'estimate'; readonly id: string };
+  | { readonly kind: 'estimate'; readonly id: string }
+  | { readonly kind: 'saved' };
 
 /**
  * What the form is, derived once from the route (`formModeOf`): a new Estimate from a Job (`new`), the edit and revise
- * forms of a saved Estimate, a new Estimate from the Estimates list (`fromList`), or a new Invoice from a Job
- * (`newInvoice`, Design Note 5.2-T2).
+ * forms of a saved Estimate, a new Estimate from the Estimates list (`fromList`), a new Invoice from a Job
+ * (`newInvoice`, Design Note 5.2-T2), or the edit form of a saved Invoice (`editInvoice`, Design Note 5.7/5.8-T2).
  */
-type FormMode = 'new' | 'edit' | 'revise' | 'fromList' | 'newInvoice';
+type FormMode = 'new' | 'edit' | 'revise' | 'fromList' | 'newInvoice' | 'editInvoice';
 
 /**
  * What a mode of the form is, in one place: a new mode must give every field, so no branch silently falls into an
@@ -184,7 +201,7 @@ interface ModeSpec {
    */
   readonly reads: 'job' | 'saved' | 'profile';
   /** The status the saved document must have for the form; any other opens its screen in place of the form. */
-  readonly requiredStatus: EstimateStatus | null;
+  readonly requiredStatus: EstimateStatus | InvoiceStatus | null;
   /** Where the origin (the return target in the router state) defaults to: the Job of the URL, or the list. */
   readonly originDefault: 'job' | 'list';
   /** What "‹ back" of the header says and opens: "‹ Job", or the origin. */
@@ -270,17 +287,31 @@ const MODES: Readonly<Record<FormMode, ModeSpec>> = {
     choosesJob: false,
     savesUnchanged: false,
   },
+  editInvoice: {
+    kind: 'invoice',
+    reads: 'saved',
+    requiredStatus: InvoiceStatus.Pending,
+    originDefault: 'job',
+    back: 'job',
+    closesTo: 'saved',
+    savesTo: 'saved',
+    canDelete: true,
+    pinsComment: false,
+    choosesJob: false,
+    savesUnchanged: false,
+  },
 };
 
 /** The mode of the route the form is opened on. */
 function formModeOf(route: ActivatedRouteSnapshot): FormMode {
+  const hasId = (route.paramMap.get('id') ?? '') !== '';
   if (kindOf(route.data) === 'invoice') {
-    return 'newInvoice';
+    return hasId ? 'editInvoice' : 'newInvoice';
   }
   if (route.data['fromList'] === true) {
     return 'fromList';
   }
-  if ((route.paramMap.get('id') ?? '') !== '') {
+  if (hasId) {
     return route.data[REVISE_DATA_KEY] === true ? 'revise' : 'edit';
   }
   return 'new';
@@ -365,6 +396,14 @@ function unhandledMode(mode: never): never {
  * Time zone with "‹ Invoice", and the draft is kept under its own key, so an Estimate draft never reaches an Invoice
  * form. Every other failure works as for a new Estimate.
  *
+ * Edit invoice mode (Design Note 5.7/5.8-T2; route `/jobs/:jobId/invoices/:id/edit` with `data.kind` 'invoice';
+ * layouts `layouts/invoice-edit/`): the edit form of a Pending Invoice, as the Estimate's edit form with the Invoice's
+ * words. It reads `GET /api/invoices/{id}`, its title is "Invoice I-0001", Save sends `PUT /api/invoices/{id}` with the
+ * version as read and goes back to the Invoice screen, which reads again. **Delete** asks "Delete this invoice?" with
+ * **Keep invoice** first and sends `DELETE ?version=N`, then goes to the origin (the Job, or the return target the
+ * Invoice screen passed on). An Invoice that is not Pending opens its screen in place of the form; `invoice.not_pending`
+ * on Save or Delete, and a `409` on Delete, go back to the Invoice screen with no banner.
+ *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
  *
@@ -441,7 +480,7 @@ export class DocumentFormPage {
     this.spec.choosesJob ? (this.chosenJob()?.id ?? '') : this.routeJobId,
   );
   /** The Estimate of the URL (`edit` and `revise`); empty on a new document's form. */
-  private readonly estimateId = this.route.snapshot.paramMap.get('id') ?? '';
+  private readonly savedId = this.route.snapshot.paramMap.get('id') ?? '';
   /**
    * Where Delete returns to: the return target in the router state, else the Job of the URL. From the Estimates list:
    * where "‹ Estimates", Cancel and Save return to, the list by default.
@@ -452,23 +491,21 @@ export class DocumentFormPage {
       : originOf(openingStateOf(inject(Router), inject(Location)), this.routeJobId);
 
   protected readonly deleteErrorText = ESTIMATE_DELETE_ERROR_MESSAGE;
+  protected readonly deleteDialog = DELETE_DIALOGS[this.kind];
   protected readonly jobFieldLabelId = 'document-job-field-label';
   protected readonly jobFieldValueId = 'document-job-field-value';
 
   /** The Estimate as read (edit mode). */
-  private readonly estimate = computed(() =>
-    this.data.hasValue() ? this.data.value().estimate : undefined,
+  private readonly saved = computed(() =>
+    this.data.hasValue() ? this.data.value().saved : undefined,
   );
 
   /**
    * The Line items on the form. In edit mode they start as the saved ones (each with a new local id) and start again
    * whenever the Estimate is read again, so a Reload drops what was typed.
    */
-  protected readonly items = linkedSignal<
-    EstimateResponse | undefined,
-    readonly DocumentLineItem[]
-  >({
-    source: () => this.estimate(),
+  protected readonly items = linkedSignal<SavedDocument | undefined, readonly DocumentLineItem[]>({
+    source: () => this.saved(),
     computation: (estimate) => {
       // Back from Settings with a kept draft: the first read of the Estimate starts with the typed rows instead.
       const restored = estimate ? this.restoredItems : null;
@@ -490,7 +527,7 @@ export class DocumentFormPage {
   private restoredItems: readonly DocumentLineItem[] | null = null;
   /** The saved Line items (edit mode), what "changed" is measured against. */
   private readonly savedItems = computed<readonly DocumentLineItem[]>(
-    () => this.estimate()?.items ?? [],
+    () => this.saved()?.items ?? [],
   );
   /** My Items for the open picker; `null` while it is closed. Read again on each tap of Choose items. */
   protected readonly pickerItems = signal<readonly PickerItem[] | null>(null);
@@ -540,7 +577,7 @@ export class DocumentFormPage {
     stream: ({ params }): Observable<FormData> =>
       this.editsSaved()
         ? forkJoin({
-            estimate: this.documents.get(this.estimateId),
+            saved: this.readSaved(),
             profile: this.documents.profile(params.providerId),
           })
         : this.spec.reads === 'profile'
@@ -562,9 +599,9 @@ export class DocumentFormPage {
     if (!this.data.hasValue()) {
       return null;
     }
-    const { job, estimate } = this.data.value();
-    if (estimate) {
-      return estimate.status === this.requiredStatus ? null : { kind: 'estimate', id: estimate.id };
+    const { job, saved } = this.data.value();
+    if (saved) {
+      return saved.status === this.requiredStatus ? null : { kind: 'saved' };
     }
     return job ? awayTargetOf(job, this.kind) : null;
   });
@@ -591,7 +628,7 @@ export class DocumentFormPage {
     if (!data) {
       return null;
     }
-    const { job, estimate, profile } = data;
+    const { job, saved: estimate, profile } = data;
     const chosen = this.chosenJob();
     const company: DocumentSheetCompany = {
       logoUrl: profile.logoUrl ?? undefined,
@@ -627,7 +664,9 @@ export class DocumentFormPage {
     return {
       company,
       customer,
-      comment: this.spec.pinsComment ? estimate?.customerComment?.trim() || undefined : undefined,
+      comment: this.spec.pinsComment
+        ? (estimate as EstimateResponse | undefined)?.customerComment?.trim() || undefined
+        : undefined,
       heading,
       title:
         estimate?.jobDescription ??
@@ -691,9 +730,9 @@ export class DocumentFormPage {
     this.destroyRef.onDestroy(() => this.header.clear());
     // The edit form's title is the saved number (layout `estimate_edit_form`); until it is read the route's shows.
     effect(() => {
-      const estimate = this.estimate();
-      if (this.editsSaved() && estimate) {
-        this.header.set(`${DOCUMENT_LABELS[this.kind]} ${estimate.number}`, null);
+      const saved = this.saved();
+      if (this.editsSaved() && saved) {
+        this.header.set(`${DOCUMENT_LABELS[this.kind]} ${saved.number}`, null);
       }
     });
     if (this.editsSaved()) {
@@ -773,7 +812,7 @@ export class DocumentFormPage {
     const items = this.drafts.take(this.routeJobId, this.draftMark(), this.kind);
     this.restoredItems = items && items.length > 0 ? items : null;
     effect(() => {
-      if (this.estimate() && this.dirty()) {
+      if (this.saved() && this.dirty()) {
         untracked(() => this.syncHistory());
       }
     });
@@ -914,7 +953,7 @@ export class DocumentFormPage {
     void this.leave(() => {
       switch (this.spec.closesTo) {
         case 'saved':
-          return this.backToEstimate();
+          return this.backToSaved();
         case 'origin':
           return this.backToOrigin();
         case 'job':
@@ -1034,8 +1073,8 @@ export class DocumentFormPage {
       return;
     }
     // Edit mode sends the version as read: with no Estimate read there is nothing to save.
-    const estimate = this.estimate();
-    if (this.editsSaved() && !estimate) {
+    const saved = this.saved();
+    if (this.editsSaved() && !saved) {
       return;
     }
     this.sending = true;
@@ -1045,7 +1084,7 @@ export class DocumentFormPage {
     let savedId: string;
     try {
       const rows = requestItemsOf(this.items());
-      savedId = (await firstValueFrom(this.saveRequest(rows, estimate))).id;
+      savedId = (await firstValueFrom(this.saveRequest(rows, saved))).id;
     } catch (failure: unknown) {
       if (!this.destroyRef.destroyed) {
         await this.onSaveFailed(failure);
@@ -1057,7 +1096,7 @@ export class DocumentFormPage {
       this.drafts.drop();
       if (this.spec.savesTo === 'saved') {
         this.leaving = true;
-        await this.leave(() => this.backToEstimate());
+        await this.leave(() => this.backToSaved());
       } else if (this.spec.savesTo === 'origin') {
         // Back to the list, which reads the Estimates again, so the new one is on top. When that does not happen, the
         // form starts again empty: the Estimate is saved, so a second Save for the same Job could only be refused.
@@ -1086,13 +1125,15 @@ export class DocumentFormPage {
    */
   private saveRequest(
     rows: readonly LineItemRequest[],
-    estimate: EstimateResponse | undefined,
+    saved: SavedDocument | undefined,
   ): Observable<{ readonly id: string }> {
     switch (this.mode) {
       case 'edit':
-        return this.documents.update(this.estimateId, estimate?.version ?? 0, rows);
+        return this.documents.update(this.savedId, saved?.version ?? 0, rows);
       case 'revise':
-        return this.documents.revise(this.estimateId, estimate?.version ?? 0, rows);
+        return this.documents.revise(this.savedId, saved?.version ?? 0, rows);
+      case 'editInvoice':
+        return this.documents.updateInvoice(this.savedId, saved?.version ?? 0, rows);
       case 'new':
       case 'fromList':
         return this.documents.create(this.jobId(), rows);
@@ -1129,7 +1170,7 @@ export class DocumentFormPage {
     this.reloading.set(true);
     try {
       if (this.spec.reads === 'saved') {
-        await this.reloadEstimate(providerId);
+        await this.reloadSaved(providerId);
         return;
       }
       if (this.spec.reads === 'profile') {
@@ -1193,12 +1234,12 @@ export class DocumentFormPage {
    * typed is dropped). An Estimate that is no longer a Draft leaves as for `estimate.not_draft`; a failed read of
    * either keeps the banner.
    */
-  private async reloadEstimate(providerId: string): Promise<void> {
-    let fresh: { estimate: EstimateResponse; profile: ProviderProfileResponse | null };
+  private async reloadSaved(providerId: string): Promise<void> {
+    let fresh: { saved: SavedDocument; profile: ProviderProfileResponse | null };
     try {
       fresh = await firstValueFrom(
         forkJoin({
-          estimate: this.documents.get(this.estimateId),
+          saved: this.readSaved(),
           profile: this.documents.profile(providerId).pipe(catchError(() => of(null))),
         }),
       );
@@ -1212,15 +1253,15 @@ export class DocumentFormPage {
     if (this.destroyRef.destroyed) {
       return;
     }
-    if (fresh.estimate.status !== this.requiredStatus) {
+    if (fresh.saved.status !== this.requiredStatus) {
       this.leaving = true;
-      await this.leave(() => this.backToEstimate());
+      await this.leave(() => this.backToSaved());
       return;
     }
     if (!fresh.profile) {
       return;
     }
-    this.data.set({ estimate: fresh.estimate, profile: fresh.profile });
+    this.data.set({ saved: fresh.saved, profile: fresh.profile });
     this.failure.set(null);
     this.syncHistory();
   }
@@ -1289,7 +1330,24 @@ export class DocumentFormPage {
           return async () => {
             this.failure.set(null);
             this.leaving = true;
-            await this.leave(() => this.backToEstimate());
+            await this.leave(() => this.backToSaved());
+          };
+        }
+        if (isNotFound(failure)) {
+          // Deleted elsewhere: "Try again" could never work.
+          return async () => {
+            this.failure.set(null);
+            await this.leaveGone();
+          };
+        }
+        return null;
+      case 'editInvoice':
+        if (isInvoiceNotPending(problem)) {
+          // Paid, Rejected or Canceled meanwhile: the Invoice screen reads it again, with no banner.
+          return async () => {
+            this.failure.set(null);
+            this.leaving = true;
+            await this.leave(() => this.backToSaved());
           };
         }
         if (isNotFound(failure)) {
@@ -1365,8 +1423,8 @@ export class DocumentFormPage {
    * again; anything else shows "Couldn't delete…" with Try again.
    */
   protected async confirmDelete(): Promise<void> {
-    const estimate = this.estimate();
-    if (!estimate || this.sending || this.leaving || this.reloading()) {
+    const saved = this.saved();
+    if (!saved || this.sending || this.leaving || this.reloading()) {
       return;
     }
     this.sending = true;
@@ -1374,7 +1432,7 @@ export class DocumentFormPage {
     this.failure.set(null);
     let gone = false;
     try {
-      await firstValueFrom(this.documents.delete(estimate.id, estimate.version), {
+      await firstValueFrom(this.deleteRequest(saved), {
         defaultValue: undefined,
       });
       gone = true;
@@ -1407,12 +1465,13 @@ export class DocumentFormPage {
     if (
       isNotDraft(problem) ||
       isInvoiced(problem) ||
+      isInvoiceNotPending(problem) ||
       problem?.code === ApiProblemDetailsCode.Resource_changed_elsewhere ||
       problem?.status === 409
     ) {
-      // The Estimate is not what the form showed: the Estimate screen reads it again.
+      // The document is not what the form showed: its screen reads it again.
       this.leaving = true;
-      await this.leave(() => this.backToEstimate());
+      await this.leave(() => this.backToSaved());
       return;
     }
     this.deleteOpen.set(false);
@@ -1461,6 +1520,8 @@ export class DocumentFormPage {
   private async leaveFor(target: AwayTarget): Promise<void> {
     if (target.kind === 'estimate') {
       await this.openEstimate(target.id);
+    } else if (target.kind === 'saved') {
+      await this.openSaved();
     } else {
       this.leaving = true;
       await this.leave(() => this.backToJob());
@@ -1547,8 +1608,35 @@ export class DocumentFormPage {
    * Back to the Estimate's own entry (the history stays Job → Estimate), or the Estimate in place of the form when it was
    * opened directly; the Estimate screen reads again. Resolves `true` when the navigation ended.
    */
-  private backToEstimate(): Promise<boolean> {
-    return this.appHistory.backTo(estimateUrlOf(this.routeJobId, this.estimateId));
+  private backToSaved(): Promise<boolean> {
+    return this.appHistory.backTo(this.savedUrl());
+  }
+
+  /** The saved document's screen: the Estimate or the Invoice of the URL. */
+  private savedUrl(): string {
+    return this.kind === 'invoice'
+      ? invoiceUrlOf(this.routeJobId, this.savedId)
+      : estimateUrlOf(this.routeJobId, this.savedId);
+  }
+
+  /** Opens the saved document's screen in place of the form (it is not in the status the form needs). */
+  private async openSaved(): Promise<void> {
+    this.leaving = true;
+    await this.leave(() => this.router.navigateByUrl(this.savedUrl(), { replaceUrl: true }));
+  }
+
+  /** The read of the saved document of the URL: the Estimate, or the Invoice (Edit invoice). */
+  private readSaved(): Observable<SavedDocument> {
+    return this.kind === 'invoice'
+      ? this.documents.getInvoice(this.savedId)
+      : this.documents.get(this.savedId);
+  }
+
+  /** The `DELETE` of the saved document as read, with its version. */
+  private deleteRequest(saved: SavedDocument): Observable<void> {
+    return this.kind === 'invoice'
+      ? this.documents.deleteInvoice(saved.id, saved.version)
+      : this.documents.delete(saved.id, saved.version);
   }
 }
 
@@ -1673,6 +1761,20 @@ function isInvoiced(problem: Partial<ApiProblemDetails> | undefined): boolean {
     (Array.isArray(problem.errors) ? problem.errors : []).some(
       (fieldError) =>
         fieldError?.field === 'id' && fieldError.code === ApiFieldErrorCode.Estimate_invoiced,
+    )
+  );
+}
+
+/**
+ * A `400 validation.failed` with `invoice.not_pending` on `id`: the Invoice is not Pending any more (5.7/5.8-T1), so
+ * it can't be changed or deleted.
+ */
+function isInvoiceNotPending(problem: Partial<ApiProblemDetails> | undefined): boolean {
+  return (
+    problem?.code === ApiProblemDetailsCode.Validation_failed &&
+    (Array.isArray(problem.errors) ? problem.errors : []).some(
+      (fieldError) =>
+        fieldError?.field === 'id' && fieldError.code === ApiFieldErrorCode.Invoice_not_pending,
     )
   );
 }
