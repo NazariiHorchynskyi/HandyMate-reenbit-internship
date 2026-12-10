@@ -50,7 +50,8 @@ public sealed class CreateInvoiceFromEstimateCommandHandler(
             return refused;
         }
 
-        repository.Add(Invoice.CreateFromEstimate(provider, job, job.Estimate!, timeProvider.GetUtcNow()));
+        var invoice = Invoice.CreateFromEstimate(provider, job, job.Estimate!, timeProvider.GetUtcNow());
+        repository.Add(invoice);
 
         // The save also checks the Job's Version without raising it: a Job canceled, completed or edited meanwhile refuses it.
         jobRepository.GuardVersion(job);
@@ -61,7 +62,7 @@ public sealed class CreateInvoiceFromEstimateCommandHandler(
             case InvoiceSaveResult.Saved:
                 // The answer is the saved Invoice read back, as for GET /api/invoices/{id}.
                 return CreateInvoiceResult.Created(
-                    await reader.GetAsync(job.Invoice!.Id, cancellationToken)
+                    await reader.GetAsync(invoice.Id, cancellationToken)
                     ?? throw new InvalidOperationException("An Invoice that was just saved could not be read back."));
             case InvoiceSaveResult.AlreadyExists:
                 return CreateInvoiceResult.AlreadyExists();
