@@ -26,7 +26,7 @@ context:
 - **Phase gate:** do Part 1 only. Do not write real implementation code (reader query, handler body, controller body, DI wiring beyond what a stub needs to compile) until the developer says "implement". After Part 1, stop and report; leave the spec `in-progress`. Do not commit; the developer does.
 - Contract as design note sections 2 and 4: `GET /api/invoices` (`ListInvoices`), `200` `{ items }`, `Cache-Control: no-store`; `401` with no token; a new Provider gets `{ items: [] }`.
 - Row: `id`, `number`, `status` (string enum `InvoiceStatus`), `createdOn`, `total` (stored, tax included), `jobId`, `jobTitle` (the Job's current description, live), `customerName`, `address` (copies on the Invoice; null when empty). Every status listed: Pending, Rejected, Paid, Canceled.
-- Order: `CreatedOn` descending, then `Number` as text descending (`I-0047` before `I-0046`); the limit after `I-9999` is a comment in the reader.
+- Order: `CreatedOn` descending, then the length of `Number`, then `Number` as text, descending (`I-0047` before `I-0046`, `I-10000` before `I-9999`; changed by the developer after the pull request review).
 - Isolation only through the existing `ProviderIsolationFilter` (no explicit `Where`); both Invoices and Jobs. A handler with no current Provider throws `InvalidOperationException` and reads nothing.
 - `InvoiceListItem` and `InvoiceListItemResponse` `ToString()` show the id only (personal data). Controller remarks on one line.
 - Tests set Rejected, Paid and Canceled by SQL (`UPDATE Invoices SET Status = ...`), as the Estimate list tests do. New files follow `.editorconfig`; `dotnet format` is clean.
@@ -79,7 +79,7 @@ Mirror the Estimates list (4.13-T1), file for file:
 
 **Execution:**
 - [x] Remove the `#pragma warning disable CS9113` lines from `ListInvoicesQueryHandler` and `InvoiceListReader`, and wire `ListInvoicesQueryHandler` into the controller
-- [x] `InvoiceListReader` -- the one projection query, order, comment on the `I-9999` limit; `ListInvoicesQueryHandler` -- guard the Provider, return the rows; `InvoicesController.ListAsync` -- `no-store`, `200`, responses and one-line remarks
+- [x] `InvoiceListReader` -- the one projection query, order (length, then text); `ListInvoicesQueryHandler` -- guard the Provider, return the rows; `InvoicesController.ListAsync` -- `no-store`, `200`, responses and one-line remarks
 - [x] Build to rewrite `openapi.json`; `npm run api:generate` in `src/client` (commit `src/app/api/generated`)
 - [x] `.claude/rules/server.md` and the Project Structure of `CLAUDE.md` -- name the new files in `server.md`; `CLAUDE.md` unchanged: no new folders, projects or packages (flow step 6)
 - [x] Run the full checks (Verification)
@@ -97,6 +97,8 @@ Mirror the Estimates list (4.13-T1), file for file:
 - `openapi.json` was rewritten by the stub build and reverted: it is regenerated in Part 2. `dotnet format --verify-no-changes` is clean; Release build has 0 warnings.
 
 ## Spec Change Log
+
+- 2026-12-10, renegotiated by the developer after the pull request review: the order of the same-day Invoices is the length of `Number`, then the text, so it stays right after `I-9999` (the text order alone fails silently there). The frozen Order rule, the reader, the design note (decision 3, risk 1, new Option A2), `server.md` and a test with `I-10000` follow. Avoided: a silent wrong order after `I-9999`. KEEP: one query, no parsing, no migration.
 
 ## Review Triage Log
 

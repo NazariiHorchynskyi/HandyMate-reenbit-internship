@@ -15,10 +15,9 @@ internal sealed class InvoiceListReader(AppDbContext dbContext) : IInvoiceListRe
         await (
             from invoice in dbContext.Invoices.AsNoTracking()
             join job in dbContext.Jobs.AsNoTracking() on invoice.JobId equals job.Id
-            // Number is "I-" plus four digits with zeros on the left (InvoiceRules.FormatNumber), so the text order is the number
-            // order for Invoices made on the same day. It stops matching after I-9999: a Provider's data is deleted after 2 years,
-            // so that is not reachable, but a change of the format must revisit this.
-            orderby invoice.CreatedOn descending, invoice.Number descending
+            // Number is "I-" plus the digits with zeros on the left (InvoiceRules.FormatNumber). A longer number is a bigger one, so the
+            // length comes first and the text order breaks ties: I-0047 before I-0046, and I-10000 before I-9999.
+            orderby invoice.CreatedOn descending, invoice.Number.Length descending, invoice.Number descending
             select new InvoiceListItem(
                 invoice.Id,
                 invoice.Number,
