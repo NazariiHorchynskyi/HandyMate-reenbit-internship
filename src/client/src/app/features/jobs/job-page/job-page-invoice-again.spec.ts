@@ -15,6 +15,7 @@ import {
   InvoiceSummaryResponse,
   JobResponse,
   JobStatus,
+  SwaggerException,
 } from '../../../api/generated/api-client';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
@@ -288,6 +289,30 @@ describe('JobPage: Add invoice again from the Approved Estimate', () => {
       expect(controls('Invoice I-0002')).toHaveLength(1);
     },
   );
+
+  it('with no signal shows "Couldn\'t save" with Try again, as Cancel job does, and stays; Try again sends again and opens the new Invoice', async () => {
+    addAgain
+      .mockReturnValueOnce(throwError(() => new SwaggerException('x', 0, '', {}, null)))
+      .mockReturnValueOnce(of(newInvoice()));
+    await open();
+    const reads = get.mock.calls.length;
+
+    addInvoice().click();
+    await settle();
+
+    expect(url()).toBe(JOB_URL);
+    expect(text(root())).toContain("Couldn't save. Check your signal and try again.");
+    expect(get.mock.calls.length).toBe(reads);
+    expect(controls('Add invoice')).toHaveLength(1);
+
+    const tryAgain = controls('Try again');
+    expect(tryAgain).toHaveLength(1);
+    tryAgain[0].click();
+    await settle();
+
+    expect(addAgain).toHaveBeenCalledTimes(2);
+    expect(url()).toBe(`${JOB_URL}/invoices/i-2`);
+  });
 
   it('a Job with no Estimate still opens the new Invoice form and never calls from-estimate', async () => {
     get.mockReturnValue(of(job({ estimate: undefined })));

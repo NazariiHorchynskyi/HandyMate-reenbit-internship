@@ -73,10 +73,11 @@ type JobAction = 'cancel' | 'moveToActive' | 'delete';
 
 /**
  * A Job action that failed and shows a banner: "Couldn't save…" with Try again, the conflict with Reload, or a delete
- * the server refused, with the reason (the Job is read again at the same time).
+ * the server refused, with the reason (the Job is read again at the same time). `addInvoice` is Add invoice again
+ * (`from-estimate`, Design Note 5.7/5.8-T2) with no signal: "Couldn't save…" with Try again, as the status actions.
  */
 type JobFailure =
-  | { readonly kind: 'save' | 'conflict'; readonly action: JobAction }
+  | { readonly kind: 'save' | 'conflict'; readonly action: JobAction | 'addInvoice' }
   | { readonly kind: 'refused'; readonly message: string };
 
 /** The `400` codes of a status rule (Design Note 3.5-T1b): the Job is not in the status the screen showed. */
@@ -652,9 +653,10 @@ export class JobPage {
   /**
    * **Add invoice**: the new Invoice form of a Job with no Estimate; for a Job with an Approved Estimate (its Invoice
    * was deleted, Design Note 5.7/5.8-T2, decision 4) `from-estimate` once, with nothing to type, then the new Invoice's
-   * screen with "‹ Job" and no toast. Any failure of that call (a refusal such as `409 invoice.already_exists`,
-   * `invoice.estimate_not_approved` or `job.locked`, or no signal) reads the Job again, so it shows what is true now.
-   * Nothing while the Job is read again or an action is on its way (`busy`), as the Job menu: the Job is about to
+   * screen with "‹ Job" and no toast. A refusal of that call (`409 invoice.already_exists`, a `400` such as
+   * `invoice.estimate_not_approved` or `job.locked`, or a `404`) reads the Job again, so it shows what is true now, with
+   * no banner. Any other failure (no signal, a `500`) shows "Couldn't save…" with **Try again**, which taps Add invoice
+   * again, as Cancel job and Move to Active do. Nothing while the Job is read again or an action is on its way (`busy`), as the Job menu: the Job is about to
    * change.
    */
   protected async addInvoice(): Promise<void> {
@@ -674,16 +676,17 @@ export class JobPage {
     let invoiceId: string;
     try {
       invoiceId = (await firstValueFrom(this.jobs.addInvoiceFromEstimate(job.id))).id;
-    } catch {
+    } catch (error: unknown) {
       if (!this.destroyRef.destroyed) {
         this.actionSaving.set(false);
-        this.job.reload();
+        this.onAddInvoiceFailed(error);
       }
       return;
     }
     if (this.destroyRef.destroyed) {
       return;
     }
+    this.failure.set(null);
     // Busy until the Invoice's screen has opened: the Job on screen still shows Add invoice, and a second tap would
     // only be refused (`invoice.already_exists`). When that navigation does not happen, the Job is read again.
     const went = await this.openDocument('invoices', invoiceId).catch(() => false);
@@ -797,8 +800,27 @@ export class JobPage {
   protected retry(): void {
     const failure = this.failure();
     if (failure && failure.kind !== 'refused') {
-      void this.sendAction(failure.action);
+      void (failure.action === 'addInvoice' ? this.addInvoice() : this.sendAction(failure.action));
     }
+  }
+
+  /**
+   * A failed Add invoice again: the server refused it (the Job changed meanwhile), so the Job is read again with no
+   * banner; else (no signal, a `500`) "Couldn't save…" with Try again, and the Job stays as shown.
+   */
+  private onAddInvoiceFailed(error: unknown): void {
+    const problem = error as Partial<ApiProblemDetails> | undefined;
+    if (
+      problem?.code === ApiProblemDetailsCode.Validation_failed ||
+      isConflict(error) ||
+      isNotFound(error)
+    ) {
+      this.failure.set(null);
+      this.job.reload();
+      return;
+    }
+    this.failure.set({ kind: 'save', action: 'addInvoice' });
+    afterNextRender(() => this.failureBanner()?.focus(), { injector: this.injector });
   }
 
   /** **Reload** in the conflict banner of a status change. */

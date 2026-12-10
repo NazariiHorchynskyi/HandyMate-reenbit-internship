@@ -43,7 +43,7 @@ context:
 - Commits: refactor `fc838911`; services `612e51af`; Add invoice again `eb1fcdf9`; Edit invoice mode `bd028d35`; route and stub removal `532b0d65`; review fixes `e6282644`, `0892d7c5`, `e3d848a7`.
 - The refactor first awaited the mode's refusal handler for every failure; that extra `await` broke 19 banner tests (timing), so `modeRefusalOf` returns the answer to run or `null` synchronously.
 - `invoice-page.spec.ts`: the Edit test no longer checks that the stub page shows (the real form needs providers that spec does not give); `invoice-edit-form.spec.ts` `openEdit` covers that Edit reaches the form.
-- Add invoice again: any failure of `from-estimate` (a refusal or no signal) reads the Job again, with no banner.
+- Add invoice again: a refusal of `from-estimate` (`400`, `409`, `404`) reads the Job again with no banner; no signal or a `500` shows the Job screen's "Couldn't save…" with Try again, as Cancel job.
 
 ## Review Triage Log
 
@@ -57,7 +57,7 @@ Layers: adversarial, edge-case-hunter, verification-gap (none skipped). Patches 
 | 4 | Invoice screen comments still call Edit a stub (adversarial) | low | patch | `0892d7c5`. |
 | 5 | No test: Cancel/Save from the Invoices list keep "‹ Invoices"; 404 on PUT; 404 on open (verification-gap) | medium | patch | Four tests in `e3d848a7`. |
 | 6 | The URL check dropped from `invoice-page.spec.ts` (edge, adversarial) | false | reject | `openEdit` asserts `url() === EDIT_URL` after tapping the screen's Edit. |
-| 7 | No message when `from-estimate` fails with no signal (adversarial) | open | defer | Not in the card or note; the developer decides (report). |
+| 7 | No message when `from-estimate` fails with no signal (adversarial) | real | patch | Developer: as Cancel job and Move to Active, "Couldn't save…" with Try again; refusals still read the Job again. |
 | 8 | No busy look on Add invoice while `from-estimate` runs (adversarial) | low | defer | InvoicePart has no busy input; same as Add estimate today. |
 | 9 | "‹ Job" on the Edit invoice form closes to the Invoice screen (adversarial) | false | reject | As the layout `invoice_edit_form` and the Estimate edit form. |
 | 10 | Calls not in `invoice.service.ts` as the note says (adversarial) | real | report | Import rules force it; the developer decides on a note amendment. |
