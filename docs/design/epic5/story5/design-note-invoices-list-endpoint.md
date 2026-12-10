@@ -19,7 +19,7 @@ One new endpoint, `GET /api/invoices`, that returns every Invoice of the signed-
 ## 2. Data flow
 1. The Provider opens the Invoices tab; the client calls `GET /api/invoices` with the access token.
 2. The controller sets `Cache-Control: no-store` and calls `ListInvoicesQueryHandler`. The handler takes the Provider from the token (`ICurrentProvider`); a token without one is a bug, not an expected answer.
-3. `InvoiceListReader` runs one query: `Invoices` joined to `Jobs` on `JobId`, ordered by `CreatedOn` descending, then `Number` descending, projected to the row. The Provider isolation filter of `AppDbContext` adds `ProviderId = current Provider` to the SQL for both tables, so another Provider's rows never come back.
+3. `InvoiceListReader` runs one query: `Invoices` joined to `Jobs` on `JobId`, ordered by `CreatedOn` descending, then `Number` by length and then as text, descending, projected to the row. The Provider isolation filter of `AppDbContext` adds `ProviderId = current Provider` to the SQL for both tables, so another Provider's rows never come back.
 4. Each row carries `id`, `number`, `status`, `createdOn`, `total` (the stored total, tax included), `jobId`, `jobTitle` (the Job's current description, read live), and `customerName` and `address` (copied on the Invoice; `address` is null when empty).
 5. The response is `200` with `{ items }`; a new Provider gets `{ items: [] }`. A request without a token is `401`.
 
@@ -70,7 +70,15 @@ One new endpoint, `GET /api/invoices`, that returns every Invoice of the signed-
   - one `ORDER BY`, no parsing;
   - the numbers are `I-` plus four digits with zeros on the left (`InvoiceRules.FormatNumber`), so the string order is the number order (`I-0047` before `I-0046`).
 - **Cons:**
-  - it stops matching the number order after `I-9999`, so a change of format would have to revisit it.
+  - it stops matching the number order after `I-9999` (`I-10000` sorts between `I-1000` and `I-1001`), silently, and the only guard is an assumption about how long data is kept (found in the pull request review).
+
+#### Option A2: Order by the length of `Number`, then as a string, descending
+- **Pros:**
+  - still one `ORDER BY`, no parsing; EF translates `Length` to `LEN`;
+  - a longer number with the same `I-` prefix is always the bigger one, so the order is right for any length (`I-10000` before `I-9999`);
+  - no limit to remember or to write in a comment.
+- **Cons:**
+  - one more sort key; the sort cannot use an index, as in the other options (there is no index on `CreatedOn`).
 
 #### Option B: Parse the number out of the text and sort by it
 - **Pros:**
@@ -150,8 +158,8 @@ One new endpoint, `GET /api/invoices`, that returns every Invoice of the signed-
 2. **Reader: Option A, a new `IInvoiceListReader`.**  
    **Reason:** the same pattern as the other lists, and it keeps `IInvoiceReader` small.
 
-3. **Tie-break: Option A, `Number` as a string, descending.**  
-   **Reason:** the format is fixed to `I-` and four digits, so it gives the right order at no cost. The data of a Provider is deleted after 2 years, and one Provider will hardly make 10,000 Invoices in that time. The limit is written in the code comment of the reader, so a later change of the format finds it.
+3. **Tie-break: Option A2, the length of `Number`, then `Number` as a string, descending (changed after the pull request review; it was Option A).**  
+   **Reason:** it keeps the one query and the one `ORDER BY`, and the order stays right after `I-9999`, so the result does not depend on an assumption about how many Invoices a Provider makes or how long data is kept. Option A would have failed silently with a wrong order.
 
 4. **Job title: Option A, join the Job.**  
    **Reason:** the issue requires `jobTitle` to follow an Edit Job while `customerName` stays as copied. A join gives that without a migration.
@@ -169,7 +177,7 @@ One new endpoint, `GET /api/invoices`, that returns every Invoice of the signed-
    **Reason:** the other list readers work the same way, and `AppDbContextModelTests` already guarantees that every Provider-owned entity has the filter. The isolation test (Provider B never sees Provider A's Invoices) proves it for this query.
 
 ## 5. Risks and impact
-1. **Order by string:** a number of more than four digits (`I-10000`) would sort wrongly among Invoices of the same day. Not reachable in practice (data is deleted after 2 years); the comment in the reader says so.
+1. **Order by number text:** the length comes first, so a number of more than four digits (`I-10000`) sorts right among Invoices of the same day. A test sets such a number and checks the order. The text part relies on the zeros on the left that `InvoiceRules.FormatNumber` writes; a change of that format must revisit the reader.
 2. **Join with a Job:** an inner join hides an Invoice whose Job is missing. The foreign key is `Restrict` and `JobRepository.Remove` deletes a Pending Invoice together with its Job, so an Invoice without a Job cannot exist; the every-status test checks that all Invoices come back.
 3. **Both ways of creating:** an Invoice made from an approval (5.1) and a direct one (5.2) must both be listed, and in both `customerName` and `address` are the stored copies. Two tests cover this, one for each way.
 4. **A Job with an Estimate and an Invoice:** after an approval the Job's Estimate stays in the Estimates list and its Invoice appears in the Invoices list. This is expected, not a duplicate.

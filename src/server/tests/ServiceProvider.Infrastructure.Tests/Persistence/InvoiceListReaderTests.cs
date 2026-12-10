@@ -73,6 +73,26 @@ public sealed class InvoiceListReaderTests
     }
 
     [Fact]
+    public async Task A_number_with_more_than_four_digits_sorts_as_the_highest_one_of_its_day()
+    {
+        var seed = await SeedAsync();
+        var (_, first) = await CreateAsync(seed.ProviderId, seed.JobId, Valve);
+        var second = await CreateOnNewJobAsync(seed);
+        var third = await CreateOnNewJobAsync(seed);
+        await using (var plain = await CreateContextAsync(currentProviderId: null))
+        {
+            // The numbers I-1000, I-1001 and I-10000 sort as text as I-1000, I-10000, I-1001; by length first, I-10000 comes before both.
+            await plain.Database.ExecuteSqlAsync($"UPDATE Invoices SET Number = 'I-1000' WHERE Id = {first.Id}");
+            await plain.Database.ExecuteSqlAsync($"UPDATE Invoices SET Number = 'I-1001' WHERE Id = {second.Id}");
+            await plain.Database.ExecuteSqlAsync($"UPDATE Invoices SET Number = 'I-10000' WHERE Id = {third.Id}");
+        }
+
+        var rows = await ListInvoicesAsync(seed.ProviderId);
+
+        Assert.Equal(["I-10000", "I-1001", "I-1000"], rows.Select(row => row.Number));
+    }
+
+    [Fact]
     public async Task The_list_shows_the_Jobs_current_title_and_the_copied_Customer_name()
     {
         var seed = await SeedAsync();
