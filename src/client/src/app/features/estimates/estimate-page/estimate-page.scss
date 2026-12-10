@@ -1,3 +1,5 @@
+@use 'fields' as *;
+@use 'functions' as *;
 @use 'tab-page' as *;
 
 // Layouts: layouts/estimate-screen/. A column that fills the screen: the page, then the footer's sticky action bar
@@ -22,16 +24,28 @@
   margin-block-end: var(--spacing-4);
 }
 
-// While the Job has an Invoice (Story 5.4): the grey line under the header, above the chip.
-.invoiced {
-  margin: 0 0 var(--spacing-3);
-  color: var(--color-ink-secondary);
-}
-
 // The status chip above the sheet, at its own width.
 .status {
   display: flex;
   margin-block-end: var(--spacing-3);
+}
+
+// While the Job has an Invoice (Story 5.4, mockup frame 15): the lock and the grey line under the chip, as the footer's
+// "works until" line.
+.invoiced {
+  @include typography('meta');
+
+  display: flex;
+  gap: var(--spacing-1);
+  align-items: center;
+  margin: 0 0 var(--spacing-3);
+  color: var(--color-ink-secondary);
+}
+
+.invoiced-icon {
+  flex: none;
+  width: rem(18px);
+  height: rem(18px);
 }
 
 // The quoted comment of a Rejected Estimate, between the chip and the sheet.

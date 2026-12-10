@@ -255,7 +255,7 @@ describe('EstimatePage', () => {
     [EstimateStatus.Draft, 'Pending', 'Edit'],
     [EstimateStatus.NotApproved, 'Rejected', 'Revise'],
   ])(
-    'a %s (%s) Estimate whose Job has an Invoice shows the line under the header and has no %s, but keeps its link controls',
+    'a %s (%s) Estimate whose Job has an Invoice shows the line under the status chip and has no %s, but keeps its link controls',
     async (status, word, hidden) => {
       get.mockReturnValue(of({ ...savedEstimate(), status, hasInvoice: true }));
 
@@ -263,8 +263,8 @@ describe('EstimatePage', () => {
 
       const whole = text(root());
       expect(
-        inOrder(whole, ['Estimate E-0001', INVOICED_LINE, word]),
-        `in this order: Estimate E-0001 | ${INVOICED_LINE} | ${word}\nshown: ${whole}`,
+        inOrder(whole, ['Estimate E-0001', word, INVOICED_LINE]),
+        `in this order: Estimate E-0001 | ${word} | ${INVOICED_LINE}\nshown: ${whole}`,
       ).toBe(true);
       expect(headerAction(root(), 'Edit'), 'Edit').toBeNull();
       expect(controlsNamed(root(), hidden), hidden).toHaveLength(0);

@@ -27,6 +27,7 @@ import { returnStateOf, originOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
 import { jobUrlOf } from '../../../shared/jobs/job-url';
 import { Banner } from '../../../shared/ui/banner/banner';
+import { Icon } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -54,15 +55,15 @@ import { estimateEditUrlOf, estimateReviseUrlOf } from '../estimate-views';
 
 /** The words of a toast and a banner (Design Note 4.6-T2 build, decisions 2 and 3). */
 const LINK_COPIED_MESSAGE = 'Link copied.';
-/** Under the header while the Job has an Invoice (Story 5.4, Design Note 5.4-T1). */
+/** Under the status chip while the Job has an Invoice (Story 5.4, Design Note 5.4-T1). */
 const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
 
 /**
  * The saved Estimate at `/jobs/:jobId/estimates/:id` (Design Notes 4.1-T2 build and 4.6-T2 build; layouts
  * `layouts/estimate-screen/`): read-only, the worded back of the return target ("‹ Job", or "‹ Estimates" on a row of
- * its own) and "Estimate E-0001" centred, no bell. Under the header: while the Job has an Invoice and the Estimate is
- * Pending or Rejected, the grey line "To change this estimate, delete the invoice first." (Story 5.4, Design Note 5.4-T1),
- * with no Edit and no Revise; then the status chip, the Customer's quoted comment on
+ * its own) and "Estimate E-0001" centred, no bell. Under the header: the status chip; while the Job has an Invoice and
+ * the Estimate is Pending or Rejected, a lock and the grey line "To change this estimate, delete the invoice first."
+ * (Story 5.4, Design Note 5.4-T1, mockup frame 15), with no Edit and no Revise; then the Customer's quoted comment on
  * a Rejected Estimate, the shared Estimate sheet (with "Approved on" under Total on an Approved one), then the footer
  * in the sticky action bar above the tab bar.
  *
@@ -87,6 +88,7 @@ const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
     DocumentLinkField,
     DocumentSheet,
     EstimateFooter,
+    Icon,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -113,12 +115,15 @@ const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
                 >{{ saveErrorText }}</app-banner
               >
             }
-            @if (v.invoiced) {
-              <p class="invoiced">{{ invoicedText }}</p>
-            }
             <div class="status">
               <app-status-chip [word]="v.look.word" [family]="v.look.family" />
             </div>
+            @if (v.invoiced) {
+              <p class="invoiced">
+                <app-icon class="invoiced-icon" name="lock" />
+                <span>{{ invoicedText }}</span>
+              </p>
+            }
             @if (v.comment; as comment) {
               <app-document-comment
                 class="comment"
