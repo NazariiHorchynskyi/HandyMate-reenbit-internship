@@ -78,11 +78,11 @@ Mirror the Estimates list (4.13-T1), file for file:
 ### Part 2 — Implementation (only when the developer says "implement")
 
 **Execution:**
-- [ ] Remove the `#pragma warning disable CS9113` lines from `ListInvoicesQueryHandler` and `InvoiceListReader`, and wire `ListInvoicesQueryHandler` into the controller
-- [ ] `InvoiceListReader` -- the one projection query, order, comment on the `I-9999` limit; `ListInvoicesQueryHandler` -- guard the Provider, return the rows; `InvoicesController.ListAsync` -- `no-store`, `200`, responses and one-line remarks
-- [ ] Build to rewrite `openapi.json`; `npm run api:generate` in `src/client` (commit `src/app/api/generated`)
-- [ ] `.claude/rules/server.md` and the Project Structure of `CLAUDE.md` -- name the new files (CLAUDE.md flow step 6)
-- [ ] Run the full checks (Verification)
+- [x] Remove the `#pragma warning disable CS9113` lines from `ListInvoicesQueryHandler` and `InvoiceListReader`, and wire `ListInvoicesQueryHandler` into the controller
+- [x] `InvoiceListReader` -- the one projection query, order, comment on the `I-9999` limit; `ListInvoicesQueryHandler` -- guard the Provider, return the rows; `InvoicesController.ListAsync` -- `no-store`, `200`, responses and one-line remarks
+- [x] Build to rewrite `openapi.json`; `npm run api:generate` in `src/client` (commit `src/app/api/generated`)
+- [x] `.claude/rules/server.md` and the Project Structure of `CLAUDE.md` -- name the new files in `server.md`; `CLAUDE.md` unchanged: no new folders, projects or packages (flow step 6)
+- [x] Run the full checks (Verification)
 
 **Acceptance Criteria:**
 - Given Part 1, when the new tests run, then they fail only on `NotImplementedException` or `501`, and every existing test passes.
@@ -92,7 +92,8 @@ Mirror the Estimates list (4.13-T1), file for file:
 ## Implementation Notes
 
 - Part 1 done 2026-12-10, nothing committed. Stubs: `Application/Invoices/ListInvoices/*`, `InvoiceListReader` (throws), `InvoiceListResponse` (real mapping), `InvoicesController.ListAsync` (`501`, no handler yet), DI lines. Tests: `ListInvoicesQueryHandlerTests` (3 fail on `NotImplementedException`, the `ToString` one passes), `InvoiceListResponseTests` (3 pass: the DTO mapping is real), `InvoiceListReaderTests` (5) and `EstimateRepositoryTests.InvoiceList.cs` (approval and direct Invoice; sits in the Estimate repository class for its private approval helpers), `JobsControllerTests.InvoiceList.cs` (4).
-- Not run: the SQL Server and API tests need Docker, which was not running (`Failed to connect to Docker endpoint`); they compile, so their red state is unverified. Run them with Docker before Part 2.
+- Part 2 done 2026-12-10: handler, `InvoiceListReader`, `ListAsync` (no-store), `openapi.json`, regenerated client, `.claude/rules/server.md`. All new tests pass; `dotnet format` clean; the unrelated failures `JobTests.CreatedOn... Europe/Kyiv`, `ProvidersControllerTests.Each_Provider_reads_its_own_profile` and a log test (`PasswordResetTests` / `ChangePasswordTests`) fail on a clean baseline too.
+- (Part 1) The SQL Server and API tests were first run with Docker before Part 2: all new tests with logic failed only on `NotImplementedException` or `501`.
 - `openapi.json` was rewritten by the stub build and reverted: it is regenerated in Part 2. `dotnet format --verify-no-changes` is clean; Release build has 0 warnings.
 
 ## Spec Change Log

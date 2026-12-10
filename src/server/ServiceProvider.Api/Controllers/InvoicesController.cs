@@ -5,6 +5,7 @@ using ServiceProvider.Api.Errors;
 using ServiceProvider.Application.Estimates;
 using ServiceProvider.Application.Invoices.CreateInvoice;
 using ServiceProvider.Application.Invoices.GetInvoice;
+using ServiceProvider.Application.Invoices.ListInvoices;
 
 namespace ServiceProvider.Api.Controllers;
 
@@ -16,6 +17,7 @@ namespace ServiceProvider.Api.Controllers;
 [ApiController]
 public sealed class InvoicesController(
     GetInvoiceQueryHandler getInvoiceHandler,
+    ListInvoicesQueryHandler listInvoicesHandler,
     CreateInvoiceCommandHandler createInvoiceHandler) : ControllerBase
 {
     private const string GetInvoiceRoute = "GetInvoice";
@@ -59,12 +61,17 @@ public sealed class InvoicesController(
     }
 
     /// <summary>Returns every Invoice of the signed-in Provider, of every status, for the Invoices tab (Story 5.5).</summary>
-    /// <remarks>Stub: answers <c>501</c> until the implementation (Part 2 of the spec of Story 5.5-T1).</remarks>
+    /// <remarks>No paging and no search: <c>items</c> holds every Invoice, by the day made, newest first; Invoices of the same day by number, highest first. Each row has the number, status (<c>Pending</c>, <c>Rejected</c>, <c>Paid</c> or <c>Canceled</c>), day made, stored total (tax included), the Job id and its current description, and the Customer name and address copied on the Invoice (<c>address</c> is null when none); no Line items. A Provider with no Invoices gets an empty <c>items</c>.</remarks>
     [HttpGet("api/invoices", Name = "ListInvoices")]
     [ProducesResponseType<InvoiceListResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
     [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
-    public ActionResult<InvoiceListResponse> ListAsync() => StatusCode(StatusCodes.Status501NotImplemented);
+    public async Task<ActionResult<InvoiceListResponse>> ListAsync(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        return InvoiceListResponse.From(await listInvoicesHandler.HandleAsync(new ListInvoicesQuery(), cancellationToken));
+    }
 
     /// <summary>Returns one Invoice with its Line items; only the signed-in Provider's own Invoices (Story 5.1).</summary>
     /// <remarks>The stored copy of the approved Estimate: the number, the status, the day it was made in the Provider's time zone, the Job, the Customer's name and phone, the address, the Line items in the order entered, the tax name and rate, the subtotal, tax and total, and the version. "Due on receipt" is screen text. Another Provider's Invoice returns the same <c>404 resource.not_found</c> as an id that does not exist. An id that is not a GUID matches no route (empty <c>404</c>).</remarks>
