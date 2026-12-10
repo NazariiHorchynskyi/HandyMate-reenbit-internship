@@ -659,7 +659,11 @@ export class JobPage {
    */
   protected async addInvoice(): Promise<void> {
     const job = this.job.value();
-    if (this.busy() || !job) {
+    if (
+      this.busy() ||
+      !job ||
+      !canAddInvoice(job.status, !!job.estimate, !!job.invoice, job.estimate?.status)
+    ) {
       return;
     }
     if (!job.estimate) {
@@ -677,9 +681,15 @@ export class JobPage {
       }
       return;
     }
-    if (!this.destroyRef.destroyed) {
+    if (this.destroyRef.destroyed) {
+      return;
+    }
+    // Busy until the Invoice's screen has opened: the Job on screen still shows Add invoice, and a second tap would
+    // only be refused (`invoice.already_exists`). When that navigation does not happen, the Job is read again.
+    const went = await this.openDocument('invoices', invoiceId).catch(() => false);
+    if (!went && !this.destroyRef.destroyed) {
       this.actionSaving.set(false);
-      this.openDocument('invoices', invoiceId);
+      this.job.reload();
     }
   }
 
@@ -687,7 +697,7 @@ export class JobPage {
   protected openEstimate(): void {
     const estimate = this.job.value()?.estimate;
     if (estimate) {
-      this.openDocument('estimates', estimate.id);
+      void this.openDocument('estimates', estimate.id);
     }
   }
 
@@ -695,7 +705,7 @@ export class JobPage {
   protected openInvoice(): void {
     const invoice = this.job.value()?.invoice;
     if (invoice) {
-      this.openDocument('invoices', invoice.id);
+      void this.openDocument('invoices', invoice.id);
     }
   }
 
@@ -703,9 +713,9 @@ export class JobPage {
    * The screen of a document of this Job (`estimates/{id}` or `invoices/{id}`), as a new history entry. It passes on
    * the return target "‹ Job" (this URL), which the Estimate screen hands on to its edit form, where Delete returns to.
    */
-  private openDocument(segment: 'estimates' | 'invoices', id: string): void {
+  private openDocument(segment: 'estimates' | 'invoices', id: string): Promise<boolean> {
     const target: ReturnTarget = { label: 'Job', url: this.router.url.split(/[?#]/, 1)[0] };
-    void this.router.navigate([segment, id], {
+    return this.router.navigate([segment, id], {
       relativeTo: this.route,
       state: returnStateOf(target),
     });
