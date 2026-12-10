@@ -20,12 +20,12 @@ import {
   SwaggerException,
 } from '../../api/generated/api-client';
 import { CurrentUserService } from '../../auth/current-user.service';
+import { AppHistoryService } from '../../layout/provider-shell/app-history.service';
 import { DocumentFormService } from '../../shared/documents/document-form.service';
 import { DocumentSheet } from '../../shared/documents/document-sheet/document-sheet';
 import { DocumentLineItem } from '../../shared/documents/document-views';
 import {
   CATALOG_ITEMS,
-  DocumentsHost,
   ITEMS,
   JOB_ID,
   JOB_TITLE,
@@ -37,8 +37,6 @@ import {
   companyProfile,
   controlsNamed,
   estimateJob,
-  headerBack,
-  headerTitle,
   inOrder,
   isInactive,
   savedInvoice,
@@ -52,6 +50,7 @@ import { Toast, ToastService } from '../../shared/ui/toast/toast.service';
 import { JobService } from '../jobs/job.service';
 import { JOBS_ROUTES } from '../jobs/jobs.routes';
 import { INVOICES_ROUTES } from './invoices.routes';
+import { InvoicesHost, headerBack, headerTitle } from './invoices.testing';
 
 /*
  * The new Invoice form (Design Note 5.2-T2; layouts `layouts/invoice-form/`: `invoice_new_empty`,
@@ -158,7 +157,7 @@ describe('DocumentFormPage: the new Invoice form', () => {
         provideRouter([
           {
             path: '',
-            component: DocumentsHost,
+            component: InvoicesHost,
             children: [
               { path: 'jobs/:jobId/invoices', data: { tab: TAB }, children: INVOICES_ROUTES },
               { path: 'jobs', data: { tab: TAB }, children: jobsRoutes },
@@ -210,7 +209,7 @@ describe('DocumentFormPage: the new Invoice form', () => {
 
   /** The toast of the host, which stands in for the shell and outlives the form. */
   function toast(): Toast | null {
-    const host = harness.fixture.debugElement.query(By.directive(DocumentsHost));
+    const host = harness.fixture.debugElement.query(By.directive(InvoicesHost));
     return host.injector.get(ToastService).toast();
   }
 
@@ -402,6 +401,38 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(url()).toBe(JOB_URL);
     });
 
+    it.each([
+      ['an Estimate', estimateJob({ estimate: ESTIMATE }), 'This job already has an estimate.'],
+      ['an Invoice', estimateJob({ invoice: INVOICE }), 'This job already has an invoice.'],
+    ])(
+      'opened on an Active Job with %s, once back on the Job, shows the toast "%s" with no icon',
+      async (_label, shown, message) => {
+        readJob.mockReturnValue(of(shown));
+        jobScreenGet.mockReturnValue(of(shown));
+
+        await openForm();
+        await settleAfterBack();
+
+        expect(url()).toBe(JOB_URL);
+        expect(toast()).toMatchObject({ message, icon: false });
+      },
+    );
+
+    it.each([JobStatus.Canceled, JobStatus.Completed])(
+      'opened on a %s Job, even one with an Estimate, goes back to the Job with no toast',
+      async (status) => {
+        const shown = estimateJob({ status, estimate: ESTIMATE });
+        readJob.mockReturnValue(of(shown));
+        jobScreenGet.mockReturnValue(of(shown));
+
+        await openForm();
+        await settleAfterBack();
+
+        expect(url()).toBe(JOB_URL);
+        expect(toast()).toBeNull();
+      },
+    );
+
     it('when the Job cannot be read shows "Couldn\'t load…" with Try again and no active Save; Try again shows the form', async () => {
       readJob.mockReturnValueOnce(throwError(offline));
 
@@ -508,6 +539,41 @@ describe('DocumentFormPage: the new Invoice form', () => {
       location.back();
       await settleAfterBack();
 
+      expect(url()).toBe(JOB_URL);
+    });
+
+    it('when the Invoice screen does not open after a 201, the form stays empty and clean, so the Invoice is not sent again', async () => {
+      createInvoice.mockReturnValue(of(savedInvoice()));
+      await openForm();
+      await giveItems();
+      const router = TestBed.inject(Router);
+      const navigateByUrl = router.navigateByUrl.bind(router);
+      // Only the navigation to the saved Invoice does not happen.
+      const navigate = vi
+        .spyOn(router, 'navigateByUrl')
+        .mockImplementation((target, extras) =>
+          String(target).endsWith('/invoices/i-1')
+            ? Promise.resolve(false)
+            : navigateByUrl(target, extras),
+        );
+      try {
+        await tap(save(), 'Save');
+        await settleAfterBack();
+      } finally {
+        navigate.mockRestore();
+      }
+
+      expect(url()).toBe(FORM_URL);
+      expect(createInvoice).toHaveBeenCalledOnce();
+      expect(root().querySelectorAll('.empty-row')).toHaveLength(2);
+      expect(isInactive(save())).toBe(true);
+
+      await tap(save(), 'Save');
+      expect(createInvoice).toHaveBeenCalledOnce();
+
+      await tap(button('Cancel'), 'Cancel');
+
+      expect(dialogNamed('Discard changes?')).toBeNull();
       expect(url()).toBe(JOB_URL);
     });
 
@@ -654,7 +720,7 @@ describe('DocumentFormPage: the new Invoice form', () => {
       expect(toast()).toMatchObject({ message: 'This job already has an invoice.', icon: false });
     });
 
-    it('a Save refused with an estimate.* code on the items shows its text with no Try again', async () => {
+    it('a Save refused with estimate.too_many_items shows "An invoice can have up to 20 items." with no Try again', async () => {
       createInvoice.mockReturnValue(
         throwError(() => refusedOnItems(ApiFieldErrorCode.Estimate_too_many_items)),
       );
@@ -664,10 +730,65 @@ describe('DocumentFormPage: the new Invoice form', () => {
       await tap(save(), 'Save');
 
       expect(url()).toBe(FORM_URL);
-      expect(text(root())).toContain('An estimate can have up to 20 items.');
+      expect(text(root())).toContain('An invoice can have up to 20 items.');
+      expect(text(root())).not.toContain('An estimate can have up to 20 items.');
       expect(button('Try again')).toBeNull();
       expect(text(root())).not.toContain(SAVE_ERROR);
     });
+
+    it('a Save refused with another estimate.* code on the items shows its own text', async () => {
+      createInvoice.mockReturnValue(
+        throwError(() => refusedOnItems(ApiFieldErrorCode.Estimate_items_required)),
+      );
+      await openForm();
+      await giveItems();
+
+      await tap(save(), 'Save');
+
+      expect(url()).toBe(FORM_URL);
+      expect(button('Try again')).toBeNull();
+      expect(text(root())).not.toContain(SAVE_ERROR);
+      expect(text(root())).not.toContain('can have up to 20 items.');
+    });
+
+    it.each([
+      ['invoice.estimate_exists', () => refusedOnJobId(ApiFieldErrorCode.Invoice_estimate_exists)],
+      ['invoice.already_exists', () => problem(409, ApiProblemDetailsCode.Invoice_already_exists)],
+    ])(
+      'on %s, when the way back to the Job does not happen, shows no toast and keeps the form with its rows',
+      async (_code, refusal) => {
+        createInvoice.mockReturnValue(throwError(refusal));
+        await openForm();
+        await giveItems();
+        const router = TestBed.inject(Router);
+        // The step back is skipped (the same URL again), as a navigation that does not end.
+        const back = vi
+          .spyOn(
+            harness.fixture.debugElement
+              .query(By.directive(InvoicesHost))
+              .injector.get(AppHistoryService),
+            'back',
+          )
+          .mockImplementation(() => void router.navigateByUrl(router.url));
+
+        try {
+          await tap(save(), 'Save');
+
+          expect(back).toHaveBeenCalledOnce();
+          expect(url()).toBe(FORM_URL);
+          expect(toast()).toBeNull();
+          expect(text(root())).toMatch(total('Subtotal', '$275.00'));
+          expect(
+            inOrder(
+              text(root()),
+              ITEMS.map((item) => item.name!),
+            ),
+          ).toBe(true);
+        } finally {
+          back.mockRestore();
+        }
+      },
+    );
 
     it('with no signal shows "Couldn\'t save…" with Try again and keeps the items; Try again sends them again', async () => {
       createInvoice
@@ -718,12 +839,16 @@ describe('DocumentFormPage: the new Invoice form', () => {
     });
 
     it.each([
-      ['now has an Estimate', estimateJob({ estimate: ESTIMATE })],
-      ['now has an Invoice', estimateJob({ invoice: INVOICE })],
-      ['is now Canceled', estimateJob({ status: JobStatus.Canceled })],
+      [
+        'now has an Estimate',
+        estimateJob({ estimate: ESTIMATE }),
+        'This job already has an estimate.',
+      ],
+      ['now has an Invoice', estimateJob({ invoice: INVOICE }), 'This job already has an invoice.'],
+      ['is now Canceled', estimateJob({ status: JobStatus.Canceled }), null],
     ])(
-      'Reload of the conflict banner on a Job that %s goes back to the Job',
-      async (_label, shown) => {
+      'Reload of the conflict banner on a Job that %s goes back to the Job, with the toast %s',
+      async (_label, shown, expectedToast) => {
         createInvoice.mockReturnValueOnce(
           throwError(() => problem(409, ApiProblemDetailsCode.Resource_changed_elsewhere)),
         );
@@ -739,6 +864,9 @@ describe('DocumentFormPage: the new Invoice form', () => {
         expect(url()).toBe(JOB_URL);
         expect(text(root())).not.toContain(CHANGED_ELSEWHERE);
         expect(createInvoice).toHaveBeenCalledOnce();
+        expect(toast()).toEqual(
+          expectedToast ? expect.objectContaining({ message: expectedToast, icon: false }) : null,
+        );
       },
     );
   });

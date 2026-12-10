@@ -17,6 +17,8 @@ import { MainNav } from './main-nav/main-nav';
 import { PROVIDER_ROUTES, ProviderAction, navItemsOf } from './provider-routes';
 import { ProviderSheetService } from './provider-sheet.service';
 import { ScreenHeader } from './screen-header/screen-header';
+import { ScreenHeaderService } from './screen-header/screen-header.service';
+import { SCREEN_HEADER } from '../../shared/screen-header/screen-header';
 import { SheetHost } from './sheet-host/sheet-host';
 import { ViewportService } from './viewport.service';
 
@@ -50,6 +52,8 @@ import { ViewportService } from './viewport.service';
     AppHistoryService,
     // What features see of it (Design Note 3.6-T2): they never import the shell.
     { provide: APP_HISTORY, useExisting: AppHistoryService },
+    // What the shared document form sees of the header: `shared/` never imports the shell.
+    { provide: SCREEN_HEADER, useExisting: ScreenHeaderService },
     CompanyProfileDraftService,
     CurrentUserService,
     EMAIL_UNVERIFIED_BANNER_SOURCE,

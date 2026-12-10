@@ -14,6 +14,9 @@ import {
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { AppHistoryService } from '../../../layout/provider-shell/app-history.service';
 import { ScreenHeader } from '../../../layout/provider-shell/screen-header/screen-header';
+import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
+import { APP_HISTORY } from '../../../shared/history/app-history';
+import { SCREEN_HEADER } from '../../../shared/screen-header/screen-header';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { ToastOutlet } from '../../../shared/ui/toast/toast-outlet';
@@ -77,7 +80,13 @@ function offline(): unknown {
 @Component({
   selector: 'app-link-host',
   imports: [RouterOutlet, ScreenHeader, ToastOutlet],
-  providers: [AppHistoryService, DocumentDraftService, ToastService],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    { provide: SCREEN_HEADER, useExisting: ScreenHeaderService },
+    DocumentDraftService,
+    ToastService,
+  ],
   template: '<app-screen-header /><router-outlet /><app-toast-outlet />',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

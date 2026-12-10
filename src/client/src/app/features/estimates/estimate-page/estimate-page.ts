@@ -55,7 +55,7 @@ import {
   DocumentSheetHeading,
   DocumentStoredTotals,
 } from '../../../shared/documents/document-sheet/document-sheet';
-import { ESTIMATE_LOAD_ERROR_MESSAGE } from '../../../shared/documents/document-views';
+import { DOCUMENT_LOAD_ERROR_MESSAGE } from '../../../shared/documents/document-views';
 import { estimateEditUrlOf, estimateReviseUrlOf } from '../estimate-views';
 
 /** The words of a toast and a banner (Design Note 4.6-T2 build, decisions 2 and 3). */
@@ -178,7 +178,7 @@ export class EstimatePage {
 
   protected readonly draft = EstimateStatus.Draft;
 
-  protected readonly loadErrorText = ESTIMATE_LOAD_ERROR_MESSAGE;
+  protected readonly loadErrorText = DOCUMENT_LOAD_ERROR_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
 
   /** Generate link is on its way. */

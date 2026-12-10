@@ -142,7 +142,7 @@ src/client/
         │   │                         #   through shared/jobs/ JobListService), estimates-and-invoices.routes.ts
         │   ├── invoices/             # Invoices of a Job (Story 5.1), at /jobs/:jobId/invoices: invoices.routes.ts (`new`: the shared document form
         │   │                         #   as the new Invoice form, title "New invoice", `data` fullScreen and kind 'invoice', 5.2-T2; `:id`), invoice-page/ (`:id`, a stub with the
-        │   │                         #   title "Invoice" and "‹ Job" until 5.3), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES)
+        │   │                         #   title "Invoice" and "‹ Job" until 5.3), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES), invoices.testing.ts (InvoicesHost, header finders)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
         │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore),
@@ -196,12 +196,15 @@ src/client/
             │                         #   screen and the Customer's page; `kind` ('estimate' or 'invoice') for its words; `items` model; `callablePhones`; `emptyCustomerText`; two placeholder rows with no items),
             │                         #   document-line/ (a Line item row: read-only, or editable with the − / + stepper and ✕), document-totals/ (Subtotal, the tax line only when
             │                         #   there is tax, Total, "Approved on"), document-comment/ ("Dana asked:" and the quoted comment), document-money.ts (documentTotals: whole cents,
-            │                         #   half-up as the server; formatRate), document-views.ts (DocumentKind, KIND_DATA_KEY, DocumentLineItem and the row helpers, the form's texts, estimateUrlOf, invoiceUrlOf, REVISE_DATA_KEY),
+            │                         #   half-up as the server; formatRate), document-views.ts (DocumentKind, KIND_DATA_KEY with kindData and kindOf, DocumentLineItem and the row helpers, the form's texts, estimateUrlOf, invoiceUrlOf, REVISE_DATA_KEY),
             │                         #   document-draft.service.ts (DocumentDraftService: the form's Line items, and from the list the chosen Job, kept over the trip to Tax & Time zone, each draft
             │                         #   with its `kind` and its DRAFT_KEYS mark; provided by the shell), document-form.service.ts (the form's calls: create, get, update, revise and delete of
             │                         #   an Estimate, createInvoice, the Job, the profile),
             │                         #   choose-job/ (Choose job, a sheet over the form: reads the Jobs on each opening, only those canAddEstimate allows, search), choose-job-card/,
-            │                         #   job-choice.ts (JobChoice, jobsToChoose, searchJobs, jobChoiceOf, jobChoiceFromJob: pure), documents.testing.ts (document fixtures for specs)
+            │                         #   job-choice.ts (JobChoice, jobsToChoose, searchJobs, jobChoiceOf, jobChoiceFromJob: pure), documents.testing.ts (document fixtures for specs; the shell stand-ins
+            │                         #   with the real header are EstimatesHost and InvoicesHost in the features' testing files)
+            ├── screen-header/        # screen-header.ts (SCREEN_HEADER, ScreenHeaderControl: the header calls of the shared document form; ProviderShell provides its
+            │                         #   ScreenHeaderService as it, as it provides APP_HISTORY, so shared/ never imports the shell)
             ├── testing/              # dom.testing.ts (text, textOfIds, accessibleName: spec finders by visible text and accessible name)
             ├── invoices/             # invoice-statuses.ts (INVOICE_STATUSES, invoiceStatusLook: Pending, Rejected, Paid, Canceled with their word and chip family, and "Status unavailable" for any other value; no API),
             │                         #   invoice-rules.ts (canAddInvoice(status, hasEstimate, hasInvoice): an Active Job with no Estimate and no Invoice; the Job screen's

@@ -643,8 +643,14 @@ export class JobPage {
     void this.router.navigate(['estimates', 'new'], { relativeTo: this.route });
   }
 
-  /** **Add invoice**: the new Invoice form of this Job. */
+  /**
+   * **Add invoice**: the new Invoice form of this Job. Nothing while the Job is read again or an action is on its way
+   * (`busy`), as the Job menu: the form would open on a Job that is about to change.
+   */
   protected addInvoice(): void {
+    if (this.busy()) {
+      return;
+    }
     void this.router.navigate(['invoices', 'new'], { relativeTo: this.route });
   }
 

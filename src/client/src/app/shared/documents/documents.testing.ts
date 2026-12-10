@@ -1,10 +1,11 @@
 /*
- * For the document specs (Design Note 4.1-T2 tests): made-up data as in the layouts (`layouts/estimate-form/`), the
- * stand-in for the shell, and finders by role, accessible name and visible text.
+ * For the document specs (Design Note 4.1-T2 tests): made-up data as in the layouts (`layouts/estimate-form/`) and
+ * finders by role, accessible name and visible text. The stand-in for the shell, with the real screen header, is in the
+ * features' testing files (`features/estimates/estimates.testing.ts`, `features/invoices/invoices.testing.ts`):
+ * `shared/` never imports the shell.
  */
 
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
 import {
   CatalogItemType,
   LineItemRequest,
@@ -17,19 +18,11 @@ import {
   MeResponse,
   ProviderProfileResponse,
 } from '../../api/generated/api-client';
-import { AppHistoryService } from '../../layout/provider-shell/app-history.service';
 import { CatalogItem } from '../items/catalog-item';
-import { ScreenHeader } from '../../layout/provider-shell/screen-header/screen-header';
-import { ToastService } from '../ui/toast/toast.service';
-import { DocumentDraftService } from './document-draft.service';
 import { accessibleName, text } from '../testing/dom.testing';
 import { DocumentLineItem } from './document-views';
 
 export { accessibleName, text };
-export {
-  headerBack,
-  headerTitle,
-} from '../../layout/provider-shell/screen-header/screen-header.testing';
 
 export const JOB_ID = 'job-1';
 export const JOB_TITLE = 'Spring cleanup, mulch beds and weekly mowing';
@@ -213,16 +206,6 @@ export function savedInvoice(id = 'i-1'): InvoiceResponse {
     ),
   };
 }
-
-/** Stands in for `ProviderShell`: the real header over the routed screen. */
-@Component({
-  selector: 'app-host',
-  imports: [RouterOutlet, ScreenHeader],
-  providers: [AppHistoryService, DocumentDraftService, ToastService],
-  template: '<app-screen-header /><router-outlet />',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-})
-export class DocumentsHost {}
 
 @Component({
   selector: 'app-other',

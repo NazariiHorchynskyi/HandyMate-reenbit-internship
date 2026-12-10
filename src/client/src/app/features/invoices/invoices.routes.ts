@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { KIND_DATA_KEY } from '../../shared/documents/document-views';
+import { kindData } from '../../shared/documents/document-views';
 
 /**
  * The Invoice screens of one Job, lazy-loaded at `/jobs/:jobId/invoices` (Design Note 5.1-T2, decision 3): the new
@@ -11,7 +11,7 @@ export const INVOICES_ROUTES: Routes = [
   {
     path: 'new',
     title: 'New invoice',
-    data: { fullScreen: true, [KIND_DATA_KEY]: 'invoice' },
+    data: { fullScreen: true, ...kindData('invoice') },
     loadComponent: () =>
       import('../../shared/documents/document-form-page/document-form-page').then(
         (m) => m.DocumentFormPage,

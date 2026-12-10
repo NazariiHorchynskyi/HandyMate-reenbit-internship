@@ -1,13 +1,41 @@
 /*
  * For the Estimate specs: the document fixtures of `shared/documents/documents.testing.ts` (so the specs that import
- * them from here don't change), and the Customer's page data (Design Note 4.7-T2).
+ * them from here don't change), the stand-in for the shell, and the Customer's page data (Design Note 4.7-T2).
  */
 
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { AppHistoryService } from '../../layout/provider-shell/app-history.service';
+import { ScreenHeader } from '../../layout/provider-shell/screen-header/screen-header';
+import { ScreenHeaderService } from '../../layout/provider-shell/screen-header/screen-header.service';
+import { DocumentDraftService } from '../../shared/documents/document-draft.service';
+import { APP_HISTORY } from '../../shared/history/app-history';
+import { SCREEN_HEADER } from '../../shared/screen-header/screen-header';
+import { ToastService } from '../../shared/ui/toast/toast.service';
 import { CatalogItemType, PublicEstimateResponse } from '../../api/generated/api-client';
 import { JOB_TITLE } from '../../shared/documents/documents.testing';
 
 export * from '../../shared/documents/documents.testing';
-export { DocumentsHost as EstimatesHost } from '../../shared/documents/documents.testing';
+export {
+  headerBack,
+  headerTitle,
+} from '../../layout/provider-shell/screen-header/screen-header.testing';
+
+/** Stands in for `ProviderShell`: the real header over the routed screen, and what the shell provides for it. */
+@Component({
+  selector: 'app-host',
+  imports: [RouterOutlet, ScreenHeader],
+  providers: [
+    AppHistoryService,
+    { provide: APP_HISTORY, useExisting: AppHistoryService },
+    { provide: SCREEN_HEADER, useExisting: ScreenHeaderService },
+    DocumentDraftService,
+    ToastService,
+  ],
+  template: '<app-screen-header /><router-outlet />',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EstimatesHost {}
 
 /** The token of the Customer's link in the Customer page specs (4.7-T2). */
 export const TOKEN = 'q7Lm2Xv9TzR4kWb8Nc1PdA';

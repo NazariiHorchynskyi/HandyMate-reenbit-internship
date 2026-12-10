@@ -9,9 +9,20 @@ export type DocumentKind = 'estimate' | 'invoice';
 
 /**
  * The route `data` key that makes the document form an Invoice form (`'invoice'`); any other value, or none, is an
- * Estimate form. One constant for the route and the page, as `REVISE_DATA_KEY`.
+ * Estimate form. One constant for the route and the page, as `REVISE_DATA_KEY`. A route sets it with `kindData` and
+ * the page reads it with `kindOf`, so the value is a `DocumentKind` on both sides.
  */
 export const KIND_DATA_KEY = 'kind';
+
+/** The route `data` of a document form for `kind`: `{ kind }`, typed. */
+export function kindData(kind: DocumentKind): { readonly [KIND_DATA_KEY]: DocumentKind } {
+  return { [KIND_DATA_KEY]: kind };
+}
+
+/** The document of a route's `data`: `'invoice'` when `kindData('invoice')` set it, else `'estimate'`. */
+export function kindOf(data: Readonly<Record<string, unknown>>): DocumentKind {
+  return data[KIND_DATA_KEY] === 'invoice' ? 'invoice' : 'estimate';
+}
 
 /**
  * The row limit under an inactive Choose items of an Invoice (Design Note 5.2-T2, decision 1); an Estimate's is the
@@ -19,8 +30,8 @@ export const KIND_DATA_KEY = 'kind';
  */
 export const INVOICE_ITEMS_LIMIT_MESSAGE = `An invoice can have up to ${ESTIMATE_ITEMS_MAX} items.`;
 
-/** "Couldn't load…" of a failed read on the Estimate screens, with Try again (the Job screen's wording). */
-export const ESTIMATE_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try again.";
+/** "Couldn't load…" of a failed read on the document screens and forms, with Try again (the Job screen's wording). */
+export const DOCUMENT_LOAD_ERROR_MESSAGE = "Couldn't load. Check your signal and try again.";
 
 /** "+" stopped at the largest quantity (Design Note 4.2-T3, decision 8): a client-only text, shown under the row. */
 export const QUANTITY_MAX_MESSAGE = `You can add up to ${ESTIMATE_ITEM_QUANTITY_MAX} of one item.`;
@@ -75,6 +86,7 @@ export function requestItemsOf(items: readonly DocumentLineItem[]): LineItemRequ
   }));
 }
 
+// Estimate-only, so it keeps its name: only an Estimate has Delete on the document form.
 /** "Couldn't delete…" of a failed Delete of an Estimate, with Try again (Design Note 4.4-T2, decision 7; the Job's and My Items' failure banners say "Couldn't save…" instead). */
 export const ESTIMATE_DELETE_ERROR_MESSAGE = "Couldn't delete. Check your signal and try again.";
 

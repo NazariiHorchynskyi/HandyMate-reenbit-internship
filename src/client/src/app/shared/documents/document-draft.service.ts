@@ -53,7 +53,7 @@ export class DocumentDraftService {
   /**
    * Keeps the Line items of the `kind` form of `jobId` in place of any draft kept before; returns the draft's id.
    */
-  keep(jobId: string, items: readonly DocumentLineItem[], kind: DocumentKind = 'estimate'): number {
+  keep(jobId: string, items: readonly DocumentLineItem[], kind: DocumentKind): number {
     const id = this.nextId++;
     this.draft = { id, kind, jobId, items: [...items] };
     return id;
@@ -73,11 +73,7 @@ export class DocumentDraftService {
    * The Line items of the kept draft when it is the one marked `id`, of the Job `jobId` and of the `kind` form, else
    * `null`. Either way nothing is kept afterwards.
    */
-  take(
-    jobId: string,
-    id: unknown,
-    kind: DocumentKind = 'estimate',
-  ): readonly DocumentLineItem[] | null {
+  take(jobId: string, id: unknown, kind: DocumentKind): readonly DocumentLineItem[] | null {
     const draft = this.draft;
     this.draft = null;
     return draft && !draft.chosen && draft.kind === kind && draft.id === id && draft.jobId === jobId
@@ -87,12 +83,15 @@ export class DocumentDraftService {
 
   /**
    * The Line items and the chosen Job of the kept draft of the form opened from the Estimates list when it is the one
-   * marked `id`, else `null`. Either way nothing is kept afterwards.
+   * marked `id` and an Estimate's (only an Estimate is made from the list), else `null`. Either way nothing is kept
+   * afterwards.
    */
   takeChosen(id: unknown): ChosenDraft | null {
     const draft = this.draft;
     this.draft = null;
-    return draft?.chosen && draft.id === id ? { items: draft.items, job: draft.chosen.job } : null;
+    return draft?.chosen && draft.kind === 'estimate' && draft.id === id
+      ? { items: draft.items, job: draft.chosen.job }
+      : null;
   }
 
   drop(): void {
