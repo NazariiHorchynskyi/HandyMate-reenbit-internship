@@ -183,6 +183,8 @@ export const ERROR_MESSAGES: Readonly<Record<ApiProblemDetailsCode, string>> = {
   // Invoice (a second tap or a second device). The form (5.2-T2) shows them as a toast and goes back to the Job.
   [ApiProblemDetailsCode.Invoice_estimate_exists]: 'This job already has an estimate.',
   [ApiProblemDetailsCode.Invoice_already_exists]: 'This job already has an invoice.',
+  // Add again of a Job's Invoice when its Estimate is not Approved (Design Note 5.7/5.8-T1). A stub until the build commit.
+  [ApiProblemDetailsCode.Invoice_estimate_not_approved]: 'Something went wrong. Please try again.',
   // Edit and delete a Job (Story 3.6, Design Note 3.6-T1, decision 8): a Job with an Estimate the Customer has answered
   // is refused too (Story 4.1); the client reloads on it (3.6-T2).
   [ApiProblemDetailsCode.Job_cannot_be_deleted]: "This job can't be deleted anymore.",

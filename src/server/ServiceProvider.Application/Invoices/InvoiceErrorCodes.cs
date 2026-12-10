@@ -14,4 +14,7 @@ public static class InvoiceErrorCodes
 
     /// <summary>Generate link of an Invoice that is not Pending (Rejected, Paid or Canceled), on <c>id</c> (Design Note 5.3-T1).</summary>
     public const string NotPending = "invoice.not_pending";
+
+    /// <summary>Add again of a Job's Invoice when the Job has no Estimate or its Estimate is not Approved, on <c>jobId</c> (Design Note 5.7/5.8-T1).</summary>
+    public const string EstimateNotApproved = "invoice.estimate_not_approved";
 }

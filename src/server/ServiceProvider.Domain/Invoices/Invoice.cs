@@ -275,6 +275,19 @@ public sealed class Invoice : IProviderOwned
         Version++;
     }
 
+    /// <summary>
+    /// Replaces the Line items of a Pending Invoice (Story 5.7, Design Note 5.7/5.8-T1). A stub until the build commit: it changes nothing.
+    /// </summary>
+    /// <param name="provider">The signed-in Provider, who owns the Invoice; its Tax settings are the current ones.</param>
+    /// <param name="utcNow">The edit time, with a zero offset; it makes the new Line item ids.</param>
+    /// <param name="items">The same rules as <see cref="Create"/>.</param>
+    public void Update(Provider provider, DateTimeOffset utcNow, IReadOnlyList<EstimateLineItemInput> items)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(items);
+        _ = (utcNow, Version);
+    }
+
     /// <summary>Refuses any Invoice that is not Pending (Rejected, Paid, Canceled).</summary>
     /// <exception cref="InvoiceRuleException">The Invoice is not Pending (<see cref="InvoiceRule.NotPending"/>).</exception>
     public void GuardPending()

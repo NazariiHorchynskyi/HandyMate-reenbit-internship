@@ -5738,6 +5738,7 @@ export enum ApiFieldErrorCode {
     Estimate_item_quantity_out_of_range = "estimate.item_quantity_out_of_range",
     Invoice_estimate_exists = "invoice.estimate_exists",
     Invoice_already_exists = "invoice.already_exists",
+    Invoice_estimate_not_approved = "invoice.estimate_not_approved",
 }
 
 export enum ApiProblemDetailsCode {
@@ -5841,6 +5842,7 @@ export enum ApiProblemDetailsCode {
     Estimate_item_quantity_out_of_range = "estimate.item_quantity_out_of_range",
     Invoice_estimate_exists = "invoice.estimate_exists",
     Invoice_already_exists = "invoice.already_exists",
+    Invoice_estimate_not_approved = "invoice.estimate_not_approved",
 }
 
 export interface FileParameter {
