@@ -9,6 +9,7 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import {
   EstimateListItemResponse,
   EstimateListResponse,
+  InvoiceListResponse,
   JobListItemResponse,
   JobListResponse,
   JobStatus,
@@ -32,6 +33,9 @@ import { ESTIMATES_AND_INVOICES_ROUTES } from '../estimates-and-invoices.routes'
 import { JobListService } from '../../../shared/jobs/job-list.service';
 import { EstimatesListService } from '../estimates-list.service';
 import { ROWS, TODAY, estimateRow } from '../estimates-and-invoices.testing';
+import { LIST_FRESH_MS, LIST_READ_TIMEOUT_MS } from '../document-kinds';
+import { InvoicesListService } from '../invoices-list.service';
+import { INVOICE_ROWS } from '../invoices.testing';
 
 /*
  * The Estimates & Invoices screen (Design Note 4.13-T2, section 4.2; layouts `layouts/estimates-list/`) at
@@ -96,9 +100,13 @@ describe('EstimatesAndInvoicesPage', () => {
   let jobs: ReturnType<typeof vi.fn<() => Observable<JobListResponse>>>;
   /** What each read of the Jobs answers, in turn (the last one repeats). */
   let jobAnswers: Observable<JobListResponse>[];
+  let invoices: ReturnType<typeof vi.fn<() => Observable<InvoiceListResponse>>>;
+  /** What each read of the Invoices answers, in turn (the last one repeats). */
+  let invoiceAnswers: Observable<InvoiceListResponse>[];
 
   beforeEach(() => {
     jobAnswers = [jobsAnswer([...TAKEN_JOBS, OPEN_JOB])];
+    invoiceAnswers = [of({ items: [...INVOICE_ROWS] })];
     formGate = () => true;
     cardGate = () => true;
     vi.useFakeTimers();
@@ -117,6 +125,8 @@ describe('EstimatesAndInvoicesPage', () => {
     list = vi.fn(() => given[Math.min(call++, given.length - 1)]);
     let jobCall = 0;
     jobs = vi.fn(() => jobAnswers[Math.min(jobCall++, jobAnswers.length - 1)]);
+    let invoiceCall = 0;
+    invoices = vi.fn(() => invoiceAnswers[Math.min(invoiceCall++, invoiceAnswers.length - 1)]);
     TestBed.configureTestingModule({
       providers: [
         provideLocationMocks(),
@@ -149,10 +159,12 @@ describe('EstimatesAndInvoicesPage', () => {
                 component: OtherScreen,
                 canActivate: [() => cardGate()],
               },
+              { path: 'jobs/:jobId/invoices/:id', title: 'Invoice', component: OtherScreen },
             ],
           },
         ]),
         { provide: EstimatesListService, useValue: { list } },
+        { provide: InvoicesListService, useValue: { list: invoices } },
         { provide: JobListService, useValue: { list: jobs } },
         { provide: VISIT_NOW, useValue: () => ({ date: TODAY, time: '10:00' }) },
       ],
@@ -214,14 +226,14 @@ describe('EstimatesAndInvoicesPage', () => {
   }
 
   function cards(): HTMLElement[] {
-    return [...page().querySelectorAll<HTMLElement>('app-estimate-card')];
+    return [...page().querySelectorAll<HTMLElement>('app-document-card')];
   }
 
   /** The headings with the numbers of the cards under each, in order. */
   function groups(): [string, string[]][] {
     return [...page().querySelectorAll('section')].map((section) => [
       text(section.querySelector('h2')!),
-      [...section.querySelectorAll('app-estimate-card')].map(
+      [...section.querySelectorAll('app-document-card')].map(
         (card) => /E-\d{4}/.exec(text(card))?.[0] ?? '',
       ),
     ]);
@@ -323,8 +335,59 @@ describe('EstimatesAndInvoicesPage', () => {
     });
   });
 
+  // Replaced in 5.5-T2 (Design Note 5.5-T2, section 4.6; layouts `layouts/invoices-list/`): the Invoices list.
   describe('the Invoices tab', () => {
-    it('shows "No invoices yet." and nothing else: no search, no counter, no cards, no Add estimate', async () => {
+    const INVOICES_URL = `${LIST_URL}?tab=invoices`;
+
+    function invoiceField(): HTMLInputElement | null {
+      const label = [...page().querySelectorAll('label')].find(
+        (l) => text(l) === 'Search invoices',
+      );
+      return label?.htmlFor ? page().querySelector<HTMLInputElement>(`#${label.htmlFor}`) : null;
+    }
+
+    async function typeInvoices(value: string): Promise<void> {
+      const input = invoiceField();
+      expect(input, 'the Invoices search field').not.toBeNull();
+      input!.value = value;
+      input!.dispatchEvent(new Event('input'));
+      await wait(0);
+    }
+
+    /** The page's one live region of the count. */
+    function statusRegion(): HTMLElement | null {
+      return page().querySelector<HTMLElement>('.visually-hidden[role="status"]');
+    }
+
+    function invoiceCounter(): string | undefined {
+      const status = [...page().querySelectorAll('[role="status"]')].find((element) =>
+        /\binvoices?\b/.test(text(element)),
+      );
+      return status ? text(status) : undefined;
+    }
+
+    function invoiceGroups(): [string, string[]][] {
+      return [...page().querySelectorAll('section')].map((section) => [
+        text(section.querySelector('h2')!),
+        [...section.querySelectorAll('app-document-card')].map(
+          (card) => /I-\d{4}/.exec(text(card))?.[0] ?? '',
+        ),
+      ]);
+    }
+
+    function addInvoice(): HTMLButtonElement | undefined {
+      return [...root().querySelectorAll<HTMLButtonElement>('app-sticky-action-bar button')].find(
+        (button) => text(button) === 'Add invoice',
+      );
+    }
+
+    async function tapAddInvoice(): Promise<void> {
+      expect(addInvoice(), 'Add invoice').toBeTruthy();
+      addInvoice()!.click();
+      await wait(0);
+    }
+
+    it('shows the Invoices list when chosen: "3 invoices", the groups, the chips and Add invoice', async () => {
       await open();
 
       expect(tab('Invoices'), 'Invoices').toBeTruthy();
@@ -332,13 +395,469 @@ describe('EstimatesAndInvoicesPage', () => {
       await wait(0);
 
       expect(selectedTab()).toBe('Invoices');
-      expect(TestBed.inject(Location).path()).toBe(`${LIST_URL}?tab=invoices`);
-      expect(text(page())).toContain('No invoices yet.');
-      expect(field()).toBeNull();
-      expect(counter()).toBeUndefined();
-      expect(cards()).toEqual([]);
+      expect(TestBed.inject(Location).path()).toBe(INVOICES_URL);
+      expect(invoices).toHaveBeenCalledOnce();
+      expect(invoiceField(), 'the field with its label').not.toBeNull();
+      expect(invoiceField()!.placeholder).toBe('Customer or job');
+      expect(invoiceCounter()).toBe('3 invoices');
+      expect(invoiceGroups()).toEqual([
+        ['Today', ['I-0003']],
+        ['Yesterday', ['I-0002']],
+        ['Wed, Nov 25', ['I-0001']],
+      ]);
+      expect(
+        cards().map((card) => text(card.querySelector('app-status-chip')!)),
+        'the chips',
+      ).toEqual(['Pending', 'Paid', 'Canceled']);
+      expect(addInvoice(), 'Add invoice').toBeTruthy();
       expect(addEstimate()).toBeUndefined();
-      expect(page().querySelector('a, button:not([role="tab"])')).toBeNull();
+    });
+
+    it('opened from ?tab=invoices reads only the Invoices', async () => {
+      await open(INVOICES_URL);
+
+      expect(invoices).toHaveBeenCalledOnce();
+      expect(list).not.toHaveBeenCalled();
+      expect(invoiceCounter()).toBe('3 invoices');
+    });
+
+    it('"duct" shows one card and "1 invoice found"; "gazebo" the no-match line; "I-0003" no card', async () => {
+      await open(INVOICES_URL);
+
+      await typeInvoices('duct');
+      expect(invoiceGroups()).toEqual([['Wed, Nov 25', ['I-0001']]]);
+      expect(invoiceCounter()).toBe('1 invoice found');
+
+      await typeInvoices('gazebo');
+      expect(invoiceCounter()).toBe('0 invoices found');
+      expect(page().querySelector('app-no-match h2')?.textContent?.trim()).toBe(
+        "No invoices found for 'gazebo'.",
+      );
+      expect(cards()).toEqual([]);
+
+      await typeInvoices('I-0003');
+      expect(invoiceCounter()).toBe('0 invoices found');
+      expect(cards()).toEqual([]);
+    });
+
+    it('shows "0 invoices", "No invoices yet." and "Tap Add invoice to create one." when there are none', async () => {
+      invoiceAnswers = [of({ items: [] })];
+      await open(INVOICES_URL);
+
+      expect(invoiceCounter()).toBe('0 invoices');
+      expect(text(page())).toContain('No invoices yet.');
+      expect(text(page())).toContain('Tap Add invoice to create one.');
+      expect(page().querySelector('.empty-icon')).toBeNull();
+      expect(cards()).toEqual([]);
+    });
+
+    it('shows "Couldn\'t load." with no counter, and Try again reads the Invoices again', async () => {
+      invoiceAnswers = [offline(), of({ items: [...INVOICE_ROWS] })];
+      await open(INVOICES_URL);
+
+      expect(text(page())).toContain("Couldn't load.");
+      expect(invoiceCounter()).toBeUndefined();
+      expect(addInvoice(), 'Add invoice').toBeTruthy();
+
+      const retry = [...page().querySelectorAll<HTMLButtonElement>('button')].find(
+        (button) => text(button) === 'Try again',
+      );
+      expect(retry, 'Try again').toBeTruthy();
+      retry!.click();
+      await wait(0);
+
+      expect(invoices).toHaveBeenCalledTimes(2);
+      expect(cards()).toHaveLength(3);
+    });
+
+    it('Add invoice shows "Coming soon" with cards, while loading, after a failed read and with no Invoices', async () => {
+      const states: [string, Observable<InvoiceListResponse>][] = [
+        ['cards', of({ items: [...INVOICE_ROWS] })],
+        ['loading', new Subject<InvoiceListResponse>()],
+        ['error', offline()],
+        ['none', of({ items: [] })],
+      ];
+      for (const [name, answered] of states) {
+        TestBed.resetTestingModule();
+        invoiceAnswers = [answered];
+        await open(INVOICES_URL);
+        await wait(SKELETON_DELAY_MS);
+
+        expect(addInvoice(), `Add invoice (${name})`).toBeTruthy();
+        await tapAddInvoice();
+
+        expect(toastText(), name).toBe('Coming soon');
+        expect(
+          root().querySelector('app-toast-outlet .icon'),
+          `no green check (${name})`,
+        ).toBeNull();
+        expect(TestBed.inject(Location).path()).toBe(INVOICES_URL);
+      }
+    });
+
+    it('a card opens the Invoice screen of its Job with "Invoices" back to this tab and its search', async () => {
+      await open(`${INVOICES_URL}&q=duct`);
+
+      expect(cards(), 'the card').toHaveLength(1);
+      cards()[0].querySelector<HTMLAnchorElement>('a')!.click();
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toBe('/jobs/job-1/invoices/i-1');
+      expect(TestBed.inject(Location).getState()).toMatchObject({
+        returnTarget: { label: 'Invoices', url: `${LIST_URL}?q=duct&tab=invoices` },
+      });
+    });
+
+    it('brings the search back with ← Back from an Invoice, also when the card was tapped at once', async () => {
+      await open(INVOICES_URL);
+      await typeInvoices('duct');
+      expect(TestBed.inject(Location).path()).toBe(INVOICES_URL);
+
+      cards()[0].querySelector<HTMLAnchorElement>('a')!.click();
+      await wait(0);
+      expect(TestBed.inject(Router).url).toBe('/jobs/job-1/invoices/i-1');
+
+      TestBed.inject(Location).back();
+      await wait(0);
+      await wait(0);
+
+      // The pending text is merged into the entry's `?tab=invoices`, so `q` comes after `tab`.
+      const back = TestBed.inject(Router).parseUrl(TestBed.inject(Location).path());
+      expect(back.root.children['primary']?.toString()).toBe(LIST_URL.slice(1));
+      expect(back.queryParams).toEqual({ q: 'duct', tab: 'invoices' });
+      expect(invoiceField()?.value).toBe('duct');
+      expect(cards()).toHaveLength(1);
+    });
+
+    // Changed in the 5.5-T2 review (finding A2): Add estimate stops when the tab changes while the Jobs are read.
+    it('Add estimate tapped before a switch to Invoices opens no form and no message, and stays on Invoices', async () => {
+      const read = new Subject<JobListResponse>();
+      jobAnswers = [read];
+      await open();
+      await type('duct');
+      await tapAddEstimate();
+
+      tab('Invoices')!.click();
+      await wait(0);
+      expect(selectedTab()).toBe('Invoices');
+
+      read.next({ today: TODAY, items: [OPEN_JOB] });
+      read.complete();
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toBe(`${LIST_URL}?q=duct&tab=invoices`);
+      expect(noJobDialog()).toBeNull();
+      expect(selectedTab()).toBe('Invoices');
+    });
+
+    // Added in the 5.5-T2 light review: any tab change stops Add estimate, also away and back.
+    it('Add estimate with a switch to Invoices and back during the read opens no form', async () => {
+      const read = new Subject<JobListResponse>();
+      jobAnswers = [read];
+      await open();
+      await tapAddEstimate();
+
+      tab('Invoices')!.click();
+      await wait(0);
+      tab('Estimates')!.click();
+      await wait(0);
+      read.next({ today: TODAY, items: [OPEN_JOB] });
+      read.complete();
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+      expect(noJobDialog()).toBeNull();
+      expect(selectedTab()).toBe('Estimates');
+    });
+
+    it('Add estimate with a switch to Invoices and back during the read shows no no-Job message', async () => {
+      const read = new Subject<JobListResponse>();
+      jobAnswers = [read];
+      await open();
+      await tapAddEstimate();
+
+      tab('Invoices')!.click();
+      await wait(0);
+      tab('Estimates')!.click();
+      await wait(0);
+      read.next({ today: TODAY, items: [...TAKEN_JOBS] });
+      read.complete();
+      await wait(0);
+
+      expect(noJobDialog()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+    });
+
+    it('keeps the same banner element over a switch, so its alert is not raised again', async () => {
+      jobAnswers = [offline()];
+      await open();
+      await tapAddEstimate();
+      const banner = jobsBanner();
+      expect(banner, 'the banner').not.toBeNull();
+
+      tab('Invoices')!.click();
+      await wait(0);
+
+      expect(jobsBanner()).toBe(banner);
+      expect(
+        banner!.compareDocumentPosition(invoiceField()!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        'still above the search',
+      ).toBeTruthy();
+    });
+
+    // Added in the 5.5-T2 light review: one live region of the count in the page.
+    it("has one count status region that a switch keeps, with the kept rows' count after a quick switch back", async () => {
+      await open(INVOICES_URL);
+      const status = statusRegion();
+      expect(status, 'the status region').not.toBeNull();
+      expect(text(status!)).toBe('3 invoices');
+
+      tab('Estimates')!.click();
+      await wait(0);
+      expect(statusRegion()).toBe(status);
+      expect(text(status!)).toBe('6 estimates');
+
+      tab('Invoices')!.click();
+      await wait(0);
+      expect(statusRegion()).toBe(status);
+      expect(text(status!)).toBe('3 invoices');
+      expect(invoices).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the count status region empty while the list loads', async () => {
+      invoiceAnswers = [new Subject<InvoiceListResponse>()];
+      await open(INVOICES_URL);
+      await wait(SKELETON_DELAY_MS);
+
+      expect(statusRegion(), 'the status region').not.toBeNull();
+      expect(text(statusRegion()!)).toBe('');
+      expect(page().querySelectorAll('[role="status"]').length).toBeGreaterThanOrEqual(1);
+      expect(
+        page().querySelector('.counter[role="status"]'),
+        'no live region in the list',
+      ).toBeNull();
+    });
+
+    it('with no Job that takes an Estimate, a switch to Invoices during the read shows no message', async () => {
+      const read = new Subject<JobListResponse>();
+      jobAnswers = [read];
+      await open();
+      await tapAddEstimate();
+
+      tab('Invoices')!.click();
+      await wait(0);
+      read.next({ today: TODAY, items: [...TAKEN_JOBS] });
+      read.complete();
+      await wait(0);
+
+      expect(noJobDialog()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+    });
+
+    it('a read of the Jobs that fails after a switch shows the banner on Invoices, above the search, focused', async () => {
+      const read = new Subject<JobListResponse>();
+      jobAnswers = [read];
+      await open();
+      await tapAddEstimate();
+
+      tab('Invoices')!.click();
+      await wait(0);
+      read.error(new SwaggerException('x', 0, '', {}, null));
+      await wait(0);
+
+      const banner = jobsBanner();
+      expect(banner, 'the banner on Invoices').not.toBeNull();
+      expect(
+        banner!.compareDocumentPosition(invoiceField()!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        'the banner is above the search',
+      ).toBeTruthy();
+      expect(document.activeElement).toBe(banner);
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+    });
+
+    it('keeps the banner when the tab changes', async () => {
+      jobAnswers = [offline()];
+      await open();
+      await tapAddEstimate();
+      expect(jobsBanner(), 'the banner on Estimates').not.toBeNull();
+
+      tab('Invoices')!.click();
+      await wait(0);
+      expect(jobsBanner(), 'the banner on Invoices').not.toBeNull();
+      expect(invoiceField(), 'the Invoices list').not.toBeNull();
+
+      tab('Estimates')!.click();
+      await wait(0);
+      expect(jobsBanner(), 'the banner on Estimates again').not.toBeNull();
+    });
+
+    it('Try again on Invoices that works takes the banner away and opens nothing', async () => {
+      jobAnswers = [offline(), jobsAnswer([OPEN_JOB])];
+      await open();
+      await tapAddEstimate();
+      tab('Invoices')!.click();
+      await wait(0);
+      expect(bannerTryAgain(), 'Try again on Invoices').not.toBeNull();
+
+      bannerTryAgain()!.click();
+      await wait(0);
+
+      expect(jobs).toHaveBeenCalledTimes(2);
+      expect(jobsBanner()).toBeNull();
+      expect(noJobDialog()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+      expect(cards()).toHaveLength(3);
+    });
+
+    // Added in the 5.5-T2 review (finding A8): the Estimates read that answers after a switch changes nothing.
+    it('a switch while the Estimates are read drops that read: the Invoices list stays as it is', async () => {
+      const estimatesRead = new Subject<EstimateListResponse>();
+      await open(LIST_URL, estimatesRead);
+
+      tab('Invoices')!.click();
+      await wait(0);
+      expect(invoiceCounter()).toBe('3 invoices');
+
+      estimatesRead.next({ items: [...ROWS] });
+      await wait(0);
+
+      expect(estimatesRead.observed).toBe(false);
+      expect(invoiceCounter()).toBe('3 invoices');
+      expect(invoiceGroups()).toEqual([
+        ['Today', ['I-0003']],
+        ['Yesterday', ['I-0002']],
+        ['Wed, Nov 25', ['I-0001']],
+      ]);
+
+      // The dropped read kept nothing, so a switch back reads the Estimates again.
+      tab('Estimates')!.click();
+      await wait(0);
+      expect(list).toHaveBeenCalledTimes(2);
+    });
+
+    // Changed in the 5.5-T2 review: within LIST_FRESH_MS a switch back shows the kept rows, with no second read.
+    it('keeps "duct" from Estimates to Invoices and back, and each tab reads once when first shown', async () => {
+      await open();
+      await type('duct');
+
+      tab('Invoices')!.click();
+      await wait(0);
+
+      expect(TestBed.inject(Location).path()).toBe(`${LIST_URL}?q=duct&tab=invoices`);
+      expect(invoiceField()?.value).toBe('duct');
+      expect(invoiceCounter()).toBe('1 invoice found');
+      expect(invoices).toHaveBeenCalledOnce();
+
+      tab('Estimates')!.click();
+      await wait(0);
+
+      expect(TestBed.inject(Location).path()).toBe(`${LIST_URL}?q=duct`);
+      expect(field()?.value).toBe('duct');
+      expect(counter()).toBe('1 estimate found');
+      expect(list).toHaveBeenCalledOnce();
+    });
+
+    // Added in the 5.5-T2 review: the rows of a tab are kept on the page for LIST_FRESH_MS.
+    it('within 60 s, Estimates → Invoices → Estimates reads the Estimates once and shows them at once', async () => {
+      // A second read would never answer: cards on the way back can only be the kept rows.
+      await open(LIST_URL, answer(), new Subject<EstimateListResponse>());
+      tab('Invoices')!.click();
+      await wait(0);
+
+      tab('Estimates')!.click();
+      await wait(0);
+
+      expect(cards()).toHaveLength(6);
+      expect(page().querySelector('app-screen-state .skeleton')).toBeNull();
+      expect(list).toHaveBeenCalledOnce();
+    });
+
+    it('within 60 s, Invoices → Estimates → Invoices reads the Invoices once and shows them at once', async () => {
+      invoiceAnswers = [of({ items: [...INVOICE_ROWS] }), new Subject<InvoiceListResponse>()];
+      await open(INVOICES_URL);
+      tab('Estimates')!.click();
+      await wait(0);
+
+      tab('Invoices')!.click();
+      await wait(0);
+
+      expect(cards()).toHaveLength(3);
+      expect(page().querySelector('app-screen-state .skeleton')).toBeNull();
+      expect(invoices).toHaveBeenCalledOnce();
+    });
+
+    it('after more than 60 s, a switch back reads again', async () => {
+      await open();
+      tab('Invoices')!.click();
+      await wait(0);
+
+      await wait(LIST_FRESH_MS + 1);
+      tab('Estimates')!.click();
+      await wait(0);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(cards()).toHaveLength(6);
+    });
+
+    // Added in the 5.5-T2 light review: a clock set back never makes kept rows fresh.
+    it('reads again on a switch back when the clock was set back', async () => {
+      await open();
+      tab('Invoices')!.click();
+      await wait(0);
+
+      vi.setSystemTime(Date.now() - 10 * 60_000);
+      tab('Estimates')!.click();
+      await wait(0);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(cards()).toHaveLength(6);
+    });
+
+    it('a new visit to the screen reads again', async () => {
+      await open();
+      expect(list).toHaveBeenCalledOnce();
+
+      await harness.navigateByUrl('/more');
+      await wait(0);
+      await harness.navigateByUrl(LIST_URL);
+      await wait(0);
+
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(cards()).toHaveLength(6);
+    });
+
+    it('a failed read keeps nothing: Try again reads, and so does a switch back', async () => {
+      invoiceAnswers = [offline(), offline(), of({ items: [...INVOICE_ROWS] })];
+      await open(INVOICES_URL);
+      expect(text(page())).toContain("Couldn't load.");
+
+      tab('Estimates')!.click();
+      await wait(0);
+      tab('Invoices')!.click();
+      await wait(0);
+      expect(invoices).toHaveBeenCalledTimes(2);
+
+      const retry = [...page().querySelectorAll<HTMLButtonElement>('button')].find(
+        (button) => text(button) === 'Try again',
+      );
+      expect(retry, 'Try again').toBeTruthy();
+      retry!.click();
+      await wait(0);
+
+      expect(invoices).toHaveBeenCalledTimes(3);
+      expect(cards()).toHaveLength(3);
+    });
+
+    // Added in the 5.5-T2 review: one read timeout for both tabs.
+    it('an Estimates read that never answers shows "Couldn\'t load." after the timeout, and not before', async () => {
+      await open(LIST_URL, new Subject<EstimateListResponse>());
+
+      await wait(LIST_READ_TIMEOUT_MS - 1);
+      expect(text(page())).not.toContain("Couldn't load.");
+
+      await wait(1);
+      expect(text(page())).toContain("Couldn't load.");
+      expect(addEstimate(), 'Add estimate').toBeTruthy();
     });
 
     it('opens on Invoices from ?tab=invoices, and Estimates brings the list back', async () => {
