@@ -102,11 +102,11 @@ The card says "The Job read: canAddInvoice is also true for an Active Job with a
 ## 4. Chosen approach and why
 1. **Created day: Option A.**  
    **Reason:** one method; the approval keeps its day, Add again gets today.
-2. **Add again on a Job with an Invoice: Option A, `409 invoice.already_exists`.**  
+2. **Add again on a Job with an Invoice: Option A, `409 invoice.already_exists`** (decided by Roman, 10 Dec 2026). A deliberate deviation from the card, which lists the code with the `400` answers.  
    **Reason:** the same code and status as the direct create, so the client handles both the same way.
-3. **`invoice.not_pending` text: Option A**, to confirm with Roman (section 7).  
+3. **`invoice.not_pending` text: Option A** (decided by Roman, 10 Dec 2026).  
    **Reason:** one code, one text.
-4. **`canAddInvoice`: Option A, in T2**, to confirm with Roman (section 7).  
+4. **`canAddInvoice`: Option A, in T2** (decided by Roman, 10 Dec 2026).  
    **Reason:** the rule and the button that uses it change together.
 5. **`invoice.estimate_not_approved`:** a new code on `jobId`; text "This job's estimate isn't approved yet." (to confirm with the BA). The client reloads on it (T2).
 6. **Commits:**
