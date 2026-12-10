@@ -177,6 +177,17 @@ describe('DocumentSheet', () => {
       fixture.detectChanges();
     }
 
+    it('shows S (Service) amber and M (Material) blue on the form rows, as on a saved row', async () => {
+      await edit();
+
+      const badges = [...root().querySelectorAll('.badge')];
+      expect(badges.map((badge) => badge.classList.contains('service'))).toEqual([
+        true,
+        true,
+        false,
+      ]);
+    });
+
     it('+ and − change the quantity of that row by 1 and Subtotal follows at once', async () => {
       await edit();
 
