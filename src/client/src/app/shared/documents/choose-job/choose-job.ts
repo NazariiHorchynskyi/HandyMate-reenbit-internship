@@ -4,6 +4,7 @@ import {
   DestroyRef,
   computed,
   inject,
+  input,
   output,
   signal,
 } from '@angular/core';
@@ -19,6 +20,7 @@ import { JobListService } from '../../jobs/job-list.service';
 import { Sheet } from '../../ui/sheet/sheet';
 import { Skeleton } from '../../ui/skeleton/skeleton';
 import { ChooseJobCard } from '../choose-job-card/choose-job-card';
+import { DocumentKind } from '../document-views';
 import { JobChoice, jobChoiceOf, jobsToChoose, searchJobs } from '../job-choice';
 import { NoMatch } from '../../ui/no-match/no-match';
 import { SearchField } from '../../ui/search-field/search-field';
@@ -59,6 +61,8 @@ export const CHOOSE_JOB_HINT = "Jobs that already have an estimate or an invoice
 export class ChooseJob {
   private readonly jobList = inject(JobListService);
 
+  /** Stub (5.6-T1 step B): the document the Job is for; not used yet. */
+  readonly kind = input<DocumentKind>('estimate');
   /** A Job was tapped. */
   readonly chosen = output<JobChoice>();
   /** ✕, Esc, the scrim or Back: nothing chosen. */

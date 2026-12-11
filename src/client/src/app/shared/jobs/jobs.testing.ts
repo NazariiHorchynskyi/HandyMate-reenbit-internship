@@ -25,6 +25,7 @@ export function jobListItem(
     paidOn: undefined,
     canceledOn: undefined,
     hasEstimate: false,
+    hasInvoice: false,
     ...more,
   };
 }

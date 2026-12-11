@@ -1,6 +1,7 @@
 import { JobListItemResponse, JobResponse } from '../../api/generated/api-client';
 import { canAddEstimate } from '../estimates/estimate-rules';
 import { fold } from '../formatting/fold';
+import { DocumentKind } from './document-views';
 
 /**
  * The Job chosen on the new Estimate form opened from the Estimates list (Design Note 4.14-T1, data flow 5): what the
@@ -17,7 +18,12 @@ export interface JobChoice {
 }
 
 /** The Jobs Choose job lists: those that take a new Estimate (Active, no Estimate), in the server's order. */
-export function jobsToChoose(items: readonly JobListItemResponse[]): JobListItemResponse[] {
+export function jobsToChoose(
+  items: readonly JobListItemResponse[],
+  // Stub (5.6-T1 step B): the kind is not used yet.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _kind?: DocumentKind,
+): JobListItemResponse[] {
   return items.filter((item) => canAddEstimate(item.status, item.hasEstimate, false));
 }
 

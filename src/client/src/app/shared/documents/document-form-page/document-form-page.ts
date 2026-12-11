@@ -170,6 +170,11 @@ type AwayTarget =
  */
 type FormMode = 'new' | 'edit' | 'revise' | 'fromList' | 'newInvoice';
 
+/** Stub (5.6-T1 step B): the form has no Job in its URL; only `fromList` for now. */
+export function isFromList(mode: string): boolean {
+  return mode === 'fromList';
+}
+
 /** The mode of the route the form is opened on. */
 function formModeOf(route: ActivatedRouteSnapshot): FormMode {
   if (kindOf(route.data) === 'invoice') {

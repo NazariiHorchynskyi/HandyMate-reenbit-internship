@@ -59,7 +59,8 @@ internal sealed class JobListReader(AppDbContext dbContext) : IJobListReader
                     .FirstOrDefault(),
                 job.PaidOn,
                 job.CanceledOn,
-                job.Estimate != null))
+                job.Estimate != null,
+                false))
             .ToListAsync(cancellationToken);
 
         // The last Visit is sent only when every Visit is over, so a Job with Visits has exactly one of the two set.

@@ -63,7 +63,13 @@ export class DocumentDraftService {
    * Keeps the Line items and the chosen Job of the form opened from the Estimates list, in place of any draft kept
    * before; returns the draft's id.
    */
-  keepChosen(job: JobChoice | null, items: readonly DocumentLineItem[]): number {
+  keepChosen(
+    job: JobChoice | null,
+    items: readonly DocumentLineItem[],
+    // Stub (5.6-T1 step B): the kind is not used yet, the draft is always an Estimate's.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _kind?: DocumentKind,
+  ): number {
     const id = this.nextId++;
     this.draft = { id, kind: 'estimate', jobId: '', items: [...items], chosen: { job } };
     return id;
@@ -86,7 +92,9 @@ export class DocumentDraftService {
    * marked `id` and an Estimate's (only an Estimate is made from the list), else `null`. Either way nothing is kept
    * afterwards.
    */
-  takeChosen(id: unknown): ChosenDraft | null {
+  // Stub (5.6-T1 step B): the kind is not used yet.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  takeChosen(id: unknown, _kind?: DocumentKind): ChosenDraft | null {
     const draft = this.draft;
     this.draft = null;
     return draft?.chosen && draft.kind === 'estimate' && draft.id === id

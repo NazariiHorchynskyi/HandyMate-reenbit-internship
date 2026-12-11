@@ -33,6 +33,7 @@ public sealed record JobListResponse(DateOnly Today, IReadOnlyList<JobListItemRe
 /// <param name="PaidOn">The day the Job was paid; null unless <c>Completed</c>.</param>
 /// <param name="CanceledOn">The day the Provider canceled the Job; null unless <c>Canceled</c>.</param>
 /// <param name="HasEstimate">True when the Job has an Estimate in any status.</param>
+/// <param name="HasInvoice">True when the Job has an Invoice in any status.</param>
 public sealed record JobListItemResponse(
     Guid Id,
     string Description,
@@ -44,7 +45,8 @@ public sealed record JobListItemResponse(
     JobListVisitResponse? LastVisit,
     DateOnly? PaidOn,
     DateOnly? CanceledOn,
-    bool HasEstimate)
+    bool HasEstimate,
+    bool HasInvoice)
 {
     public static JobListItemResponse From(JobListItem item)
     {
@@ -61,7 +63,8 @@ public sealed record JobListItemResponse(
             JobListVisitResponse.FromOrNull(item.LastVisit),
             item.PaidOn,
             item.CanceledOn,
-            item.HasEstimate);
+            item.HasEstimate,
+            item.HasInvoice);
     }
 
     // ToString() shows the id only: the rest is personal data, and an accidental log must not carry it.
