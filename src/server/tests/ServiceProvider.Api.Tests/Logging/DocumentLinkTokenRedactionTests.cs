@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Net.Http.Json;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -135,10 +136,12 @@ public sealed class DocumentLinkTokenRedactionTests
 
         using var document = await client.GetAsync($"/api/public/invoices/{Token}");
         using var version = await client.GetAsync($"/api/public/invoices/{Token}/version");
+        using var pay = await client.PostAsJsonAsync($"/api/public/invoices/{Token}/pay", new { version = 0 });
 
         Assert.Equal(HttpStatusCode.NotFound, document.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, version.StatusCode);
-        Assert.Contains("/api/public/invoices/{redacted}/version", recorder.Text, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, pay.StatusCode);
+        Assert.Contains("/api/public/invoices/{redacted}/pay", recorder.Text, StringComparison.Ordinal);
         Assert.Contains("/api/public/invoices/{redacted}", recorder.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(Token, recorder.Text, StringComparison.Ordinal);
     }

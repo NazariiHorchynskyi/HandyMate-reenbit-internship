@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 using ServiceProvider.Application.Invoices;
 using ServiceProvider.Domain.Invoices;
+using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Infrastructure.Persistence.Configurations;
 
 namespace ServiceProvider.Infrastructure.Persistence;
@@ -21,6 +22,12 @@ internal sealed class InvoiceRepository(AppDbContext dbContext) : IInvoiceReposi
     // Tracked, with the Line items, through the isolation filter: another Provider's Invoice is null, as a missing one.
     public Task<Invoice?> FindAsync(Guid invoiceId, CancellationToken cancellationToken) =>
         dbContext.Invoices.Include(invoice => invoice.Items).SingleOrDefaultAsync(invoice => invoice.Id == invoiceId, cancellationToken);
+
+    public Task<Job?> FindJobAsync(Invoice invoice, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
+
+    public Task<string?> FindTimeZoneAsync(Invoice invoice, CancellationToken cancellationToken) =>
+        throw new NotImplementedException();
 
     public async Task<InvoiceSaveResult> SaveChangesAsync(CancellationToken cancellationToken)
     {

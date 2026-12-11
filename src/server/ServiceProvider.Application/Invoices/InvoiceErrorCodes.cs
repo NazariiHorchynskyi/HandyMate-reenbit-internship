@@ -20,4 +20,7 @@ public static class InvoiceErrorCodes
 
     /// <summary>The Customer's link opens a Canceled Invoice (410, Story 5.9).</summary>
     public const string Canceled = "invoice.canceled";
+
+    /// <summary>The Customer already answered the Invoice (Paid or Rejected), so it can't be paid again (409, Story 5.9); the saved answer comes with it.</summary>
+    public const string AlreadyAnswered = "invoice.already_answered";
 }

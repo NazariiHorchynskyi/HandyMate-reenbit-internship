@@ -343,6 +343,9 @@ internal static class ErrorCodes
     /// <summary>The Customer's link opens a Canceled Invoice (410, Story 5.9).</summary>
     public const string InvoiceCanceled = InvoiceErrorCodes.Canceled;
 
+    /// <summary>The Customer already answered the Invoice (Paid or Rejected), so it can't be paid again (409, Story 5.9); <c>answer</c> holds the saved answer.</summary>
+    public const string InvoiceAlreadyAnswered = InvoiceErrorCodes.AlreadyAnswered;
+
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)

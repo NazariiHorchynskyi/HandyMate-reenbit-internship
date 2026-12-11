@@ -122,18 +122,20 @@ public sealed partial class ErrorCodesTests
     {
         var invoiceCodes = CodesOf(typeof(InvoiceErrorCodes));
 
-        Assert.Equal(5, invoiceCodes.Length);
+        Assert.Equal(6, invoiceCodes.Length);
         Assert.All(invoiceCodes, code => Assert.Contains(code, ErrorCodes.All));
         Assert.Equal("invoice.estimate_exists", ErrorCodes.InvoiceEstimateExists);
         Assert.Equal("invoice.already_exists", ErrorCodes.InvoiceAlreadyExists);
         Assert.Equal("invoice.not_pending", ErrorCodes.InvoiceNotPending);
         Assert.Equal("invoice.link_expired", ErrorCodes.InvoiceLinkExpired);
         Assert.Equal("invoice.canceled", ErrorCodes.InvoiceCanceled);
+        Assert.Equal("invoice.already_answered", ErrorCodes.InvoiceAlreadyAnswered);
         Assert.Equal(InvoiceErrorCodes.EstimateExists, ErrorCodes.InvoiceEstimateExists);
         Assert.Equal(InvoiceErrorCodes.AlreadyExists, ErrorCodes.InvoiceAlreadyExists);
         Assert.Equal(InvoiceErrorCodes.NotPending, ErrorCodes.InvoiceNotPending);
         Assert.Equal(InvoiceErrorCodes.LinkExpired, ErrorCodes.InvoiceLinkExpired);
         Assert.Equal(InvoiceErrorCodes.Canceled, ErrorCodes.InvoiceCanceled);
+        Assert.Equal(InvoiceErrorCodes.AlreadyAnswered, ErrorCodes.InvoiceAlreadyAnswered);
     }
 
     [Fact]

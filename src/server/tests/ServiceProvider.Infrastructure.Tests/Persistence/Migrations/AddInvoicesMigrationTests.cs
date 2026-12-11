@@ -45,9 +45,9 @@ public sealed class AddInvoicesMigrationTests
         await using var dbContext = CreateContext(await SqlServerTestDatabase.GetConnectionStringAsync());
 
         // The link columns came with AddInvoiceLink (Design Note 5.3-T1) in the Estimate's types, so only the answer is Estimate-only.
-        // AddInvoiceAnswer (Design Note 5.9-T1) gave the Invoice its own answer: CustomerComment in the Estimate's type, and PaidOn and RejectedOn (dates).
+        // AddInvoiceAnswer (Design Note 5.9-T1) gave the Invoice its own answer: CustomerComment in the Estimate's type, and PaidOn and RejectedOn (dates) PaidAt (Pay, Invoice-only) and PaymentMethod.
         string[] estimateOnly = ["ApprovedOn", "NotApprovedOn"];
-        string[] invoiceOnly = ["PaidOn", "RejectedOn"];
+        string[] invoiceOnly = ["PaidOn", "RejectedOn", "PaidAt", "PaymentMethod"];
 
         var estimates = (await ColumnsAsync(dbContext, "Estimates")).Where(column => !estimateOnly.Contains(column.Name));
         var estimateItems = (await ColumnsAsync(dbContext, "EstimateLineItems")).Select(column => column.Name == "EstimateId" ? column with { Name = "InvoiceId" } : column);

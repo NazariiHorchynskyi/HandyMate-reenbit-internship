@@ -7,6 +7,7 @@ using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.CreateInvoice;
 using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 using ServiceProvider.Application.Invoices.GetInvoice;
+using ServiceProvider.Application.Invoices.PayInvoiceInCash;
 
 namespace ServiceProvider.Api.Controllers;
 
@@ -19,7 +20,8 @@ namespace ServiceProvider.Api.Controllers;
 public sealed class InvoicesController(
     GetInvoiceQueryHandler getInvoiceHandler,
     CreateInvoiceCommandHandler createInvoiceHandler,
-    GenerateInvoiceLinkCommandHandler generateInvoiceLinkHandler) : ControllerBase
+    GenerateInvoiceLinkCommandHandler generateInvoiceLinkHandler,
+    PayInvoiceInCashCommandHandler payInvoiceInCashHandler) : ControllerBase
 {
     private const string GetInvoiceRoute = "GetInvoice";
 
@@ -96,6 +98,39 @@ public sealed class InvoicesController(
         var result = await generateInvoiceLinkHandler.HandleAsync(new GenerateInvoiceLinkCommand(id), cancellationToken);
 
         return ToActionResult(result);
+    }
+
+    // A valid body is a few bytes: { "version": n }. 16 KB, as the Customer's Pay, refuses anything larger before it is read.
+    private const long PaidInCashRequestSizeLimit = 16 * 1024;
+
+    /// <summary>Records a payment in cash or by check for a Pending Invoice of the signed-in Provider, and completes its Job (Story 5.9).</summary>
+    /// <remarks>The body is <c>{ version }</c>, the <c>version</c> the Provider's screen read. The checks run in this order: an Invoice that does not exist or belongs to another Provider is <c>404 resource.not_found</c>; an Invoice that is not Pending (Rejected, Paid, Canceled) is <c>400 validation.failed</c> with <c>invoice.not_pending</c> on <c>id</c>, whatever the version; another <c>version</c> is <c>409 resource.changed_elsewhere</c>. It works with or without a link. The answer is <c>200</c> with the Invoice, the same body as <c>GET</c>: <c>status</c> <c>Paid</c>, <c>paymentMethod</c> <c>Cash</c>, <c>paidOn</c> today in the Provider's time zone, <c>version</c> raised by 1. The Job becomes Completed with the same <c>paidOn</c> in the same save; no event is saved and nothing is sent, because the Provider did it themselves. A Customer paying at the same moment: one save wins and the other is <c>409</c> (<c>resource.changed_elsewhere</c> here, <c>invoice.already_answered</c> on the Customer's side); a save that lost is not repeated. After it the Customer's page shows Paid.</remarks>
+    [HttpPost("api/invoices/{id:guid}/paid-in-cash", Name = "PayInvoiceInCash")]
+    [RequestSizeLimit(PaidInCashRequestSizeLimit)]
+    [ProducesResponseType<InvoiceResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status400BadRequest, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status404NotFound, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status409Conflict, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<InvoiceResponse>> PayInCashAsync(Guid id, PayInvoiceInCashRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Response.Headers.CacheControl = "no-store";
+
+        var result = await payInvoiceInCashHandler.HandleAsync(new PayInvoiceInCashCommand(id, request.Version), cancellationToken);
+
+        return result.Status switch
+        {
+            PayInvoiceInCashStatus.Paid => InvoiceResponse.From(result.Invoice!),
+            // A refused state names id, the route parameter.
+            PayInvoiceInCashStatus.Invalid => ApiProblems.ToResult(
+                ApiProblems.ValidationFailed([.. result.Errors.Select(error => new ApiFieldError(error.Field, error.Code))])),
+            PayInvoiceInCashStatus.NotFound => ApiProblems.ToResult(ApiProblems.NotFound()),
+            PayInvoiceInCashStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
+            _ => throw new InvalidOperationException($"Unknown {nameof(PayInvoiceInCashStatus)}: {result.Status}."),
+        };
     }
 
     private static ActionResult<InvoiceResponse> ToActionResult(GenerateInvoiceLinkResult result) =>

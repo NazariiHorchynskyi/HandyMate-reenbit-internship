@@ -95,6 +95,14 @@ internal static class ApiProblems
         Status: StatusCodes.Status410Gone,
         Code: ErrorCodes.InvoiceCanceled);
 
+    /// <summary>409 <see cref="ErrorCodes.InvoiceAlreadyAnswered"/>: the Customer already answered the Invoice (paid or rejected it); nothing changed. Only <c>invoiceAnswer</c> says more.</summary>
+    public static ApiProblemDetails InvoiceAlreadyAnswered(ApiInvoiceAnswer answer) => new(
+        Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",
+        Title: "This invoice was already answered.",
+        Status: StatusCodes.Status409Conflict,
+        Code: ErrorCodes.InvoiceAlreadyAnswered,
+        InvoiceAnswer: answer);
+
     /// <summary>409 <see cref="ErrorCodes.EstimateAlreadyAnswered"/>: the Customer already answered the Estimate; nothing changed. Only <c>answer</c> says more.</summary>
     public static ApiProblemDetails EstimateAlreadyAnswered(ApiEstimateAnswer answer) => new(
         Type: "https://datatracker.ietf.org/doc/html/rfc9110#section-15.5.10",

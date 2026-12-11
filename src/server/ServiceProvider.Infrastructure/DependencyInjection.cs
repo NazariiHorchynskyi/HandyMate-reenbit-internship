@@ -84,6 +84,7 @@ public static class DependencyInjection
         services.AddScoped<IPublicEstimateReader, PublicEstimateReader>();
         services.AddScoped<IPublicInvoiceReader, PublicInvoiceReader>();
         services.AddScoped<IPublicEstimateRepository, PublicEstimateRepository>();
+        services.AddScoped<IPublicInvoiceRepository, PublicInvoiceRepository>();
         services.AddScoped<IInvoiceReader, InvoiceReader>();
         services.AddScoped<IVisitListReader, VisitListReader>();
         services.AddScoped<IJobListReader, JobListReader>();

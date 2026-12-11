@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -370,7 +371,7 @@ public sealed partial class PublicInvoicesControllerTests
         return json.RootElement.Clone();
     }
 
-    private static async Task<ApiFactory> FactoryAsync(TimeProvider? clock = null, IReadOnlyDictionary<string, string?>? settings = null) => new(
+    private static async Task<ApiFactory> FactoryAsync(TimeProvider? clock = null, IReadOnlyDictionary<string, string?>? settings = null, bool useClockForAccessTokens = false) => new(
         connectionString: await SqlServerTestDatabase.GetConnectionStringAsync(),
         settings: settings,
         configureServices: services =>
@@ -378,6 +379,17 @@ public sealed partial class PublicInvoicesControllerTests
             if (clock is not null)
             {
                 services.AddSingleton(clock);
+
+                // Opt-in: the access token's lifetime is checked against the fake clock, as JwtTokenService issues it, so a test can
+                // sign in at any fake moment.
+                if (useClockForAccessTokens)
+                {
+                    services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options => options.TokenValidationParameters.LifetimeValidator = (notBefore, expires, _, parameters) =>
+                        {
+                            var now = clock.GetUtcNow();
+                            return (notBefore is null || notBefore.Value - parameters.ClockSkew <= now) && (expires is null || expires.Value + parameters.ClockSkew >= now);
+                        });
+                }
             }
         });
 

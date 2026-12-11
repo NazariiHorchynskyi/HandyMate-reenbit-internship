@@ -72,8 +72,14 @@ public sealed class Invoice : IProviderOwned
     /// <summary>When the link stops working (<see cref="DocumentRules.IsLinkWorking"/>); set by <see cref="GenerateLink"/> (now + 7 days); null before the first one.</summary>
     public DateTimeOffset? LinkExpiresAt { get; private set; }
 
-    /// <summary>The day the Invoice was paid, in the Provider's time zone (Story 5.9); null until then. Nothing writes it yet.</summary>
+    /// <summary>The day the Invoice was paid, in the Provider's time zone (written by <see cref="Pay"/> and <see cref="PayInCash"/>); null until then.</summary>
     public DateOnly? PaidOn { get; private set; }
+
+    /// <summary>The moment the Customer paid, with a zero offset (written by <see cref="Pay"/> and <see cref="PayInCash"/>); null until then.</summary>
+    public DateTimeOffset? PaidAt => throw new NotImplementedException();
+
+    /// <summary>How the Invoice was paid (written with <see cref="PaidOn"/> by <see cref="Pay"/> (Online) and <see cref="PayInCash"/> (Cash)); null until Paid.</summary>
+    public PaymentMethod? PaymentMethod => throw new NotImplementedException();
 
     /// <summary>The day the Customer rejected the Invoice, in the Provider's time zone (Story 5.10 writes it, Story 5.11 clears it on Revise); null otherwise. Nothing writes it yet.</summary>
     public DateOnly? RejectedOn { get; private set; }
@@ -244,6 +250,31 @@ public sealed class Invoice : IProviderOwned
         LinkExpiresAt = utcNow + DocumentRules.LinkLifetime;
         return true;
     }
+
+    /// <summary>
+    /// The Customer pays a Pending Invoice from the link (Story 5.9, Design Note 5.9-T1): Paid, <see cref="PaidOn"/> = today in the
+    /// Provider's time zone, <see cref="PaidAt"/> = <paramref name="utcNow"/>, <see cref="Version"/> raised by 1. The link fields don't change.
+    /// </summary>
+    /// <param name="utcNow">The time of the payment, with a zero offset.</param>
+    /// <param name="timeZoneId">The Provider's time zone (the day of the payment).</param>
+    /// <returns>The <see cref="InvoiceEventType.InvoicePaid"/> event to save with the Invoice.</returns>
+    /// <exception cref="InvoiceRuleException">Paid or Rejected (<see cref="InvoiceRule.AlreadyAnswered"/>) or Canceled (<see cref="InvoiceRule.NotPending"/>); nothing changes.</exception>
+    public InvoiceEvent Pay(DateTimeOffset utcNow, string timeZoneId)
+    {
+        throw new NotImplementedException();
+    }
+
+    /// <summary>
+    /// The Provider records a payment in cash or by check (Story 5.9, Design Note 5.9-T1, decision 20): the same Paid step as
+    /// <see cref="Pay"/>, started by the Provider, so a Pending Invoice only, with or without a link. Paid, <see cref="PaidOn"/> =
+    /// today in the Provider's time zone, <see cref="PaidAt"/> = <paramref name="utcNow"/>, <see cref="PaymentMethod"/> Cash,
+    /// <see cref="Version"/> raised by 1. There is no event: the Provider did it themselves.
+    /// </summary>
+    /// <param name="utcNow">The time of the payment, with a zero offset.</param>
+    /// <param name="timeZoneId">The Provider's time zone (the day of the payment).</param>
+    /// <exception cref="InvoiceRuleException">Not Pending (<see cref="InvoiceRule.NotPending"/>: Rejected, Paid or Canceled); nothing changes.</exception>
+    public void PayInCash(DateTimeOffset utcNow, string timeZoneId) =>
+        throw new NotImplementedException();
 
     /// <summary>
     /// Cancels the Invoice with its Job (Story 5.4, Design Note 5.4-T1); called only by the Job's status cascade. A Pending or
