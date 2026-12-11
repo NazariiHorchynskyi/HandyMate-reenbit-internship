@@ -57,14 +57,16 @@ public sealed class ListJobsQueryHandlerTests
                 null,
                 null,
                 null,
-                false),
-            new JobListItem(Guid.NewGuid(), "Mow the lawn", JobStatus.Canceled, null, "Bob Stone", [], null, null, null, new DateOnly(2026, 11, 27), true),
+                false,
+                true),
+            new JobListItem(Guid.NewGuid(), "Mow the lawn", JobStatus.Canceled, null, "Bob Stone", [], null, null, null, new DateOnly(2026, 11, 27), true, false),
         ];
         _reader.ListAsync(Arg.Any<DateTime>(), Arg.Any<CancellationToken>()).Returns(rows);
 
         var list = await _handler.HandleAsync(new ListJobsQuery(), CancellationToken.None);
 
         Assert.Same(rows, list.Items);
+        Assert.Equal([(false, true), (true, false)], list.Items.Select(row => (row.HasEstimate, row.HasInvoice)));
     }
 
     [Fact]
@@ -90,7 +92,7 @@ public sealed class ListJobsQueryHandlerTests
     {
         var id = Guid.NewGuid();
         var visit = new JobListVisit(new DateOnly(2026, 11, 30), new TimeOnly(8, 0), new TimeOnly(9, 0), "Inspect the leak");
-        var row = new JobListItem(id, "Fix kitchen sink", JobStatus.Active, "12 Main St", "Zorvan Pellicott", ["5552345678"], visit, null, null, null, false);
+        var row = new JobListItem(id, "Fix kitchen sink", JobStatus.Active, "12 Main St", "Zorvan Pellicott", ["5552345678"], visit, null, null, null, false, true);
 
         Assert.Equal($"JobListItem {{ Id = {id} }}", row.ToString());
         Assert.DoesNotContain("leak", visit.ToString(), StringComparison.Ordinal);

@@ -4,11 +4,13 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 using ServiceProvider.Application.Estimates;
+using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Jobs.ListJobs;
 using ServiceProvider.Application.Providers;
 using ServiceProvider.Domain.CatalogItems;
 using ServiceProvider.Domain.Customers;
 using ServiceProvider.Domain.Estimates;
+using ServiceProvider.Domain.Invoices;
 using ServiceProvider.Domain.Jobs;
 using ServiceProvider.Domain.Providers;
 using ServiceProvider.Infrastructure.Identity;
@@ -20,7 +22,7 @@ namespace ServiceProvider.Infrastructure.Tests.Persistence;
 /// <summary>
 /// <see cref="JobListReader"/> on the test SQL Server container (<see cref="SqlServerTestDatabase"/>), Design Note 3.7-T1:
 /// the next and the last Visit at a fixed local now, the row content, the order, the isolation between Providers and the
-/// shape of the one SQL query; and whether the Job has an Estimate (Design Note 4.14-T1).
+/// shape of the one SQL query; and whether the Job has an Estimate (Design Note 4.14-T1) or an Invoice (Design Note 5.6-T1).
 /// </summary>
 /// <remarks>
 /// Every test seeds Providers of its own, so tests share the database. The Jobs are created on <see cref="CreatedAt"/>,
@@ -280,6 +282,69 @@ public sealed class JobListReaderTests
     }
 
     [Fact]
+    public async Task HasInvoice_is_true_for_a_Job_with_an_Invoice_in_any_status_with_or_without_an_Estimate_and_false_for_one_without()
+    {
+        var provider = await SeedProviderAsync();
+        var without = await SaveJobAsync(provider.Id);
+        var pending = await SaveJobAsync(provider.Id);
+        var rejected = await SaveJobAsync(provider.Id);
+        var paid = await SaveJobAsync(provider.Id);
+        var canceled = await SaveJobAsync(provider.Id);
+        var fromEstimate = await SaveJobAsync(provider.Id);
+        await SaveInvoiceAsync(provider.Id, pending.Id);
+        await SaveInvoiceAsync(provider.Id, rejected.Id, InvoiceStatus.Rejected);
+        await SaveInvoiceAsync(provider.Id, paid.Id, InvoiceStatus.Paid);
+        await SaveInvoiceAsync(provider.Id, canceled.Id, InvoiceStatus.Canceled);
+        await SaveEstimateAsync(provider.Id, fromEstimate.Id);
+        await ApproveEstimateOfAsync(provider.Id, fromEstimate.Id);
+
+        var rows = (await ListAsync(provider.Id, At(10, 0))).ToDictionary(row => row.Id);
+
+        Assert.False(rows[without.Id].HasInvoice);
+        Assert.False(rows[without.Id].HasEstimate);
+        Assert.True(rows[pending.Id].HasInvoice);
+        Assert.False(rows[pending.Id].HasEstimate);
+        Assert.True(rows[rejected.Id].HasInvoice);
+        Assert.True(rows[paid.Id].HasInvoice);
+        Assert.True(rows[canceled.Id].HasInvoice);
+        Assert.True(rows[fromEstimate.Id].HasInvoice);
+        Assert.True(rows[fromEstimate.Id].HasEstimate);
+    }
+
+    [Fact]
+    public async Task HasInvoice_is_false_again_once_the_Invoice_is_deleted()
+    {
+        var provider = await SeedProviderAsync();
+        var job = await SaveJobAsync(provider.Id);
+        var invoice = await SaveInvoiceAsync(provider.Id, job.Id);
+        Assert.True(Assert.Single(await ListAsync(provider.Id, At(10, 0))).HasInvoice);
+
+        await using (var plain = await CreateContextAsync(currentProviderId: null))
+        {
+            await plain.Database.ExecuteSqlAsync($"DELETE FROM InvoiceLineItems WHERE InvoiceId = {invoice.Id}");
+            await plain.Database.ExecuteSqlAsync($"DELETE FROM Invoices WHERE Id = {invoice.Id}");
+        }
+
+        Assert.False(Assert.Single(await ListAsync(provider.Id, At(10, 0))).HasInvoice);
+    }
+
+    [Fact]
+    public async Task Another_Providers_Invoice_is_never_counted_for_HasInvoice()
+    {
+        var providerA = await SeedProviderAsync();
+        var providerB = await SeedProviderAsync();
+        var jobOfA = await SaveJobAsync(providerA.Id);
+        var jobOfB = await SaveJobAsync(providerB.Id);
+        await SaveInvoiceAsync(providerA.Id, jobOfA.Id);
+
+        var rowOfA = Assert.Single(await ListAsync(providerA.Id, At(10, 0)));
+        var rowOfB = Assert.Single(await ListAsync(providerB.Id, At(10, 0)));
+
+        Assert.Equal((jobOfA.Id, true), (rowOfA.Id, rowOfA.HasInvoice));
+        Assert.Equal((jobOfB.Id, false), (rowOfB.Id, rowOfB.HasInvoice));
+    }
+
+    [Fact]
     public async Task The_list_is_read_by_one_SQL_command_with_OUTER_APPLY_and_no_ROW_NUMBER()
     {
         var provider = await SeedProviderAsync();
@@ -291,6 +356,8 @@ public sealed class JobListReaderTests
                 new VisitInput(Tomorrow, new TimeOnly(8, 0), new TimeOnly(9, 0), "Tomorrow"),
             ]);
         await SaveEstimateAsync(provider.Id, job.Id);
+        var invoiced = await SaveJobAsync(provider.Id);
+        await SaveInvoiceAsync(provider.Id, invoiced.Id);
 
         var commands = new List<string>();
         var options = new DbContextOptionsBuilder<AppDbContext>()
@@ -299,7 +366,10 @@ public sealed class JobListReaderTests
             .Options;
         await using var dbContext = new AppDbContext(options, new FixedCurrentProvider(provider.Id));
 
-        Assert.True(Assert.Single(await new JobListReader(dbContext).ListAsync(At(10, 0), CancellationToken.None)).HasEstimate);
+        var rows = await new JobListReader(dbContext).ListAsync(At(10, 0), CancellationToken.None);
+        Assert.Equal(2, rows.Count);
+        Assert.True(rows.Single(row => row.Id == job.Id).HasEstimate);
+        Assert.True(rows.Single(row => row.Id == invoiced.Id).HasInvoice);
 
         var sql = Assert.Single(commands);
         Assert.Contains("OUTER APPLY", sql, StringComparison.Ordinal);
@@ -344,6 +414,35 @@ public sealed class JobListReaderTests
         answer?.Invoke(estimate);
         repository.Add(estimate);
         Assert.Equal(EstimateSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
+    }
+
+    /// <summary>The Customer approves the Job's Estimate, which also makes the Job's Pending Invoice from it (Story 5.1).</summary>
+    private static async Task ApproveEstimateOfAsync(Guid providerId, Guid jobId)
+    {
+        Guid estimateId;
+        await using (var dbContext = await CreateContextAsync(providerId))
+        {
+            estimateId = await dbContext.Estimates.AsNoTracking().Where(estimate => estimate.JobId == jobId).Select(estimate => estimate.Id).SingleAsync();
+        }
+
+        await DirectInvoiceTestData.ApproveEstimateAsync(providerId, estimateId);
+    }
+
+    /// <summary>
+    /// An Invoice of the Job made as the Invoice repository does, with one item that is not Taxable, so the Provider needs no tax
+    /// rate; a status other than Pending is set in the database, as only Pending is made by the app now.
+    /// </summary>
+    private static async Task<Invoice> SaveInvoiceAsync(Guid providerId, Guid jobId, InvoiceStatus status = InvoiceStatus.Pending)
+    {
+        var (result, invoice) = await DirectInvoiceTestData.CreateAsync(providerId, jobId, DirectInvoiceTestData.Labor);
+        Assert.Equal(InvoiceSaveResult.Saved, result);
+        if (status != InvoiceStatus.Pending)
+        {
+            await using var plain = await CreateContextAsync(currentProviderId: null);
+            await plain.Database.ExecuteSqlAsync($"UPDATE Invoices SET Status = {status.ToString()} WHERE Id = {invoice.Id}");
+        }
+
+        return invoice;
     }
 
     /// <summary>A Customer and a Job of it, created at <paramref name="createdAt"/> (<see cref="CreatedAt"/> by default).</summary>

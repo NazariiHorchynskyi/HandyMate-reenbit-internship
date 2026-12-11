@@ -122,6 +122,29 @@ internal static class DirectInvoiceTestData
         return await repository.SaveChangesAsync(CancellationToken.None);
     }
 
+    /// <summary>Makes the Estimate's link and approves it as the Customer does, saving the answer, its event and the Invoice (Story 5.1) in one save.</summary>
+    internal static async Task ApproveEstimateAsync(Guid providerId, Guid estimateId)
+    {
+        var approvedAt = DateTimeOffset.UtcNow;
+        string token;
+        await using (var owned = await CreateContextAsync(providerId))
+        {
+            var repository = new EstimateRepository(owned);
+            var stored = (await repository.FindAsync(estimateId, CancellationToken.None))!;
+            stored.GenerateLink(approvedAt);
+            Assert.Equal(Application.Estimates.EstimateSaveResult.Saved, await repository.SaveChangesAsync(CancellationToken.None));
+            token = stored.LinkToken!;
+        }
+
+        await using var anonymous = await CreateContextAsync(currentProviderId: null);
+        var publicRepository = new PublicEstimateRepository(anonymous);
+        var target = (await publicRepository.FindByTokenAsync(token, CancellationToken.None))!;
+        var source = (await publicRepository.FindInvoiceSourceAsync(target.Estimate, CancellationToken.None))!;
+        publicRepository.AddEvent(target.Estimate.Approve(approvedAt, target.TimeZoneId));
+        publicRepository.AddInvoice(Invoice.CreateFromEstimate(source.Provider, source.Job, target.Estimate, approvedAt));
+        Assert.Equal(Application.Estimates.EstimateSaveResult.Saved, await publicRepository.SaveChangesAsync(CancellationToken.None));
+    }
+
     internal static async Task<Provider> LoadProviderAsync(Guid providerId)
     {
         await using var dbContext = await CreateContextAsync(providerId);

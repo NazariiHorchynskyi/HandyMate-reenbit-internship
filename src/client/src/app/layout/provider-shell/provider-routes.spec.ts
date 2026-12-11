@@ -82,6 +82,7 @@ describe('provider routes', () => {
       'jobs',
       'customers',
       'more/estimates-and-invoices/new-estimate',
+      'more/estimates-and-invoices/new-invoice',
       'more',
     ]);
     expect(screens.every((route) => route.path !== undefined)).toBe(true);
@@ -98,6 +99,23 @@ describe('provider routes', () => {
     expect(route!.data).toEqual({ fullScreen: true, fromList: true });
     expect(route!.loadComponent, 'a lazy component').toBeTypeOf('function');
     expect(await route!.loadComponent!()).toBe(DocumentFormPage);
+  });
+
+  // Design Note 5.6-T1, decision D1: the new Invoice form opened from the Invoices list, the Estimate twin with `kind`.
+  it('has the new Invoice form from the list before More: full screen, from the list, kind invoice, lazy-loaded', async () => {
+    const route = PROVIDER_ROUTES.find(
+      (candidate) => candidate.path === 'more/estimates-and-invoices/new-invoice',
+    );
+
+    expect(route, 'the route').toBeTruthy();
+    expect(route!.title).toBe('New invoice');
+    expect(route!.data).toEqual({ fullScreen: true, fromList: true, kind: 'invoice' });
+    expect(route!.loadComponent, 'a lazy component').toBeTypeOf('function');
+    expect(await route!.loadComponent!()).toBe(DocumentFormPage);
+    const paths = PROVIDER_ROUTES.map((candidate) => candidate.path);
+    expect(paths.indexOf('more/estimates-and-invoices/new-invoice')).toBeLessThan(
+      paths.indexOf('more'),
+    );
   });
 
   it('mounts the Invoice screens of a Job lazily at jobs/:jobId/invoices (Design Note 5.1-T2)', async () => {

@@ -22,8 +22,8 @@ internal sealed class JobListReader(AppDbContext dbContext) : IJobListReader
         // One query that reads only the Provider's own Visits: each Visit's id by a TOP(1) subquery on the Job's own Visits,
         // then that Visit by OUTER APPLY, so every read of Visits is a seek on IX_Visits_JobId. The default FirstOrDefault()
         // of a projected Visit would number every Visit of every Provider with ROW_NUMBER. The Customer join goes through
-        // its own isolation filter, and so does the Estimate check (HasEstimate); the (ProviderId, CreatedOn) index finds
-        // the Provider's Jobs, and Id keeps Jobs of one day in a stable order.
+        // its own isolation filter, and so do the Estimate and Invoice checks (HasEstimate, HasInvoice); the
+        // (ProviderId, CreatedOn) index finds the Provider's Jobs, and Id keeps Jobs of one day in a stable order.
         var rows = await (
             from job in dbContext.Jobs.AsNoTracking()
             join customer in dbContext.Customers.AsNoTracking() on job.CustomerId equals customer.Id
@@ -59,7 +59,8 @@ internal sealed class JobListReader(AppDbContext dbContext) : IJobListReader
                     .FirstOrDefault(),
                 job.PaidOn,
                 job.CanceledOn,
-                job.Estimate != null))
+                job.Estimate != null,
+                job.Invoice != null))
             .ToListAsync(cancellationToken);
 
         // The last Visit is sent only when every Visit is over, so a Job with Visits has exactly one of the two set.

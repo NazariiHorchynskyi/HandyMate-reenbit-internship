@@ -2239,6 +2239,69 @@ export class InvoicesClient {
     }
 
     /**
+     * Returns every Invoice of the signed-in Provider, of every status, for the Invoices tab (Story 5.5).
+     * @return OK
+     */
+    listInvoices(): Observable<InvoiceListResponse> {
+        let url_ = this.baseUrl + "/api/invoices";
+        url_ = url_.replace(/[?&]$/, "");
+
+        let options_ : any = {
+            observe: "response",
+            responseType: "blob",
+            headers: new HttpHeaders({
+                "Accept": "application/json"
+            })
+        };
+
+        return this.http.request("get", url_, options_).pipe(_observableMergeMap((response_ : any) => {
+            return this.processListInvoices(response_);
+        })).pipe(_observableCatch((response_: any) => {
+            if (response_ instanceof HttpResponseBase) {
+                try {
+                    return this.processListInvoices(response_ as any);
+                } catch (e) {
+                    return _observableThrow(e) as any as Observable<InvoiceListResponse>;
+                }
+            } else
+                return _observableThrow(response_) as any as Observable<InvoiceListResponse>;
+        }));
+    }
+
+    protected processListInvoices(response: HttpResponseBase): Observable<InvoiceListResponse> {
+        const status = response.status;
+        const responseBlob =
+            response instanceof HttpResponse ? response.body :
+            (response as any).error instanceof Blob ? (response as any).error : undefined;
+
+        let _headers: any = {}; if (response.headers) { for (let key of response.headers.keys()) { _headers[key] = response.headers.get(key); }}
+        if (status === 200) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result200: any = null;
+            result200 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as InvoiceListResponse;
+            return _observableOf(result200);
+            }));
+        } else if (status === 401) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result401: any = null;
+            result401 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Unauthorized", status, _responseText, _headers, result401);
+            }));
+        } else if (status === 500) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            let result500: any = null;
+            result500 = _responseText === "" ? null : JSON.parse(_responseText, this.jsonParseReviver) as ApiProblemDetails;
+            return throwException("Internal Server Error", status, _responseText, _headers, result500);
+            }));
+        } else if (status !== 200 && status !== 204) {
+            return blobToText(responseBlob).pipe(_observableMergeMap((_responseText: string) => {
+            return throwException("An unexpected server error occurred.", status, _responseText, _headers);
+            }));
+        }
+        return _observableOf(null as any);
+    }
+
+    /**
      * Returns one Invoice with its Line items; only the signed-in Provider's own Invoices (Story 5.1).
      * @return OK
      */
@@ -5092,6 +5155,37 @@ export interface InvoiceItemResponse {
     [key: string]: any;
 }
 
+/** One row of the Invoices list. */
+export interface InvoiceListItemResponse {
+    /** The Invoice id. */
+    id: string;
+    /** The number in the Provider's sequence, e.g. `I-0001`. */
+    number: string;
+    status: InvoiceStatus;
+    /** The day the Invoice was made in the Provider's time zone, e.g. `2026-11-29`. */
+    createdOn: string;
+    /** The stored total, tax included. */
+    total: number;
+    /** The Job the Invoice belongs to. */
+    jobId: string;
+    /** The Job's current description, read live: it follows an edit of the Job. */
+    jobTitle: string;
+    /** The Customer's name as copied on the Invoice when it was made. */
+    customerName: string;
+    /** The Job's address as copied on the Invoice; null when none. */
+    address: string | undefined;
+
+    [key: string]: any;
+}
+
+/** Every Invoice of the signed-in Provider for the Invoices tab (Story 5.5), in an object so later fields do not break the contract. */
+export interface InvoiceListResponse {
+    /** The rows, by the day made, newest first; Invoices of the same day by number, highest first; empty when there are none. */
+    items: InvoiceListItemResponse[];
+
+    [key: string]: any;
+}
+
 /** An Invoice, as `GET /api/invoices/{id}` returns it (Story 5.1): a copy of the approved Estimate, never worked out again. */
 export interface InvoiceResponse {
     /** The Invoice id. */
@@ -5194,6 +5288,8 @@ export interface JobListItemResponse {
     canceledOn: string | undefined;
     /** True when the Job has an Estimate in any status. */
     hasEstimate: boolean;
+    /** True when the Job has an Invoice in any status. */
+    hasInvoice: boolean;
 
     [key: string]: any;
 }

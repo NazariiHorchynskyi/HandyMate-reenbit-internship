@@ -4,8 +4,7 @@ import { canAddEstimate } from './estimate-rules';
 /*
  * When a Job takes a new Estimate (Design Note 4.5-T1, decision C2; Design Note 4.14-T1; Design Note 5.2-T2, decision
  * 7): an Active Job with no Estimate and no Invoice. The Job screen passes `!!job.estimate` and `!!job.invoice`,
- * Choose job the list item's `hasEstimate` and `false` (the Jobs list has no `hasInvoice` until 5.6). The server
- * refuses the same Jobs on create.
+ * Choose job the list item's `hasEstimate` and `hasInvoice` (from 5.6). The server refuses the same Jobs on create.
  */
 
 describe('canAddEstimate', () => {

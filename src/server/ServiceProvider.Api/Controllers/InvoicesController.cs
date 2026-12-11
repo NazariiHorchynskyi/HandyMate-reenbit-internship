@@ -7,6 +7,7 @@ using ServiceProvider.Application.Invoices;
 using ServiceProvider.Application.Invoices.CreateInvoice;
 using ServiceProvider.Application.Invoices.GenerateInvoiceLink;
 using ServiceProvider.Application.Invoices.GetInvoice;
+using ServiceProvider.Application.Invoices.ListInvoices;
 
 namespace ServiceProvider.Api.Controllers;
 
@@ -18,6 +19,7 @@ namespace ServiceProvider.Api.Controllers;
 [ApiController]
 public sealed class InvoicesController(
     GetInvoiceQueryHandler getInvoiceHandler,
+    ListInvoicesQueryHandler listInvoicesHandler,
     CreateInvoiceCommandHandler createInvoiceHandler,
     GenerateInvoiceLinkCommandHandler generateInvoiceLinkHandler) : ControllerBase
 {
@@ -59,6 +61,19 @@ public sealed class InvoicesController(
             CreateInvoiceStatus.ChangedElsewhere => ApiProblems.ToResult(ApiProblems.Conflict()),
             _ => throw new InvalidOperationException($"Unknown {nameof(CreateInvoiceStatus)}: {result.Status}."),
         };
+    }
+
+    /// <summary>Returns every Invoice of the signed-in Provider, of every status, for the Invoices tab (Story 5.5).</summary>
+    /// <remarks>No paging and no search: <c>items</c> holds every Invoice, by the day made, newest first; Invoices of the same day by number, highest first. Each row has the number, status (<c>Pending</c>, <c>Rejected</c>, <c>Paid</c> or <c>Canceled</c>), day made, stored total (tax included), the Job id and its current description, and the Customer name and address copied on the Invoice (<c>address</c> is null when none); no Line items. A Provider with no Invoices gets an empty <c>items</c>.</remarks>
+    [HttpGet("api/invoices", Name = "ListInvoices")]
+    [ProducesResponseType<InvoiceListResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status401Unauthorized, ApiProblems.ContentType)]
+    [ProducesResponseType<ApiProblemDetails>(StatusCodes.Status500InternalServerError, ApiProblems.ContentType)]
+    public async Task<ActionResult<InvoiceListResponse>> ListAsync(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+
+        return InvoiceListResponse.From(await listInvoicesHandler.HandleAsync(new ListInvoicesQuery(), cancellationToken));
     }
 
     /// <summary>Returns one Invoice with its Line items; only the signed-in Provider's own Invoices (Story 5.1).</summary>

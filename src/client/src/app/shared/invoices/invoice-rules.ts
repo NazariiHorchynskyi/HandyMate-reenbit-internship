@@ -3,9 +3,10 @@ import { JobStatus } from '../../api/generated/api-client';
 /**
  * Whether a Job takes a new Invoice from the Job screen (Design Note 5.2-T2, decision 7): an Active Job with no Estimate
  * and no Invoice. The Job screen and the new Invoice form pass the Job's `status`, `!!job.estimate` and
- * `!!job.invoice`. The server refuses the same Jobs on create (5.2-T1: `job.locked`, `job.completed_locked`,
- * `invoice.estimate_exists`, `invoice.already_exists`). A Job with an Approved Estimate whose Invoice was deleted is
- * 5.9's.
+ * `!!job.invoice`; Choose job and Add invoice of the Invoices list pass the Jobs list item's `status`, `hasEstimate`
+ * and `hasInvoice` (Design Note 5.6-T1). The server refuses the same Jobs on create (5.2-T1: `job.locked`,
+ * `job.completed_locked`, `invoice.estimate_exists`, `invoice.already_exists`). A Job with an Approved Estimate whose
+ * Invoice was deleted is not listed in Choose job either (the BA's answer of 11 Dec, Design Note 5.6-T1).
  */
 export function canAddInvoice(
   status: JobStatus,

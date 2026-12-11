@@ -1,0 +1,35 @@
+@use 'functions' as *;
+
+// One centred line, the same space above and below on every search screen.
+:host {
+  display: block;
+  padding-block: var(--spacing-6);
+  text-align: center;
+}
+
+.title {
+  // The `title` role (22 px bold); a screen with its own look (Choose customer) sets these on the host.
+  font-size: var(--no-match-title-font-size, var(--typography-title-font-size));
+  font-weight: var(--no-match-title-font-weight, var(--typography-title-font-weight));
+  line-height: var(--no-match-title-line-height, var(--typography-title-line-height));
+
+  margin: 0;
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  max-width: rem(340px);
+  margin: var(--spacing-2) auto var(--spacing-4);
+  color: var(--color-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+// The screen's action (a button as wide as its words), under the line; nothing, with no space, when there is none.
+.action {
+  margin-block-start: var(--spacing-4);
+
+  &:empty {
+    display: none;
+  }
+}

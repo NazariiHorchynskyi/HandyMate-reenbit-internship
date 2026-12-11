@@ -53,17 +53,6 @@ app-screen-state {
   }
 }
 
-// No match (my_items_no_findings_360): one centred heading.
-.no-match {
-  @include typography('title');
-
-  margin: 0;
-  padding-block: var(--spacing-6);
-  color: var(--color-ink-primary);
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
 // Loading (my_items_loading_360): a card as high as a row with a circle, two lines, a chip and a small square.
 .skeleton-row {
   box-sizing: border-box;
