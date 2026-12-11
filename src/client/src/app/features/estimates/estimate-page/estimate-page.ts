@@ -19,9 +19,9 @@ import { JOB_STATUS_SAVE_ERROR_MESSAGE } from '../../../api/error-messages';
 import { ApiFieldErrorCode, EstimateStatus } from '../../../api/generated/api-client';
 import { CurrentUserService } from '../../../auth/current-user.service';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
-import { ESTIMATES_LIST_URL } from '../../../shared/estimates/estimate-urls';
 import { ClipboardService } from '../../../shared/clipboard/clipboard.service';
 import { estimateStatusLook } from '../../../shared/estimates/estimate-statuses';
+import { documentBackOf } from '../../../shared/history/document-back';
 import { openingStateOf } from '../../../shared/history/opening-state';
 import { returnStateOf, originOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
@@ -272,16 +272,12 @@ export class EstimatePage {
 
   constructor() {
     this.header.setBell(false);
-    const jobUrl = jobUrlOf(this.jobId);
-    this.header.setBack({
-      label: this.origin.label,
-      url: this.origin.url,
-      // Any return target but the Job puts the worded back on a row of its own (layout `estimate_from_list`).
-      ...(this.origin.url === jobUrl ? {} : { stacked: true }),
-    });
-    // Opened from Estimates & Invoices: the tab bar shows More, the list's tab (layout `estimate_from_list`).
-    if (this.origin.url.startsWith(ESTIMATES_LIST_URL)) {
-      this.header.setActiveTab('more');
+    // Any return target but the Job puts the worded back on a row of its own, and from Estimates & Invoices the tab bar
+    // shows More, the list's tab (layout `estimate_from_list`; the shared rule of Design Note 5.5-T2, decision 4).
+    const { back, activeTab } = documentBackOf(this.origin, jobUrlOf(this.jobId));
+    this.header.setBack(back);
+    if (activeTab) {
+      this.header.setActiveTab(activeTab);
     }
     effect(() => {
       const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;

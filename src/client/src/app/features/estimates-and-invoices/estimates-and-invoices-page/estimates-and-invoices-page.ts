@@ -10,39 +10,70 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription, firstValueFrom, map } from 'rxjs';
-import { EstimateListItemResponse } from '../../../api/generated/api-client';
+import { Observable, distinctUntilChanged, firstValueFrom, map, of, skip, tap } from 'rxjs';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
-import { counterText } from '../../../shared/customers/customer-search';
-import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
-import { NEW_ESTIMATE_FROM_LIST_URL } from '../../../shared/estimates/estimate-urls';
+import { jobsToChoose } from '../../../shared/documents/job-choice';
+import {
+  NEW_ESTIMATE_FROM_LIST_URL,
+  NEW_INVOICE_FROM_LIST_URL,
+} from '../../../shared/estimates/estimate-urls';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { returnStateOf } from '../../../shared/history/return-target';
 import { JobListService } from '../../../shared/jobs/job-list.service';
-import { VISIT_NOW, provideVisitNow } from '../../../shared/time/visit-now';
+import { provideVisitNow } from '../../../shared/time/visit-now';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
-import {
-  ScreenContent,
-  ScreenLoadState,
-  ScreenSkeleton,
-  ScreenState,
-} from '../../../shared/ui/screen-state/screen-state';
-import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
 import { injectUrlSearch } from '../../../shared/url-search/url-search';
-import { DocumentTab, DocumentTabs, documentTabOf } from '../document-tabs/document-tabs';
-import { EstimateCard } from '../estimate-card/estimate-card';
-import { ESTIMATE_NOUN, groupEstimates, searchEstimates } from '../estimate-groups';
+import {
+  DocumentRow,
+  ESTIMATE_LIST,
+  INVOICE_LIST,
+  KIND_OF_TAB,
+  LIST_FRESH_MS,
+} from '../document-kinds';
+import { DocumentListTab } from '../document-list-tab/document-list-tab';
+import {
+  DocumentTab,
+  DocumentTabs,
+  documentTabOf,
+  tabParamOf,
+} from '../document-tabs/document-tabs';
 import { EstimatesListService } from '../estimates-list.service';
-import { SearchField } from '../../../shared/ui/search-field/search-field';
+import { InvoicesListService } from '../invoices-list.service';
 
-/** The banner of a failed read of the Jobs on Add estimate. */
+/** The banner of a failed read of the Jobs on Add estimate or Add invoice. */
 export const JOBS_LOAD_ERROR_MESSAGE = "Couldn't load your jobs. Check your signal and try again.";
 
-/** The message when no Job takes a new Estimate (`ConfirmDialog` in its `closable` look). */
+/** The Add that checks the Jobs and opens its form: the one a failed check is remembered for (`failedAdd`). */
+type AddKind = 'estimate' | 'invoice';
+
+/** What each Add does after its check: the form it opens and the tab it belongs to. */
+const ADDS: Readonly<
+  Record<
+    AddKind,
+    {
+      readonly formUrl: string;
+      readonly tab: DocumentTab;
+      readonly returnLabel: string;
+    }
+  >
+> = {
+  estimate: {
+    formUrl: NEW_ESTIMATE_FROM_LIST_URL,
+    tab: 'estimates',
+    returnLabel: ESTIMATE_LIST.returnLabel,
+  },
+  invoice: {
+    formUrl: NEW_INVOICE_FROM_LIST_URL,
+    tab: 'invoices',
+    returnLabel: INVOICE_LIST.returnLabel,
+  },
+};
+
+/** The message when no Job takes a new Estimate or Invoice (`ConfirmDialog` in its `closable` look). */
 const NO_JOB = {
   heading: 'No jobs without an estimate or an invoice.',
   text: 'Create a new job first.',
@@ -53,65 +84,66 @@ const NO_JOB = {
 const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
 
 /**
- * Estimates & Invoices at `/more/estimates-and-invoices` (Story 4.13, layouts/estimates-list/): the shell's header (‹
- * Back, the title and the bell, as on the other More screens; Design Note 4.14-T1), the tabs Estimates and Invoices,
- * the search, the counter, the Estimates grouped by day, and Add estimate pinned at the bottom.
+ * Estimates & Invoices at `/more/estimates-and-invoices` (Story 4.13, layouts/estimates-list/; the Invoices tab in
+ * Story 5.5, layouts/invoices-list/): the shell's header (‹ Back, the title and the bell, as on the other More screens;
+ * Design Note 4.14-T1), the tabs Estimates and Invoices, the open tab's list (`DocumentListTab`: the search, the
+ * counter, the documents grouped by day), and Add estimate or Add invoice pinned at the bottom.
  *
- * The Estimates are read on every visit (`GET /api/estimates`) with a plain subscription, not an `rxResource`: a
- * resource keeps the app "unstable" while it loads, and the More test that opens this screen with no server behind it
- * waits for stability (as My Items). They are searched and grouped in the browser by the
- * Provider's date (`VISIT_NOW`). The tab and the search live in the URL as `?tab=` and `?q=` (as the Jobs tab), so
- * ← Back from an Estimate brings the screen back as it was. A card opens the Estimate screen of its Job with
- * "‹ Estimates" back to this list and its search. The Invoices tab only says "No invoices yet." until Epic 5.
+ * The open tab is created when it is shown and reads its list then (`GET /api/estimates` or `GET /api/invoices`). The
+ * page keeps the rows each tab read for `LIST_FRESH_MS`: a switch back within that time shows them at once with no
+ * request, a later one reads again, and a new visit to the screen always reads. A tab waits `LIST_READ_TIMEOUT_MS` for
+ * its read (`DocumentListTab`). The tab and the search live in the URL as
+ * `?tab=` and `?q=` (as the Jobs tab), one search for both tabs, so ← Back from a document brings the screen back as it
+ * was. A card opens the document's screen of its Job with "‹ Estimates" or "‹ Invoices" back to this list, its tab and
+ * its search.
  *
  * **Add estimate** (Design Note 4.14-T1, data flow 1) reads `GET /api/jobs` on each tap and keeps the Jobs that take a
- * new Estimate (`canAddEstimate`). It stays busy until the form has opened (or not), so a second tap is ignored:
+ * new Estimate (`canAddEstimate`); **Add invoice** (Design Note 5.6-T1) does the same with `canAddInvoice` and the new
+ * Invoice form at `NEW_INVOICE_FROM_LIST_URL`, with "‹ Invoices" back to this list, its tab and its search. Both share
+ * one check (`checkJobsAndOpen`). It stays busy until the form has opened (or not), so a second tap on either Add is
+ * ignored:
  * - none: "No jobs without an estimate or an invoice." / "Create a new job first." with **OK** and ✕; OK, ✕, Esc, the
  *   scrim and the phone's Back close it (it has a history entry, `OverlayHistory`), and the list stays as it was;
- * - at least one: the new Estimate form at `NEW_ESTIMATE_FROM_LIST_URL`, with "‹ Estimates" back to this list and its
+ * - at least one: the new Estimate or Invoice form, with "‹ Estimates" or "‹ Invoices" back to this list and its
  *   search;
- * - a failed read, or a form that does not open (its code did not load): the danger banner above the search with
- *   **Try again** (Add estimate again), scrolled to and focused, so it is seen when the list was scrolled down; a read
- *   that works takes it away.
- * A navigation already on its way when the read answers (a tapped card) wins: nothing is shown.
+ * - a failed read, or a form that does not open (its code did not load): the danger banner above the open tab's list
+ *   (in the page, outside the keyed list, so a switch keeps the same element and its alert is not raised again) with
+ *   **Try again** (the Add that failed, again: `failedAdd`), scrolled to and focused, so it is seen when the list was
+ *   scrolled down; a read that works takes it away.
+ * The form and the message open only when the open tab has not changed since the tap (any change counts, also away and
+ * back, by a tap or by history) and it is the tab of the Add that is run; Try again on the other tab only takes the
+ * banner away. A navigation already on its way when the read answers (a tapped card) wins: nothing is shown.
+ *
+ * The count of the open tab is announced by one visually hidden `role="status"` region of the page, which a switch never
+ * re-creates; the open `DocumentListTab` gives its text (`counterChange`), and its visible counter is hidden from screen
+ * readers.
  */
 @Component({
   selector: 'app-estimates-and-invoices-page',
-  imports: [
-    Banner,
-    ConfirmDialog,
-    DocumentTabs,
-    EstimateCard,
-    ScreenContent,
-    ScreenSkeleton,
-    ScreenState,
-    SearchField,
-    Skeleton,
-    StickyActionBar,
-  ],
+  imports: [Banner, ConfirmDialog, DocumentListTab, DocumentTabs, StickyActionBar],
   providers: [provideVisitNow()],
   templateUrl: './estimates-and-invoices-page.html',
   styleUrl: './estimates-and-invoices-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EstimatesAndInvoicesPage {
-  private readonly service = inject(EstimatesListService);
+  private readonly estimatesList = inject(EstimatesListService);
+  private readonly invoicesList = inject(InvoicesListService);
   private readonly jobList = inject(JobListService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly header = inject(ScreenHeaderService);
-  private readonly now = inject(VISIT_NOW);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly jobsBanner = viewChild('jobsBanner', { read: ElementRef<HTMLElement> });
 
   protected readonly jobsErrorText = JOBS_LOAD_ERROR_MESSAGE;
   protected readonly noJobText = NO_JOB;
-  /** Add estimate is reading the Jobs or opening the form: a second tap is ignored, and Try again is busy. */
+  /** Add estimate or Add invoice is reading the Jobs or opening the form: a second tap is ignored, and Try again is busy. */
   protected readonly checking = signal(false);
-  /** The last read of the Jobs failed: the banner above the search. */
-  protected readonly jobsFailed = signal(false);
-  /** No Job takes a new Estimate: the message is open. */
+  /** The Add whose last check failed: the banner above the search, and the Add Try again runs; none while it works. */
+  protected readonly failedAdd = signal<AddKind | null>(null);
+  /** No Job takes a new Estimate or Invoice: the message is open. */
   protected readonly noJob = signal(false);
 
   /** The no-Job message's history entry, so the phone's Back closes it as on every other dialog. */
@@ -122,71 +154,101 @@ export class EstimatesAndInvoicesPage {
     onAway: () => this.noJob.set(false),
   });
 
-  protected readonly skeletonCards = [1, 2, 3];
+  /**
+   * The last rows each tab read and when (`Date.now()`), on this page only: a new visit starts with none. Not a signal:
+   * nothing is drawn from it; the tab shows what its `load` answers.
+   */
+  private readonly kept = new Map<
+    DocumentTab,
+    { readonly rows: readonly DocumentRow[]; readonly at: number }
+  >();
 
-  /** The read of the Estimates: on its way, failed, or its rows. */
-  private readonly read = signal<
-    | { readonly kind: 'loading' | 'error' }
-    | { readonly kind: 'loaded'; readonly items: readonly EstimateListItemResponse[] }
-  >({ kind: 'loading' });
-  private subscription: Subscription | undefined;
+  /** What each tab calls when it is shown and on its Try again: the kept rows while fresh, else a read. */
+  private readonly loads: Readonly<Record<DocumentTab, () => Observable<readonly DocumentRow[]>>> =
+    {
+      estimates: this.keptOrRead('estimates', () =>
+        this.estimatesList.list().pipe(map((list) => list.items)),
+      ),
+      invoices: this.keptOrRead('invoices', () =>
+        this.invoicesList.list().pipe(map((list) => list.items)),
+      ),
+    };
 
   /** The open tab: `?tab=`, Estimates when there is none. */
-  protected readonly tab = toSignal(
-    this.route.queryParamMap.pipe(map((params) => documentTabOf(params.get('tab')))),
-    { initialValue: documentTabOf(this.route.snapshot.queryParamMap.get('tab')) },
+  private readonly tab$ = this.route.queryParamMap.pipe(
+    map((params) => documentTabOf(params.get('tab'))),
+    distinctUntilChanged(),
   );
+  protected readonly tab = toSignal(this.tab$, {
+    initialValue: documentTabOf(this.route.snapshot.queryParamMap.get('tab')),
+  });
 
-  /** The search text, kept in the URL as `?q=` (the shared helper has the timing). */
+  /**
+   * How many times the open tab changed on this page, by a tap or by history (Back or Forward changing `?tab=`). Add
+   * estimate and Add invoice compare it before and after their read. Not a signal: nothing is drawn from it.
+   */
+  private tabChanges = 0;
+
+  /** The open tab's counter text, for the page's one `role="status"` region (empty while loading and on error). */
+  protected readonly counterText = signal('');
+
+  /**
+   * The list of the open tab, as a one-item list so the template renders one `DocumentListTab` keyed on the tab: a
+   * switch makes a new one, which calls its `load` (the kept rows while fresh, else a read).
+   */
+  protected readonly openList = computed(() => {
+    const tab = this.tab();
+    return [{ tab, kind: KIND_OF_TAB[tab], load: this.loads[tab] }] as const;
+  });
+
+  /** The search text, kept in the URL as `?q=` (the shared helper has the timing), one for both tabs. */
   private readonly urlSearch = injectUrlSearch();
   protected readonly text = this.urlSearch.text;
   protected readonly search = this.urlSearch.search;
 
-  private readonly items = computed(() => {
-    const read = this.read();
-    return read.kind === 'loaded' ? read.items : [];
-  });
-  private readonly found = computed(() => searchEstimates(this.items(), this.text()));
+  /**
+   * Where "‹ Estimates" or "‹ Invoices" of an opened document returns to: this list with the current search, and
+   * `tab=invoices` on the Invoices tab.
+   */
+  protected readonly returnUrl = computed(() => this.listUrlOf(this.tab()));
 
-  /** The groups by the created day, counted from the Provider's date, never the phone's. */
-  protected readonly groups = computed(() => groupEstimates(this.found(), this.now().date));
+  /**
+   * The rows `tab` kept when they are younger than `LIST_FRESH_MS`, at once (no skeleton, no request); else `read`,
+   * whose rows are kept with the time. A failed or dropped read keeps nothing, so the next call reads.
+   */
+  private keptOrRead(
+    tab: DocumentTab,
+    read: () => Observable<readonly DocumentRow[]>,
+  ): () => Observable<readonly DocumentRow[]> {
+    return () => {
+      const kept = this.kept.get(tab);
+      const age = kept ? Date.now() - kept.at : -1;
+      // A clock set back (a negative age) never makes rows fresh.
+      if (kept && age >= 0 && age < LIST_FRESH_MS) {
+        return of(kept.rows);
+      }
+      return read().pipe(tap((rows) => this.kept.set(tab, { rows, at: Date.now() })));
+    };
+  }
 
-  protected readonly state = computed<ScreenLoadState>(() => {
-    const kind = this.read().kind;
-    if (kind !== 'loaded') {
-      return kind;
-    }
-    return this.found().length === 0 ? 'empty' : 'content';
-  });
-
-  /** "6 estimates", or "1 estimate found" while searching; "0 estimates" when there is none at all. */
-  protected readonly counter = computed(() =>
-    this.items().length === 0
-      ? counterText(0, false, ESTIMATE_NOUN, ESTIMATE_NOUN)
-      : counterText(this.found().length, this.search() !== '', ESTIMATE_NOUN, ESTIMATE_NOUN),
-  );
-
-  /** The empty state, with no icon: no Estimates at all, else no match for the search (no hint under it). */
-  protected readonly empty = computed(() =>
-    this.items().length === 0
-      ? { title: 'No estimates yet.', text: 'Tap Add estimate to create one.' }
-      : { title: `No estimates found for '${this.search()}'.`, text: '' },
-  );
-
-  /** Where "‹ Estimates" of an opened Estimate returns to: this list with the current search. */
-  protected readonly returnUrl = computed(() =>
-    this.router
-      .createUrlTree([], { relativeTo: this.route, queryParams: { q: this.search() || null } })
-      .toString(),
-  );
+  /** This list on `tab` with the current search (Estimates has no `tab`). */
+  private listUrlOf(tab: DocumentTab): string {
+    return this.router
+      .createUrlTree([], {
+        relativeTo: this.route,
+        queryParams: {
+          q: this.search() || null,
+          tab: tabParamOf(tab),
+        },
+      })
+      .toString();
+  }
 
   constructor() {
     // The header is the shell's default: no worded back and the bell (Design Note 4.14-T1).
-    this.destroyRef.onDestroy(() => {
-      this.subscription?.unsubscribe();
-      this.header.clear();
-    });
-    this.load();
+    this.destroyRef.onDestroy(() => this.header.clear());
+    // The first value is the tab the page opened on, not a change.
+    this.tab$.pipe(skip(1), takeUntilDestroyed()).subscribe(() => this.tabChanges++);
   }
 
   protected onSearch(value: string): void {
@@ -202,23 +264,39 @@ export class EstimatesAndInvoicesPage {
   protected selectTab(tab: DocumentTab): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { ...this.urlSearch.take(), tab: tab === 'estimates' ? null : tab },
+      queryParams: { ...this.urlSearch.take(), tab: tabParamOf(tab) },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
   }
 
+  /** **Add invoice**: the check of the Jobs for a new Invoice, then the form, the no-Job message or the banner. */
+  protected addInvoice(): Promise<void> {
+    return this.add('invoice');
+  }
+
+  /** **Add estimate**: the check of the Jobs for a new Estimate, then the form, the no-Job message or the banner. */
+  protected addEstimate(): Promise<void> {
+    return this.add('estimate');
+  }
+
+  /** Try again of the banner: the Add that failed, again (an Add estimate when none is remembered). */
+  protected retryAdd(): Promise<void> {
+    return this.add(this.failedAdd() ?? 'estimate');
+  }
+
   /**
-   * **Add estimate**, and Try again of its banner: reads the Jobs, then opens the form, shows the no-Job message or the
-   * banner (see the class comment).
+   * Reads the Jobs, then opens the form, shows the no-Job message or the banner (see the class comment). The form or the
+   * message opens only when the tab has not changed since the tap (not even away and back) and it is the tab of this
+   * Add; a second tap, on either Add, is ignored while the check runs.
    */
-  protected async addEstimate(): Promise<void> {
+  private async add(add: AddKind): Promise<void> {
     if (this.checking()) {
       return;
     }
     this.checking.set(true);
     try {
-      await this.checkJobsAndOpen();
+      await this.checkJobsAndOpen(add, this.tabChanges);
     } finally {
       if (!this.destroyRef.destroyed) {
         this.checking.set(false);
@@ -226,24 +304,31 @@ export class EstimatesAndInvoicesPage {
     }
   }
 
-  private async checkJobsAndOpen(): Promise<void> {
+  private async checkJobsAndOpen(add: AddKind, tabChangesAtStart: number): Promise<void> {
+    const { formUrl, tab, returnLabel } = ADDS[add];
     let canAdd: boolean;
     try {
       const list = await firstValueFrom(this.jobList.list());
-      // The Jobs list has no `hasInvoice` until 5.6: a Job with an Invoice is refused on Save (`job.invoiced`).
-      canAdd = list.items.some((job) => canAddEstimate(job.status, job.hasEstimate, false));
+      // The same rule as Choose job's list, so the Add and the sheet cannot drift apart.
+      canAdd = jobsToChoose(list.items, add).length > 0;
     } catch {
+      // On the tab that is open now, also after a switch.
       if (this.canStillShow()) {
-        this.showJobsFailed();
+        this.showJobsFailed(add);
       }
       return;
     }
     if (!this.canStillShow()) {
       return;
     }
-    this.jobsFailed.set(false);
+    // A read that works takes the banner away on either tab.
+    this.failedAdd.set(null);
+    // Started on the other tab (Try again of the banner), or the tab changed meanwhile (also away and back): nothing more.
+    if (this.tabChanges !== tabChangesAtStart || this.tab() !== tab) {
+      return;
+    }
     // A search text still waiting for the URL goes into this entry first (no navigation of its own), so "‹ Estimates"
-    // and the message's history entry keep it.
+    // or "‹ Invoices" and the message's history entry keep it.
     this.urlSearch.writePending();
     if (!canAdd) {
       this.noJob.set(true);
@@ -251,18 +336,18 @@ export class EstimatesAndInvoicesPage {
       return;
     }
     try {
-      await this.router.navigateByUrl(NEW_ESTIMATE_FROM_LIST_URL, {
-        state: returnStateOf({ label: 'Estimates', url: this.returnUrl() }),
+      await this.router.navigateByUrl(formUrl, {
+        state: returnStateOf({ label: returnLabel, url: this.listUrlOf(tab) }),
       });
     } catch {
       // The form did not open (its code did not load): the banner, as for a failed read.
       if (this.canStillShow()) {
-        this.showJobsFailed();
+        this.showJobsFailed(add);
       }
     }
   }
 
-  /** The screen is still here and no navigation is on its way (a tapped card): what Add estimate found can show. */
+  /** The screen is still here and no navigation is on its way (a tapped card): what the Add found can show. */
   private canStillShow(): boolean {
     return !this.destroyRef.destroyed && !this.router.currentNavigation();
   }
@@ -273,9 +358,9 @@ export class EstimatesAndInvoicesPage {
     this.history.leave();
   }
 
-  /** The banner shows (again) at the top of the tab, scrolled to and focused, as it is far from Add estimate. */
-  private showJobsFailed(): void {
-    this.jobsFailed.set(true);
+  /** The banner shows (again) at the top of the tab, scrolled to and focused, as it is far from the Add button. */
+  private showJobsFailed(add: AddKind): void {
+    this.failedAdd.set(add);
     afterNextRender(
       () => {
         const banner = this.jobsBanner()?.nativeElement;
@@ -284,18 +369,5 @@ export class EstimatesAndInvoicesPage {
       },
       { injector: this.injector },
     );
-  }
-
-  protected reload(): void {
-    this.load();
-  }
-
-  private load(): void {
-    this.subscription?.unsubscribe();
-    this.read.set({ kind: 'loading' });
-    this.subscription = this.service.list().subscribe({
-      next: (list) => this.read.set({ kind: 'loaded', items: list.items }),
-      error: () => this.read.set({ kind: 'error' }),
-    });
   }
 }

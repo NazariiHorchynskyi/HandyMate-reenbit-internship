@@ -24,6 +24,7 @@ import {
   CUSTOMER_LOAD_ERROR_MESSAGE,
 } from '../../../shared/customers/customer-messages';
 import { counterText, matchCustomers } from '../../../shared/customers/customer-search';
+import { NoMatch } from '../../../shared/ui/no-match/no-match';
 import { BackHeader } from '../../../shared/ui/back-header/back-header';
 import {
   ScreenContent,
@@ -91,6 +92,7 @@ function chosenOfCustomer(customer: CustomerResponse): ChosenCustomer {
 @Component({
   selector: 'app-choose-customer',
   imports: [
+    NoMatch,
     BackHeader,
     ChooseCustomerRow,
     CustomerForm,

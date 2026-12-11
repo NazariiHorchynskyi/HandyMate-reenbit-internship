@@ -1,0 +1,71 @@
+@use 'fields' as *;
+@use 'list-page';
+
+// Layouts: layouts/estimates-list/*_360.png (Design Note 4.13-T2) and layouts/invoices-list/*_360.png (Design Note
+// 5.5-T2), moved here from the page. The search field is the shared `app-search-field`, the counter row comes from
+// _list-page.scss; the cards have their own component. The group headings and the skeleton are those of the Jobs tab
+// (jobs-page.scss).
+
+:host {
+  display: block;
+}
+
+// The empty counter row (loading, error) takes no space; the skeleton has its own counter line.
+.bar.blank {
+  min-height: 0;
+  margin-block: 0;
+}
+
+// A day: its heading, then the cards.
+.group-title {
+  @include typography('label');
+
+  margin: var(--spacing-4) 0 var(--spacing-2);
+  color: var(--color-ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.group:first-child .group-title {
+  margin-block-start: 0;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Loading: the counter line, then three cards of four lines (estimates_loading_360, invoices_loading_360).
+.skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  margin-block-end: var(--spacing-2);
+  padding: var(--spacing-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--rounded-lg);
+  background-color: var(--color-surface-base);
+}
+
+.skeleton-card .line {
+  width: 40%;
+
+  &.wide {
+    width: 90%;
+  }
+
+  &.medium {
+    width: 70%;
+  }
+
+  &.short {
+    width: 55%;
+  }
+
+  &.shorter {
+    width: 35%;
+  }
+}

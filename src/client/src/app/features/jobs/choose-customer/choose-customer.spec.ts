@@ -915,7 +915,10 @@ describe('ChooseCustomer', () => {
       const shown = shownText();
       expect(shown).toContain("No one called 'Lin'.");
       expect(shown).not.toContain('Check the spelling');
+      const line = root().querySelector('app-no-match')!;
+      expect(line.querySelector('h3')?.textContent?.trim()).toBe("No one called 'Lin'.");
       const add = findTappable("Add 'Lin' as a new customer");
+      expect(line.contains(add)).toBe(true);
       expect(add).not.toBeNull();
       expect(add!.textContent).not.toContain('+');
       expect(add!.querySelector('svg, img')).toBeNull();

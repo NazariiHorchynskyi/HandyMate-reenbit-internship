@@ -5,7 +5,8 @@ import { jobChoiceFromJob, jobChoiceOf, jobsToChoose, searchJobs } from './job-c
 
 /*
  * Which Jobs Choose job lists and how its search finds them (Design Note 4.14-T1, data flow 3 and 4): Active Jobs with
- * no Estimate, in the server's order; every word typed in the title, the Customer's name or the address.
+ * no Estimate, in the server's order; every word typed in the title, the Customer's name or the address. From 5.6 a Job
+ * with an Invoice is left out too, for either document, each by its own rule (`canAddEstimate`, `canAddInvoice`).
  */
 
 const DUCTS = jobListItem('Duct cleaning, upstairs unit', {
@@ -52,6 +53,38 @@ describe('jobsToChoose', () => {
 
   it('gives an empty list for no Jobs', () => {
     expect(jobsToChoose([])).toEqual([]);
+  });
+
+  it('leaves out a Job with an Invoice for an Estimate, by default and as the "estimate" kind (5.6)', () => {
+    const items = [{ ...DUCTS, hasInvoice: true }, DECK, { ...FAN, hasEstimate: true }];
+
+    expect(jobsToChoose(items).map((job) => job.id)).toEqual(['j-deck']);
+    expect(jobsToChoose(items, 'estimate').map((job) => job.id)).toEqual(['j-deck']);
+  });
+
+  it('for an Invoice keeps the Active Jobs with no Estimate and no Invoice, in the order given (5.6)', () => {
+    expect(jobsToChoose([DUCTS, DECK, FAN], 'invoice').map((job) => job.id)).toEqual([
+      'j-ducts',
+      'j-deck',
+      'j-fan',
+    ]);
+  });
+
+  it('for an Invoice leaves out a Job with an Invoice, a Job with an Estimate, and a Canceled or a Completed Job (5.6)', () => {
+    const items = [
+      { ...DUCTS, hasInvoice: true },
+      { ...DECK, hasEstimate: true },
+      { ...FAN, hasEstimate: true, hasInvoice: true },
+      { ...GATE, status: JobStatus.Completed, paidOn: '2026-11-30' },
+      jobListItem('Shed door', {
+        id: 'j-shed',
+        status: JobStatus.Canceled,
+        canceledOn: '2026-11-30',
+      }),
+      jobListItem('Porch light', { id: 'j-porch' }),
+    ];
+
+    expect(jobsToChoose(items, 'invoice').map((job) => job.id)).toEqual(['j-porch']);
   });
 });
 

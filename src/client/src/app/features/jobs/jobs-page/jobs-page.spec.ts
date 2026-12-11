@@ -154,6 +154,15 @@ describe('JobsPage', () => {
     ]);
   }
 
+  /** The one line of a search with no match: the shared component's heading, and no hint. */
+  function noMatch(): { title?: string; hint?: string } {
+    const line = root().querySelector('app-no-match');
+    return {
+      title: line?.querySelector('h2')?.textContent?.trim(),
+      hint: line?.querySelector('p')?.textContent?.trim(),
+    };
+  }
+
   function empty(): { title?: string; text?: string } {
     return {
       title: root().querySelector('.empty-title')?.textContent?.trim(),
@@ -340,7 +349,7 @@ describe('JobsPage', () => {
       await type('disposal');
 
       expect(descriptions()).toEqual([]);
-      expect(empty()).toEqual({ title: "No jobs found for 'disposal'.", text: undefined });
+      expect(noMatch()).toEqual({ title: "No jobs found for 'disposal'.", hint: undefined });
     });
 
     it.each(['Active', 'Completed', 'Canceled'])(
@@ -351,8 +360,9 @@ describe('JobsPage', () => {
         await type('  zzz ');
 
         expect(selectedTab()).toBe(name);
-        expect(empty()).toEqual({ title: "No jobs found for 'zzz'.", text: undefined });
+        expect(noMatch()).toEqual({ title: "No jobs found for 'zzz'.", hint: undefined });
         expect(root().querySelector('.empty-icon')).toBeNull();
+        expect(root().querySelector('.empty-title')).toBeNull();
         expect(root().querySelector('[role="tablist"]')).not.toBeNull();
       },
     );
@@ -426,6 +436,18 @@ describe('JobsPage', () => {
       expect(root().querySelector('.empty-icon')).not.toBeNull();
       expect(root().querySelector('[role="tablist"]')).not.toBeNull();
       expect(root().querySelector('#job-search')).not.toBeNull();
+    });
+
+    it('says no Job is found for a search on a tab with no Jobs, and the tab text again once it is cleared', async () => {
+      await open('/jobs', answer([]));
+
+      await type('zzz');
+      expect(noMatch()).toEqual({ title: "No jobs found for 'zzz'.", hint: undefined });
+      expect(root().querySelector('.empty-title'), 'no empty-state title').toBeNull();
+
+      await type('');
+      expect(empty()).toEqual({ title: 'No active jobs yet.', text: 'Tap Add job to create one.' });
+      expect(root().querySelector('app-no-match'), 'no no-match line').toBeNull();
     });
 
     it('says the tab is empty when the other tabs have Jobs', async () => {
