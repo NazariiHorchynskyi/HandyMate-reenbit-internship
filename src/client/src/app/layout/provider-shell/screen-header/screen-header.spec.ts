@@ -386,6 +386,10 @@ describe('ScreenHeader', () => {
     };
     /** The word of the title that the browser would put on a second line, if any. */
     let secondLine: string | null;
+    /** The root's font size: the text size the gap's rem follows. */
+    let rootFontSize: string;
+    /** `--bar-column-gap` as the bar's computed style gives it. */
+    let barColumnGap: string;
     let observers: FakeResizeObserver[];
     /** The frames asked for; run by `resize`, so Angular's own frames are never run out of turn. */
     let frames: (() => void)[];
@@ -444,18 +448,25 @@ describe('ScreenHeader', () => {
         return this.classList.contains('word') && this.textContent === secondLine ? 30 : 0;
       });
       // jsdom resolves no `var(--…)`: the bar's padding and gaps as the styles give them on a phone. As in the
-      // browser, the two-row bar (`wrapped`) has no column gap, while the `--spacing-2` token stays 0.5rem.
+      // browser, the two-row bar (`wrapped`) has no column gap, while `--bar-column-gap` stays 0.5rem. The root's font
+      // size is the text size (16 px, 32 px at 200%); the root's other styles are the real ones.
+      rootFontSize = '16px';
+      barColumnGap = ' 0.5rem';
       const computed = window.getComputedStyle.bind(window);
       vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
         if (element === document.documentElement) {
-          return { fontSize: '16px', getPropertyValue: () => '' } as unknown as CSSStyleDeclaration;
+          const real = computed(element, pseudo);
+          return new Proxy(real, {
+            get: (target, name) =>
+              name === 'fontSize' ? rootFontSize : Reflect.get(target, name, target),
+          });
         }
         if (element instanceof HTMLElement && element.classList.contains('bar')) {
           return {
             paddingLeft: '16px',
             paddingRight: '16px',
             columnGap: element.classList.contains('wrapped') ? '0px' : '8px',
-            getPropertyValue: (name: string) => (name === '--spacing-2' ? ' 0.5rem' : ''),
+            getPropertyValue: (name: string) => (name === '--bar-column-gap' ? barColumnGap : ''),
           } as unknown as CSSStyleDeclaration;
         }
         return computed(element, pseudo);
@@ -612,6 +623,59 @@ describe('ScreenHeader', () => {
         resize();
         expect(bar(element).classList, `frame ${frame}`).toContain('wrapped');
       }
+    });
+
+    it('stays on one row for a back and title that fit with the gaps, frame after frame', async () => {
+      layout.word = 142;
+      layout.back = 60; // 2 × 60 + 142 = 262 ≤ 278
+
+      const element = await withBack('Estimates');
+      for (let frame = 1; frame <= 3; frame++) {
+        resize();
+        expect(bar(element).classList, `frame ${frame}`).not.toContain('wrapped');
+      }
+    });
+
+    it('scales the gaps with the text size: at a 32 px root they take 32 px, not 16', async () => {
+      layout.word = 142;
+      layout.back = 64; // 2 × 64 + 142 = 270: fits at 16 px (≤ 278), not at 32 px (≤ 262)
+
+      const element = await withBack('Estimates');
+      expect(bar(element).classList, '16 px').not.toContain('wrapped');
+
+      rootFontSize = '32px';
+      resize();
+      expect(bar(element).classList, '32 px').toContain('wrapped');
+    });
+
+    it("falls back to 0.5rem, never to the bar's own gap, when `--bar-column-gap` can't be read", async () => {
+      barColumnGap = '';
+      layout.word = 142;
+      layout.back = 72; // 286: over 278 with 0.5rem gaps, under 294 with the wrapped bar's 0 px
+
+      const element = await withBack('Estimates');
+      expect(bar(element).classList).toContain('wrapped');
+      resize();
+      expect(bar(element).classList, 'after a resize').toContain('wrapped');
+    });
+
+    // The PR review: the write step must run after every measurement of a render, also when it measures what the render
+    // before measured, because the observer may have changed the class in between.
+    it('corrects the class in a render after the observer changed it, though the render measures as before', async () => {
+      layout.word = 142;
+      layout.back = 50;
+      layout.right = 48; // 2 × 50 + 142 = 242: one row
+      const element = await withBack('Job');
+      expect(bar(element).classList, 'first render').not.toContain('wrapped');
+
+      layout.right = 69; // the bell grows (larger text): 2 × 69 + 142 = 280
+      resize();
+      expect(bar(element).classList, 'after the resize').toContain('wrapped');
+
+      // No bell: one row again. The observer doesn't watch the right side, so only the render can say so.
+      TestBed.inject(ScreenHeaderService).setBell(false);
+      harness.detectChanges();
+      expect(bar(element).classList, 'without the bell').not.toContain('wrapped');
     });
 
     it('measures a title of several words from the start of the first to the end of the last', async () => {
