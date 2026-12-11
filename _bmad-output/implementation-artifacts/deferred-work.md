@@ -583,10 +583,6 @@
   evidence: 5.5-T2 (developer's question after PR #541): today Add invoice only shows the "Coming soon" toast at once, with no read and nothing to open, so a tab switch cannot interrupt it and a test would only pin a toast that 5.6 replaces. Once Add invoice reads the Jobs, the same race as Add estimate exists: a check that answers after a switch must not open the form.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-5-6-t1-add-an-invoice-from-the-invoices-list.md`
-  summary: When the Invoice delete endpoint exists (5.7/5.8), replace the raw-SQL delete in `JobListReaderTests.HasInvoice_is_false_again_once_the_Invoice_is_deleted` with an API test: DELETE the Invoice, then `GET /api/jobs` shows `hasInvoice` false again.
-  evidence: 5.6-T1 PR review: the test removes the Invoice through the `Invoices` and `InvoiceLineItems` table names, because the API had no Invoice DELETE yet; a table rename would break it at run time, and it does not cover the real path.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-5-6-t1-add-an-invoice-from-the-invoices-list.md`
   summary: When `canAddEstimate` and `canAddInvoice` give different answers for a Jobs list item, add a form test that fails if `[kind]` is dropped from `<app-choose-job>` in `document-form-page.html`.
   evidence: 5.6-T1 review (triage 19): today both rules give the same answer for a list item, so no test can observe the `kind` input of Choose job on the form; the filter itself is covered by `choose-job.spec.ts` and `job-choice.spec.ts`.
 

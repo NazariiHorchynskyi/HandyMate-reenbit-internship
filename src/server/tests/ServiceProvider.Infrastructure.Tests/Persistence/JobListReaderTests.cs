@@ -312,23 +312,6 @@ public sealed class JobListReaderTests
     }
 
     [Fact]
-    public async Task HasInvoice_is_false_again_once_the_Invoice_is_deleted()
-    {
-        var provider = await SeedProviderAsync();
-        var job = await SaveJobAsync(provider.Id);
-        var invoice = await SaveInvoiceAsync(provider.Id, job.Id);
-        Assert.True(Assert.Single(await ListAsync(provider.Id, At(10, 0))).HasInvoice);
-
-        await using (var plain = await CreateContextAsync(currentProviderId: null))
-        {
-            await plain.Database.ExecuteSqlAsync($"DELETE FROM InvoiceLineItems WHERE InvoiceId = {invoice.Id}");
-            await plain.Database.ExecuteSqlAsync($"DELETE FROM Invoices WHERE Id = {invoice.Id}");
-        }
-
-        Assert.False(Assert.Single(await ListAsync(provider.Id, At(10, 0))).HasInvoice);
-    }
-
-    [Fact]
     public async Task Another_Providers_Invoice_is_never_counted_for_HasInvoice()
     {
         var providerA = await SeedProviderAsync();
