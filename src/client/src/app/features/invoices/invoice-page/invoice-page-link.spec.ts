@@ -425,5 +425,51 @@ describe('InvoicePage with the link', () => {
         expectNoFooterButton();
       },
     );
+
+    it('moves the focus to the save banner when Generate link fails with no signal', async () => {
+      generateLink.mockReturnValue(throwError(offline));
+      await open();
+
+      await tap('Generate link');
+
+      const banner = root().querySelector('app-banner');
+      expect(banner, 'the banner').not.toBeNull();
+      expect(banner === document.activeElement || banner!.contains(document.activeElement)).toBe(
+        true,
+      );
+    });
+
+    it('keeps Generate link inactive after a 409 until the Invoice is read again', async () => {
+      generateLink.mockReturnValue(
+        throwError(() => ({
+          type: 't',
+          title: 'x',
+          status: 409,
+          code: ApiProblemDetailsCode.Resource_changed_elsewhere,
+        })),
+      );
+      await open();
+      const reread = new Subject<InvoiceResponse>();
+      get.mockReturnValue(reread);
+
+      // Not `settle`: it would wait for the read that is held open.
+      button('Generate link')!.click();
+      for (let i = 0; i < 3; i++) {
+        await Promise.resolve();
+        harness.detectChanges();
+      }
+
+      expect(get).toHaveBeenCalledTimes(2);
+      const generate = button('Generate link');
+      expect(generate, 'Generate link while the Invoice is read again').not.toBeNull();
+      expect(isInactive(generate!)).toBe(true);
+
+      reread.next(invoice());
+      reread.complete();
+      await settle();
+
+      expect(isInactive(button('Generate link')!)).toBe(false);
+      expect(generateLink).toHaveBeenCalledOnce();
+    });
   });
 });

@@ -1,0 +1,21 @@
+@use 'breakpoints' as *;
+@use 'fields' as *;
+
+// Layout: layouts/estimate-screen/estimate_rejected_360. No box of its own: the sticky bar (Revise, or the shared link
+// footer's) is the last child of the page's column, so it sits at the bottom.
+:host {
+  display: contents;
+}
+
+// On desktop the bar is a plain block: it keeps the page's side padding (as the shared link footer).
+@include desktop-up {
+  app-sticky-action-bar {
+    padding-inline: var(--spacing-margin-desktop);
+    padding-block-end: var(--spacing-5);
+  }
+}
+
+// Revise: the primary button, as the link footer's.
+.primary {
+  @include button-primary;
+}

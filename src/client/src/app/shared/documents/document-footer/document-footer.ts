@@ -7,24 +7,25 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { EstimateStatus } from '../../../api/generated/api-client';
 import { Icon } from '../../ui/icon/icon';
 import { Spinner } from '../../ui/spinner/spinner';
 import { StickyActionBar } from '../../ui/sticky-action-bar/sticky-action-bar';
 
-/** Which footer the Estimate shows. */
-type FooterKind = 'generate' | 'copy' | 'revise' | null;
+/** Which footer shows: by the link alone. */
+type FooterKind = 'generate' | 'copy';
 
 /**
- * The footer of the Estimate screen by status and link (Design Note 4.6-T2 build, decisions 2–4 and 6; layouts
- * `layouts/estimate-screen/`), inside the shared sticky action bar, above the tab bar:
- * - Pending, no link (never made or expired) → **Generate link**, `aria-disabled` and busy while `generating`, when a
- *   tap does nothing;
- * - Pending with a link → "The link works until MM/DD/YYYY." and **Copy link** (after a refused copy the page shows
- *   the link in a read-only field under the sheet, not here, so the bar stays short at 200% text);
- * - Rejected → **Revise**; Approved and Canceled → nothing.
+ * The link footer of the Estimate and Invoice screens (Design Notes 4.6-T2 build, decisions 2–4 and 6, and 5.3-T2,
+ * decisions 1 and 4, option D1; layouts `layouts/estimate-screen/`, `layouts/invoice-screen/`), inside the shared
+ * sticky action bar, above the tab bar:
+ * - no link (never made or expired) → **Generate link**, `aria-disabled` and busy while `generating`, when a tap does
+ *   nothing;
+ * - a link → "The link works until MM/DD/YYYY." and **Copy link** (after a refused copy the page shows the link in a
+ *   read-only field under the sheet, not here, so the bar stays short at 200% text).
  *
- * The page places it as the last child of its column, so the bar sits at the bottom of a short screen.
+ * It knows no status: each screen shows it only while the document can be shared (a Pending Estimate through
+ * `EstimateFooter`, which also has Revise; a Pending Invoice). The page places it as the last child of its column, so
+ * the bar sits at the bottom of a short screen.
  */
 @Component({
   selector: 'app-document-footer',
@@ -64,19 +65,12 @@ type FooterKind = 'generate' | 'copy' | 'revise' | null;
           </div>
         </app-sticky-action-bar>
       }
-      @case ('revise') {
-        <app-sticky-action-bar>
-          <button class="primary" type="button" (click)="reviseRequested.emit()">Revise</button>
-        </app-sticky-action-bar>
-      }
     }
   `,
   styleUrl: './document-footer.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DocumentFooter {
-  // Optional until the build (5.3-T2, step 3) moves Revise and the status out of this footer.
-  readonly status = input<EstimateStatus | undefined>(undefined);
   /** The full link while it works; `null` when there is none or it expired. */
   readonly link = input<string | null>(null);
   /** "MM/DD/YYYY" of `linkExpiresAt` in the Provider's time zone. */
@@ -86,20 +80,10 @@ export class DocumentFooter {
 
   readonly generateRequested = output<void>();
   readonly copyRequested = output<void>();
-  readonly reviseRequested = output<void>();
 
   private readonly copyButton = viewChild<ElementRef<HTMLButtonElement>>('copyButton');
 
-  protected readonly kind = computed<FooterKind>(() => {
-    switch (this.status()) {
-      case EstimateStatus.Draft:
-        return this.link() ? 'copy' : 'generate';
-      case EstimateStatus.NotApproved:
-        return 'revise';
-      default:
-        return null;
-    }
-  });
+  protected readonly kind = computed<FooterKind>(() => (this.link() ? 'copy' : 'generate'));
 
   protected readonly worksUntilText = computed(() => {
     const date = this.worksUntil();

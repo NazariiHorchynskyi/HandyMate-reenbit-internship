@@ -2,9 +2,9 @@
 @use 'fields' as *;
 @use 'functions' as *;
 
-// Layouts: layouts/estimate-screen/estimate_pending_no_link_360, estimate_link_ready_360, estimate_copy_failed_360,
-// estimate_rejected_360. No box of its own: the sticky bar is the last child of the page's column, so it sits at the
-// bottom.
+// The link-only footer of the Estimate and Invoice screens. Layouts: layouts/estimate-screen/
+// estimate_pending_no_link_360, estimate_link_ready_360, estimate_copy_failed_360, and layouts/invoice-screen/. No box
+// of its own: the sticky bar is the last child of the page's column, so it sits at the bottom.
 :host {
   display: contents;
 }
