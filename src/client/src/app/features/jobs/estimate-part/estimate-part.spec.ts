@@ -7,7 +7,9 @@ import { EstimatePart } from './estimate-part';
 /*
  * The Estimate part of the Job screen (Design Note 4.1-T2 tests, section 4.1; layouts `job_no_estimate` and
  * `job_with_estimate`): "No estimate yet." with Add estimate, or the Estimate's row. A host binds the inputs and counts
- * the outputs. Everything is found by role, accessible name and visible text only.
+ * the outputs. With `invoiced` (the Job has an Invoice and no Estimate; Design Note 5.2-T2, decision 7; layout
+ * `layouts/invoice-form/job_invoice_no_estimate`) it says "No estimate." with no Add estimate. Everything is found by
+ * role, accessible name and visible text only.
  */
 
 const ESTIMATE: EstimateSummaryResponse = {
@@ -27,6 +29,7 @@ const ESTIMATE: EstimateSummaryResponse = {
     <app-estimate-part
       [estimate]="estimate()"
       [canAdd]="canAdd()"
+      [invoiced]="invoiced()"
       (add)="adds = adds + 1"
       (opened)="opens = opens + 1"
     />
@@ -36,6 +39,7 @@ const ESTIMATE: EstimateSummaryResponse = {
 class Host {
   readonly estimate = signal<EstimateSummaryResponse | undefined>(undefined);
   readonly canAdd = signal(true);
+  readonly invoiced = signal(false);
   adds = 0;
   opens = 0;
 }
@@ -183,4 +187,25 @@ describe('EstimatePart', () => {
       expect(text(root())).not.toContain('Pending');
     },
   );
+
+  it('with no Estimate and invoiced says "No estimate." with no Add estimate, even when canAdd is true', async () => {
+    fixture.componentInstance.invoiced.set(true);
+    await show(undefined, true);
+
+    expect(heading()).toBe('Estimate');
+    expect([...root().querySelectorAll('h2, p, button')].map((line) => text(line))).toEqual([
+      'Estimate',
+      'No estimate.',
+    ]);
+    expect(text(root())).not.toContain('No estimate yet.');
+    expect(controls('Add estimate')).toHaveLength(0);
+  });
+
+  it('with an Estimate and invoiced still shows the row of the Estimate', async () => {
+    fixture.componentInstance.invoiced.set(true);
+    await show(ESTIMATE, false);
+
+    expect(controls('Estimate E-0001')).toHaveLength(1);
+    expect(text(root())).not.toContain('No estimate.');
+  });
 });

@@ -24,7 +24,8 @@ import { CatalogItemService } from '../../../shared/items/catalog-item.service';
 import { JobService } from '../../jobs/job.service';
 import { JOBS_ROUTES } from '../../jobs/jobs.routes';
 import { EstimateService } from '../estimate.service';
-import { EstimateSheet } from '../estimate-sheet/estimate-sheet';
+import { DocumentFormService } from '../../../shared/documents/document-form.service';
+import { DocumentSheet } from '../../../shared/documents/document-sheet/document-sheet';
 import { ESTIMATES_ROUTES } from '../estimates.routes';
 import {
   EstimatesHost,
@@ -87,7 +88,7 @@ function invoiced(): unknown {
   };
 }
 
-describe('EstimateFormPage in edit mode', () => {
+describe('DocumentFormPage in edit mode', () => {
   let harness: RouterTestingHarness;
   let location: SpyLocation;
   let update: ReturnType<
@@ -129,7 +130,7 @@ describe('EstimateFormPage in edit mode', () => {
           },
         ]),
         {
-          provide: EstimateService,
+          provide: DocumentFormService,
           useValue: {
             create: vi.fn(),
             update,
@@ -139,6 +140,8 @@ describe('EstimateFormPage in edit mode', () => {
             profile: readProfile,
           },
         },
+        // The form's calls; the Estimate screen it opens after Save reads through the same stub.
+        { provide: EstimateService, useExisting: DocumentFormService },
         {
           provide: JobService,
           useValue: { get: vi.fn((): Observable<JobResponse> => of(estimateJob())) },
@@ -223,8 +226,8 @@ describe('EstimateFormPage in edit mode', () => {
 
   /** Changes the rows through the sheet: the first row's quantity goes up by one. */
   async function changeQuantity(): Promise<void> {
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
     const [first, ...rest] = sheet.items();
     sheet.items.set([{ ...first, quantity: first.quantity + 1 }, ...rest]);
     await settle();
@@ -260,8 +263,8 @@ describe('EstimateFormPage in edit mode', () => {
 
   it('gives each saved item its own local row id, and Save sends the items without it', async () => {
     await openEdit();
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
 
     const ids = sheet.items().map((row) => row.id);
     expect(ids).toHaveLength(ITEMS.length);
@@ -305,8 +308,8 @@ describe('EstimateFormPage in edit mode', () => {
   it('putting the quantity back makes it unchanged again: Save inactive', async () => {
     await openEdit();
     await changeQuantity();
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
     const [first, ...rest] = sheet.items();
     sheet.items.set([{ ...first, quantity: first.quantity - 1 }, ...rest]);
     await settle();
@@ -716,8 +719,8 @@ describe('EstimateFormPage in edit mode', () => {
   });
   it('Save is inactive when every row is removed, as on the new form', async () => {
     await openEdit();
-    const sheet = harness.fixture.debugElement.query(By.directive(EstimateSheet))
-      .componentInstance as EstimateSheet;
+    const sheet = harness.fixture.debugElement.query(By.directive(DocumentSheet))
+      .componentInstance as DocumentSheet;
 
     sheet.items.set([]);
     await settle();
