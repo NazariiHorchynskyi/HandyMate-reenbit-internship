@@ -257,7 +257,7 @@ internal static class ErrorCodes
     /// <summary>A new Estimate on a Job that already has an Invoice (field error on <c>jobId</c>, Design Note 4.5-T1; Story 5.2 makes it real).</summary>
     public const string JobInvoiced = JobErrorCodes.Invoiced;
 
-    /// <summary>Generate link of an Invoice that is not Pending: Rejected, Paid or Canceled (field error on <c>id</c>, Story 5.3).</summary>
+    /// <summary>Generate link, Edit or Delete of an Invoice that is not Pending: Rejected, Paid or Canceled (field error on <c>id</c>, Stories 5.3, 5.7 and 5.8).</summary>
     public const string InvoiceNotPending = InvoiceErrorCodes.NotPending;
 
     // Estimate codes (Stories 4.1 and 4.2) are produced by Application handlers; the strings are defined once, in
@@ -334,8 +334,11 @@ internal static class ErrorCodes
     /// <summary>A new Invoice on a Job that has an Estimate of any status (field error on <c>jobId</c>, Story 5.2).</summary>
     public const string InvoiceEstimateExists = InvoiceErrorCodes.EstimateExists;
 
-    /// <summary>A new Invoice on a Job that already has an Invoice, or a second tap on the same Job (field error on <c>jobId</c>, Story 5.2).</summary>
+    /// <summary>A new Invoice, or Add again, on a Job that already has an Invoice, or a second tap on the same Job (409, Stories 5.2 and 5.8).</summary>
     public const string InvoiceAlreadyExists = InvoiceErrorCodes.AlreadyExists;
+
+    /// <summary>Add again of a Job's Invoice when the Job has no Estimate or its Estimate is not Approved (field error on <c>jobId</c>, Story 5.8).</summary>
+    public const string InvoiceEstimateNotApproved = InvoiceErrorCodes.EstimateNotApproved;
 
     /// <summary>Every code above, published in the OpenAPI document.</summary>
     public static IReadOnlyList<string> All { get; } = typeof(ErrorCodes)
