@@ -11,6 +11,7 @@ import { JobListService } from '../../jobs/job-list.service';
 import { SKELETON_DELAY_MS } from '../../ui/screen-state/screen-state';
 import { jobListItem, jobListVisit } from '../../jobs/jobs.testing';
 import { accessibleName, text } from '../documents.testing';
+import { DocumentKind } from '../document-views';
 import { JobChoice } from '../job-choice';
 import { ChooseJob } from './choose-job';
 
@@ -63,13 +64,14 @@ function answer(items: readonly JobListItemResponse[] = LIST): Observable<JobLis
   imports: [ChooseJob],
   template: `
     @if (showing()) {
-      <app-choose-job (chosen)="onChosen($event)" (closed)="onClosed()" />
+      <app-choose-job [kind]="kind()" (chosen)="onChosen($event)" (closed)="onClosed()" />
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 class ChooseJobCaller {
   readonly showing = signal(true);
+  readonly kind = signal<DocumentKind>('estimate');
   readonly chosen: JobChoice[] = [];
   closed = 0;
   readonly sheet = viewChild(ChooseJob);
@@ -90,6 +92,14 @@ describe('ChooseJob', () => {
   let jobs: ReturnType<typeof vi.fn<() => Observable<JobListResponse>>>;
 
   async function open(...answers: Observable<JobListResponse>[]): Promise<void> {
+    await openFor('estimate', ...answers);
+  }
+
+  /** Opens Choose job for a new document of `kind` (the form's `kind`). */
+  async function openFor(
+    kind: DocumentKind,
+    ...answers: Observable<JobListResponse>[]
+  ): Promise<void> {
     let call = 0;
     const given = answers.length ? answers : [answer()];
     jobs = vi.fn(() => given[Math.min(call++, given.length - 1)]);
@@ -97,6 +107,7 @@ describe('ChooseJob', () => {
       providers: [{ provide: JobListService, useValue: { list: jobs } }],
     });
     fixture = TestBed.createComponent(ChooseJobCaller);
+    fixture.componentInstance.kind.set(kind);
     await settle();
   }
 
@@ -173,6 +184,41 @@ describe('ChooseJob', () => {
       'Deck board repair',
       'Ceiling fan install, living room',
     ]);
+  });
+
+  it('for an Estimate (the default) leaves out a Job that has an Invoice, as one that has an Estimate (5.6)', async () => {
+    const invoiced = jobListItem('Porch light repair', { id: 'j-invoiced', hasInvoice: true });
+    await open(answer([DUCTS, invoiced, DECK]));
+
+    expect(titles()).toEqual(['Duct cleaning, upstairs unit', 'Deck board repair']);
+  });
+
+  it('for an Invoice lists the Jobs with no Estimate and no Invoice, in the server order (5.6)', async () => {
+    const invoiced = jobListItem('Porch light repair', { id: 'j-invoiced', hasInvoice: true });
+    await openFor('invoice', answer([DUCTS, TAKEN, invoiced, DECK, CANCELED, FAN, COMPLETED]));
+
+    expect(titles()).toEqual([
+      'Duct cleaning, upstairs unit',
+      'Deck board repair',
+      'Ceiling fan install, living room',
+    ]);
+  });
+
+  it('for an Invoice with every Job taken says "No jobs without an estimate or an invoice." (5.6)', async () => {
+    const invoiced = jobListItem('Porch light repair', { id: 'j-invoiced', hasInvoice: true });
+    await openFor('invoice', answer([TAKEN, invoiced, CANCELED, COMPLETED]));
+
+    expect(text(dialog()!)).toContain('No jobs without an estimate or an invoice.');
+    expect(cards()).toEqual([]);
+  });
+
+  it('for an Invoice a tap on a card answers with the Job as the form keeps it (5.6)', async () => {
+    await openFor('invoice');
+
+    card('Deck board repair')!.click();
+    await settle();
+
+    expect(fixture.componentInstance.chosen.map((job) => job.id)).toEqual(['j-deck']);
   });
 
   it('shows the title, the name, the address and "Next visit MM/DD/YYYY · purpose" on a card', async () => {

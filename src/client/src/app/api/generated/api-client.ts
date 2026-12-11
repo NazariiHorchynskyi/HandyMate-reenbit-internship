@@ -5195,6 +5195,8 @@ export interface JobListItemResponse {
     canceledOn: string | undefined;
     /** True when the Job has an Estimate in any status. */
     hasEstimate: boolean;
+    /** True when the Job has an Invoice in any status. */
+    hasInvoice: boolean;
 
     [key: string]: any;
 }

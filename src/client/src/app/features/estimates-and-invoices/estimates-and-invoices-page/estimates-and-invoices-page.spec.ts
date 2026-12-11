@@ -46,6 +46,7 @@ import { INVOICE_ROWS } from '../invoices.testing';
 
 const LIST_URL = '/more/estimates-and-invoices';
 const NEW_ESTIMATE_URL = '/more/estimates-and-invoices/new-estimate';
+const NEW_INVOICE_URL = '/more/estimates-and-invoices/new-invoice';
 const JOBS_ERROR = "Couldn't load your jobs. Check your signal and try again.";
 const NO_JOB = 'No jobs without an estimate or an invoice.';
 
@@ -65,9 +66,16 @@ const TAKEN_JOBS: readonly JobListItemResponse[] = [
   }),
 ];
 
-/** The guard of the new Estimate form's route (its code loading) and of the Estimate screen's (a card's navigation). */
+/** A Job with an Invoice and no Estimate: it takes neither a new Estimate nor a new Invoice (5.6). */
+const INVOICED_JOB = jobListItem('Porch light repair', { id: 'j-invoiced', hasInvoice: true });
+
+/**
+ * The guard of the new Estimate form's route (its code loading), of the new Invoice form's, and of the Estimate screen's
+ * (a card's navigation).
+ */
 type Gate = () => boolean | Observable<boolean>;
 let formGate: Gate;
+let invoiceFormGate: Gate;
 let cardGate: Gate;
 
 function jobsAnswer(items: readonly JobListItemResponse[]): Observable<JobListResponse> {
@@ -108,6 +116,7 @@ describe('EstimatesAndInvoicesPage', () => {
     jobAnswers = [jobsAnswer([...TAKEN_JOBS, OPEN_JOB])];
     invoiceAnswers = [of({ items: [...INVOICE_ROWS] })];
     formGate = () => true;
+    invoiceFormGate = () => true;
     cardGate = () => true;
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2031-05-17T12:00:00Z'));
@@ -140,6 +149,12 @@ describe('EstimatesAndInvoicesPage', () => {
                 title: 'New estimate',
                 component: OtherScreen,
                 canActivate: [() => formGate()],
+              },
+              {
+                path: NEW_INVOICE_URL.slice(1),
+                title: 'New invoice',
+                component: OtherScreen,
+                canActivate: [() => invoiceFormGate()],
               },
               {
                 path: 'more',
@@ -470,7 +485,23 @@ describe('EstimatesAndInvoicesPage', () => {
       expect(cards()).toHaveLength(3);
     });
 
-    it('Add invoice shows "Coming soon" with cards, while loading, after a failed read and with no Invoices', async () => {
+    // Replaced in 5.6-T1 (Design Note 5.6-T1, data flow 1): Add invoice reads the Jobs, as Add estimate does.
+    it('Add invoice reads the Jobs and opens the new Invoice form with "Invoices" back to this tab and its search', async () => {
+      await open(INVOICES_URL);
+      await typeInvoices('duct');
+      jobAnswers = [jobsAnswer([...TAKEN_JOBS, INVOICED_JOB, OPEN_JOB])];
+
+      await tapAddInvoice();
+
+      expect(jobs).toHaveBeenCalledOnce();
+      expect(TestBed.inject(Router).url).toBe(NEW_INVOICE_URL);
+      expect(TestBed.inject(Location).getState()).toMatchObject({
+        returnTarget: { label: 'Invoices', url: `${LIST_URL}?q=duct&tab=invoices` },
+      });
+      expect(toastText(), 'no "Coming soon"').toBe('');
+    });
+
+    it('Add invoice opens the form from every state of the tab that has a Job to choose (cards, loading, error, none)', async () => {
       const states: [string, Observable<InvoiceListResponse>][] = [
         ['cards', of({ items: [...INVOICE_ROWS] })],
         ['loading', new Subject<InvoiceListResponse>()],
@@ -486,13 +517,315 @@ describe('EstimatesAndInvoicesPage', () => {
         expect(addInvoice(), `Add invoice (${name})`).toBeTruthy();
         await tapAddInvoice();
 
-        expect(toastText(), name).toBe('Coming soon');
-        expect(
-          root().querySelector('app-toast-outlet .icon'),
-          `no green check (${name})`,
-        ).toBeNull();
-        expect(TestBed.inject(Location).path()).toBe(INVOICES_URL);
+        expect(TestBed.inject(Router).url, name).toBe(NEW_INVOICE_URL);
+        expect(toastText(), name).toBe('');
       }
+    });
+
+    it('Add invoice reads the Jobs again on each tap', async () => {
+      await open(INVOICES_URL);
+      await tapAddInvoice();
+      TestBed.inject(Location).back();
+      await wait(0);
+      await wait(0);
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+
+      await tapAddInvoice();
+
+      expect(jobs).toHaveBeenCalledTimes(2);
+      expect(TestBed.inject(Router).url).toBe(NEW_INVOICE_URL);
+    });
+
+    it('Add invoice opens the form only for an Active Job with no Estimate and no Invoice: with only taken Jobs it shows the no-Job message and stays', async () => {
+      jobAnswers = [jobsAnswer([...TAKEN_JOBS, INVOICED_JOB])];
+      await open(INVOICES_URL);
+
+      await tapAddInvoice();
+
+      const dialog = noJobDialog();
+      expect(dialog, 'the no-Job message').not.toBeNull();
+      expect(text(dialog!)).toContain('Create a new job first.');
+      expect(
+        [...dialog!.querySelectorAll('button')].map((button) => accessibleName(button)),
+      ).toEqual(['Close', 'OK']);
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+      expect(cards()).toHaveLength(3);
+    });
+
+    it('a Job with an Invoice alone is no Job to choose for an Invoice, and the message closes with OK and the list stays', async () => {
+      jobAnswers = [jobsAnswer([INVOICED_JOB])];
+      await open(INVOICES_URL);
+      await tapAddInvoice();
+      expect(noJobDialog(), 'the no-Job message').not.toBeNull();
+
+      [...noJobDialog()!.querySelectorAll('button')].find((b) => text(b) === 'OK')!.click();
+      await wait(0);
+
+      expect(noJobDialog()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+      expect(cards()).toHaveLength(3);
+    });
+
+    it('a pending Add estimate check ignores Add invoice tapped on the Invoices tab, and opens no form when it answers there', async () => {
+      const read = new Subject<JobListResponse>();
+      jobAnswers = [read];
+      await open();
+      await tapAddEstimate();
+
+      tab('Invoices')!.click();
+      await wait(0);
+      await tapAddInvoice();
+
+      expect(jobs).toHaveBeenCalledOnce();
+
+      read.next({ today: TODAY, items: [OPEN_JOB] });
+      read.complete();
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+      expect(TestBed.inject(Router).url).not.toBe(NEW_INVOICE_URL);
+      expect(TestBed.inject(Router).url).not.toBe(NEW_ESTIMATE_URL);
+      expect(noJobDialog()).toBeNull();
+    });
+
+    it('Add invoice ignores a second tap while the Jobs are read', async () => {
+      jobAnswers = [new Subject<JobListResponse>()];
+      await open(INVOICES_URL);
+
+      await tapAddInvoice();
+      expect(addInvoice()!.getAttribute('aria-busy')).toBe('true');
+      await tapAddInvoice();
+
+      expect(jobs).toHaveBeenCalledOnce();
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+    });
+
+    it('Add invoice stays busy until the form has opened, and ignores a tap meanwhile', async () => {
+      const gate = new Subject<boolean>();
+      invoiceFormGate = () => gate;
+      await open(INVOICES_URL);
+
+      await tapAddInvoice();
+      await tapAddInvoice();
+      expect(jobs).toHaveBeenCalledOnce();
+
+      gate.next(true);
+      gate.complete();
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toBe(NEW_INVOICE_URL);
+    });
+
+    it('when the read of the Jobs fails Add invoice shows the danger banner above the Invoices search, and Try again runs Add invoice again', async () => {
+      jobAnswers = [offline(), jobsAnswer([OPEN_JOB])];
+      await open(INVOICES_URL);
+
+      await tapAddInvoice();
+
+      const banner = jobsBanner();
+      expect(banner, 'the banner').not.toBeNull();
+      expect(text(banner!)).toContain(JOBS_ERROR);
+      expect(
+        banner!.compareDocumentPosition(invoiceField()!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        'the banner is above the search',
+      ).toBeTruthy();
+      expect(document.activeElement).toBe(banner);
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+
+      bannerTryAgain()!.click();
+      await wait(0);
+
+      expect(jobs).toHaveBeenCalledTimes(2);
+      expect(jobsBanner()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(NEW_INVOICE_URL);
+    });
+
+    it('when the Invoice form does not open Add invoice shows the banner, and Add invoice works again', async () => {
+      invoiceFormGate = () => {
+        throw new Error('The code of the form did not load.');
+      };
+      await open(INVOICES_URL);
+
+      await tapAddInvoice();
+
+      expect(jobsBanner(), 'the banner').not.toBeNull();
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+      expect(addInvoice()!.getAttribute('aria-busy')).toBeNull();
+    });
+
+    // `failedAdd` (Design Note 5.6-T1, decision E1): Try again repeats the Add that failed.
+    it('Try again of a failed Add estimate, pressed on Invoices, only takes the banner away and opens no form', async () => {
+      jobAnswers = [offline(), jobsAnswer([OPEN_JOB])];
+      await open();
+      await tapAddEstimate();
+      tab('Invoices')!.click();
+      await wait(0);
+
+      bannerTryAgain()!.click();
+      await wait(0);
+
+      expect(jobsBanner()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+      expect(noJobDialog()).toBeNull();
+    });
+
+    it('Try again of a failed Add invoice, pressed on Estimates, only takes the banner away and opens no form', async () => {
+      jobAnswers = [offline(), jobsAnswer([OPEN_JOB])];
+      await open(INVOICES_URL);
+      await tapAddInvoice();
+      expect(jobsBanner(), 'the banner').not.toBeNull();
+      tab('Estimates')!.click();
+      await wait(0);
+      expect(selectedTab()).toBe('Estimates');
+
+      bannerTryAgain()!.click();
+      await wait(0);
+
+      expect(jobs).toHaveBeenCalledTimes(2);
+      expect(jobsBanner()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+      expect(noJobDialog()).toBeNull();
+    });
+
+    it('Try again of a failed Add invoice, pressed on Invoices, shows the no-Job message when no Job takes an Invoice', async () => {
+      jobAnswers = [offline(), jobsAnswer([INVOICED_JOB, ...TAKEN_JOBS])];
+      await open(INVOICES_URL);
+      await tapAddInvoice();
+
+      bannerTryAgain()!.click();
+      await wait(0);
+
+      expect(jobsBanner()).toBeNull();
+      expect(noJobDialog(), 'the no-Job message').not.toBeNull();
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+    });
+
+    // Design Note 5.6-T1, data flow 1 (the tab guard): the four tab-switch tests of Add invoice.
+    it('Add invoice tapped before a switch to Estimates opens no form and no message, and stays on Estimates', async () => {
+      const read = new Subject<JobListResponse>();
+      jobAnswers = [read];
+      await open(INVOICES_URL);
+      await tapAddInvoice();
+
+      tab('Estimates')!.click();
+      await wait(0);
+      expect(selectedTab()).toBe('Estimates');
+
+      read.next({ today: TODAY, items: [OPEN_JOB] });
+      read.complete();
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+      expect(noJobDialog()).toBeNull();
+      expect(selectedTab()).toBe('Estimates');
+    });
+
+    it('Add invoice with a switch to Estimates and back during the read opens nothing, not the form and not the no-Job message', async () => {
+      const read = new Subject<JobListResponse>();
+      jobAnswers = [read];
+      await open(INVOICES_URL);
+      await tapAddInvoice();
+
+      tab('Estimates')!.click();
+      await wait(0);
+      tab('Invoices')!.click();
+      await wait(0);
+      read.next({ today: TODAY, items: [OPEN_JOB] });
+      read.complete();
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+      expect(noJobDialog()).toBeNull();
+
+      // The same with no Job to choose: no message either.
+      TestBed.resetTestingModule();
+      const second = new Subject<JobListResponse>();
+      jobAnswers = [second];
+      await open(INVOICES_URL);
+      await tapAddInvoice();
+      tab('Estimates')!.click();
+      await wait(0);
+      tab('Invoices')!.click();
+      await wait(0);
+      second.next({ today: TODAY, items: [...TAKEN_JOBS] });
+      second.complete();
+      await wait(0);
+
+      expect(noJobDialog()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+    });
+
+    it('a read of the Jobs that fails after a switch from Invoices shows the banner on Estimates, above the search, focused', async () => {
+      const read = new Subject<JobListResponse>();
+      jobAnswers = [read];
+      await open(INVOICES_URL);
+      await tapAddInvoice();
+
+      tab('Estimates')!.click();
+      await wait(0);
+      read.error(new SwaggerException('x', 0, '', {}, null));
+      await wait(0);
+
+      const banner = jobsBanner();
+      expect(banner, 'the banner on Estimates').not.toBeNull();
+      expect(
+        banner!.compareDocumentPosition(field()!) & Node.DOCUMENT_POSITION_FOLLOWING,
+        'the banner is above the search',
+      ).toBeTruthy();
+      expect(document.activeElement).toBe(banner);
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+    });
+
+    it('Try again on Estimates that works takes the banner away after an Add invoice failed, and opens no Invoice form', async () => {
+      jobAnswers = [offline(), jobsAnswer([OPEN_JOB])];
+      await open(INVOICES_URL);
+      await tapAddInvoice();
+      tab('Estimates')!.click();
+      await wait(0);
+      expect(bannerTryAgain(), 'Try again on Estimates').not.toBeNull();
+
+      bannerTryAgain()!.click();
+      await wait(0);
+
+      expect(jobsBanner()).toBeNull();
+      expect(TestBed.inject(Router).url).not.toBe(NEW_INVOICE_URL);
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+      expect(cards()).toHaveLength(6);
+    });
+
+    it('Add estimate on Estimates after an Add invoice failed opens the Estimate form, as the banner remembers only the last failure', async () => {
+      jobAnswers = [offline(), jobsAnswer([OPEN_JOB])];
+      await open(INVOICES_URL);
+      await tapAddInvoice();
+      tab('Estimates')!.click();
+      await wait(0);
+
+      await tapAddEstimate();
+
+      expect(jobsBanner()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(NEW_ESTIMATE_URL);
+    });
+
+    // Design Note 5.6-T1, risk 3: the rows kept for 60 s must not show after the form closes; the list is a new visit.
+    it('the Invoices list reads again, not the kept rows, when the form opened by Add invoice closes', async () => {
+      await open(INVOICES_URL);
+      expect(invoices).toHaveBeenCalledOnce();
+      expect(invoiceGroups()[0]).toEqual(['Today', ['I-0003']]);
+      invoiceAnswers = [
+        of({
+          items: [{ ...INVOICE_ROWS[0], id: 'i-4', number: 'I-0004' }, ...INVOICE_ROWS],
+        }),
+      ];
+      await tapAddInvoice();
+      expect(TestBed.inject(Router).url).toBe(NEW_INVOICE_URL);
+
+      TestBed.inject(Location).back();
+      await wait(0);
+      await wait(0);
+
+      expect(TestBed.inject(Router).url).toBe(INVOICES_URL);
+      expect(invoices).toHaveBeenCalledTimes(2);
+      expect(invoiceGroups()[0]).toEqual(['Today', ['I-0004', 'I-0003']]);
     });
 
     it('a card opens the Invoice screen of its Job with "Invoices" back to this tab and its search', async () => {
@@ -1169,6 +1502,27 @@ describe('EstimatesAndInvoicesPage', () => {
       ).toEqual(['Close', 'OK']);
       expect(TestBed.inject(Router).url).toBe(LIST_URL);
       expect(cards()).toHaveLength(1);
+    });
+
+    // Design Note 5.6-T1, data flow 9: the Jobs list has `hasInvoice` now, so a Job with an Invoice is no Job for an Estimate.
+    it('a Job with an Invoice and no Estimate is no Job to choose for an Estimate: with only such Jobs it shows the no-Job message', async () => {
+      jobAnswers = [jobsAnswer([INVOICED_JOB, ...TAKEN_JOBS])];
+      await open();
+
+      await tapAddEstimate();
+
+      expect(noJobDialog(), 'the no-Job message').not.toBeNull();
+      expect(TestBed.inject(Router).url).toBe(LIST_URL);
+    });
+
+    it('opens the Estimate form when one Job takes an Estimate besides a Job with an Invoice', async () => {
+      jobAnswers = [jobsAnswer([INVOICED_JOB, OPEN_JOB])];
+      await open();
+
+      await tapAddEstimate();
+
+      expect(noJobDialog()).toBeNull();
+      expect(TestBed.inject(Router).url).toBe(NEW_ESTIMATE_URL);
     });
 
     it('shows the same message when there are no Jobs at all', async () => {

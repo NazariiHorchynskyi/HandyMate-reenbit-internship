@@ -14,8 +14,11 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, distinctUntilChanged, firstValueFrom, map, of, skip, tap } from 'rxjs';
 import { ScreenHeaderService } from '../../../layout/provider-shell/screen-header/screen-header.service';
-import { canAddEstimate } from '../../../shared/estimates/estimate-rules';
-import { NEW_ESTIMATE_FROM_LIST_URL } from '../../../shared/estimates/estimate-urls';
+import { jobsToChoose } from '../../../shared/documents/job-choice';
+import {
+  NEW_ESTIMATE_FROM_LIST_URL,
+  NEW_INVOICE_FROM_LIST_URL,
+} from '../../../shared/estimates/estimate-urls';
 import { OverlayHistory } from '../../../shared/history/overlay-history';
 import { returnStateOf } from '../../../shared/history/return-target';
 import { JobListService } from '../../../shared/jobs/job-list.service';
@@ -23,9 +26,14 @@ import { provideVisitNow } from '../../../shared/time/visit-now';
 import { Banner } from '../../../shared/ui/banner/banner';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { StickyActionBar } from '../../../shared/ui/sticky-action-bar/sticky-action-bar';
-import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { injectUrlSearch } from '../../../shared/url-search/url-search';
-import { DocumentRow, ESTIMATE_LIST, KIND_OF_TAB, LIST_FRESH_MS } from '../document-kinds';
+import {
+  DocumentRow,
+  ESTIMATE_LIST,
+  INVOICE_LIST,
+  KIND_OF_TAB,
+  LIST_FRESH_MS,
+} from '../document-kinds';
 import { DocumentListTab } from '../document-list-tab/document-list-tab';
 import {
   DocumentTab,
@@ -36,13 +44,36 @@ import {
 import { EstimatesListService } from '../estimates-list.service';
 import { InvoicesListService } from '../invoices-list.service';
 
-/** The banner of a failed read of the Jobs on Add estimate. */
+/** The banner of a failed read of the Jobs on Add estimate or Add invoice. */
 export const JOBS_LOAD_ERROR_MESSAGE = "Couldn't load your jobs. Check your signal and try again.";
 
-/** The toast of Add invoice until Choose job and the new Invoice form (Story 5.6). */
-const ADD_INVOICE_COMING_SOON = 'Coming soon';
+/** The Add that checks the Jobs and opens its form: the one a failed check is remembered for (`failedAdd`). */
+type AddKind = 'estimate' | 'invoice';
 
-/** The message when no Job takes a new Estimate (`ConfirmDialog` in its `closable` look). */
+/** What each Add does after its check: the form it opens and the tab it belongs to. */
+const ADDS: Readonly<
+  Record<
+    AddKind,
+    {
+      readonly formUrl: string;
+      readonly tab: DocumentTab;
+      readonly returnLabel: string;
+    }
+  >
+> = {
+  estimate: {
+    formUrl: NEW_ESTIMATE_FROM_LIST_URL,
+    tab: 'estimates',
+    returnLabel: ESTIMATE_LIST.returnLabel,
+  },
+  invoice: {
+    formUrl: NEW_INVOICE_FROM_LIST_URL,
+    tab: 'invoices',
+    returnLabel: INVOICE_LIST.returnLabel,
+  },
+};
+
+/** The message when no Job takes a new Estimate or Invoice (`ConfirmDialog` in its `closable` look). */
 const NO_JOB = {
   heading: 'No jobs without an estimate or an invoice.',
   text: 'Create a new job first.',
@@ -67,24 +98,25 @@ const NO_JOB_ENTRY_KEY = 'estimatesNoJob';
  * its search.
  *
  * **Add estimate** (Design Note 4.14-T1, data flow 1) reads `GET /api/jobs` on each tap and keeps the Jobs that take a
- * new Estimate (`canAddEstimate`). It stays busy until the form has opened (or not), so a second tap is ignored:
+ * new Estimate (`canAddEstimate`); **Add invoice** (Design Note 5.6-T1) does the same with `canAddInvoice` and the new
+ * Invoice form at `NEW_INVOICE_FROM_LIST_URL`, with "‹ Invoices" back to this list, its tab and its search. Both share
+ * one check (`checkJobsAndOpen`). It stays busy until the form has opened (or not), so a second tap on either Add is
+ * ignored:
  * - none: "No jobs without an estimate or an invoice." / "Create a new job first." with **OK** and ✕; OK, ✕, Esc, the
  *   scrim and the phone's Back close it (it has a history entry, `OverlayHistory`), and the list stays as it was;
- * - at least one: the new Estimate form at `NEW_ESTIMATE_FROM_LIST_URL`, with "‹ Estimates" back to this list and its
+ * - at least one: the new Estimate or Invoice form, with "‹ Estimates" or "‹ Invoices" back to this list and its
  *   search;
  * - a failed read, or a form that does not open (its code did not load): the danger banner above the open tab's list
  *   (in the page, outside the keyed list, so a switch keeps the same element and its alert is not raised again) with
- *   **Try again** (Add estimate again), scrolled to and focused, so it is seen when the list was scrolled down; a read
- *   that works takes it away.
+ *   **Try again** (the Add that failed, again: `failedAdd`), scrolled to and focused, so it is seen when the list was
+ *   scrolled down; a read that works takes it away.
  * The form and the message open only when the open tab has not changed since the tap (any change counts, also away and
- * back, by a tap or by history) and it is Estimates; Try again on Invoices only takes the banner away. A navigation
- * already on its way when the read answers (a tapped card) wins: nothing is shown.
+ * back, by a tap or by history) and it is the tab of the Add that is run; Try again on the other tab only takes the
+ * banner away. A navigation already on its way when the read answers (a tapped card) wins: nothing is shown.
  *
  * The count of the open tab is announced by one visually hidden `role="status"` region of the page, which a switch never
  * re-creates; the open `DocumentListTab` gives its text (`counterChange`), and its visible counter is hidden from screen
  * readers.
- *
- * **Add invoice** shows "Coming soon" until Choose job and the new Invoice form (Story 5.6).
  */
 @Component({
   selector: 'app-estimates-and-invoices-page',
@@ -101,18 +133,17 @@ export class EstimatesAndInvoicesPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly header = inject(ScreenHeaderService);
-  private readonly toast = inject(ToastService);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly jobsBanner = viewChild('jobsBanner', { read: ElementRef<HTMLElement> });
 
   protected readonly jobsErrorText = JOBS_LOAD_ERROR_MESSAGE;
   protected readonly noJobText = NO_JOB;
-  /** Add estimate is reading the Jobs or opening the form: a second tap is ignored, and Try again is busy. */
+  /** Add estimate or Add invoice is reading the Jobs or opening the form: a second tap is ignored, and Try again is busy. */
   protected readonly checking = signal(false);
-  /** The last read of the Jobs failed: the banner above the search. */
-  protected readonly jobsFailed = signal(false);
-  /** No Job takes a new Estimate: the message is open. */
+  /** The Add whose last check failed: the banner above the search, and the Add Try again runs; none while it works. */
+  protected readonly failedAdd = signal<AddKind | null>(null);
+  /** No Job takes a new Estimate or Invoice: the message is open. */
   protected readonly noJob = signal(false);
 
   /** The no-Job message's history entry, so the phone's Back closes it as on every other dialog. */
@@ -154,7 +185,7 @@ export class EstimatesAndInvoicesPage {
 
   /**
    * How many times the open tab changed on this page, by a tap or by history (Back or Forward changing `?tab=`). Add
-   * estimate compares it before and after its read. Not a signal: nothing is drawn from it.
+   * estimate and Add invoice compare it before and after their read. Not a signal: nothing is drawn from it.
    */
   private tabChanges = 0;
 
@@ -239,23 +270,33 @@ export class EstimatesAndInvoicesPage {
     });
   }
 
-  /** **Add invoice**: "Coming soon" until Story 5.6, in every state of the tab. */
-  protected addInvoice(): void {
-    this.toast.show(ADD_INVOICE_COMING_SOON, { icon: false });
+  /** **Add invoice**: the check of the Jobs for a new Invoice, then the form, the no-Job message or the banner. */
+  protected addInvoice(): Promise<void> {
+    return this.add('invoice');
+  }
+
+  /** **Add estimate**: the check of the Jobs for a new Estimate, then the form, the no-Job message or the banner. */
+  protected addEstimate(): Promise<void> {
+    return this.add('estimate');
+  }
+
+  /** Try again of the banner: the Add that failed, again (an Add estimate when none is remembered). */
+  protected retryAdd(): Promise<void> {
+    return this.add(this.failedAdd() ?? 'estimate');
   }
 
   /**
-   * **Add estimate**, and Try again of its banner (on either tab): reads the Jobs, then opens the form, shows the no-Job
-   * message or the banner (see the class comment). The form or the message opens only when the tab has not changed
-   * since the tap (not even away and back) and it is Estimates.
+   * Reads the Jobs, then opens the form, shows the no-Job message or the banner (see the class comment). The form or the
+   * message opens only when the tab has not changed since the tap (not even away and back) and it is the tab of this
+   * Add; a second tap, on either Add, is ignored while the check runs.
    */
-  protected async addEstimate(): Promise<void> {
+  private async add(add: AddKind): Promise<void> {
     if (this.checking()) {
       return;
     }
     this.checking.set(true);
     try {
-      await this.checkJobsAndOpen(this.tabChanges);
+      await this.checkJobsAndOpen(add, this.tabChanges);
     } finally {
       if (!this.destroyRef.destroyed) {
         this.checking.set(false);
@@ -263,16 +304,17 @@ export class EstimatesAndInvoicesPage {
     }
   }
 
-  private async checkJobsAndOpen(tabChangesAtStart: number): Promise<void> {
+  private async checkJobsAndOpen(add: AddKind, tabChangesAtStart: number): Promise<void> {
+    const { formUrl, tab, returnLabel } = ADDS[add];
     let canAdd: boolean;
     try {
       const list = await firstValueFrom(this.jobList.list());
-      // The Jobs list has no `hasInvoice` until 5.6: a Job with an Invoice is refused on Save (`job.invoiced`).
-      canAdd = list.items.some((job) => canAddEstimate(job.status, job.hasEstimate, false));
+      // The same rule as Choose job's list, so the Add and the sheet cannot drift apart.
+      canAdd = jobsToChoose(list.items, add).length > 0;
     } catch {
       // On the tab that is open now, also after a switch.
       if (this.canStillShow()) {
-        this.showJobsFailed();
+        this.showJobsFailed(add);
       }
       return;
     }
@@ -280,13 +322,13 @@ export class EstimatesAndInvoicesPage {
       return;
     }
     // A read that works takes the banner away on either tab.
-    this.jobsFailed.set(false);
-    // Started on Invoices (Try again of the banner), or the tab changed meanwhile (also away and back): nothing more.
-    if (this.tabChanges !== tabChangesAtStart || this.tab() !== 'estimates') {
+    this.failedAdd.set(null);
+    // Started on the other tab (Try again of the banner), or the tab changed meanwhile (also away and back): nothing more.
+    if (this.tabChanges !== tabChangesAtStart || this.tab() !== tab) {
       return;
     }
     // A search text still waiting for the URL goes into this entry first (no navigation of its own), so "‹ Estimates"
-    // and the message's history entry keep it.
+    // or "‹ Invoices" and the message's history entry keep it.
     this.urlSearch.writePending();
     if (!canAdd) {
       this.noJob.set(true);
@@ -294,21 +336,18 @@ export class EstimatesAndInvoicesPage {
       return;
     }
     try {
-      await this.router.navigateByUrl(NEW_ESTIMATE_FROM_LIST_URL, {
-        state: returnStateOf({
-          label: ESTIMATE_LIST.returnLabel,
-          url: this.listUrlOf('estimates'),
-        }),
+      await this.router.navigateByUrl(formUrl, {
+        state: returnStateOf({ label: returnLabel, url: this.listUrlOf(tab) }),
       });
     } catch {
       // The form did not open (its code did not load): the banner, as for a failed read.
       if (this.canStillShow()) {
-        this.showJobsFailed();
+        this.showJobsFailed(add);
       }
     }
   }
 
-  /** The screen is still here and no navigation is on its way (a tapped card): what Add estimate found can show. */
+  /** The screen is still here and no navigation is on its way (a tapped card): what the Add found can show. */
   private canStillShow(): boolean {
     return !this.destroyRef.destroyed && !this.router.currentNavigation();
   }
@@ -319,9 +358,9 @@ export class EstimatesAndInvoicesPage {
     this.history.leave();
   }
 
-  /** The banner shows (again) at the top of the tab, scrolled to and focused, as it is far from Add estimate. */
-  private showJobsFailed(): void {
-    this.jobsFailed.set(true);
+  /** The banner shows (again) at the top of the tab, scrolled to and focused, as it is far from the Add button. */
+  private showJobsFailed(add: AddKind): void {
+    this.failedAdd.set(add);
     afterNextRender(
       () => {
         const banner = this.jobsBanner()?.nativeElement;

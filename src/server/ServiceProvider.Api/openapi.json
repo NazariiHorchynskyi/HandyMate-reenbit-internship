@@ -6463,7 +6463,8 @@
           "lastVisit",
           "paidOn",
           "canceledOn",
-          "hasEstimate"
+          "hasEstimate",
+          "hasInvoice"
         ],
         "type": "object",
         "properties": {
@@ -6536,6 +6537,10 @@
           "hasEstimate": {
             "type": "boolean",
             "description": "True when the Job has an Estimate in any status."
+          },
+          "hasInvoice": {
+            "type": "boolean",
+            "description": "True when the Job has an Invoice in any status."
           }
         },
         "description": "One row of the Jobs list."
