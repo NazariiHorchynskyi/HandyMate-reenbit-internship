@@ -7,7 +7,7 @@
   [attr.aria-labelledby]="'document-tab-' + tab()"
 >
   <!-- In the page, not in the keyed list: a switch keeps this element, so its alert is not raised again. -->
-  @if (jobsFailed()) {
+  @if (failedAdd()) {
     <app-banner
       #jobsBanner
       class="jobs-banner"
@@ -15,7 +15,7 @@
       announce="alert"
       actionLabel="Try again"
       [busy]="checking()"
-      (action)="addEstimate()"
+      (action)="retryAdd()"
       >{{ jobsErrorText }}</app-banner
     >
   }
@@ -50,7 +50,14 @@
       Add estimate
     </button>
   } @else {
-    <button class="primary" type="button" (click)="addInvoice()">Add invoice</button>
+    <button
+      class="primary"
+      type="button"
+      [attr.aria-busy]="checking() ? 'true' : null"
+      (click)="addInvoice()"
+    >
+      Add invoice
+    </button>
   }
 </app-sticky-action-bar>
 

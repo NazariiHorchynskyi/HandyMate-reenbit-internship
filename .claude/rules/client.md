@@ -139,9 +139,9 @@ src/client/
         │   │                         #   it reads again; a new visit, a failed read and a clock set back keep nothing); Add estimate (4.14: reads the Jobs, then opens the new
         │   │                         #   Estimate form or the no-Job message with its history entry, only when the open tab has not changed since the tap (any change,
         │   │                         #   also away and back, by a tap or by history) and it is Estimates; a failed read shows the danger banner, rendered by the page
-        │   │                         #   above the list tab (outside the keyed list, so a switch keeps the same element), on both tabs, with Try again, which on
-        │   │                         #   Invoices only takes it away); one visually hidden `role="status"` region of the count in the page, never re-created,
-        │   │                         #   filled from the open tab's `counterChange`; Add invoice ("Coming soon" until 5.6); the shell's header;
+        │   │                         #   above the list tab (outside the keyed list, so a switch keeps the same element), on both tabs, with Try again, which
+        │   │                         #   repeats the Add that failed (`failedAdd`) and on the other tab only takes it away); one visually hidden `role="status"` region of the count in the page, never re-created,
+        │   │                         #   filled from the open tab's `counterChange`; Add invoice (5.6: the same check with canAddInvoice, opens the new Invoice form at NEW_INVOICE_FROM_LIST_URL with "‹ Invoices"); the shell's header;
         │   │                         #   tab and search in the URL as `?tab=` (tabParamOf) and `?q=`, one search for both tabs), document-tabs/ (the tabs),
         │   │                         #   document-list-tab/ (one list for both tabs: `kind`, `load`, `text`, `search`, `returnUrl`; `typed`, `opened`, `counterChange`
         │   │                         #   (the counter's text, empty while loading and on error); search field, the visible counter
@@ -156,7 +156,7 @@ src/client/
         │   │                         #   estimates-and-invoices.testing.ts and invoices.testing.ts (spec rows), estimates-and-invoices.routes.ts
         │   ├── invoices/             # Invoices of a Job (Story 5.1), at /jobs/:jobId/invoices: invoices.routes.ts (`new`: the shared document form
         │   │                         #   as the new Invoice form, title "New invoice", `data` fullScreen and kind 'invoice', 5.2-T2; `:id`), invoice-page/ (`:id`, a stub with the
-        │   │                         #   title "Invoice" and "‹ Job", or from the Invoices tab "‹ Invoices" stacked with More active (documentBackOf), until 5.3), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES), invoices.testing.ts (InvoicesHost, header finders)
+        │   │                         #   title "Invoice" and "‹ Job", or from the Invoices tab "‹ Invoices" stacked with More active (documentBackOf), until 5.3), invoice-form.spec.ts (the new Invoice form, mounting INVOICES_ROUTES), invoice-form-from-list.spec.ts (the new Invoice form from the Invoices list, 5.6, mounting PROVIDER_ROUTES), invoices.testing.ts (InvoicesHost, header finders)
         │   ├── customers/            # Customers tab (/customers): customers-page/ (the list, search, New customer, Archived (N) link),
         │   │                         #   archived-customers-page/ (/customers/archived, Restore), both use styles/_list-page.scss (search and row styles
         │   │                         #   of both lists), customer-page/ (the card, /customers/:id, archived banner with Restore),
@@ -201,12 +201,12 @@ src/client/
             │                         #   `chooseDuplicate` shows Choose {name}, `duplicateChosen`)
             ├── estimates/            # estimate-statuses.ts (ESTIMATE_STATUSES, estimateStatusLook: the four Estimate statuses with their word
             │                         #   and chip family, and "Status unavailable" for any other value, for the Job screen and the Estimate screens; no API), estimate-rules.ts
-            │                         #   (canAddEstimate(status, hasEstimate, hasInvoice): an Active Job with no Estimate and no Invoice (Choose job and Add estimate pass `false` until 5.6); the Job screen's
+            │                         #   (canAddEstimate(status, hasEstimate, hasInvoice): an Active Job with no Estimate and no Invoice (Choose job and Add estimate pass the Jobs list item's `hasInvoice`, 5.6); the Job screen's
             │                         #   estimate-part takes canAdd from it, the new Estimate form uses it as its only gate, and Add estimate and
-            │                         #   Choose job filter the Jobs list with it), estimate-urls.ts (ESTIMATES_LIST_URL, NEW_ESTIMATE_FROM_LIST_URL)
+            │                         #   Choose job filter the Jobs list with it), estimate-urls.ts (ESTIMATES_LIST_URL, NEW_ESTIMATE_FROM_LIST_URL, INVOICES_LIST_URL, NEW_INVOICE_FROM_LIST_URL)
             ├── documents/            # The Estimate and Invoice form and its parts, shared by the Estimates and Invoices features (5.2-T2): document-form-page/
             │                         #   (DocumentFormPage, the one routed page in shared/: the new, edit and revise Estimate form, the new Estimate form from the Estimates list
-            │                         #   (route `data.fromList`, Choose job) and the new Invoice form (route `data` key `KIND_DATA_KEY` 'invoice', 5.2-T2: canAddInvoice its gate,
+            │                         #   (route `data.fromList`, Choose job), the new Invoice form from the Invoices list (5.6: route `data.fromList` with `kind` 'invoice', mode `invoiceFromList`; `isFromList(mode)` is the one "no Job in the URL" test) and the new Invoice form (route `data` key `KIND_DATA_KEY` 'invoice', 5.2-T2: canAddInvoice its gate,
             │                         #   Save opens the Invoice in place of the form, invoice.estimate_exists and invoice.already_exists go back to the Job with a toast); "‹ Job" through `HeaderBack.run`, Cancel and Save,
             │                         #   "Discard changes?", the save, conflict and refused banners, "Set up tax rate"), document-sheet/ (the printed form of the form, the Estimate
             │                         #   screen and the Customer's page; `kind` ('estimate' or 'invoice') for its words; `items` model; `callablePhones`; `emptyCustomerText`; two placeholder rows with no items),
@@ -216,8 +216,8 @@ src/client/
             │                         #   document-draft.service.ts (DocumentDraftService: the form's Line items, and from the list the chosen Job, kept over the trip to Tax & Time zone, each draft
             │                         #   with its `kind` and its DRAFT_KEYS mark; provided by the shell), document-form.service.ts (the form's calls: create, get, update, revise and delete of
             │                         #   an Estimate, createInvoice, the Job, the profile),
-            │                         #   choose-job/ (Choose job, a sheet over the form: reads the Jobs on each opening, only those canAddEstimate allows, search), choose-job-card/,
-            │                         #   job-choice.ts (JobChoice, jobsToChoose, searchJobs, jobChoiceOf, jobChoiceFromJob: pure), documents.testing.ts (document fixtures for specs; the shell stand-ins
+            │                         #   choose-job/ (Choose job, a sheet over the form: reads the Jobs on each opening, only those its `kind` (estimate by default, invoice, 5.6) allows by canAddEstimate or canAddInvoice, search), choose-job-card/,
+            │                         #   job-choice.ts (JobChoice, jobsToChoose(items, kind), searchJobs, jobChoiceOf, jobChoiceFromJob: pure), documents.testing.ts (document fixtures for specs; the shell stand-ins
             │                         #   with the real header are EstimatesHost and InvoicesHost in the features' testing files)
             ├── screen-header/        # screen-header.ts (SCREEN_HEADER, ScreenHeaderControl: the header calls of the shared document form; ProviderShell provides its
             │                         #   ScreenHeaderService as it, as it provides APP_HISTORY, so shared/ never imports the shell)
@@ -227,7 +227,7 @@ src/client/
             │                         #   invoice-part takes canAdd from it and the new Invoice form uses it as its only gate)
             ├── jobs/                 # Job code shared by every screen that shows a Job: job-url.ts (jobUrlOf), job-statuses.ts (JOB_STATUSES, jobStatusLook:
             │                         #   the three statuses with their word and chip family, in one place, and "Status unavailable" for any other value); job-list.service.ts (JobListService.list:
-            │                         #   GET /api/jobs, the one read of the Jobs list shared by Add estimate on the Estimates tab and Choose job); jobs.testing.ts (jobListItem, jobListVisit for specs)
+            │                         #   GET /api/jobs, the one read of the Jobs list shared by Add estimate and Add invoice on the Estimates & Invoices tabs and Choose job); jobs.testing.ts (jobListItem, jobListVisit for specs)
             ├── items/                # Catalog item code shared by My Items and the Item picker: item-search.ts,
             │                         #   item-row/ (the shared item row: badge, name, price, Tax status chip, end slot;
             │                         #   `selected` makes it a checkbox) and item-row-data.ts (what the row shows), catalog-item.ts

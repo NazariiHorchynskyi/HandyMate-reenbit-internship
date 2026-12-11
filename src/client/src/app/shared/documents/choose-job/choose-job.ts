@@ -30,12 +30,14 @@ export const CHOOSE_JOB_HINT = "Jobs that already have an estimate or an invoice
 
 /**
  * Choose job (Design Note 4.14-T1, data flow 3 to 5; layouts/estimate-from-list/choose_job_*): the shared bottom sheet
- * over the new Estimate form opened from the Estimates list, as the Item picker over the same form.
+ * over the new Estimate form opened from the Estimates list, or the new Invoice form opened from the Invoices list
+ * (Design Note 5.6-T1), as the Item picker over the same form.
  *
  * - It reads `GET /api/jobs` each time it opens (it is made on each opening), so a Job taken on another device is gone
  *   the next time. While it loads the skeleton shows; a failed read shows the centred "Couldn't load…" with Try again.
- * - It lists the Active Jobs with no Estimate (`jobsToChoose`), in the server's order (newest first), each as a
- *   `ChooseJobCard`.
+ * - It lists the Active Jobs with no Estimate and no Invoice that take a new document of its `kind` ('estimate' by
+ *   default, 'invoice' from the Invoices list, Design Note 5.6-T1; `jobsToChoose`), in the server's order (newest
+ *   first), each as a `ChooseJobCard`.
  * - "Search jobs" (hint "Job, customer or address", ✕ "Clear search") filters in the browser: every word in the title,
  *   the Customer's name or the address (`searchJobs`). No match shows "No jobs found for '{text}'." and the hint.
  * - A tap on a card emits `chosen` with the Job as the form keeps it; ✕, Esc, the scrim and Back (`requestClose`) emit
@@ -61,7 +63,7 @@ export const CHOOSE_JOB_HINT = "Jobs that already have an estimate or an invoice
 export class ChooseJob {
   private readonly jobList = inject(JobListService);
 
-  /** Stub (5.6-T1 step B): the document the Job is for; not used yet. */
+  /** The document the Job is for: Choose job lists the Jobs that take it. */
   readonly kind = input<DocumentKind>('estimate');
   /** A Job was tapped. */
   readonly chosen = output<JobChoice>();
@@ -82,10 +84,10 @@ export class ChooseJob {
   /** What is in the search field, as typed. */
   protected readonly text = signal('');
 
-  /** The Jobs that take a new Estimate, in the server's order. */
+  /** The Jobs that take a new document of `kind`, in the server's order. */
   protected readonly jobs = computed(() => {
     const read = this.read();
-    return read.kind === 'loaded' ? jobsToChoose(read.items) : [];
+    return read.kind === 'loaded' ? jobsToChoose(read.items, this.kind()) : [];
   });
   protected readonly found = computed(() => searchJobs(this.jobs(), this.text()));
 

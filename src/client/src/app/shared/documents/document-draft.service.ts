@@ -17,14 +17,14 @@ export interface DocumentDraft {
   readonly id: number;
   /** The document of the form, so an Estimate draft never reaches an Invoice form or the other way round. */
   readonly kind: DocumentKind;
-  /** The Job of the form's URL; empty for the form opened from the Estimates list. */
+  /** The Job of the form's URL; empty for the form opened from the Estimates or the Invoices list. */
   readonly jobId: string;
   readonly items: readonly DocumentLineItem[];
-  /** The form opened from the Estimates list (Design Note 4.14-T1): the Job chosen there, or `null`. */
+  /** The form opened from the Estimates or the Invoices list (Design Note 4.14-T1, 5.6-T1): the Job chosen there, or `null`. */
   readonly chosen?: { readonly job: JobChoice | null };
 }
 
-/** What the form opened from the Estimates list gets back: its Line items and the chosen Job. */
+/** What the form opened from the Estimates or the Invoices list gets back: its Line items and the chosen Job. */
 export interface ChosenDraft {
   readonly items: readonly DocumentLineItem[];
   readonly job: JobChoice | null;
@@ -37,7 +37,7 @@ export interface ChosenDraft {
  * a new entry, with no mark), Save, Cancel, Discard and "‹ Job" drop it, so an old draft never reaches a new
  * Estimate; left on Tax & Time zone by another way, it stays until one of those or Sign out.
  *
- * The form opened from the Estimates list (Design Note 4.14-T1) has no Job in its URL: it keeps the chosen Job with
+ * The form opened from the Estimates or the Invoices list (Design Note 4.14-T1, 5.6-T1) has no Job in its URL: it keeps the chosen Job with
  * the Line items (`keepChosen`) and finds its draft by the mark alone (`takeChosen`). The two kinds never meet: a Job's
  * form never takes a list draft, and the list form never takes a Job's draft. A draft is taken only by a form of its own
  * `kind` (Design Note 5.2-T2, decision 4).
@@ -60,18 +60,16 @@ export class DocumentDraftService {
   }
 
   /**
-   * Keeps the Line items and the chosen Job of the form opened from the Estimates list, in place of any draft kept
-   * before; returns the draft's id.
+   * Keeps the Line items and the chosen Job of the `kind` form opened from the Estimates or the Invoices list, in place
+   * of any draft kept before; returns the draft's id.
    */
   keepChosen(
     job: JobChoice | null,
     items: readonly DocumentLineItem[],
-    // Stub (5.6-T1 step B): the kind is not used yet, the draft is always an Estimate's.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    _kind?: DocumentKind,
+    kind: DocumentKind,
   ): number {
     const id = this.nextId++;
-    this.draft = { id, kind: 'estimate', jobId: '', items: [...items], chosen: { job } };
+    this.draft = { id, kind, jobId: '', items: [...items], chosen: { job } };
     return id;
   }
 
@@ -88,16 +86,14 @@ export class DocumentDraftService {
   }
 
   /**
-   * The Line items and the chosen Job of the kept draft of the form opened from the Estimates list when it is the one
-   * marked `id` and an Estimate's (only an Estimate is made from the list), else `null`. Either way nothing is kept
-   * afterwards.
+   * The Line items and the chosen Job of the kept draft of the form opened from the Estimates or the Invoices list when
+   * it is the one marked `id` and of the `kind` form (Design Note 5.6-T1: an Estimate draft and an Invoice draft never
+   * meet), else `null`. Either way nothing is kept afterwards.
    */
-  // Stub (5.6-T1 step B): the kind is not used yet.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  takeChosen(id: unknown, _kind?: DocumentKind): ChosenDraft | null {
+  takeChosen(id: unknown, kind: DocumentKind): ChosenDraft | null {
     const draft = this.draft;
     this.draft = null;
-    return draft?.chosen && draft.kind === 'estimate' && draft.id === id
+    return draft?.chosen && draft.kind === kind && draft.id === id
       ? { items: draft.items, job: draft.chosen.job }
       : null;
   }

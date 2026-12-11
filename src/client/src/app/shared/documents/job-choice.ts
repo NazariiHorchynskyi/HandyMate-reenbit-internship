@@ -1,11 +1,13 @@
 import { JobListItemResponse, JobResponse } from '../../api/generated/api-client';
 import { canAddEstimate } from '../estimates/estimate-rules';
+import { canAddInvoice } from '../invoices/invoice-rules';
 import { fold } from '../formatting/fold';
 import { DocumentKind } from './document-views';
 
 /**
- * The Job chosen on the new Estimate form opened from the Estimates list (Design Note 4.14-T1, data flow 5): what the
- * form shows (the Job field, the title and the For card) and the id Save sends, all from the Jobs list item.
+ * The Job chosen on the new Estimate or Invoice form opened from the Estimates or the Invoices list (Design Note 4.14-T1,
+ * data flow 5; Design Note 5.6-T1): what the form shows (the Job field, the title and the For card) and the id Save
+ * sends, all from the Jobs list item.
  */
 export interface JobChoice {
   readonly id: string;
@@ -17,14 +19,16 @@ export interface JobChoice {
   readonly firstPhone?: string;
 }
 
-/** The Jobs Choose job lists: those that take a new Estimate (Active, no Estimate), in the server's order. */
+/**
+ * The Jobs Choose job lists: those that take a new document of `kind` (Active, no Estimate, no Invoice), in the
+ * server's order, each by its own rule (`canAddEstimate` or `canAddInvoice`, the one the form uses as its gate).
+ */
 export function jobsToChoose(
   items: readonly JobListItemResponse[],
-  // Stub (5.6-T1 step B): the kind is not used yet.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _kind?: DocumentKind,
+  kind: DocumentKind = 'estimate',
 ): JobListItemResponse[] {
-  return items.filter((item) => canAddEstimate(item.status, item.hasEstimate, false));
+  const takes = kind === 'invoice' ? canAddInvoice : canAddEstimate;
+  return items.filter((item) => takes(item.status, item.hasEstimate, item.hasInvoice));
 }
 
 /**

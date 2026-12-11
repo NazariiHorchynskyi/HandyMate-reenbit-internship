@@ -165,23 +165,28 @@ type AwayTarget =
 
 /**
  * What the form is, derived once from the route (`formModeOf`): a new Estimate from a Job (`new`), the edit and revise
- * forms of a saved Estimate, a new Estimate from the Estimates list (`fromList`), or a new Invoice from a Job
- * (`newInvoice`, Design Note 5.2-T2).
+ * forms of a saved Estimate, a new Estimate from the Estimates list (`fromList`), a new Invoice from a Job
+ * (`newInvoice`, Design Note 5.2-T2), or a new Invoice from the Invoices list (`invoiceFromList`, Design Note 5.6-T1,
+ * decision A1).
  */
-type FormMode = 'new' | 'edit' | 'revise' | 'fromList' | 'newInvoice';
+export type FormMode = 'new' | 'edit' | 'revise' | 'fromList' | 'newInvoice' | 'invoiceFromList';
 
-/** Stub (5.6-T1 step B): the form has no Job in its URL; only `fromList` for now. */
-export function isFromList(mode: string): boolean {
-  return mode === 'fromList';
+/**
+ * The form has no Job in its URL and chooses one with Choose job: from the Estimates list or from the Invoices list
+ * (Design Note 5.6-T1, decision A1). The one test of "no Job in the URL", so no place is forgotten for the Invoice.
+ */
+export function isFromList(mode: FormMode): boolean {
+  return mode === 'fromList' || mode === 'invoiceFromList';
 }
 
 /** The mode of the route the form is opened on. */
 function formModeOf(route: ActivatedRouteSnapshot): FormMode {
+  // `fromList` first: the route of the Invoices list has `kind` 'invoice' too, and is no Job's Invoice form.
+  if (route.data['fromList'] === true) {
+    return kindOf(route.data) === 'invoice' ? 'invoiceFromList' : 'fromList';
+  }
   if (kindOf(route.data) === 'invoice') {
     return 'newInvoice';
-  }
-  if (route.data['fromList'] === true) {
-    return 'fromList';
   }
   if ((route.paramMap.get('id') ?? '') !== '') {
     return route.data[REVISE_DATA_KEY] === true ? 'revise' : 'edit';
@@ -268,6 +273,16 @@ function unhandledMode(mode: never): never {
  * Time zone with "‹ Invoice", and the draft is kept under its own key, so an Estimate draft never reaches an Invoice
  * form. Every other failure works as for a new Estimate.
  *
+ * Invoice from the list (Design Note 5.6-T1; route `/more/estimates-and-invoices/new-invoice` with `data.fromList` and
+ * `data.kind` 'invoice'; mode `invoiceFromList`): the Invoice twin of the form from the Estimates list, with the
+ * Invoice words and `kind` 'invoice'. "‹ Invoices" (the return target, else the Invoices tab), the Job field and Choose
+ * job (which lists the Jobs that take an Invoice), and Save sends `POST /api/jobs/{chosenJobId}/invoices` and goes
+ * back to the list. A Job taken meanwhile (`409 invoice.already_exists`, `400` `invoice.estimate_exists`, `job.locked`,
+ * `job.completed_locked` or `job.invoiced` on `jobId`, `404 resource.not_found`) clears the Job and opens Choose job
+ * again with "That job can't take an invoice any more. Choose another job."; `openExisting` never runs for it. The
+ * draft kept over the trip to Tax & Time zone is an Invoice draft. Every place that tests "no Job in the URL" uses
+ * `isFromList`.
+ *
  * A failed read of the Job or the profile shows "Couldn't load. Check your signal and try again." with Try again,
  * which reads both again; Save stays inactive.
  *
@@ -325,32 +340,35 @@ export class DocumentFormPage {
    * the URL, the Job field and Choose job, "‹ Estimates", and back to the list after Save. `edit` (`:id/edit`) and
    * `revise` (`:id/revise`, 4.11-T2) have an Estimate in the URL. `newInvoice` (`data.kind` 'invoice', Design Note
    * 5.2-T2, decision 2) differs from `new` only in the words, the open rule (`canAddInvoice`), the create call, the
-   * refusals, where Save goes, the tax pop-up's text and the draft key.
+   * refusals, where Save goes, the tax pop-up's text and the draft key. `invoiceFromList` (Design Note 5.6-T1) is
+   * `fromList` for an Invoice.
    */
   protected readonly mode: FormMode = formModeOf(this.route.snapshot);
-  /** The document of the form: an Invoice in `newInvoice`, else an Estimate. */
-  protected readonly kind: DocumentKind = this.mode === 'newInvoice' ? 'invoice' : 'estimate';
+  /** The form has no Job in its URL: from the Estimates list or from the Invoices list. */
+  protected readonly fromList = isFromList(this.mode);
+  /** The document of the form: an Invoice in `newInvoice` and `invoiceFromList`, else an Estimate. */
+  protected readonly kind: DocumentKind =
+    this.mode === 'newInvoice' || this.mode === 'invoiceFromList' ? 'invoice' : 'estimate';
   protected readonly taxPromptText = TAX_PROMPTS[this.kind];
   /** The Job of the URL; empty when opened from the Estimates list. The page is not reused for another Job. */
   private readonly routeJobId = routeParam(this.route.snapshot, 'jobId');
-  /** The Job chosen with Choose job (from the Estimates list only); `null` before one is chosen. */
+  /** The Job chosen with Choose job (from the Estimates or the Invoices list only); `null` before one is chosen. */
   protected readonly chosenJob = signal<JobChoice | null>(null);
   /** Choose job is open over the form. */
   protected readonly choosingJob = signal(false);
-  /** The Job the new Estimate is for: the URL's, or the chosen one from the Estimates list. */
+  /** The Job the new document is for: the URL's, or the chosen one from the Estimates or the Invoices list. */
   private readonly jobId = computed(() =>
-    this.mode === 'fromList' ? (this.chosenJob()?.id ?? '') : this.routeJobId,
+    this.fromList ? (this.chosenJob()?.id ?? '') : this.routeJobId,
   );
   /** The Estimate of the URL (`edit` and `revise`); empty on a new document's form. */
   private readonly estimateId = this.route.snapshot.paramMap.get('id') ?? '';
   /**
    * Where Delete returns to: the return target in the router state, else the Job of the URL. From the Estimates list:
-   * where "‹ Estimates", Cancel and Save return to, the list by default.
+   * where "‹ Estimates" or "‹ Invoices", Cancel and Save return to, the list of its tab by default.
    */
-  private readonly origin =
-    this.mode === 'fromList'
-      ? listOriginOf(openingStateOf(inject(Router), inject(Location)))
-      : originOf(openingStateOf(inject(Router), inject(Location)), this.routeJobId);
+  private readonly origin = this.fromList
+    ? listOriginOf(openingStateOf(inject(Router), inject(Location)), this.kind)
+    : originOf(openingStateOf(inject(Router), inject(Location)), this.routeJobId);
 
   protected readonly deleteErrorText = ESTIMATE_DELETE_ERROR_MESSAGE;
   protected readonly jobFieldLabelId = 'document-job-field-label';
@@ -444,7 +462,7 @@ export class DocumentFormPage {
             estimate: this.documents.get(this.estimateId),
             profile: this.documents.profile(params.providerId),
           })
-        : this.mode === 'fromList'
+        : this.fromList
           ? forkJoin({ profile: this.documents.profile(params.providerId) })
           : forkJoin({
               job: this.documents.job(params.jobId),
@@ -507,7 +525,7 @@ export class DocumentFormPage {
           address: estimate.address ?? undefined,
           phone: estimate.customerPhone ?? undefined,
         }
-      : this.mode === 'fromList'
+      : this.fromList
         ? {
             name: chosen?.customerName ?? '',
             address: chosen?.address,
@@ -532,11 +550,9 @@ export class DocumentFormPage {
       comment: this.mode === 'revise' ? estimate?.customerComment?.trim() || undefined : undefined,
       heading,
       title:
-        estimate?.jobDescription ??
-        (this.mode === 'fromList' ? chosen?.description : job?.description) ??
-        '',
-      // From the Estimates list before a Job is chosen, the For card says where the Customer comes from.
-      emptyCustomerText: this.mode === 'fromList' && !chosen ? CUSTOMER_AFTER_JOB_TEXT : null,
+        estimate?.jobDescription ?? (this.fromList ? chosen?.description : job?.description) ?? '',
+      // From the Estimates or the Invoices list before a Job is chosen, the For card says where the Customer comes from.
+      emptyCustomerText: this.fromList && !chosen ? CUSTOMER_AFTER_JOB_TEXT : null,
       taxSettings,
     };
   });
@@ -560,7 +576,7 @@ export class DocumentFormPage {
       this.state() === 'content' &&
       (this.mode === 'revise' || this.dirty()) &&
       this.items().length > 0 &&
-      (this.mode !== 'fromList' || this.chosenJob() !== null),
+      (!this.fromList || this.chosenJob() !== null),
   );
 
   /**
@@ -586,7 +602,7 @@ export class DocumentFormPage {
   constructor() {
     this.header.setBell(false);
     this.header.setBack(
-      this.mode === 'fromList'
+      this.fromList
         ? { label: this.origin.label, url: this.origin.url, run: () => this.requestClose() }
         : { label: 'Job', url: jobUrlOf(this.routeJobId), run: () => this.requestClose() },
     );
@@ -624,9 +640,9 @@ export class DocumentFormPage {
    */
   private restoreDraft(): void {
     let items: readonly DocumentLineItem[] | null;
-    if (this.mode === 'fromList') {
-      // From the Estimates list the draft is found by the mark alone, and brings the chosen Job back too.
-      const draft = this.drafts.takeChosen(this.draftMark());
+    if (this.fromList) {
+      // From the Estimates or the Invoices list the draft is found by the mark alone, and brings the chosen Job back too.
+      const draft = this.drafts.takeChosen(this.draftMark(), this.kind);
       this.chosenJob.set(draft?.job ?? null);
       if (draft?.job) {
         void this.refreshChosenJob(draft.job.id);
@@ -816,19 +832,19 @@ export class DocumentFormPage {
     void this.leave(() =>
       this.editsEstimate()
         ? this.backToEstimate()
-        : this.mode === 'fromList'
+        : this.fromList
           ? this.backToOrigin()
           : this.backToJob(),
     );
   }
 
   /**
-   * The Job field (from the Estimates list): Choose job opens over the form with its Back entry; it reads the Jobs
-   * itself. Nothing while the form is leaving or saving, or while something else is open over it.
+   * The Job field (from the Estimates or the Invoices list): Choose job opens over the form with its Back entry; it
+   * reads the Jobs itself. Nothing while the form is leaving or saving, or while something else is open over it.
    */
   protected openChooseJob(): void {
     if (
-      this.mode !== 'fromList' ||
+      !this.fromList ||
       this.choosingJob() ||
       this.pickerItems() !== null ||
       this.choosing() ||
@@ -893,10 +909,9 @@ export class DocumentFormPage {
     this.taxPrompt.set(false);
     void this.leave(async () => {
       const path = this.location.path(true);
-      const id =
-        this.mode === 'fromList'
-          ? this.drafts.keepChosen(this.chosenJob(), this.items())
-          : this.drafts.keep(this.routeJobId, this.items(), this.kind);
+      const id = this.fromList
+        ? this.drafts.keepChosen(this.chosenJob(), this.items(), this.kind)
+        : this.drafts.keep(this.routeJobId, this.items(), this.kind);
       const state = this.location.getState();
       this.location.replaceState(path, '', {
         ...(isObject(state) ? state : {}),
@@ -958,9 +973,9 @@ export class DocumentFormPage {
       if (this.editsEstimate()) {
         this.leaving = true;
         await this.leave(() => this.backToEstimate());
-      } else if (this.mode === 'fromList') {
-        // Back to the list, which reads the Estimates again, so the new one is on top. When that does not happen, the
-        // form starts again empty: the Estimate is saved, so a second Save for the same Job could only be refused.
+      } else if (this.fromList) {
+        // Back to the list, which reads its documents again, so the new one is on top. When that does not happen, the
+        // form starts again empty: the document is saved, so a second Save for the same Job could only be refused.
         this.leaving = true;
         await this.leave(async () => {
           const went = await this.backToOrigin();
@@ -998,6 +1013,8 @@ export class DocumentFormPage {
         return this.documents.create(this.jobId(), rows);
       case 'newInvoice':
         return this.documents.createInvoice(this.routeJobId, rows);
+      case 'invoiceFromList':
+        return this.documents.createInvoice(this.jobId(), rows);
       default:
         return unhandledMode(this.mode);
     }
@@ -1032,7 +1049,7 @@ export class DocumentFormPage {
         await this.reloadEstimate(providerId);
         return;
       }
-      if (this.mode === 'fromList') {
+      if (this.fromList) {
         // No Job of the URL to read: the profile alone; the chosen Job is checked by Save.
         const profile = await firstValueFrom(this.documents.profile(providerId));
         if (!this.destroyRef.destroyed) {
@@ -1162,18 +1179,21 @@ export class DocumentFormPage {
       return;
     }
     if (
-      this.mode === 'fromList' &&
+      this.fromList &&
       (isLocked(problem) ||
-        problem?.code === ApiProblemDetailsCode.Estimate_already_exists ||
+        (this.kind === 'invoice'
+          ? invoiceTakenOf(problem) !== null
+          : problem?.code === ApiProblemDetailsCode.Estimate_already_exists) ||
         problem?.code === ApiProblemDetailsCode.Resource_not_found)
     ) {
       // The chosen Job was taken, changed or deleted meanwhile: it is cleared and Choose job opens again with a fresh
       // read, so it is gone; the Line items stay. (A deleted Job's 404 would make "Try again" fail for ever.) Only the
       // code counts: on this request `resource.not_found` comes from the Job check alone, while a bare 404 with no body
-      // (routing or a proxy, not the Job) is a failed Save with Try again, and the Job stays.
+      // (routing or a proxy, not the Job) is a failed Save with Try again, and the Job stays. For an Invoice the taken
+      // codes are `invoice.already_exists` and `invoice.estimate_exists` (Design Note 5.6-T1, data flow 6).
       this.failure.set(null);
       this.chosenJob.set(null);
-      this.toast.show(JOB_TAKEN_MESSAGE, { icon: false });
+      this.toast.show(JOB_TAKEN_MESSAGE[this.kind], { icon: false });
       this.showChooseJob();
       return;
     }
