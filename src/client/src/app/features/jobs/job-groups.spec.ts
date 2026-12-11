@@ -25,6 +25,7 @@ function job(name: string, more: Partial<JobListItemResponse> = {}): JobListItem
     paidOn: undefined,
     canceledOn: undefined,
     hasEstimate: false,
+    hasInvoice: false,
     ...more,
   };
 }
