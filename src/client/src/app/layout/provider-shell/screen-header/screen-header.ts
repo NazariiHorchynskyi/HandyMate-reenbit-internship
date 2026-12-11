@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, PendingTasks, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  PendingTasks,
+  afterRenderEffect,
+  computed,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRouteSnapshot,
@@ -36,6 +45,9 @@ interface HeaderState {
  * Back arrives in a task of its own. With `alwaysUrl` it opens its URL in place of going back; with `run` it calls the
  * screen's `run` and does nothing else.
  *
+ * When the whole worded back doesn't fit beside the centred title, the bar is `wrapped`: the back on a row of its own
+ * and the title centred under it, the same look as a `stacked` back (BUG-018).
+ *
  * Back goes to the previous screen through the browser history, or to the screen's tab when there is no in-app
  * screen before it (`AppHistoryService`). The bell shows "Coming soon" until Epic 4.
  */
@@ -45,12 +57,14 @@ interface HeaderState {
   template: `
     <header class="header">
       <div
+        #bar
         class="bar"
         [class.centred]="override.back() !== null"
         [class.stacked]="override.back()?.stacked === true"
       >
         @if (override.back(); as worded) {
           <button
+            #wordedBack
             type="button"
             class="worded-back"
             [attr.aria-label]="'Back to ' + worded.label"
@@ -65,7 +79,7 @@ interface HeaderState {
           </button>
         }
         <!-- Each word in a box of its own, so a word breaks only when it alone is wider than the line. -->
-        <h1 class="title">
+        <h1 #heading class="title">
           @for (word of titleWords(); track $index) {
             @if (!$first) {
               &ngsp;
@@ -111,6 +125,51 @@ export class ScreenHeader {
 
   protected readonly override = inject(ScreenHeaderService);
   protected readonly actionId = HEADER_ACTION_ID;
+
+  private readonly bar = viewChild.required<ElementRef<HTMLElement>>('bar');
+  private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
+  private readonly wordedBack = viewChild<ElementRef<HTMLElement>>('wordedBack');
+
+  constructor() {
+    // After a render that changes the back, the title or the right side, before the paint: one row or two. All the
+    // reads first, then the one write, so the header forces no layout between other components' writes.
+    afterRenderEffect({
+      earlyRead: () => {
+        this.override.back();
+        this.override.action();
+        this.override.menu();
+        this.override.bell();
+        this.titleWords();
+        return this.mustWrap();
+      },
+      write: (wrap) => {
+        this.bar().nativeElement.classList.toggle('wrapped', wrap());
+      },
+    });
+
+    // Again when the width or the text size changes. In the next frame, so the change of rows it may cause doesn't
+    // reach the observer in the same frame (the browser's "ResizeObserver loop" error).
+    afterRenderEffect((onCleanup) => {
+      const back = this.wordedBack()?.nativeElement;
+      if (typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      let frame = 0;
+      const observer = new ResizeObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => this.fit());
+      });
+      observer.observe(this.bar().nativeElement);
+      observer.observe(this.heading().nativeElement);
+      if (back) {
+        observer.observe(back);
+      }
+      onCleanup(() => {
+        cancelAnimationFrame(frame);
+        observer.disconnect();
+      });
+    });
+  }
 
   protected readonly state = toSignal(
     this.router.events.pipe(
@@ -165,6 +224,28 @@ export class ScreenHeader {
     this.toast.show(NOTIFICATIONS_COMING_SOON, { icon: false });
   }
 
+  /**
+   * Marks the bar `wrapped` when a worded back doesn't fit whole beside the centred title. The class is set on the
+   * element, not through a binding, so after a resize it is in place in the same frame as the measurement; no other
+   * binding on `.bar` may replace its whole `class` (a `[class]` binding would drop it).
+   */
+  private fit(): void {
+    this.bar().nativeElement.classList.toggle('wrapped', this.mustWrap());
+  }
+
+  /**
+   * Whether the bar needs two rows that `stacked` doesn't already give: a worded back that doesn't fit whole beside
+   * the centred title. The widths are the natural ones, the same on one row or two, so the header never goes back and
+   * forth.
+   */
+  private mustWrap(): boolean {
+    const back = this.wordedBack()?.nativeElement;
+    if (!back || this.override.back()?.stacked) {
+      return false;
+    }
+    return !fitsOneRow(this.bar().nativeElement, back, this.heading().nativeElement);
+  }
+
   private read(): HeaderState {
     const snapshot = this.router.routerState.snapshot;
     const chain = chainOf(snapshot.root);
@@ -173,6 +254,42 @@ export class ScreenHeader {
       tabUrl: tabUrlOf(chain),
     };
   }
+}
+
+/**
+ * Whether the bar has room for the whole worded back, the title on one line and the right side, with the two sides as
+ * wide as each other (the centred row): `2 × max(back, right side) + title ≤ the bar's width − its padding − 2 column
+ * gaps − 2 px`. The back's width is its box plus the part of its word the ellipsis hides, so it is the same whether it
+ * is cut or not. An empty title counts as 0 px. A bar with no width (not laid out yet) fits; a title over more than
+ * one line doesn't.
+ */
+function fitsOneRow(bar: HTMLElement, back: HTMLElement, heading: HTMLElement): boolean {
+  if (bar.clientWidth === 0) {
+    return true;
+  }
+  const style = getComputedStyle(bar);
+  const free =
+    bar.clientWidth -
+    pixels(style.paddingLeft) -
+    pixels(style.paddingRight) -
+    2 * pixels(style.columnGap);
+  const word = back.querySelector('span');
+  const backWidth = back.offsetWidth + (word ? word.scrollWidth - word.clientWidth : 0);
+  const rightWidth = bar.querySelector<HTMLElement>('.bell, .menu, .action')?.offsetWidth ?? 0;
+  const words = [...heading.querySelectorAll<HTMLElement>('.word')];
+  const first = words.at(0);
+  const last = words.at(-1);
+  if (first && words.some((each) => each.offsetTop !== first.offsetTop)) {
+    return false;
+  }
+  const titleWidth = first && last ? last.offsetLeft + last.offsetWidth - first.offsetLeft : 0;
+  // Two pixels spare: the widths are rounded to whole pixels and the side counts twice, and a word cut by a fraction
+  // of a pixel still shows "…".
+  return 2 * Math.max(backWidth, rightWidth) + titleWidth <= free - 2;
+}
+
+function pixels(value: string): number {
+  return Number.parseFloat(value) || 0;
 }
 
 /** The active routes from the root down to the deepest one. */

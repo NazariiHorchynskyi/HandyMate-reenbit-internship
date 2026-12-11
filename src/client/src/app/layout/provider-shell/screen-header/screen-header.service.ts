@@ -21,7 +21,8 @@ export interface HeaderMenu {
  * with `alwaysUrl` it always opens `url` ("‹ Jobs" always opens the Jobs tab, developer decision). With `run` it calls
  * `run` in place of going back, so the screen decides (the new Estimate form asks "Discard changes?" first, Design
  * Note 4.1-T2 build, decision 2). With `stacked` the worded back is on a row of its own at any width, with the title
- * under it on the left (Tax & Time zone opened from the Estimate, Design Note 4.3-T2 build, decision 5).
+ * centred under it (Tax & Time zone opened from the Estimate, Design Note 4.3-T2 build, decision 5). Without it the
+ * header gives the same two rows only when the whole back doesn't fit beside the centred title (`wrapped`, BUG-018).
  */
 export interface HeaderBack {
   readonly label: string;

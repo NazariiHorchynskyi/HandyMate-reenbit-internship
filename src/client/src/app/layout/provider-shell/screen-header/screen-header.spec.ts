@@ -368,4 +368,282 @@ describe('ScreenHeader', () => {
       expect(named(element, 'More actions')).toBeNull();
     });
   });
+
+  // BUG-018 (Design Note "‹ Estimates" in full on the new Estimate form): one row while the whole back fits beside the
+  // centred title, else the title on a row of its own, centred. jsdom has no layout, so the widths are given here.
+  describe('a worded back that does not fit beside the centred title', () => {
+    /**
+     * The widths the header measures, in px: the bar, the whole back, each word of the title (or, in `words`, the
+     * place and width of a given word), the bell. The bar has 16 px padding on each side and 8 px column gaps, so a
+     * 328 px bar leaves 280 px, and the row fits while `2 × side + title ≤ 278` (2 px spare).
+     */
+    let layout: {
+      bar: number;
+      back: number;
+      word: number;
+      right: number;
+      words?: Record<string, { left: number; width: number }>;
+    };
+    /** The word of the title that the browser would put on a second line, if any. */
+    let secondLine: string | null;
+    let observers: FakeResizeObserver[];
+    /** The frames asked for; run by `resize`, so Angular's own frames are never run out of turn. */
+    let frames: (() => void)[];
+
+    class FakeResizeObserver {
+      readonly observed: Element[] = [];
+      disconnected = false;
+
+      constructor(readonly callback: () => void) {
+        observers.push(this);
+      }
+
+      observe(target: Element): void {
+        this.observed.push(target);
+      }
+
+      disconnect(): void {
+        this.disconnected = true;
+      }
+    }
+
+    beforeEach(() => {
+      layout = { bar: 328, back: 60, word: 100, right: 48 };
+      secondLine = null;
+      observers = [];
+      frames = [];
+      vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+      vi.stubGlobal('requestAnimationFrame', (run: () => void) => frames.push(run));
+      vi.stubGlobal('cancelAnimationFrame', () => undefined);
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.classList.contains('bar') ? layout.bar : 0;
+      });
+      vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        if (this.classList.contains('worded-back')) {
+          return layout.back;
+        }
+        if (this.classList.contains('word')) {
+          return layout.words?.[this.textContent ?? '']?.width ?? layout.word;
+        }
+        return this.matches('.bell, .menu, .action') ? layout.right : 0;
+      });
+      vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.classList.contains('word')
+          ? (layout.words?.[this.textContent ?? '']?.left ?? 0)
+          : 0;
+      });
+      vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.classList.contains('word') && this.textContent === secondLine ? 30 : 0;
+      });
+      // jsdom resolves no `var(--…)`: the bar's padding and gaps as the styles give them on a phone.
+      const computed = window.getComputedStyle.bind(window);
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) =>
+        element instanceof HTMLElement && element.classList.contains('bar')
+          ? ({ paddingLeft: '16px', paddingRight: '16px', columnGap: '8px' } as CSSStyleDeclaration)
+          : computed(element, pseudo),
+      );
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+
+    function bar(element: HTMLElement): HTMLElement {
+      return element.querySelector<HTMLElement>('.bar')!;
+    }
+
+    function liveObservers(): FakeResizeObserver[] {
+      return observers.filter((observer) => !observer.disconnected);
+    }
+
+    /** The browser reports a new size: the live observers run, then the frame they asked for. */
+    function resize(): void {
+      const before = frames.length;
+      liveObservers().forEach((observer) => observer.callback());
+      frames.splice(before).forEach((run) => run());
+    }
+
+    async function withBack(label: string): Promise<HTMLElement> {
+      const element = await open('/tab/inner');
+      TestBed.inject(ScreenHeaderService).setBack({ label, url: '/tab' });
+      harness.detectChanges();
+      return element;
+    }
+
+    it('keeps one row, the title centred, while the whole back fits', async () => {
+      const element = await withBack('Home');
+
+      expect(bar(element).classList).toContain('centred');
+      expect(bar(element).classList).not.toContain('wrapped');
+    });
+
+    it('puts the title on a row of its own when the whole back does not fit beside it', async () => {
+      layout.back = 105;
+      layout.word = 142;
+
+      const element = await withBack('Estimates');
+
+      expect(bar(element).classList).toContain('wrapped');
+      expect(bar(element).classList).not.toContain('stacked');
+      expect(element.querySelector('h1')?.textContent?.trim()).toBe('Inner');
+    });
+
+    it('counts the part of the word the ellipsis hides, so a cut back still wraps', async () => {
+      layout.word = 142;
+      // On one row the box is cut to its side: 97 px of word in a 57 px span. The 60 px box alone would fit.
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return this.parentElement?.classList.contains('worded-back') ? 97 : 0;
+      });
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        if (this.classList.contains('bar')) {
+          return layout.bar;
+        }
+        return this.parentElement?.classList.contains('worded-back') ? 57 : 0;
+      });
+      layout.back = 60;
+
+      const element = await withBack('Estimates');
+
+      expect(bar(element).classList).toContain('wrapped');
+    });
+
+    it('wraps when the title alone takes more than one line', async () => {
+      secondLine = 'words';
+      const element = await withBack('Home');
+
+      TestBed.inject(ScreenHeaderService).set('Two words', null);
+      harness.detectChanges();
+
+      expect(bar(element).classList).toContain('wrapped');
+    });
+
+    it('measures again when the width changes, and goes back to one row when the bar is wide again', async () => {
+      layout.word = 142;
+      const element = await withBack('Estimates');
+      expect(bar(element).classList).not.toContain('wrapped');
+      expect(liveObservers()).toHaveLength(1);
+      expect(liveObservers()[0].observed).toEqual([
+        bar(element),
+        element.querySelector('h1'),
+        element.querySelector('.worded-back'),
+      ]);
+
+      layout.back = 105;
+      resize();
+      expect(bar(element).classList, 'narrow').toContain('wrapped');
+
+      layout.bar = 500;
+      resize();
+      expect(bar(element).classList, 'wide').not.toContain('wrapped');
+    });
+
+    it('drops `wrapped` with the worded back, and gives a `stacked` back its two rows without measuring', async () => {
+      layout.back = 105;
+      layout.word = 142;
+      const element = await withBack('Estimates');
+      const service = TestBed.inject(ScreenHeaderService);
+
+      service.clear();
+      harness.detectChanges();
+      expect(bar(element).classList, 'after clear').not.toContain('wrapped');
+
+      // Widths that would not fit on one row: `stacked` alone gives the two rows.
+      service.setBack({ label: 'Estimates', url: '/tab', stacked: true });
+      harness.detectChanges();
+      expect(bar(element).classList).toContain('stacked');
+      expect(bar(element).classList).not.toContain('wrapped');
+    });
+
+    it('keeps one row when the bar has no width yet (not laid out)', async () => {
+      layout.bar = 0;
+      layout.back = 105;
+      layout.word = 142;
+
+      const element = await withBack('Estimates');
+
+      expect(bar(element).classList).not.toContain('wrapped');
+    });
+
+    it("takes off the bar's padding and both gaps, with 2 px spare: 278 px fits, 280 px does not", async () => {
+      layout.word = 142;
+      layout.back = 68; // 2 × 68 + 142 = 278
+
+      const element = await withBack('Estimates');
+      expect(bar(element).classList, '278 px').not.toContain('wrapped');
+
+      layout.back = 69; // 2 × 69 + 142 = 280
+      resize();
+      expect(bar(element).classList, '280 px').toContain('wrapped');
+    });
+
+    it('measures a title of several words from the start of the first to the end of the last', async () => {
+      // "New estimate" spans 142 px; "estimate" alone (90 px) would fit beside a 69 px back.
+      layout.words = { New: { left: 0, width: 45 }, estimate: { left: 52, width: 90 } };
+      layout.back = 69;
+      const element = await withBack('Estimates');
+
+      TestBed.inject(ScreenHeaderService).set('New estimate', null);
+      harness.detectChanges();
+
+      expect(bar(element).classList).toContain('wrapped');
+    });
+
+    it('counts the right side when it is wider than the back, and measures again when an action is given', async () => {
+      layout.word = 142;
+      layout.back = 50; // 2 × 50 + 142 = 242 fits
+      layout.right = 69; // 2 × 69 + 142 = 280 does not
+      const element = await withBack('Job');
+      TestBed.inject(ScreenHeaderService).setBell(false);
+      harness.detectChanges();
+      expect(bar(element).classList, 'no right side').not.toContain('wrapped');
+
+      TestBed.inject(ScreenHeaderService).set('Inner', { label: 'Edit', run: () => undefined });
+      harness.detectChanges();
+
+      expect(bar(element).classList, 'with Edit').toContain('wrapped');
+    });
+
+    it('measures the back alone when the title is empty', async () => {
+      layout.back = 140; // 2 × 140 = 280: no room even with no title
+      const element = await withBack('Estimates');
+
+      TestBed.inject(ScreenHeaderService).set('', null);
+      harness.detectChanges();
+
+      expect(bar(element).querySelectorAll('.word')).toHaveLength(0);
+      expect(bar(element).classList).toContain('wrapped');
+    });
+
+    it('still measures after a render when the browser has no ResizeObserver', async () => {
+      vi.stubGlobal('ResizeObserver', undefined);
+      layout.back = 105;
+      layout.word = 142;
+
+      const element = await withBack('Estimates');
+
+      expect(bar(element).classList).toContain('wrapped');
+    });
+
+    it('stops observing when the header goes away', async () => {
+      await withBack('Estimates');
+      expect(liveObservers()).toHaveLength(1);
+
+      harness.fixture.destroy();
+
+      expect(liveObservers()).toHaveLength(0);
+    });
+  });
 });
