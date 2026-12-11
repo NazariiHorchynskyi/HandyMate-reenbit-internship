@@ -258,7 +258,8 @@ public sealed class GenerateEstimateLinkCommandHandlerTests
         link is null ? null : UtcNow.AddDays(7),
         null,
         null,
-        null);
+        null,
+        false);
 
     /// <summary>A clock that moves forward by <c>step</c> each time it is read.</summary>
     private sealed class SteppingTimeProvider(DateTimeOffset start, TimeSpan step) : TimeProvider

@@ -18,7 +18,8 @@ type FooterKind = 'link' | 'revise' | null;
  * option D1; layouts `layouts/estimate-screen/`): a thin wrapper over the shared link footer that keeps Revise.
  * - Pending (Draft) → the shared `DocumentFooter`: **Generate link**, or "The link works until MM/DD/YYYY." and
  *   **Copy link**;
- * - Rejected (Not approved) → **Revise** in the sticky action bar;
+ * - Rejected (Not approved) → **Revise** in the sticky action bar, unless `canRevise` is false (the Job has an Invoice,
+ *   Story 5.4), then nothing;
  * - Approved and Canceled → nothing.
  *
  * The page places it as the last child of its column, so the bar sits at the bottom of a short screen.
@@ -55,6 +56,8 @@ export class EstimateFooter {
   readonly worksUntil = input<string | null>(null);
   /** Generate link was tapped and is running. */
   readonly generating = input(false);
+  /** False while the Job has an Invoice (Story 5.4, Design Note 5.4-T1): a Rejected Estimate then shows no Revise. */
+  readonly canRevise = input(true);
 
   readonly generateRequested = output<void>();
   readonly copyRequested = output<void>();
@@ -67,7 +70,7 @@ export class EstimateFooter {
       case EstimateStatus.Draft:
         return 'link';
       case EstimateStatus.NotApproved:
-        return 'revise';
+        return this.canRevise() ? 'revise' : null;
       default:
         return null;
     }

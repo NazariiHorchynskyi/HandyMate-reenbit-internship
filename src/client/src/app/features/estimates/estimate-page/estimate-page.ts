@@ -27,6 +27,7 @@ import { returnStateOf, originOf } from '../../../shared/history/return-target';
 import { routeParam } from '../../../shared/history/route-param';
 import { jobUrlOf } from '../../../shared/jobs/job-url';
 import { Banner } from '../../../shared/ui/banner/banner';
+import { Icon } from '../../../shared/ui/icon/icon';
 import {
   ScreenContent,
   ScreenLoadState,
@@ -54,17 +55,21 @@ import { estimateEditUrlOf, estimateReviseUrlOf } from '../estimate-views';
 
 /** The words of a toast and a banner (Design Note 4.6-T2 build, decisions 2 and 3). */
 const LINK_COPIED_MESSAGE = 'Link copied.';
+/** Under the status chip while the Job has an Invoice (Story 5.4, Design Note 5.4-T1). */
+const INVOICED_MESSAGE = 'To change this estimate, delete the invoice first.';
 
 /**
  * The saved Estimate at `/jobs/:jobId/estimates/:id` (Design Notes 4.1-T2 build and 4.6-T2 build; layouts
  * `layouts/estimate-screen/`): read-only, the worded back of the return target ("‹ Job", or "‹ Estimates" on a row of
- * its own) and "Estimate E-0001" centred, no bell. Under the header: the status chip, the Customer's quoted comment on
+ * its own) and "Estimate E-0001" centred, no bell. Under the header: the status chip; while the Job has an Invoice and
+ * the Estimate is Pending or Rejected, a lock and the grey line "To change this estimate, delete the invoice first."
+ * (Story 5.4, Design Note 5.4-T1, mockup frame 15), with no Edit and no Revise; then the Customer's quoted comment on
  * a Rejected Estimate, the shared Estimate sheet (with "Approved on" under Total on an Approved one), then the footer
  * in the sticky action bar above the tab bar.
  *
  * A Draft Estimate (shown as "Pending") has **Edit** on the right of the header (Design Note 4.4-T2): it opens
  * `…/edit` as a new entry and passes on the return target this screen was opened with (else the Job), where Delete
- * returns to. Approved, Rejected and Canceled have none.
+ * returns to. Approved, Rejected and Canceled have none, nor has a Draft whose Job has an Invoice.
  *
  * The footer: **Generate link** sends `POST /api/estimates/{id}/link` once and shows the answer (no second read); when
  * the Estimate changed elsewhere or is gone it is read again, with no banner; any other failure shows "Couldn't
@@ -83,6 +88,7 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
     DocumentLinkField,
     DocumentSheet,
     EstimateFooter,
+    Icon,
     ScreenContent,
     ScreenSkeleton,
     ScreenState,
@@ -112,6 +118,12 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
             <div class="status">
               <app-status-chip [word]="v.look.word" [family]="v.look.family" />
             </div>
+            @if (v.invoiced) {
+              <p class="invoiced">
+                <app-icon class="invoiced-icon" name="lock" />
+                <span>{{ invoicedText }}</span>
+              </p>
+            }
             @if (v.comment; as comment) {
               <app-document-comment
                 class="comment"
@@ -142,6 +154,7 @@ const LINK_COPIED_MESSAGE = 'Link copied.';
         [link]="v.link"
         [worksUntil]="v.worksUntil"
         [generating]="generating() || estimate.isLoading()"
+        [canRevise]="!v.invoiced"
         (generateRequested)="generate()"
         (copyRequested)="copyLink()"
         (reviseRequested)="revise()"
@@ -174,6 +187,7 @@ export class EstimatePage {
 
   protected readonly loadErrorText = DOCUMENT_LOAD_ERROR_MESSAGE;
   protected readonly saveErrorText = JOB_STATUS_SAVE_ERROR_MESSAGE;
+  protected readonly invoicedText = INVOICED_MESSAGE;
 
   /** Generate link is on its way. */
   private readonly generatingState = signal(false);
@@ -232,6 +246,11 @@ export class EstimatePage {
     const link = estimate.link || null;
     return {
       status: estimate.status,
+      // While the Job has an Invoice a Pending or Rejected Estimate can't be changed (Story 5.4); the server refuses it too.
+      invoiced:
+        estimate.hasInvoice &&
+        (estimate.status === EstimateStatus.Draft ||
+          estimate.status === EstimateStatus.NotApproved),
       look: estimateStatusLook(estimate.status),
       comment:
         estimate.status === EstimateStatus.NotApproved
@@ -268,7 +287,7 @@ export class EstimatePage {
       const estimate = this.estimate.hasValue() ? this.estimate.value() : undefined;
       this.header.set(
         estimate ? `Estimate ${estimate.number}` : null,
-        estimate?.status === EstimateStatus.Draft
+        estimate?.status === EstimateStatus.Draft && !this.view()?.invoiced
           ? { label: 'Edit', run: () => this.edit(estimate.id) }
           : null,
       );
